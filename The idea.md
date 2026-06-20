@@ -74,7 +74,6 @@ One of the main userbases will be kids. And this should not be a "10-finger typi
 Most kids that will be using it are absolutely able and willing to read, but sometimes get stuck with the (tbh: ancient) keyboard technology. So we might want to add a voice mode for input. But we have to make it clear to the model that it will get auto-transcribed voice text! so it knows whats going on.
 And of course we will use a dedicated voice to text model and then use the generated text as input for our main model.
 
-
 ### Image generation
 Optionally, we could use gpt-image-2 and give the main model a way to create images. This model is one of the first ones that can reliably generate inforgraphics, posters, overviews, etc. and is generally VERY good with text.
 
@@ -84,4 +83,8 @@ The ground rule should be: if there is a better format available (like on arxiv)
 
 It might be a good idea to give the AI some extra tools like converting a PDF to markdown for easier digestion. There are already libraries for that, it works with varying results but might be a better start for the AI than that raw PDF. For vision capable models, it might be a good idea to additionaly provide a rendered image of the PDF.
 On the other hand, maybe most of the endpoints already "understand" PDF. Not sure. We will have to investigate and experiment.
+
+### SFX toolkit
+We can create a predefined set of "special effects", like fireworks, dancing letters, dissolving screen etc.
+We would provide the Soki model with a list of these effects as tools with descriptions of what they do/look like and when to use.
 
