@@ -89,6 +89,9 @@ We need to provide a method that lets the user backup **all** relevant files, da
 We have to provide multi-language support.
 en-us will be our default and the first extra language will be german (de-de).
 Ideally, we would not translate *everything* and only focus on the "interface" and "static" text, while leaving the "dynamic" text (the conversation) in the language that the user chooses to use. This way, we can avoid some of the complexities of translation and also allow users to have conversations in their preferred language.
+We could have a little language selector shown prominently on the main page, and use that info as a developer hint for the model, like "answer in this language" or "the user is currently using this language, so please answer in that language".
+It is important that we have all language depended strings in one file, so we can easily add new languages in the future without having to dig through the codebase.
+This file must contain brief explanations of the context for each string, so that translators can understand where and how the string is used and can provide a better translation.
 
 ## Future ideas/Improvements
 
