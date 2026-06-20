@@ -67,6 +67,13 @@ This is just to make it possible for friends and family to share the same browse
 Before the website can start, we will show a dedicated "welcome" page that explains the idea and asks for API keys and technical configuration. This is different from nickname and we need to make sure that the provided keys or endpoints (in the case of local models) are actually working and valid. We will have to implement some kind of "test connection" feature for that.
 When this is settled, we can start the actual "conversation" and "thinking" part.
 
+## Context window considerations
+For modern frontier models like Opus with a 1M context window, none of this is a problem and it can easily handle even longer conversations. For other models, esp local ones, that will not work.
+This means we need to have a global config setting, that decides between two major approaches:
+- One big-fat context (1BFC-approach)
+- Summarizing and hand-off files for models with smaller context (suggest a name)
+At the start, we can focus on 1BFC but the architecture must support this right away.
+
 ## Future ideas/Improvements
 
 ### Voice input/output
@@ -87,4 +94,18 @@ On the other hand, maybe most of the endpoints already "understand" PDF. Not sur
 ### SFX toolkit
 We can create a predefined set of "special effects", like fireworks, dancing letters, dissolving screen etc.
 We would provide the Soki model with a list of these effects as tools with descriptions of what they do/look like and when to use.
+
+
+### NO sound!
+Instead of providing any kind of sound, that can easily distract and get annoying very quickly, we will pre-compile a list of songs or sound landscapes that Soki can suggest to the user.
+This can make use of the character sheet, since Soki might simply ask something like:
+- How do you listen to music?
+- What music do you like?
+- Can you listen to spotify on this machine?
+etc.
+And then make concrete suggestions for the user.
+
+Part of this "soundscape context control" will also be questions that gauge the current situation of the user.
+It is important to know if they are in a noisy waiting room, in a calm mediative spot in the forest or sitting on an airport runway (for safety reasons, we highly discourage the latter 🤣).
+
 
