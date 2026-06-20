@@ -82,6 +82,9 @@ This means we need to have a global config setting, that decides between two maj
 - Summarizing and hand-off files for models with smaller context (suggest a name)
 At the start, we can focus on 1BFC but the architecture must support this right away.
 
+## Backup/Restore
+We need to provide a method that lets the user backup **all** relevant files, data and config into a zip file for download (we already do something similar in the "Imaginer" app and use a js zip library for that). This is important for users that want to switch devices or just want to have a backup of their data.
+
 ## Future ideas/Improvements
 
 ### Voice input/output
@@ -117,4 +120,4 @@ And then make concrete suggestions for the user.
 Part of this "soundscape context control" will also be questions that gauge the current situation of the user.
 It is important to know if they are in a noisy waiting room, in a calm mediative spot in the forest or sitting on an airport runway (for safety reasons, we highly discourage the latter 🤣).
 
-
+We might want another category of md files for "current user situation". this might get semantically tricky, since the user has a context (in reality) and the models have a context (in tokens). Open to naming suggestions!
