@@ -93,6 +93,21 @@ We could have a little language selector shown prominently on the main page, and
 It is important that we have all language depended strings in one file, so we can easily add new languages in the future without having to dig through the codebase.
 This file must contain brief explanations of the context for each string, so that translators can understand where and how the string is used and can provide a better translation.
 
+## NO sound!
+Instead of providing any kind of sound, that can easily distract and get annoying very quickly, we will pre-compile a list of songs or sound landscapes that Soki can suggest to the user.
+This can make use of the character sheet, since Soki might simply ask something like:
+- How do you listen to music?
+- What music do you like?
+- Can you listen to spotify on this machine?
+- Have you heard of soma.fm? (they have many channels and some of them are perfect for this kind of "thinking music". we should get a list of all channels and their descriptions, so Soki can suggest them based on the user's preferences and current mood/situation)
+etc.
+And then make concrete suggestions for the user.
+
+Part of this "soundscape context control" will also be questions that gauge the current situation of the user.
+It is important to know if they are in a noisy waiting room, in a calm mediative spot in the forest or sitting on an airport runway (for safety reasons, we highly discourage the latter 🤣).
+
+We might want another category of md files for "current user situation". this might get semantically tricky, since the user has a context (in reality) and the models have a context (in tokens). Open to naming suggestions!
+
 ## Future ideas/Improvements
 
 ### Voice input/output
@@ -115,17 +130,3 @@ On the other hand, maybe most of the endpoints already "understand" PDF. Not sur
 We can create a predefined set of "special effects", like fireworks, dancing letters, dissolving screen etc.
 We would provide the Soki model with a list of these effects as tools with descriptions of what they do/look like and when to use.
 
-
-### NO sound!
-Instead of providing any kind of sound, that can easily distract and get annoying very quickly, we will pre-compile a list of songs or sound landscapes that Soki can suggest to the user.
-This can make use of the character sheet, since Soki might simply ask something like:
-- How do you listen to music?
-- What music do you like?
-- Can you listen to spotify on this machine?
-etc.
-And then make concrete suggestions for the user.
-
-Part of this "soundscape context control" will also be questions that gauge the current situation of the user.
-It is important to know if they are in a noisy waiting room, in a calm mediative spot in the forest or sitting on an airport runway (for safety reasons, we highly discourage the latter 🤣).
-
-We might want another category of md files for "current user situation". this might get semantically tricky, since the user has a context (in reality) and the models have a context (in tokens). Open to naming suggestions!
