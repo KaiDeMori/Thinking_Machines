@@ -40,6 +40,13 @@ I could imagine playful phrases like
 etc.
 
 One more thing: We will not provide any "templates" or "examples". The first question ("what will this disourse be about") MUST be answered by the human. It is the first (mental) step the user has to do to enter this world of discovery, learning and thinking.
+We start each "session" with a pre-filled choice questionnaire:
+What do you want to do?
+- Think about something.
+- Learn something.
+- Talk about something.
+
+This will set the general topic and goal of the session.
 
 # Thinking Visuals
 It might be a good idea to provide some kind of visuals during the thinking time.
