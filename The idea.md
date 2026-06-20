@@ -85,6 +85,11 @@ At the start, we can focus on 1BFC but the architecture must support this right 
 ## Backup/Restore
 We need to provide a method that lets the user backup **all** relevant files, data and config into a zip file for download (we already do something similar in the "Imaginer" app and use a js zip library for that). This is important for users that want to switch devices or just want to have a backup of their data.
 
+## Multi-language support
+We have to provide multi-language support.
+en-us will be our default and the first extra language will be german (de-de).
+Ideally, we would not translate *everything* and only focus on the "interface" and "static" text, while leaving the "dynamic" text (the conversation) in the language that the user chooses to use. This way, we can avoid some of the complexities of translation and also allow users to have conversations in their preferred language.
+
 ## Future ideas/Improvements
 
 ### Voice input/output
