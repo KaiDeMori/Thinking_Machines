@@ -53,6 +53,12 @@ One key feature will be "find the error" rounds.
 In these rounds, the AI will create a statement that is *almost* true, and the user has to find the error or weak spot in the argument.
 For these we will use at least two independent "check" calls to agents that make sure the "ruse" really holds up and works.
 
+## Bring-your-own-docs
+We need to find a way that allow the user to bring their own documents, so that they can be used as "context" for the conversation.
+This can be done in two ways:
+- The user can upload a file, that is then parsed and stored in the database. This can be a PDF, a markdown file, a text file, etc. We will have to implement some kind of "parser" for these files, that extracts the relevant information and stores it in a structured way.
+- The user can provide a URL, that is then fetched and parsed in the same way as the uploaded files. This can be a webpage, a PDF, a markdown file, etc. We will have to implement some kind of "fetcher" for these URLs, that extracts the relevant information and stores it in a structured way.
+
 ## Technology
 This page will be hosted on our webserver without the possibility to use server-side technologies and should be possible to open in any common browser.
 We want to minimize bloat and defnitely not use any comples frameworks, but we might have to integrate some libraries (like the API connectors, maybe).
