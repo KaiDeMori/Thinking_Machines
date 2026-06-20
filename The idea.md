@@ -1,0 +1,87 @@
+# Thinking Machines
+
+Read this first:
+https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/shorts.html
+(the part about aliens is not relevant here 😊)
+
+The idea is to create a website that actually helps humans understand and think about a topic.
+It would use high-end frontier models but can also connect to local models.
+This means we need a perfect abstraction and aim for OpenAI API (possibly Chat Completions + Structured Outputs), Anthropic and one of the most common local solutions (ollama? what exists? compile a list that we can choose from).
+For sake of semantics, let's call our main model the "Soki" model 😉.
+
+## The idea
+Instead of providing answers to questions it would start a conversation with a question like:
+What do you want to learn about?
+What interests you?
+What is currently on your mind?
+What do you want to discuss?
+
+Then, insead of immediately providing answers, it would begin with asking the "user" specific questions about the topic, to gauge what they already know and where they are coming from.
+A light and playful tone seems paramount in order to not drive too much into the "socratic method trap".
+
+It would maintain a "model of the user" in order to gather more and more information about the user.
+Any concrete "task" or "idea" they are working on needs a separate storage. So we have to divide between one (per-user) "character sheet" and per-session (we need a better name) "topic notes".
+I also think that we should add a database for very structured storage, like citations and cached online resources.
+
+Since factual correctness is important and only honesty wins over that, we will have to take great care that the model checks all references and makes sure that the facts presented are actually true.
+
+We will not focus or implement any guardrails for the user, that would be silly. If the user just wants the answer, we might have some predefined "answers" like:
+- Then you need to ask chatgpt 🤣
+- Not my job, ask the oracle 😎
+- I quit! 😂
+etc. I think you get the idea.
+This whole thing only works, if the user wants it to work, if they want to learn and think (and learn how to thinkg, maybe (it's called "logic" 😅)).
+
+Ideally, we would create a calm and inviting athmosphere without deadlines, timeouts or anything like that.
+I contrary: We will be VERY explicit with the thinking time and encourage the user to sit back, and have their own thoughts wile "the machine" is crunching "the numbers" (😋).
+I could imagine playful phrases like
+- Let me think about that. How about you do the same?
+- I will need some time. Please take yours.
+etc.
+
+# Thinking Visuals
+It might be a good idea to provide some kind of visuals during the thinking time.
+I had a few ideas:
+- A generative animation, that uses important words from the conversation, puts them into svg or similar and shows them animated and "dissolving".
+- A static image generated with text-to-image (although these would need to be prepared early, since they take quite a while)
+- An assortment of calming animations, that give the user something to look at, while thinking.
+- A classic "clouds in the sky" animation (generative, different every time, using classic perlin noise etc techniques)
+- A star field animation á la Star Trek front "window" (or windows, if you prefer 😅)
+
+## Find-the-error rounds
+One key feature will be "find the error" rounds.
+In these rounds, the AI will create a statement that is *almost* true, and the user has to find the error or weak spot in the argument.
+For these we will use at least two independent "check" calls to agents that make sure the "ruse" really holds up and works.
+
+## Technology
+This page will be hosted on our webserver without the possibility to use server-side technologies and should be possible to open in any common browser.
+We want to minimize bloat and defnitely not use any comples frameworks, but we might have to integrate some libraries (like the API connectors, maybe).
+Is there a way to use typescript while still having a "simple" page? Since "types" are quite handy to have 🤗
+The storage will happen in localStorage and browser DB.
+
+## "Users"
+When starting the page, we either have a user already "logged-in" or we ask for a username. This is just for the sake of having a "model of the user" and to be able to store their "character sheet" and "topic notes". We will not implement any security or anything like that, so this is just a "nickname" that the user can choose freely.
+This is just to make it possible for friends and family to share the same browser withouth the need to switch profiles or anything. Again: this is not a security feature. A "personalization" feature, if you will.
+
+## API keys and technical config
+Before the website can start, we will show a dedicated "welcome" page that explains the idea and asks for API keys and technical configuration. This is different from nickname and we need to make sure that the provided keys or endpoints (in the case of local models) are actually working and valid. We will have to implement some kind of "test connection" feature for that.
+When this is settled, we can start the actual "conversation" and "thinking" part.
+
+## Future ideas/Improvements
+
+### Voice input/output
+One of the main userbases will be kids. And this should not be a "10-finger typing course".
+Most kids that will be using it are absolutely able and willing to read, but sometimes get stuck with the (tbh: ancient) keyboard technology. So we might want to add a voice mode for input. But we have to make it clear to the model that it will get auto-transcribed voice text! so it knows whats going on.
+And of course we will use a dedicated voice to text model and then use the generated text as input for our main model.
+
+
+### Image generation
+Optionally, we could use gpt-image-2 and give the main model a way to create images. This model is one of the first ones that can reliably generate inforgraphics, posters, overviews, etc. and is generally VERY good with text.
+
+### The old PDF problem
+
+The ground rule should be: if there is a better format available (like on arxiv), NEVER look at PDFs 😅
+
+It might be a good idea to give the AI some extra tools like converting a PDF to markdown for easier digestion. There are already libraries for that, it works with varying results but might be a better start for the AI than that raw PDF. For vision capable models, it might be a good idea to additionaly provide a rendered image of the PDF.
+On the other hand, maybe most of the endpoints already "understand" PDF. Not sure. We will have to investigate and experiment.
+
