@@ -39,6 +39,8 @@ I could imagine playful phrases like
 - I will need some time. Please take yours.
 etc.
 
+One more thing: We will not provide any "templates" or "examples". The first question ("what will this disourse be about") MUST be answered by the human. It is the first (mental) step the user has to do to enter this world of discovery, learning and thinking.
+
 # Thinking Visuals
 It might be a good idea to provide some kind of visuals during the thinking time.
 I had a few ideas:
@@ -89,6 +91,7 @@ And of course we will use a dedicated voice to text model and then use the gener
 
 ### Image generation
 Optionally, we could use gpt-image-2 and give the main model a way to create images. This model is one of the first ones that can reliably generate inforgraphics, posters, overviews, etc. and is generally VERY good with text.
+We have a full working and tested app that uses gpt-image-2 so when the time comes, we don't have to start from scratch.
 
 ### The old PDF problem
 
