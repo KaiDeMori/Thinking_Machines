@@ -1,16 +1,6 @@
 # Status — the hand-over baton
 
-This file is the **hand-over baton** between work sessions. It is deliberately *neither* a "what's done" log *nor* a "what's next" plan — it sits **exactly in between**: where we are *right now*, and the single next step from here. Keep it short; the detailed thinking lives in `planning/`.
-
-## Hand-over protocol
-
-A fresh session should:
-
-1. **Read** this file (after `CLAUDE.md` and `planning/AGENTS.md`).
-2. **Adjust** it — fold the old "Next step" into "Where we are", then write the new next step — so the baton always reflects the present moment.
-3. **Continue** the work from there.
-
-Update this file **at the end of a milestone** or **on user request** — not continuously (it is a baton, not a diary).
+> How to use and update this file: see `Hand-Off_protocol.md`.
 
 ## Where we are right now
 

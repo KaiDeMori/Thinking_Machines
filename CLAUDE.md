@@ -8,7 +8,7 @@
 
 ## Hand-over
 
-This is a long-running planning project across many sessions. At the **start of a session, read `Status.md`** (repo root) — the hand-over baton: where we are right now and the single next step. Then **adjust it** (fold the old next step into "where we are", write the new one) and continue from there. Update `Status.md` at the **end of a milestone** or **on user request**, not continuously. Detailed thinking lives in `planning/`; `Status.md` only points at the present moment.
+Long-running, multi-session project. At session start, read **`Status.md`** (repo root) for the current state and the next step, then continue. The full hand-off protocol is in **`Hand-Off_protocol.md`**.
 
 ## Collaboration style
 
