@@ -29,4 +29,5 @@ This folder is the **source of truth** for the thinking behind *Thinking Machine
 ## Conventions
 
 - Naming follows the project standard: `loose_snake_case` for files/variables/most things, `Loose_snake_head_case` for classes; keep standard abbreviations (DB, SQL, JSON, UI, API) normally cased; prefer full English words. (`AGENTS.md` and `MEMORY.md` are convention filenames, exempt like `README`.)
+- **Explicit over brief:** prefer the longer, semantically stronger name; single-word names are almost always too weak; a good name usually has 3+ words (strong preference, not a hard rule — especially for code). Full detail in [technology.md](technology.md).
 - **No line numbers in any plan.** Refer to sections, functions, or concepts by name — line numbers rot.

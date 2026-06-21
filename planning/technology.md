@@ -30,3 +30,12 @@ Per the project standard (also summarised in [AGENTS.md](AGENTS.md)):
 - `Loose_snake_head_case` for class names and files containing classes.
 - Keep standard abbreviations normally cased (`DB`, `SQL`, `JSON`, `UI`, `API`); prefer full English words otherwise.
 - Built-in/library names are exempt. Never start or end a name with an underscore. Treat filenames as case-sensitive even on Windows.
+
+### Explicitness over brevity
+
+`loose_snake_case` also means being **explicit** — we do not artificially shorten names. Always prefer the longer, semantically stronger version over the shorter, weaker one. This matters most in **code** (methods, variables), and applies to filenames too.
+
+- A single word is **almost always disqualified** as a name, because one word rarely qualifies the thing well enough.
+- A good name (file, method, variable) usually has **three or more words**.
+- This is a strong preference, **not a hard rule** — genuine exceptions exist (and the existing short planning filenames in this folder are grandfathered in).
+
