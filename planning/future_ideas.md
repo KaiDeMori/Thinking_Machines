@@ -13,7 +13,7 @@ Kids are a primary audience, and this must not become "a 10-finger typing course
 
 - Optionally give Soki a way to **create images** with `gpt-image-2` — one of the first models that reliably does infographics, posters, overviews, and handles text well.
 - We already have a working, tested app using `gpt-image-2`, so this won't start from scratch.
-- Note: Anthropic has no image generation, so this would be an **isolated image-API call** (a Soki tool), deliberately kept *outside* the Anthropic conversation core — not a reopening of multi-provider support for the main model (see [model_providers.md](model_providers.md)).
+- Anthropic has no image generation, so this would be an **isolated image-API call** exposed to Soki as a tool, separate from the conversation core.
 
 ## SFX toolkit
 

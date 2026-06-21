@@ -25,7 +25,7 @@ This folder is the **source of truth** for the thinking behind *Thinking Machine
 - [soundscapes.md](soundscapes.md) — the no-sound policy and how Soki suggests external listening instead.
 - [data_and_storage.md](data_and_storage.md) — the data model (character sheet, Topics, user_situation), where things live (localStorage vs IndexedDB), backup/restore, context-window strategy, users/nicknames.
 - [documents.md](documents.md) — bring-your-own-docs (upload + URL) and the old PDF problem.
-- [model_providers.md](model_providers.md) — **Anthropic only** (hard pivot): Messages API, models (Opus 4.8 / Haiku 4.5), native `web_search`/`web_fetch`/citations, Files API, structured outputs, API keys & config.
+- [model_providers.md](model_providers.md) — **Anthropic** (Messages API): models (Opus 4.8 / Haiku 4.5), native `web_search`/`web_fetch`/citations, Files API, structured outputs, API keys & config.
 - [technology.md](technology.md) — build (Vite + TypeScript), the static-client constraint, multi-language, naming conventions.
 - [future_ideas.md](future_ideas.md) — voice input/output, image generation, the SFX toolkit, PDF tooling.
 

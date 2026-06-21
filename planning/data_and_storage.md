@@ -19,7 +19,7 @@ Keep the boundary explicit so it never gets muddled: *small config → localStor
 ## Context-window strategy  [decided]
 
 - **1BFC** — "one big-fat context". Opus 4.8 has a **1M** window, so the whole conversation just fits. This is the default and, in practice, all we need.
-- When a conversation eventually grows too large, lean on Anthropic's **server-side compaction** (beta) rather than building our own rolling-context/hand-off machinery. (This replaces the earlier "rolling-context" plan, which existed mainly for small-context local models — and we no longer support those. See [model_providers.md](model_providers.md).)
+- When a conversation eventually grows too large, lean on Anthropic's **server-side compaction** (beta). See [model_providers.md](model_providers.md).
 
 ## Users  [decided]
 

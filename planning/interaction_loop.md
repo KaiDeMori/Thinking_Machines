@@ -11,7 +11,7 @@ Each session opens with a small **pre-filled choice questionnaire** — the one 
 > What is currently on your mind?
 > What do you want to discuss?
 
-This sets the general topic and goal of the session. Each question is a **button**; clicking one stores the selection and loads a matching predefined **intent** file that shapes how Soki runs this kind of Topic (see *Assembling Soki* below). This supersedes the earlier Think/Learn/Talk questionnaire in `../The idea.md`.
+This sets the general topic and goal of the session. Each question is a **button**; clicking one stores the selection and loads a matching predefined **intent** file that shapes how Soki runs this kind of Topic (see *Assembling Soki* below).
 
 ## The human must initiate the topic  [decided]
 

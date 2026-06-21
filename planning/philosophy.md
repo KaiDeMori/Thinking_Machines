@@ -1,6 +1,6 @@
 # Philosophy — the why
 
-Read this before proposing anything. Several otherwise-sensible product instincts are *wrong here* because they fight the thesis.
+Read this first — it is the *why* behind every other decision in this folder.
 
 ## The thesis
 
@@ -12,18 +12,18 @@ Design thesis taken straight from the shorts:
 
 - **"Be bored."** Fallow mental space is where thought forms. Modern UIs fill every pause with stimulation; we do the opposite. Boredom is a feature, not a bug.
 - **"Who gets to think?" → texture: rested, unhurried, unstimulated.** That texture is the product. Anything that injects hurry or pressure damages it.
-- **Trust the user.** No guardrails against the user. "Alignment is an illusion." The only acceptable safeguards are against silly mistakes (e.g. an accidental huge file), never against the person.
+- **Trust the user.** "Alignment is an illusion." Safeguards exist only against silly mistakes (e.g. an accidental huge file), never against the person.
 - **Anti-slop.** Output for output's sake is the enemy.
 
-## What we deliberately do NOT build
+## Design principles
 
-These were considered and rejected *because* they contradict the thesis. Do not re-propose them:
+These follow from the thesis and shape every product decision:
 
-- **No in-app cost meter / token budget.** It injects exactly the hurry the project removes. Cost is handled by **provider-side budgets** — a silent hard wall. Cost is out of scope. See [model_providers.md](model_providers.md).
-- **No end-of-session takeaway artifact.** "The user walks away with nothing and everything." Knowing when to stop is the user's skill, not ours to automate. An artifact would be slop.
-- **No retention / engagement optimisation.** No streaks, badges, nags, "are you still there?", countdowns, progress bars that pressure.
-- **No guardrails / prompt-injection defences against the user.** Trust is the foundation. See [documents.md](documents.md).
-- **No templates or examples for the opening question.** The user *must* initiate the topic themselves — it is the first mental step into the world of thinking. See [interaction_loop.md](interaction_loop.md).
+- **Nothing in the app creates time pressure.** The experience stays unhurried. Cost is handled silently by **provider-side budgets** (a hard wall), so it never surfaces as in-app pressure. See [model_providers.md](model_providers.md).
+- **The value is the process, not an output.** The user walks away with whatever they walk away with; knowing when to stop is their skill.
+- **The app never competes for attention.** The calm is the point.
+- **The user initiates.** The opening topic is answered by the human — the first mental step into thinking. See [interaction_loop.md](interaction_loop.md).
+- **Trust in the user is foundational.** See [documents.md](documents.md).
 
 ## Latency reframed as a feature
 

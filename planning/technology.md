@@ -14,7 +14,7 @@ Consequences worth remembering:
 ## Build: Vite + TypeScript  [decided]
 
 - **TypeScript**, because real types are worth a small build step.
-- **Vite** as the bundler/dev server. The dev server + HMR is the thing we feel every day, and Vite handles TS, multi-page, and our libraries with roughly one config file. (esbuild-alone was the more ascetic alternative; Vite uses esbuild under the hood and removes more daily friction. This isn't a framework SPA — Vite stays "simple".)
+- **Vite** as the bundler/dev server. The dev server + HMR is the thing we feel every day, and it handles TS, multi-page, and our libraries with roughly one config file — simple, not a framework SPA.
 
 ## Multi-language  [decided]
 
@@ -38,5 +38,5 @@ Per the project standard (also summarised in [AGENTS.md](AGENTS.md)):
 
 - A single word is **almost always disqualified** as a name, because one word rarely qualifies the thing well enough.
 - A good name (file, method, variable) usually has **three or more words**.
-- This is a strong preference, **not a hard rule** — genuine exceptions exist (and the existing short planning filenames in this folder are grandfathered in).
+- This is a strong preference, **not a hard rule** — genuine exceptions exist.
 

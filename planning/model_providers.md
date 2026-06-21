@@ -4,18 +4,14 @@ How Soki talks to a model, and how the user configures that.
 
 ## Plan of record  [decided]
 
-**Anthropic only.** A hard pivot: we build directly on the Anthropic **Messages API** and use it the way it's designed — no multi-provider abstraction, no OpenAI adapter, no local-LLM support, no compatibility shims.
+Soki is built directly on the Anthropic **Messages API**, used the way it's designed.
 
-**Why:** fetch and fact-checking are the crucial, non-negotiable parts of this app, and Anthropic does them natively (server-side `web_search` + `web_fetch` + citations) where others need workarounds. The field moves too fast to design a reliable cross-provider abstraction now, and a compatibility layer carries a real risk the app never works well. Build on the system that already works; revisit other providers only if there's ever a concrete reason.
-
-This deletes a lot of previously-planned complexity: the OpenAI/Responses adapter, the "OpenAI-compatible covers local too" surface, the structured-output text-parsing fallback, and the `URL_reader_service` URL-fetch workaround are all **gone**.
+**Why Anthropic:** fetch and fact-checking are the crucial, non-negotiable parts of this app, and Anthropic does them natively — server-side `web_search` + `web_fetch` + citations. Building straight on those keeps the whole thing simple.
 
 ## Models  [decided]
 
 - **`claude-opus-4-8`** — the "real deal" Soki. **1M context** (our 1BFC default), strongest reasoning, native web tools + citations.
 - **`claude-haiku-4-5`** — used for **testing** (cheap, fast; 200K context).
-
-(`claude-fable-5` is the most capable model in Anthropic's catalog but isn't our default; switching is a one-line model-string change if it ever matters.)
 
 ## Native server-side tools  [decided]
 
@@ -25,7 +21,7 @@ Enabled per request, executed on Anthropic's side — we don't build or host the
 - **`web_fetch`** — fetches the content of a **specific URL**. This is what makes bring-your-own-URL work natively (see [documents.md](documents.md)).
 - (Later: `code_execution`, etc. — when a feature needs them.)
 
-These replace any custom "fetch" tool. Our own *custom* tools (e.g. the SFX toolkit) still follow the code-first pattern below.
+Our own *custom* tools (e.g. the SFX toolkit) follow the code-first pattern below.
 
 ## Factual correctness  [decided]
 
@@ -33,7 +29,7 @@ Factual correctness is paramount, and only honesty outranks it. Soki must **chec
 
 ## Structured outputs & custom tools  [decided]
 
-- **Structured outputs:** use `output_config.format` (JSON schema) / strict tool use / the SDK's `messages.parse()`. Both Opus 4.8 and Haiku 4.5 support it, so **no text-parsing fallback is needed**.
+- **Structured outputs:** use `output_config.format` (JSON schema) / strict tool use / the SDK's `messages.parse()`. Both Opus 4.8 and Haiku 4.5 support it.
 - **Custom tools** (the ones we write — SFX, etc.) are **defined by code, derived for prompts**: the real method signature + comments are the single source of truth; prompt instructions and JSON schema are derived from that code so they can't drift.
 - **Caveat:** **citations and structured outputs are mutually exclusive** (combining them returns a 400). So a find-the-error *verification* call (structured output) and a *fact-gathering* call (citations) must be **separate calls**.
 
@@ -43,7 +39,7 @@ Use the **Files API** (upload once, reference by `file_id` across turns) plus na
 
 ## Context window  [decided]
 
-Opus 4.8's **1M context** is the 1BFC default (see [data_and_storage.md](data_and_storage.md)). When a conversation eventually needs trimming, Anthropic's **server-side compaction** (beta) does it natively — we don't build our own rolling-context machinery unless we have to.
+Opus 4.8's **1M context** is the 1BFC default (see [data_and_storage.md](data_and_storage.md)). When a conversation eventually needs trimming, Anthropic's **server-side compaction** (beta) does it natively.
 
 ## SDK & static-client access  [leaning]
 
