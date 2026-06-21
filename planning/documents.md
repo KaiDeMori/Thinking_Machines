@@ -1,28 +1,20 @@
 # Bring-your-own-docs & the PDF problem
 
-Letting the user bring their own material in as context for the conversation.
+Letting the user bring their own material in as context for the conversation. With the Anthropic pivot (see [model_providers.md](model_providers.md)), both intake paths are handled **natively** — no client-side fetcher, no `URL_reader_service` workaround.
 
 ## Two intake paths  [decided]
 
-1. **Upload a file** (PDF, markdown, text, …) → parse → store structured in the DB (see [data_and_storage.md](data_and_storage.md)).
-2. **Provide a URL** → fetch → parse the same way.
+1. **Upload a file** (PDF, image, markdown, text, …) → via the Anthropic **Files API** (upload once, reference by `file_id`). Claude reads PDFs, images, and notebooks directly.
+2. **Provide a URL** → handed to the model, which retrieves it with the native **`web_fetch`** server-side tool.
 
-Both need a parser/fetcher that extracts the relevant information and stores it in a structured form.
-
-> **Note on fetching:** a pure browser client cannot fetch arbitrary third-party URLs (CORS), and cannot verify citations by fetching them. The resolution is to **delegate fetching/verification to the model provider's server-side web/fetch tools** — the model fetches, not our page. This keeps the app a static client. It only works on the frontier-model path; local models get a reduced feature set. See [model_providers.md](model_providers.md).
+The browser never fetches arbitrary origins itself (CORS) — it doesn't need to. The model does the fetching server-side.
 
 ## Trust, not guardrails  [decided]
 
 Uploaded/fetched content becomes model context, which in theory enables prompt injection. We **do not** defend against the user — trust is the foundation (see [philosophy.md](philosophy.md)). The only acceptable limits are gentle **silly-mistake safeguards** (e.g. a file-size or character-count cap), and only to prevent accidents, never to hinder.
 
-## The old PDF problem  [leaning]
+## The old PDF problem  [mostly solved]
 
-Ground rule: **if a better format exists (e.g. arXiv), never look at the PDF.** 😅
+Ground rule still applies: **if a better format exists (e.g. arXiv), never look at the PDF.** 😅
 
-Beyond that, to be settled by experiment:
-
-- Give Soki a tool to **convert PDF → markdown** for easier digestion (libraries exist; results vary, but it beats raw PDF as a starting point).
-- For vision-capable models, also provide a **rendered image** of the PDF.
-- Some provider endpoints may already "understand" PDFs directly — investigate before building our own pipeline.
-
-See also [future_ideas.md](future_ideas.md) for PDF tooling.
+Beyond that, Claude reads PDFs (and rendered images) **directly** via the Files API / document blocks, so we don't need to build a PDF→markdown pipeline. For URLs that point at PDFs, `web_fetch` handles retrieval. Revisit a dedicated converter only if direct reading proves insufficient in practice.

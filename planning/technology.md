@@ -2,13 +2,14 @@
 
 ## The static-client constraint  [decided]
 
-The hosted page runs on a plain webserver with **no server-side technology** and must open in any common browser. Minimise bloat; **no complex frameworks.** Some libraries are fine where they earn their place (provider connectors, a zip library, a PDF parser).
+The hosted page runs on a plain webserver with **no server-side technology** and must open in any common browser. Minimise bloat; **no complex frameworks.** Some libraries are fine where they earn their place (the official Anthropic SDK, a zip library).
 
 Consequences worth remembering:
 
-- Arbitrary URL fetching / reference verification can't happen in the browser (CORS) — it is delegated to provider-side tools. See [model_providers.md](model_providers.md) and [documents.md](documents.md).
+- The browser never fetches arbitrary origins itself (CORS) — it doesn't need to. Fetching, web search, and reference-checking are delegated to Anthropic's **server-side tools** (`web_fetch` / `web_search`). See [model_providers.md](model_providers.md) and [documents.md](documents.md).
+- Calling the Anthropic API directly from the page requires browser-origin access to be permitted — **verify Anthropic's browser-direct-access mechanism early** (it's load-bearing for a static client). See [model_providers.md](model_providers.md).
 - Storage is browser-only: localStorage + IndexedDB. See [data_and_storage.md](data_and_storage.md).
-- API keys live in the browser; this is accepted (bring-your-own-key, family/personal use; cost capped by provider-side budgets).
+- The Anthropic API key lives in the browser; this is accepted (bring-your-own-key, family/personal use; cost capped by provider-side budgets).
 
 ## Build: Vite + TypeScript  [decided]
 

@@ -13,7 +13,7 @@ Prose layers, composed into the model's system context in order:
 
 Passed **alongside** the prose (not a prose layer):
 
-- **tools** — callable functions (tool-use), model-dependent, OpenAI-first. Defined by code, derived for prompts; first tool `fetch_from_web`. See [model_providers.md](model_providers.md).
+- **tools** — Anthropic's **native server-side tools** (`web_search`, `web_fetch`; later `code_execution`) plus any **custom tools** we write (e.g. SFX). The web tools cover fetch/fact-check natively; custom tools are defined by code and derived for prompts. See [model_providers.md](model_providers.md).
 
 So one call = `character + intent + user_context + (active activity)` as system context, the user's prompt as the user message, and the applicable `tools` in the tools parameter.
 
@@ -35,4 +35,4 @@ soki/
 ```
 
 - The **content** of the intent and activity files is still to be authored — their semantics are [open], like the character/persona text itself.
-- A **prompt assembler** (e.g. `assemble_soki_prompt`) reads the active layers + dynamic user context + derived tool list and produces the final request for the chosen provider adapter (see [model_providers.md](model_providers.md)).
+- A **prompt assembler** (e.g. `assemble_soki_prompt`) reads the active layers + dynamic user context + the tool list and produces the final Anthropic Messages request (see [model_providers.md](model_providers.md)).

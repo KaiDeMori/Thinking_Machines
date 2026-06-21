@@ -16,14 +16,10 @@ What we store, and where it lives. All client-side (see [technology.md](technolo
 
 Keep the boundary explicit so it never gets muddled: *small config → localStorage; everything else → IndexedDB.*
 
-## Context-window strategy  [decided to start, architecture must support both]
+## Context-window strategy  [decided]
 
-Two approaches, chosen by a global config setting:
-
-- **1BFC** — "one big-fat context". For large-context frontier models (e.g. ~1M), the whole conversation just fits. **Start here.**
-- **rolling-context** — summarising + hand-off files for smaller-context (esp. local) models.
-
-Begin with 1BFC, but the architecture must support rolling-context from the start.
+- **1BFC** — "one big-fat context". Opus 4.8 has a **1M** window, so the whole conversation just fits. This is the default and, in practice, all we need.
+- When a conversation eventually grows too large, lean on Anthropic's **server-side compaction** (beta) rather than building our own rolling-context/hand-off machinery. (This replaces the earlier "rolling-context" plan, which existed mainly for small-context local models — and we no longer support those. See [model_providers.md](model_providers.md).)
 
 ## Users  [decided]
 
