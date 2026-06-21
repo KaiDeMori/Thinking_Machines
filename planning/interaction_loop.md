@@ -4,19 +4,18 @@ How a session actually flows. Persona/tone is in [soki_persona.md](soki_persona.
 
 ## Session start  [decided]
 
-Each session opens with a small **pre-filled choice questionnaire** — the one place we offer fixed options, because it sets the goal, not the content:
+Each session opens with a small **pre-filled choice questionnaire** — the one place we offer fixed options, because it sets the goal, not the content.
 
-- Think about something.
-- Learn something.
-- Talk about something.
+> What do you want to learn about?
+> What interests you?
+> What is currently on your mind?
+> What do you want to discuss?
 
-This sets the general goal of the session.
+This sets the general topic and goal of the session.
 
 ## The human must initiate the topic  [decided]
 
-After the goal is chosen, the **first real question ("what will this be about?") must be answered by the human.** No templates, no examples, no suggestions. This is deliberate: it is the first mental step into the world of discovery. We do not do this step for them. See [philosophy.md](philosophy.md).
-
-Opening prompts are in Soki's own warm voice, e.g. "What do you want to learn about?", "What's on your mind?", "What do you want to discuss?"
+After the goal is chosen, the **first question must be answered by the human.** No templates, no examples, no suggestions. This is deliberate: it is the first (mental) step the user takes to enter this world of discovery, learning and thinking. We do not do this step for them. See [philosophy.md](philosophy.md).
 
 ## The conversation  [decided]
 
