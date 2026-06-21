@@ -134,4 +134,4 @@ Gotchas worth remembering:
 - A CORS block yields *no* HTTP status in JS. That's distinct from a 401 (bad/empty key) or 400 (malformed body), both of which mean the request *did* reach Anthropic — i.e. CORS is fine and only the request is wrong.
 - The API key lives in the browser. Accepted for this app (bring-your-own-key; cost capped by provider-side budgets) — see `../planning/model_providers.md`.
 
-Stretch goals (still open, not blocking): repeat with the official `@anthropic-ai/sdk` + `dangerouslyAllowBrowser: true`, and try a streaming request.
+Stretch goals — **done (2026-06-21):** the official `@anthropic-ai/sdk` also works browser-direct, loaded as an ESM module from a CDN (no build step) with `dangerouslyAllowBrowser: true` (which is what makes the SDK send the required header). Both a non-streaming call (HTTP 200, reply rendered) and a streaming call (token-by-token, then `[stream complete]` with usage) succeeded against `claude-haiku-4-5`. Spike file: `sdk_and_streaming.html`. Streaming is confirmed functional but **Soki does not need it** — recorded only to show the path is open.
