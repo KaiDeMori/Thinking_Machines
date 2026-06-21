@@ -45,7 +45,7 @@ Opus 4.8's **1M context** is the 1BFC default (see [data_and_storage.md](data_an
 
 Use the **official Anthropic SDK** (`@anthropic-ai/sdk`, TypeScript — matches our [technology.md](technology.md) stack). A thin internal seam around the call is fine for testability, but it is Anthropic-native, **not** a provider-abstraction layer.
 
-> **[open] — verify before committing:** calling Anthropic directly from a static browser page needs browser-origin access to be permitted (Anthropic has a browser-direct-access mechanism). Confirm it works from our static client early, since the whole app depends on it.
+> **[open] — verify before committing:** calling Anthropic directly from a static browser page needs browser-origin access to be permitted (Anthropic has a browser-direct-access mechanism). Confirm it works from our static client early, since the whole app depends on it. **First spike planned: `../anthropic_experiments/` (see its README).**
 
 ## API keys & config  [decided]
 
