@@ -1,0 +1,32 @@
+# Planning — map of the idea
+
+This folder is the **source of truth** for the thinking behind *Thinking Machines* (the "Soki" app). It is a set of small, cross-referencing documents — a cascade. Start here, follow the links.
+
+`../The idea.md` is the original free-form brain-dump and stays as the historical seed. These planning docs are the distilled, organised version. When the two disagree, **these docs win**.
+
+## How to read this folder
+
+- Each doc covers one aspect and links to its neighbours.
+- Every claim carries a status so we know how firm it is:
+  - **[decided]** — agreed, build on it.
+  - **[leaning]** — current preference, not locked.
+  - **[open]** — genuinely undecided, needs discussion or experimentation.
+- We are at the **vision stage**. No application code exists yet. Almost nothing is irreversibly locked; the philosophy is the firmest thing here.
+
+## The map
+
+- [philosophy.md](philosophy.md) — the *why*. The anti-engagement thesis, what we deliberately refuse to build, and the values inherited from the "People of the Prompt" shorts. Read this first.
+- [soki_persona.md](soki_persona.md) — who Soki is. Voice, the "spoiler-free honest co-thinker" stance, persuadability, audience-flexing register.
+- [interaction_loop.md](interaction_loop.md) — the session flow. Session start, human-initiates-the-topic, question-asking, find-the-error rounds, escape hatches.
+- [thinking_time.md](thinking_time.md) — the heart of the experience. The deferred reveal ("Show me"), fuzzy timing, the ambient state-change cue, and the thinking visuals (window / screen / away).
+- [soundscapes.md](soundscapes.md) — the no-sound policy and how Soki suggests external listening instead.
+- [data_and_storage.md](data_and_storage.md) — the data model (character sheet, Topics, user_situation), where things live (localStorage vs IndexedDB), backup/restore, context-window strategy, users/nicknames.
+- [documents.md](documents.md) — bring-your-own-docs (upload + URL) and the old PDF problem.
+- [model_providers.md](model_providers.md) — the provider abstraction/wrapper, OpenAI-first plan, structured outputs, factual correctness, API keys & the welcome/config flow.
+- [technology.md](technology.md) — build (Vite + TypeScript), the static-client constraint, multi-language, naming conventions.
+- [future_ideas.md](future_ideas.md) — voice input/output, image generation, the SFX toolkit, PDF tooling.
+
+## Conventions
+
+- Naming follows the project standard: `loose_snake_case` for files/variables/most things, `Loose_snake_head_case` for classes; keep standard abbreviations (DB, SQL, JSON, UI, API) normally cased; prefer full English words. (`AGENTS.md` and `MEMORY.md` are convention filenames, exempt like `README`.)
+- **No line numbers in any plan.** Refer to sections, functions, or concepts by name — line numbers rot.

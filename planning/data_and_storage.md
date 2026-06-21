@@ -1,0 +1,34 @@
+# Data & storage
+
+What we store, and where it lives. All client-side (see [technology.md](technology.md)).
+
+## The data model
+
+- **Character sheet**  [decided] — one **per user**. The persistent "model of the user": what they know, where they come from, interests, how they like to think, listening habits, and **voice-calibration** hints (see [soki_persona.md](soki_persona.md)). Grows over time across all sessions.
+- **Topics**  [decided] — per-discourse working notes. There is one active **"The Topic"** and a shelf of previous **"Topics"**. A Topic holds the notes for one concrete thing the user is thinking/learning/talking about.
+- **`user_situation`**  [decided] — the user's *real-world* setting (noisy room, quiet forest, etc.), distinct from the model's token context. Named literally to avoid overloading the word "context". Feeds soundscape and tone choices (see [soundscapes.md](soundscapes.md)).
+- **Structured store**  [decided] — citations and cached online resources, kept in a structured form for reuse and fact-checking (see [model_providers.md](model_providers.md) and [documents.md](documents.md)).
+
+## Where it lives  [decided]
+
+- **localStorage** — small config only (nickname, language, provider settings, current visual mode). Synchronous, string-only, ~5 MB.
+- **IndexedDB** — everything heavy: conversation/Topic history, uploaded documents, cached resources, citations. This is the "browser DB" from the seed doc.
+
+Keep the boundary explicit so it never gets muddled: *small config → localStorage; everything else → IndexedDB.*
+
+## Context-window strategy  [decided to start, architecture must support both]
+
+Two approaches, chosen by a global config setting:
+
+- **1BFC** — "one big-fat context". For large-context frontier models (e.g. ~1M), the whole conversation just fits. **Start here.**
+- **rolling-context** — summarising + hand-off files for smaller-context (esp. local) models.
+
+Begin with 1BFC, but the architecture must support rolling-context from the start.
+
+## Users  [decided]
+
+On start, either a user is already "logged in" or we ask for a **nickname**. This is **personalisation, not security** — no auth, no protection. It exists so friends and family can share one browser and each keep their own character sheet and Topics. The nickname is freely chosen.
+
+## Backup / restore  [decided]
+
+Provide a one-click export of **all** relevant data + config into a downloadable **zip**, and a matching restore. Use a JS zip library (the "Imaginer" app already does this — reuse that approach). This covers device switching and plain backups.
