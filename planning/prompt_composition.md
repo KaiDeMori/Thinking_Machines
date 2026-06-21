@@ -24,7 +24,7 @@ Authored md files (the static layers) live together. Tools are **not** here — 
 ```
 soki/
   character/
-    soki_character.md
+    soki.character.md
   intents/
     learn_about.intent.md     # "What do you want to learn about?"
     interests.intent.md       # "What interests you?"
