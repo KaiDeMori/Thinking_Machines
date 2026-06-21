@@ -26,12 +26,12 @@ soki/
   character/
     soki_character.md
   intents/
-    learn_about_intent.md     # "What do you want to learn about?"
-    interests_intent.md       # "What interests you?"
-    on_your_mind_intent.md    # "What is currently on your mind?"
-    discuss_intent.md         # "What do you want to discuss?"
+    learn_about.intent.md     # "What do you want to learn about?"
+    interests.intent.md       # "What interests you?"
+    on_your_mind.intent.md    # "What is currently on your mind?"
+    discuss.intent.md         # "What do you want to discuss?"
   activities/
-    find_the_error_activity.md
+    find_the_error.activity.md
 ```
 
 - The **content** of the intent and activity files is still to be authored — their semantics are [open], like the character/persona text itself.
