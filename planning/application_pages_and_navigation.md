@@ -1,0 +1,17 @@
+# Application pages & navigation
+
+The top-level screens and how the user moves between them. The guiding rule: **technical setup (per-install) is strictly separate from new-user onboarding (per-user).**
+
+## Pages  [leaning]
+
+- **Home page** — the landing once everything is set up. Shows previous **Topics** (see [data_and_storage.md](data_and_storage.md)) and a **config button**. Starting or continuing a Topic happens from here (flow in [interaction_loop.md](interaction_loop.md)).
+- **Config page** — a hub that leads to two pages:
+  - **Users page** — switch between users and create a new user (a freely chosen nickname; data in [data_and_storage.md](data_and_storage.md)). Creating a user triggers [new_user_onboarding.md](new_user_onboarding.md).
+  - **Technical config page** — change technical details like API keys/endpoints, with a test-connection check. This is the *same* page used at first startup. Its content is described in [model_providers.md](model_providers.md).
+
+## First startup vs. returning  [leaning]
+
+- **First startup** (no keys yet): technical config page (required) → on completion, drop straight into a *create-new-user* state → onboarding → home page.
+- **Returning**: straight to the home page. The technical config page and user management are reachable any time via the config button.
+
+The only structural difference between first startup and later use is that first startup chains technical setup directly into create-new-user. Everything else is reached through the home page's config button.

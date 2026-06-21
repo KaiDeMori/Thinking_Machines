@@ -28,5 +28,5 @@ Factual correctness is paramount, and only honesty outranks it. Soki must **chec
 ## API keys & config  [decided]
 
 - Cost is controlled by **provider-side budgets** (a silent hard wall), never an in-app meter — see [philosophy.md](philosophy.md). If one conversation can blow a budget, that is not something the app should be solving.
-- Before the app starts, a dedicated **welcome page** explains the idea and asks for **API keys and technical config** (endpoints, for local models). This is separate from the nickname (see [data_and_storage.md](data_and_storage.md)).
+- The **technical config page** (per-install) collects **API keys and technical config** (endpoints, for local models). It is required before anything can start, and is reachable any time via the config button. This is purely technical — it does **not** explain the idea (that belongs to per-user onboarding) and is separate from the nickname. See [application_pages_and_navigation.md](application_pages_and_navigation.md) and [data_and_storage.md](data_and_storage.md).
 - Provide a **test-connection** feature that confirms keys/endpoints are valid and working before the conversation can begin.
