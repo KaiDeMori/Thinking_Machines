@@ -1,2 +1,3 @@
 # Dedicated Chrome dev profile used by the browser-direct-call launch config
 /chrome_user_profile/
+.vscode/sftp.json
