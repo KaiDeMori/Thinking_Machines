@@ -118,4 +118,20 @@ Paste a real Anthropic key, click **Send**.
 
 ## Findings
 
-_(empty — fill in after running the experiment)_
+**Result (2026-06-21): YES — a static page can call the Anthropic Messages API directly from the browser.** The single load-bearing `[open]` risk for the static-client architecture clears.
+
+What made it work:
+- Served the repo over `http://localhost:5500` via the VS Code **LiveServer** extension; opened `browser_direct_call/index.html` in a dev Chrome with a dedicated profile (see `../.vscode/launch.json`).
+- Plain `fetch()` — no SDK, no build step, no dependencies.
+- The request carried `anthropic-dangerous-direct-browser-access: true` (this is what the official JS SDK sets via `dangerouslyAllowBrowser: true`).
+- `POST https://api.anthropic.com/v1/messages`, model `claude-haiku-4-5`, `max_tokens: 16` → **HTTP 200**, reply rendered ("Hello").
+
+The header is required *and* sufficient:
+- **With** the header → 200 + reply. CORS preflight is answered; the request reaches Anthropic.
+- **Without** the header → `fetch` throws `TypeError: Failed to fetch`, **no HTTP status reaches JavaScript** — the CORS-block signature. The devtools console shows the generic CORS error and points at the missing header.
+
+Gotchas worth remembering:
+- A CORS block yields *no* HTTP status in JS. That's distinct from a 401 (bad/empty key) or 400 (malformed body), both of which mean the request *did* reach Anthropic — i.e. CORS is fine and only the request is wrong.
+- The API key lives in the browser. Accepted for this app (bring-your-own-key; cost capped by provider-side budgets) — see `../planning/model_providers.md`.
+
+Stretch goals (still open, not blocking): repeat with the official `@anthropic-ai/sdk` + `dangerouslyAllowBrowser: true`, and try a streaming request.

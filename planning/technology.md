@@ -7,7 +7,7 @@ The hosted page runs on a plain webserver with **no server-side technology** and
 Consequences worth remembering:
 
 - The browser never fetches arbitrary origins itself (CORS) — it doesn't need to. Fetching, web search, and reference-checking are delegated to Anthropic's **server-side tools** (`web_fetch` / `web_search`). See [model_providers.md](model_providers.md) and [documents.md](documents.md).
-- Calling the Anthropic API directly from the page requires browser-origin access to be permitted — **verify Anthropic's browser-direct-access mechanism early** (it's load-bearing for a static client). First spike: `../anthropic_experiments/`. See [model_providers.md](model_providers.md).
+- Calling the Anthropic API directly from the page **works — verified 2026-06-21**. The request must send the `anthropic-dangerous-direct-browser-access: true` header (the SDK's `dangerouslyAllowBrowser: true`); without it the browser blocks it at CORS. This was the load-bearing risk for the static client, and it clears. Spike: `../anthropic_experiments/browser_direct_call/`. See [model_providers.md](model_providers.md).
 - Storage is browser-only: localStorage + IndexedDB. See [data_and_storage.md](data_and_storage.md).
 - The Anthropic API key lives in the browser; this is accepted (bring-your-own-key, family/personal use; cost capped by provider-side budgets).
 

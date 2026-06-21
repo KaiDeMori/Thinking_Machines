@@ -45,7 +45,7 @@ Opus 4.8's **1M context** is the 1BFC default (see [data_and_storage.md](data_an
 
 Use the **official Anthropic SDK** (`@anthropic-ai/sdk`, TypeScript — matches our [technology.md](technology.md) stack). A thin internal seam around the call is fine for testability, but it is Anthropic-native, **not** a provider-abstraction layer.
 
-> **[open] — verify before committing:** calling Anthropic directly from a static browser page needs browser-origin access to be permitted (Anthropic has a browser-direct-access mechanism). Confirm it works from our static client early, since the whole app depends on it. **First spike planned: `../anthropic_experiments/` (see its README).**
+> **[verified 2026-06-21]:** a static browser page **can** call the Anthropic Messages API directly. The request must carry the `anthropic-dangerous-direct-browser-access: true` header (the official SDK sets it via `dangerouslyAllowBrowser: true`); with it we got HTTP 200 from `claude-haiku-4-5`, without it the browser blocks the request at CORS (a `TypeError` with no HTTP status). The static-client architecture holds. Spike + full write-up: `../anthropic_experiments/browser_direct_call/` (README → Findings).
 
 ## API keys & config  [decided]
 
