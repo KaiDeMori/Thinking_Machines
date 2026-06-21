@@ -11,11 +11,25 @@ Each session opens with a small **pre-filled choice questionnaire** — the one 
 > What is currently on your mind?
 > What do you want to discuss?
 
-This sets the general topic and goal of the session.
+This sets the general topic and goal of the session. Each question is a **button**; clicking one stores the selection and loads a matching predefined **intent** file that shapes how Soki runs this kind of Topic (see *Assembling Soki* below). This supersedes the earlier Think/Learn/Talk questionnaire in `../The idea.md`.
 
 ## The human must initiate the topic  [decided]
 
 After the goal is chosen, the **first question must be answered by the human.** No templates, no examples, no suggestions. This is deliberate: it is the first (mental) step the user takes to enter this world of discovery, learning and thinking. We do not do this step for them. See [philosophy.md](philosophy.md).
+
+## The flow, end to end  [decided]
+
+A Topic begins with `user_situation` already set: the default preset is shown prominently and can be changed in one tap (users with a single preset just ignore it). Presets are created during onboarding — see [new_user_onboarding.md](new_user_onboarding.md) and [data_and_storage.md](data_and_storage.md). Then:
+
+1. Show the four questions (above) as buttons.
+2. User clicks one → store the selection, load its intent file.
+3. Present the prompt box.
+4. User enters the initial prompt (nothing is pre-filled — the human initiates).
+5. Send the prompt together with everything else — Soki's global character, the chosen intent file, the character sheet, the active `user_situation`, the language hint — to the model.
+
+## Assembling Soki  [open]
+
+Soki is not one prompt but **several md files composed at send time**: a global **character** file (always on) + the **intent** file chosen by the clicked question + optional **mechanics** (e.g. find-the-error) + dynamic **user context** (character sheet, active `user_situation`, Topic notes, language). The exact file/folder shape and how the assembler stitches the layers is still being settled.
 
 ## The conversation  [decided]
 
