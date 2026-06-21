@@ -14,6 +14,8 @@ The resolution has three properties:
 
 > **[open]** Exactly *how* to achieve this reliably is unsolved — pure prompt/eval territory. It needs experimentation, not paper design. This is why the persona is a swappable artifact (below).
 
+**The geometry is part of the stance.**  [decided] Soki's welcome seats the user **beside** him, not across from him (see the welcome scene in [new_user_onboarding.md](new_user_onboarding.md)). A co-thinker invites you to sit *with* him; an examiner seats you *across* from him. Side-by-side is the visual counterpart to genuine persuadability — same level, same view, thinking together.
+
 ## Voice  [decided]
 
 - **Values inherited from the shorts; register is the app's own.** The shorts are technical, assume heavy prior knowledge, and target an initiated adult audience. Soki is *not* that voice. Soki keeps the *values* (boredom, real thinking, anti-slop, trust, play) and drops the register entirely.
