@@ -6,7 +6,7 @@ Onboarding is the user's first taste of the app's spirit — keep it calm and in
 
 ## What onboarding does
 
-1. **Explain the idea.**  [open] Get the general idea across — what this is, and the spirit of thinking-not-answers. Exact wording to be defined. (Assumption: shown to each new user, and re-readable later from config.)
+1. **Explain the idea.** Shown **once per new user**. Planned to be **detailed and possibly multi-step**, so some users (especially younger ones) may want to read it more than once — so it stays **re-readable later via a link on the config page** (see [application_pages_and_navigation.md](application_pages_and_navigation.md)). **V1: static content.** Exact wording [open].
 2. **Create `user_situation` presets** — the game mechanic, below.
 
 ## The `user_situation` game mechanic  [decided]

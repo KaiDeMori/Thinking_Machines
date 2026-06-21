@@ -17,6 +17,7 @@ This folder is the **source of truth** for the thinking behind *Thinking Machine
 
 - [philosophy.md](philosophy.md) — the *why*. The anti-engagement thesis, what we deliberately refuse to build, and the values inherited from the "People of the Prompt" shorts. Read this first.
 - [soki_persona.md](soki_persona.md) — who Soki is. Voice, the "spoiler-free honest co-thinker" stance, persuadability, audience-flexing register.
+- [prompt_composition.md](prompt_composition.md) — how Soki is assembled per call: character + intent + user-context + optional activity, with tools alongside; file/folder layout.
 - [interaction_loop.md](interaction_loop.md) — the session flow. Session start, human-initiates-the-topic, question-asking, find-the-error rounds, escape hatches.
 - [new_user_onboarding.md](new_user_onboarding.md) — the per-user intro: explain the idea and create `user_situation` presets (the game mechanic).
 - [application_pages_and_navigation.md](application_pages_and_navigation.md) — top-level screens (home, config, users, technical config) and the first-startup vs returning flow.

@@ -27,9 +27,9 @@ A Topic begins with `user_situation` already set: the default preset is shown pr
 4. User enters the initial prompt (nothing is pre-filled — the human initiates).
 5. Send the prompt together with everything else — Soki's global character, the chosen intent file, the character sheet, the active `user_situation`, the language hint — to the model.
 
-## Assembling Soki  [open]
+## Assembling Soki  [leaning]
 
-Soki is not one prompt but **several md files composed at send time**: a global **character** file (always on) + the **intent** file chosen by the clicked question + optional **mechanics** (e.g. find-the-error) + dynamic **user context** (character sheet, active `user_situation`, Topic notes, language). The exact file/folder shape and how the assembler stitches the layers is still being settled.
+Soki is not one prompt but **several layers composed at send time**: global **character** (always on) + the **intent** chosen by the clicked button + dynamic **user context** + an optional, transient **activity** (e.g. find-the-error), with **tools** passed alongside. Full layer model and file layout: [prompt_composition.md](prompt_composition.md).
 
 ## The conversation  [decided]
 

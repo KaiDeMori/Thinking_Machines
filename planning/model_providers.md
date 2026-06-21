@@ -25,6 +25,15 @@ Put **our own thin wrapper** around the provider call. Two disciplines:
 
 Factual correctness is paramount, and only honesty outranks it. Soki must **check references and confirm facts are actually true** (this is also why find-the-error uses independent checkers — see [interaction_loop.md](interaction_loop.md)). Reference fetching/verification is delegated to the **provider's server-side web/fetch tools**, keeping our page a static client. See [documents.md](documents.md).
 
+## Tools  [decided]
+
+Tools are exposed to the model via tool-use, are **model-dependent**, and are passed **alongside** the prompt (not as prose — see [prompt_composition.md](prompt_composition.md)). We target the **OpenAI API interpretation** first.
+
+- **Defined by code, derived for prompts.** A tool's real method signature + comments are the single source of truth; its prompt instructions and JSON schema are **derived from that code**, never hand-maintained in parallel, so they can't drift. (Same principle as structured outputs above.)
+- **First tool: `fetch_from_web`** — the perfect first candidate; it backs reference-checking and URL ingestion (see *Factual correctness* above and [documents.md](documents.md)).
+- **One interface, two backings.** On the hosted static client, `fetch_from_web` is backed by the provider's server-side web/fetch capability (the browser can't fetch arbitrary origins — CORS, see [technology.md](technology.md)). Local-model users (not CORS-bound) can back the same signature with their own fetch.
+- Later tools (SFX toolkit, image generation, PDF→markdown) follow the same code-first pattern — see [future_ideas.md](future_ideas.md).
+
 ## API keys & config  [decided]
 
 - Cost is controlled by **provider-side budgets** (a silent hard wall), never an in-app meter — see [philosophy.md](philosophy.md). If one conversation can blow a budget, that is not something the app should be solving.
