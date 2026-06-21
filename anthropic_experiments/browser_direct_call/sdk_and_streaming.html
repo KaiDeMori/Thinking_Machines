@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Anthropic browser-direct spike — SDK + streaming</title>
+  </head>
+  <body>
+    <h1>Anthropic browser-direct spike — SDK + streaming</h1>
+
+    <p>
+      Stretch test for <code>index.html</code>: the same browser-direct call, but
+      through the official <code>@anthropic-ai/sdk</code> (loaded as an ESM module
+      from a CDN, still no build step) with <code>dangerouslyAllowBrowser: true</code>
+      &mdash; which is what makes the SDK send the
+      <code>anthropic-dangerous-direct-browser-access</code> header. Run it once
+      non-streaming, once streaming. Paste a real key; nothing is stored or committed.
+    </p>
+
+    <p>
+      <label for="API_key_input">Anthropic API key</label><br />
+      <input
+        id="API_key_input"
+        type="password"
+        size="60"
+        placeholder="sk-ant-... (paste, do not commit)"
+        autocomplete="off"
+      />
+    </p>
+
+    <p>
+      <button id="send_non_streaming_button" type="button">
+        Send (SDK, non-streaming)
+      </button>
+      <button id="send_streaming_button" type="button">
+        Send (SDK, streaming)
+      </button>
+    </p>
+
+    <pre
+      id="output_area"
+      style="white-space: pre-wrap; word-break: break-word;"
+    ></pre>
+
+    <script type="module">
+      import Anthropic from "https://esm.sh/@anthropic-ai/sdk";
+
+      const API_key_input = document.getElementById("API_key_input");
+      const send_non_streaming_button = document.getElementById(
+        "send_non_streaming_button",
+      );
+      const send_streaming_button = document.getElementById(
+        "send_streaming_button",
+      );
+      const output_area = document.getElementById("output_area");
+
+      function make_anthropic_client() {
+        const API_key_value = API_key_input.value.trim();
+        if (!API_key_value) {
+          output_area.textContent = "Paste an API key first.";
+          return null;
+        }
+        // dangerouslyAllowBrowser lets the SDK run in a browser AND makes it send
+        // the anthropic-dangerous-direct-browser-access header on every request.
+        return new Anthropic({
+          apiKey: API_key_value,
+          dangerouslyAllowBrowser: true,
+        });
+      }
+
+      function set_buttons_disabled(is_disabled) {
+        send_non_streaming_button.disabled = is_disabled;
+        send_streaming_button.disabled = is_disabled;
+      }
+
+      function describe_error(error, elapsed_milliseconds) {
+        const reached =
+          error && error.status
+            ? "HTTP " + error.status + " — the request reached Anthropic."
+            : "No HTTP status — likely a CORS / browser-access problem.";
+        return (
+          "FAILED after " + elapsed_milliseconds + " ms\n" + reached + "\n\n" +
+          String(error)
+        );
+      }
+
+      async function send_non_streaming_request() {
+        const anthropic_client = make_anthropic_client();
+        if (!anthropic_client) return;
+
+        set_buttons_disabled(true);
+        output_area.textContent = "calling (SDK, non-streaming) ...";
+        const started_at = performance.now();
+        try {
+          const message = await anthropic_client.messages.create({
+            model: "claude-haiku-4-5",
+            max_tokens: 16,
+            messages: [{ role: "user", content: "Reply with one word: hello" }],
+          });
+          const elapsed_milliseconds = Math.round(performance.now() - started_at);
+          const first_block =
+            Array.isArray(message.content) && message.content[0];
+          const reply_text =
+            first_block && first_block.type === "text"
+              ? first_block.text
+              : JSON.stringify(message, null, 2);
+          output_area.textContent =
+            "SUCCESS — the SDK reached Anthropic from the browser.\n" +
+            "HTTP 200 in " + elapsed_milliseconds + " ms\n\n" +
+            "reply: " + reply_text;
+        } catch (error) {
+          const elapsed_milliseconds = Math.round(performance.now() - started_at);
+          output_area.textContent = describe_error(error, elapsed_milliseconds);
+        } finally {
+          set_buttons_disabled(false);
+        }
+      }
+
+      async function send_streaming_request() {
+        const anthropic_client = make_anthropic_client();
+        if (!anthropic_client) return;
+
+        set_buttons_disabled(true);
+        output_area.textContent = "streaming (SDK) ...\n\nreply: ";
+        const started_at = performance.now();
+        try {
+          const stream = anthropic_client.messages.stream({
+            model: "claude-haiku-4-5",
+            max_tokens: 64,
+            messages: [
+              { role: "user", content: "Reply with a short one-sentence greeting." },
+            ],
+          });
+          // Append each text delta as it arrives, so streaming is visible.
+          for await (const event of stream) {
+            if (
+              event.type === "content_block_delta" &&
+              event.delta.type === "text_delta"
+            ) {
+              output_area.textContent += event.delta.text;
+            }
+          }
+          const final_message = await stream.finalMessage();
+          const elapsed_milliseconds = Math.round(performance.now() - started_at);
+          output_area.textContent +=
+            "\n\n[stream complete in " + elapsed_milliseconds + " ms — " +
+            final_message.usage.output_tokens + " output tokens]";
+        } catch (error) {
+          const elapsed_milliseconds = Math.round(performance.now() - started_at);
+          output_area.textContent +=
+            "\n\n" + describe_error(error, elapsed_milliseconds);
+        } finally {
+          set_buttons_disabled(false);
+        }
+      }
+
+      send_non_streaming_button.addEventListener(
+        "click",
+        send_non_streaming_request,
+      );
+      send_streaming_button.addEventListener("click", send_streaming_request);
+    </script>
+  </body>
+</html>
