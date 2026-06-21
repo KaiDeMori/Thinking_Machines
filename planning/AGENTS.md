@@ -4,6 +4,8 @@ This folder is the **source of truth** for the thinking behind *Thinking Machine
 
 `../archive/The idea.md` is the original free-form brain-dump and stays as the historical seed. Only for archival purposes, not updated.
 
+**Resuming work?** Read `../Status.md` (repo root) first — the hand-over baton: where we are right now and the single next step. Adjust it as you go; update it at milestone end or on request.
+
 ## How to read this folder
 
 - Each doc covers one aspect and links to its neighbours.
