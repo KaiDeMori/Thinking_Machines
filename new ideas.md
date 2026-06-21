@@ -1,10 +1,21 @@
-# "onboarding" and intital character_sheet creation
+# visual themes
 
-We could ask a new user some specific, pre-scripted questions, like
-"Who are you?"
-"Do you want to tell me anything about you?"
-General, but enough spark to already make the user think.
-This should be a multi-round experience, only the first part is scripted and we provide a special pre-prompt like and describe the goal (to learn something about the user and create an initial character_sheet).
-Of course Soki will introduce itself first (anything else would be impolite 😊). I am already working on some graphics that we can use (nothing fancy, just static images, the traditional old guy with a long white beard 😂).
-I am not precisely sure what the stop condition will be and how we "UI" it.
-What do you think?
+Both should be possible via css and maybe a little js for the actual switching. not sure. should we use a library? or just do it ourselves?
+
+## Soki images
+The user could choose between different visualizations of Soki. Currently we have the traditional ancient one. Others could be:
+- A female Soki
+- Modern scolar
+- Futuristic "cyber" style
+- Pure energy being (?)
+- Fantasy "wise man" or wizard
+
+These "Soki_themes" are purely the visuals/images and do not change anything else.
+
+## UI themes
+The usual, but only for UI elements:
+- light mode
+- dark mode
+- ancient style (old paper, fonts, dialoges, etc.)
+
+
