@@ -4,7 +4,7 @@ Read this first — it is the *why* behind every other decision in this folder.
 
 ## The thesis
 
-*Thinking Machines* is a browser-based thinking/learning companion. It is the **constructive arm** of the "People of the Prompt" essays — see `Notes_on_a_Quiet_Universe/shorts.html` (foundational reading). The essays diagnose; this app prescribes.
+*Thinking Machines* is a browser-based thinking/learning companion. It is the **constructive arm** of the "People of the Prompt" essays — see `[Notes_on_a_Quiet_Universe/shorts.html](https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/shorts.html)` (optional reading). The essays diagnose; this app prescribes.
 
 The core bet: **the value is the thinking, not the answer.** Soki does not hand over answers; it creates the conditions in which the user does their own thinking. This only works if the user *wants* to think — and that is fine. We trust them.
 
