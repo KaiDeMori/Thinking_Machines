@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Anthropic browser-direct call spike</title>
+  </head>
+  <body>
+    <h1>Anthropic browser-direct call spike</h1>
+
+    <p>
+      Throwaway test: can a static page (served over <code>http://localhost</code>,
+      no backend) call the Anthropic Messages API directly from the browser?
+      Paste a real key and click Send. Nothing is stored, sent anywhere else, or
+      committed.
+    </p>
+
+    <p>
+      <label for="API_key_input">Anthropic API key</label><br />
+      <input
+        id="API_key_input"
+        type="password"
+        size="60"
+        placeholder="sk-ant-... (paste, do not commit)"
+        autocomplete="off"
+      />
+    </p>
+
+    <p>
+      <label>
+        <input id="dangerous_header_checkbox" type="checkbox" checked />
+        Send the
+        <code>anthropic-dangerous-direct-browser-access</code> header
+        &mdash; uncheck to confirm the header is actually required
+      </label>
+    </p>
+
+    <p><button id="send_button" type="button">Send</button></p>
+
+    <pre
+      id="output_area"
+      style="white-space: pre-wrap; word-break: break-word;"
+    ></pre>
+
+    <script>
+      const API_key_input = document.getElementById("API_key_input");
+      const dangerous_header_checkbox = document.getElementById(
+        "dangerous_header_checkbox",
+      );
+      const send_button = document.getElementById("send_button");
+      const output_area = document.getElementById("output_area");
+
+      async function send_test_request() {
+        const API_key_value = API_key_input.value.trim();
+        if (!API_key_value) {
+          output_area.textContent = "Paste an API key first.";
+          return;
+        }
+
+        // The minimal header set. The dangerous-direct-browser-access header is
+        // the thing under test: it opts the request into browser-origin calls,
+        // and custom headers like it trigger a CORS preflight (OPTIONS) that
+        // Anthropic must answer.
+        const request_headers = {
+          "content-type": "application/json",
+          "x-api-key": API_key_value,
+          "anthropic-version": "2023-06-01",
+        };
+        if (dangerous_header_checkbox.checked) {
+          request_headers["anthropic-dangerous-direct-browser-access"] = "true";
+        }
+
+        send_button.disabled = true;
+        output_area.textContent = "calling api.anthropic.com ...";
+        const started_at = performance.now();
+
+        try {
+          const response = await fetch("https://api.anthropic.com/v1/messages", {
+            method: "POST",
+            headers: request_headers,
+            body: JSON.stringify({
+              model: "claude-haiku-4-5",
+              max_tokens: 16,
+              messages: [{ role: "user", content: "Reply with one word: hello" }],
+            }),
+          });
+
+          const elapsed_milliseconds = Math.round(performance.now() - started_at);
+          const response_body = await response.json();
+
+          if (response.ok) {
+            const first_block =
+              Array.isArray(response_body.content) && response_body.content[0];
+            const reply_text =
+              first_block && first_block.type === "text"
+                ? first_block.text
+                : JSON.stringify(response_body, null, 2);
+            output_area.textContent =
+              "SUCCESS — the browser reached Anthropic, so CORS is fine.\n" +
+              "HTTP " + response.status + " in " + elapsed_milliseconds + " ms\n\n" +
+              "reply: " + reply_text;
+          } else {
+            output_area.textContent =
+              "HTTP " + response.status + " in " + elapsed_milliseconds + " ms\n" +
+              "The request REACHED Anthropic, so CORS is NOT the blocker " +
+              "(e.g. 401 = bad/empty key, 400 = malformed body — both are good " +
+              "signs for the browser-access question).\n\n" +
+              JSON.stringify(response_body, null, 2);
+          }
+        } catch (error) {
+          const elapsed_milliseconds = Math.round(performance.now() - started_at);
+          output_area.textContent =
+            "FETCH FAILED after " + elapsed_milliseconds + " ms — no HTTP status " +
+            "reached JavaScript.\n" +
+            "This is the CORS-block signature. Check the devtools console for an " +
+            "Access-Control-Allow-Origin / preflight (OPTIONS) error.\n\n" +
+            String(error);
+        } finally {
+          send_button.disabled = false;
+        }
+      }
+
+      send_button.addEventListener("click", send_test_request);
+    </script>
+  </body>
+</html>

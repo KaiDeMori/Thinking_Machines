@@ -1,0 +1,14 @@
+{
+   "version": "0.2.0",
+   "configurations": [
+      {
+         "name": "browser-direct-call spike",
+         "type": "chrome",
+         "request": "launch",
+         "runtimeExecutable": "${userHome}\\Downloads\\chrome-win\\chrome.exe",
+         "url": "http://localhost:5500/anthropic_experiments/browser_direct_call/index.html",
+         "webRoot": "${workspaceFolder}",
+         "userDataDir": "${workspaceFolder}/chrome_user_profile"
+      }
+   ]
+}
