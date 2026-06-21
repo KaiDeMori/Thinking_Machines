@@ -2,7 +2,7 @@
 
 This folder is the **source of truth** for the thinking behind *Thinking Machines* (the "Soki" app). It is a set of small, cross-referencing documents — a cascade. Start here, follow the links.
 
-`../The idea.md` is the original free-form brain-dump and stays as the historical seed. These planning docs are the distilled, organised version. When the two disagree, **these docs win**.
+`../archive/The idea.md` is the original free-form brain-dump and stays as the historical seed. Only for archival purposes, not updated.
 
 ## How to read this folder
 
