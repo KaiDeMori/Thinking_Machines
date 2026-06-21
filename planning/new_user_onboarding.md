@@ -2,20 +2,46 @@
 
 **Per-user, not per-install.** Onboarding runs **each time a new user is created** (after the nickname is set on the users page — see [application_pages_and_navigation.md](application_pages_and_navigation.md)). It is **strictly separate** from technical setup (API keys/endpoints), which is per-install and lives on the technical config page — see [model_providers.md](model_providers.md).
 
-Onboarding is the user's first taste of the app's spirit — keep it calm and in-world (see [philosophy.md](philosophy.md)).
+Onboarding is the user's first taste of the app's spirit, so we make the first taste **itself a small act of thinking**, not a form to fill in (see [philosophy.md](philosophy.md)).
 
-## What onboarding does
+## The three beats  [leaning]
 
-1. **Explain the idea.** Shown **once per new user**. Planned to be **detailed and possibly multi-step**, so some users (especially younger ones) may want to read it more than once — so it stays **re-readable later via a link on the config page** (see [application_pages_and_navigation.md](application_pages_and_navigation.md)). **V1: static content.** Exact wording [open].
-2. **Create `user_situation` presets** — the game mechanic, below.
+1. **Explain the idea.** Shown **once per new user**. Planned to be **detailed and possibly multi-step**, so some users (especially younger ones) may want to read it more than once — it stays **re-readable later via a link on the config page** (see [application_pages_and_navigation.md](application_pages_and_navigation.md)). **V1: static content.** Exact wording [open].
+2. **Meet Soki & seed the character sheet** — a short conversation (below).
+3. **Create the first `user_situation`** — a standalone mood-select flow (below). At least one is required before a Topic can start.
 
-## The `user_situation` game mechanic  [decided]
+## Beat 2 — meet Soki, seed the character sheet  [leaning]
 
-Onboarding **explains the mechanic** and has the user **create at least one `user_situation` preset** (one required; more optional).
+This beat is the **bootstrap of the character sheet** (the model of the user — see [data_and_storage.md](data_and_storage.md)). The sheet has to start *somewhere*, and this is where.
 
-- Frame it in-world as choosing reusable **"scenes"** so Soki knows the user's real-world setting without interrogating them every time. This makes the model's reasoning easier and the user's own situation tangible — a low-friction pick instead of a free-text answer.
-- **At least one preset is required.** The "always in my room" user makes a single preset and is done. The "home + cafe + train" user adds several.
-- **Preset shape (for now): `{ location, description }`** — a location plus a short description of the situation (calm, noisy, …). Richer fields can come later. Location is an important attribute, not the identity (the same room can be a calm morning or a chaotic evening). See [data_and_storage.md](data_and_storage.md).
+- **Soki introduces itself first** — anything else would be impolite. The white-beard sage gives Soki a face for the greeting (asset: `assets/Soki/images/`); its **pose set can quietly track what Soki is doing** — open arms to welcome, a raised finger for "I'll go first", a chin-stroke while thinking — the same show-don't-tell spirit as the ambient cue in [thinking_time.md](thinking_time.md).
+- **"I'll go first."**  [decided] For each opening question, Soki **states the question, answers it about itself, then invites the user to follow in its (barefoot) steps.** This does three jobs at once: it models thinking, it breaks the interrogation frame (the Socratic trap — see [soki_persona.md](soki_persona.md)), and it shows that sharing is welcome but never extracted.
+- **Only the opening is scripted.** Soki's self-introduction and the first question or two are fixed, polished copy (translatable; lives with the interface strings — see [technology.md](technology.md)). After that, the conversation is driven by an **onboarding script** whose stated goal is "learn enough to seed an initial character sheet" (see [prompt_composition.md](prompt_composition.md)).
+- **Sharing is explicitly optional** — "as much or as little as you like." Trust the user (see [philosophy.md](philosophy.md)).
+- **Close:** a separate **structured-output** call converts the conversation into the initial `character_sheet` (structured outputs in [model_providers.md](model_providers.md); the sheet is written to IndexedDB — see [data_and_storage.md](data_and_storage.md)).
+
+### The stop condition dissolves  [leaning]
+
+Because the character sheet **grows forever** (see [data_and_storage.md](data_and_storage.md)), onboarding need not *complete* — it only needs to *start*. That removes the pressure to "finish":
+
+- **No progress bar.** A meter is a goal, and a goal is pressure — against the philosophy.
+- **The user can stop anytime** — a calm "I'm ready to begin". Whatever Soki has learned becomes the seed; thin is fine (the escape-hatch spirit — see [soki_persona.md](soki_persona.md)).
+- **Soki also offers a natural wrap** once it has a first sense of the person ("I think I've got a lovely first sense of you — shall we begin?").
+- **Either party can wrap** — the same dissolution the gating question gets in [thinking_time.md](thinking_time.md). The "ready to begin" click becomes a deliberate threshold into the app, like "Show me".
+- Onboarding turns are **banter-light**, so they stay quick — no heavy deferred-reveal gate here.
+
+## Beat 3 — the first `user_situation` (standalone, anytime)  [leaning]
+
+The `user_situation` game mechanic  [decided]: reusable **"scenes"** so Soki knows the user's real-world setting without interrogating them every time. This makes the model's reasoning easier and the user's situation tangible — a low-friction pick instead of a free-text answer.
+
+- **Self-contained, runnable anytime.** This flow runs here at onboarding **and** later whenever a known user adds a scene — so it must **not** depend on the beat-2 conversation (that transcript won't exist the second time). It depends only on the **persisted sheet** (thin at onboarding, richer for a returning user) plus the selected mood. See [data_and_storage.md](data_and_storage.md).
+- **Entry = a mood image.** Six pre-made images each capture a *situational feeling* (e.g. quiet room/desk, busy café, outdoors, in transit, bustling/public, late-night winding down). The user clicks one. Each image carries an **authored description** — that text, not the image, is what Soki receives (controllable and cheap; vision later if ever).
+- **Image carries the feeling; the conversation pins the facts.** Soki asks a concrete question that incorporates the chosen mood and yields the preset's `{ location, description }`. This matches "location is an attribute, not the identity" — the same desk can be a calm morning or a chaotic evening.
+- **One or many emerges; it is not asked up front.** After the first concrete scene, Soki gently checks "is this usually where you think, or do you move around — different places, different vibes?" The "always in my room" user is done with one; the "home + café + train" user loops the mood-select for the next scene. Open-ended, stop anytime; **at least one required.**
+
+## The shared shape  [leaning]
+
+Beats 2 and 3 share one skeleton: **evocative entry point → a concrete question that incorporates it → open-ended conversation, either party can wrap.** The entry differs — the sage asking-and-answering vs. the mood image — but the shape is the same, and it is worth keeping consistent as we add more.
 
 ## How presets are used later
 

@@ -17,6 +17,15 @@ Passed **alongside** the prose (not a prose layer):
 
 So one call = `character + intent + user_context + (active activity)` as system context, the user's prompt as the user message, and the applicable `tools` in the tools parameter.
 
+## Onboarding & situation-creation — compositions outside the Topic loop  [leaning]
+
+Two flows live *outside* the four-button Topic loop and have their own compositions (see [new_user_onboarding.md](new_user_onboarding.md)):
+
+- **Onboarding (meet Soki)** is the **bootstrap of `user_context`** — the one call where `user_context` does not yet exist. Composition: `character + onboarding_script + (empty/seed user_context)`, with the `language_hint` still applied. Its close is a separate **structured-output** call that emits the initial character sheet (see [model_providers.md](model_providers.md)).
+- **Situation-creation** is `character + situation_script + persisted user_context + the selected mood image's authored description`. It must work with a *thin* sheet (onboarding) and a *rich* one (returning user), and never depends on the onboarding transcript.
+
+These are neither the four-button **intents** nor the in-Topic **activities** (like find-the-error); they are sibling prose layers used before and around the Topic loop.
+
 ## File / folder layout  [leaning]
 
 Authored md files (the static layers) live together. Tools are **not** here — they live in real code, and their prompt instructions are derived from it (see [model_providers.md](model_providers.md)).
@@ -32,6 +41,10 @@ soki/
     discuss.intent.md         # "What do you want to discuss?"
   activities/
     find_the_error.activity.md
+  onboarding/
+    meet_soki.script.md            # scripted opening + "I'll go first" + interview goal
+    create_user_situation.script.md
+    user_situation_moods/          # the six mood images + their authored descriptions
 ```
 
 - The **content** of the intent and activity files is still to be authored — their semantics are [open], like the character/persona text itself.
