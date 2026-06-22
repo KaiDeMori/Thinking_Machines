@@ -1,4 +1,4 @@
-# `/handoff_protocol_setup` — design notes
+# handoff-protocol-setup — design rationale
 
 Design record for the skill. The shippable skill is `SKILL.md` + `templates/`; this file is
 dev-only (not installed).
