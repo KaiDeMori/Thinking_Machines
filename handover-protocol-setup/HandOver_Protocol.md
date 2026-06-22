@@ -1,4 +1,4 @@
-# HandOff Protocol (HOP)
+# HandOver Protocol (HOP)
 
 How work is handed from one session to the next in this long-running, multi-session project.
 Everything needed to resume lives in the workspace as files — the baton and the planning docs —
@@ -17,7 +17,7 @@ A fresh `Status.md` starts from this shape:
 ```markdown
 # Status — the hand-over baton
 
-> How to use and update this file: see `HandOff_Protocol.md`.
+> How to use and update this file: see `HandOver_Protocol.md`.
 
 ## Where we are right now
 
