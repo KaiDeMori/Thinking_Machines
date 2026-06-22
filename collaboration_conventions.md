@@ -1,4 +1,14 @@
-# {{project_name}} — project instructions
+# Collaboration conventions (parked)
+
+Extracted from the `handoff-protocol-setup` skill to keep that skill **single-purpose** — it
+now only installs the HandOff Protocol. These conventions are a coherent, valuable set, but
+they're a *separate concern* from hand-off.
+
+**Likely future:** a second skill that installs these — and *that's* where the install wizard
+belongs, because conventions are exactly the kind of thing you pick per project. One thing at a
+time, though; this file just parks the content for now.
+
+The exact text (positive framing) each convention would write into a project's `CLAUDE.md`:
 
 ## Knowledge and memory
 
@@ -7,11 +17,6 @@ decisions, plans, and session-to-session hand-offs. Treat agent memory as off by
 you learn something worth keeping, write it to the appropriate workspace file. If something
 genuinely seems to belong in agent memory, ask first and get explicit approval before writing
 it.
-
-## Hand-over
-
-Long-running, multi-session project. At session start, read **`Status.md`** for the current
-state and next step; the mechanism is in **`HandOff_Protocol.md`** (HOP).
 
 ## Collaboration style
 

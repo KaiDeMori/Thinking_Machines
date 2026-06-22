@@ -1,9 +1,10 @@
 # HandOff Protocol (HOP)
 
 How work is handed from one session to the next in this long-running, multi-session project.
-This file is **stable** — it explains the mechanism. The moving part it describes, `Status.md`,
-is **dynamic** and lives separately, so that if it ever gets mangled the protocol itself is
-never lost.
+Everything needed to resume lives in the workspace as files — the baton and the planning docs —
+never only in an agent's memory. This file is **stable**: it explains the mechanism. The moving
+part it describes, `Status.md`, is **dynamic** and lives separately, so that if it ever gets
+mangled the protocol itself is never lost.
 
 ## The baton: `Status.md`
 
