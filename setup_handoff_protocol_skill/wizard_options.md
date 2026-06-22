@@ -25,6 +25,16 @@ These are scaffolded every time, because they *are* the protocol:
    *merged* into an existing `CLAUDE.md` (never clobbered). Points session-start at
    `Status.md`, references the protocol and the cascade router.
 
+**Always written into `CLAUDE.md` (not optional):**
+
+> **Descriptive, multi-word names:** give each thing a name that says what it is — usually
+> three or more words, semantically strong enough to read on its own. (Strong preference, not
+> a hard rule — especially for code.)
+
+*Flagged as a core, hard-won insight — always on, no toggle. The casing convention itself
+(`loose_snake_case` etc.) stays in your **global** CLAUDE.md, which the skill never touches;
+this block is only the altitude preference.*
+
 ---
 
 ## Part B — Setup values (the wizard asks for these)
@@ -65,15 +75,6 @@ files, not in a volatile agent store. Recommended on, but still opt-in per your 
 > **No line numbers in any plan.** Refer to sections, functions, or concepts by name —
 > line numbers rot.
 
-### O5 — Explicit-over-brief naming  · *default OFF*
-> **Explicit over brief:** prefer the longer, semantically stronger name; single-word names
-> are almost always too weak; a good name usually has 3+ words (strong preference, not a hard
-> rule — especially for code).
-
-*Caveat: the actual casing convention (`loose_snake_case` etc.) lives in your **global**
-CLAUDE.md, which the skill leaves alone. This block is only the "altitude" preference, so
-default OFF to avoid overlap — flip on per project if wanted.*
-
 ### O6 — Status markers in planning docs  · *default ON (rides with the cascade)*
 > Every claim carries a status: **[decided]** (build on it) · **[leaning]** (current
 > preference, not locked) · **[open]** (genuinely undecided). 
@@ -90,10 +91,10 @@ default OFF to avoid overlap — flip on per project if wanted.*
 - **Q2 — Planning directory:** `planning/` *(Recommended)* · `docs/planning/` · Other
 - **Q3 — Continuity policies** *(multi-select):* O1 Knowledge-in-workspace *(Recommended)* ·
   O2 Collaboration style · O3 Git-commits-manual
-- **Q4 — Convention policies** *(multi-select):* O4 No-line-numbers · O6 Status-markers ·
-  O5 Explicit-over-brief naming
+- **Q4 — Convention policies** *(multi-select):* O4 No-line-numbers · O6 Status-markers
 
 That's 4 questions total, each ≤4 options. (O-numbers regrouped only to fit the limit.)
+O5 is gone from the wizard — it's now always-on (see Part A).
 
 ---
 
