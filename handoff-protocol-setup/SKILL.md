@@ -1,5 +1,5 @@
 ---
-name: handoff_protocol_setup
+name: handoff-protocol-setup
 description: >-
   Scaffold the HandOff Protocol (HOP) — a knowledge-continuity setup — into the current
   project: the Status.md baton, the HandOff_Protocol.md mechanism doc, and a CLAUDE.md wired
