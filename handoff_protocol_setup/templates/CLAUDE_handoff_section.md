@@ -10,9 +10,8 @@ it.
 
 ## Hand-over
 
-Long-running, multi-session project. At session start, read **`Status.md`** (repo root) for the
-current state and the next step, then continue. The full hand-off protocol is in
-**`Hand-Off_protocol.md`**; the planning cascade starts at **`{{planning_dir}}/AGENTS.md`**.
+Long-running, multi-session project. At session start, read **`Status.md`** for the current
+state and next step; the mechanism is in **`HandOff_Protocol.md`** (HOP).
 
 ## Collaboration style
 
@@ -28,8 +27,9 @@ more words, semantically strong enough to read on its own. (Strong preference, n
 
 ## Plans
 
-In any plan, refer to sections, functions, or concepts by name. Names survive as code moves;
-line numbers rot.
+In any plan, refer to sections, functions, or concepts by name — names survive as code moves;
+line numbers rot. Tag each claim with how firm it is: **[decided]** (build on it), **[leaning]**
+(current preference, not locked), **[open]** (genuinely undecided).
 
 ## Git commits
 
