@@ -1,8 +1,8 @@
 # Collaboration conventions (parked)
 
-Extracted from the `handoff-protocol-setup` skill to keep that skill **single-purpose** — it
-now only installs the HandOff Protocol. These conventions are a coherent, valuable set, but
-they're a *separate concern* from hand-off.
+Extracted from the `handover-protocol-setup` skill to keep that skill **single-purpose** — it
+now only installs the HandOver Protocol. These conventions are a coherent, valuable set, but
+they're a *separate concern* from hand-over.
 
 **Likely future:** a second skill that installs these — and *that's* where the install wizard
 belongs, because conventions are exactly the kind of thing you pick per project. One thing at a
