@@ -118,7 +118,10 @@ That's the whole interaction: two values + one consent/understanding gate.
 
 1. **Welcome screen depth** — the one-liners-per-convention above, or a fuller paragraph on
    each so a newcomer truly understands before consenting?
+The one liners will suffice.
 2. **Consent gate** — is a single "Go ahead?" enough, or do you want it to require explicit
    acknowledgement of each convention?
+We accept: "Go ahead" and "okgo"
 3. **The "Walk me through first" branch** — should it explain and then re-ask, or just expand
    inline and proceed?
+explain and re-asking never huts
