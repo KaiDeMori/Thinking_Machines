@@ -42,7 +42,7 @@ Check the project root for `Status.md`, `HandOver_Protocol.md`, and `CLAUDE.md`.
 
 ## Step 2 — Confirm
 
-Tell the user what will be created (the three items above), then ask once to proceed. Treat
+Tell the user what will be created (the three items above), then askUserQuestion once to proceed. Treat
 **"Go ahead"** or **"okgo"** as approval.
 
 ## Step 3 — Scaffold (after approval)
