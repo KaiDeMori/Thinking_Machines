@@ -56,7 +56,9 @@ flowchart TD
 
     subgraph CONV["Conversation — one file"]
       direction TB
-      RENDER["Render transcript (Markdown to HTML)<br/>restore draft, resume pending turn"]
+      RENDER["Show latest Soki reply (Markdown → HTML)<br/>restore draft, resume pending turn"]
+      RENDER -- "← flip back" --> HIST["View past reply — N / M<br/>prompt box hidden"]
+      HIST -- "flip forward →" --> RENDER
       RENDER --> LOOP["type → autosave → send → call → persist"]
       LOOP --> RENDER
     end
@@ -72,7 +74,7 @@ prompt box (draft autosave + send + lifecycle) is shared, so it lives in its **o
 that each step composes — that is where the code-monster would otherwise grow.
 
 - `pages/topic_start_page.ts` — the one-shot questionnaire + first prompt.
-- `pages/conversation_page.ts` — the transcript + the ongoing prompt box.
+- `pages/conversation_page.ts` — single-turn dialog view (latest Soki reply + prompt box) with `← N/M →` flip navigation through past replies.
 - shared prompt-box module — autosave/send/lifecycle, used by both.
 
 ## Topic Start — the one-shot questionnaire
@@ -114,9 +116,10 @@ On reload, a persisted draft is restored verbatim, and a turn left in `awaiting_
 Topic** exists — a real entity (intent + `user_situation` + working notes + turns) per
 [data_and_storage.md](data_and_storage.md). No turn-counting proxy.
 
-Transcript rendering uses **markdown-it + DOMPurify** — synchronous render, and model
-output is untrusted so it must be sanitized against XSS. Room to add KaTeX / code
-highlighting later without changing the seam.
+Each turn in the dialog view shows **only Soki's reply** — the user's own prompt is not
+echoed back. Soki's reply is rendered with **markdown-it + DOMPurify** — synchronous
+render, model output is untrusted so it must be sanitized against XSS. Room to add KaTeX /
+code highlighting later without changing the seam.
 
 ## Starting and leaving a Topic  [decided]
 
