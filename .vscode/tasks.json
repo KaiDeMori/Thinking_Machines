@@ -2,7 +2,7 @@
    "version": "2.0.0",
    "tasks": [
       {
-         "label": "Build, serve & open Soki",
+         "label": "Go Soki",
          "detail": "Build (typecheck + bundle), restart the Vite dev server, and open the dedicated Chrome.",
          "type": "process",
          "command": "C:\\Program Files\\Git\\bin\\bash.exe",
