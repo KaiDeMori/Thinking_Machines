@@ -3,7 +3,8 @@
 The single picture of how a person moves through the app: from opening it, through
 first-time setup and onboarding, to **Home**, and from there into a Topic. Everything
 joins at **Home** — first startup arrives there after onboarding, a returning user lands
-there directly, and starting or resuming a Topic leaves from there.
+there directly (or resumes straight into an in-progress Topic), and a **new Topic can be
+started only from there**.
 
 This doc owns the **flow diagrams**. The *content* of each phase is detailed elsewhere:
 
@@ -19,12 +20,13 @@ flowchart TD
     OPEN(["App opens"]) --> HASKEY{"API key set?"}
     HASKEY -- "No — first startup" --> TECH["Technical config page"]
     TECH --> ONB
-    HASKEY -- "Yes" --> HOME
+    HASKEY -- "Yes" --> RESUME{"Active Topic?"}
+    RESUME -- "Yes — resume" --> RENDER
+    RESUME -- "No" --> HOME
 
-    HOME["Home page"] -- "Config → Users → Create user" --> ONB
-    HOME --> RESUME{"Active Topic?"}
-    RESUME -- "Yes" --> RENDER
-    RESUME -- "No" --> Q
+    HOME["Home page — previous Topics + config"] -- "Config → Users → Create user" --> ONB
+    HOME -- "Start new Topic" --> Q
+    HOME -- "Continue a Topic" --> RENDER
 
     subgraph ONB["New-user onboarding"]
       direction TB
@@ -58,6 +60,7 @@ flowchart TD
       RENDER --> LOOP["type → autosave → send → call → persist"]
       LOOP --> RENDER
     end
+    RENDER -- "Back to Home — only exit from a Topic" --> HOME
 ```
 
 ## Structure — separate files, no code-monster
@@ -115,7 +118,10 @@ Transcript rendering uses **markdown-it + DOMPurify** — synchronous render, an
 output is untrusted so it must be sanitized against XSS. Room to add KaTeX / code
 highlighting later without changing the seam.
 
-## Open question
+## Starting and leaving a Topic  [decided]
 
-- **Starting a *new* Topic from Conversation** (re-entering Topic Start, archiving the
-  old Topic to the shelf) — in scope now, or later with the Topic shelf?
+A new Topic starts **only on the Home page** — Home is the single launch point. During an
+active Topic there is **no way to switch or add a Topic**; the Conversation offers exactly
+one navigation out: a **Back to Home** button. To start a different Topic, return to Home
+first. This keeps each Topic a single, undistracted thread, and Home the one hub for
+choosing what to think about next (see [philosophy.md](philosophy.md)).
