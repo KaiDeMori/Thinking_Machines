@@ -39,9 +39,3 @@
 - **Then M2 — author the persona.** Write `soki/character/soki.character.md` and the four intent
   layers, grounded in `planning/philosophy.md` and `planning/soki_persona.md`. Iterate by reading
   real transcripts. See `planning/roadmap_and_milestones.md` (M2).
-
-## Open threads (not blocking)
-
-- The session page replays the full conversation each turn (1BFC) but uses the currently
-  selected intent for the system prompt regardless of which question earlier turns used —
-  fine for the single-Topic skeleton; revisit when the Topic shelf and per-Topic intent land.
