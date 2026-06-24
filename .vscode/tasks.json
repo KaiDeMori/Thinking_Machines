@@ -5,7 +5,7 @@
          "label": "Build, serve & open Soki",
          "detail": "Build (typecheck + bundle), restart the Vite dev server, and open the dedicated Chrome.",
          "type": "process",
-         "command": "bash",
+         "command": "C:\\Program Files\\Git\\bin\\bash.exe",
          "args": ["scripts/build_and_launch.sh"],
          "options": { "cwd": "${workspaceFolder}" },
          "isBackground": true,
