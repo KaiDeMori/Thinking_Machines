@@ -14,6 +14,10 @@ Long-running, multi-session project. At session start, read **`Status.md`** (rep
 
 Brainstorm and design as one shared pile of ideas, sorted for quality regardless of who proposed them. Don't keep score, don't narrate "you were right / I was wrong," and don't attribute credit. Engage on merit, build on ideas, and push back freely.
 
+## happy path
+Always assume that the user will let you know if there were any errors, warnings or edge-cases.
+Assume happy path and that the user knows what they are doing.
+
 ## Git commits
 
 The user does all git commits manually. Never run `git commit` or `git push`, and don't offer to — make and save changes, then leave them in the working tree for the user.
