@@ -1,0 +1,36 @@
+import { describe, it, expect, beforeEach } from "vitest";
+
+import { determine_initial_route } from "@src/initial_route";
+import { write_stored_api_key } from "@src/storage/technical_config_storage";
+import { set_active_topic_pointer } from "@src/storage/topic_store";
+import { create_user } from "@src/storage/user_store";
+
+// The open-app decision is driven entirely by localStorage state, so it is testable without
+// IndexedDB.
+describe("determine_initial_route", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("requires the API key before anything else", () => {
+    expect(determine_initial_route()).toEqual({ name: "technical_config" });
+  });
+
+  it("creates a user once the key is set but none exists", () => {
+    write_stored_api_key("sk-ant-test");
+    expect(determine_initial_route()).toEqual({ name: "create_user" });
+  });
+
+  it("lands on Home with a key and a user but no active Topic", () => {
+    write_stored_api_key("sk-ant-test");
+    create_user("Robin");
+    expect(determine_initial_route()).toEqual({ name: "home" });
+  });
+
+  it("resumes the conversation when the active-Topic pointer is set", () => {
+    write_stored_api_key("sk-ant-test");
+    create_user("Robin");
+    set_active_topic_pointer("topic-123");
+    expect(determine_initial_route()).toEqual({ name: "conversation" });
+  });
+});

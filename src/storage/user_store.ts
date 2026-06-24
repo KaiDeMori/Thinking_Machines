@@ -1,0 +1,65 @@
+// Users are personalisation, not security: friends and family share one browser and each
+// keep their own Topics and character sheet (see planning/data_and_storage.md). The user
+// record holds only small config — nickname plus the onboarding choices — so it lives in
+// localStorage as a single JSON list, alongside a pointer to whoever is currently chosen.
+// Heavy per-user data (Topics, the character sheet) is namespaced by user_id in IndexedDB.
+
+const users_storage_key = "thinking_machines.users";
+const current_user_id_storage_key = "thinking_machines.current_user_id";
+
+export interface Stored_user {
+  user_id: string;
+  nickname: string;
+  language: string | null;
+  theme: string | null;
+  visual_representation: string | null;
+}
+
+export function read_all_users(): Stored_user[] {
+  const raw = window.localStorage.getItem(users_storage_key);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as Stored_user[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function read_current_user(): Stored_user | null {
+  const current_user_id = window.localStorage.getItem(current_user_id_storage_key);
+  if (!current_user_id) return null;
+  return read_all_users().find((user) => user.user_id === current_user_id) ?? null;
+}
+
+export function set_current_user(user_id: string): void {
+  window.localStorage.setItem(current_user_id_storage_key, user_id);
+}
+
+export function create_user(nickname: string): Stored_user {
+  const user: Stored_user = {
+    user_id: crypto.randomUUID(),
+    nickname,
+    language: null,
+    theme: null,
+    visual_representation: null,
+  };
+  write_all_users([...read_all_users(), user]);
+  set_current_user(user.user_id);
+  return user;
+}
+
+// Merges partial config into the current user — used by onboarding to record the language,
+// theme, and visual-representation choices as they are made.
+export function update_current_user(changes: Partial<Omit<Stored_user, "user_id">>): void {
+  const current_user = read_current_user();
+  if (!current_user) return;
+  const updated = read_all_users().map((user) =>
+    user.user_id === current_user.user_id ? { ...user, ...changes } : user,
+  );
+  write_all_users(updated);
+}
+
+function write_all_users(users: Stored_user[]): void {
+  window.localStorage.setItem(users_storage_key, JSON.stringify(users));
+}

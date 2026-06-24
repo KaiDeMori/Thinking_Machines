@@ -1,23 +1,16 @@
+import type { Navigate, Route } from "../app_router";
 import { verify_api_key_connection } from "../anthropic/anthropic_client_seam";
-import {
-  read_stored_api_key,
-  write_stored_api_key,
-} from "../storage/technical_config_storage";
+import { read_stored_api_key, write_stored_api_key } from "../storage/technical_config_storage";
+import { read_current_user } from "../storage/user_store";
 
 // The technical-config page: collect the Anthropic API key, test the connection via the
 // verified direct call, and persist the key on success. Per-install and purely technical —
 // it does not explain the idea (that is per-user onboarding). See
 // planning/application_pages_and_navigation.md and planning/model_providers.md.
 //
-// Plain DOM, no framework (planning/technology.md). The UI is deliberately bare for now.
-//
-// Interface strings are kept inline for now. When more pages exist they move into the single
-// language-strings file with context notes (planning/technology.md, multi-language).
-
-export function render_technical_config_page(
-  mount_point: HTMLElement,
-  on_configured?: () => void,
-): void {
+// Plain DOM, no framework (planning/technology.md). After a working key is stored, continue
+// chains into creating the first user (first startup) or back to the config hub (returning).
+export function render_technical_config_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 
   const page_heading = document.createElement("h1");
@@ -50,21 +43,14 @@ export function render_technical_config_page(
 
   // Shown only once a working key is stored, so a first-run user cannot continue past an
   // unconfigured app, while a returning user can leave the page without re-testing.
-  const continue_button = on_configured ? document.createElement("button") : null;
-  if (continue_button && on_configured) {
-    continue_button.type = "button";
-    continue_button.textContent = "Continue to Soki";
-    continue_button.hidden = read_stored_api_key() === null;
-    continue_button.addEventListener("click", on_configured);
-  }
+  const continue_button = document.createElement("button");
+  continue_button.type = "button";
+  continue_button.textContent = "Continue";
+  continue_button.hidden = read_stored_api_key() === null;
+  continue_button.addEventListener("click", () => navigate(continue_route()));
 
   test_connection_button.addEventListener("click", () => {
-    void run_connection_test(
-      api_key_input,
-      test_connection_button,
-      outcome_line,
-      continue_button,
-    );
+    void run_connection_test(api_key_input, test_connection_button, outcome_line, continue_button);
   });
 
   mount_point.append(
@@ -75,17 +61,21 @@ export function render_technical_config_page(
     api_key_input,
     test_connection_button,
     outcome_line,
+    continue_button,
   );
-  if (continue_button) {
-    mount_point.append(continue_button);
-  }
+}
+
+// First startup (no user yet) chains into creating the first user; a returning user editing
+// the key returns to the config hub.
+function continue_route(): Route {
+  return read_current_user() === null ? { name: "create_user" } : { name: "config_hub" };
 }
 
 async function run_connection_test(
   api_key_input: HTMLInputElement,
   test_connection_button: HTMLButtonElement,
   outcome_line: HTMLParagraphElement,
-  continue_button: HTMLButtonElement | null,
+  continue_button: HTMLButtonElement,
 ): Promise<void> {
   const api_key_value = api_key_input.value.trim();
   if (!api_key_value) {
@@ -103,12 +93,9 @@ async function run_connection_test(
       write_stored_api_key(api_key_value);
       outcome_line.textContent =
         "Connection OK — key saved on this device. Soki replied: " + outcome.reply_text;
-      if (continue_button) {
-        continue_button.hidden = false;
-      }
+      continue_button.hidden = false;
     } else if (outcome.status === "invalid_api_key") {
-      outcome_line.textContent =
-        "Anthropic rejected that key (HTTP 401). Check the key and try again.";
+      outcome_line.textContent = "Anthropic rejected that key (HTTP 401). Check the key and try again.";
     } else {
       outcome_line.textContent = "Connection failed. " + outcome.detail;
     }

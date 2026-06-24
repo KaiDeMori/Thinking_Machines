@@ -1,8 +1,23 @@
-const topic_database_name = "thinking_machines";
-const topic_database_version = 1;
-const topic_store_name = "topics";
-const created_at_index_name = "by_created_at";
+import {
+  await_request,
+  open_thinking_machines_database,
+  run_write_transaction,
+  topics_created_at_index_name,
+  topics_store_name,
+} from "./indexed_db";
+
+// A Topic is the working thread for one thing the user is thinking about. There is a shelf
+// of Topics per user and at most one active Topic, named by the active-Topic pointer in
+// localStorage (see planning/data_and_storage.md and planning/application_flow.md). The
+// in-progress prompt draft also lives in localStorage so an accidental reload never loses
+// the user's words.
+
+const active_topic_pointer_storage_key = "thinking_machines.active_topic_id";
 const turn_draft_storage_key = "thinking_machines.turn_draft";
+
+// Real per-Topic descriptions arrive in a later milestone; until then every Topic carries
+// this placeholder so the Home shelf has something to show.
+const placeholder_topic_description = "example description";
 
 export interface Stored_turn {
   turn_id: string;
@@ -10,13 +25,15 @@ export interface Stored_turn {
   user_prompt: string;
   soki_reply: string | null;
   turn_status: "awaiting_reply" | "complete";
-  created_at: number;
+  created_at: string;
 }
 
 export interface Stored_topic {
   topic_id: string;
+  user_id: string;
   intent_id: string;
-  created_at: number;
+  description: string;
+  created_at: string;
   turns: Stored_turn[];
 }
 
@@ -30,75 +47,72 @@ export function build_pending_turn_record(parts: {
     user_prompt: parts.user_prompt,
     soki_reply: null,
     turn_status: "awaiting_reply",
-    created_at: Date.now(),
+    created_at: new Date().toISOString(),
   };
 }
 
-export async function create_topic(intent_id: string): Promise<Stored_topic> {
+export async function create_topic(parts: {
+  topic_id: string;
+  user_id: string;
+  intent_id: string;
+}): Promise<Stored_topic> {
   const topic: Stored_topic = {
-    topic_id: crypto.randomUUID(),
-    intent_id,
-    created_at: Date.now(),
+    topic_id: parts.topic_id,
+    user_id: parts.user_id,
+    intent_id: parts.intent_id,
+    description: placeholder_topic_description,
+    created_at: new Date().toISOString(),
     turns: [],
   };
-  const database = await open_topic_database();
+  const database = await open_thinking_machines_database();
   try {
-    await run_write_transaction(database, (store) => store.put(topic));
+    await run_write_transaction(database, topics_store_name, (store) => store.put(topic));
   } finally {
     database.close();
   }
   return topic;
 }
 
+// The shelf: every Topic owned by the user, newest first.
+export async function read_topics_for_user(user_id: string): Promise<Stored_topic[]> {
+  const database = await open_thinking_machines_database();
+  try {
+    const transaction = database.transaction(topics_store_name, "readonly");
+    const index = transaction.objectStore(topics_store_name).index(topics_created_at_index_name);
+    const all_topics = await await_request(index.getAll() as IDBRequest<Stored_topic[]>);
+    return all_topics.filter((topic) => topic.user_id === user_id).reverse();
+  } finally {
+    database.close();
+  }
+}
+
+export async function read_topic_by_id(topic_id: string): Promise<Stored_topic | null> {
+  const database = await open_thinking_machines_database();
+  try {
+    const transaction = database.transaction(topics_store_name, "readonly");
+    const store = transaction.objectStore(topics_store_name);
+    const topic = await await_request(store.get(topic_id) as IDBRequest<Stored_topic | undefined>);
+    return topic ?? null;
+  } finally {
+    database.close();
+  }
+}
+
 export async function read_active_topic(): Promise<Stored_topic | null> {
-  const database = await open_topic_database();
-  try {
-    const topics = await read_topics_in_created_order(database);
-    return topics[topics.length - 1] ?? null;
-  } finally {
-    database.close();
-  }
+  const active_topic_id = read_active_topic_pointer();
+  return active_topic_id ? read_topic_by_id(active_topic_id) : null;
 }
 
-export async function has_any_topics(): Promise<boolean> {
-  const database = await open_topic_database();
-  try {
-    return await new Promise<boolean>((resolve, reject) => {
-      const transaction = database.transaction(topic_store_name, "readonly");
-      const store = transaction.objectStore(topic_store_name);
-      const count_request = store.count();
-      count_request.onsuccess = () => resolve(count_request.result > 0);
-      count_request.onerror = () => reject(count_request.error);
-    });
-  } finally {
-    database.close();
-  }
+export async function update_topic_intent(topic_id: string, intent_id: string): Promise<void> {
+  await mutate_topic(topic_id, (topic) => {
+    topic.intent_id = intent_id;
+  });
 }
 
-export async function append_turn_to_topic(
-  topic_id: string,
-  turn: Stored_turn,
-): Promise<void> {
-  const database = await open_topic_database();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction(topic_store_name, "readwrite");
-      const store = transaction.objectStore(topic_store_name);
-      const get_request = store.get(topic_id);
-      get_request.onsuccess = () => {
-        const topic = get_request.result as Stored_topic | undefined;
-        if (topic) {
-          topic.turns.push(turn);
-          store.put(topic);
-        }
-      };
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () => reject(transaction.error);
-    });
-  } finally {
-    database.close();
-  }
+export async function append_turn_to_topic(topic_id: string, turn: Stored_turn): Promise<void> {
+  await mutate_topic(topic_id, (topic) => {
+    topic.turns.push(turn);
+  });
 }
 
 export async function update_turn_in_topic(
@@ -106,30 +120,25 @@ export async function update_turn_in_topic(
   turn_id: string,
   soki_reply: string,
 ): Promise<void> {
-  const database = await open_topic_database();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction(topic_store_name, "readwrite");
-      const store = transaction.objectStore(topic_store_name);
-      const get_request = store.get(topic_id);
-      get_request.onsuccess = () => {
-        const topic = get_request.result as Stored_topic | undefined;
-        if (topic) {
-          const turn = topic.turns.find((t) => t.turn_id === turn_id);
-          if (turn) {
-            turn.soki_reply = soki_reply;
-            turn.turn_status = "complete";
-          }
-          store.put(topic);
-        }
-      };
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () => reject(transaction.error);
-    });
-  } finally {
-    database.close();
-  }
+  await mutate_topic(topic_id, (topic) => {
+    const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
+    if (turn) {
+      turn.soki_reply = soki_reply;
+      turn.turn_status = "complete";
+    }
+  });
+}
+
+export function read_active_topic_pointer(): string | null {
+  return window.localStorage.getItem(active_topic_pointer_storage_key);
+}
+
+export function set_active_topic_pointer(topic_id: string): void {
+  window.localStorage.setItem(active_topic_pointer_storage_key, topic_id);
+}
+
+export function clear_active_topic_pointer(): void {
+  window.localStorage.removeItem(active_topic_pointer_storage_key);
 }
 
 export function save_turn_draft(text: string): void {
@@ -144,40 +153,28 @@ export function clear_turn_draft(): void {
   window.localStorage.removeItem(turn_draft_storage_key);
 }
 
-function open_topic_database(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const open_request = indexedDB.open(topic_database_name, topic_database_version);
-    open_request.onupgradeneeded = () => {
-      const database = open_request.result;
-      if (!database.objectStoreNames.contains(topic_store_name)) {
-        const store = database.createObjectStore(topic_store_name, { keyPath: "topic_id" });
-        store.createIndex(created_at_index_name, "created_at");
-      }
-    };
-    open_request.onsuccess = () => resolve(open_request.result);
-    open_request.onerror = () => reject(open_request.error);
-  });
-}
-
-function run_write_transaction(
-  database: IDBDatabase,
-  operate: (store: IDBObjectStore) => IDBRequest,
+async function mutate_topic(
+  topic_id: string,
+  change: (topic: Stored_topic) => void,
 ): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction(topic_store_name, "readwrite");
-    operate(transaction.objectStore(topic_store_name));
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
-  });
-}
-
-function read_topics_in_created_order(database: IDBDatabase): Promise<Stored_topic[]> {
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction(topic_store_name, "readonly");
-    const index = transaction.objectStore(topic_store_name).index(created_at_index_name);
-    const get_all_request = index.getAll();
-    get_all_request.onsuccess = () => resolve(get_all_request.result as Stored_topic[]);
-    get_all_request.onerror = () => reject(get_all_request.error);
-  });
+  const database = await open_thinking_machines_database();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(topics_store_name, "readwrite");
+      const store = transaction.objectStore(topics_store_name);
+      const get_request = store.get(topic_id);
+      get_request.onsuccess = () => {
+        const topic = get_request.result as Stored_topic | undefined;
+        if (topic) {
+          change(topic);
+          store.put(topic);
+        }
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  } finally {
+    database.close();
+  }
 }

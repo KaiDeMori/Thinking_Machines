@@ -1,0 +1,49 @@
+import type { Navigate } from "../app_router";
+import { clear_active_topic_pointer, clear_turn_draft } from "../storage/topic_store";
+import { read_all_users, read_current_user, set_current_user, type Stored_user } from "../storage/user_store";
+
+// Switch between users or create a new one. Each user keeps a separate shelf and character
+// sheet; switching lands on Home with no active Topic (see planning/data_and_storage.md).
+export function render_users_page(mount_point: HTMLElement, navigate: Navigate): void {
+  mount_point.replaceChildren();
+
+  const current_user = read_current_user();
+
+  const page_heading = document.createElement("h1");
+  page_heading.textContent = "Users";
+
+  const users_container = document.createElement("div");
+  for (const user of read_all_users()) {
+    users_container.append(build_user_entry(user, current_user, navigate));
+  }
+
+  const create_user_button = document.createElement("button");
+  create_user_button.type = "button";
+  create_user_button.textContent = "Create new user";
+  create_user_button.addEventListener("click", () => navigate({ name: "create_user" }));
+
+  const back_to_home_button = document.createElement("button");
+  back_to_home_button.type = "button";
+  back_to_home_button.textContent = "Back to Home";
+  back_to_home_button.addEventListener("click", () => navigate({ name: "home" }));
+
+  mount_point.append(page_heading, users_container, create_user_button, back_to_home_button);
+}
+
+function build_user_entry(
+  user: Stored_user,
+  current_user: Stored_user | null,
+  navigate: Navigate,
+): HTMLButtonElement {
+  const entry_button = document.createElement("button");
+  entry_button.type = "button";
+  entry_button.textContent = user.nickname;
+  entry_button.setAttribute("aria-pressed", String(user.user_id === current_user?.user_id));
+  entry_button.addEventListener("click", () => {
+    set_current_user(user.user_id);
+    clear_active_topic_pointer();
+    clear_turn_draft();
+    navigate({ name: "home" });
+  });
+  return entry_button;
+}

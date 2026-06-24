@@ -1,0 +1,58 @@
+import type { Navigate } from "../app_router";
+import {
+  read_topics_for_user,
+  set_active_topic_pointer,
+  type Stored_topic,
+} from "../storage/topic_store";
+import { read_current_user } from "../storage/user_store";
+
+// The hub the whole journey joins at: it shows the current user's shelf of previous Topics
+// and the way into configuration. A new Topic can be started only from here; clicking a
+// shelved Topic continues it (sets the active-Topic pointer). See planning/application_flow.md.
+export function render_home_page(mount_point: HTMLElement, navigate: Navigate): void {
+  mount_point.replaceChildren();
+  void render_home(mount_point, navigate);
+}
+
+async function render_home(mount_point: HTMLElement, navigate: Navigate): Promise<void> {
+  const current_user = read_current_user();
+  if (!current_user) {
+    navigate({ name: "create_user" });
+    return;
+  }
+
+  const page_heading = document.createElement("h1");
+  page_heading.textContent = "Soki";
+
+  const config_button = document.createElement("button");
+  config_button.type = "button";
+  config_button.textContent = "Configuration";
+  config_button.addEventListener("click", () => navigate({ name: "config_hub" }));
+
+  const start_new_topic_button = document.createElement("button");
+  start_new_topic_button.type = "button";
+  start_new_topic_button.textContent = "Start new Topic";
+  start_new_topic_button.addEventListener("click", () => navigate({ name: "topic_start" }));
+
+  const shelf_heading = document.createElement("h2");
+  shelf_heading.textContent = "Previous Topics";
+
+  const shelf_container = document.createElement("div");
+  const topics = await read_topics_for_user(current_user.user_id);
+  for (const topic of topics) {
+    shelf_container.append(build_shelf_entry(topic, navigate));
+  }
+
+  mount_point.append(page_heading, config_button, start_new_topic_button, shelf_heading, shelf_container);
+}
+
+function build_shelf_entry(topic: Stored_topic, navigate: Navigate): HTMLButtonElement {
+  const entry_button = document.createElement("button");
+  entry_button.type = "button";
+  entry_button.textContent = `${topic.description} — ${topic.created_at}`;
+  entry_button.addEventListener("click", () => {
+    set_active_topic_pointer(topic.topic_id);
+    navigate({ name: "conversation" });
+  });
+  return entry_button;
+}
