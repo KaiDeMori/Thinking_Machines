@@ -46,8 +46,3 @@ Planned future options (names not yet decided):
 
 Footer note: same as theme — *"This can still be changed later."*
 
-## New-user onboarding — welcome screen
-
-Candidate welcome copy (from [new_user_onboarding.md](new_user_onboarding.md)):
-
-> All the time in the world.
