@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "launch": "bash scripts/build_and_launch.sh",
     "test": "vitest run",
     "test:watch": "vitest"
   },

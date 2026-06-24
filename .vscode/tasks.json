@@ -1,0 +1,17 @@
+{
+   "version": "2.0.0",
+   "tasks": [
+      {
+         "label": "Build, serve & open Soki",
+         "detail": "Build (typecheck + bundle), restart the Vite dev server, and open the dedicated Chrome.",
+         "type": "process",
+         "command": "bash",
+         "args": ["scripts/build_and_launch.sh"],
+         "options": { "cwd": "${workspaceFolder}" },
+         "isBackground": true,
+         "problemMatcher": [],
+         "group": { "kind": "build", "isDefault": true },
+         "presentation": { "reveal": "always", "panel": "dedicated" }
+      }
+   ]
+}

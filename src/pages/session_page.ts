@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 import { request_soki_reply } from "../anthropic/anthropic_client_seam";
+import { soki_testing_model_id } from "../anthropic/anthropic_models";
 import {
   assemble_soki_prompt,
   type Soki_prose_layers,
@@ -28,9 +29,10 @@ import {
 // reveal and thinking visuals come much later (M6). Interface strings stay inline until the
 // language-strings file lands (planning/technology.md).
 
-// The skeleton shakes out the spine on the cheap, fast model; the real Soki runs on Opus
-// 4.8 once the persona is tuned (M3+). See planning/model_providers.md.
-const soki_skeleton_model = "claude-haiku-4-5";
+// The skeleton shakes out the spine on the cheap, fast model; the real Soki runs on the
+// primary model once the persona is tuned (M3+). See anthropic_models.ts and
+// planning/model_providers.md.
+const soki_skeleton_model = soki_testing_model_id;
 const soki_reply_max_tokens = 1024;
 
 // A fresh M1 user has no stored profile yet, so the dynamic layer is empty and the assembled

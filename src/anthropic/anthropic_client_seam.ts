@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 
+import { soki_testing_model_id } from "./anthropic_models";
 import {
   interpret_connection_outcome,
   type Connection_attempt_result,
@@ -13,8 +14,9 @@ import {
 // this seam only performs the network call and reduces the result to a plain outcome.
 
 // The cheap, fast model used purely to validate the key — exactly the spike's test call.
-// Soki proper runs on Opus 4.8; Haiku is for cheap checks and eval iteration.
-const connection_test_model = "claude-haiku-4-5";
+// Soki proper runs on the primary model; the testing model is for cheap checks and eval
+// iteration (see anthropic_models.ts).
+const connection_test_model = soki_testing_model_id;
 
 function create_anthropic_client(api_key: string): Anthropic {
   return new Anthropic({
