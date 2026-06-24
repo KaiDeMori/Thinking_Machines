@@ -7,8 +7,7 @@
 - Stage: **the walking skeleton is wired end-to-end.** The planning cascade in `planning/`
   is still the source of truth; start at `planning/AGENTS.md`.
 - Foundation settled: build order is **walking skeleton, then author the persona by hand** (see
-  `planning/roadmap_and_milestones.md`); an automated eval is deferred/optional (see
-  `planning/testing_strategy.md`).
+  `planning/roadmap_and_milestones.md`).
 - Verified earlier: a static browser page can call the Anthropic API directly, via vanilla
   `fetch` and via the official SDK (`anthropic_experiments/`).
 - **M0 — skeleton stands up: DONE.** Vite + TypeScript + Vitest; the technical-config page
@@ -19,7 +18,7 @@
     — `assemble_soki_system_prompt` (composes character → intent → user_context → activity)
     and `assemble_soki_prompt` (→ Anthropic `MessageCreateParamsNonStreaming`). This is the
     seam persona iteration builds against — feeding alternate character/intent files through the
-    same composer (and any later eval aid would too).
+    same composer.
   - `src/soki/soki_prose_layers.ts` loads the `soki/*.md` layers via Vite `?raw` and holds
     the four-intent registry (id + question label + layer).
   - The call seam gained `request_soki_reply` (`src/anthropic/anthropic_client_seam.ts`),
@@ -37,11 +36,9 @@
 
 - **Close M1:** run the manual end-to-end check above (your call — it needs `npm run dev`). If a
   turn survives a reload, M1 is done; capture anything surprising here.
-- **Then M2 — author the persona.** Pivot decided 2026-06-24: "evals first" is dropped. The real
-  work is writing Soki — the actual `soki/character/soki.character.md` and the four intent layers —
-  grounded in `planning/philosophy.md` and `planning/soki_persona.md`, judged by reading real
-  transcripts ourselves. An automated eval harness is **deferred/optional**, not the next step. See
-  `planning/roadmap_and_milestones.md` (M2 + the "Deferred — a behavioral eval aid" note).
+- **Then M2 — author the persona.** Write `soki/character/soki.character.md` and the four intent
+  layers, grounded in `planning/philosophy.md` and `planning/soki_persona.md`. Iterate by reading
+  real transcripts. See `planning/roadmap_and_milestones.md` (M2).
 
 ## Open threads (not blocking)
 

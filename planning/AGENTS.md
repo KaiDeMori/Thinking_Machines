@@ -13,7 +13,7 @@ This folder is the **source of truth** for the thinking behind *Thinking Machine
   - **[decided]** — agreed, build on it.
   - **[leaning]** — current preference, not locked.
   - **[open]** — genuinely undecided, needs discussion or experimentation.
-- We are at the **vision stage**. No application code exists yet. Almost nothing is irreversibly locked; the philosophy is the firmest thing here.
+- The philosophy and spine are settled; the persona is the open frontier (see `../Status.md` for current stage).
 
 ## The map
 
@@ -29,8 +29,8 @@ This folder is the **source of truth** for the thinking behind *Thinking Machine
 - [documents.md](documents.md) — bring-your-own-docs (upload + URL) and the old PDF problem.
 - [model_providers.md](model_providers.md) — **Anthropic** (Messages API): models (Opus 4.8 / Haiku 4.5), native `web_search`/`web_fetch`/citations, Files API, structured outputs, API keys & config.
 - [technology.md](technology.md) — build (Vite + TypeScript), the static-client constraint, multi-language, naming conventions.
-- [roadmap_and_milestones.md](roadmap_and_milestones.md) — how we build it: two foundations, de-risk-first, the walking-skeleton-then-author-the-persona milestones (M0–M5), with an automated eval deferred.
-- [testing_strategy.md](testing_strategy.md) — deterministic Vitest tests (Layer A), plus a deferred/optional behavioral eval aid (the persona itself is authored by hand).
+- [roadmap_and_milestones.md](roadmap_and_milestones.md) — how we build it: two foundations, de-risk-first, walking-skeleton then author-the-persona milestones (M0–M5).
+- [testing_strategy.md](testing_strategy.md) — what gets Vitest tests (deterministic, offline, no API) and what gets settled by reading real transcripts (persona behavior).
 - [future_ideas.md](future_ideas.md) — voice input/output, image generation, the SFX toolkit, PDF tooling.
 
 ## Conventions
