@@ -13,10 +13,13 @@ Soki is built directly on the Anthropic **Messages API**, used the way it's desi
 - **`claude-opus-4-8`** — the "real deal" Soki. **1M context** (our 1BFC default), strongest reasoning, native web tools + citations.
 - **`claude-haiku-4-5`** — used for **testing** (cheap, fast; 200K context).
 
-The full set of addressable models (ids, context windows, prices) is captured as a const in
-`src/anthropic/anthropic_models.ts`, with `soki_primary_model_id` / `soki_testing_model_id`
-naming the two roles the app binds to. It is a manual snapshot for now; it can later be
-replaced by a live fetch through the Models API (`client.models.list()`).
+The set of addressable models is the **verbatim Models API response** (`GET /v1/models`),
+stored as `src/anthropic/anthropic_models.json` and re-exported from
+`src/anthropic/anthropic_models.ts` — no hand-maintained mirror to drift. Refresh it by
+running the dev-console helper `list_anthropic_models()` (dev only) and replacing the JSON.
+The app config is just a model id (`soki_primary_model_id` / `soki_testing_model_id`) that
+points into that catalog. Note the endpoint carries context windows and capabilities but
+**not pricing**.
 
 ## Native server-side tools  [decided]
 
