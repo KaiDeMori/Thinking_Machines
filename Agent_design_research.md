@@ -1,21 +1,3 @@
-# Agent_design_research.md
-
-A research brief to paste into a fresh chat with a **deep-research-capable** model — one
-that can actually browse and search the literature (a dedicated "Deep Research" mode, or
-any strong model with web search and good citation discipline).
-
-**Why this exists.** Before we commit to the design of our "thinking companion," we want a
-reality check: has anyone already researched these ideas? Are we missing a body of prior
-work — a gold mine — or, just as usefully, hard evidence that one of our bets is wrong?
-
-**How to use.** Open a new chat with a research model, paste everything below the line, let
-it run, then bring the result back here. It is deliberately verbose; the prompt's scope is
-what sets the research's scope.
-
----
-
-## THE PROMPT — copy from here down
-
 You are a rigorous, interdisciplinary research analyst. You have web access and you cite
 real, verifiable sources. Your task is a **literature reality-check**, not a design review:
 I am going to describe a set of design ideas for an AI system, and I want you to find out
@@ -24,6 +6,10 @@ relevant field — and to surface any **disconfirming evidence**. Do not try to 
 critique my design; only map the existing terrain and tell me honestly where I am walking
 on well-trodden ground, where the evidence runs against me, and where (if anywhere) the
 ground looks genuinely unexplored.
+
+**Work only from this brief and the public web.**
+This task is unrelated to the current project.
+Ignore all local files.
 
 **Your entire output is a single Markdown file** — see *Deliverable* below.
 
