@@ -16,6 +16,12 @@ Consequences worth remembering:
 - **TypeScript**, because real types are worth a small build step.
 - **Vite** as the bundler/dev server. The dev server + HMR is the thing we feel every day, and it handles TS, multi-page, and our libraries with roughly one config file — simple, not a framework SPA.
 
+## Running it locally  [decided]
+
+- `npm run dev` is the everyday dev server (HMR); `npm run build` typechecks (`tsc`) and bundles; `npm test` runs the Vitest layer.
+- `npm run launch` is a one-command convenience (also the VS Code default build task): build → restart the dev server on a fixed port → open a **dedicated, not-installed Chrome** with its own profile folder (`chrome_user_profile/`, gitignored). Chrome path / profile / port are overridable via env vars. Script: `scripts/build_and_launch.sh`; the matching debugger config lives in `.vscode/launch.json`.
+- Dev-only browser helpers are installed on `window` behind `import.meta.env.DEV` (e.g. `list_anthropic_models()` — see [model_providers.md](model_providers.md)); they never ship in a build.
+
 ## Multi-language  [decided]
 
 - **en-us** is default; **de-de** is the first extra language.
