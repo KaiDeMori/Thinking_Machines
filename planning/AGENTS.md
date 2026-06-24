@@ -23,6 +23,7 @@ This folder is the **source of truth** for the thinking behind *Thinking Machine
 - [interaction_loop.md](interaction_loop.md) — the session flow. Session start, human-initiates-the-topic, question-asking, find-the-error rounds, escape hatches.
 - [new_user_onboarding.md](new_user_onboarding.md) — the per-user intro: explain the idea and create `user_situation` presets (the game mechanic).
 - [application_pages_and_navigation.md](application_pages_and_navigation.md) — top-level screens (home, config, users, technical config) and the first-startup vs returning flow.
+- [application_flow.md](application_flow.md) — the **end-to-end journey diagram**: app-open → setup → onboarding → home → topic start → conversation, joined at Home, with the turn-lifecycle/persistence detail.
 - [thinking_time.md](thinking_time.md) — the heart of the experience. The deferred reveal ("Show me"), fuzzy timing, the ambient state-change cue, and the thinking visuals (window / screen / away).
 - [soundscapes.md](soundscapes.md) — the no-sound policy and how Soki suggests external listening instead.
 - [data_and_storage.md](data_and_storage.md) — the data model (character sheet, Topics, user_situation), where things live (localStorage vs IndexedDB), backup/restore, context-window strategy, users/nicknames.

@@ -16,3 +16,5 @@ The top-level screens and how the user moves between them. The guiding rule: **t
 - **Returning**: straight to the home page. The technical config page and user management are reachable any time via the config button.
 
 The only structural difference between first startup and later use is that first startup chains technical setup directly into create-new-user. Everything else is reached through the home page's config button.
+
+The end-to-end journey — this navigation plus onboarding and the session flow, joined at Home — is drawn in [application_flow.md](application_flow.md).
