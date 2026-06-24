@@ -11,7 +11,7 @@
          "isBackground": true,
          "problemMatcher": [],
          "group": { "kind": "build", "isDefault": true },
-         "presentation": { "reveal": "always", "panel": "dedicated" }
+         "presentation": { "reveal": "silent", "panel": "dedicated" }
       }
    ]
 }
