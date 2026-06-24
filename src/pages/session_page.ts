@@ -247,12 +247,12 @@ function render_transcript(transcript: HTMLDivElement, turns: Stored_turn[]): vo
 
     const user_line = document.createElement("p");
     const user_speaker = document.createElement("strong");
-    user_speaker.textContent = `You (${intent_label}): `;
+    user_speaker.textContent = `🦧 (${intent_label}): `;
     user_line.append(user_speaker, document.createTextNode(turn.user_prompt));
 
     const soki_line = document.createElement("div");
     const soki_speaker = document.createElement("strong");
-    soki_speaker.textContent = "Soki: ";
+    soki_speaker.textContent = "🤖: ";
     const soki_reply_body = document.createElement("div");
     soki_reply_body.innerHTML = markdown_renderer.render(turn.soki_reply);
     soki_line.append(soki_speaker, soki_reply_body);
