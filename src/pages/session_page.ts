@@ -1,3 +1,4 @@
+import MarkdownIt from "markdown-it";
 import type Anthropic from "@anthropic-ai/sdk";
 
 import { request_soki_reply } from "../anthropic/anthropic_client_seam";
@@ -25,6 +26,8 @@ import {
   walking_skeleton_topic_id,
   type Stored_turn,
 } from "../storage/topic_turn_store";
+
+const markdown_renderer = new MarkdownIt({ typographer: true, linkify: true });
 
 // The walking-skeleton session page: the thinnest path through every layer — pick a
 // question (intent) → type a prompt → assemble the layered prompt → call Anthropic →
@@ -247,10 +250,12 @@ function render_transcript(transcript: HTMLDivElement, turns: Stored_turn[]): vo
     user_speaker.textContent = `You (${intent_label}): `;
     user_line.append(user_speaker, document.createTextNode(turn.user_prompt));
 
-    const soki_line = document.createElement("p");
+    const soki_line = document.createElement("div");
     const soki_speaker = document.createElement("strong");
     soki_speaker.textContent = "Soki: ";
-    soki_line.append(soki_speaker, document.createTextNode(turn.soki_reply));
+    const soki_reply_body = document.createElement("div");
+    soki_reply_body.innerHTML = markdown_renderer.render(turn.soki_reply);
+    soki_line.append(soki_speaker, soki_reply_body);
 
     transcript.append(user_line, soki_line);
   }

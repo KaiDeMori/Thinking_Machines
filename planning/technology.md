@@ -29,6 +29,17 @@ Consequences worth remembering:
 - A **prominent language selector** on the main page feeds the model a **`language_hint`** — a *soft* preference, never a hard rule. It nudges the default reply language but must allow **mixed-mode**: if the user is exploring a foreign language or culture, replying in or switching between languages is welcome.
 - **All language-dependent strings live in one file**, each with a brief **context note** explaining where/how it's used, so translators (and future languages) have what they need without digging through code.
 
+## Markdown rendering  [decided]
+
+**markdown-it** renders LLM reply text to HTML in the transcript.
+
+- `typographer: true` — smart quotes, em-dashes, and other typographic niceties; fits the calm, well-composed feel.
+- `linkify: true` — bare URLs in replies become clickable.
+- HTML passthrough disabled (default) — LLM output doesn't need it, and disabling it is the safer default.
+- The markdown-it plugin ecosystem (syntax highlighting, custom containers, etc.) is the main reason for choosing it over smaller alternatives; those plugins are added as needed, not upfront.
+
+Only Soki's replies are rendered as markdown. The user's own prompt is inserted as a text node — no markdown processing for user input.
+
 ## Naming conventions  [decided]
 
 Per the project standard (also summarised in [AGENTS.md](AGENTS.md)):
