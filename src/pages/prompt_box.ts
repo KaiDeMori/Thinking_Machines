@@ -30,6 +30,7 @@ export interface Prompt_box_config {
 export interface Prompt_box {
   container: HTMLElement;
   set_send_enabled: (enabled: boolean) => void;
+  focus_input: () => void;
 }
 
 // Calls Soki for an already-persisted pending turn and marks it complete on success. Used by
@@ -164,7 +165,11 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     send_button.disabled = !enabled;
   }
 
-  return { container, set_send_enabled };
+  function focus_input(): void {
+    prompt_input.focus();
+  }
+
+  return { container, set_send_enabled, focus_input };
 }
 
 function build_prose_layers(selected_intent: Available_intent): Soki_prose_layers {
