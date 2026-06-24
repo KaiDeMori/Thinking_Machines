@@ -10,16 +10,16 @@ import {
 import { soki_character_layer, type Available_intent } from "../soki/soki_prose_layers";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import {
-  append_turn,
+  append_turn_to_topic,
   build_pending_turn_record,
   clear_turn_draft,
-  read_all_turns,
+  create_topic,
+  read_active_topic,
   read_turn_draft,
   save_turn_draft,
-  update_turn_to_complete,
-  walking_skeleton_topic_id,
+  update_turn_in_topic,
   type Stored_turn,
-} from "../storage/topic_turn_store";
+} from "../storage/topic_store";
 
 const soki_model = soki_testing_model_id;
 const soki_reply_max_tokens = 1024;
@@ -47,9 +47,10 @@ export async function execute_pending_turn(
   api_key: string,
   pending_turn: Stored_turn,
   selected_intent: Available_intent,
+  topic_id: string,
 ): Promise<{ success: boolean; error_detail?: string }> {
-  const all_turns = await read_all_turns();
-  const prior_complete_turns = all_turns.filter(
+  const active_topic = await read_active_topic();
+  const prior_complete_turns = (active_topic?.turns ?? []).filter(
     (t) => t.turn_status !== "awaiting_reply" && t.turn_id !== pending_turn.turn_id,
   );
 
@@ -67,7 +68,7 @@ export async function execute_pending_turn(
     return { success: false, error_detail: outcome.detail };
   }
 
-  await update_turn_to_complete(pending_turn.turn_id, outcome.reply_text);
+  await update_turn_in_topic(topic_id, pending_turn.turn_id, outcome.reply_text);
   return { success: true };
 }
 
@@ -130,16 +131,17 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     status_line.textContent = "Soki is thinking…";
 
     const pending_turn = build_pending_turn_record({
-      topic_id: walking_skeleton_topic_id,
       intent_id: selected_intent.intent_id,
       user_prompt,
     });
-    await append_turn(pending_turn);
+    let active_topic = await read_active_topic();
+    if (!active_topic) active_topic = await create_topic(selected_intent.intent_id);
+    await append_turn_to_topic(active_topic.topic_id, pending_turn);
     prompt_input.value = "";
     clear_turn_draft();
 
     try {
-      const result = await execute_pending_turn(api_key, pending_turn, selected_intent);
+      const result = await execute_pending_turn(api_key, pending_turn, selected_intent, active_topic.topic_id);
       if (!result.success) {
         status_line.textContent = `Soki could not reply. ${result.error_detail ?? ""}`;
         return;

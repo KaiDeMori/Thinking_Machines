@@ -3,7 +3,7 @@ import { render_conversation_page } from "./pages/conversation_page";
 import { render_topic_start_page } from "./pages/topic_start_page";
 import { render_technical_config_page } from "./pages/technical_config_page";
 import { read_stored_api_key } from "./storage/technical_config_storage";
-import { has_any_turns } from "./storage/topic_turn_store";
+import { has_any_topics } from "./storage/topic_store";
 
 // Entry point and minimal router. Routes to: technical-config (no key stored), Topic Start
 // (key present, no active Topic), or Conversation (key present, active Topic exists). Real
@@ -21,7 +21,7 @@ async function initialize_app(application_root: HTMLElement): Promise<void> {
     return;
   }
 
-  const active_topic = await has_any_turns();
+  const active_topic = await has_any_topics();
   if (active_topic) {
     navigate_to_conversation();
   } else {
