@@ -8,7 +8,7 @@
 
 ## Hand-over
 
-Long-running, multi-session project. At session start, read **`Status.md`** (repo root) for the current state and the next step, then continue. The full hand-off protocol is in **`Hand-Off_protocol.md`**.
+Long-running, multi-session project. At session start, read **`Status.md`** (repo root) for the current state and the next step, then continue. The full HandOver Protocol is in **`HandOver_protocol.md`**.
 
 ## Collaboration style
 
@@ -17,3 +17,11 @@ Brainstorm and design as one shared pile of ideas, sorted for quality regardless
 ## Git commits
 
 The user does all git commits manually. Never run `git commit` or `git push`, and don't offer to — make and save changes, then leave them in the working tree for the user.
+
+## No servers
+
+The user starts all servers manually. Never launch a dev, preview, or any long-running server yourself (e.g. `npm run dev`, `npm run launch`, `vite`, `vite preview`), and don't offer to. When a task needs a running server, build/typecheck/test as needed, then hand it to the user to start.
+
+## No global config changes
+
+Keep every change inside this project's workspace. Never modify global or machine-level configuration (e.g. `~/.claude/CLAUDE.md`, global `settings.json`, anything outside this repo). If something seems to call for a global change, surface it and let the user make it.

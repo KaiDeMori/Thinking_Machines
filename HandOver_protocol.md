@@ -1,4 +1,4 @@
-# Hand-off protocol
+# HandOver Protocol
 
 How work is handed from one session to the next in this long-running, multi-session project. This file is **stable** — it explains the mechanism. The moving part it describes, `Status.md`, is **dynamic** and lives separately, so that if it ever gets mangled the protocol itself is never lost.
 

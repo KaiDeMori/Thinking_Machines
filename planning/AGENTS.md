@@ -4,7 +4,7 @@ This folder is the **source of truth** for the thinking behind *Thinking Machine
 
 `../archive/The idea.md` is the original free-form brain-dump and stays as the historical seed. Only for archival purposes, not updated.
 
-**Resuming work?** Read `../Status.md` (repo root) for the current state and next step; the hand-off protocol is in `../Hand-Off_protocol.md`.
+**Resuming work?** Read `../Status.md` (repo root) for the current state and next step; the HandOver Protocol is in `../HandOver_protocol.md`.
 
 ## How to read this folder
 
