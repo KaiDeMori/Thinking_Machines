@@ -1,3 +1,4 @@
+import { install_model_listing_console_helper } from "./dev/model_listing_console_helper";
 import { render_session_page } from "./pages/session_page";
 import { render_technical_config_page } from "./pages/technical_config_page";
 import { read_stored_api_key } from "./storage/technical_config_storage";
@@ -20,4 +21,9 @@ function render_current_page(application_root: HTMLElement): void {
 const application_root = document.getElementById("app");
 if (application_root) {
   render_current_page(application_root);
+}
+
+// Dev-only: expose list_anthropic_models() in the browser console (see the dev helper).
+if (import.meta.env.DEV) {
+  install_model_listing_console_helper();
 }

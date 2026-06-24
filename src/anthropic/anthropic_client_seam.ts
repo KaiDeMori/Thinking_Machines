@@ -53,6 +53,21 @@ export async function request_soki_reply(
   }
 }
 
+// Lists the models the given key can actually reach, straight from the Anthropic Models
+// API. Returns context windows and capabilities per model; pricing is not part of this
+// endpoint. Used by the dev-console helper to settle "which models do we have" against the
+// live account rather than a hand-maintained snapshot (see anthropic_models.ts).
+export async function fetch_available_models(
+  api_key: string,
+): Promise<Anthropic.ModelInfo[]> {
+  const anthropic_client = create_anthropic_client(api_key);
+  const models: Anthropic.ModelInfo[] = [];
+  for await (const model of anthropic_client.models.list()) {
+    models.push(model);
+  }
+  return models;
+}
+
 function extract_all_text(message: Anthropic.Message): string {
   const text = message.content
     .filter((block): block is Anthropic.TextBlock => block.type === "text")
