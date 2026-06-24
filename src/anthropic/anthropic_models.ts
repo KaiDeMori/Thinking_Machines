@@ -8,7 +8,7 @@ import anthropic_models_catalog from "./anthropic_models.json";
 export const available_anthropic_models = anthropic_models_catalog;
 
 // The app's config is just a model id that exists in the catalog above. Soki proper runs on
-// the primary model; the cheap model backs key validation, the M1 skeleton, and eval
+// the primary model; the cheap model backs key validation, development, and eval
 // iteration. The ids are written exactly as the catalog lists them so lookups resolve.
 export const soki_primary_model_id = "claude-sonnet-4-6";
 export const soki_testing_model_id = "claude-haiku-4-5-20251001";

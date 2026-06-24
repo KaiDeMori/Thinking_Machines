@@ -128,3 +128,9 @@ active Topic there is **no way to switch or add a Topic**; the Conversation offe
 one navigation out: a **Back to Home** button. To start a different Topic, return to Home
 first. This keeps each Topic a single, undistracted thread, and Home the one hub for
 choosing what to think about next (see [philosophy.md](philosophy.md)).
+
+**The active-Topic pointer.** Which Topic is live is held by a single pointer (zero or one):
+set when a Topic is started or continued, cleared by **Back to Home**. There is no "ending" a
+Topic — it is either the active one or back on the shelf, ready to be continued. On app-open a
+set pointer resumes the conversation; otherwise the user lands on Home. The data home and the
+localStorage/IndexedDB split are in [data_and_storage.md](data_and_storage.md).

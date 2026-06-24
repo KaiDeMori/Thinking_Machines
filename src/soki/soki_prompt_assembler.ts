@@ -16,8 +16,8 @@ export interface Soki_prose_layers {
 }
 
 // The dynamic, per-user context — the structured data behind the third prose layer. Each
-// field is rendered into the system prompt only when present; a fresh user (M1) has none,
-// so the skeleton sends just character + intent. Thickened during onboarding (M5).
+// field is rendered into the system prompt only when present; a fresh user has none, so the
+// composer sends just character + intent. Filled in during onboarding.
 export interface Soki_user_context {
   character_sheet: string | null;
   user_situation: { location: string; description: string } | null;

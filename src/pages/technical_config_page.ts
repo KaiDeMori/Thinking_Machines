@@ -9,9 +9,9 @@ import {
 // it does not explain the idea (that is per-user onboarding). See
 // planning/application_pages_and_navigation.md and planning/model_providers.md.
 //
-// Plain DOM, no framework (planning/technology.md). The UI is deliberately bare for M0.
+// Plain DOM, no framework (planning/technology.md). The UI is deliberately bare for now.
 //
-// M0 keeps interface strings inline. When a second page exists they move into the single
+// Interface strings are kept inline for now. When more pages exist they move into the single
 // language-strings file with context notes (planning/technology.md, multi-language).
 
 export function render_technical_config_page(

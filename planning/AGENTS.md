@@ -30,7 +30,7 @@ This folder is the **source of truth** for the thinking behind *Thinking Machine
 - [documents.md](documents.md) — bring-your-own-docs (upload + URL) and the old PDF problem.
 - [model_providers.md](model_providers.md) — **Anthropic** (Messages API): models (Opus 4.8 / Haiku 4.5), native `web_search`/`web_fetch`/citations, Files API, structured outputs, API keys & config.
 - [technology.md](technology.md) — build (Vite + TypeScript), the static-client constraint, multi-language, naming conventions.
-- [roadmap_and_milestones.md](roadmap_and_milestones.md) — how we build it: two foundations, de-risk-first, walking-skeleton then author-the-persona milestones (M0–M5).
+- [roadmap_and_milestones.md](roadmap_and_milestones.md) — how we build it: two foundations, de-risk-first, **walking-skeleton → flow-correction → author-the-persona** milestones (M0–M5, with the flow-correction block FC1–FC5 between M1 and M2).
 - [testing_strategy.md](testing_strategy.md) — what gets Vitest tests (deterministic, offline, no API) and what gets settled by reading real transcripts (persona behavior).
 - [future_ideas.md](future_ideas.md) — voice input/output, image generation, the SFX toolkit, PDF tooling.
 

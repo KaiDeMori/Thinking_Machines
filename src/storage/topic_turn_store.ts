@@ -1,10 +1,3 @@
-// Conversation turns live in IndexedDB — the decided home for everything heavy (Topic and
-// conversation history), with localStorage reserved for small config (see
-// planning/data_and_storage.md). M1 keeps one implicit Topic; the record already carries a
-// topic_id so the eventual shelf of Topics needs no migration. The actual DB round-trip is
-// verified manually in the browser (the "survives a reload" check), matching how the
-// network seam is exercised; the pure record builder below is what unit tests can cover.
-
 const topic_turn_database_name = "thinking_machines";
 const topic_turn_database_version = 1;
 const topic_turn_store_name = "topic_turns";

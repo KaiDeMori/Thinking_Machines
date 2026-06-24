@@ -13,7 +13,7 @@ The top-level screens and how the user moves between them. The guiding rule: **t
 ## First startup vs. returning  [leaning]
 
 - **First startup** (no keys yet): technical config page (required) → on completion, drop straight into a *create-new-user* state → onboarding → home page.
-- **Returning**: straight to the home page. The technical config page and user management are reachable any time via the config button.
+- **Returning**: straight to the home page — or, if the **active-Topic pointer** is set, resume that Topic's conversation directly (see [data_and_storage.md](data_and_storage.md)). The technical config page and user management are reachable any time via the config button.
 
 The only structural difference between first startup and later use is that first startup chains technical setup directly into create-new-user. Everything else is reached through the home page's config button.
 

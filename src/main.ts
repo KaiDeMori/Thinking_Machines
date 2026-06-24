@@ -7,8 +7,8 @@ import { has_any_topics } from "./storage/topic_store";
 
 // Entry point and minimal router. Routes to: technical-config (no key stored), Topic Start
 // (key present, no active Topic), or Conversation (key present, active Topic exists). Real
-// page routing with a full nav stack arrives with the experience layer
-// (see planning/application_pages_and_navigation.md, M6).
+// page routing with a full nav stack arrives later
+// (see planning/application_pages_and_navigation.md).
 async function initialize_app(application_root: HTMLElement): Promise<void> {
   const navigate_to_config = () =>
     render_technical_config_page(application_root, () => void initialize_app(application_root));
