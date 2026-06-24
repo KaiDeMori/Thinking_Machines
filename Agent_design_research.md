@@ -25,6 +25,8 @@ critique my design; only map the existing terrain and tell me honestly where I a
 on well-trodden ground, where the evidence runs against me, and where (if anywhere) the
 ground looks genuinely unexplored.
 
+**Your entire output is a single Markdown file** — see *Deliverable* below.
+
 ### What is being designed (context, kept deliberately generic)
 
 A browser-based, LLM-backed **"thinking companion"**: a conversational application whose
@@ -146,7 +148,13 @@ minimal guidance, evidence that added UX friction simply annoys users, and any f
 withholding answers harms novices specifically — these matter as much as the supportive
 prior art. Report them prominently, not as a footnote.
 
-### Output format
+### Deliverable
+
+Return everything as **one self-contained Markdown file named
+`Agent_design_research_findings.md`**, with sources as inline links. It must stand on its
+own — someone opening only this file should understand all of it.
+
+### What the file must contain
 
 1. **Executive summary** — the 3–5 biggest "gold mines" (bodies of work I clearly must
    engage with); a blunt one-paragraph verdict on how novel this design really is overall;
