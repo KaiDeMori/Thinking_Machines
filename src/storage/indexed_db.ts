@@ -5,7 +5,7 @@
 // between tests, so there is no migration yet).
 
 const database_name = "thinking_machines";
-const database_version = 2;
+const database_version = 1; //do NOT change for now
 
 export const topics_store_name = "topics";
 export const topics_created_at_index_name = "by_created_at";
