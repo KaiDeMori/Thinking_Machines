@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { interpret_connection_outcome } from "./connection_outcome";
+import { interpret_connection_outcome } from "@src/anthropic/connection_outcome";
 
 // The interpreter encodes the spike's key distinctions; these are the real pass/fail gates
 // for the connection-test logic (the network call itself is exercised manually in the app).

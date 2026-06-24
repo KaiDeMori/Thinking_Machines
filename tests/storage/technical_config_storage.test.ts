@@ -4,7 +4,7 @@ import {
   read_stored_api_key,
   write_stored_api_key,
   clear_stored_api_key,
-} from "./technical_config_storage";
+} from "@src/storage/technical_config_storage";
 
 // jsdom (configured in vite.config.ts) provides a real localStorage, so these exercise the
 // actual round-trip rather than a hand-rolled mock.

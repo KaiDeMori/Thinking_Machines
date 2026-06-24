@@ -6,7 +6,7 @@ import {
   assemble_soki_prompt,
   type Soki_prose_layers,
   type Soki_user_context,
-} from "./soki_prompt_assembler";
+} from "@src/soki/soki_prompt_assembler";
 
 const character_only_layers: Soki_prose_layers = {
   character: "CHARACTER",
