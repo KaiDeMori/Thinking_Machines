@@ -11,9 +11,9 @@ Fast, offline, no API key, repeatable. Natural fit with Vite + TypeScript. Cover
 - **Structured outputs** — validate sample model JSON against the character_sheet schema (and any other strict schemas). See [model_providers.md](model_providers.md).
 - **Language strings** — every key present in every language, each with its context note. See [technology.md](technology.md).
 
-## Layer B — behavioral eval harness  [leaning]
+## Layer B — a deferred behavioral eval aid  [open]
 
-The project-specific, important one. Whether Soki *behaves* is the #1 product risk (see [roadmap_and_milestones.md](roadmap_and_milestones.md)), and it can't be unit-tested — it has to be *evaluated*.
+Whether Soki *behaves* is the #1 product risk (see [roadmap_and_milestones.md](roadmap_and_milestones.md)). We attack it **by authoring the persona and reading real transcripts ourselves** (M2) — not with an automated judge. An automated eval is **deferred and optional** (see the deferred note in [roadmap_and_milestones.md](roadmap_and_milestones.md)): you cannot measure a persona that does not exist, and an LLM-judge is a weak instrument for subjective first-draft voice. If one ever earns its place, it would be a *later, human-in-the-loop* aid for regression-checking and A/B-ing two real persona versions — invoked deliberately, never automatic, never in the test suite. The shape it would take:
 
 - **Inputs:** a persona version (the swappable `soki.character.md` + the relevant intent), fixed **scenario scripts** (user turns), and concrete **rubrics** (what good looks like).
 - **Model:** Haiku for cheap, fast iteration; Opus for final gates. See [model_providers.md](model_providers.md).
@@ -33,7 +33,7 @@ The behaviors the persona docs care about:
 ### Honesty about the method  [decided]
 
 - Behavioral evals are **indicators with thresholds, run on demand — not binary gates.** Model output varies, so run **multiple samples and read rates**, not single verdicts.
-- The **judge is itself fallible.** Keep rubrics concrete, and keep a **human in the loop** on the persona gate (M3).
+- The **judge is itself fallible.** Keep rubrics concrete, and keep a **human in the loop** on the persona — which is exactly why authoring is human-led in the first place (M2).
 - **Pin scenarios as fixtures** so A/B comparisons stay apples-to-apples.
 - Evals **cost money** — Haiku by default, scenarios cached and version-controlled.
 

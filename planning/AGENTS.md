@@ -29,8 +29,8 @@ This folder is the **source of truth** for the thinking behind *Thinking Machine
 - [documents.md](documents.md) — bring-your-own-docs (upload + URL) and the old PDF problem.
 - [model_providers.md](model_providers.md) — **Anthropic** (Messages API): models (Opus 4.8 / Haiku 4.5), native `web_search`/`web_fetch`/citations, Files API, structured outputs, API keys & config.
 - [technology.md](technology.md) — build (Vite + TypeScript), the static-client constraint, multi-language, naming conventions.
-- [roadmap_and_milestones.md](roadmap_and_milestones.md) — how we build it: two foundations, de-risk-first, the walking-skeleton-then-evals milestones (M0–M6).
-- [testing_strategy.md](testing_strategy.md) — the two test layers: deterministic Vitest tests + the behavioral persona eval harness (LLM-as-judge, A/B personas).
+- [roadmap_and_milestones.md](roadmap_and_milestones.md) — how we build it: two foundations, de-risk-first, the walking-skeleton-then-author-the-persona milestones (M0–M5), with an automated eval deferred.
+- [testing_strategy.md](testing_strategy.md) — deterministic Vitest tests (Layer A), plus a deferred/optional behavioral eval aid (the persona itself is authored by hand).
 - [future_ideas.md](future_ideas.md) — voice input/output, image generation, the SFX toolkit, PDF tooling.
 
 ## Conventions

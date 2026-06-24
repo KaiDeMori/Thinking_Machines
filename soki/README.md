@@ -13,6 +13,6 @@ onboarding/  scripts used before/around the Topic loop (meet Soki, create situat
 ```
 
 **Status:** these are **stubs**. Their content is `[open]` — the persona/intent/activity
-text is authored and tuned in later milestones (persona in M3; see
+text is authored and tuned in later milestones (persona in M2; see
 `../planning/soki_persona.md` and `../planning/roadmap_and_milestones.md`). The files
 exist now only so the layout is real and committed.

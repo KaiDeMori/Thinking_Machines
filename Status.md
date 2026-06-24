@@ -6,8 +6,9 @@
 
 - Stage: **the walking skeleton is wired end-to-end.** The planning cascade in `planning/`
   is still the source of truth; start at `planning/AGENTS.md`.
-- Foundation settled: build order is **walking skeleton + evals first** (see
-  `planning/roadmap_and_milestones.md`), two-layer testing (see `planning/testing_strategy.md`).
+- Foundation settled: build order is **walking skeleton, then author the persona by hand** (see
+  `planning/roadmap_and_milestones.md`); an automated eval is deferred/optional (see
+  `planning/testing_strategy.md`).
 - Verified earlier: a static browser page can call the Anthropic API directly, via vanilla
   `fetch` and via the official SDK (`anthropic_experiments/`).
 - **M0 — skeleton stands up: DONE.** Vite + TypeScript + Vitest; the technical-config page
@@ -17,7 +18,8 @@
     interface") and implemented as two pure functions in `src/soki/soki_prompt_assembler.ts`
     — `assemble_soki_system_prompt` (composes character → intent → user_context → activity)
     and `assemble_soki_prompt` (→ Anthropic `MessageCreateParamsNonStreaming`). This is the
-    seam the eval harness will also build against.
+    seam persona iteration builds against — feeding alternate character/intent files through the
+    same composer (and any later eval aid would too).
   - `src/soki/soki_prose_layers.ts` loads the `soki/*.md` layers via Vite `?raw` and holds
     the four-intent registry (id + question label + layer).
   - The call seam gained `request_soki_reply` (`src/anthropic/anthropic_client_seam.ts`),
@@ -33,12 +35,13 @@
 
 ## Next step
 
-- **Close M1:** run the manual end-to-end check above. If a turn survives a reload, M1 is
-  done; capture anything surprising here.
-- **Then M2 — the eval harness:** scenario scripts + LLM-judge rubrics scoring persona
-  behaviors on Haiku, emitting a scorecard and supporting A/B of two persona files on the
-  same scenarios. It builds against the now-settled assembler seam. See
-  `planning/testing_strategy.md` and `planning/roadmap_and_milestones.md` (M2).
+- **Close M1:** run the manual end-to-end check above (your call — it needs `npm run dev`). If a
+  turn survives a reload, M1 is done; capture anything surprising here.
+- **Then M2 — author the persona.** Pivot decided 2026-06-24: "evals first" is dropped. The real
+  work is writing Soki — the actual `soki/character/soki.character.md` and the four intent layers —
+  grounded in `planning/philosophy.md` and `planning/soki_persona.md`, judged by reading real
+  transcripts ourselves. An automated eval harness is **deferred/optional**, not the next step. See
+  `planning/roadmap_and_milestones.md` (M2 + the "Deferred — a behavioral eval aid" note).
 
 ## Open threads (not blocking)
 
