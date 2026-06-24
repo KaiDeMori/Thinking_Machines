@@ -1,6 +1,6 @@
 # Status — the hand-over baton
 
-> How to use and update this file: see `Hand-Off_protocol.md`.
+> How to use and update this file: see `HandOver_protocol.md`.
 
 ## Where we are right now
 

@@ -4,7 +4,7 @@ Throwaway spikes that de-risk technical unknowns before any real app code is wri
 
 ---
 
-## Hand-off note — START HERE
+## HandOver note — START HERE
 
 **Next task: build `browser_direct_call/index.html` and find out whether a static browser page can call the Anthropic API directly.**
 
