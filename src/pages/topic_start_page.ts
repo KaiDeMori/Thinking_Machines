@@ -6,10 +6,10 @@ import { create_prompt_box } from "./prompt_box";
 import { begin_new_topic_session, type Topic_session } from "./topic_session";
 
 // The one-shot questionnaire that opens a Topic: the four intent questions are a radio group
-// with nothing selected, and the prompt field is disabled until one is clicked. Clicking
-// creates the Topic in memory (intent set, nothing persisted) and activates the prompt box;
-// switching intent reuses the same in-memory Topic. Persistence happens on autosave/Send,
-// inside the prompt box (see planning/application_flow.md).
+// with nothing selected, and the prompt field is editable from the start while Send stays
+// disabled until a question is clicked. Clicking creates the Topic in memory (intent set,
+// nothing persisted) and enables Send; switching intent reuses the same in-memory Topic.
+// Persistence happens on autosave/Send, inside the prompt box (see planning/application_flow.md).
 export function render_topic_start_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 
@@ -41,7 +41,7 @@ export function render_topic_start_page(mount_point: HTMLElement, navigate: Navi
       navigate({ name: "conversation" });
     },
   });
-  prompt_box.set_enabled(false);
+  prompt_box.set_send_enabled(false);
 
   for (const intent of available_intents) {
     const intent_button = document.createElement("button");
@@ -55,7 +55,7 @@ export function render_topic_start_page(mount_point: HTMLElement, navigate: Navi
         other.setAttribute("aria-pressed", "false");
       }
       intent_button.setAttribute("aria-pressed", "true");
-      prompt_box.set_enabled(true);
+      prompt_box.set_send_enabled(true);
     });
     intent_buttons_container.append(intent_button);
   }

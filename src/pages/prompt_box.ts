@@ -29,7 +29,7 @@ export interface Prompt_box_config {
 
 export interface Prompt_box {
   container: HTMLElement;
-  set_enabled: (enabled: boolean) => void;
+  set_send_enabled: (enabled: boolean) => void;
 }
 
 // Calls Soki for an already-persisted pending turn and marks it complete on success. Used by
@@ -130,7 +130,6 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     }
 
     send_button.disabled = true;
-    prompt_input.disabled = true;
     status_line.textContent = "Sending…";
 
     await session.persist_if_needed();
@@ -155,16 +154,17 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
         (caught_error instanceof Error ? caught_error.message : String(caught_error));
     } finally {
       send_button.disabled = false;
-      prompt_input.disabled = false;
     }
   }
 
-  function set_enabled(enabled: boolean): void {
-    prompt_input.disabled = !enabled;
+  // Gates only the Send button: the textarea stays editable from the start so the user can
+  // begin composing before choosing a question. Sending is what requires a chosen intent
+  // (handle_send guards this), and autosave only persists once a session exists.
+  function set_send_enabled(enabled: boolean): void {
     send_button.disabled = !enabled;
   }
 
-  return { container, set_enabled };
+  return { container, set_send_enabled };
 }
 
 function build_prose_layers(selected_intent: Available_intent): Soki_prose_layers {

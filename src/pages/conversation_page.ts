@@ -122,7 +122,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   );
 
   render_current_view();
-  await resume_pending_turn_if_any(active_topic.topic_id, status_line, prompt_box.set_enabled, reload_to_latest);
+  await resume_pending_turn_if_any(active_topic.topic_id, status_line, prompt_box.set_send_enabled, reload_to_latest);
 }
 
 // A turn left awaiting a reply means the network dropped after the prompt was persisted but
