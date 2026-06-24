@@ -4,31 +4,44 @@
 
 ## Where we are right now
 
-- Stage: **first code is in.** The planning cascade in `planning/` is still the source of
-  truth; start at `planning/AGENTS.md`.
+- Stage: **the walking skeleton is wired end-to-end.** The planning cascade in `planning/`
+  is still the source of truth; start at `planning/AGENTS.md`.
 - Foundation settled: build order is **walking skeleton + evals first** (see
   `planning/roadmap_and_milestones.md`), two-layer testing (see `planning/testing_strategy.md`).
-- Verified: a static browser page can call the Anthropic API directly, via vanilla `fetch`
-  and via the official SDK (`anthropic_experiments/`).
-- **M0 — skeleton stands up: DONE.** Vite + TypeScript + Vitest are wired; repo layout
-  exists (`src/`, `soki/` prompt-layer stubs, `evals/` placeholder); the technical-config
-  page (`src/pages/technical_config_page.ts`) collects an API key and tests the connection
-  through the SDK seam (`src/anthropic/`), persisting it to localStorage. `npm test` is
-  green (9 tests); `npm run build` typechecks and bundles. The one remaining check is
-  manual: `npm run dev`, paste a real key, confirm the test-connection succeeds in the
-  browser (the SDK browser-direct path is already proven by the spike).
-  - Note: `vite build` warns that the SDK's credential-chain code imports `node:fs`/`node:path`
-    (externalized for the browser). Benign — that path isn't used; we pass `apiKey` directly.
+- Verified earlier: a static browser page can call the Anthropic API directly, via vanilla
+  `fetch` and via the official SDK (`anthropic_experiments/`).
+- **M0 — skeleton stands up: DONE.** Vite + TypeScript + Vitest; the technical-config page
+  collects/tests/persists an API key through the SDK seam (`src/anthropic/`).
+- **M1 — Walking skeleton: code is in.** The vertical thread exists through every layer:
+  - **Assembler interface settled** (`planning/prompt_composition.md` → "The assembler
+    interface") and implemented as two pure functions in `src/soki/soki_prompt_assembler.ts`
+    — `assemble_soki_system_prompt` (composes character → intent → user_context → activity)
+    and `assemble_soki_prompt` (→ Anthropic `MessageCreateParamsNonStreaming`). This is the
+    seam the eval harness will also build against.
+  - `src/soki/soki_prose_layers.ts` loads the `soki/*.md` layers via Vite `?raw` and holds
+    the four-intent registry (id + question label + layer).
+  - The call seam gained `request_soki_reply` (`src/anthropic/anthropic_client_seam.ts`),
+    reusing the connection interpreter for failure handling.
+  - `src/storage/topic_turn_store.ts` persists turns in IndexedDB (one implicit Topic for
+    now); `src/pages/session_page.ts` is the bare session UI (pick a question → type →
+    send → reply shown, replayed on load), routed from `src/main.ts` (config page until a
+    key is stored, then the session page).
+  - `npm test` is green (16 tests); `npm run build` typechecks and bundles (the SDK
+    `node:fs`/`node:path` externalization warnings are the known-benign ones from M0).
+  - **One manual check remains** to close M1: `npm run dev`, configure a real key, pick a
+    question, send a prompt, confirm Soki's reply appears **and survives a page reload**.
 
 ## Next step
 
-- **M1 — Walking skeleton (vertical thread):** pick an intent → type a prompt →
-  `assemble_soki_prompt(...)` → call seam → persist the turn in IndexedDB → reveal. Ugly UI,
-  no visuals. *Done when* one real turn works end-to-end and survives a reload.
-- Settle first / alongside M1: nail down the **prompt-assembler interface**
-  (`assemble_soki_prompt`) on paper — the seam both the spine and the eval harness build
-  against. See `planning/prompt_composition.md`.
+- **Close M1:** run the manual end-to-end check above. If a turn survives a reload, M1 is
+  done; capture anything surprising here.
+- **Then M2 — the eval harness:** scenario scripts + LLM-judge rubrics scoring persona
+  behaviors on Haiku, emitting a scorecard and supporting A/B of two persona files on the
+  same scenarios. It builds against the now-settled assembler seam. See
+  `planning/testing_strategy.md` and `planning/roadmap_and_milestones.md` (M2).
 
 ## Open threads (not blocking)
 
-- _(none yet)_
+- The session page replays the full conversation each turn (1BFC) but uses the currently
+  selected intent for the system prompt regardless of which question earlier turns used —
+  fine for the single-Topic skeleton; revisit when the Topic shelf and per-Topic intent land.

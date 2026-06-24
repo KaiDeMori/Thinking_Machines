@@ -14,7 +14,10 @@ import {
 // M0 keeps interface strings inline. When a second page exists they move into the single
 // language-strings file with context notes (planning/technology.md, multi-language).
 
-export function render_technical_config_page(mount_point: HTMLElement): void {
+export function render_technical_config_page(
+  mount_point: HTMLElement,
+  on_configured?: () => void,
+): void {
   mount_point.replaceChildren();
 
   const page_heading = document.createElement("h1");
@@ -45,8 +48,23 @@ export function render_technical_config_page(mount_point: HTMLElement): void {
   const outcome_line = document.createElement("p");
   outcome_line.setAttribute("role", "status");
 
+  // Shown only once a working key is stored, so a first-run user cannot continue past an
+  // unconfigured app, while a returning user can leave the page without re-testing.
+  const continue_button = on_configured ? document.createElement("button") : null;
+  if (continue_button && on_configured) {
+    continue_button.type = "button";
+    continue_button.textContent = "Continue to Soki";
+    continue_button.hidden = read_stored_api_key() === null;
+    continue_button.addEventListener("click", on_configured);
+  }
+
   test_connection_button.addEventListener("click", () => {
-    void run_connection_test(api_key_input, test_connection_button, outcome_line);
+    void run_connection_test(
+      api_key_input,
+      test_connection_button,
+      outcome_line,
+      continue_button,
+    );
   });
 
   mount_point.append(
@@ -58,12 +76,16 @@ export function render_technical_config_page(mount_point: HTMLElement): void {
     test_connection_button,
     outcome_line,
   );
+  if (continue_button) {
+    mount_point.append(continue_button);
+  }
 }
 
 async function run_connection_test(
   api_key_input: HTMLInputElement,
   test_connection_button: HTMLButtonElement,
   outcome_line: HTMLParagraphElement,
+  continue_button: HTMLButtonElement | null,
 ): Promise<void> {
   const api_key_value = api_key_input.value.trim();
   if (!api_key_value) {
@@ -81,6 +103,9 @@ async function run_connection_test(
       write_stored_api_key(api_key_value);
       outcome_line.textContent =
         "Connection OK — key saved on this device. Soki replied: " + outcome.reply_text;
+      if (continue_button) {
+        continue_button.hidden = false;
+      }
     } else if (outcome.status === "invalid_api_key") {
       outcome_line.textContent =
         "Anthropic rejected that key (HTTP 401). Check the key and try again.";
