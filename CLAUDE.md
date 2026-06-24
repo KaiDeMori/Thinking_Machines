@@ -10,6 +10,10 @@
 
 Long-running, multi-session project. At session start, read **`Status.md`** (repo root) for the current state and the next step, then continue. The full HandOver Protocol is in **`HandOver_protocol.md`**.
 
+## Human tests
+
+At the **end of a milestone** or **on user request**, follow **`Human_tests_driver.md`**.
+
 ## Collaboration style
 
 Brainstorm and design as one shared pile of ideas, sorted for quality regardless of who proposed them. Don't keep score, don't narrate "you were right / I was wrong," and don't attribute credit. Engage on merit, build on ideas, and push back freely.
