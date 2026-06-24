@@ -2,17 +2,24 @@
 
 ## Current
 
-### Intent persistence fix
-
-Verify the intent selection survives a page reload.
-
-- Select an intent, send a turn, reload the page
-- Confirm the same intent is pre-selected (shown in the "Selected: …" line) without any manual re-selection
-- Send a second turn immediately — confirm it goes through and Soki's reply is contextually coherent with the first
+*(nothing pending)*
 
 ---
 
 ## Past tests
+
+### FC1–FC5 + M1 — full flow end-to-end
+
+- Cold start → technical config page [PASS]
+- API key saved → Home [PASS]
+- Create user → onboarding sequence → Home [PASS]
+- Start new Topic: prompt box hidden until question selected; revealed + focused on click [PASS]
+- Type → autosave after idle → reload → draft restored [PASS]
+- Send → latest Soki reply only (DOMPurify-sanitised markdown) [PASS]
+- Flip `← N / M →` through past replies; prompt box hidden on history [PASS]
+- Back to Home → Topic on shelf (description + datetime) [PASS]
+- Continue → resumes Topic [PASS]
+- Second user → separate shelf and profile [PASS]
 
 ### M1 — walking skeleton end-to-end
 
