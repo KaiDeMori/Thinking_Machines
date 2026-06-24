@@ -13,7 +13,11 @@ import {
   soki_character_layer,
   type Available_intent,
 } from "../soki/soki_prose_layers";
-import { read_stored_api_key } from "../storage/technical_config_storage";
+import {
+  read_stored_api_key,
+  read_stored_last_intent_id,
+  write_stored_last_intent_id,
+} from "../storage/technical_config_storage";
 import {
   append_turn,
   build_turn_record,
@@ -49,7 +53,10 @@ export function render_session_page(
 ): void {
   mount_point.replaceChildren();
 
-  let selected_intent: Available_intent | null = null;
+  const stored_intent_id = read_stored_last_intent_id();
+  let selected_intent: Available_intent | null = stored_intent_id
+    ? (find_intent_by_id(stored_intent_id) ?? null)
+    : null;
 
   const page_heading = document.createElement("h1");
   page_heading.textContent = "Soki — walking skeleton";
@@ -92,6 +99,7 @@ export function render_session_page(
     intent_button.textContent = intent.question_label;
     intent_button.addEventListener("click", () => {
       selected_intent = intent;
+      write_stored_last_intent_id(intent.intent_id);
       refresh_selected_intent_line();
     });
     question_buttons.append(intent_button);

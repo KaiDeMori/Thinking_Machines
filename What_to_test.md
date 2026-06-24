@@ -2,11 +2,13 @@
 
 ## Current
 
-### Intent selection after reload
+### Intent persistence fix
 
-After reloading the page, re-select an intent before attempting to send — the selection resets on reload. Verify that once re-selected, the second turn is sent successfully and Soki's reply is contextually coherent with the first.
+Verify the intent selection survives a page reload.
 
-**Expected once fixed:** no re-selection required; the last-used intent is pre-selected on reload.
+- Select an intent, send a turn, reload the page
+- Confirm the same intent is pre-selected (shown in the "Selected: …" line) without any manual re-selection
+- Send a second turn immediately — confirm it goes through and Soki's reply is contextually coherent with the first
 
 ---
 
@@ -22,4 +24,4 @@ After reloading the page, re-select an intent before attempting to send — the 
 - Transcript persists across reload with correct intent label [PASS]
 - Second turn is contextually coherent with first (conversation replayed) [PASS]
 - Config button navigates back; stored key is intact [PASS]
-- **Intent selection resets on reload** — must re-select before sending a second turn [FAIL]
+- **Intent selection resets on reload** — must re-select before sending a second turn [FAIL → fixed]
