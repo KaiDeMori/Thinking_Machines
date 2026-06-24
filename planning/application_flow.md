@@ -44,7 +44,7 @@ flowchart TD
       Q["4 questions as buttons — none selected"]
       Q --> CLICK["User clicks one"]
       CLICK --> MEM["New Topic in memory<br/>intent set — not persisted"]
-      MEM --> ACT["Prompt field becomes active"]
+      MEM --> ACT["Prompt box revealed + focused"]
     end
     ACT --> TYPE["User types"]
     TYPE -. "non-empty + 1s idle" .-> SAVE[("Persist Topic + draft")]
@@ -80,10 +80,12 @@ that each step composes — that is where the code-monster would otherwise grow.
 ## Topic Start — the one-shot questionnaire
 
 - The four intent questions are a **radio group with nothing selected at start**.
-- The **prompt field is disabled until a button is clicked.**
-- Clicking a button **creates a New Topic in memory** (intent set) and activates the
-  prompt field. Clicking another button just switches the selected intent (radio
-  behaviour). **The button click itself is not persisted.**
+- The **prompt box is hidden until a button is clicked.** The textarea itself is never
+  toggled `disabled` — re-enabling a disabled textarea leaves it non-editable in Chromium
+  until a reflow, so we hide the whole box and reveal an always-enabled one instead.
+- Clicking a button **creates a New Topic in memory** (intent set) and **reveals the prompt
+  box, focusing the textarea**. Clicking another button just switches the selected intent
+  (radio behaviour). **The button click itself is not persisted.**
 - A Topic "technically" starts at the button click but only *really* starts once the
   initial prompt is sent — so we don't write anything to storage on the click alone.
 

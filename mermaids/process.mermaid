@@ -6,7 +6,7 @@ config:
 flowchart TB
     A(["Start"]) --> B{"Can this be solved in one go?"}
     B -- Yes --> C{"Does this need a plan?"}
-    B --- No --> D{"Are there important decisions open?"}
+    B -- No --> D{"Are there important decisions open?"}
     D -- Yes --> E["Create list of important open decisions"]
     E --> n1["Guide user through decisions"]
     D -- No --> n2{"Are there clean seams to split along?"}
