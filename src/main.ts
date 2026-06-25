@@ -4,6 +4,7 @@ import "./styles/app.css";
 import { create_navigate } from "./app_router";
 import { determine_initial_route } from "./initial_route";
 import { install_model_listing_console_helper } from "./dev/model_listing_console_helper";
+import { install_storage_reset_console_helper } from "./dev/storage_reset_console_helper";
 
 const application_root = document.getElementById("app");
 if (application_root) {
@@ -14,4 +15,5 @@ if (application_root) {
 // Dev-only: expose list_anthropic_models() in the browser console (see the dev helper).
 if (import.meta.env.DEV) {
   install_model_listing_console_helper();
+  install_storage_reset_console_helper();
 }
