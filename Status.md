@@ -16,5 +16,3 @@ Design rationale for the persona lives in `Agent_design_research_findings.md`, p
 ## Next step
 
 **Pick the next program item to implement.** The post-FC5 work is decomposed into atomic, independently addressable items in **`where_to_go_from_here.md`** (the backlog this baton points into). Order is not yet decided — the load-bearing forks are the **structured-output reliability spike** (unblocks sheet-seeding and the find-the-error checker), the **find-the-error mechanic** (the highest remaining code unknown), and the low-risk "make it real" items (mood-flow, backup/restore, deferred reveal). Choose the most important one and start there.
-
-**Persona prose is a parallel, user-led track** — `soki/Soki.md`, the realms, and the design-record in `planning/soki_persona.md` are hand-written by the user, judged by reading real transcripts; they do not block or schedule against the program (that md content is not negotiated in passing, per `planning/AGENTS.md`).
