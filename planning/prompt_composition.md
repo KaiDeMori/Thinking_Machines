@@ -21,7 +21,7 @@ Passed **alongside** the prose (not a prose layer):
 
 - **tools** — Anthropic's **native server-side tools** (`web_search`, `web_fetch`; later `code_execution`) plus any **custom tools** we write (e.g. SFX, the `read_realm` realm loader above). The web tools cover fetch/fact-check natively; custom tools are defined by code and derived for prompts. See [model_providers.md](model_providers.md).
 
-So one call = `character + intent + user_context + (active realms) + (active activity)` as system context, the user's prompt as the user message, and the applicable `tools` in the tools parameter.
+So one call = `character + intent + user_context + (active realms) + (active activity)` as system context, the user's prompt as the user message, and the applicable `tools` in the tools parameter. Only app-state realms sit in the system context; a conversation-driven realm enters mid-stream as a `read_realm` tool result, not as a system-context layer.
 
 ## Onboarding & situation-creation — compositions outside the Topic loop  [leaning]
 
@@ -64,5 +64,7 @@ Settled with M1 (the walking skeleton). The assembler is split so the interestin
 
 - **`assemble_soki_system_prompt(prose_layers, user_context) → string`** — pure. Composes the system context in the fixed layer order **character → intent → user_context → activity**. The authored prose layers (`character`, `intent`, optional `active_activity`) arrive as plain strings; the loader that reads the `soki/*.md` files is a separate thin seam (Vite `?raw` import — `soki_prose_layers.ts`), so persona authoring can feed *alternate* character/intent files through the same composer without touching the filesystem. `user_context` is the **structured** dynamic data (`character_sheet`, `user_situation`, `language_hint`); it is rendered to prose here, and empty fields are omitted — a fresh M1 user has none, so the skeleton's system prompt is just character + intent.
 - **`assemble_soki_prompt(input) → Anthropic.MessageCreateParams`** — pure. Wraps the composed system prompt with the running `conversation` messages, the `model`, `max_tokens`, and the `tools` list (passed alongside the prose, empty until the native web tools land). The result is the final Messages request; the call seam (`src/anthropic/`) only *executes* it.
+
+The **realm layer is not yet in this signature.** The M1 composer predates it, so `prose_layers` is still `character → intent → activity`. Wiring realms in is M2's remaining seam: deterministically-triggered realms extend the composed system context here, while conversation-driven ones arrive mid-stream via the `read_realm` tool — a sliver of model agency over its own context, beyond the pure composer (see [roadmap_and_milestones.md](roadmap_and_milestones.md), M2).
 
 Both functions are **Anthropic-native** by design — they speak `MessageCreateParams`, not a provider abstraction (see [model_providers.md](model_providers.md)). This is the seam where the bottom-up spine and the top-down persona work meet (see [roadmap_and_milestones.md](roadmap_and_milestones.md)).

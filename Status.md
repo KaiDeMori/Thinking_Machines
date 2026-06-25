@@ -4,21 +4,18 @@
 
 ## Where we are right now
 
-M1 (walking skeleton) + flow correction (FC1–FC5) complete and manually verified end-to-end; `tsc` / `npm test` (30 tests) / `npm run build` all green.
+M1 (walking skeleton) + flow correction (FC1–FC5) complete and manually verified end-to-end. **M2 — author the persona — is underway: the structure is now integrated and the build is green** (`tsc` / `npm test` (30 tests) / `npm run build` all pass).
 
-**M2 — author the persona — is underway: prose drafted, not yet wired in.** A long reality-check this session settled the design (see `Agent_design_research_findings.md`, plus the offlined `claude_character.md` and the Amanda Askell interview transcript at repo root), then produced real prose:
+**Integrated this session (structure, not prose):**
 
-- **`soki/Soki.md`** — the always-on character core: a *transparent thinking companion*, written as first-person nudges (not rules), working *with* the Opus substrate rather than against it. Read it — the decisions are embodied there.
-- **`soki/realms/`** — a new lazy-loaded prose layer ("modes of being, not bodies of knowing"); naming + loading convention in its `README.md`. Drafted so far: `tender.realm.md`, `scaffold_yield.realm.md`. The core stands alone; realms only enrich.
+- The assembler's character layer now loads **`soki/Soki.md`** — the always-on core (a *transparent thinking companion*, written as first-person nudges, working *with* the Opus substrate). `src/soki/soki_prose_layers.ts` imports `Soki.md?raw`; the old `soki/character/soki.character.md` stub and the `soki/character/` folder are **deleted**.
+- **`soki/realms/`** — the lazy-loaded prose layer ("modes of being, not bodies of knowing") — is now documented across the cascade. `planning/prompt_composition.md` gained the **realm layer**, the **deterministic-vs-`read_realm` loading split**, the updated folder tree, and an honesty note that realms are **not yet in the M1 assembler signature** (wiring them is M2's remaining seam). `soki/README.md` reflects the new tree (`Soki.md` + `realms/`). Drafted realms so far: `tender.realm.md`, `scaffold_yield.realm.md`.
 
-Load-bearing calls: **Opus is a design dependency** (`claude-opus-4-8`), not a preference — the prompt rides Claude's trained character; we **roll our own realm loader** (native Anthropic "skills" are code-bearing — wrong fit for prose); Soki's **appearance is left unstated** (it inherits the substrate's "no avatar" default). The old `soki/character/soki.character.md` stub still exists and is what the assembler imports — which is why the build is still green.
+Design rationale for the persona lives in `Agent_design_research_findings.md`, plus the offlined `claude_character.md` and the Amanda Askell interview transcript at repo root. Load-bearing calls (unchanged): **Opus is a design dependency** (`claude-opus-4-8`); we **roll our own realm loader** (native Anthropic "skills" are code-bearing — wrong fit for prose); Soki's **appearance is left unstated** (inherits the substrate's "no avatar" default).
 
 ## Next step
 
-**Integrate the M2 structure** — a coordinated planning + code pass, deliberately *deferred* (not started):
+The persona is the open frontier — **authoring and tuning prose**, judged by reading real transcripts:
 
-1. Repoint the assembler's character import `soki/character/soki.character.md` → `soki/Soki.md`; delete the old stub and `soki/character/`.
-2. Update `planning/prompt_composition.md` (add the **realm layer** + the deterministic-vs-`read_realm` loading split) and `soki/README.md` (new tree: `Soki.md` + `realms/`).
-3. Fold the settled design into `planning/soki_persona.md` (transparent companion, salience-not-traits, persuadable-with-its-reason, scaffold-not-naked-withhold) — needs user approval per `planning/AGENTS.md`.
-
-Then keep authoring/tuning the persona (more realms as needed; the escape hatches) by reading real transcripts.
+1. **Keep authoring/tuning the persona** — `soki/Soki.md`, more realms as needed, the escape hatches. The persona/realm *prose* and the design-record in `planning/soki_persona.md` are **user-led** (per `planning/AGENTS.md`, that md content is not negotiated in passing). This is the #1 product risk and is hand-written, not paper-designed.
+2. **The realm code seam (deferred).** When realm loading firms up from `[leaning]`, wire it: a realm slot in the pure assembler for app-state realms, and the `read_realm` tool for conversation-driven ones. The architecture is ready — the loader seam (`soki_prose_layers.ts`) and the pure assembler are cleanly separated, so this is additive with no refactor. See `roadmap_and_milestones.md` (M2).
