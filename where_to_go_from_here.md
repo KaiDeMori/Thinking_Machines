@@ -10,30 +10,6 @@ The **post-FC5 work**, split into two tracks: **prose & authoring** (writing wor
 
 ---
 
-# Prose & authoring
-
-*Hand-written content. Largely user-led; judged by reading real transcripts, not by tests. Does not block or schedule against the technical track — though a few technical items consume this prose (see their `deps:`).*
-
-- **Persona core + realms prose.** Tune `Soki.md`, write further realms, and the escape-hatch dismissals.
-  `where:` planning/soki_persona.md · soki/Soki.md · soki/realms/ — `risk:` 🔴 #1 product risk
-
-- **Intent layer prose (the four question intents).** Author the content of the four intent files (currently stubs) that shape each kind of Topic.
-  `where:` planning/interaction_loop.md · soki/intents/\*.intent.md — `risk:` 🟡
-
-- **Find-the-error activity prose.** The declared-game framing and rules text for the activity layer.
-  `where:` planning/interaction_loop.md · soki/activities/find_the_error.activity.md — `risk:` 🟠
-
-- **Meet-Soki opening copy + onboarding script.** The fixed polished opening (self-intro, "I'll go first", first question) and the script that drives toward seeding the character sheet.
-  `where:` planning/new_user_onboarding.md (beat 2) · soki/onboarding/meet_soki.script.md — `risk:` 🟢–🟡
-
-- **"Explain the idea" intro content.** The static, re-readable onboarding intro (beat 1).
-  `where:` planning/new_user_onboarding.md (beat 1) — `risk:` 🟢
-
-- **Mood-image set + authored descriptions.** The six mood scenes' authored description text (the text Soki actually receives), plus the image assets.
-  `where:` planning/new_user_onboarding.md (beat 3) · planning/data_and_storage.md — `risk:` 🟢
-
----
-
 # Technical tasks
 
 *The real engineering. This is the program's actual work.*
@@ -103,6 +79,31 @@ The **post-FC5 work**, split into two tracks: **prose & authoring** (writing wor
 
 - **Soundscapes / SFX tool.** The custom SFX tool plus soundscape selection driven by `user_situation`.
   `where:` planning/soundscapes.md · planning/prompt_composition.md (custom tools) — `risk:` 🟠
+
+
+---
+
+# Prose & authoring
+
+*Hand-written content. Largely user-led; judged by reading real transcripts, not by tests. Does not block or schedule against the technical track — though a few technical items consume this prose (see their `deps:`).*
+
+- **Persona core + realms prose.** Tune `Soki.md`, write further realms, and the escape-hatch dismissals.
+  `where:` planning/soki_persona.md · soki/Soki.md · soki/realms/ — `risk:` 🔴 #1 product risk
+
+- **Intent layer prose (the four question intents).** Author the content of the four intent files (currently stubs) that shape each kind of Topic.
+  `where:` planning/interaction_loop.md · soki/intents/\*.intent.md — `risk:` 🟡
+
+- **Find-the-error activity prose.** The declared-game framing and rules text for the activity layer.
+  `where:` planning/interaction_loop.md · soki/activities/find_the_error.activity.md — `risk:` 🟠
+
+- **Meet-Soki opening copy + onboarding script.** The fixed polished opening (self-intro, "I'll go first", first question) and the script that drives toward seeding the character sheet.
+  `where:` planning/new_user_onboarding.md (beat 2) · soki/onboarding/meet_soki.script.md — `risk:` 🟢–🟡
+
+- **"Explain the idea" intro content.** The static, re-readable onboarding intro (beat 1).
+  `where:` planning/new_user_onboarding.md (beat 1) — `risk:` 🟢
+
+- **Mood-image set + authored descriptions.** The six mood scenes' authored description text (the text Soki actually receives), plus the image assets.
+  `where:` planning/new_user_onboarding.md (beat 3) · planning/data_and_storage.md — `risk:` 🟢
 
 ---
 
