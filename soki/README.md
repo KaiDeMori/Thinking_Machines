@@ -12,8 +12,9 @@ activities/  optional, transient — layered in only while active (find-the-erro
 onboarding/  scripts used before/around the Topic loop (meet Soki, create situation)
 ```
 
-**Status:** `Soki.md` and the first realms (`tender`, `scaffold_yield`) are **drafted** and
-refined by hand; their quality is proven only by real human use, never by reading transcripts
-(see `../CLAUDE.md` and `../planning/what_is_Soki.md`). The core stands alone; realms only
-enrich. The `intents/`, `activities/`, and `onboarding/` files are still **stubs**: their
-content is `[open]`, authored in the milestones in `../planning/roadmap_and_milestones.md`.
+**Status:** `Soki.md`, the first realms (`tender`, `scaffold_yield`), and the four `intents/`
+are **authored** and refined by hand; their quality is proven only by real human use, never by
+reading transcripts (see `../CLAUDE.md` and `../planning/what_is_Soki.md`). The core stands
+alone; realms only enrich. The `activities/` and `onboarding/` scripts are still **stubs**:
+their content is `[open]`, authored in the milestones in
+`../planning/roadmap_and_milestones.md`.

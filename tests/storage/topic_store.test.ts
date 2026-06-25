@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import {
   clear_active_topic_pointer,
   clear_turn_draft,
+  derive_topic_title,
   read_active_topic_pointer,
   read_turn_draft,
   save_turn_draft,
@@ -26,6 +27,29 @@ describe("topic_store — active-Topic pointer", () => {
     expect(read_active_topic_pointer()).toBe("topic-123");
     clear_active_topic_pointer();
     expect(read_active_topic_pointer()).toBeNull();
+  });
+});
+
+describe("topic_store — derive_topic_title", () => {
+  it("uses the opening words as written when they are short", () => {
+    expect(derive_topic_title("Why is the sky blue?")).toBe("Why is the sky blue?");
+  });
+
+  it("takes the first non-empty line and collapses inner whitespace", () => {
+    expect(derive_topic_title("\n  How   do tides\twork?  \nand the moon")).toBe(
+      "How do tides work?",
+    );
+  });
+
+  it("truncates an over-long opening with an ellipsis", () => {
+    const long_prompt = "a".repeat(80);
+    const title = derive_topic_title(long_prompt);
+    expect(title.endsWith("…")).toBe(true);
+    expect(title.length).toBeLessThanOrEqual(61);
+  });
+
+  it("returns an empty string for whitespace-only input", () => {
+    expect(derive_topic_title("   \n  ")).toBe("");
   });
 });
 

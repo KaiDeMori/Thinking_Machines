@@ -1,4 +1,5 @@
 import type { Navigate } from "../app_router";
+import { find_intent_by_id } from "../soki/soki_prose_layers";
 import {
   read_topics_for_user,
   set_active_topic_pointer,
@@ -49,10 +50,23 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
 function build_shelf_entry(topic: Stored_topic, navigate: Navigate): HTMLButtonElement {
   const entry_button = document.createElement("button");
   entry_button.type = "button";
-  entry_button.textContent = `${topic.description} — ${topic.created_at}`;
+  entry_button.textContent = `${shelf_title_for(topic)} — ${format_shelf_date(topic.created_at)}`;
   entry_button.addEventListener("click", () => {
     set_active_topic_pointer(topic.topic_id);
     navigate({ name: "conversation" });
   });
   return entry_button;
+}
+
+// A Topic gets its title from the user's first words, but one persisted from an abandoned draft
+// has none yet — there, the chosen question stands in so the shelf is never blank.
+function shelf_title_for(topic: Stored_topic): string {
+  const title = topic.description.trim();
+  if (title) return title;
+  return find_intent_by_id(topic.intent_id)?.question_label ?? "Untitled Topic";
+}
+
+function format_shelf_date(created_at: string): string {
+  const created_date = new Date(created_at);
+  return Number.isNaN(created_date.getTime()) ? created_at : created_date.toLocaleDateString();
 }

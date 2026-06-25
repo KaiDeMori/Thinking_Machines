@@ -15,9 +15,10 @@ import {
 const active_topic_pointer_storage_key = "thinking_machines.active_topic_id";
 const turn_draft_storage_key = "thinking_machines.turn_draft";
 
-// Real per-Topic descriptions arrive in a later milestone; until then every Topic carries
-// this placeholder so the Home shelf has something to show.
-const placeholder_topic_description = "example description";
+// A Topic's title is the user's opening words — the thing they came to think about — so it is
+// unknown until the first turn is sent. Long enough to be recognisable on the Home shelf, short
+// enough not to wrap.
+const max_topic_title_length = 60;
 
 export interface Stored_turn {
   turn_id: string;
@@ -60,7 +61,7 @@ export async function create_topic(parts: {
     topic_id: parts.topic_id,
     user_id: parts.user_id,
     intent_id: parts.intent_id,
-    description: placeholder_topic_description,
+    description: "",
     created_at: new Date().toISOString(),
     turns: [],
   };
@@ -111,8 +112,25 @@ export async function update_topic_intent(topic_id: string, intent_id: string): 
 
 export async function append_turn_to_topic(topic_id: string, turn: Stored_turn): Promise<void> {
   await mutate_topic(topic_id, (topic) => {
+    // The Topic takes its title from the user's opening words, set once on the first real turn.
+    if (!topic.description && turn.user_prompt.trim()) {
+      topic.description = derive_topic_title(turn.user_prompt);
+    }
     topic.turns.push(turn);
   });
+}
+
+// Turns the user's opening prompt into a shelf title: the first non-empty line, with runs of
+// whitespace collapsed and the tail trimmed to a readable length (an ellipsis marks the cut).
+export function derive_topic_title(user_prompt: string): string {
+  const first_line =
+    user_prompt
+      .split("\n")
+      .map((line) => line.trim())
+      .find((line) => line.length > 0) ?? "";
+  const collapsed = first_line.replace(/\s+/g, " ");
+  if (collapsed.length <= max_topic_title_length) return collapsed;
+  return collapsed.slice(0, max_topic_title_length).trimEnd() + "…";
 }
 
 export async function update_turn_in_topic(
