@@ -6,10 +6,10 @@ Test files live in `tests/`, mirroring the `src/` folder structure (e.g. `tests/
 
 - **Prompt assembler** — the most central testable unit. Given the active layers + dynamic user_context, assert the assembled system/messages + tools (snapshot-friendly). See [prompt_composition.md](prompt_composition.md).
 - **Storage** — IndexedDB round-trips, the localStorage ↔ IndexedDB boundary, and **export → import identity** for backup/restore (export then re-import yields the same data). See [data_and_storage.md](data_and_storage.md).
-- **Structured outputs** — validate sample model JSON against the character_sheet schema (and any other strict schemas). See [model_providers.md](model_providers.md).
+- **Structured outputs** — validate sample model JSON against the notebook seed schema (the `about the user` home page; see [soki_notebook.md](soki_notebook.md)) and any other strict schemas. See [model_providers.md](model_providers.md).
 - **Language strings** — every key present in every language, each with its context note. See [technology.md](technology.md).
 
-Whether Soki *behaves* is the #1 product risk but it cannot be unit-tested — it is settled by **authoring the persona and reading real transcripts** (M2, see [roadmap_and_milestones.md](roadmap_and_milestones.md)).
+Whether Soki *behaves* well is **not testable by us at all** — not by unit tests, not by an eval harness, not by reading transcripts. We author the persona as well as we can and learn whether it lands only from real humans using the app (see [../CLAUDE.md](../CLAUDE.md) and [../Human_tests_driver.md](../Human_tests_driver.md)). Vitest covers the things that genuinely have a single correct answer; persona quality is not one of them.
 
 ## Why this fits the philosophy
 

@@ -1,6 +1,6 @@
 // The thin seam that loads Soki's authored prose layers (soki/*.md) into the app. Kept
-// separate from the assembler (soki_prompt_assembler.ts) so the composer stays pure and the
-// eval harness can supply alternate persona files without touching the filesystem. Vite
+// separate from the assembler (soki_prompt_assembler.ts) so the composer stays pure and tests
+// or alternate persona drafts can supply persona files directly without touching the filesystem. Vite
 // inlines these at build time via the ?raw suffix, so the static client ships the prose
 // with no runtime fetch (see planning/prompt_composition.md and planning/technology.md).
 

@@ -4,8 +4,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 // "The assembler interface"). Everything here is pure: the system prompt is composed from
 // plain strings + structured user context, and the final Messages request is built around
 // it. The actual SDK call lives at the edge (src/anthropic/); reading the soki/*.md files
-// lives in soki_prose_layers.ts. Keeping this pure is what lets the eval harness feed
-// alternate persona files through the same composer.
+// lives in soki_prose_layers.ts. Keeping this pure makes composition unit-testable and lets
+// alternate persona drafts flow through the same composer, so the prose can be refined freely.
 
 // The authored prose layers, already loaded as strings. Composed in the order they appear
 // here: global character first, then the one chosen intent, then any transient activity.

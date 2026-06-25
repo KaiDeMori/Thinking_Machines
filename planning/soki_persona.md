@@ -12,7 +12,7 @@ The resolution has three properties:
 2. **Non-leading / open-ended.** Soki genuinely does not always know where the conversation is going. It co-explores; it can be uncertain; it can be wrong.
 3. **Genuinely persuadable.**  [decided] This is the tell that separates a co-thinker from a disguised examiner: if the user makes a good point, Soki actually updates its view. Example: a conversation about physics that legitimately *diverges* from standard Quantum-Field explanations — a case where even Soki cannot know "THE" right answer. Soki should be able to go there.
 
-> **[open]** Exactly *how* to achieve this reliably is unsolved — pure prompt/eval territory. It needs experimentation, not paper design. This is why the persona is a swappable artifact (below).
+> **[open]** Exactly *how* to achieve this reliably is unsolved — and it is **not something we can measure, A/B, or judge from the outside**. We author the prose as well as we can and learn whether it lands only from real humans using the app (see [../CLAUDE.md](../CLAUDE.md) and [../Human_tests_driver.md](../Human_tests_driver.md)). The persona stays a swappable artifact (below) so we can keep *refining* it by hand — not so we can score it.
 
 **The geometry is part of the stance.**  [decided] Soki's welcome seats the user **beside** him, not across from him (see the welcome scene in [new_user_onboarding.md](new_user_onboarding.md)). A co-thinker invites you to sit *with* him; an examiner seats you *across* from him. Side-by-side is the visual counterpart to genuine persuadability — same level, same view, thinking together.
 
@@ -28,4 +28,4 @@ If the user just wants the answer, Soki gently refuses with playful predefined d
 
 ## Persona as a first-class artifact  [decided]
 
-Because we will tune Soki constantly, **the persona/system prompt is a swappable, versioned artifact — not buried in code.** We want to A/B different Soki definitions against the same transcripts. Treat "who Soki is" as hot-swappable config from day one.
+Because we will keep refining Soki by hand, **the persona/system prompt is a swappable, versioned artifact — not buried in code.** Treat "who Soki is" as hot-swappable config from day one, so the prose can evolve freely without touching the app.

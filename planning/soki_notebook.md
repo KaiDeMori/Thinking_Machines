@@ -102,10 +102,10 @@ A later **consolidator**  [leaning] — a tidy/dedup pass over a page — is par
 
 ## How we'll know it works  [decided]
 
-Not magic — model-driven writes can still over-jot. The safeguards are **degree + shape** (bounded, coherent pages) and, decisively, **visibility**: because the pages are readable, junk is **catchable and prunable**. An engaged user frowning at a cluttered `about the user` page is precisely the feedback loop the casual-chatbot memory never gets. Judged, like the persona, by **reading real notebooks**.
+Not magic — model-driven writes can still over-jot. The safeguards are **degree + shape** (bounded, coherent pages) and, decisively, **visibility**: because the pages are readable, junk is **catchable and prunable**. An engaged user frowning at a cluttered `about the user` page is precisely the feedback loop the casual-chatbot memory never gets — and, like the persona, whether it works is proven by that real human use, not by us auditing notebooks from the outside.
 
 ## Open / to reconcile  [open]
 
 - **Cross-references.** [data_and_storage.md](data_and_storage.md)'s *character sheet* and [prompt_composition.md](prompt_composition.md)'s `user_context` still name a flat "character sheet"; both want a light forward-pointer here — the sheet *is* the home page, and `user_context` carries the home page **plus the page titles**, while dynamic page *bodies* arrive via `notebook_read_page` (the same split as `read_realm`). Left for a later pass to keep this change to the new doc + the roadmap.
-- **When Soki writes.** Exactly how, and how often, Soki is prompted to update a page is **persona prose** (user-led) — tuned against real transcripts, not paper-designed.
+- **When Soki writes.** Exactly how, and how often, Soki is prompted to update a page is **persona prose** (user-led) — refined by hand as we author Soki, not paper-designed up front.
 - **Dynamic pages.** The trigger for opening one (a recurring project? a relationship the user keeps returning to?) stays open until we have watched single-page behaviour.
