@@ -14,7 +14,7 @@ A flat list of the **post-FC5 work**, each item **atomic and independently addre
 
 ## A — Persona & realm layer (M2 remainder)
 
-- **W1 — Persona prose authoring/tuning.** Hand-write and tune `Soki.md`, further realms, and the escape-hatch dismissals; judged by reading real transcripts. *(Parallel, user-led — listed for completeness, not as program work.)*
+- **W1 — Persona prose authoring/tuning.** Create further realms, and the escape-hatch dismissals; judged by reading real transcripts. *(Parallel, user-led — listed for completeness, not as program work.)*
   `where:` planning/soki_persona.md · soki/Soki.md · soki/realms/ — `risk:` 🔴 #1 product risk — `deps:` none
 
 - **W2 — Realm code seam (app-state realms).** Give the pure assembler a realm slot so deterministically-triggered realms (which intent is active, find-the-error running) compose into the system context.
