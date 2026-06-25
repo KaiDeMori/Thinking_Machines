@@ -1,13 +1,3 @@
-# Where to go from here — the work backlog
-
-The **post-FC5 work**, split into two tracks: **prose & authoring** (writing words — largely user-led, does not block the program) and **technical tasks** (the real engineering — the program's actual work). Each item is atomic and independently addressable, so we take them one at a time. This is the backlog `Status.md` points into; `Status.md` stays the baton (what's active right now), this is the menu (what could be next).
-
-**How to read it**
-
-- Each item carries: a one-line *what*, `where:` the deciding planning doc, `risk:` (the roadmap's de-risk colours), and `deps:` what must come first — **by name** (the items are unordered, so there's no numbering to keep in sync). `deps:` is shown only when something genuinely blocks it.
-- **Risk colours** (from `planning/roadmap_and_milestones.md`): 🔴 highest product risk · 🟠 novel/untested · 🟡 needs a spike · 🟢 low/known pattern.
-- **Order is not decided here.** Grouping is by track/area, not priority. Some prose items *feed* technical ones (noted in `deps:`), but the two tracks otherwise run independently.
-
 ---
 
 # Technical tasks
