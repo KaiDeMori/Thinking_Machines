@@ -1,5 +1,6 @@
 import "./styles/theme_tokens.css";
 import "./styles/app.css";
+import "./styles/thinking_visuals.css";
 
 import { create_navigate } from "./app_router";
 import { determine_initial_route } from "./initial_route";

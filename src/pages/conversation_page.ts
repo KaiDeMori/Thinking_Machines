@@ -13,6 +13,7 @@ import {
 } from "../storage/topic_store";
 import { create_prompt_box, execute_pending_turn } from "./prompt_box";
 import { resume_topic_session } from "./topic_session";
+import { create_thinking_visual_stage } from "../thinking_visuals/thinking_visual_stage";
 
 const markdown_renderer = new MarkdownIt({ typographer: true, linkify: true });
 
@@ -84,16 +85,19 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   flip_forward_button.textContent = "→";
   flip_controls.append(flip_back_button, position_label, flip_forward_button);
 
-  // data-waiting-kind is the seam the later thinking visuals and theming hang off.
+  // data-waiting-kind is the seam the thinking visuals and theming hang off. The visual stage
+  // sits at the top of the waiting area, carrying the thinking time as Soki's scene rather than a
+  // spinner, and settling into the ambient readiness cue when the reply is ready.
   const waiting_area = document.createElement("section");
   waiting_area.setAttribute("role", "status");
+  const thinking_visual_stage = create_thinking_visual_stage();
   const waiting_state_line = document.createElement("p");
   const reveal_button = document.createElement("button");
   reveal_button.type = "button";
   reveal_button.textContent = reveal_button_label;
   const away_invite = document.createElement("p");
   away_invite.textContent = away_invite_line;
-  waiting_area.append(waiting_state_line, reveal_button, away_invite);
+  waiting_area.append(thinking_visual_stage.element, waiting_state_line, reveal_button, away_invite);
   reveal_button.addEventListener("click", () => {
     void handle_reveal();
   });
@@ -164,17 +168,21 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     waiting_area.dataset.waitingKind = state.kind;
     switch (state.kind) {
       case "idle":
+        thinking_visual_stage.reset();
         break;
       case "thinking":
         waiting_state_line.textContent = thinking_state_line;
+        thinking_visual_stage.enter_thinking();
         break;
       case "ready":
         waiting_state_line.textContent = ready_state_line;
+        thinking_visual_stage.enter_ready();
         break;
       case "failed":
         waiting_state_line.textContent = state.detail
           ? `${failed_state_line} ${state.detail}`
           : failed_state_line;
+        thinking_visual_stage.reset();
         break;
     }
     apply_waiting_visibility();
