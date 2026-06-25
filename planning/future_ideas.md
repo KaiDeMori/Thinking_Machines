@@ -23,3 +23,10 @@ Kids are a primary audience, and this must not become "a 10-finger typing course
 ## PDF tooling
 
 Deeper PDF handling (PDF → markdown conversion as a Soki tool, rendered-image fallback for vision models). Tracked in [documents.md](documents.md).
+
+
+# scientific method & "How do we know?"
+(one or two realms?)
+
+# ars rationalis
+
