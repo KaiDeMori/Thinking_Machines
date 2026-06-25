@@ -1,5 +1,5 @@
 import type { Navigate } from "../app_router";
-import { available_intents } from "../soki/soki_prose_layers";
+import { available_intents } from "../otis/otis_prose_layers";
 import { clear_active_topic_pointer, clear_turn_draft } from "../storage/topic_store";
 import { read_current_user } from "../storage/user_store";
 import { create_prompt_box } from "./prompt_box";

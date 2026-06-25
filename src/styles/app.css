@@ -116,7 +116,7 @@ label {
 }
 
 /*
- * The deferred reveal's waiting area: a calm space, not a spinner. While Soki thinks it shows
+ * The deferred reveal's waiting area: a calm space, not a spinner. While Otis thinks it shows
  * a fuzzy line and the "go make a tea" invitation; when the reply is ready the line settles and
  * the "Show me" gate appears (see planning/thinking_time.md). data-waiting-kind is the seam the
  * later thinking visuals hang off. Scoped to section[role="status"] so the prompt box's own
@@ -153,43 +153,43 @@ section[role="status"] button:hover:not(:disabled) {
   opacity: 0.9;
 }
 
-/* Soki's reply, rendered from markdown. Scoped so reply-only spacing never leaks elsewhere. */
-.soki-reply {
+/* Otis's reply, rendered from markdown. Scoped so reply-only spacing never leaks elsewhere. */
+.otis-reply {
   margin: var(--space-md) 0 var(--space-lg);
 }
 
-.soki-reply > :first-child {
+.otis-reply > :first-child {
   margin-top: 0;
 }
 
-.soki-reply p {
+.otis-reply p {
   margin: 0 0 var(--space-md);
 }
 
-.soki-reply h1,
-.soki-reply h2,
-.soki-reply h3 {
+.otis-reply h1,
+.otis-reply h2,
+.otis-reply h3 {
   margin: var(--space-lg) 0 var(--space-sm);
 }
 
-.soki-reply ul,
-.soki-reply ol {
+.otis-reply ul,
+.otis-reply ol {
   margin: 0 0 var(--space-md);
   padding-left: 1.4em;
 }
 
-.soki-reply li {
+.otis-reply li {
   margin: 0 0 var(--space-xs);
 }
 
-.soki-reply blockquote {
+.otis-reply blockquote {
   margin: 0 0 var(--space-md);
   padding: var(--space-xs) var(--space-md);
   border-left: 3px solid var(--color-border);
   color: var(--color-ink-soft);
 }
 
-.soki-reply code {
+.otis-reply code {
   font-family: var(--font-mono);
   font-size: 0.9em;
   background: var(--color-surface-hover);
@@ -197,18 +197,18 @@ section[role="status"] button:hover:not(:disabled) {
   border-radius: 4px;
 }
 
-.soki-reply pre {
+.otis-reply pre {
   background: var(--color-surface-hover);
   padding: var(--space-md);
   border-radius: var(--radius);
   overflow-x: auto;
 }
 
-.soki-reply pre code {
+.otis-reply pre code {
   padding: 0;
   background: none;
 }
 
-.soki-reply a {
+.otis-reply a {
   word-break: break-word;
 }

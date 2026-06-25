@@ -22,7 +22,7 @@
          "userDataDir": "${workspaceFolder}/chrome_user_profile"
       },
       {
-         "name": "Soki app (Vite dev)",
+         "name": "Otis app (Vite dev)",
          "type": "chrome",
          "request": "launch",
          "runtimeExecutable": "${userHome}\\Downloads\\chrome-win\\chrome.exe",

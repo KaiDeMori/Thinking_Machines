@@ -1,18 +1,18 @@
-// The thin seam that loads Soki's authored prose layers (soki/*.md) into the app. Kept
-// separate from the assembler (soki_prompt_assembler.ts) so the composer stays pure and tests
+// The thin seam that loads Otis's authored prose layers (otis/*.md) into the app. Kept
+// separate from the assembler (otis_prompt_assembler.ts) so the composer stays pure and tests
 // or alternate persona drafts can supply persona files directly without touching the filesystem. Vite
 // inlines these at build time via the ?raw suffix, so the static client ships the prose
 // with no runtime fetch (see planning/prompt_composition.md and planning/technology.md).
 
-import soki_character_layer from "../../soki/Soki.md?raw";
-import learn_about_intent_layer from "../../soki/intents/learn_about.intent.md?raw";
-import interests_intent_layer from "../../soki/intents/interests.intent.md?raw";
-import on_your_mind_intent_layer from "../../soki/intents/on_your_mind.intent.md?raw";
-import discuss_intent_layer from "../../soki/intents/discuss.intent.md?raw";
+import otis_character_layer from "../../otis/Otis.md?raw";
+import learn_about_intent_layer from "../../otis/intents/learn_about.intent.md?raw";
+import interests_intent_layer from "../../otis/intents/interests.intent.md?raw";
+import on_your_mind_intent_layer from "../../otis/intents/on_your_mind.intent.md?raw";
+import discuss_intent_layer from "../../otis/intents/discuss.intent.md?raw";
 
-export { soki_character_layer };
+export { otis_character_layer };
 
-// The four session-start questions are the one place Soki offers fixed options: each sets
+// The four session-start questions are the one place Otis offers fixed options: each sets
 // the goal, not the content (see planning/interaction_loop.md). Clicking one selects its
 // intent layer for the assembled prompt. Order follows the interaction loop.
 export interface Available_intent {

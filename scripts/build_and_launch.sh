@@ -5,7 +5,7 @@
 # server answers. Ctrl+C stops the dev server.
 #
 # This is a dev convenience, not part of the build. It targets the same not-installed Chrome
-# and profile folder as .vscode/launch.json ("Soki app (Vite dev)"). Override any of the
+# and profile folder as .vscode/launch.json ("Otis app (Vite dev)"). Override any of the
 # settings below via environment variables.
 
 set -euo pipefail
@@ -13,10 +13,10 @@ set -euo pipefail
 project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$project_root"
 
-dev_port="${SOKI_DEV_PORT:-5173}"
-dev_url="${SOKI_DEV_URL:-http://localhost:${dev_port}/}"
-chrome_executable="${SOKI_CHROME:-$HOME/Downloads/chrome-win/chrome.exe}"
-profile_directory="${SOKI_CHROME_PROFILE:-${project_root}/chrome_user_profile}"
+dev_port="${OTIS_DEV_PORT:-5173}"
+dev_url="${OTIS_DEV_URL:-http://localhost:${dev_port}/}"
+chrome_executable="${OTIS_CHROME:-$HOME/Downloads/chrome-win/chrome.exe}"
+profile_directory="${OTIS_CHROME_PROFILE:-${project_root}/chrome_user_profile}"
 
 # Chrome on Windows wants a native path for the profile; cygpath converts the Git Bash path.
 profile_directory_native="$(cygpath -w "$profile_directory" 2>/dev/null || echo "$profile_directory")"

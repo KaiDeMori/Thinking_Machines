@@ -2,27 +2,27 @@ import { describe, it, expect } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 
 import {
-  assemble_soki_system_prompt,
-  assemble_soki_prompt,
-  type Soki_prose_layers,
-  type Soki_user_context,
-} from "@src/soki/soki_prompt_assembler";
+  assemble_otis_system_prompt,
+  assemble_otis_prompt,
+  type Otis_prose_layers,
+  type Otis_user_context,
+} from "@src/otis/otis_prompt_assembler";
 
-const character_only_layers: Soki_prose_layers = {
+const character_only_layers: Otis_prose_layers = {
   character: "CHARACTER",
   intent: "INTENT",
   active_activity: null,
 };
 
-const empty_user_context: Soki_user_context = {
+const empty_user_context: Otis_user_context = {
   character_sheet: null,
   user_situation: null,
   language_hint: null,
 };
 
-describe("assemble_soki_system_prompt", () => {
+describe("assemble_otis_system_prompt", () => {
   it("composes character then intent, in that order", () => {
-    const system = assemble_soki_system_prompt(
+    const system = assemble_otis_system_prompt(
       character_only_layers,
       empty_user_context,
     );
@@ -30,7 +30,7 @@ describe("assemble_soki_system_prompt", () => {
   });
 
   it("omits the user-context section entirely when nothing is known (the M1 case)", () => {
-    const system = assemble_soki_system_prompt(
+    const system = assemble_otis_system_prompt(
       character_only_layers,
       empty_user_context,
     );
@@ -39,7 +39,7 @@ describe("assemble_soki_system_prompt", () => {
   });
 
   it("renders the user-context fields that are present, after the intent", () => {
-    const system = assemble_soki_system_prompt(character_only_layers, {
+    const system = assemble_otis_system_prompt(character_only_layers, {
       character_sheet: "Likes first principles.",
       user_situation: { location: "a quiet train", description: "calm, headphones on" },
       language_hint: "en-US",
@@ -50,7 +50,7 @@ describe("assemble_soki_system_prompt", () => {
   });
 
   it("appends an active activity last when one is layered in", () => {
-    const system = assemble_soki_system_prompt(
+    const system = assemble_otis_system_prompt(
       { ...character_only_layers, active_activity: "FIND_THE_ERROR" },
       empty_user_context,
     );
@@ -58,7 +58,7 @@ describe("assemble_soki_system_prompt", () => {
   });
 });
 
-describe("assemble_soki_prompt", () => {
+describe("assemble_otis_prompt", () => {
   const conversation: Anthropic.MessageParam[] = [
     { role: "user", content: "Tell me about tides." },
   ];
@@ -71,7 +71,7 @@ describe("assemble_soki_prompt", () => {
   };
 
   it("builds a Messages request carrying the composed system prompt and conversation", () => {
-    const request = assemble_soki_prompt({ ...base_input, tools: [] });
+    const request = assemble_otis_prompt({ ...base_input, tools: [] });
     expect(request.model).toBe("claude-haiku-4-5");
     expect(request.max_tokens).toBe(1024);
     expect(request.system).toBe("CHARACTER\n\nINTENT");
@@ -79,7 +79,7 @@ describe("assemble_soki_prompt", () => {
   });
 
   it("omits the tools field when no tools are passed", () => {
-    const request = assemble_soki_prompt({ ...base_input, tools: [] });
+    const request = assemble_otis_prompt({ ...base_input, tools: [] });
     expect(request.tools).toBeUndefined();
   });
 
@@ -87,7 +87,7 @@ describe("assemble_soki_prompt", () => {
     const tools: NonNullable<Anthropic.MessageCreateParams["tools"]> = [
       { name: "play_sound_effect", input_schema: { type: "object" } },
     ];
-    const request = assemble_soki_prompt({ ...base_input, tools });
+    const request = assemble_otis_prompt({ ...base_input, tools });
     expect(request.tools).toEqual(tools);
   });
 });

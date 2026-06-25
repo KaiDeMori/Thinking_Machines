@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { assemble_user_context } from "@src/soki/soki_user_context";
+import { assemble_user_context } from "@src/otis/otis_user_context";
 
 describe("assemble_user_context", () => {
   it("is all-null for a brand-new user with no language and no profile", () => {

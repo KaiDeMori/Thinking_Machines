@@ -1,6 +1,6 @@
 /*
  * The thinking visuals shown during the deferred-reveal wait. Today there is one: a calm sky whose
- * clouds drift while Soki thinks and come to rest — pausing and fading as the sky brightens — once
+ * clouds drift while Otis thinks and come to rest — pausing and fading as the sky brightens — once
  * the reply is ready. That settling is the ambient readiness cue: no ping, badge, or sound, just a
  * quiet state change the user notices by glancing back (see planning/thinking_time.md). Everything
  * is CSS-driven, so no animation loop runs through the wait, and all motion is dropped under

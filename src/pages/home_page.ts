@@ -1,5 +1,5 @@
 import type { Navigate } from "../app_router";
-import { find_intent_by_id } from "../soki/soki_prose_layers";
+import { find_intent_by_id } from "../otis/otis_prose_layers";
 import {
   read_topics_for_user,
   set_active_topic_pointer,
@@ -23,7 +23,7 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
   }
 
   const page_heading = document.createElement("h1");
-  page_heading.textContent = "Soki";
+  page_heading.textContent = "Otis";
 
   const config_button = document.createElement("button");
   config_button.type = "button";

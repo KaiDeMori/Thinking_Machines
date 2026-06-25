@@ -1,4 +1,4 @@
-import type { Available_intent } from "../soki/soki_prose_layers";
+import type { Available_intent } from "../otis/otis_prose_layers";
 import {
   create_topic,
   set_active_topic_pointer,

@@ -29,7 +29,7 @@ export interface Stored_turn {
   turn_id: string;
   intent_id: string;
   user_prompt: string;
-  soki_reply: string | null;
+  otis_reply: string | null;
   turn_status: "awaiting_reply" | "ready_to_reveal" | "complete";
   created_at: string;
 }
@@ -51,7 +51,7 @@ export function build_pending_turn_record(parts: {
     turn_id: crypto.randomUUID(),
     intent_id: parts.intent_id,
     user_prompt: parts.user_prompt,
-    soki_reply: null,
+    otis_reply: null,
     turn_status: "awaiting_reply",
     created_at: new Date().toISOString(),
   };
@@ -143,12 +143,12 @@ export function derive_topic_title(user_prompt: string): string {
 export async function store_reply_awaiting_reveal(
   topic_id: string,
   turn_id: string,
-  soki_reply: string,
+  otis_reply: string,
 ): Promise<void> {
   await mutate_topic(topic_id, (topic) => {
     const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
     if (turn) {
-      turn.soki_reply = soki_reply;
+      turn.otis_reply = otis_reply;
       turn.turn_status = "ready_to_reveal";
     }
   });

@@ -2,7 +2,7 @@ import { create_window_sky_visual } from "./window_sky_visual";
 
 // One thinking visual: a calm scene shown during the deferred-reveal wait that quietly settles
 // when the reply is ready — the ambient readiness cue (see planning/thinking_time.md). The phase
-// drives that change: "thinking" while Soki works, "ready" once the reply waits behind the
+// drives that change: "thinking" while Otis works, "ready" once the reply waits behind the
 // "Show me" gate. A visual is decorative and self-contained.
 export type Thinking_visual_phase = "thinking" | "ready";
 

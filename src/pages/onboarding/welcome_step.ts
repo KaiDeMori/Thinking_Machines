@@ -1,6 +1,6 @@
 import type { Navigate } from "../../app_router";
 
-// The empty-seat welcome: Soki is already here, and the user's first move is to sit down
+// The empty-seat welcome: Otis is already here, and the user's first move is to sit down
 // beside it — the "ready to begin" threshold made concrete (see
 // planning/new_user_onboarding.md). The seat-taking is deliberately the user's own action,
 // so the button reads as the choice to sit rather than a generic "Continue".

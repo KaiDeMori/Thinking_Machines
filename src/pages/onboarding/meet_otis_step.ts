@@ -3,19 +3,19 @@ import { write_character_sheet } from "../../storage/user_profile_store";
 import { read_current_user } from "../../storage/user_store";
 import { build_continue_button } from "./onboarding";
 
-// Meet Soki — the scripted conversation that seeds the character sheet. In this skeleton it
+// Meet Otis — the scripted conversation that seeds the character sheet. In this skeleton it
 // is a placeholder with no model call: continuing exercises the structured-output →
 // character-sheet seam by writing a stub sheet, which a later milestone replaces with the
-// real meet-Soki conversation and structured-output close (see planning/new_user_onboarding.md
+// real meet-Otis conversation and structured-output close (see planning/new_user_onboarding.md
 // and planning/prompt_composition.md).
 const placeholder_character_sheet = "example character sheet";
 
-export function render_meet_soki_step(mount_point: HTMLElement, navigate: Navigate): void {
+export function render_meet_otis_step(mount_point: HTMLElement, navigate: Navigate): void {
   const page_heading = document.createElement("h1");
-  page_heading.textContent = "Meet Soki";
+  page_heading.textContent = "Meet Otis";
 
   const body = document.createElement("p");
-  body.textContent = "Meet-Soki content placeholder.";
+  body.textContent = "Meet-Otis content placeholder.";
 
   const continue_button = build_continue_button(() => {
     void seed_character_sheet_and_continue();

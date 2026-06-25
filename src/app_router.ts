@@ -21,7 +21,7 @@ export type Onboarding_step =
   | "visual_representation"
   | "welcome"
   | "explain"
-  | "meet_soki"
+  | "meet_otis"
   | "first_situation";
 
 export type Route =

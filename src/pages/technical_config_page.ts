@@ -18,7 +18,7 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
 
   const explanation = document.createElement("p");
   explanation.textContent =
-    "Soki talks directly to Anthropic from your browser. Paste your Anthropic API key " +
+    "Otis talks directly to Anthropic from your browser. Paste your Anthropic API key " +
     "and test the connection. The key is stored only on this device.";
 
   const api_key_label = document.createElement("label");
@@ -95,7 +95,7 @@ async function run_connection_test(
     if (outcome.status === "connection_ok") {
       write_stored_api_key(api_key_value);
       outcome_line.textContent =
-        "Connection OK — key saved on this device. Soki replied: " + outcome.reply_text;
+        "Connection OK — key saved on this device. Otis replied: " + outcome.reply_text;
       continue_button.hidden = false;
     } else if (outcome.status === "invalid_api_key") {
       outcome_line.textContent = "Anthropic rejected that key (HTTP 401). Check the key and try again.";

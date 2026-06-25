@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-import { soki_testing_model_id } from "./anthropic_models";
+import { otis_testing_model_id } from "./anthropic_models";
 import {
   interpret_connection_outcome,
   type Connection_attempt_result,
@@ -10,13 +10,13 @@ import {
 // The thin internal seam around the Anthropic SDK (see planning/model_providers.md —
 // "a thin internal seam around the call ... for testability", Anthropic-native, not a
 // provider abstraction). It does two things: confirm a key reaches Anthropic, and execute
-// an assembled Soki turn. Building the request is pure and lives elsewhere (src/soki/);
+// an assembled Otis turn. Building the request is pure and lives elsewhere (src/otis/);
 // this seam only performs the network call and reduces the result to a plain outcome.
 
 // The cheap, fast model used purely to validate the key — exactly the spike's test call.
-// Soki proper runs on the primary model; the testing model is for cheap checks and eval
+// Otis proper runs on the primary model; the testing model is for cheap checks and eval
 // iteration (see anthropic_models.ts).
-const connection_test_model = soki_testing_model_id;
+const connection_test_model = otis_testing_model_id;
 
 function create_anthropic_client(api_key: string): Anthropic {
   return new Anthropic({
@@ -35,15 +35,15 @@ export async function verify_api_key_connection(
   return interpret_connection_outcome(attempt);
 }
 
-// The outcome of one assembled Soki turn, reduced to what the page renders.
-export type Soki_reply_outcome =
+// The outcome of one assembled Otis turn, reduced to what the page renders.
+export type Otis_reply_outcome =
   | { status: "reply_ready"; reply_text: string }
   | { status: "request_failed"; detail: string };
 
-export async function request_soki_reply(
+export async function request_otis_reply(
   api_key: string,
   request: Anthropic.MessageCreateParamsNonStreaming,
-): Promise<Soki_reply_outcome> {
+): Promise<Otis_reply_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
   try {
     const message = await anthropic_client.messages.create(request);
@@ -74,10 +74,10 @@ function extract_all_text(message: Anthropic.Message): string {
     .map((block) => block.text)
     .join("\n")
     .trim();
-  return text || "(Soki's reply contained no text.)";
+  return text || "(Otis's reply contained no text.)";
 }
 
-// Reuses the connection interpreter so a Soki turn and the key test agree on what a failure
+// Reuses the connection interpreter so a Otis turn and the key test agree on what a failure
 // means (the 401-key-rejected and missing-status CORS distinctions from the spike).
 function describe_request_failure(caught_error: unknown): string {
   const interpreted = interpret_connection_outcome(describe_caught_error(caught_error));

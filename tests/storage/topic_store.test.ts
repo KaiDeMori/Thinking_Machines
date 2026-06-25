@@ -58,7 +58,7 @@ describe("topic_store — build_pending_turn_record", () => {
   it("starts a turn awaiting a reply with no reply text yet", () => {
     const turn = build_pending_turn_record({ intent_id: "discussion", user_prompt: "Hello" });
     expect(turn.turn_status).toBe("awaiting_reply");
-    expect(turn.soki_reply).toBeNull();
+    expect(turn.otis_reply).toBeNull();
     expect(turn.intent_id).toBe("discussion");
     expect(turn.user_prompt).toBe("Hello");
   });

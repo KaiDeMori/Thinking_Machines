@@ -2,7 +2,7 @@ import type { Navigate, Onboarding_step } from "../../app_router";
 import { render_explain_step } from "./explain_step";
 import { render_first_situation_step } from "./first_situation_step";
 import { render_language_step } from "./language_step";
-import { render_meet_soki_step } from "./meet_soki_step";
+import { render_meet_otis_step } from "./meet_otis_step";
 import { render_theme_step } from "./theme_step";
 import { render_visual_representation_step } from "./visual_representation_step";
 import { render_welcome_step } from "./welcome_step";
@@ -28,8 +28,8 @@ export function render_onboarding_step(
       return render_welcome_step(mount_point, navigate);
     case "explain":
       return render_explain_step(mount_point, navigate);
-    case "meet_soki":
-      return render_meet_soki_step(mount_point, navigate);
+    case "meet_otis":
+      return render_meet_otis_step(mount_point, navigate);
     case "first_situation":
       return render_first_situation_step(mount_point, navigate);
   }

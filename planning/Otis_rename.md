@@ -83,12 +83,12 @@ Renamed reference-aware via the LSP where they are real symbols; found exhaustiv
 - Surface labels: the `index.html` `<title>`, the `package.json` description, the `.vscode/tasks.json` and `launch.json` labels, and `scripts/build_and_launch.sh`
 
 ### Prose (semantic pass, no compile risk)
-Every doc under `planning/` and the `otis/` prose tree, plus `CLAUDE.md`, `Status.md`, the READMEs, and code comments. Each "Soki" is classified in context.
+Every doc under `planning/` and the `otis/` prose tree, plus `CLAUDE.md`, `Status.md`, and the READMEs. Each "Soki" is classified in context. (Code comments and in-code copy were folded into Layer 2, since they carry no semantic ambiguity once `"Soki classic"` is protected.)
 
 ## Execution order — layers
 
 1. **Translate the why-doc first.** Rewrite `planning/what_is_Soki.md` → `planning/what_is_Otis.md`: entity Soki → Otis throughout, preserving the capital/lowercase convention and the naming-meta passages (the *bare identificator* line, the capital-letter rule), and keeping it appearance-agnostic per the conventions above. This is the naming-meta-dense doc — the one place the prose reasons *about* the name — so it is translated with the most care and done first. It does not author the entity/visual-representation relationship (that lives in this plan); the rest of the prose pass resolves against the plan, not against this doc.
-2. **Code + filenames.** Symbol renames via the LSP (blast-radius first); string and key renames found by grep and changed as sets; folder and file renames with import fixups. **Gate: build and tests green** — this layer stands on its own, independent of the prose.
+2. **Code + filenames.** Folder and file renames with import fixups; identifiers, route/CSS/storage strings, comments, and in-code copy all moved to Otis. **Gate: build and tests green** — this layer stands on its own, independent of the prose. (Done mechanically: with `"Soki classic"` the only protected token anywhere in code, a scoped token replace over `src/` + `tests/` + build/IDE config was safe; the `.md` prose *content* was left untouched for Layer 3.)
 3. **Prose.** Per-document semantic rewrite. Entity → Otis; visual-representation names kept; the relationship made explicit where it helps. Each document may return both its rewrite and the list of every "Soki" it deliberately kept, so the boundary calls can be audited rather than re-read.
 4. **Verify by exhaustion.** Build and tests green, then a case-insensitive sweep for "soki". Every survivor must be on the protect-list above; anything else is a missed entity reference.
 
@@ -100,5 +100,7 @@ Stage the work as separate commits **by layer** (this plan → vocabulary → co
 
 ## Status
 
-- **Now:** Layer 1 drafted. `planning/what_is_Otis.md` written — entity Soki → Otis, capital/lowercase convention preserved, kept appearance-agnostic, "entity"→"mind" for the collaborator sense. Original `planning/what_is_Soki.md` left in place for review; its internal links point forward to `otis/` targets that do not exist until Layer 2.
-- **Next:** on approval, retire `what_is_Soki.md`, then Layer 2 — code + filenames (start with the `soki/` → `otis/` folder and the LSP symbol renames).
+- **Layer 1 — done & committed.** `what_is_Soki.md` → `what_is_Otis.md`; original retired.
+- **Layer 2 — done, green** (`npm run build` + all 49 tests pass). Renamed `soki/`→`otis/` (with `Soki.md`→`Otis.md`), `src/soki/`→`src/otis/`, `tests/soki/`→`tests/otis/` and their files, and `meet_soki_step.ts`→`meet_otis_step.ts`. Every code identifier, import path, route string (`"meet_otis"`), CSS class (`.otis-reply`), storage field (`otis_reply`), comment and in-code string in `src/`+`tests/` is now Otis; build/IDE/package config too (`OTIS_*` env vars in `scripts/build_and_launch.sh`). Protected `"Soki classic"` left intact.
+- **Deferred to Layer 3** (no build impact): the `.md` prose *content* still reads "Soki" inside `otis/Otis.md`, the realms/intents/onboarding scripts, and all `planning/` docs; plus two prose-only renames not referenced by code — `otis/onboarding/meet_soki.script.md`→`meet_otis.script.md` and `planning/soki_notebook.md`→`otis_notebook.md`.
+- **Next — Layer 3:** rewrite the `.md` prose (persona core `otis/Otis.md` first), then realms/intents/scripts, `planning/` docs, READMEs, `CLAUDE.md`, `Status.md`; add the deliberate-retention note to `Original_Session_Essence.md`; decide how `archive/The idea.md` is treated (frozen history like the essence file, or rewritten).

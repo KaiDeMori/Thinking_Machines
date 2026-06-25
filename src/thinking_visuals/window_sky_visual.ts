@@ -2,7 +2,7 @@ import type { Thinking_visual } from "./thinking_visual_modes";
 
 const cloud_count = 4;
 
-// A calm sky whose soft clouds drift while Soki thinks and come to rest — pausing and fading as
+// A calm sky whose soft clouds drift while Otis thinks and come to rest — pausing and fading as
 // the sky brightens — once the reply is ready. That settling is the ambient readiness cue: no
 // ping, badge, or sound, just a state change the user notices by glancing back (see
 // planning/thinking_time.md). The whole thing is CSS-driven, so the phase change only flips a data

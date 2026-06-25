@@ -1,10 +1,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { request_soki_reply } from "../anthropic/anthropic_client_seam";
-import { soki_testing_model_id } from "../anthropic/anthropic_models";
-import { assemble_soki_prompt, type Soki_prose_layers } from "../soki/soki_prompt_assembler";
-import { build_user_context_for_current_user } from "../soki/soki_user_context";
-import { soki_character_layer, type Available_intent } from "../soki/soki_prose_layers";
+import { request_otis_reply } from "../anthropic/anthropic_client_seam";
+import { otis_testing_model_id } from "../anthropic/anthropic_models";
+import { assemble_otis_prompt, type Otis_prose_layers } from "../otis/otis_prompt_assembler";
+import { build_user_context_for_current_user } from "../otis/otis_user_context";
+import { otis_character_layer, type Available_intent } from "../otis/otis_prose_layers";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import {
   append_turn_to_topic,
@@ -18,8 +18,8 @@ import {
 } from "../storage/topic_store";
 import type { Topic_session } from "./topic_session";
 
-const soki_model = soki_testing_model_id;
-const soki_reply_max_tokens = 1024;
+const otis_model = otis_testing_model_id;
+const otis_reply_max_tokens = 1024;
 const autosave_idle_milliseconds = 1000;
 
 export interface Prompt_box_config {
@@ -38,7 +38,7 @@ export interface Prompt_box {
   focus_input: () => void;
 }
 
-// Calls Soki for an already-persisted pending turn and, on success, stores the reply and
+// Calls Otis for an already-persisted pending turn and, on success, stores the reply and
 // leaves the turn ready to reveal — never shown until the user asks. Used by the prompt box
 // after persisting a new turn, and by the conversation page when retrying a turn that was
 // interrupted before a reply arrived.
@@ -53,16 +53,16 @@ export async function execute_pending_turn(
     (turn) => turn.turn_status !== "awaiting_reply" && turn.turn_id !== pending_turn.turn_id,
   );
 
-  const request = assemble_soki_prompt({
+  const request = assemble_otis_prompt({
     prose_layers: build_prose_layers(selected_intent),
     user_context: await build_user_context_for_current_user(),
     conversation: build_conversation(prior_complete_turns, pending_turn.user_prompt),
-    model: soki_model,
-    max_tokens: soki_reply_max_tokens,
+    model: otis_model,
+    max_tokens: otis_reply_max_tokens,
     tools: [],
   });
 
-  const outcome = await request_soki_reply(api_key, request);
+  const outcome = await request_otis_reply(api_key, request);
   if (outcome.status !== "reply_ready") {
     return { success: false, error_detail: outcome.detail };
   }
@@ -182,9 +182,9 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   return { container, set_send_enabled, focus_input };
 }
 
-function build_prose_layers(selected_intent: Available_intent): Soki_prose_layers {
+function build_prose_layers(selected_intent: Available_intent): Otis_prose_layers {
   return {
-    character: soki_character_layer,
+    character: otis_character_layer,
     intent: selected_intent.intent_layer,
     active_activity: null,
   };
@@ -197,9 +197,9 @@ function build_conversation(
 ): Anthropic.MessageParam[] {
   const conversation: Anthropic.MessageParam[] = [];
   for (const turn of prior_turns) {
-    if (turn.soki_reply) {
+    if (turn.otis_reply) {
       conversation.push({ role: "user", content: turn.user_prompt });
-      conversation.push({ role: "assistant", content: turn.soki_reply });
+      conversation.push({ role: "assistant", content: turn.otis_reply });
     }
   }
   conversation.push({ role: "user", content: new_user_prompt });

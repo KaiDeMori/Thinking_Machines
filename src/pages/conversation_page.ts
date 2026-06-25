@@ -2,7 +2,7 @@ import MarkdownIt from "markdown-it";
 import DOMPurify from "dompurify";
 
 import type { Navigate } from "../app_router";
-import { find_intent_by_id } from "../soki/soki_prose_layers";
+import { find_intent_by_id } from "../otis/otis_prose_layers";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import {
   clear_active_topic_pointer,
@@ -17,7 +17,7 @@ import { create_thinking_visual_stage } from "../thinking_visuals/thinking_visua
 
 const markdown_renderer = new MarkdownIt({ typographer: true, linkify: true });
 
-// The waiting area carries the deferred reveal: while Soki thinks the user sees a calm, fuzzy
+// The waiting area carries the deferred reveal: while Otis thinks the user sees a calm, fuzzy
 // message rather than a spinner; when the reply is ready the message quietly changes (the
 // ambient cue — no ping, badge, or sound) and a "Show me" button appears. Copy uses fuzzy
 // timing, never a countdown, and is refinable by hand. See planning/thinking_time.md.
@@ -25,7 +25,7 @@ const thinking_state_line = "I'll take a little while.";
 const ready_state_line = "Your thought is ready when you are.";
 const away_invite_line = "Go make a tea. I'll be here, and your thought will be waiting.";
 const reveal_button_label = "Show me";
-const failed_state_line = "Soki's thinking was interrupted. Reload to pick it back up.";
+const failed_state_line = "Otis's thinking was interrupted. Reload to pick it back up.";
 
 type Waiting_state =
   | { kind: "idle" }
@@ -33,7 +33,7 @@ type Waiting_state =
   | { kind: "ready" }
   | { kind: "failed"; detail: string };
 
-// The single-turn dialog view: it shows only the latest revealed Soki reply (the user's prompt
+// The single-turn dialog view: it shows only the latest revealed Otis reply (the user's prompt
 // is not echoed), with flip navigation through past replies. A fresh reply is never shown
 // automatically — it waits behind the "Show me" gate. Model output is untrusted, so rendered
 // markdown is sanitized before it touches the DOM. Back to Home is the only exit (see
@@ -60,7 +60,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   const active_topic_id = active_topic.topic_id;
 
   const page_heading = document.createElement("h1");
-  page_heading.textContent = "Soki";
+  page_heading.textContent = "Otis";
 
   const back_to_home_button = document.createElement("button");
   back_to_home_button.type = "button";
@@ -72,7 +72,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   });
 
   const reply_container = document.createElement("div");
-  reply_container.className = "soki-reply";
+  reply_container.className = "otis-reply";
 
   const flip_controls = document.createElement("div");
   const flip_back_button = document.createElement("button");
@@ -85,7 +85,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   flip_controls.append(flip_back_button, position_label, flip_forward_button);
 
   // data-waiting-kind is the seam the thinking visuals and theming hang off. The visual stage
-  // sits at the top of the waiting area, carrying the thinking time as Soki's scene rather than a
+  // sits at the top of the waiting area, carrying the thinking time as Otis's scene rather than a
   // spinner, and settling into the ambient readiness cue when the reply is ready.
   const waiting_area = document.createElement("section");
   waiting_area.setAttribute("role", "status");
@@ -145,14 +145,14 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     // The prompt box continues the conversation, so it belongs only to the latest reply.
     prompt_box.container.hidden = !viewing_latest;
 
-    const reply = has_replies ? (complete_turns[viewing_index]?.soki_reply ?? "") : "";
+    const reply = has_replies ? (complete_turns[viewing_index]?.otis_reply ?? "") : "";
     reply_container.innerHTML = DOMPurify.sanitize(markdown_renderer.render(reply));
 
     apply_waiting_visibility();
   }
 
   // The waiting area belongs to the live turn, so it only appears at the latest position; the
-  // "Show me" button only when a reply is ready, the Away invite only while Soki is thinking.
+  // "Show me" button only when a reply is ready, the Away invite only while Otis is thinking.
   function apply_waiting_visibility(): void {
     const viewing_latest = viewing_index >= complete_turns.length - 1;
     const state = current_waiting_state;
@@ -190,13 +190,13 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   async function prepare_reveal_from_storage(): Promise<void> {
     const refreshed = await read_active_topic();
     const ready_turn = latest_turn_with_status(refreshed?.turns ?? [], "ready_to_reveal");
-    if (!ready_turn?.soki_reply) {
+    if (!ready_turn?.otis_reply) {
       pending_reveal_html = null;
       pending_reveal_turn_id = null;
       return;
     }
     pending_reveal_turn_id = ready_turn.turn_id;
-    pending_reveal_html = DOMPurify.sanitize(markdown_renderer.render(ready_turn.soki_reply));
+    pending_reveal_html = DOMPurify.sanitize(markdown_renderer.render(ready_turn.otis_reply));
   }
 
   async function handle_reveal(): Promise<void> {
@@ -222,8 +222,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   }
 
   // A reply that arrived but was never revealed waits patiently; a turn still awaiting a reply
-  // means the network dropped after the prompt was persisted but before Soki answered, so we
-  // retry it once. Either way the user's words and Soki's answer are never lost.
+  // means the network dropped after the prompt was persisted but before Otis answered, so we
+  // retry it once. Either way the user's words and Otis's answer are never lost.
   async function resume_unfinished_turn(): Promise<void> {
     const refreshed = await read_active_topic();
     const turns = refreshed?.turns ?? [];
