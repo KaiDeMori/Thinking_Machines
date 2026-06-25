@@ -68,19 +68,6 @@
 - **Soundscapes / SFX tool.** The custom SFX tool plus soundscape selection driven by `user_situation`.
   `where:` planning/soundscapes.md · planning/prompt_composition.md (custom tools)
 
-
----
-
-# Prose & authoring
-
-*Hand-written content. Largely user-led; judged by reading real transcripts. Does not block or schedule against the technical track — though a few technical items consume this prose (see their `deps:`).*
-
-- **Intent layer prose.** Author the four intent files (currently stubs) that shape each kind of Topic — `soki/intents/*.intent.md`
-- **Find-the-error activity prose.** Declared-game framing and rules text — `soki/activities/find_the_error.activity.md`
-- **Meet-Soki opening copy + onboarding script.** Fixed polished opening (self-intro, "I'll go first", first question) and the sheet-seeding script — `soki/onboarding/meet_soki.script.md`
-- **"Explain the idea" intro content.** The static, re-readable onboarding intro (beat 1).
-- **Mood-image set + authored descriptions.** The six mood scenes' authored description text (what Soki receives) and image assets.
-
 ---
 
 ## Suggested next decision
