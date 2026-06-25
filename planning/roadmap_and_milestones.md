@@ -51,6 +51,10 @@ Each milestone names what it **de-risks** and a concrete **done-when**. Order re
 - **M4 — Data & onboarding thickening.** Fill the FC5 onboarding stubs with real behaviour: character-sheet seeding (structured output from meet-Soki), the user_situation mood-flow; plus the backup/restore zip. *De-risks:* the data foundation. See [data_and_storage.md](data_and_storage.md), [new_user_onboarding.md](new_user_onboarding.md).
 - **M5 — The experience layer.** The experience polish on top of the corrected flow: the deferred reveal, thinking visuals (window/screen/away), the ambient readiness cue, theme, multi-language strings — filling the FC5 visual/theme/language stubs. (The navigation *structure* is built in flow correction; M5 makes it feel right.) *De-risks:* nothing new — it builds on a trusted spine. See [thinking_time.md](thinking_time.md), [application_pages_and_navigation.md](application_pages_and_navigation.md), [technology.md](technology.md).
 
+## Beyond V1 — parked (not scheduled)
+
+- **Image input** (drag-and-drop / file-picker), to leverage Opus's vision — Soki *seeing* a sketch, a photographed problem, a page of a book. Turns the V1 "coaches blind" boundary into an **invited** look: Soki examines what you made *only when you ask*, as a co-thinker, never a critic grading it. Noted now so the feature doesn't drift when it lands.
+
 ## What this is not
 
 Not a schedule and not a contract — there are no dates and no time pressure (that would contradict [philosophy.md](philosophy.md) even in our own process). Milestones are an **ordering of confidence**, re-orderable as we learn. Status tags travel with each claim as usual.

@@ -15,7 +15,6 @@ Design rationale for the persona lives in `Agent_design_research_findings.md`, p
 
 ## Next step
 
-The persona is the open frontier — **authoring and tuning prose**, judged by reading real transcripts:
+**Pick the next program item to implement.** The post-FC5 work is decomposed into atomic, independently addressable items in **`where_to_go_from_here.md`** (the backlog this baton points into). Order is not yet decided — the load-bearing forks are the structured-output spike (`W8`, unblocks sheet-seeding and the find-the-error checker), the find-the-error mechanic (`W4–W7`, the highest remaining code unknown), and the low-risk "make it real" items (`W11`/`W12`/`W15`). Choose the most important one and start there.
 
-1. **Keep authoring/tuning the persona** — `soki/Soki.md`, more realms as needed, the escape hatches. The persona/realm *prose* and the design-record in `planning/soki_persona.md` are **user-led** (per `planning/AGENTS.md`, that md content is not negotiated in passing). This is the #1 product risk and is hand-written, not paper-designed.
-2. **The realm code seam (deferred).** When realm loading firms up from `[leaning]`, wire it: a realm slot in the pure assembler for app-state realms, and the `read_realm` tool for conversation-driven ones. The architecture is ready — the loader seam (`soki_prose_layers.ts`) and the pure assembler are cleanly separated, so this is additive with no refactor. See `roadmap_and_milestones.md` (M2).
+**Persona prose is a parallel, user-led track** — `soki/Soki.md`, the realms, and the design-record in `planning/soki_persona.md` are hand-written by the user, judged by reading real transcripts; they do not block or schedule against the program (that md content is not negotiated in passing, per `planning/AGENTS.md`).
