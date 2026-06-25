@@ -1,100 +1,117 @@
 # Where to go from here — the work backlog
 
-A flat list of the **post-FC5 work**, each item **atomic and independently addressable**, so we can prioritise and take them one at a time instead of swinging milestone-sized lumps. This is the backlog `Status.md` points into; `Status.md` stays the baton (what's active right now), this is the menu (what could be next).
+The **post-FC5 work**, split into two tracks: **prose & authoring** (writing words — largely user-led, does not block the program) and **technical tasks** (the real engineering — the program's actual work). Each item is atomic and independently addressable, so we take them one at a time. This is the backlog `Status.md` points into; `Status.md` stays the baton (what's active right now), this is the menu (what could be next).
 
 **How to read it**
 
-- Items have stable IDs (`W1…`) so we can say "do `W8` next" without ambiguity.
-- Each carries: a one-line *what*, `where:` the deciding planning doc, `risk:` (reusing the roadmap's de-risk colours), and `deps:` what must come first.
+- Each item carries: a one-line *what*, `where:` the deciding planning doc, `risk:` (the roadmap's de-risk colours), and `deps:` what must come first — **by name** (the items are unordered, so there's no numbering to keep in sync). `deps:` is shown only when something genuinely blocks it.
 - **Risk colours** (from `planning/roadmap_and_milestones.md`): 🔴 highest product risk · 🟠 novel/untested · 🟡 needs a spike · 🟢 low/known pattern.
-- **Order is not decided here.** The grouping is by area, not priority. Picking the order is the next thing we do together; risk + deps below are the inputs.
-- **Persona *prose* is a parallel, user-led track** — it does not block the program and is not scheduled against these.
+- **Order is not decided here.** Grouping is by track/area, not priority. Some prose items *feed* technical ones (noted in `deps:`), but the two tracks otherwise run independently.
 
 ---
 
-## A — Persona & realm layer (M2 remainder)
+# Prose & authoring
 
-- **W1 — Persona prose authoring/tuning.** Create further realms, and the escape-hatch dismissals; judged by reading real transcripts. *(Parallel, user-led — listed for completeness, not as program work.)*
-  `where:` planning/soki_persona.md · soki/Soki.md · soki/realms/ — `risk:` 🔴 #1 product risk — `deps:` none
+*Hand-written content. Largely user-led; judged by reading real transcripts, not by tests. Does not block or schedule against the technical track — though a few technical items consume this prose (see their `deps:`).*
 
-- **W2 — Realm code seam (app-state realms).** Give the pure assembler a realm slot so deterministically-triggered realms (which intent is active, find-the-error running) compose into the system context.
-  `where:` planning/prompt_composition.md · soki/realms/README.md — `risk:` 🟢 small additive seam — `deps:` none
+- **Persona core + realms prose.** Tune `Soki.md`, write further realms, and the escape-hatch dismissals.
+  `where:` planning/soki_persona.md · soki/Soki.md · soki/realms/ — `risk:` 🔴 #1 product risk
 
-- **W3 — `read_realm` tool (conversation-driven realms).** A custom tool that lets Soki pull a realm itself, mid-conversation, silently (a sliver of model agency over its own context).
-  `where:` planning/prompt_composition.md (loading split) · soki/realms/README.md — `risk:` 🟠 new pattern — `deps:` W2, tool-call plumbing (W20-style)
+- **Intent layer prose (the four question intents).** Author the content of the four intent files (currently stubs) that shape each kind of Topic.
+  `where:` planning/interaction_loop.md · soki/intents/\*.intent.md — `risk:` 🟡
 
-## B — Find-the-error mechanic (M3)
+- **Find-the-error activity prose.** The declared-game framing and rules text for the activity layer.
+  `where:` planning/interaction_loop.md · soki/activities/find_the_error.activity.md — `risk:` 🟠
 
-- **W4 — Ruse generator.** Produce an *almost*-true statement on a topic, framed as a declared game with rules (so it isn't fake-naïve).
-  `where:` planning/interaction_loop.md · roadmap M3 — `risk:` 🟠 — `deps:` none
+- **Meet-Soki opening copy + onboarding script.** The fixed polished opening (self-intro, "I'll go first", first question) and the script that drives toward seeding the character sheet.
+  `where:` planning/new_user_onboarding.md (beat 2) · soki/onboarding/meet_soki.script.md — `risk:` 🟢–🟡
 
-- **W5 — Two independent verifier calls.** Separate checker agents confirm the planted error is real and the rest is sound (e.g. a citations checker vs. a structured-output checker).
-  `where:` planning/interaction_loop.md · roadmap M3 — `risk:` 🟠 novel/untested — `deps:` W8, W20 (citations)
+- **"Explain the idea" intro content.** The static, re-readable onboarding intro (beat 1).
+  `where:` planning/new_user_onboarding.md (beat 1) — `risk:` 🟢
 
-- **W6 — Find-the-error activity wiring.** The transient `activity` prose layer plus its activation/teardown in the loop.
-  `where:` planning/prompt_composition.md (activity layer) · soki/activities/find_the_error.activity.md — `risk:` 🟠 — `deps:` W4, W5
+- **Mood-image set + authored descriptions.** The six mood scenes' authored description text (the text Soki actually receives), plus the image assets.
+  `where:` planning/new_user_onboarding.md (beat 3) · planning/data_and_storage.md — `risk:` 🟢
 
-- **W7 — Human spot-check of ruses.** Confirm the mechanic provably holds up (the M3 done-when).
-  `where:` roadmap M3 — `risk:` validation step — `deps:` W4, W5, W6
+---
 
-## C — Structured outputs (cross-cutting de-risk)
+# Technical tasks
 
-- **W8 — Structured-output reliability spike.** Confirm Anthropic structured outputs are dependable enough for sheet-seeding and the find-the-error checker, before building on them.
-  `where:` planning/model_providers.md · roadmap (🟡) — `risk:` 🟡 — `deps:` none — *underpins W5, W9*
+*The real engineering. This is the program's actual work.*
 
-## D — Data & onboarding thickening (M4)
+## Realm layer (M2 remainder)
 
-- **W9 — Character-sheet seeding.** The structured-output call that closes *meet-Soki* and writes the initial sheet, replacing the placeholder stub in `meet_soki_step.ts`.
-  `where:` planning/new_user_onboarding.md (beat 2 close) · planning/data_and_storage.md — `risk:` 🟡 — `deps:` W8, W14
+- **Realm code seam (app-state realms).** Give the pure assembler a realm slot so deterministically-triggered realms (which intent is active, find-the-error running) compose into the system context.
+  `where:` planning/prompt_composition.md · soki/realms/README.md — `risk:` 🟢 small additive seam
 
-- **W10 — Character-sheet growth.** The append/update logic so the sheet accumulates across turns and sessions (it "grows forever").
-  `where:` planning/data_and_storage.md — `risk:` 🟡 — `deps:` W9
+- **`read_realm` tool (conversation-driven realms).** A custom tool that lets Soki pull a realm itself, mid-conversation, silently (a sliver of model agency over its own context).
+  `where:` planning/prompt_composition.md (loading split) · soki/realms/README.md — `risk:` 🟠 new pattern — `deps:` *Realm code seam*; tool-call plumbing (cf. *Native web tools wiring*)
 
-- **W11 — `user_situation` mood-flow.** Six mood images + authored descriptions; the standalone mood-select → `{ location, description }` flow with the one-or-many loop; runnable anytime, depends only on the persisted sheet.
-  `where:` planning/new_user_onboarding.md (beat 3) · planning/data_and_storage.md — `risk:` 🟢 — `deps:` none (FC5 seam exists)
+## Find-the-error mechanic (M3)
 
-- **W12 — Backup/restore zip.** One-click export of all data + config to a downloadable zip, and a matching restore (reuse the "Imaginer" approach).
-  `where:` planning/data_and_storage.md (backup/restore) — `risk:` 🟢 known pattern — `deps:` none
+- **Ruse generator.** Produce an *almost*-true statement on a topic (the planted error), to be framed by the activity prose as a declared game.
+  `where:` planning/interaction_loop.md · roadmap M3 — `risk:` 🟠
 
-- **W13 — "Explain the idea" intro content.** The static, re-readable onboarding intro (beat 1).
-  `where:` planning/new_user_onboarding.md (beat 1) — `risk:` 🟢 content — `deps:` none
+- **Two independent verifier calls.** Separate checker agents confirm the planted error is real and the rest is sound (e.g. a citations checker vs. a structured-output checker).
+  `where:` planning/interaction_loop.md · roadmap M3 — `risk:` 🟠 novel/untested — `deps:` *Structured-output reliability spike*; *Native web tools wiring* (citations)
 
-- **W14 — Meet-Soki scripted opening + script.** The fixed polished opening copy (self-intro, "I'll go first", first question) and the onboarding script that drives toward seeding.
-  `where:` planning/new_user_onboarding.md (beat 2) · soki/onboarding/meet_soki.script.md — `risk:` 🟢–🟡 — `deps:` none — *feeds W9*
+- **Find-the-error activity wiring.** Activation/teardown of the transient `activity` layer in the loop (consumes the activity prose).
+  `where:` planning/prompt_composition.md (activity layer) — `risk:` 🟠 — `deps:` *Find-the-error activity prose*; *Ruse generator*; *Two independent verifier calls*
 
-## E — Experience layer (M5)
+- **Human spot-check of ruses.** Confirm the mechanic provably holds up (the M3 done-when).
+  `where:` roadmap M3 — `risk:` validation step — `deps:` the three find-the-error build items above
 
-- **W15 — Deferred reveal.** Show nothing while thinking; re-engage via a calm "Show me" gate; pre-render/cache the response so the reveal is instant.
-  `where:` planning/thinking_time.md (deferred reveal) — `risk:` 🟢 low-risk, high-value — `deps:` none
+## Structured outputs (cross-cutting de-risk)
 
-- **W16 — Thinking visuals (window / screen / away).** The three internal categories; per-turn choice with the previous turn as default.
-  `where:` planning/thinking_time.md — `risk:` 🟢 design + eng — `deps:` none
+- **Structured-output reliability spike.** Confirm Anthropic structured outputs are dependable enough for sheet-seeding and the find-the-error checker, before building on them.
+  `where:` planning/model_providers.md · roadmap (🟡) — `risk:` 🟡 — *underpins Two independent verifier calls, Character-sheet seeding*
 
-- **W17 — Ambient readiness cue.** The thinking visual quietly changes state when Soki is done — no badges, pings, or alerts.
-  `where:` planning/thinking_time.md — `risk:` 🟢 — `deps:` W15, W16
+## Data & onboarding (M4)
 
-- **W18 — Theme.** The theming system (FC5 theme stub → real).
-  `where:` roadmap M5 · planning/technology.md — `risk:` 🟢 — `deps:` none
+- **Character-sheet seeding.** The structured-output call that closes *meet-Soki* and writes the initial sheet, replacing the placeholder stub in `meet_soki_step.ts`.
+  `where:` planning/new_user_onboarding.md (beat 2 close) · planning/data_and_storage.md — `risk:` 🟡 — `deps:` *Structured-output reliability spike*; *Meet-Soki opening copy + onboarding script*
 
-- **W19 — Multi-language strings.** i18n of the interface strings (FC5 language stub → real).
-  `where:` roadmap M5 · planning/technology.md — `risk:` 🟢 — `deps:` none
+- **Character-sheet growth.** The append/update logic so the sheet accumulates across turns and sessions (it "grows forever").
+  `where:` planning/data_and_storage.md — `risk:` 🟡 — `deps:` *Character-sheet seeding*
 
-## F — Tools & infrastructure
+- **`user_situation` mood-flow.** The standalone mood-select → `{ location, description }` flow with the one-or-many loop; runnable anytime, depends only on the persisted sheet.
+  `where:` planning/new_user_onboarding.md (beat 3) · planning/data_and_storage.md — `risk:` 🟢 — `deps:` *Mood-image set + authored descriptions*
 
-- **W20 — Native web tools wiring.** Pass Anthropic's server-side `web_search` / `web_fetch` (later `code_execution`) alongside the prose.
-  `where:` planning/prompt_composition.md (tools) · planning/model_providers.md — `risk:` 🟢 — `deps:` none — *feeds W5 citations*
+- **Backup/restore zip.** One-click export of all data + config to a downloadable zip, and a matching restore (reuse the "Imaginer" approach).
+  `where:` planning/data_and_storage.md (backup/restore) — `risk:` 🟢 known pattern
 
-- **W21 — Soundscapes / SFX tool.** The custom SFX tool plus soundscape selection driven by `user_situation`.
-  `where:` planning/soundscapes.md · planning/prompt_composition.md (custom tools) — `risk:` 🟠 — `deps:` none
+## Experience layer (M5)
+
+- **Deferred reveal.** Show nothing while thinking; re-engage via a calm "Show me" gate; pre-render/cache the response so the reveal is instant.
+  `where:` planning/thinking_time.md (deferred reveal) — `risk:` 🟢 low-risk, high-value
+
+- **Thinking visuals (window / screen / away).** The three internal categories; per-turn choice with the previous turn as default.
+  `where:` planning/thinking_time.md — `risk:` 🟢 design + eng
+
+- **Ambient readiness cue.** The thinking visual quietly changes state when Soki is done — no badges, pings, or alerts.
+  `where:` planning/thinking_time.md — `risk:` 🟢 — `deps:` *Deferred reveal*; *Thinking visuals*
+
+- **Theme.** The theming system (FC5 theme stub → real).
+  `where:` roadmap M5 · planning/technology.md — `risk:` 🟢
+
+- **Multi-language strings.** i18n of the interface strings (FC5 language stub → real).
+  `where:` roadmap M5 · planning/technology.md — `risk:` 🟢
+
+## Tools & infrastructure
+
+- **Native web tools wiring.** Pass Anthropic's server-side `web_search` / `web_fetch` (later `code_execution`) alongside the prose.
+  `where:` planning/prompt_composition.md (tools) · planning/model_providers.md — `risk:` 🟢 — *feeds Two independent verifier calls*
+
+- **Soundscapes / SFX tool.** The custom SFX tool plus soundscape selection driven by `user_situation`.
+  `where:` planning/soundscapes.md · planning/prompt_composition.md (custom tools) — `risk:` 🟠
 
 ---
 
 ## Suggested next decision
 
-Pick the **first item** to implement. Reading the inputs above, the load-bearing forks are:
+Among the **technical tasks**, the load-bearing forks are:
 
-- **W8 (structured-output spike)** unblocks both W5 and W9 — cheap to settle, high leverage.
-- **W4–W7 (find-the-error)** is the highest *unknown* still in code (roadmap's de-risk order puts it next).
-- **W11/W12/W15 (mood-flow / backup / deferred reveal)** are 🟢 low-risk and make the app feel real, if we'd rather build momentum before tackling an unknown.
+- **Structured-output reliability spike** unblocks both *Two independent verifier calls* and *Character-sheet seeding* — cheap to settle, high leverage.
+- **Find-the-error** is the highest *unknown* still in code (the roadmap's de-risk order puts it next).
+- **Mood-flow / Backup-restore / Deferred reveal** are 🟢 low-risk and make the app feel real, if we'd rather build momentum before tackling an unknown.
 
-Tell me which item (or which area) is most important, and I'll start there.
+Tell me which technical task is most important, and I'll start there.
