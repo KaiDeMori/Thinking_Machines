@@ -7,6 +7,7 @@ import { render_reread_intro_page } from "./pages/reread_intro_page";
 import { render_technical_config_page } from "./pages/technical_config_page";
 import { render_topic_start_page } from "./pages/topic_start_page";
 import { render_users_page } from "./pages/users_page";
+import { apply_current_user_theme } from "./theme/theme_application";
 
 // The whole journey is in-memory: one route is live at a time and navigate swaps the page
 // into #app. No URLs, no history stack — Back to Home is the only way out of a Topic (see
@@ -37,6 +38,9 @@ export type Navigate = (route: Route) => void;
 
 export function create_navigate(mount_point: HTMLElement): Navigate {
   const navigate: Navigate = (route) => {
+    // Re-applied on every navigation so the theme always matches whoever is currently chosen
+    // (it can change on the theme step or when switching users).
+    apply_current_user_theme();
     render_route(route, mount_point, navigate);
   };
   return navigate;

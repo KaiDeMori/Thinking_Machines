@@ -1,3 +1,6 @@
+import "./styles/theme_tokens.css";
+import "./styles/app.css";
+
 import { create_navigate } from "./app_router";
 import { determine_initial_route } from "./initial_route";
 import { install_model_listing_console_helper } from "./dev/model_listing_console_helper";

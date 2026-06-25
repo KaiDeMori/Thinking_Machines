@@ -72,6 +72,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   });
 
   const reply_container = document.createElement("div");
+  reply_container.className = "soki-reply";
 
   const flip_controls = document.createElement("div");
   const flip_back_button = document.createElement("button");

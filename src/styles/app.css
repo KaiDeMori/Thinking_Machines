@@ -1,0 +1,207 @@
+/*
+ * The app's base styling. There is no framework and almost no markup classes: pages build
+ * plain elements, so this styles element types within a centred reading column. Colours and
+ * sizes come entirely from the theme tokens, so switching themes needs no rule changes here.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* The whole journey mounts here: one calm, centred reading column on every page. */
+#app {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-lg);
+  min-height: 100vh;
+}
+
+h1 {
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--space-md);
+}
+
+h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: var(--space-lg) 0 var(--space-sm);
+}
+
+p {
+  margin: 0 0 var(--space-md);
+  max-width: var(--measure);
+}
+
+a {
+  color: var(--color-accent);
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  opacity: 0.85;
+}
+
+button {
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-sm) var(--space-md);
+  margin: 0 var(--space-sm) var(--space-sm) 0;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+textarea,
+input {
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-sm);
+  width: 100%;
+  max-width: var(--measure);
+}
+
+textarea {
+  display: block;
+  resize: vertical;
+  min-height: 6.5rem;
+  line-height: var(--line-height-base);
+}
+
+label {
+  display: block;
+  margin: 0 0 var(--space-xs);
+  color: var(--color-ink-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/*
+ * The deferred reveal's waiting area: a calm space, not a spinner. While Soki thinks it shows
+ * a fuzzy line and the "go make a tea" invitation; when the reply is ready the line settles and
+ * the "Show me" gate appears (see planning/thinking_time.md). data-waiting-kind is the seam the
+ * later thinking visuals hang off. Scoped to section[role="status"] so the prompt box's own
+ * status paragraph is untouched.
+ */
+section[role="status"] {
+  margin: var(--space-lg) 0;
+  padding: var(--space-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+section[role="status"] p {
+  margin: 0 auto var(--space-sm);
+  max-width: 32rem;
+  color: var(--color-ink-soft);
+}
+
+section[role="status"] p:last-child {
+  margin-bottom: 0;
+}
+
+section[role="status"] button {
+  margin: var(--space-sm) 0 0;
+  color: var(--color-accent-ink);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+section[role="status"] button:hover:not(:disabled) {
+  background: var(--color-accent);
+  opacity: 0.9;
+}
+
+/* Soki's reply, rendered from markdown. Scoped so reply-only spacing never leaks elsewhere. */
+.soki-reply {
+  margin: var(--space-md) 0 var(--space-lg);
+}
+
+.soki-reply > :first-child {
+  margin-top: 0;
+}
+
+.soki-reply p {
+  margin: 0 0 var(--space-md);
+}
+
+.soki-reply h1,
+.soki-reply h2,
+.soki-reply h3 {
+  margin: var(--space-lg) 0 var(--space-sm);
+}
+
+.soki-reply ul,
+.soki-reply ol {
+  margin: 0 0 var(--space-md);
+  padding-left: 1.4em;
+}
+
+.soki-reply li {
+  margin: 0 0 var(--space-xs);
+}
+
+.soki-reply blockquote {
+  margin: 0 0 var(--space-md);
+  padding: var(--space-xs) var(--space-md);
+  border-left: 3px solid var(--color-border);
+  color: var(--color-ink-soft);
+}
+
+.soki-reply code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--color-surface-hover);
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+}
+
+.soki-reply pre {
+  background: var(--color-surface-hover);
+  padding: var(--space-md);
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+
+.soki-reply pre code {
+  padding: 0;
+  background: none;
+}
+
+.soki-reply a {
+  word-break: break-word;
+}
