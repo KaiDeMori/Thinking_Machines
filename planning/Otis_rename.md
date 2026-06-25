@@ -16,6 +16,8 @@ A standalone migration plan for renaming the **entity** from **Soki** to **Otis*
 
 Why this is correct and not cosmetic: the canon says the entity has *no stated appearance*, yet today a visual representation wears the entity's name — a direct contradiction. Renaming the entity to Otis is what lets "Soki" finally mean one unambiguous thing.
 
+And the rename is sanctioned by the canon itself. `what_is_Soki.md` states the name is *a bare identificator — it could be a UUID; it carries no required meaning.* Swapping it changes nothing essential, and the same doc pre-authorises the change: *"change it with a reason… persuadable-with-its-reason applied one level up, to Soki's own design."* The collision is that reason.
+
 ## Locked decisions
 
 1. **Depth — all the way down.** Folders `soki/`, `src/soki/`, `tests/soki/` → `otis/…`; every `soki_*` / `Soki_*` identifier; CSS, route, env, storage names; file names.
@@ -34,6 +36,13 @@ Anything matching these is **not** part of the rename. The final verification sw
 - Git history and past commit messages — immutable, out of scope.
 
 Everything else becomes **Otis**.
+
+## Conventions the rename must preserve
+
+Two rules taken from `what_is_Soki.md` itself, both load-bearing:
+
+- **Capital vs lowercase.** Capital-initial **Otis** marks the *precise term* — the entity / stance — and is held firm. Lowercase `otis/` (the folder) and casual mentions are the loose references. This carries the existing *capital-S / lowercase-`soki`* convention over verbatim; only the letter changes.
+- **The why-doc stays appearance-agnostic.** `what_is_Otis.md` must **not** name the visual representations (Soki, Hypa). The entity having *no stated appearance* is a load-bearing decision — its prose names no visual representation precisely so nothing can collide or go stale. Naming one inside the entity's own rationale would reintroduce the very collision this rename removes. The visual representations are named only where they belong: `assets/`, the appearance option, onboarding. The relationship (*Otis = entity; Soki / Hypa = visual representations*) is fixed **here, in this plan**, and is the lens for the prose pass — it is never injected into the why-doc.
 
 ## The tangle, worked once
 
@@ -78,7 +87,7 @@ Every doc under `planning/` and the `otis/` prose tree, plus `CLAUDE.md`, `Statu
 
 ## Execution order — layers
 
-1. **Vocabulary first.** Rewrite `planning/what_is_Soki.md` → `planning/what_is_Otis.md`, stating the canonical relationship plainly: *Otis is the entity; Soki and Hypa are visual representations of it.* Every later rewrite resolves against this single source of truth, so it has to exist first.
+1. **Translate the why-doc first.** Rewrite `planning/what_is_Soki.md` → `planning/what_is_Otis.md`: entity Soki → Otis throughout, preserving the capital/lowercase convention and the naming-meta passages (the *bare identificator* line, the capital-letter rule), and keeping it appearance-agnostic per the conventions above. This is the naming-meta-dense doc — the one place the prose reasons *about* the name — so it is translated with the most care and done first. It does not author the entity/visual-representation relationship (that lives in this plan); the rest of the prose pass resolves against the plan, not against this doc.
 2. **Code + filenames.** Symbol renames via the LSP (blast-radius first); string and key renames found by grep and changed as sets; folder and file renames with import fixups. **Gate: build and tests green** — this layer stands on its own, independent of the prose.
 3. **Prose.** Per-document semantic rewrite. Entity → Otis; visual-representation names kept; the relationship made explicit where it helps. Each document may return both its rewrite and the list of every "Soki" it deliberately kept, so the boundary calls can be audited rather than re-read.
 4. **Verify by exhaustion.** Build and tests green, then a case-insensitive sweep for "soki". Every survivor must be on the protect-list above; anything else is a missed entity reference.
@@ -91,5 +100,5 @@ Stage the work as separate commits **by layer** (this plan → vocabulary → co
 
 ## Status
 
-- **Now:** plan drafted. Nothing renamed yet.
-- **Next:** create the branch, then Layer 1 — the vocabulary doc (`what_is_Soki.md` → `what_is_Otis.md`).
+- **Now:** Layer 1 drafted. `planning/what_is_Otis.md` written — entity Soki → Otis, capital/lowercase convention preserved, kept appearance-agnostic, "entity"→"mind" for the collaborator sense. Original `planning/what_is_Soki.md` left in place for review; its internal links point forward to `otis/` targets that do not exist until Layer 2.
+- **Next:** on approval, retire `what_is_Soki.md`, then Layer 2 — code + filenames (start with the `soki/` → `otis/` folder and the LSP symbol renames).
