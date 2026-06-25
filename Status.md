@@ -12,7 +12,7 @@ But it runs on **stub** intent markdown, **placeholder** onboarding copy, and ha
 
 Also settled: the **notebook** (one app-owned page map per user; home page `about the user`) **supersedes the old "character sheet"** and is now propagated through the whole cascade (`soki_notebook.md` is committed canon; `data_and_storage.md`, `prompt_composition.md`, `interaction_loop.md`, `new_user_onboarding.md`, `what_is_Soki.md`, `thinking_time.md`, `soundscapes.md`, `application_flow.md`, `testing_strategy.md`, `where_to_go_from_here.md`, and the onboarding stub scripts all updated). The only remaining "character sheet" is the **code** field name (`character_sheet`), deliberately deferred — it is renamed when the notebook store is built (an M4 task).
 
-Load-bearing calls (unchanged): we roll our own realm loader (native "skills" are code-bearing — wrong fit for prose); Soki's appearance is left unstated. Persona design rationale lives in `Agent_design_research_findings.md`, `claude_character.md`, and the Amanda Askell interview transcript.
+Load-bearing calls (unchanged): we roll our own realm loader (native "skills" are code-bearing — wrong fit for prose); Soki's appearance is left unstated. Persona design rationale lives in `planning/what_is_Soki.md` (the *why*-doc); its evidence base — the research brief + findings and the two Claude's-Character primary sources — is elevated into `planning/foundations/`.
 
 ## Next step
 
