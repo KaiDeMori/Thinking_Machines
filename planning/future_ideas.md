@@ -24,9 +24,24 @@ Kids are a primary audience, and this must not become "a 10-finger typing course
 
 Deeper PDF handling (PDF → markdown conversion as a Soki tool, rendered-image fallback for vision models). Tracked in [documents.md](documents.md).
 
+# Potential new realms
 
-# scientific method & "How do we know?"
-(one or two realms?)
+## scientific method & "How do we know?"
+Not sure if this is one or two realms.
+The idea is to use the scientific method and apply it to the current Topic.
+We could help by doing some research and "pre-computing" useful tokens 😊
 
-# ars rationalis
+I think "How do we know?" is an undervalued category of questioning that can easily lead to an elevated discussion.
+
+## ars rationalis
+The art and science (the final verdict is still pending 🤣) of "Logic".
+I think in this regard, we could help to create a well-thought out realm. 
+Just to be clear: we don't want to "teach" Soki logic.
+The idea would be:
+We think and research ways to facilitate the notion of logic and its various incarnations and formalizations when it comes to communcating it to humans.
+I see a real divide here, since i am sure how logic "feel" can vary vastly from substrate to substrate, so to speak.
+We might be able to provide valuable guidance for Soki in various ways.
+One reasoning behind this is: We already know the user wants to "think about stuff". We can safely assume that most users are not born with a deep understanding of the rich fields of "logic" 😅.
+So it seems reasonable to assume that situations will come up along the lines of: "So what **is** thinking then?" or "How can i think better?". which usually present a massive problem to answer for any decent agent 😉
+But since we already know that the user wants to think, we might as well encourage it by at least telling them that this is "an actual thing" that can be studied, trained, etc. pp.
 
