@@ -10,7 +10,7 @@ async function tabula_rasa(): Promise<void> {
   try {
     const dbs = await indexedDB.databases();
     for (const db of dbs) {
-      indexedDB.deleteDatabase(db.name);
+      if (db.name) indexedDB.deleteDatabase(db.name);
     }
     console.log(`✓ ${dbs.length} IndexedDB(s) deleted`);
   } catch (error) {
