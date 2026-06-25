@@ -29,6 +29,7 @@ Options (pre-selected option first):
 - `light (positive-bias)` ← **pre-selected**
 - `dark (positive-bias)`
 - `pastel (cute-bias 😊)`
+- `ancient style (old paper, fonts, dialogs, etc.)`
 
 Footer note (shown on this screen and on visual representation):
 
@@ -42,7 +43,13 @@ Options (only one for now):
 
 Planned future options (names not yet decided):
 
-- A female philosopher *(character not yet named or designed)*
+- A female Soki / philosopher *(character not yet named or designed)*
+- Modern scholar
+- Futuristic "cyber" style
+- Pure energy being *(tentative)*
+- Fantasy wise man / wizard
+
+*(These are purely visual — swapping images; nothing else changes.)*
 
 Footer note: same as theme — *"This can still be changed later."*
 

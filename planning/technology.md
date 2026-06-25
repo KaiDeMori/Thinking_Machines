@@ -40,6 +40,10 @@ Consequences worth remembering:
 
 Only Soki's replies are rendered as markdown. The user's own prompt is inserted as a text node — no markdown processing for user input.
 
+## Theming  [open]
+
+UI themes (light / dark / pastel / ancient style) and Soki image variants both switch via CSS — a class or data-attribute on the root element plus scoped custom properties. Whether a small library earns its place here (vs. hand-rolled CSS variable swaps + a line of JS) is undecided; decide when M3 builds it out.
+
 ## Naming conventions  [decided]
 
 Per the project standard (also summarised in [AGENTS.md](AGENTS.md)):
