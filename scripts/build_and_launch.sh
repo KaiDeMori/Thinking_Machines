@@ -35,7 +35,7 @@ open_browser_when_ready() {
   until curl -sf -o /dev/null "$dev_url"; do
     sleep 0.3
   done
-  "$chrome_executable" --user-data-dir="$profile_directory_native" "$dev_url" &
+  "$chrome_executable" --user-data-dir="$profile_directory_native" --disable-spell-checking "$dev_url" &
 }
 
 echo "Building (typecheck + bundle)…"
