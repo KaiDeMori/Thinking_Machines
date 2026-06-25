@@ -6,9 +6,9 @@
 
 **Do not create memories.** Agent memory has been deliberately turned down for this project — it kept accumulating things that belong in the repo. Before creating *any* memory you MUST ask first with the AskUserQuestion tool and get explicit approval; never write one proactively or "just in case." When you learn something worth keeping, write it to the appropriate workspace file instead.
 
-## Markdown line wrapping
+## hard line wrapping
 
-**Prose in markdown is one physical line per paragraph — never hard-wrap a paragraph across several lines.** Let it soft-wrap in the editor; a paragraph (including an italic note or a `**bold-led**` disposition) stays a single unbroken line. This matches `soki/Soki.md` and the whole `planning/` cascade, and keeps diffs and reading sane. Headings, list items, table rows, and fenced code keep their own lines as usual — only running prose stays unbroken. When authoring or editing any `.md`, match this, not the nearest file that happens to drift.
+**never hard-wrap** by introducing arbitrary line breaks.
 
 ## Hand-over
 
