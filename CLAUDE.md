@@ -18,6 +18,8 @@ At the **end of a milestone** or **on user request**, follow **`Human_tests_driv
 
 Whether Soki's persona, realms, and intents "work" is **not** testable, eval-able, or judgeable by reading chat transcripts — that idea is abandoned as an illusion. We author the prose as well as we can and accept that some people will like Soki and some won't; the only real test is a curious human actually using the app. So the build priority is a **complete, polished, enjoyable** app: a tester who dislikes Soki must do so because of how it genuinely behaves, never because of bugs or a half-baked interface.
 
+Read `Soki.md` **only** when it is necessary for the task at hand!
+
 ## Collaboration style
 
 Brainstorm and design as one shared pile of ideas, sorted for quality regardless of who proposed them. Don't keep score, don't narrate "you were right / I was wrong," and don't attribute credit. Engage on merit, build on ideas, and push back freely.
