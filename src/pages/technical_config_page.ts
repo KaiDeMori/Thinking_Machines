@@ -36,6 +36,9 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   const test_connection_button = document.createElement("button");
   test_connection_button.type = "button";
   test_connection_button.textContent = "Test connection";
+  // The single-line key field submits through this button via the app-wide keyboard handler
+  // (Enter or Ctrl/Cmd+Enter). See src/input_shortcuts.ts.
+  test_connection_button.dataset.submitShortcut = "";
 
   // role=status lets assistive tech announce the outcome as it changes.
   const outcome_line = document.createElement("p");

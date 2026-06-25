@@ -84,6 +84,9 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   const send_button = document.createElement("button");
   send_button.type = "button";
   send_button.textContent = "Send";
+  // The composer is multi-line, so Ctrl/Cmd+Enter sends and a plain Enter inserts a new line.
+  // The app-wide handler in input_shortcuts.ts reads this marker (see that module).
+  send_button.dataset.submitShortcut = "";
 
   const status_line = document.createElement("p");
   status_line.setAttribute("role", "status");
@@ -102,15 +105,6 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
   send_button.addEventListener("click", () => {
     void handle_send();
-  });
-
-  // Ctrl+Enter (or Cmd+Enter) sends; a plain Enter always inserts a normal new line, so the
-  // composer never submits a thought before the user means to.
-  prompt_input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      if (!send_button.disabled) void handle_send();
-    }
   });
 
   container.append(prompt_input, document.createElement("br"), send_button, status_line);

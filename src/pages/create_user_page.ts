@@ -24,6 +24,9 @@ export function render_create_user_page(mount_point: HTMLElement, navigate: Navi
   const create_button = document.createElement("button");
   create_button.type = "button";
   create_button.textContent = "Create";
+  // The app-wide keyboard handler submits the nickname field through this button (Enter or
+  // Ctrl/Cmd+Enter, since it is single-line). See src/input_shortcuts.ts.
+  create_button.dataset.submitShortcut = "";
   create_button.addEventListener("click", () => {
     const nickname = nickname_input.value.trim();
     if (!nickname) {
