@@ -104,6 +104,15 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     void handle_send();
   });
 
+  // Ctrl+Enter (or Cmd+Enter) sends; a plain Enter always inserts a normal new line, so the
+  // composer never submits a thought before the user means to.
+  prompt_input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      if (!send_button.disabled) void handle_send();
+    }
+  });
+
   container.append(prompt_input, document.createElement("br"), send_button, status_line);
 
   // Persists the Topic and the draft together once the user has typed something — the first

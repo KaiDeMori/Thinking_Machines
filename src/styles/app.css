@@ -78,6 +78,13 @@ button:disabled {
   cursor: default;
 }
 
+/* The currently-chosen option in a mutually-exclusive group (Appearance settings, the intent
+   questions): a gentle accent highlight, not a shout. */
+button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+}
+
 textarea,
 input {
   font: inherit;

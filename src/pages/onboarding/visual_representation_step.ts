@@ -1,9 +1,11 @@
 import type { Navigate } from "../../app_router";
 import { update_current_user } from "../../storage/user_store";
+import { visual_representation_options } from "../appearance_options";
 import { build_choice_button } from "./onboarding";
 
-// The option and footer note are verbatim from planning/phrases_and_wording.md. Only one
-// representation exists for now; more are planned.
+// The options and footer note are verbatim from planning/phrases_and_wording.md. The choice is
+// recorded but not applied yet (the images are out of scope); it can be changed later on the
+// Appearance page.
 export function render_visual_representation_step(mount_point: HTMLElement, navigate: Navigate): void {
   const page_heading = document.createElement("h1");
   page_heading.textContent = "Visual representation";
@@ -16,9 +18,9 @@ export function render_visual_representation_step(mount_point: HTMLElement, navi
     navigate({ name: "onboarding", step: "welcome" });
   };
 
-  mount_point.append(
-    page_heading,
-    build_choice_button("Soki classic", () => choose("Soki classic")),
-    footer_note,
-  );
+  mount_point.append(page_heading);
+  for (const option of visual_representation_options) {
+    mount_point.append(build_choice_button(option, () => choose(option)));
+  }
+  mount_point.append(footer_note);
 }

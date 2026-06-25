@@ -6,6 +6,7 @@ import { render_onboarding_step } from "./pages/onboarding/onboarding";
 import { render_reread_intro_page } from "./pages/reread_intro_page";
 import { render_technical_config_page } from "./pages/technical_config_page";
 import { render_topic_start_page } from "./pages/topic_start_page";
+import { render_user_appearance_page } from "./pages/user_appearance_page";
 import { render_users_page } from "./pages/users_page";
 import { apply_current_user_theme } from "./theme/theme_application";
 
@@ -30,6 +31,7 @@ export type Route =
   | { name: "home" }
   | { name: "config_hub" }
   | { name: "users" }
+  | { name: "appearance" }
   | { name: "reread_intro" }
   | { name: "topic_start" }
   | { name: "conversation" };
@@ -60,6 +62,8 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
       return render_config_hub_page(mount_point, navigate);
     case "users":
       return render_users_page(mount_point, navigate);
+    case "appearance":
+      return render_user_appearance_page(mount_point, navigate);
     case "reread_intro":
       return render_reread_intro_page(mount_point, navigate);
     case "topic_start":

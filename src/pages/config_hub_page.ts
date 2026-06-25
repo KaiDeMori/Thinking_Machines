@@ -13,6 +13,11 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
   users_button.textContent = "Users";
   users_button.addEventListener("click", () => navigate({ name: "users" }));
 
+  const appearance_button = document.createElement("button");
+  appearance_button.type = "button";
+  appearance_button.textContent = "Appearance";
+  appearance_button.addEventListener("click", () => navigate({ name: "appearance" }));
+
   const technical_config_button = document.createElement("button");
   technical_config_button.type = "button";
   technical_config_button.textContent = "Technical config";
@@ -31,6 +36,7 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
   mount_point.append(
     page_heading,
     users_button,
+    appearance_button,
     technical_config_button,
     reread_intro_button,
     back_to_home_button,

@@ -37,9 +37,10 @@ Footer note (shown on this screen and on visual representation):
 
 ### Visual representation
 
-Options (only one for now):
+Options:
 
 - `Soki classic`
+- `None (no visual representation)` — the deliberate no-avatar choice; fits "Soki's appearance is left unstated". Selectable now; like the others it is recorded but not yet applied (the images are out of scope).
 
 Planned future options (names not yet decided):
 
