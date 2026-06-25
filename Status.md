@@ -18,4 +18,4 @@ Load-bearing calls (unchanged): we roll our own realm loader (native "skills" ar
 
 **Start M2 — "no placeholders".** Author the four intent layers (`soki/intents/*.intent.md` — 4-line stubs today, yet they ride *every* live call) and the real welcome / explain / intro copy, and give Topics real titles in `topic_store.ts` (today every Topic shows "example description"). Pure authoring + tiny wiring, runs on Haiku, and clears the most glaring half-baked text a tester hits.
 
-The headline of the new priority is **M3 — the experience layer** (deferred reveal, thinking visuals, SFX, real theming): the *soul* of the app and what the testers will actually feel. M2 is the cheap clear-the-decks pass before it. Full re-ordered backlog in `where_to_go_from_here.md`; milestone arc in `planning/roadmap_and_milestones.md`.
+The headline of the new priority is **M3 — the experience layer** (deferred reveal, thinking visuals, SFX, real theming): the *soul* of the app and what the testers will actually feel. M2 is the cheap clear-the-decks pass before it. Full milestone arc in `planning/roadmap_and_milestones.md`.
