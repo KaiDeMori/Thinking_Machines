@@ -13,7 +13,7 @@ import {
   read_active_topic,
   read_turn_draft,
   save_turn_draft,
-  update_turn_in_topic,
+  store_reply_awaiting_reveal,
   type Stored_turn,
 } from "../storage/topic_store";
 import type { Topic_session } from "./topic_session";
@@ -24,7 +24,12 @@ const autosave_idle_milliseconds = 1000;
 
 export interface Prompt_box_config {
   get_session: () => Topic_session | null;
-  on_turn_completed: () => Promise<void>;
+  // The page is told the turn was sent so it can show the waiting state, told the reply is
+  // ready so it can show the ambient cue and the "Show me" gate (never auto-revealing), and
+  // told if the call failed so it can offer recovery. See planning/thinking_time.md.
+  on_turn_sent: () => void;
+  on_reply_ready: () => Promise<void>;
+  on_reply_failed: (detail: string) => void;
 }
 
 export interface Prompt_box {
@@ -33,9 +38,10 @@ export interface Prompt_box {
   focus_input: () => void;
 }
 
-// Calls Soki for an already-persisted pending turn and marks it complete on success. Used by
-// the prompt box after persisting a new turn, and by the conversation page when retrying a
-// turn that was interrupted before a reply arrived.
+// Calls Soki for an already-persisted pending turn and, on success, stores the reply and
+// leaves the turn ready to reveal — never shown until the user asks. Used by the prompt box
+// after persisting a new turn, and by the conversation page when retrying a turn that was
+// interrupted before a reply arrived.
 export async function execute_pending_turn(
   api_key: string,
   pending_turn: Stored_turn,
@@ -61,12 +67,12 @@ export async function execute_pending_turn(
     return { success: false, error_detail: outcome.detail };
   }
 
-  await update_turn_in_topic(topic_id, pending_turn.turn_id, outcome.reply_text);
+  await store_reply_awaiting_reveal(topic_id, pending_turn.turn_id, outcome.reply_text);
   return { success: true };
 }
 
 export function create_prompt_box(config: Prompt_box_config): Prompt_box {
-  const { get_session, on_turn_completed } = config;
+  const { get_session, on_turn_sent, on_reply_ready, on_reply_failed } = config;
 
   const container = document.createElement("div");
 
@@ -131,7 +137,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     }
 
     send_button.disabled = true;
-    status_line.textContent = "Sending…";
+    status_line.textContent = "";
 
     await session.persist_if_needed();
     const intent = session.get_intent();
@@ -141,18 +147,19 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     prompt_input.value = "";
     clear_turn_draft();
 
+    // The turn is persisted, so the user is free to leave: the request runs in the background
+    // and the reply waits behind the page's "Show me" gate. We never auto-reveal it.
+    on_turn_sent();
+
     try {
       const result = await execute_pending_turn(api_key, pending_turn, intent, topic_id);
       if (!result.success) {
-        status_line.textContent = `Soki could not reply. ${result.error_detail ?? ""}`;
+        on_reply_failed(result.error_detail ?? "");
         return;
       }
-      status_line.textContent = "Saved on this device.";
-      await on_turn_completed();
+      await on_reply_ready();
     } catch (caught_error) {
-      status_line.textContent =
-        "Something went wrong. " +
-        (caught_error instanceof Error ? caught_error.message : String(caught_error));
+      on_reply_failed(caught_error instanceof Error ? caught_error.message : String(caught_error));
     } finally {
       send_button.disabled = false;
     }

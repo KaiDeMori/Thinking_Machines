@@ -20,12 +20,17 @@ const turn_draft_storage_key = "thinking_machines.turn_draft";
 // enough not to wrap.
 const max_topic_title_length = 60;
 
+// A turn moves through three states: "awaiting_reply" once persisted but before the model
+// answers; "ready_to_reveal" once the reply is stored but the user has not yet asked to see
+// it (the deferred reveal — the answer waits patiently across reloads); "complete" once the
+// user has revealed it, after which it joins the conversation history and is replayed into
+// context. See planning/thinking_time.md.
 export interface Stored_turn {
   turn_id: string;
   intent_id: string;
   user_prompt: string;
   soki_reply: string | null;
-  turn_status: "awaiting_reply" | "complete";
+  turn_status: "awaiting_reply" | "ready_to_reveal" | "complete";
   created_at: string;
 }
 
@@ -133,7 +138,9 @@ export function derive_topic_title(user_prompt: string): string {
   return collapsed.slice(0, max_topic_title_length).trimEnd() + "…";
 }
 
-export async function update_turn_in_topic(
+// Stores the model's reply and parks the turn in "ready_to_reveal": the reply is cached but
+// stays hidden until the user clicks "Show me" (see planning/thinking_time.md).
+export async function store_reply_awaiting_reveal(
   topic_id: string,
   turn_id: string,
   soki_reply: string,
@@ -142,6 +149,17 @@ export async function update_turn_in_topic(
     const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
     if (turn) {
       turn.soki_reply = soki_reply;
+      turn.turn_status = "ready_to_reveal";
+    }
+  });
+}
+
+// The reveal commit point: flips a parked reply to "complete" so it enters the conversation
+// history. Guarded so a double reveal is a no-op and only a parked turn can be revealed.
+export async function mark_turn_revealed(topic_id: string, turn_id: string): Promise<void> {
+  await mutate_topic(topic_id, (topic) => {
+    const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
+    if (turn && turn.turn_status === "ready_to_reveal") {
       turn.turn_status = "complete";
     }
   });

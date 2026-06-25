@@ -2,7 +2,15 @@
 
 ## Current
 
-*(nothing pending)*
+### M3 chunk 1 — the deferred reveal
+
+- Send → no reply renders; waiting area shows the thinking line + the verbatim "Go make a tea…" invite; no spinner, no countdown; the composer does not say "Saved on this device."
+- Reply arrives → the waiting line quietly changes to the ready line and a "Show me" button appears; no ping/badge/sound; nothing reveals on its own.
+- Click "Show me" → the reply appears instantly; flip-nav now counts it as the latest reply.
+- Reload before revealing → reopens to the "Show me" gate (not auto-revealed), reply text intact; reveal still works.
+- Network drop after Send but before the reply → reload retries (thinking) and lands at the "Show me" gate.
+- Forced failure (bad key / offline) → failed line shown; reload picks it back up; no words lost.
+- Flip back through older replies while a reply is unrevealed → history undisturbed; the gate reappears at the latest position.
 
 ---
 
