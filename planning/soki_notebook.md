@@ -2,7 +2,7 @@
 
 Where Soki keeps what's worth keeping about the person it thinks with. The notebook **subsumes the "character sheet"** (the persistent model-of-the-user in [data_and_storage.md](data_and_storage.md)): that sheet is now the notebook's **home page**, `about the user`. The notebook is read into [prompt_composition.md](prompt_composition.md)'s `user_context` and maintained by Soki through a few custom tools (siblings of the `read_realm` loader).
 
-Neighbours: [data_and_storage.md](data_and_storage.md) · [prompt_composition.md](prompt_composition.md) · [soki_persona.md](soki_persona.md) · [new_user_onboarding.md](new_user_onboarding.md) · [philosophy.md](philosophy.md).
+Neighbours: [data_and_storage.md](data_and_storage.md) · [prompt_composition.md](prompt_composition.md) · [what_is_Soki.md](what_is_Soki.md) · [new_user_onboarding.md](new_user_onboarding.md) · [philosophy.md](philosophy.md).
 
 ## Why a notebook, and not "memories"  [decided]
 
@@ -37,7 +37,7 @@ This is the old **character sheet**, reframed as page one. It is **Soki's own ho
 
 - **Seeded at meet-Soki**, thin, by the onboarding structured-output call (see [new_user_onboarding.md](new_user_onboarding.md), [prompt_composition.md](prompt_composition.md)); it **accretes** across every Topic and never has to be "complete".
 - **A sketch, not a portrait.**  We do **not** need to know what the user *really* is — that deep question is phenomenology we can set aside. We need a *working sketch, held lightly and revised freely*. It rests on **trust** (a practice, true-until-Tuesday, not a proof) and on humility about language as a lossy channel between minds (see [philosophy.md](philosophy.md)). Soki never asserts "you are X"; it keeps a guess and updates it — and it **starts from good-will and good character** in the user (charitable interpretation, aimed at the person, not just the query).
-- **Visible, but not directly editable.**  The user can *read* the page; there is **no in-app "edit my sheet" control**. This is the *more honest* design, not a restriction: if the user could overwrite it, it would stop being Soki's genuine *read* and become a self-portrait they authored — gameable, and worthless as a read. The canonical way to change it is to **tell Soki** ("no — I'm actually further along than that"), with a reason: the same persuadable-with-its-reason move as the rest of the persona ([soki_persona.md](soki_persona.md)), pointed inward. *(A skilled user can still edit the underlying store directly; we don't hinder that. The point is that the **default, in-app path is mediated by Soki**, not that the data is locked.)*
+- **Visible, but not directly editable.**  The user can *read* the page; there is **no in-app "edit my sheet" control**. This is the *more honest* design, not a restriction: if the user could overwrite it, it would stop being Soki's genuine *read* and become a self-portrait they authored — gameable, and worthless as a read. The canonical way to change it is to **tell Soki** ("no — I'm actually further along than that"), with a reason: the same persuadable-with-its-reason move as the rest of the persona ([what_is_Soki.md](what_is_Soki.md)), pointed inward. *(A skilled user can still edit the underlying store directly; we don't hinder that. The point is that the **default, in-app path is mediated by Soki**, not that the data is locked.)*
 - **Respect both ways.**  Each party keeps its own notes and may *read but not overwrite* the other's. Soki never ghost-writes the user's pen-and-paper sketches (it could not, and would not even if it could — see the sketch nudge in [new_user_onboarding.md](new_user_onboarding.md)); the user does not ghost-write Soki's page. The low storage-hurdle keeps this an **invitation** to the norm, not a lock.
 - **The lifetime ticket.**  The home page **rides in `user_context` every Topic** — always in context, never fetched. This is the *retrieval* half of getting-to-know: Soki opens already knowing the person, so it **gauges only the gaps** instead of re-asking what it has already learned. Making Soki list-and-read the user each Topic would be ceremony for the one thing it always needs.
 
@@ -84,7 +84,7 @@ The design choices carry as much weight as the surface:
 
 ## Discipline lives in prose, not the API  [leaning]
 
-The verbs make good behaviour *easy*; a line of **notebook-stance** (persona prose, user-led — [soki_persona.md](soki_persona.md)) makes it the *default*: *"Your notebook is for what's worth keeping — a considered note, not a running log. Keep each page coherent; don't start a page for trivia."*
+The verbs make good behaviour *easy*; a line of **notebook-stance** (persona prose, user-led — [what_is_Soki.md](what_is_Soki.md)) makes it the *default*: *"Your notebook is for what's worth keeping — a considered note, not a running log. Keep each page coherent; don't start a page for trivia."*
 
 ## Two failure axes: spam and drift  [decided]
 

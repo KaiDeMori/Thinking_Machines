@@ -31,4 +31,4 @@ Frontier models are slow, and we make them slower on purpose (multi-pass verific
 
 ## Audience
 
-Kids and the un-initiated are a primary audience, alongside adults. The philosophy is adult-serious but must be reachable by a curious nine-year-old. The values come from the shorts; the *voice* does not. See [soki_persona.md](soki_persona.md).
+Kids and the un-initiated are a primary audience, alongside adults. The philosophy is adult-serious but must be reachable by a curious nine-year-old. The values come from the shorts; the *voice* does not. See [what_is_Soki.md](what_is_Soki.md).

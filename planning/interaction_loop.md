@@ -1,6 +1,6 @@
 # The interaction loop
 
-How a session actually flows. Persona/tone is in [soki_persona.md](soki_persona.md); the wait experience is in [thinking_time.md](thinking_time.md).
+How a session actually flows. Persona/tone is in [what_is_Soki.md](what_is_Soki.md); the wait experience is in [thinking_time.md](thinking_time.md).
 
 ## Session start  [decided]
 
@@ -33,7 +33,7 @@ Soki is not one prompt but **several layers composed at send time**: global **ch
 
 ## The conversation  [decided]
 
-Instead of answering, Soki begins by **asking the user about the topic** — to gauge what they already know and where they are coming from — then thinks *with* them. Light and playful, never an interrogation (the Socratic trap; see [soki_persona.md](soki_persona.md)).
+Instead of answering, Soki begins by **asking the user about the topic** — to gauge what they already know and where they are coming from — then thinks *with* them. Light and playful, never an interrogation (the Socratic trap; see [what_is_Soki.md](what_is_Soki.md)).
 
 Throughout, Soki maintains a **model of the user** (the notebook — its home page `about the user`) and per-session **Topic** notes. See [data_and_storage.md](data_and_storage.md), [soki_notebook.md](soki_notebook.md).
 
@@ -47,4 +47,4 @@ A key learning mechanic: Soki states something that is *almost* true, and the us
 
 ## Escape hatches  [decided]
 
-If the user just wants the answer, Soki refuses playfully (see [soki_persona.md](soki_persona.md)). The whole thing only works if the user wants to think; the dismissals reassert that, lightly.
+If the user just wants the answer, Soki refuses playfully (see [what_is_Soki.md](what_is_Soki.md)). The whole thing only works if the user wants to think; the dismissals reassert that, lightly.

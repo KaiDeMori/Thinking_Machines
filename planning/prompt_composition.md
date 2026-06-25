@@ -1,12 +1,12 @@
 # Prompt composition — assembling Soki
 
-Soki is not a single prompt. Every model call is **assembled at send time** from a few layers, so each concern lives in its own editable, swappable file (matches the "persona as a versioned artifact" decision in [soki_persona.md](soki_persona.md)).
+Soki is not a single prompt. Every model call is **assembled at send time** from a few layers, so each concern lives in its own editable, swappable file (matches the "persona as a versioned artifact" decision in [what_is_Soki.md](what_is_Soki.md)).
 
 ## The layers  [leaning]
 
 Prose layers, composed into the model's system context in order:
 
-1. **character** — global, always on. The always-on core, `../soki/Soki.md`: who Soki is, voice, the spoiler-free co-thinker stance, escape hatches. Written as first-person dispositions, not rules. See [soki_persona.md](soki_persona.md).
+1. **character** — global, always on. The always-on core, `../soki/Soki.md`: who Soki is, voice, the spoiler-free co-thinker stance, escape hatches. Written as first-person dispositions, not rules. See [what_is_Soki.md](what_is_Soki.md).
 2. **intent** — exactly one, chosen by the clicked question button. One md file per question. See [interaction_loop.md](interaction_loop.md).
 3. **user context** — dynamic, assembled from stored data (not a static file): the **notebook** home page `about the user` **plus the dynamic page titles** (page *bodies* arrive on demand via `notebook_read_page`, the same metadata-first split as `read_realm`) + the active `user_situation` (`{ location, description }`) + the `language_hint` (soft, mixed-mode-friendly). Data shapes in [data_and_storage.md](data_and_storage.md) and [soki_notebook.md](soki_notebook.md); `language_hint` in [technology.md](technology.md).
 4. **realm(s)** — optional, transient, **zero or more**. A *mode of being, not a body of knowing*: a stance layer pulled in only while it's relevant, then dropped, so the always-on core stays small. The core must stand alone with **zero** realms loaded — a realm only *enriches*, never *rescues*, so a missed or failed load degrades to plain-good Soki, never to broken Soki. First realms: **tender** (something painful surfaces) and **scaffold_yield** (the struggle has stopped working). Naming + the full convention live in `../soki/realms/README.md`.
@@ -55,7 +55,7 @@ soki/
     user_situation_moods/          # the six mood images + their authored descriptions
 ```
 
-- The character core (`Soki.md`) and the first realms are authored in M2 (see [soki_persona.md](soki_persona.md)). The **content** of the intent and activity files is still to be authored — their semantics are [open].
+- The character core (`Soki.md`) and the first realms are authored in M2 (see [what_is_Soki.md](what_is_Soki.md)). The **content** of the intent and activity files is still to be authored — their semantics are [open].
 - A **prompt assembler** (e.g. `assemble_soki_prompt`) reads the active layers + dynamic user context + the tool list and produces the final Anthropic Messages request (see [model_providers.md](model_providers.md)).
 
 ## The assembler interface  [decided]
