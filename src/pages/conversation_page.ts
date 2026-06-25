@@ -23,7 +23,6 @@ const markdown_renderer = new MarkdownIt({ typographer: true, linkify: true });
 // timing, never a countdown, and is refinable by hand. See planning/thinking_time.md.
 const thinking_state_line = "I'll take a little while.";
 const ready_state_line = "Your thought is ready when you are.";
-// Verbatim, locked copy (planning/phrases_and_wording.md cascade — planning/thinking_time.md).
 const away_invite_line = "Go make a tea. I'll be here, and your thought will be waiting.";
 const reveal_button_label = "Show me";
 const failed_state_line = "Soki's thinking was interrupted. Reload to pick it back up.";

@@ -3,8 +3,7 @@ import { update_current_user } from "../../storage/user_store";
 import { visual_representation_options } from "../appearance_options";
 import { build_choice_button } from "./onboarding";
 
-// The options and footer note are verbatim from planning/phrases_and_wording.md. The choice is
-// recorded but not applied yet (the images are out of scope); it can be changed later on the
+// The choice is recorded but not applied yet (the images are out of scope); it can be changed later on the
 // Appearance page.
 export function render_visual_representation_step(mount_point: HTMLElement, navigate: Navigate): void {
   const page_heading = document.createElement("h1");

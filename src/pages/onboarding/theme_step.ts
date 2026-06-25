@@ -3,8 +3,7 @@ import { update_current_user } from "../../storage/user_store";
 import { theme_options } from "../appearance_options";
 import { build_choice_button } from "./onboarding";
 
-// All copy here is verbatim from planning/phrases_and_wording.md. Options are listed with the
-// pre-selected one first. The chosen theme is applied by the router on the next navigation
+// Options are listed with the pre-selected one first. The chosen theme is applied by the router on the next navigation
 // (see src/theme/theme_application.ts); it can be changed later on the Appearance page.
 export function render_theme_step(mount_point: HTMLElement, navigate: Navigate): void {
   const opening_line = document.createElement("h1");

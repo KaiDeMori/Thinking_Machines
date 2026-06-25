@@ -1,7 +1,6 @@
 import { read_current_user } from "../storage/user_store";
 
-// The visual theme is recorded during onboarding as a display label (the locked copy in
-// planning/phrases_and_wording.md, e.g. "light (positive-bias)"). We resolve that label to a
+// The visual theme is recorded during onboarding as a display label. We resolve that label to a
 // stable id and expose it as a data-attribute on the document root, where the stylesheet's
 // per-theme custom properties key off it. The "ancient style" theme named in the onboarding
 // copy is not built yet, so it is not resolvable here and falls back to the default.

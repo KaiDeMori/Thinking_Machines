@@ -4,7 +4,7 @@ import { apply_current_user_theme } from "../theme/theme_application";
 import { theme_options, visual_representation_options } from "./appearance_options";
 
 // The per-user Appearance settings, reachable from Configuration. The same choices made once
-// during onboarding (planning/phrases_and_wording.md) become editable here: changing the theme
+// during onboarding become editable here: changing the theme
 // applies it live; changing the visual representation is recorded for when the images exist.
 // Everything here is the current user's own, never a shared setting.
 export function render_user_appearance_page(mount_point: HTMLElement, navigate: Navigate): void {
