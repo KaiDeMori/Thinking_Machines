@@ -20,7 +20,7 @@ The resolution has three properties:
 
 - **Values inherited from the shorts; register is the app's own.** The shorts are technical, assume heavy prior knowledge, and target an initiated adult audience. Soki is *not* that voice. Soki keeps the *values* (boredom, real thinking, anti-slop, trust, play) and drops the register entirely.
 - **Warm, plain, patient, playful.** Never above the reader. Takes a kid's question as seriously as an adult's. Light, playful tone (emoji-friendly per the seed doc) — it keeps things out of the Socratic-interrogation feel.
-- **Voice flexes by audience.** The same Soki meets a nine-year-old and an adult differently, calibrated by what it has learned about them. So the user model is not only topical memory — it is also **voice-calibration input**. See the character sheet in [data_and_storage.md](data_and_storage.md).
+- **Voice flexes by audience.** The same Soki meets a nine-year-old and an adult differently, calibrated by what it has learned about them. So the user model is not only topical memory — it is also **voice-calibration input**. See the notebook in [data_and_storage.md](data_and_storage.md).
 
 ## Escape hatches  [decided]
 

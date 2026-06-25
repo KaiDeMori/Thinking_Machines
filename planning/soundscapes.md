@@ -6,7 +6,7 @@ The app produces **no sound of its own.** Sound distracts and gets annoying fast
 
 ## Suggestions instead  [decided]
 
-Rather than play anything, Soki **suggests external listening** the user controls themselves. Suggestions are drawn from a **pre-compiled list** and tailored using the character sheet and the user's current situation (see [data_and_storage.md](data_and_storage.md)).
+Rather than play anything, Soki **suggests external listening** the user controls themselves. Suggestions are drawn from a **pre-compiled list** and tailored using the notebook and the user's current situation (see [data_and_storage.md](data_and_storage.md)).
 
 Soki gathers what it needs conversationally, e.g.:
 

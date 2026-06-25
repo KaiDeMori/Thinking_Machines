@@ -46,6 +46,6 @@ UX:
 
 - The user **chooses what to see each turn**, with the previous turn's choice as default.
 - A small **icon hints** at the category but does not explain it. If the distinction matters, the user learns it; otherwise they just settle on a preference.
-- **Soki learns** which mode actually precedes good thinking for *this* person and gently steers there over time (input: the character sheet, see [data_and_storage.md](data_and_storage.md)).
+- **Soki learns** which mode actually precedes good thinking for *this* person and gently steers there over time (input: the notebook, see [data_and_storage.md](data_and_storage.md)).
 
 > **[open]** How to word the "Away" suggestion so it feels like an invitation, never a dismissal. A copy problem, not a structural one.

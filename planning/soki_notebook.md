@@ -106,6 +106,7 @@ Not magic — model-driven writes can still over-jot. The safeguards are **degre
 
 ## Open / to reconcile  [open]
 
-- **Cross-references.** [data_and_storage.md](data_and_storage.md)'s *character sheet* and [prompt_composition.md](prompt_composition.md)'s `user_context` still name a flat "character sheet"; both want a light forward-pointer here — the sheet *is* the home page, and `user_context` carries the home page **plus the page titles**, while dynamic page *bodies* arrive via `notebook_read_page` (the same split as `read_realm`). Left for a later pass to keep this change to the new doc + the roadmap.
+*(Cross-references resolved: the cascade now consistently names the notebook and its `about the user` home page; `user_context` carries the home page plus the page titles, with dynamic page bodies fetched via `notebook_read_page`. The remaining `character_sheet` field name in code is renamed when the notebook store lands — see the roadmap.)*
+
 - **When Soki writes.** Exactly how, and how often, Soki is prompted to update a page is **persona prose** (user-led) — refined by hand as we author Soki, not paper-designed up front.
 - **Dynamic pages.** The trigger for opening one (a recurring project? a relationship the user keeps returning to?) stays open until we have watched single-page behaviour.

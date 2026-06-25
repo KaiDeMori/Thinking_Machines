@@ -34,7 +34,7 @@ flowchart TD
       THEME --> VIS["Visual representation"]
       VIS --> WELCOME["Welcome — Soki invites user to sit"]
       WELCOME --> EXPLAIN["Explain the idea"]
-      EXPLAIN --> MEET["Meet Soki — seed character sheet"]
+      EXPLAIN --> MEET["Meet Soki — seed notebook"]
       MEET --> SITU["First user_situation"]
     end
     ONB --> HOME
