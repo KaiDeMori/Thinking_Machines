@@ -4,7 +4,7 @@
 // inlines these at build time via the ?raw suffix, so the static client ships the prose
 // with no runtime fetch (see planning/prompt_composition.md and planning/technology.md).
 
-import soki_character_layer from "../../soki/character/soki.character.md?raw";
+import soki_character_layer from "../../soki/Soki.md?raw";
 import learn_about_intent_layer from "../../soki/intents/learn_about.intent.md?raw";
 import interests_intent_layer from "../../soki/intents/interests.intent.md?raw";
 import on_your_mind_intent_layer from "../../soki/intents/on_your_mind.intent.md?raw";

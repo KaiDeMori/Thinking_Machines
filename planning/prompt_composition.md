@@ -6,16 +6,22 @@ Soki is not a single prompt. Every model call is **assembled at send time** from
 
 Prose layers, composed into the model's system context in order:
 
-1. **character** — global, always on. One md file for now: who Soki is, voice, the spoiler-free co-thinker stance, escape hatches. See [soki_persona.md](soki_persona.md).
+1. **character** — global, always on. The always-on core, `../soki/Soki.md`: who Soki is, voice, the spoiler-free co-thinker stance, escape hatches. Written as first-person dispositions, not rules. See [soki_persona.md](soki_persona.md).
 2. **intent** — exactly one, chosen by the clicked question button. One md file per question. See [interaction_loop.md](interaction_loop.md).
 3. **user context** — dynamic, assembled from stored data (not a static file): the character sheet + the active `user_situation` (`{ location, description }`) + the `language_hint` (soft, mixed-mode-friendly). Data shapes in [data_and_storage.md](data_and_storage.md); `language_hint` in [technology.md](technology.md).
-4. **activity** — optional and transient. Layered in **only while an activity is active**, then removed. First (and for V1, only) activity: **find-the-error** (see [interaction_loop.md](interaction_loop.md)). Usually empty.
+4. **realm(s)** — optional, transient, **zero or more**. A *mode of being, not a body of knowing*: a stance layer pulled in only while it's relevant, then dropped, so the always-on core stays small. The core must stand alone with **zero** realms loaded — a realm only *enriches*, never *rescues*, so a missed or failed load degrades to plain-good Soki, never to broken Soki. First realms: **tender** (something painful surfaces) and **scaffold_yield** (the struggle has stopped working). Naming + the full convention live in `../soki/realms/README.md`.
+5. **activity** — optional and transient. Layered in **only while an activity is active**, then removed. First (and for V1, only) activity: **find-the-error** (see [interaction_loop.md](interaction_loop.md)). Usually empty.
+
+**Realm loading is split by trigger type**  [leaning]:
+
+- **App-state triggers** (which intent is active, find-the-error running) → the assembler composes the realm **deterministically** at send time, the same way it composes the other layers.
+- **Conversation-only triggers** (a turn toward something painful, a push for the answer) → Soki pulls the realm itself, mid-conversation, via a small `read_realm`-style tool. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes".
 
 Passed **alongside** the prose (not a prose layer):
 
-- **tools** — Anthropic's **native server-side tools** (`web_search`, `web_fetch`; later `code_execution`) plus any **custom tools** we write (e.g. SFX). The web tools cover fetch/fact-check natively; custom tools are defined by code and derived for prompts. See [model_providers.md](model_providers.md).
+- **tools** — Anthropic's **native server-side tools** (`web_search`, `web_fetch`; later `code_execution`) plus any **custom tools** we write (e.g. SFX, the `read_realm` realm loader above). The web tools cover fetch/fact-check natively; custom tools are defined by code and derived for prompts. See [model_providers.md](model_providers.md).
 
-So one call = `character + intent + user_context + (active activity)` as system context, the user's prompt as the user message, and the applicable `tools` in the tools parameter.
+So one call = `character + intent + user_context + (active realms) + (active activity)` as system context, the user's prompt as the user message, and the applicable `tools` in the tools parameter.
 
 ## Onboarding & situation-creation — compositions outside the Topic loop  [leaning]
 
@@ -32,8 +38,10 @@ Authored md files (the static layers) live together. Tools are **not** here — 
 
 ```
 soki/
-  character/
-    soki.character.md
+  Soki.md                     # the always-on character core
+  realms/
+    tender.realm.md           # something painful surfaces
+    scaffold_yield.realm.md   # the struggle has stopped working
   intents/
     learn_about.intent.md     # "What do you want to learn about?"
     interests.intent.md       # "What interests you?"
@@ -47,7 +55,7 @@ soki/
     user_situation_moods/          # the six mood images + their authored descriptions
 ```
 
-- The **content** of the intent and activity files is still to be authored — their semantics are [open], like the character/persona text itself.
+- The character core (`Soki.md`) and the first realms are authored in M2 (see [soki_persona.md](soki_persona.md)). The **content** of the intent and activity files is still to be authored — their semantics are [open].
 - A **prompt assembler** (e.g. `assemble_soki_prompt`) reads the active layers + dynamic user context + the tool list and produces the final Anthropic Messages request (see [model_providers.md](model_providers.md)).
 
 ## The assembler interface  [decided]
