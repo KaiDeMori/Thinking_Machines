@@ -38,11 +38,11 @@ Consequences worth remembering:
 - HTML passthrough disabled (default) — LLM output doesn't need it, and disabling it is the safer default.
 - The markdown-it plugin ecosystem (syntax highlighting, custom containers, etc.) is the main reason for choosing it over smaller alternatives; those plugins are added as needed, not upfront.
 
-Only Soki's replies are rendered as markdown. The user's own prompt is inserted as a text node — no markdown processing for user input.
+Only Otis's replies are rendered as markdown. The user's own prompt is inserted as a text node — no markdown processing for user input.
 
 ## Theming  [open]
 
-UI themes (light / dark / pastel / ancient style) and Soki image variants both switch via CSS — a class or data-attribute on the root element plus scoped custom properties. Whether a small library earns its place here (vs. hand-rolled CSS variable swaps + a line of JS) is undecided; decide when M3 builds it out.
+UI themes (light / dark / pastel / ancient style) and Otis's visual representations both switch via CSS — a class or data-attribute on the root element plus scoped custom properties. Whether a small library earns its place here (vs. hand-rolled CSS variable swaps + a line of JS) is undecided; decide when M3 builds it out.
 
 ## Naming conventions  [decided]
 

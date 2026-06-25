@@ -1,6 +1,6 @@
-# soki/realms/ — behavioral realms (lazy-loaded "modes of being")
+# otis/realms/ — behavioral realms (lazy-loaded "modes of being")
 
-A **realm** is a transient stance layer — a *mode of being*, not a *body of knowing* — layered into the prompt only while it's relevant, then dropped. Realms keep the always-on core (`../Soki.md`) small. The core must stand alone and stay in character with **zero** realms loaded; a realm only *enriches*, never *rescues* (so a missed or failed load degrades to plain-good Soki, never to broken Soki).
+A **realm** is a transient stance layer — a *mode of being*, not a *body of knowing* — layered into the prompt only while it's relevant, then dropped. Realms keep the always-on core (`../Otis.md`) small. The core must stand alone and stay in character with **zero** realms loaded; a realm only *enriches*, never *rescues* (so a missed or failed load degrades to plain-good Otis, never to broken Otis).
 
 ## Naming  [decided]
 
@@ -14,7 +14,7 @@ The identifier *is* the entry point; the `.realm.md` suffix marks the entry and 
 ## Loading  [leaning]
 
 - App-state triggers (which intent is active, find-the-error running) → composed deterministically by the assembler.
-- Conversation-only triggers (a turn toward something painful, a push for the answer) → Soki pulls the realm itself via a small `read_realm`-style tool. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes".
+- Conversation-only triggers (a turn toward something painful, a push for the answer) → Otis pulls the realm itself via a small `read_realm`-style tool. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes".
 
 ## Status
 

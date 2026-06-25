@@ -6,7 +6,7 @@ Read this first — it is the *why* behind every other decision in this folder.
 
 *Thinking Machines* is a browser-based thinking/learning companion. It is the **constructive arm** of the "People of the Prompt" essays — see `[Notes_on_a_Quiet_Universe/shorts.html](https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/shorts.html)` (optional reading). The essays diagnose; this app prescribes.
 
-The core bet: **the value is the thinking, not the answer.** Soki does not hand over answers; it creates the conditions in which the user does their own thinking. This only works if the user *wants* to think — and that is fine. We trust them.
+The core bet: **the value is the thinking, not the answer.** Otis does not hand over answers; it creates the conditions in which the user does their own thinking. This only works if the user *wants* to think — and that is fine. We trust them.
 
 Design thesis taken straight from the shorts:
 
@@ -31,4 +31,4 @@ Frontier models are slow, and we make them slower on purpose (multi-pass verific
 
 ## Audience
 
-Kids and the un-initiated are a primary audience, alongside adults. The philosophy is adult-serious but must be reachable by a curious nine-year-old. The values come from the shorts; the *voice* does not. See [what_is_Soki.md](what_is_Soki.md).
+Kids and the un-initiated are a primary audience, alongside adults. The philosophy is adult-serious but must be reachable by a curious nine-year-old. The values come from the shorts; the *voice* does not. See [what_is_Otis.md](what_is_Otis.md).

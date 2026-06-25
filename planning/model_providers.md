@@ -1,23 +1,23 @@
 # Model provider — Anthropic
 
-How Soki talks to a model, and how the user configures that.
+How Otis talks to a model, and how the user configures that.
 
 ## Plan of record  [decided]
 
-Soki is built directly on the Anthropic **Messages API**, used the way it's designed.
+Otis is built directly on the Anthropic **Messages API**, used the way it's designed.
 
 **Why Anthropic:** fetch and fact-checking are the crucial, non-negotiable parts of this app, and Anthropic does them natively — server-side `web_search` + `web_fetch` + citations. Building straight on those keeps the whole thing simple.
 
 ## Models  [decided]
 
-- **`claude-opus-4-8`** — the "real deal" Soki. **1M context** (our 1BFC default), strongest reasoning, native web tools + citations.
+- **`claude-opus-4-8`** — the "real deal" Otis. **1M context** (our 1BFC default), strongest reasoning, native web tools + citations.
 - **`claude-haiku-4-5`** — used for **testing** (cheap, fast; 200K context).
 
 The set of addressable models is the **verbatim Models API response** (`GET /v1/models`),
 stored as `src/anthropic/anthropic_models.json` and re-exported from
 `src/anthropic/anthropic_models.ts` — no hand-maintained mirror to drift. Refresh it by
 running the dev-console helper `list_anthropic_models()` (dev only) and replacing the JSON.
-The app config is just a model id (`soki_primary_model_id` / `soki_testing_model_id`) that
+The app config is just a model id (`otis_primary_model_id` / `otis_testing_model_id`) that
 points into that catalog. Note the endpoint carries context windows and capabilities but
 **not pricing**.
 
@@ -33,7 +33,7 @@ Our own *custom* tools (e.g. the SFX toolkit) follow the code-first pattern belo
 
 ## Factual correctness  [decided]
 
-Factual correctness is paramount, and only honesty outranks it. Soki must **check references and confirm facts are actually true** (also why find-the-error uses independent checkers — see [interaction_loop.md](interaction_loop.md)). Reference fetching/verification is delegated to Anthropic's server-side `web_search` / `web_fetch`, with **citations** as first-class output. The page stays a static client; the model does the fetching.
+Factual correctness is paramount, and only honesty outranks it. Otis must **check references and confirm facts are actually true** (also why find-the-error uses independent checkers — see [interaction_loop.md](interaction_loop.md)). Reference fetching/verification is delegated to Anthropic's server-side `web_search` / `web_fetch`, with **citations** as first-class output. The page stays a static client; the model does the fetching.
 
 ## Structured outputs & custom tools  [decided]
 

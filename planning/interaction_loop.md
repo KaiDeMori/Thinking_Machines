@@ -1,6 +1,6 @@
 # The interaction loop
 
-How a session actually flows. Persona/tone is in [what_is_Soki.md](what_is_Soki.md); the wait experience is in [thinking_time.md](thinking_time.md).
+How a session actually flows. Persona/tone is in [what_is_Otis.md](what_is_Otis.md); the wait experience is in [thinking_time.md](thinking_time.md).
 
 ## Session start  [decided]
 
@@ -11,7 +11,7 @@ Each session opens with a small **pre-filled choice questionnaire** — the one 
 > What is currently on your mind?
 > What do you want to discuss?
 
-This sets the general topic and goal of the session. Each question is a **button**; clicking one stores the selection and loads a matching predefined **intent** file that shapes how Soki runs this kind of Topic (see *Assembling Soki* below).
+This sets the general topic and goal of the session. Each question is a **button**; clicking one stores the selection and loads a matching predefined **intent** file that shapes how Otis runs this kind of Topic (see *Assembling Otis* below).
 
 ## The human must initiate the topic  [decided]
 
@@ -25,26 +25,26 @@ A Topic begins with `user_situation` already set: the default preset is shown pr
 2. User clicks one → store the selection, load its intent file.
 3. Present the prompt box.
 4. User enters the initial prompt (nothing is pre-filled — the human initiates).
-5. Send the prompt together with everything else — Soki's global character, the chosen intent file, the notebook (home page `about the user`), the active `user_situation`, the language hint — to the model.
+5. Send the prompt together with everything else — Otis's global character, the chosen intent file, the notebook (home page `about the user`), the active `user_situation`, the language hint — to the model.
 
-## Assembling Soki  [leaning]
+## Assembling Otis  [leaning]
 
-Soki is not one prompt but **several layers composed at send time**: global **character** (always on) + the **intent** chosen by the clicked button + dynamic **user context** + an optional, transient **activity** (e.g. find-the-error), with **tools** passed alongside. Full layer model and file layout: [prompt_composition.md](prompt_composition.md).
+Otis is not one prompt but **several layers composed at send time**: global **character** (always on) + the **intent** chosen by the clicked button + dynamic **user context** + an optional, transient **activity** (e.g. find-the-error), with **tools** passed alongside. Full layer model and file layout: [prompt_composition.md](prompt_composition.md).
 
 ## The conversation  [decided]
 
-Instead of answering, Soki begins by **asking the user about the topic** — to gauge what they already know and where they are coming from — then thinks *with* them. Light and playful, never an interrogation (the Socratic trap; see [what_is_Soki.md](what_is_Soki.md)).
+Instead of answering, Otis begins by **asking the user about the topic** — to gauge what they already know and where they are coming from — then thinks *with* them. Light and playful, never an interrogation (the Socratic trap; see [what_is_Otis.md](what_is_Otis.md)).
 
-Throughout, Soki maintains a **model of the user** (the notebook — its home page `about the user`) and per-session **Topic** notes. See [data_and_storage.md](data_and_storage.md), [soki_notebook.md](soki_notebook.md).
+Throughout, Otis maintains a **model of the user** (the notebook — its home page `about the user`) and per-session **Topic** notes. See [data_and_storage.md](data_and_storage.md), [otis_notebook.md](otis_notebook.md).
 
 ## Find-the-error rounds  [decided]
 
-A key learning mechanic: Soki states something that is *almost* true, and the user hunts for the error or weak spot.
+A key learning mechanic: Otis states something that is *almost* true, and the user hunts for the error or weak spot.
 
-- Soki openly *does* know the answer here — but it is framed as a **declared game with rules**, so it is not the dishonest fake-naïve questioning the Socratic essay condemns.
+- Otis openly *does* know the answer here — but it is framed as a **declared game with rules**, so it is not the dishonest fake-naïve questioning the Socratic essay condemns.
 - The "ruse" must actually hold up. Use **at least two independent verification calls** to separate checker agents to confirm the error is real and the statement is otherwise sound.
 - These verification calls are slow and expensive — and that is fine, because the user has walked away during thinking time. The deferred reveal makes the cost invisible. See [thinking_time.md](thinking_time.md).
 
 ## Escape hatches  [decided]
 
-If the user just wants the answer, Soki refuses playfully (see [what_is_Soki.md](what_is_Soki.md)). The whole thing only works if the user wants to think; the dismissals reassert that, lightly.
+If the user just wants the answer, Otis refuses playfully (see [what_is_Otis.md](what_is_Otis.md)). The whole thing only works if the user wants to think; the dismissals reassert that, lightly.

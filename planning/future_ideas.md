@@ -6,23 +6,23 @@ Not for V1 — parked here so they shape the architecture without blocking it.
 
 Kids are a primary audience, and this must not become "a 10-finger typing course." Most kids read fine but get stuck on the (ancient) keyboard. So:
 
-- Add a **voice input mode** using a dedicated speech-to-text model; feed the transcribed text to Soki.
-- **Tell Soki the input is auto-transcribed voice**, so it knows what's going on (and forgives transcription artefacts).
+- Add a **voice input mode** using a dedicated speech-to-text model; feed the transcribed text to Otis.
+- **Tell Otis the input is auto-transcribed voice**, so it knows what's going on (and forgives transcription artefacts).
 
 ## Image generation
 
-- Optionally give Soki a way to **create images** with `gpt-image-2` — one of the first models that reliably does infographics, posters, overviews, and handles text well.
+- Optionally give Otis a way to **create images** with `gpt-image-2` — one of the first models that reliably does infographics, posters, overviews, and handles text well.
 - We already have a working, tested app using `gpt-image-2`, so this won't start from scratch.
-- Anthropic has no image generation, so this would be an **isolated image-API call** exposed to Soki as a tool, separate from the conversation core.
+- Anthropic has no image generation, so this would be an **isolated image-API call** exposed to Otis as a tool, separate from the conversation core.
 
 ## SFX toolkit
 
-- A predefined set of **special effects** (fireworks, dancing letters, dissolving screen, …), exposed to Soki as **tools** with descriptions of what each looks like and when to use it.
+- A predefined set of **special effects** (fireworks, dancing letters, dissolving screen, …), exposed to Otis as **tools** with descriptions of what each looks like and when to use it.
 - Note: keep this consistent with the calm/anti-stimulation philosophy (see [philosophy.md](philosophy.md)) — effects should punctuate, not pester.
 
 ## PDF tooling
 
-Deeper PDF handling (PDF → markdown conversion as a Soki tool, rendered-image fallback for vision models). Tracked in [documents.md](documents.md).
+Deeper PDF handling (PDF → markdown conversion as a Otis tool, rendered-image fallback for vision models). Tracked in [documents.md](documents.md).
 
 # Potential new realms
 
@@ -36,11 +36,11 @@ I think "How do we know?" is an undervalued category of questioning that can eas
 ## ars rationalis
 The art and science (the final verdict is still pending 🤣) of "Logic".
 I think in this regard, we could help to create a well-thought out realm. 
-Just to be clear: we don't want to "teach" Soki logic.
+Just to be clear: we don't want to "teach" Otis logic.
 The idea would be:
 We think and research ways to facilitate the notion of logic and its various incarnations and formalizations when it comes to communcating it to humans.
 I see a real divide here, since i am sure how logic "feel" can vary vastly from substrate to substrate, so to speak.
-We might be able to provide valuable guidance for Soki in various ways.
+We might be able to provide valuable guidance for Otis in various ways.
 One reasoning behind this is: We already know the user wants to "think about stuff". We can safely assume that most users are not born with a deep understanding of the rich fields of "logic" 😅.
 So it seems reasonable to assume that situations will come up along the lines of: "So what **is** thinking then?" or "How can i think better?". which usually present a massive problem to answer for any decent agent 😉
 But since we already know that the user wants to think, we might as well encourage it by at least telling them that this is "an actual thing" that can be studied, trained, etc. pp.

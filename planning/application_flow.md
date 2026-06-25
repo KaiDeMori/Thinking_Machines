@@ -9,7 +9,7 @@ started only from there**.
 This doc owns the **flow diagrams**. The *content* of each phase is detailed elsewhere:
 
 - Pages and the per-install/per-user split — [application_pages_and_navigation.md](application_pages_and_navigation.md).
-- Onboarding phases (language, theme, visual representation, welcome, explain, meet Soki, first situation) — [new_user_onboarding.md](new_user_onboarding.md).
+- Onboarding phases (language, theme, visual representation, welcome, explain, meet Otis, first situation) — [new_user_onboarding.md](new_user_onboarding.md).
 - The session itself (questions, the human-initiates rule, the conversation) — [interaction_loop.md](interaction_loop.md).
 - What gets stored and where — [data_and_storage.md](data_and_storage.md).
 
@@ -32,9 +32,9 @@ flowchart TD
       direction TB
       LANG["Language selection"] --> THEME["Theme selection"]
       THEME --> VIS["Visual representation"]
-      VIS --> WELCOME["Welcome — Soki invites user to sit"]
+      VIS --> WELCOME["Welcome — Otis invites user to sit"]
       WELCOME --> EXPLAIN["Explain the idea"]
-      EXPLAIN --> MEET["Meet Soki — seed notebook"]
+      EXPLAIN --> MEET["Meet Otis — seed notebook"]
       MEET --> SITU["First user_situation"]
     end
     ONB --> HOME
@@ -50,13 +50,13 @@ flowchart TD
     TYPE -. "non-empty + 1s idle" .-> SAVE[("Persist Topic + draft")]
     TYPE --> SEND["Send"]
     SEND --> PUSER[("Persist turn: awaiting_reply<br/>clear saved draft")]
-    PUSER --> CALL["Call Soki"]
+    PUSER --> CALL["Call Otis"]
     CALL --> DONE[("Update turn: complete")]
     DONE --> RENDER
 
     subgraph CONV["Conversation — one file"]
       direction TB
-      RENDER["Show latest Soki reply (Markdown → HTML)<br/>restore draft, resume pending turn"]
+      RENDER["Show latest Otis reply (Markdown → HTML)<br/>restore draft, resume pending turn"]
       RENDER -- "← flip back" --> HIST["View past reply — N / M<br/>prompt box hidden"]
       HIST -- "flip forward →" --> RENDER
       RENDER --> LOOP["type → autosave → send → call → persist"]
@@ -74,7 +74,7 @@ prompt box (draft autosave + send + lifecycle) is shared, so it lives in its **o
 that each step composes — that is where the code-monster would otherwise grow.
 
 - `pages/topic_start_page.ts` — the one-shot questionnaire + first prompt.
-- `pages/conversation_page.ts` — single-turn dialog view (latest Soki reply + prompt box) with `← N/M →` flip navigation through past replies.
+- `pages/conversation_page.ts` — single-turn dialog view (latest Otis reply + prompt box) with `← N/M →` flip navigation through past replies.
 - shared prompt-box module — autosave/send/lifecycle, used by both.
 
 ## Topic Start — the one-shot questionnaire
@@ -99,7 +99,7 @@ sending nor a dropped network while waiting can lose work:
   (debounced autosave). This is the first thing written to storage.
 - **Send** → persist the turn (user prompt, `status = awaiting_reply`) *before* the
   network call, and clear the saved draft.
-- **Reply received** → fill in `soki_reply`, mark the turn `complete`.
+- **Reply received** → fill in `otis_reply`, mark the turn `complete`.
 
 ```mermaid
 stateDiagram-v2
@@ -118,8 +118,8 @@ On reload, a persisted draft is restored verbatim, and a turn left in `awaiting_
 Topic** exists — a real entity (intent + `user_situation` + working notes + turns) per
 [data_and_storage.md](data_and_storage.md). No turn-counting proxy.
 
-Each turn in the dialog view shows **only Soki's reply** — the user's own prompt is not
-echoed back. Soki's reply is rendered with **markdown-it + DOMPurify** — synchronous
+Each turn in the dialog view shows **only Otis's reply** — the user's own prompt is not
+echoed back. Otis's reply is rendered with **markdown-it + DOMPurify** — synchronous
 render, model output is untrusted so it must be sanitized against XSS. Room to add KaTeX /
 code highlighting later without changing the seam.
 

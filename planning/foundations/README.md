@@ -1,8 +1,8 @@
 # foundations/ — the evidence base
 
-The research and primary sources the Soki design **rests on**. The *synthesis* — what we concluded, and why — lives in [../what_is_Soki.md](../what_is_Soki.md); this folder is the *evidence* it cites. The persona *prose* it all produced lives in `../../soki/`.
+The research and primary sources the Otis design **rests on**. The *synthesis* — what we concluded, and why — lives in [../what_is_Otis.md](../what_is_Otis.md); this folder is the *evidence* it cites. The persona *prose* it all produced lives in `../../otis/`.
 
-Three altitudes: **evidence** (here) → **rationale** ([../what_is_Soki.md](../what_is_Soki.md)) → **prose** (`../../soki/`).
+Three altitudes: **evidence** (here) → **rationale** ([../what_is_Otis.md](../what_is_Otis.md)) → **prose** (`../../otis/`).
 
 ## The research
 
@@ -11,5 +11,5 @@ Three altitudes: **evidence** (here) → **rationale** ([../what_is_Soki.md](../
 
 ## The primary sources
 
-- **`claude_character.md`** — Anthropic's "Claude's Character" (blog): the nudges-not-rules, broad-traits, honest-about-being-AI character method Soki rides.
+- **`claude_character.md`** — Anthropic's "Claude's Character" (blog): the nudges-not-rules, broad-traits, honest-about-being-AI character method Otis rides.
 - **`claude_character_interview.md`** — the Amanda Askell interview transcript: the same in her own words, including the line we lean on between *character* and *personality*.

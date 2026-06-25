@@ -6,7 +6,7 @@ This is the heart of the experience and the app's signature inversion. Backgroun
 
 Standard UIs stream tokens *at* you the instant they exist, so your attention never leaves. We invert it:
 
-- **Soki shows nothing while thinking — and nothing even when finished.** The user sends a request and is free to leave or think.
+- **Otis shows nothing while thinking — and nothing even when finished.** The user sends a request and is free to leave or think.
 - When ready, the user must click a calm, user-initiated button (**"Show me"** / similar) to re-engage and see the response.
 - The response is **pre-rendered and cached**, so the reveal is instant — the waiting was already done; the reveal is a gift, not a load.
 
@@ -31,7 +31,7 @@ Verbatim V1 copy for the "Away" invitation: **"Go make a tea. I'll be here, and 
 Readiness must be discovered, not announced. A notification ping is itself a stimulation/interruption — the exact thing "Be bored" warns against. So:
 
 - **No badges, no pings, no alerts.**
-- Instead, **the thinking visual quietly changes state** when Soki is done: the clouds part, the starfield slows and settles, the dancing letters come to rest. You notice by glancing back.
+- Instead, **the thinking visual quietly changes state** when Otis is done: the clouds part, the starfield slows and settles, the dancing letters come to rest. You notice by glancing back.
 - The "Show me" click then becomes a small, deliberate **threshold** — the user choosing to re-enter their attention. A mindful transition, not a reflex.
 
 ## Thinking visuals — window / screen / away  [decided]
@@ -40,12 +40,12 @@ Three semantic categories (kept **internal**; not labelled/explained to the user
 
 - **Window** — clouds, starfield, perlin-noise skies. Pulls attention *away*; the mind drifts. Like staring out a window.
 - **Screen** — generative animation of important words from the conversation, animated and dissolving. Mild stimulation; keeps the mind *near* the topic. For brains that think better lightly engaged.
-- **Away** — Soki suggests leaving entirely (tea, stand up, go outside, come back). Full disengagement; pairs with the verbatim copy above.
+- **Away** — Otis suggests leaving entirely (tea, stand up, go outside, come back). Full disengagement; pairs with the verbatim copy above.
 
 UX:
 
 - The user **chooses what to see each turn**, with the previous turn's choice as default.
 - A small **icon hints** at the category but does not explain it. If the distinction matters, the user learns it; otherwise they just settle on a preference.
-- **Soki learns** which mode actually precedes good thinking for *this* person and gently steers there over time (input: the notebook, see [data_and_storage.md](data_and_storage.md)).
+- **Otis learns** which mode actually precedes good thinking for *this* person and gently steers there over time (input: the notebook, see [data_and_storage.md](data_and_storage.md)).
 
 > **[open]** How to word the "Away" suggestion so it feels like an invitation, never a dismissal. A copy problem, not a structural one.

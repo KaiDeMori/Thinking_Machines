@@ -33,6 +33,8 @@ Anything matching these is **not** part of the rename. The final verification sw
 - The visual-representation option `"Soki classic"` in `src/pages/appearance_options.ts` — the token "Soki" stays. (Whether to also keep the word "classic" is a minor UX wording call, not part of this rename.)
 - The asset-path reference `assets/Soki/images/` in `planning/new_user_onboarding.md` — the *path* stays; the entity references in that same sentence become Otis (see the worked example below).
 - `planning/Original_Session_Essence.md` — historical references.
+- `archive/**` — frozen design history; left exactly as written (decided — same status as the essence file).
+- `planning/Otis_rename.md` — this plan; it documents the rename, so it refers to "Soki" by necessity.
 - Git history and past commit messages — immutable, out of scope.
 
 Everything else becomes **Otis**.

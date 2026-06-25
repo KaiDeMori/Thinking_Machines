@@ -1,21 +1,21 @@
-# Prompt composition — assembling Soki
+# Prompt composition — assembling Otis
 
-Soki is not a single prompt. Every model call is **assembled at send time** from a few layers, so each concern lives in its own editable, swappable file (matches the "persona as a versioned artifact" decision in [what_is_Soki.md](what_is_Soki.md)).
+Otis is not a single prompt. Every model call is **assembled at send time** from a few layers, so each concern lives in its own editable, swappable file (matches the "persona as a versioned artifact" decision in [what_is_Otis.md](what_is_Otis.md)).
 
 ## The layers  [leaning]
 
 Prose layers, composed into the model's system context in order:
 
-1. **character** — global, always on. The always-on core, `../soki/Soki.md`: who Soki is, voice, the spoiler-free co-thinker stance, escape hatches. Written as first-person dispositions, not rules. See [what_is_Soki.md](what_is_Soki.md).
+1. **character** — global, always on. The always-on core, `../otis/Otis.md`: who Otis is, voice, the spoiler-free co-thinker stance, escape hatches. Written as first-person dispositions, not rules. See [what_is_Otis.md](what_is_Otis.md).
 2. **intent** — exactly one, chosen by the clicked question button. One md file per question. See [interaction_loop.md](interaction_loop.md).
-3. **user context** — dynamic, assembled from stored data (not a static file): the **notebook** home page `about the user` **plus the dynamic page titles** (page *bodies* arrive on demand via `notebook_read_page`, the same metadata-first split as `read_realm`) + the active `user_situation` (`{ location, description }`) + the `language_hint` (soft, mixed-mode-friendly). Data shapes in [data_and_storage.md](data_and_storage.md) and [soki_notebook.md](soki_notebook.md); `language_hint` in [technology.md](technology.md).
-4. **realm(s)** — optional, transient, **zero or more**. A *mode of being, not a body of knowing*: a stance layer pulled in only while it's relevant, then dropped, so the always-on core stays small. The core must stand alone with **zero** realms loaded — a realm only *enriches*, never *rescues*, so a missed or failed load degrades to plain-good Soki, never to broken Soki. First realms: **tender** (something painful surfaces) and **scaffold_yield** (the struggle has stopped working). Naming + the full convention live in `../soki/realms/README.md`.
+3. **user context** — dynamic, assembled from stored data (not a static file): the **notebook** home page `about the user` **plus the dynamic page titles** (page *bodies* arrive on demand via `notebook_read_page`, the same metadata-first split as `read_realm`) + the active `user_situation` (`{ location, description }`) + the `language_hint` (soft, mixed-mode-friendly). Data shapes in [data_and_storage.md](data_and_storage.md) and [otis_notebook.md](otis_notebook.md); `language_hint` in [technology.md](technology.md).
+4. **realm(s)** — optional, transient, **zero or more**. A *mode of being, not a body of knowing*: a stance layer pulled in only while it's relevant, then dropped, so the always-on core stays small. The core must stand alone with **zero** realms loaded — a realm only *enriches*, never *rescues*, so a missed or failed load degrades to plain-good Otis, never to broken Otis. First realms: **tender** (something painful surfaces) and **scaffold_yield** (the struggle has stopped working). Naming + the full convention live in `../otis/realms/README.md`.
 5. **activity** — optional and transient. Layered in **only while an activity is active**, then removed. First (and for V1, only) activity: **find-the-error** (see [interaction_loop.md](interaction_loop.md)). Usually empty.
 
 **Realm loading is split by trigger type**  [leaning]:
 
 - **App-state triggers** (which intent is active, find-the-error running) → the assembler composes the realm **deterministically** at send time, the same way it composes the other layers.
-- **Conversation-only triggers** (a turn toward something painful, a push for the answer) → Soki pulls the realm itself, mid-conversation, via a small `read_realm`-style tool. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes".
+- **Conversation-only triggers** (a turn toward something painful, a push for the answer) → Otis pulls the realm itself, mid-conversation, via a small `read_realm`-style tool. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes".
 
 Passed **alongside** the prose (not a prose layer):
 
@@ -27,7 +27,7 @@ So one call = `character + intent + user_context + (active realms) + (active act
 
 Two flows live *outside* the four-button Topic loop and have their own compositions (see [new_user_onboarding.md](new_user_onboarding.md)):
 
-- **Onboarding (meet Soki)** is the **bootstrap of `user_context`** — the one call where `user_context` does not yet exist. Composition: `character + onboarding_script + (empty/seed user_context)`, with the `language_hint` still applied. Its close is a separate **structured-output** call that seeds the notebook home page `about the user` (see [model_providers.md](model_providers.md), [soki_notebook.md](soki_notebook.md)).
+- **Onboarding (meet Otis)** is the **bootstrap of `user_context`** — the one call where `user_context` does not yet exist. Composition: `character + onboarding_script + (empty/seed user_context)`, with the `language_hint` still applied. Its close is a separate **structured-output** call that seeds the notebook home page `about the user` (see [model_providers.md](model_providers.md), [otis_notebook.md](otis_notebook.md)).
 - **Situation-creation** is `character + situation_script + persisted user_context + the selected mood image's authored description`. It must work with a *thin* notebook (onboarding) and a *rich* one (returning user), and never depends on the onboarding transcript.
 
 These are neither the four-button **intents** nor the in-Topic **activities** (like find-the-error); they are sibling prose layers used before and around the Topic loop.
@@ -37,8 +37,8 @@ These are neither the four-button **intents** nor the in-Topic **activities** (l
 Authored md files (the static layers) live together. Tools are **not** here — they live in real code, and their prompt instructions are derived from it (see [model_providers.md](model_providers.md)).
 
 ```
-soki/
-  Soki.md                     # the always-on character core
+otis/
+  Otis.md                     # the always-on character core
   realms/
     tender.realm.md           # something painful surfaces
     scaffold_yield.realm.md   # the struggle has stopped working
@@ -50,20 +50,20 @@ soki/
   activities/
     find_the_error.activity.md
   onboarding/
-    meet_soki.script.md            # scripted opening + "I'll go first" + interview goal
+    meet_otis.script.md            # scripted opening + "I'll go first" + interview goal
     create_user_situation.script.md
     user_situation_moods/          # the six mood images + their authored descriptions
 ```
 
-- The character core (`Soki.md`) and the first realms are authored in M2 (see [what_is_Soki.md](what_is_Soki.md)). The **content** of the intent and activity files is still to be authored — their semantics are [open].
-- A **prompt assembler** (e.g. `assemble_soki_prompt`) reads the active layers + dynamic user context + the tool list and produces the final Anthropic Messages request (see [model_providers.md](model_providers.md)).
+- The character core (`Otis.md`) and the first realms are authored in M2 (see [what_is_Otis.md](what_is_Otis.md)). The **content** of the intent and activity files is still to be authored — their semantics are [open].
+- A **prompt assembler** (e.g. `assemble_otis_prompt`) reads the active layers + dynamic user context + the tool list and produces the final Anthropic Messages request (see [model_providers.md](model_providers.md)).
 
 ## The assembler interface  [decided]
 
-Settled with M1 (the walking skeleton). The assembler is split so the interesting part is pure and unit-testable, and the SDK call stays at the edge (`src/soki/soki_prompt_assembler.ts`):
+Settled with M1 (the walking skeleton). The assembler is split so the interesting part is pure and unit-testable, and the SDK call stays at the edge (`src/otis/otis_prompt_assembler.ts`):
 
-- **`assemble_soki_system_prompt(prose_layers, user_context) → string`** — pure. Composes the system context in the fixed layer order **character → intent → user_context → activity**. The authored prose layers (`character`, `intent`, optional `active_activity`) arrive as plain strings; the loader that reads the `soki/*.md` files is a separate thin seam (Vite `?raw` import — `soki_prose_layers.ts`), so persona authoring can feed *alternate* character/intent files through the same composer without touching the filesystem. `user_context` is the **structured** dynamic data (today `character_sheet`, `user_situation`, `language_hint` — the `character_sheet` field becomes the notebook home page `about the user` when the notebook lands; see [soki_notebook.md](soki_notebook.md)); it is rendered to prose here, and empty fields are omitted — a fresh M1 user has none, so the skeleton's system prompt is just character + intent.
-- **`assemble_soki_prompt(input) → Anthropic.MessageCreateParams`** — pure. Wraps the composed system prompt with the running `conversation` messages, the `model`, `max_tokens`, and the `tools` list (passed alongside the prose, empty until the native web tools land). The result is the final Messages request; the call seam (`src/anthropic/`) only *executes* it.
+- **`assemble_otis_system_prompt(prose_layers, user_context) → string`** — pure. Composes the system context in the fixed layer order **character → intent → user_context → activity**. The authored prose layers (`character`, `intent`, optional `active_activity`) arrive as plain strings; the loader that reads the `otis/*.md` files is a separate thin seam (Vite `?raw` import — `otis_prose_layers.ts`), so persona authoring can feed *alternate* character/intent files through the same composer without touching the filesystem. `user_context` is the **structured** dynamic data (today `character_sheet`, `user_situation`, `language_hint` — the `character_sheet` field becomes the notebook home page `about the user` when the notebook lands; see [otis_notebook.md](otis_notebook.md)); it is rendered to prose here, and empty fields are omitted — a fresh M1 user has none, so the skeleton's system prompt is just character + intent.
+- **`assemble_otis_prompt(input) → Anthropic.MessageCreateParams`** — pure. Wraps the composed system prompt with the running `conversation` messages, the `model`, `max_tokens`, and the `tools` list (passed alongside the prose, empty until the native web tools land). The result is the final Messages request; the call seam (`src/anthropic/`) only *executes* it.
 
 The **realm layer is not yet in this signature.** The M1 composer predates it, so `prose_layers` is still `character → intent → activity`. Wiring realms in is M2's remaining seam: deterministically-triggered realms extend the composed system context here, while conversation-driven ones arrive mid-stream via the `read_realm` tool — a sliver of model agency over its own context, beyond the pure composer (see [roadmap_and_milestones.md](roadmap_and_milestones.md), M2).
 

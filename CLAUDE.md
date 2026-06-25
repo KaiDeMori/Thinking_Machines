@@ -18,11 +18,11 @@ Long-running, multi-session project. At session start, read **`Status.md`** (rep
 
 At the **end of a milestone** or **on user request**, follow **`Human_tests_driver.md`**.
 
-## Judging Soki: humans, not transcripts
+## Judging Otis: humans, not transcripts
 
-Whether Soki's persona, realms, and intents "work" is **not** testable, eval-able, or judgeable by reading chat transcripts — that idea is abandoned as an illusion. We author the prose as well as we can and accept that some people will like Soki and some won't; the only real test is a curious human actually using the app. So the build priority is a **complete, polished, enjoyable** app: a tester who dislikes Soki must do so because of how it genuinely behaves, never because of bugs or a half-baked interface.
+Whether Otis's persona, realms, and intents "work" is **not** testable, eval-able, or judgeable by reading chat transcripts — that idea is abandoned as an illusion. We author the prose as well as we can and accept that some people will like Otis and some won't; the only real test is a curious human actually using the app. So the build priority is a **complete, polished, enjoyable** app: a tester who dislikes Otis must do so because of how it genuinely behaves, never because of bugs or a half-baked interface.
 
-Read `Soki.md` **only** when it is necessary for the task at hand!
+Read `Otis.md` **only** when it is necessary for the task at hand!
 
 ## Collaboration style
 

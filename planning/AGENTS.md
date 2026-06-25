@@ -1,6 +1,6 @@
 # Planning — map of the idea
 
-This folder is the **source of truth** for the thinking behind *Thinking Machines* (the "Soki" app). It is a set of small, cross-referencing documents — a cascade. Start here, follow the links.
+This folder is the **source of truth** for the thinking behind *Thinking Machines* (the "Otis" app). It is a set of small, cross-referencing documents — a cascade. Start here, follow the links.
 
 This file **must not be edited** without explicit user approval.
 
