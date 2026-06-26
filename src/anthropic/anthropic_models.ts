@@ -13,6 +13,11 @@ export const available_anthropic_models = anthropic_models_catalog;
 export const otis_primary_model_id = "claude-sonnet-4-6";
 export const otis_testing_model_id = "claude-haiku-4-5-20251001";
 
+// The fast auxiliary model for the "not Otis's voice" content calls (the quick Haiku call the
+// thinking visuals use). Pinned to Haiku independent of which model Otis proper runs on, so
+// auxiliary content stays fast and cheap even once Otis is on a slow frontier model.
+export const otis_quick_haiku_model_id = "claude-haiku-4-5-20251001";
+
 export function find_anthropic_model(model_id: string) {
   return available_anthropic_models.find((model) => model.id === model_id);
 }

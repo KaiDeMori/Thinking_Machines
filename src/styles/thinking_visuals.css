@@ -31,6 +31,14 @@
   border-color: var(--color-border);
 }
 
+/* Keep the icon buttons quiet on hover too — app.css's section[role="status"] button:hover would
+   otherwise paint them with the accent reserved for the "Show me" reveal. */
+section[role="status"] .thinking-visual-buttons .thinking-visual-button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border);
+  opacity: 1;
+}
+
 /* The full-viewport overlay. No explicit display, so the hidden attribute hides it natively. */
 .thinking-visual-overlay {
   position: fixed;
@@ -137,6 +145,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .thinking-visual--clouds-in-the-sky,
+  .thinking-visual--clouds-in-the-sky .thinking-visual-cloud {
+    transition: none;
+  }
+
   .thinking-visual--clouds-in-the-sky[data-phase="drifting"] .thinking-visual-cloud {
     animation: none;
   }

@@ -107,6 +107,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   // The full-viewport overlay a chosen visual lives in. Its "Show me" button triggers the very
   // same reveal as the page's, so there is only one way to reveal a response.
   const thinking_visual_overlay = create_thinking_visual_overlay({
+    reveal_label: reveal_button_label,
     on_reveal: () => {
       void handle_reveal();
     },
@@ -314,6 +315,7 @@ function build_thinking_visual_buttons(on_choose: (visual: Thinking_visual) => v
   const buttons = document.createElement("div");
   buttons.className = "thinking-visual-buttons";
   buttons.setAttribute("role", "group");
+  buttons.setAttribute("aria-label", "Thinking visuals");
   for (const visual of thinking_visuals) {
     const button = document.createElement("button");
     button.type = "button";
