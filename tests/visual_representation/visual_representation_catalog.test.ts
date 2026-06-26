@@ -6,20 +6,16 @@ import {
 } from "@src/visual_representation/visual_representation_catalog";
 
 // The visual representation is stored as the label onboarding recorded; resolution maps that label
-// back to its entry, and the no-avatar choice carries no scene images so the renderer shows none.
+// back to its entry. "None" is not a representation, so it resolves to nothing and the renderer
+// shows no image — the same path as an unset choice, with no special-casing.
 describe("visual_representation_catalog — resolve_visual_representation", () => {
-  it("maps each stored label to its representation", () => {
+  it("maps each representation's stored label to its entry", () => {
     expect(resolve_visual_representation("Soki")?.id).toBe("soki");
     expect(resolve_visual_representation("Hypa")?.id).toBe("hypa");
-    expect(resolve_visual_representation("None")?.id).toBe("none");
   });
 
-  it("treats None as a representation with no scene images", () => {
-    expect(resolve_visual_representation("None")?.has_scene_images).toBe(false);
-    expect(resolve_visual_representation("Soki")?.has_scene_images).toBe(true);
-  });
-
-  it("has no representation for an unset or unrecognised label", () => {
+  it("has no representation for None, an unset choice, or an unrecognised label", () => {
+    expect(resolve_visual_representation("None")).toBeUndefined();
     expect(resolve_visual_representation(null)).toBeUndefined();
     expect(resolve_visual_representation("")).toBeUndefined();
   });

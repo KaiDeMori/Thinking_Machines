@@ -26,7 +26,7 @@ export function build_visual_representation_scene_image(
 ): HTMLImageElement | null {
   const current_user = read_current_user();
   const representation = resolve_visual_representation(current_user?.visual_representation ?? null);
-  if (!representation || !representation.has_scene_images) return null;
+  if (!representation) return null;
 
   const image = document.createElement("img");
   image.className = "visual-representation-scene";
