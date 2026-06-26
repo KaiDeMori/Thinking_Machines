@@ -1,7 +1,7 @@
 import { otis_testing_model_id } from "../anthropic/anthropic_models";
 
 // How long the artificial dev-mode wait holds the thinking phase open. Tune freely.
-const artificial_thinking_delay_milliseconds = 20_000;
+const artificial_thinking_delay_milliseconds = 5_000;
 
 // DEV-ONLY testing aid — never runs in a production build. Otis's real thinking time is the whole
 // point of the deferred reveal (planning/thinking_time.md), and the app never manufactures waiting
