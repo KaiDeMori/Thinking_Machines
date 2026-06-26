@@ -1,5 +1,5 @@
-Go make a tea. I'll be here, and your thought will be waiting.
+Go make a tea. I'll keep your thought safe here — come back when you're ready, not a moment before.
 
-Stand up, stretch, look out of a window for a while.
-Take a short walk. The answer keeps as long as you're gone.
-Rest your eyes. Come back when you're ready, not before.
+Stand up, stretch, look out of a window for a while. Nothing here needs you.
+Take a walk — your thought will keep for as long as you're gone.
+Rest your eyes. The answer waits patiently; there's no hurry at all.

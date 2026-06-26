@@ -10,7 +10,7 @@ Standard UIs stream tokens *at* you the instant they exist, so your attention ne
 - When the reply is ready, the user clicks a calm, user-initiated button — **"Show me"** — to re-engage and see it. Nothing is ever pushed.
 - The response is **pre-rendered and cached**, so the reveal is instant — the waiting was already done; the reveal is a gift, not a load.
 
-While Otis works, the waiting screen stays calm: a single fuzzy line (**"Let me think about that…"**), the away invitation, and the buttons for the thinking visuals (below). The user may step into a visual or simply leave; either way nothing demands attention.
+While Otis works, the waiting screen stays calm: a single fuzzy line (**"Let me think about that…"**) and the buttons for the thinking visuals (below). The user may step into a visual or simply leave; either way nothing demands attention.
 
 Why this matters:
 
@@ -26,7 +26,7 @@ The gate is **not** a hard mechanism and introduces **no artificial lag**:
 - Over time the user **learns** roughly how much thinking a given question takes.
 - The hope: with the ambient cue below, the "is it gated per turn or only deep turns?" question may **dissolve organically** — the *spirit* of the app handles pacing, rather than a rule. Light playful banter can stay quick; deep turns naturally carry more weight. We do not force a rigid rule.
 
-Verbatim V1 copy for the away invitation, shown on the waiting screen from the start: **"Go make a tea. I'll be here, and your thought will be waiting."**
+The away invitation — a gentle "you can leave; nothing is lost" — now lives in the **away** visual (below), no longer shown unconditionally on the waiting screen. Its copy is authored in `src/thinking_visuals/prompts/away_hints.md` and fine-tuned by hand; the current opening line is **"Go make a tea. I'll keep your thought safe here — come back when you're ready, not a moment before."**
 
 ## The thinking visuals  [decided]
 
@@ -40,8 +40,8 @@ A **set** of full-viewport visuals shown during the wait. Each is one **thinking
 The set, by character — roughly, how much each keeps the mind near the topic or carries it away:
 
 - **Clouds in the sky** — a calm drifting sky. Pulls attention *away*; the mind wanders, like staring out a window. *(Built.)*
-- **Animated typography** — important words from the conversation, animated and dissolving over the plain theme background, in the theme's own font and colours. Mild engagement; keeps the mind *near* the topic, for brains that think better lightly occupied. *(Planned.)*
-- **Away** — minimal: the theme background and a short, gentle suggestion to leave entirely (tea, stand up, go outside, come back). Full disengagement; pairs with the away copy above. *(Planned.)*
+- **Animated typography** — important words from the conversation, animated and dissolving over the plain theme background, in the theme's own font and colours. Mild engagement; keeps the mind *near* the topic, for brains that think better lightly occupied. *(Built.)*
+- **Away** — minimal: the theme background and a short, gentle suggestion to leave entirely (tea, stand up, go outside, come back). Full disengagement; owns the away invitation. *(Built.)*
 
 ## How a thinking visual is built — start / run / finish  [decided]
 
