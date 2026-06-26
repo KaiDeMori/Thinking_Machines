@@ -406,9 +406,10 @@ AKA: ambient cue; show-don't-tell
 
 ## thinking visuals
 
-Full-viewport ambient scenes shown during the deferred-reveal wait while Otis thinks, each quietly settling to a rest state when the reply is ready. The user opts into one (or none) per turn via an icon button; the module (src/thinking_visuals/) is built around a mode registry, a stage, a per-turn chooser, and a remembered per-user default. Hidden from assistive tech, with the status text carrying state for screen readers.
+Full-viewport ambient scenes shown during the deferred-reveal wait while Otis thinks.
+A set of thinking visuals is provided, the user selects one thinking visual.
 
-AKA: thinking visual; src/thinking_visuals/; Thinking_visual
+AKA: thinkvis
 
 ## thinking visual mode
 
