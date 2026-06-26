@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import { request_otis_reply } from "../anthropic/anthropic_client_seam";
 import { otis_testing_model_id } from "../anthropic/anthropic_models";
+import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
 import { assemble_otis_prompt, type Otis_prose_layers } from "../otis/otis_prompt_assembler";
 import { build_user_context_for_current_user } from "../otis/otis_user_context";
 import { otis_character_layer, type Available_intent } from "../otis/otis_prose_layers";
@@ -24,12 +25,18 @@ const autosave_idle_milliseconds = 1000;
 
 export interface Prompt_box_config {
   get_session: () => Topic_session | null;
-  // The page is told the turn was sent so it can show the waiting state, told the reply is
-  // ready so it can show the ambient cue and the "Show me" gate (never auto-revealing), and
-  // told if the call failed so it can offer recovery. See planning/thinking_time.md.
+  // The page is told the turn was sent so it can show the waiting state (or hand off to another
+  // page). When the prompt box runs the request itself, it then reports the reply ready so the
+  // page can show the ambient cue and the "Show me" gate (never auto-revealing), or the failure
+  // so it can offer recovery. See planning/thinking_time.md.
   on_turn_sent: () => void;
-  on_reply_ready: () => Promise<void>;
-  on_reply_failed: (detail: string) => void;
+  on_reply_ready?: () => Promise<void>;
+  on_reply_failed?: (detail: string) => void;
+  // Whether the prompt box runs the model request after persisting the turn. Default true (the
+  // conversation page shows the wait in place). The topic-start page sets this false: on send it
+  // persists the turn and immediately navigates to the conversation page, which runs the now
+  // awaiting turn — so the user leaves at once and the request still fires exactly once.
+  execute_request_on_send?: boolean;
 }
 
 export interface Prompt_box {
@@ -67,12 +74,16 @@ export async function execute_pending_turn(
     return { success: false, error_detail: outcome.detail };
   }
 
+  // DEV-only: hold the thinking phase open so the wait and the visuals can be experienced even on
+  // the fast Haiku model. Never delays a production build (see the helper).
+  await apply_artificial_thinking_delay(otis_model);
+
   await store_reply_awaiting_reveal(topic_id, pending_turn.turn_id, outcome.reply_text);
   return { success: true };
 }
 
 export function create_prompt_box(config: Prompt_box_config): Prompt_box {
-  const { get_session, on_turn_sent, on_reply_ready, on_reply_failed } = config;
+  const { get_session, on_turn_sent, on_reply_ready, on_reply_failed, execute_request_on_send = true } = config;
 
   const container = document.createElement("div");
 
@@ -154,15 +165,23 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     // and the reply waits behind the page's "Show me" gate. We never auto-reveal it.
     on_turn_sent();
 
+    // The turn is persisted as awaiting_reply, so the page may hand off here: the topic-start page
+    // navigates to the conversation page, which runs the awaiting turn. Running it here too would
+    // duplicate the request.
+    if (!execute_request_on_send) {
+      send_button.disabled = false;
+      return;
+    }
+
     try {
       const result = await execute_pending_turn(api_key, pending_turn, intent, topic_id);
       if (!result.success) {
-        on_reply_failed(result.error_detail ?? "");
+        on_reply_failed?.(result.error_detail ?? "");
         return;
       }
-      await on_reply_ready();
+      await on_reply_ready?.();
     } catch (caught_error) {
-      on_reply_failed(caught_error instanceof Error ? caught_error.message : String(caught_error));
+      on_reply_failed?.(caught_error instanceof Error ? caught_error.message : String(caught_error));
     } finally {
       send_button.disabled = false;
     }

@@ -35,19 +35,14 @@ export function render_topic_start_page(mount_point: HTMLElement, navigate: Navi
 
   const intent_buttons_container = document.createElement("div");
 
-  // The first turn is composed here; the conversation page owns the waiting and reveal
-  // experience, so we move there once there is a reply to reveal (landing on the "Show me"
-  // gate) or a failure to recover from. We do not navigate on send: the conversation page's
-  // resume would then fire a duplicate request for the same in-flight turn.
+  // The first turn is composed here, but the conversation page owns the waiting and reveal
+  // experience — so on send we leave for it immediately. The prompt box persists the turn and
+  // hands off (execute_request_on_send: false); the conversation page then runs the now awaiting
+  // turn, so the user departs at once and the request still fires exactly once.
   const prompt_box = create_prompt_box({
     get_session: () => session,
-    on_turn_sent: () => {},
-    on_reply_ready: async () => {
-      navigate({ name: "conversation" });
-    },
-    on_reply_failed: () => {
-      navigate({ name: "conversation" });
-    },
+    execute_request_on_send: false,
+    on_turn_sent: () => navigate({ name: "conversation" }),
   });
   prompt_box.container.hidden = true;
 
