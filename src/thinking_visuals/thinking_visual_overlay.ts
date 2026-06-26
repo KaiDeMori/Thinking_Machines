@@ -1,4 +1,8 @@
-import type { Active_thinking_visual, Thinking_visual } from "./thinking_visual";
+import type {
+  Active_thinking_visual,
+  Thinking_visual,
+  Thinking_visual_context,
+} from "./thinking_visual";
 
 export interface Thinking_visual_overlay_config {
   // The reveal button's label, owned by the page — the single source for the shared reveal copy.
@@ -6,6 +10,9 @@ export interface Thinking_visual_overlay_config {
   // The shared "Show me" action. The overlay's reveal button and the page's reveal button trigger
   // the very same reveal, so there is only ever one way to reveal a response.
   on_reveal: () => void;
+  // The content (salient words, away invitation) the activated visual draws on during its run phase.
+  // Built once by the page; each provider reads fresh and degrades gracefully when called.
+  visual_context: Thinking_visual_context;
 }
 
 export interface Thinking_visual_overlay {
@@ -71,7 +78,7 @@ export function create_thinking_visual_overlay(
     tear_down_visual();
     previously_focused_element =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const created = visual.create();
+    const created = visual.create(config.visual_context);
     active_visual = created;
     visual_host.append(created.element);
     created.start();

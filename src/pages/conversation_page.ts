@@ -14,19 +14,20 @@ import {
 import { create_prompt_box, execute_pending_turn } from "./prompt_box";
 import { resume_topic_session } from "./topic_session";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
+import { build_thinking_visual_context } from "../thinking_visuals/thinking_visual_content";
 import { thinking_visuals } from "../thinking_visuals/thinking_visual_catalog";
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 
 const markdown_renderer = new MarkdownIt({ typographer: true, linkify: true });
 
-// The deferred reveal: while Otis thinks the user sees a calm waiting screen — a fuzzy line, the
-// away invitation, and the buttons that step into a thinking visual — never a spinner, and the
-// response is never shown until asked for. A chosen visual fills the viewport; when the reply
-// arrives its finish transition is the ambient cue (no ping, badge, or sound) and a "Show me"
-// button appears. Copy uses fuzzy timing, never a timer. See planning/thinking_time.md.
+// The deferred reveal: while Otis thinks the user sees a calm waiting screen — a fuzzy line and the
+// buttons that step into a thinking visual — never a spinner, and the response is never shown until
+// asked for. A chosen visual fills the viewport; when the reply arrives its finish transition is the
+// ambient cue (no ping, badge, or sound) and a "Show me" button appears. The away invitation lives
+// in the away visual now, not on the waiting screen. Copy uses fuzzy timing, never a timer. See
+// planning/thinking_time.md.
 const thinking_state_line = "Let me think about that…";
 const ready_state_line = "Your thought is ready when you are.";
-const away_invite_line = "Go make a tea. I'll be here, and your thought will be waiting.";
 const reveal_button_label = "Show me";
 const failed_state_line = "Otis's thinking was interrupted. Reload to pick it back up.";
 
@@ -88,30 +89,31 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   flip_controls.append(flip_back_button, position_label, flip_forward_button);
 
   // The waiting screen for the live turn: a fuzzy line, the icon buttons that step into a thinking
-  // visual, the away invitation (both shown while thinking), and the "Show me" button (shown when
-  // the reply is ready and no visual is active — when one is, its own button carries the reveal).
-  // The full-viewport visual itself lives in the overlay below.
+  // visual (shown while thinking), and the "Show me" button (shown when the reply is ready and no
+  // visual is active — when one is, its own button carries the reveal). The full-viewport visual
+  // itself lives in the overlay below.
   const waiting_area = document.createElement("section");
   waiting_area.setAttribute("role", "status");
   const waiting_state_line = document.createElement("p");
   const thinking_visual_buttons = build_thinking_visual_buttons((visual) => activate_thinking_visual(visual));
-  const away_invite = document.createElement("p");
-  away_invite.textContent = away_invite_line;
   const reveal_button = document.createElement("button");
   reveal_button.type = "button";
   reveal_button.textContent = reveal_button_label;
   reveal_button.addEventListener("click", () => {
     void handle_reveal();
   });
-  waiting_area.append(waiting_state_line, thinking_visual_buttons, away_invite, reveal_button);
+  waiting_area.append(waiting_state_line, thinking_visual_buttons, reveal_button);
 
   // The full-viewport overlay a chosen visual lives in. Its "Show me" button triggers the very
-  // same reveal as the page's, so there is only one way to reveal a response.
+  // same reveal as the page's, so there is only one way to reveal a response; the visual context is
+  // built once here and the activated visual draws its content (salient words, away invitation)
+  // from it during the wait.
   const thinking_visual_overlay = create_thinking_visual_overlay({
     reveal_label: reveal_button_label,
     on_reveal: () => {
       void handle_reveal();
     },
+    visual_context: build_thinking_visual_context(),
   });
 
   // The reply that has arrived but not yet been revealed, rendered ahead of time so the reveal
@@ -172,9 +174,9 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   }
 
   // The waiting screen belongs to the live turn, so it only appears at the latest position. The
-  // visual buttons and away invitation show while thinking; the "Show me" button when a reply is
-  // ready. The prompt box composes the NEXT turn, so it belongs only when viewing the latest reply
-  // with nothing in flight — hidden while Otis is thinking or a reply waits behind the gate.
+  // visual buttons show while thinking; the "Show me" button when a reply is ready. The prompt box
+  // composes the NEXT turn, so it belongs only when viewing the latest reply with nothing in flight
+  // — hidden while Otis is thinking or a reply waits behind the gate.
   function apply_waiting_visibility(): void {
     const viewing_latest = viewing_index >= complete_turns.length - 1;
     const state = current_waiting_state;
@@ -183,7 +185,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     const ready = show_area && state.kind === "ready";
     waiting_area.hidden = !show_area;
     thinking_visual_buttons.hidden = !thinking;
-    away_invite.hidden = !thinking;
     reveal_button.hidden = !ready;
     prompt_box.container.hidden = !(viewing_latest && state.kind === "idle");
   }
