@@ -5,7 +5,9 @@
   "type": "module",
   "description": "Otis — a calm, anti-engagement thinking companion. Static browser client, Anthropic-native.",
   "scripts": {
+    "predev": "node scripts/convert_png_sources_to_avif.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/convert_png_sources_to_avif.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "launch": "bash scripts/build_and_launch.sh",
@@ -21,6 +23,7 @@
     "@types/markdown-it": "^14.1.2",
     "@types/node": "^26.0.0",
     "jsdom": "^29.1.1",
+    "sharp": "^0.35.2",
     "typescript": "^6.0.3",
     "vite": "^8.0.16",
     "vitest": "^4.1.9"

@@ -1,0 +1,118 @@
+// Converts the original PNG art into the AVIF the app actually serves. PNGs are the committed
+// sources under assets/visual_representations/; the AVIFs are a generated, gitignored artifact
+// under public/, where Vite serves them by direct URL (no import needed). The two trees mirror
+// each other: a source's path relative to the source root equals its AVIF's path relative to the
+// public root, with the extension swapped — which is exactly the URL the runtime rebuilds.
+//
+// The conversion is incremental and runs before every dev and build (npm pre-hooks), so it stays
+// cheap: only new or changed images are encoded, and AVIFs whose source has disappeared are
+// pruned so a removed or renamed image never lingers in the build. Files (and folders) whose name
+// begins with an underscore are sources-only — production references that must never ship — and
+// are skipped wholesale.
+
+import { mkdir, readdir, rm, stat } from "node:fs/promises";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import sharp from "sharp";
+
+const project_root = fileURLToPath(new URL("..", import.meta.url));
+const source_root = join(project_root, "assets", "visual_representations");
+const output_root = join(project_root, "public", "visual_representations");
+
+const source_extension = ".png";
+const output_extension = ".avif";
+
+// AVIF encoding settings: quality is a visual-fidelity/size trade-off, effort trades encode time
+// for a smaller file. These suit large, calm illustrations shown full-width.
+const avif_quality = 55;
+const avif_effort = 4;
+
+function is_private_source_name(name) {
+  return name.startsWith("_");
+}
+
+async function list_relative_files(root) {
+  const found = [];
+  async function walk(directory) {
+    let entries;
+    try {
+      entries = await readdir(directory, { withFileTypes: true });
+    } catch (error) {
+      if (error.code === "ENOENT") return;
+      throw error;
+    }
+    for (const entry of entries) {
+      if (is_private_source_name(entry.name)) continue;
+      const absolute = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        await walk(absolute);
+      } else if (entry.isFile()) {
+        found.push(relative(root, absolute));
+      }
+    }
+  }
+  await walk(root);
+  return found;
+}
+
+async function modified_time_or_zero(path) {
+  try {
+    return (await stat(path)).mtimeMs;
+  } catch (error) {
+    if (error.code === "ENOENT") return 0;
+    throw error;
+  }
+}
+
+function output_relative_for_source(source_relative) {
+  return source_relative.slice(0, -source_extension.length) + output_extension;
+}
+
+async function convert_changed_sources() {
+  const source_relatives = (await list_relative_files(source_root)).filter((path) =>
+    path.endsWith(source_extension),
+  );
+
+  let converted = 0;
+  let skipped = 0;
+  for (const source_relative of source_relatives) {
+    const source_path = join(source_root, source_relative);
+    const output_path = join(output_root, output_relative_for_source(source_relative));
+
+    const source_modified = await modified_time_or_zero(source_path);
+    const output_modified = await modified_time_or_zero(output_path);
+    if (output_modified >= source_modified) {
+      skipped += 1;
+      continue;
+    }
+
+    await mkdir(dirname(output_path), { recursive: true });
+    await sharp(source_path).avif({ quality: avif_quality, effort: avif_effort }).toFile(output_path);
+    converted += 1;
+  }
+  return { converted, skipped };
+}
+
+async function prune_orphaned_outputs() {
+  const expected_outputs = new Set(
+    (await list_relative_files(source_root))
+      .filter((path) => path.endsWith(source_extension))
+      .map(output_relative_for_source),
+  );
+
+  let pruned = 0;
+  for (const output_relative of await list_relative_files(output_root)) {
+    if (output_relative.endsWith(output_extension) && !expected_outputs.has(output_relative)) {
+      await rm(join(output_root, output_relative));
+      pruned += 1;
+    }
+  }
+  return pruned;
+}
+
+const { converted, skipped } = await convert_changed_sources();
+const pruned = await prune_orphaned_outputs();
+console.log(
+  `visual representation images: ${converted} converted, ${skipped} up to date, ${pruned} pruned.`,
+);

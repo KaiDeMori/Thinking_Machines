@@ -1,8 +1,9 @@
 // The theme and visual-representation choices, shared by new-user onboarding and the per-user
-// Appearance settings in configuration so there is a single source of truth. The first theme is the pre-selected
-// default. Each visual representation is a named avatar; "None" is the deliberate no-avatar
-// choice, kept here so it is never forgotten. The selection is recorded now; the avatar images
-// are wired in later.
+// Appearance settings in configuration so there is a single source of truth. The first theme is the
+// pre-selected default. The visual-representation labels come from the catalog that also owns the
+// served-image paths (see src/visual_representation/), so the buttons and the images never drift.
+
+import { visual_representations } from "../visual_representation/visual_representation_catalog";
 
 export const theme_options = [
   "light (positive-bias)",
@@ -10,8 +11,6 @@ export const theme_options = [
   "pastel (cute-bias 😊)",
 ] as const;
 
-export const visual_representation_options = [
-  "Soki",
-  "Hypa",
-  "None",
-] as const;
+export const visual_representation_options = visual_representations.map(
+  (representation) => representation.display_label,
+);

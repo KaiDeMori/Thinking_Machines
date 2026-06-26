@@ -1,6 +1,7 @@
 import type { Navigate } from "../../app_router";
 import { write_character_sheet } from "../../storage/user_profile_store";
 import { read_current_user } from "../../storage/user_store";
+import { build_visual_representation_scene_image } from "../../visual_representation/visual_representation_scene_image";
 import { build_continue_button } from "./onboarding";
 
 // Meet Otis — the scripted conversation that seeds the character sheet. In this skeleton it
@@ -11,6 +12,11 @@ import { build_continue_button } from "./onboarding";
 const placeholder_character_sheet = "example character sheet";
 
 export function render_meet_otis_step(mount_point: HTMLElement, navigate: Navigate): void {
+  const scene_image = build_visual_representation_scene_image(
+    "create_user_character_sheet",
+    "Otis sits beside the user, taking in who they are as their conversation begins.",
+  );
+
   const page_heading = document.createElement("h1");
   page_heading.textContent = "Meet Otis";
 
@@ -29,5 +35,6 @@ export function render_meet_otis_step(mount_point: HTMLElement, navigate: Naviga
     navigate({ name: "onboarding", step: "first_situation" });
   }
 
+  if (scene_image) mount_point.append(scene_image);
   mount_point.append(page_heading, body, continue_button);
 }

@@ -7,3 +7,6 @@ node_modules/
 dist/
 *.local
 .vite/
+
+# Generated AVIF served from public/, built from the PNG sources in assets/visual_representations/
+/public/visual_representations/
