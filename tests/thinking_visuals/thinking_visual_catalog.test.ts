@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
 
-import { thinking_visuals } from "@src/thinking_visuals/thinking_visual_set";
+import { thinking_visuals } from "@src/thinking_visuals/thinking_visual_catalog";
 
-// The set is what the conversation page builds its buttons from and what new visuals join. Each
-// entry must carry a button face and an accessible name, and create an instance that honours the
-// start / run / finish / stop contract.
-describe("thinking_visuals — the set", () => {
+// The catalog is what the conversation page builds its buttons from and where new visuals are
+// registered. Each entry must carry a button face and an accessible name, and create an instance
+// that honours the start / run / finish / stop contract.
+describe("thinking_visual_catalog — thinking_visuals", () => {
   it("is non-empty and includes clouds in the sky", () => {
     expect(thinking_visuals.length).toBeGreaterThan(0);
     const clouds = thinking_visuals.find((visual) => visual.id === "clouds_in_the_sky");

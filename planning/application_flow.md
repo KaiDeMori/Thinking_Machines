@@ -11,6 +11,7 @@ This doc owns the **flow diagrams**. The *content* of each phase is detailed els
 - Pages and the per-install/per-user split — [application_pages_and_navigation.md](application_pages_and_navigation.md).
 - Onboarding phases (language, theme, visual representation, welcome, explain, meet Otis, first situation) — [new_user_onboarding.md](new_user_onboarding.md).
 - The session itself (questions, the human-initiates rule, the conversation) — [interaction_loop.md](interaction_loop.md).
+- The wait & reveal (deferred reveal, thinking visuals, the **Show me** gate) — [thinking_time.md](thinking_time.md).
 - What gets stored and where — [data_and_storage.md](data_and_storage.md).
 
 ## The whole journey  [leaning]
@@ -50,17 +51,17 @@ flowchart TD
     TYPE -. "non-empty + 1s idle" .-> SAVE[("Persist Topic + draft")]
     TYPE --> SEND["Send"]
     SEND --> PUSER[("Persist turn: awaiting_reply<br/>clear saved draft")]
-    PUSER --> CALL["Call Otis"]
-    CALL --> DONE[("Update turn: complete")]
-    DONE --> RENDER
+    PUSER --> RENDER
 
-    subgraph CONV["Conversation — one file"]
+    subgraph CONV["Conversation — one file (owns the wait & reveal)"]
       direction TB
-      RENDER["Show latest Otis reply (Markdown → HTML)<br/>restore draft, resume pending turn"]
-      RENDER -- "← flip back" --> HIST["View past reply — N / M<br/>prompt box hidden"]
+      RENDER["Show latest Otis reply + composer<br/>restore draft; resume an unfinished turn"]
+      RENDER -- "Send / resume awaiting turn" --> WAIT["Waiting screen — Otis thinks<br/>opt-in thinking visual; ESC leaves"]
+      WAIT --> READY[("Reply cached: ready_to_reveal<br/>ambient cue, never auto-shown")]
+      READY -- "'Show me'" --> REVEAL[("Turn complete — reveal cached reply")]
+      REVEAL --> RENDER
+      RENDER -- "← flip back" --> HIST["View past reply — N / M<br/>composer hidden"]
       HIST -- "flip forward →" --> RENDER
-      RENDER --> LOOP["type → autosave → send → call → persist"]
-      LOOP --> RENDER
     end
     RENDER -- "Back to Home — only exit from a Topic" --> HOME
 ```
@@ -97,24 +98,29 @@ sending nor a dropped network while waiting can lose work:
 - **Button click** → nothing persisted (in-memory Topic only).
 - **Non-empty prompt + 1 second of inactivity** → persist the Topic + the draft
   (debounced autosave). This is the first thing written to storage.
-- **Send** → persist the turn (user prompt, `status = awaiting_reply`) *before* the
-  network call, and clear the saved draft.
-- **Reply received** → fill in `otis_reply`, mark the turn `complete`.
+- **Send** → persist the turn (user prompt, `status = awaiting_reply`) and clear the saved
+  draft, *then hand off*: Topic Start leaves for the Conversation page at once, which runs the
+  request — so the user departs immediately and the request fires exactly once.
+- **Reply received** → cache `otis_reply` (`status = ready_to_reveal`); the reply waits behind
+  the **Show me** gate, never auto-shown.
+- **Show me** → mark the turn `complete` and reveal the cached reply.
 
 ```mermaid
 stateDiagram-v2
     [*] --> typing: button clicked, field active
     typing --> draft_saved: non-empty + 1s idle
     draft_saved --> typing: keeps typing
-    typing --> awaiting_reply: Send (persist before network call)
-    draft_saved --> awaiting_reply: Send (persist before network call)
-    awaiting_reply --> complete: reply received
+    typing --> awaiting_reply: Send (persist, then hand off)
+    draft_saved --> awaiting_reply: Send (persist, then hand off)
+    awaiting_reply --> ready_to_reveal: reply received (cached, not shown)
     awaiting_reply --> awaiting_reply: reload / retry
+    ready_to_reveal --> complete: user clicks "Show me"
     complete --> [*]
 ```
 
-On reload, a persisted draft is restored verbatim, and a turn left in `awaiting_reply`
-(network dropped mid-wait) is resumed with a retry. The gate is whether an **active
+On reload, a persisted draft is restored verbatim; a turn left in `awaiting_reply` (network
+dropped mid-wait) is resumed with a retry, and one left in `ready_to_reveal` resumes straight to
+the **Show me** gate. The gate is whether an **active
 Topic** exists — a real entity (intent + `user_situation` + working notes + turns) per
 [data_and_storage.md](data_and_storage.md). No turn-counting proxy.
 

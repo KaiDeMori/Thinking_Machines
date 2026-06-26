@@ -1,5 +1,3 @@
-import { create_clouds_in_the_sky_visual } from "./clouds_in_the_sky_visual";
-
 // A thinking visual is a full-viewport scene shown during the deferred-reveal wait. The user opts
 // into one (or none) per wait; it never appears on its own. Each visual moves through three phases
 // so that even one which needs a model call still appears instantly (see planning/thinking_time.md):
@@ -16,7 +14,7 @@ export interface Active_thinking_visual {
   stop(): void;
 }
 
-// One entry in the set: how to identify it, the icon-only face of its button (a hint, never an
+// One catalog entry: how to identify it, the icon-only face of its button (a hint, never an
 // explanation), an accessible name for assistive technology, and how to bring it to life.
 export interface Thinking_visual {
   readonly id: string;
@@ -24,14 +22,3 @@ export interface Thinking_visual {
   readonly accessible_name: string;
   create(): Active_thinking_visual;
 }
-
-// The set, in a fixed order — the buttons always appear in the same place and the same order.
-// Animated typography and away will join here; each is just another entry on this same contract.
-export const thinking_visuals: readonly Thinking_visual[] = [
-  {
-    id: "clouds_in_the_sky",
-    hint_icon: "☁",
-    accessible_name: "Clouds in the sky",
-    create: create_clouds_in_the_sky_visual,
-  },
-];

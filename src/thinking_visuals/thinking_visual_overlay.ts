@@ -1,4 +1,4 @@
-import type { Active_thinking_visual, Thinking_visual } from "./thinking_visual_set";
+import type { Active_thinking_visual, Thinking_visual } from "./thinking_visual";
 
 export interface Thinking_visual_overlay_config {
   // The reveal button's label, owned by the page — the single source for the shared reveal copy.

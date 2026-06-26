@@ -11,7 +11,7 @@ What we store, and where it lives. All client-side (see [technology.md](technolo
 
 ## Where it lives  [decided]
 
-- **localStorage** — small config only (nickname, language, provider settings, current visual mode, the **active-Topic pointer**, the in-progress prompt draft). Synchronous, string-only, ~5 MB.
+- **localStorage** — small config only (nickname, language, provider settings, the **active-Topic pointer**, the in-progress prompt draft). Synchronous, string-only, ~5 MB.
 - **IndexedDB** — everything heavy: conversation/Topic history, uploaded documents, cached resources, citations. This is the "browser DB" from the seed doc.
 
 Keep the boundary explicit so it never gets muddled: *small config → localStorage; everything else → IndexedDB.*

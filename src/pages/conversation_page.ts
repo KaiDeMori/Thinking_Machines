@@ -14,7 +14,8 @@ import {
 import { create_prompt_box, execute_pending_turn } from "./prompt_box";
 import { resume_topic_session } from "./topic_session";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
-import { thinking_visuals, type Thinking_visual } from "../thinking_visuals/thinking_visual_set";
+import { thinking_visuals } from "../thinking_visuals/thinking_visual_catalog";
+import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 
 const markdown_renderer = new MarkdownIt({ typographer: true, linkify: true });
 

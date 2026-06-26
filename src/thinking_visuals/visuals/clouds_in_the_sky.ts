@@ -1,4 +1,4 @@
-import type { Active_thinking_visual } from "./thinking_visual_set";
+import type { Active_thinking_visual } from "../thinking_visual";
 
 const cloud_count = 5;
 
@@ -11,7 +11,7 @@ const cloud_count = 5;
 // so no animation loop is kept alive. The palette comes from the theme tokens, and all motion is
 // dropped under prefers-reduced-motion. The scene is decorative, so it is hidden from assistive
 // technology — the waiting status text carries the state for screen readers.
-export function create_clouds_in_the_sky_visual(): Active_thinking_visual {
+export function create_clouds_in_the_sky(): Active_thinking_visual {
   const element = document.createElement("div");
   element.className = "thinking-visual thinking-visual--clouds-in-the-sky";
   element.setAttribute("aria-hidden", "true");
