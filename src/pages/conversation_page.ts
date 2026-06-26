@@ -117,7 +117,9 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   // is instant — the waiting was already done; the reveal is a gift, not a load.
   let pending_reveal_html: string | null = null;
   let pending_reveal_turn_id: string | null = null;
-  let current_waiting_state: Waiting_state = { kind: "idle" };
+  // Seed from the persisted turn so arriving on an in-flight turn (the topic-start hand-off, or a
+  // reload) shows the waiting screen at once rather than flashing the composer.
+  let current_waiting_state: Waiting_state = initial_waiting_state(active_topic.turns);
 
   const prompt_box = create_prompt_box({
     get_session: () => session,
@@ -162,9 +164,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     flip_back_button.disabled = viewing_index <= 0;
     flip_forward_button.disabled = viewing_latest;
 
-    // The prompt box continues the conversation, so it belongs only to the latest reply.
-    prompt_box.container.hidden = !viewing_latest;
-
     const reply = has_replies ? (complete_turns[viewing_index]?.otis_reply ?? "") : "";
     reply_container.innerHTML = DOMPurify.sanitize(markdown_renderer.render(reply));
 
@@ -173,7 +172,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
   // The waiting screen belongs to the live turn, so it only appears at the latest position. The
   // visual buttons and away invitation show while thinking; the "Show me" button when a reply is
-  // ready.
+  // ready. The prompt box composes the NEXT turn, so it belongs only when viewing the latest reply
+  // with nothing in flight — hidden while Otis is thinking or a reply waits behind the gate.
   function apply_waiting_visibility(): void {
     const viewing_latest = viewing_index >= complete_turns.length - 1;
     const state = current_waiting_state;
@@ -184,6 +184,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     thinking_visual_buttons.hidden = !thinking;
     away_invite.hidden = !thinking;
     reveal_button.hidden = !ready;
+    prompt_box.container.hidden = !(viewing_latest && state.kind === "idle");
   }
 
   function render_waiting_area(state: Waiting_state): void {
@@ -330,6 +331,15 @@ function build_thinking_visual_buttons(on_choose: (visual: Thinking_visual) => v
 
 function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
   return turns.filter((turn) => turn.turn_status === "complete");
+}
+
+// The waiting state to open on, read from the persisted turns: a reply already waiting behind the
+// gate lands on "ready", an unanswered turn on "thinking", otherwise idle. Lets the first render
+// match what resume_unfinished_turn will confirm, with no flash of the composer in between.
+function initial_waiting_state(turns: Stored_turn[]): Waiting_state {
+  if (latest_turn_with_status(turns, "ready_to_reveal")) return { kind: "ready" };
+  if (latest_turn_with_status(turns, "awaiting_reply")) return { kind: "thinking" };
+  return { kind: "idle" };
 }
 
 function latest_turn_with_status(
