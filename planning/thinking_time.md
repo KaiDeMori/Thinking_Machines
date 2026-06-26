@@ -40,14 +40,14 @@ A **set** of full-viewport visuals shown during the wait. Each is one **thinking
 The set, by character — roughly, how much each keeps the mind near the topic or carries it away:
 
 - **Clouds in the sky** — a calm drifting sky. Pulls attention *away*; the mind wanders, like staring out a window. *(Built.)*
-- **Animated typography** — important words from the conversation, animated and dissolving. Mild engagement; keeps the mind *near* the topic, for brains that think better lightly occupied. *(Planned.)*
+- **Animated typography** — important words from the conversation, animated and dissolving over the plain theme background, in the theme's own font and colours. Mild engagement; keeps the mind *near* the topic, for brains that think better lightly occupied. *(Planned.)*
 - **Away** — minimal: the theme background and a short, gentle suggestion to leave entirely (tea, stand up, go outside, come back). Full disengagement; pairs with the away copy above. *(Planned.)*
 
 ## How a thinking visual is built — start / run / finish  [decided]
 
 Every thinking visual moves through three phases, so that even one which needs a model call still appears instantly:
 
-- **start** — synchronous, drawn immediately, waiting on nothing: a static frame or an opening transition. (Clouds in the sky: the clouds appear and begin to drift. Animated typography: a blank sky, ready for words.)
+- **start** — synchronous, drawn immediately, waiting on nothing: a static frame or an opening transition. (Clouds in the sky: the clouds appear and begin to drift. Animated typography: the bare theme background, ready for words.)
 - **run** — the wait itself, and the only place slow work lives. A visual may here make a **quick Haiku call** (below) for content — the words for animated typography, a personalized line for away — then bring it to life.
 - **finish** — the reply has arrived: the visual transitions to a **rest state** (the clouds vanish to a clear sky). This is the ambient readiness cue (last section). **finish never reveals the response** — it only signals, calmly, that the answer is here.
 
