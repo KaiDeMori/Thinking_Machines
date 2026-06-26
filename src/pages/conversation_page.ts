@@ -13,15 +13,17 @@ import {
 } from "../storage/topic_store";
 import { create_prompt_box, execute_pending_turn } from "./prompt_box";
 import { resume_topic_session } from "./topic_session";
-import { create_thinking_visual_stage } from "../thinking_visuals/thinking_visual_stage";
+import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
+import { thinking_visuals, type Thinking_visual } from "../thinking_visuals/thinking_visual_set";
 
 const markdown_renderer = new MarkdownIt({ typographer: true, linkify: true });
 
-// The waiting area carries the deferred reveal: while Otis thinks the user sees a calm, fuzzy
-// message rather than a spinner; when the reply is ready the message quietly changes (the
-// ambient cue — no ping, badge, or sound) and a "Show me" button appears. Copy uses fuzzy
-// timing, never a countdown, and is refinable by hand. See planning/thinking_time.md.
-const thinking_state_line = "I'll take a little while.";
+// The deferred reveal: while Otis thinks the user sees a calm waiting screen — a fuzzy line, the
+// away invitation, and the buttons that step into a thinking visual — never a spinner, and the
+// response is never shown until asked for. A chosen visual fills the viewport; when the reply
+// arrives its finish transition is the ambient cue (no ping, badge, or sound) and a "Show me"
+// button appears. Copy uses fuzzy timing, never a timer. See planning/thinking_time.md.
+const thinking_state_line = "Let me think about that…";
 const ready_state_line = "Your thought is ready when you are.";
 const away_invite_line = "Go make a tea. I'll be here, and your thought will be waiting.";
 const reveal_button_label = "Show me";
@@ -84,21 +86,30 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   flip_forward_button.textContent = "→";
   flip_controls.append(flip_back_button, position_label, flip_forward_button);
 
-  // data-waiting-kind is the seam the thinking visuals and theming hang off. The visual stage
-  // sits at the top of the waiting area, carrying the thinking time as Otis's scene rather than a
-  // spinner, and settling into the ambient readiness cue when the reply is ready.
+  // The waiting screen for the live turn: a fuzzy line, the icon buttons that step into a thinking
+  // visual, the away invitation (both shown while thinking), and the "Show me" button (shown when
+  // the reply is ready and no visual is active — when one is, its own button carries the reveal).
+  // The full-viewport visual itself lives in the overlay below.
   const waiting_area = document.createElement("section");
   waiting_area.setAttribute("role", "status");
-  const thinking_visual_stage = create_thinking_visual_stage();
   const waiting_state_line = document.createElement("p");
+  const thinking_visual_buttons = build_thinking_visual_buttons((visual) => activate_thinking_visual(visual));
+  const away_invite = document.createElement("p");
+  away_invite.textContent = away_invite_line;
   const reveal_button = document.createElement("button");
   reveal_button.type = "button";
   reveal_button.textContent = reveal_button_label;
-  const away_invite = document.createElement("p");
-  away_invite.textContent = away_invite_line;
-  waiting_area.append(thinking_visual_stage.element, waiting_state_line, reveal_button, away_invite);
   reveal_button.addEventListener("click", () => {
     void handle_reveal();
+  });
+  waiting_area.append(waiting_state_line, thinking_visual_buttons, away_invite, reveal_button);
+
+  // The full-viewport overlay a chosen visual lives in. Its "Show me" button triggers the very
+  // same reveal as the page's, so there is only one way to reveal a response.
+  const thinking_visual_overlay = create_thinking_visual_overlay({
+    on_reveal: () => {
+      void handle_reveal();
+    },
   });
 
   // The reply that has arrived but not yet been revealed, rendered ahead of time so the reveal
@@ -133,6 +144,14 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     }
   });
 
+  // Stepping into a thinking visual: it fills the viewport immediately. If the reply is already
+  // waiting, the visual goes straight to its finished state and offers the reveal; otherwise it
+  // runs until the reply arrives.
+  function activate_thinking_visual(visual: Thinking_visual): void {
+    thinking_visual_overlay.activate(visual);
+    if (current_waiting_state.kind === "ready") thinking_visual_overlay.finish();
+  }
+
   function render_current_view(): void {
     const has_replies = complete_turns.length > 0;
     const viewing_latest = viewing_index >= complete_turns.length - 1;
@@ -151,15 +170,19 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     apply_waiting_visibility();
   }
 
-  // The waiting area belongs to the live turn, so it only appears at the latest position; the
-  // "Show me" button only when a reply is ready, the Away invite only while Otis is thinking.
+  // The waiting screen belongs to the live turn, so it only appears at the latest position. The
+  // visual buttons and away invitation show while thinking; the "Show me" button when a reply is
+  // ready.
   function apply_waiting_visibility(): void {
     const viewing_latest = viewing_index >= complete_turns.length - 1;
     const state = current_waiting_state;
     const show_area = viewing_latest && state.kind !== "idle";
+    const thinking = show_area && state.kind === "thinking";
+    const ready = show_area && state.kind === "ready";
     waiting_area.hidden = !show_area;
-    reveal_button.hidden = !(show_area && state.kind === "ready");
-    away_invite.hidden = !(show_area && state.kind === "thinking");
+    thinking_visual_buttons.hidden = !thinking;
+    away_invite.hidden = !thinking;
+    reveal_button.hidden = !ready;
   }
 
   function render_waiting_area(state: Waiting_state): void {
@@ -167,21 +190,24 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     waiting_area.dataset.waitingKind = state.kind;
     switch (state.kind) {
       case "idle":
-        thinking_visual_stage.reset();
+        thinking_visual_overlay.deactivate();
         break;
       case "thinking":
         waiting_state_line.textContent = thinking_state_line;
-        thinking_visual_stage.enter_thinking();
+        // A fresh turn starts on the calm waiting screen — never inheriting a prior visual.
+        thinking_visual_overlay.deactivate();
         break;
       case "ready":
         waiting_state_line.textContent = ready_state_line;
-        thinking_visual_stage.enter_ready();
+        // If the user is inside a visual, its finish transition is the ambient cue; otherwise the
+        // "Show me" button appearing on the page is.
+        if (thinking_visual_overlay.is_active()) thinking_visual_overlay.finish();
         break;
       case "failed":
         waiting_state_line.textContent = state.detail
           ? `${failed_state_line} ${state.detail}`
           : failed_state_line;
-        thinking_visual_stage.reset();
+        thinking_visual_overlay.deactivate();
         break;
     }
     apply_waiting_visibility();
@@ -201,6 +227,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
   async function handle_reveal(): Promise<void> {
     if (pending_reveal_turn_id === null || pending_reveal_html === null) return;
+    thinking_visual_overlay.deactivate();
     reveal_button.disabled = true;
     try {
       await mark_turn_revealed(active_topic_id, pending_reveal_turn_id);
@@ -275,10 +302,28 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     reply_container,
     waiting_area,
     prompt_box.container,
+    thinking_visual_overlay.element,
   );
 
   render_current_view();
   await resume_unfinished_turn();
+}
+
+// The icon-only buttons that step into a thinking visual, built from the set in its fixed order.
+function build_thinking_visual_buttons(on_choose: (visual: Thinking_visual) => void): HTMLDivElement {
+  const buttons = document.createElement("div");
+  buttons.className = "thinking-visual-buttons";
+  buttons.setAttribute("role", "group");
+  for (const visual of thinking_visuals) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "thinking-visual-button";
+    button.textContent = visual.hint_icon;
+    button.setAttribute("aria-label", visual.accessible_name);
+    button.addEventListener("click", () => on_choose(visual));
+    buttons.append(button);
+  }
+  return buttons;
 }
 
 function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {

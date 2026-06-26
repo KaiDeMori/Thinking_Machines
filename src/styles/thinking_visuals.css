@@ -1,62 +1,92 @@
 /*
- * The thinking visuals shown during the deferred-reveal wait. Today there is one: a calm sky whose
- * clouds drift while Otis thinks and come to rest — pausing and fading as the sky brightens — once
- * the reply is ready. That settling is the ambient readiness cue: no ping, badge, or sound, just a
- * quiet state change the user notices by glancing back (see planning/thinking_time.md). Everything
- * is CSS-driven, so no animation loop runs through the wait, and all motion is dropped under
- * prefers-reduced-motion. Sky colours come from the per-theme tokens below, so the sky follows the
- * chosen theme. The chooser that switches between visuals is hidden until more than one exists.
+ * The thinking visuals shown during the deferred-reveal wait, and the full-viewport overlay a
+ * chosen one lives in. A visual is opt-in: the user steps into it from the waiting screen, and ESC
+ * leaves it. Today there is one — clouds in the sky — a calm sky that fades in, drifts while Otis
+ * thinks, and clears (clouds dissolving, sky brightening) when the reply arrives: that clearing is
+ * the ambient readiness cue, never a reveal (see planning/thinking_time.md). The "Show me" button
+ * rests at bottom centre. Everything is CSS-driven; sky colours come from the theme tokens, and all
+ * motion is dropped under prefers-reduced-motion.
  */
 
-.thinking-visual-stage {
-  margin: 0 0 var(--space-md);
-}
-
-.thinking-visual-chooser {
+/* The icon-only buttons on the waiting screen — always in the same place and order. They are kept
+   quiet (surface, not accent) so the accent stays reserved for the "Show me" reveal. */
+.thinking-visual-buttons {
   display: flex;
   gap: var(--space-xs);
   justify-content: center;
   margin: 0 0 var(--space-sm);
 }
 
-/* The chooser is shown only once there is more than one visual to pick between; the explicit
-   display above would otherwise override the hidden attribute, so honour it here. */
-.thinking-visual-chooser[hidden] {
+.thinking-visual-buttons[hidden] {
   display: none;
 }
 
-.thinking-visual-chooser button {
+.thinking-visual-buttons .thinking-visual-button {
   margin: 0;
   padding: var(--space-xs) var(--space-sm);
   line-height: 1;
+  font-size: 1.25rem;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border-color: var(--color-border);
 }
 
+/* The full-viewport overlay. No explicit display, so the hidden attribute hides it natively. */
+.thinking-visual-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+.thinking-visual-overlay-host {
+  position: absolute;
+  inset: 0;
+}
+
+.thinking-visual-overlay-reveal {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-xl);
+  transform: translateX(-50%);
+  z-index: 2;
+  margin: 0;
+  color: var(--color-accent-ink);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.thinking-visual-overlay-reveal:hover:not(:disabled) {
+  background: var(--color-accent);
+  opacity: 0.9;
+}
+
+/* A visual fills the overlay. */
 .thinking-visual {
-  position: relative;
-  height: 10rem;
-  border-radius: var(--radius);
+  position: absolute;
+  inset: 0;
   overflow: hidden;
 }
 
-.thinking-visual--window {
+/* Clouds in the sky. */
+.thinking-visual--clouds-in-the-sky {
   /* Light theme — soft daytime blue easing to a pale horizon. */
   --sky-top: #aacbe8;
   --sky-bottom: #e9f1f6;
   --cloud-color: #ffffff;
   --cloud-opacity: 0.9;
   background: linear-gradient(to bottom, var(--sky-top), var(--sky-bottom));
-  transition: filter 2.4s ease;
+  transition: filter 2.6s ease;
 }
 
-:root[data-theme="dark"] .thinking-visual--window {
-  /* Dusk sky — deep blue-grey with clouds as a faint soft glow. */
+:root[data-theme="dark"] .thinking-visual--clouds-in-the-sky {
+  /* Dusk sky — deep blue-grey, clouds a faint soft glow. */
   --sky-top: #1c2a38;
   --sky-bottom: #2a3a44;
   --cloud-color: #9fb4c4;
-  --cloud-opacity: 0.35;
+  --cloud-opacity: 0.4;
 }
 
-:root[data-theme="pastel"] .thinking-visual--window {
+:root[data-theme="pastel"] .thinking-visual--clouds-in-the-sky {
   /* Cotton-candy sky — soft pink easing into lavender. */
   --sky-top: #f7d5ec;
   --sky-bottom: #e9e2f7;
@@ -66,42 +96,48 @@
 
 .thinking-visual-cloud {
   position: absolute;
-  left: 0;
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--cloud-color), transparent);
+  filter: blur(10px);
+  /* Hidden until the scene fades in on start; cleared again on finish. */
+  opacity: 0;
+  transition: opacity 2.6s ease;
+}
+
+/* start: the sky fades in and the clouds begin to drift. */
+.thinking-visual--clouds-in-the-sky[data-phase="drifting"] .thinking-visual-cloud {
   opacity: var(--cloud-opacity);
-  filter: blur(7px);
   animation-name: thinking-visual-cloud-drift;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
-  transition: opacity 2.4s ease;
 }
 
-/* Four clouds at different heights, sizes, and speeds for a calm, parallax drift. The per-cloud
-   left offset is only the resting position used when motion is reduced; otherwise the drift sweeps
-   each cloud clear across and the offset is incidental. */
-.thinking-visual-cloud:nth-child(1) { top: 14%; left: 8%;  width: 9rem;  height: 3.2rem; animation-duration: 64s; animation-delay: -8s; }
-.thinking-visual-cloud:nth-child(2) { top: 38%; left: 52%; width: 13rem; height: 4.2rem; animation-duration: 88s; animation-delay: -40s; }
-.thinking-visual-cloud:nth-child(3) { top: 60%; left: 28%; width: 7rem;  height: 2.6rem; animation-duration: 52s; animation-delay: -22s; }
-.thinking-visual-cloud:nth-child(4) { top: 72%; left: 70%; width: 11rem; height: 3.6rem; animation-duration: 76s; animation-delay: -60s; }
+/* finish: the reply has arrived — the clouds clear and the sky brightens (the ambient cue). */
+.thinking-visual--clouds-in-the-sky[data-phase="cleared"] {
+  filter: brightness(1.08) saturate(1.05);
+}
+
+.thinking-visual--clouds-in-the-sky[data-phase="cleared"] .thinking-visual-cloud {
+  opacity: 0;
+  animation-play-state: paused;
+}
+
+/* Five clouds at different heights, sizes, and speeds for a calm, parallax drift. The per-cloud
+   left offset is the resting position used when motion is reduced; otherwise the drift sweeps each
+   cloud clear across and the offset is incidental. */
+.thinking-visual-cloud:nth-child(1) { top: 12%; left: 6%;  width: 26vw; height: 7vw;  animation-duration: 66s; animation-delay: -10s; }
+.thinking-visual-cloud:nth-child(2) { top: 30%; left: 40%; width: 38vw; height: 10vw; animation-duration: 92s; animation-delay: -48s; }
+.thinking-visual-cloud:nth-child(3) { top: 50%; left: 22%; width: 20vw; height: 6vw;  animation-duration: 54s; animation-delay: -24s; }
+.thinking-visual-cloud:nth-child(4) { top: 66%; left: 64%; width: 32vw; height: 9vw;  animation-duration: 80s; animation-delay: -64s; }
+.thinking-visual-cloud:nth-child(5) { top: 80%; left: 80%; width: 24vw; height: 7vw;  animation-duration: 72s; animation-delay: -36s; }
 
 @keyframes thinking-visual-cloud-drift {
-  from { transform: translateX(-20rem); }
-  to   { transform: translateX(56rem); }
-}
-
-/* The ambient readiness cue: clouds pause where they are and fade as the sky gently brightens. */
-.thinking-visual--window[data-phase="ready"] {
-  filter: brightness(1.07) saturate(1.04);
-}
-
-.thinking-visual--window[data-phase="ready"] .thinking-visual-cloud {
-  animation-play-state: paused;
-  opacity: 0.12;
+  from { transform: translateX(-50vw); }
+  to   { transform: translateX(120vw); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thinking-visual-cloud {
+  .thinking-visual--clouds-in-the-sky[data-phase="drifting"] .thinking-visual-cloud {
     animation: none;
   }
 }
