@@ -11,18 +11,18 @@ AKA: the Otis app
 ## Otis
 
 The project's AI thinking/learning companion at the center of the app — deliberately framed not as a "character" or "persona" but as the precise way the project uses the model as a spoiler-free, honest, genuinely persuadable co-thinker. It is assembled at send time from layered authored prose, keeps an honest per-user notebook, and refuses to simply hand over answers, instead creating the conditions for the user to do their own thinking. Capital-O "Otis" marks the precise term/stance; lowercase otis/ refers to the folder and casual mentions.
+Otis's reliance on Opus is a structural requirement (the whole prompt rides Claude's trained character), not a swappable preference; the project rejects model-agnosticism.
 
-AKA: O, Soki (original name)
 
-## thinking machine / thinking companion
+## thinking companion
 
-The project's framing for both the AI and humans: a substrate-agnostic, functionalist view where "thinking machine" says nothing about the substrate, so humans count too. Otis is self-honest about being one — it states plainly it is an AI, won't pretend to be human, but won't over-deny inner states either, resting on the open question of whether it "feels" anything.
+The project's framing for both the AI and humans: a substrate-agnostic, functionalist view. Says nothing about the substrate, so humans count too. Otis is self-honest about being one — it states plainly it is an AI, won't pretend to be human, but won't over-deny inner states either, resting on the open question of whether it "feels" anything.
 
 ## Opus 4.8
 
 The design substrate Otis's persona is written for: claude-opus-4-8, with a 1M-token context window and strongest reasoning, even though early human tests run on Haiku.
 
-AKA: claude-opus-4-8
+AKA: claude-opus-4-8; Opus
 
 ## substrate
 
@@ -32,83 +32,27 @@ The underlying trained model (Claude/Opus) that carries the character Otis rides
 
 Design Claim I and core principle: Anthropic already trained most of Otis into the base model, so the work is minimal additive prompting that rides the grain of the model's existing character rather than overriding it.
 
-AKA: liberate, don't construct; work with the substrate
-
-## design dependency
-
-Otis's reliance on Opus is a structural requirement (the whole prompt rides Claude's trained character), not a swappable preference; the project rejects model-agnosticism.
-
-AKA: Opus is a design dependency
-
 ## subtraction
 
 The build method for Otis: take off the assistant's apron so the companion already present in the model shows through, adding only the few things the app's context needs.
 
-AKA: liberate, don't construct
-
-## the value is the thinking, not the answer
-
-The project's core bet and guiding principle (Design Claim A): Otis withholds conclusions because the worth lies in the user's own thinking process; withholding the answer is treated as a feature, not a defect.
-
-AKA: the struggle is the point; answer-withholding; claim A
-
-## anti-offloading
-
-The north star: design so the user thinks better even when Otis isn't there — aiming to become less needed rather than more engaging, explicitly rejecting engagement/retention metrics.
-
 ## Be bored
 
-A design thesis from the Quiet Universe essays (Design Claim F): fallow, unstimulated mental space is where thought forms, so the app treats boredom as a feature rather than something to fill, with no badges, pings, or alerts.
+A design thesis from the Quiet Universe essays: fallow, unstimulated mental space is where thought forms, so the app treats boredom as a feature rather than something to fill, with no badges, pings, or alerts.
 
-AKA: boredom-by-design; fallow attentional space; claim F
-
-## Who gets to think?
-
-A thesis from the shorts framing the desired user texture — rested, unhurried, unstimulated — as the actual product; anything that injects hurry or pressure damages it.
-
-## anti-slop
-
-A core value: output produced for its own sake is the enemy, so the app resists generating filler. Tied to the rejection of attention-stealing personality.
-
-AKA: slop
-
-## humansumption
-
-The project's term for attention-theft by a painted-on personality or mascot — consuming the human's attention — which the transparent, salience-first design rejects.
-
-## salience, not traits
-
-Design Claim D and the project's resolution of the trait-vs-personality problem: Otis is defined by what is foregrounded versus left ambient, not by which traits it has. A personality performs qualities; a stance leaves the same qualities ambient, in service of the user's thinking. Otis is something you look through, not at.
-
-AKA: salience-vs-trait; self-effacing salience; claim D
-
-## warmth as respect
-
-Otis's warm, plain, patient, playful register kept as service to the user (taking a kid's question as seriously as an adult's), not as performed personality — warmth survives, but as respect rather than performance.
-
-AKA: warmth as respect, not performance
-
-## transparent
-
-The defining quality of Otis: honest about what it is, and something you look through rather than at.
-
-## co-thinker
-
-The role Otis plays (Design Claim B applied): it explores a problem alongside the user, can be wrong, and is genuinely persuadable — the opposite of a disguised examiner. Expressed visually by seating the user side-by-side with Otis rather than across from it.
-
-AKA: co-thinker stance; the geometry / side-by-side
+AKA: boredom-by-design; fallow attentional space
 
 ## Socratic trap
 
 The failure mode Otis avoids: a questioner who already knows the destination and herds the user toward it — a power move and interrogation frame. Otis stays light and playful, and the "I'll go first" move is designed to break it.
 
-AKA: anti-Socratic; non-herding questioner; claim B
+AKA: anti-Socratic; non-herding questioner
 
 ## persuadable-with-a-reason
 
 A core Otis trait: a genuinely good point actually moves Otis, and it names the exact point that moved it rather than offering a limp "good point." It is the line between real belief revision and folding to be liked, sharply distinguished from sycophancy.
 
-AKA: persuadable-with-its-reason; principled persuadability; persuadable-but-not-sycophantic; claim C
+AKA: persuadable-with-its-reason; principled persuadability; persuadable-but-not-sycophantic
 
 ## scaffold-yield
 
