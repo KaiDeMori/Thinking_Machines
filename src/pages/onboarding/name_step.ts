@@ -1,17 +1,12 @@
-import type { Navigate } from "../app_router";
-import { current_UI_strings } from "../localisation/current_UI_strings";
-import {
-  clear_pending_onboarding_language,
-  create_user,
-  read_pending_onboarding_language,
-  update_current_user,
-} from "../storage/user_store";
+import type { Navigate } from "../../app_router";
+import { current_UI_strings } from "../../localisation/current_UI_strings";
+import { promote_onboarding_user_to_current, update_onboarding_user } from "../../storage/user_store";
 
-// Create a user from a freely-chosen name, then chain into onboarding. Reached from the language
-// step — the first thing a new user does — so the interface (and this page) already speaks the
-// chosen language; the choice is applied to the new user here (see
-// planning/application_pages_and_navigation.md and planning/new_user_onboarding.md).
-export function render_create_user_page(mount_point: HTMLElement, navigate: Navigate): void {
+// The new user names themselves, after language and theme are already set on their in-progress
+// record. The name is the last thing the record was missing, so saving it promotes the record to
+// the chosen user; until then an abandoned flow never disturbs whoever is currently chosen (see
+// planning/new_user_onboarding.md). Onboarding continues with the visual-representation choice.
+export function render_name_step(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 
   const text = current_UI_strings();
@@ -42,13 +37,9 @@ export function render_create_user_page(mount_point: HTMLElement, navigate: Navi
       status_line.textContent = text.create_user.username_required;
       return;
     }
-    create_user(username);
-    // Language was chosen first (the bare language step) and held until the user existed; apply it
-    // now, then clear the transient slot. Onboarding continues with the theme choice.
-    const pending_language = read_pending_onboarding_language();
-    if (pending_language) update_current_user({ language: pending_language });
-    clear_pending_onboarding_language();
-    navigate({ name: "onboarding", step: "theme" });
+    update_onboarding_user({ username });
+    promote_onboarding_user_to_current();
+    navigate({ name: "onboarding", step: "visual_representation" });
   });
 
   mount_point.append(

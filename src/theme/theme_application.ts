@@ -1,4 +1,4 @@
-import { read_current_user } from "../storage/user_store";
+import { read_effective_current_user } from "../storage/user_store";
 
 // The visual theme is recorded during onboarding as a display label. We resolve that label to a
 // stable id and expose it as a data-attribute on the document root, where the stylesheet's
@@ -15,10 +15,11 @@ export function resolve_theme_id(stored_theme: string | null): Theme_id {
   return default_theme_id;
 }
 
-// Applies the current user's chosen theme to the document root. Called on every navigation so
-// the theme always matches whoever is currently chosen — including before any user exists,
+// Applies the chosen theme to the document root, from the user currently in focus — the in-progress
+// onboarding user while a new-user flow runs, otherwise the chosen user. Called on every navigation
+// so the theme always matches who the interface is presenting, including before any user exists,
 // where it falls back to the default.
 export function apply_current_user_theme(): void {
-  const current_user = read_current_user();
-  document.documentElement.dataset.theme = resolve_theme_id(current_user?.theme ?? null);
+  const effective_user = read_effective_current_user();
+  document.documentElement.dataset.theme = resolve_theme_id(effective_user?.theme ?? null);
 }

@@ -1,6 +1,5 @@
 import { render_conversation_page } from "./pages/conversation_page";
 import { render_config_hub_page } from "./pages/config_hub_page";
-import { render_create_user_page } from "./pages/create_user_page";
 import { render_home_page } from "./pages/home_page";
 import { render_onboarding_step } from "./pages/onboarding/onboarding";
 import { render_reread_intro_page } from "./pages/reread_intro_page";
@@ -18,6 +17,7 @@ import { apply_current_user_theme } from "./theme/theme_application";
 export type Onboarding_step =
   | "language"
   | "theme"
+  | "name"
   | "visual_representation"
   | "welcome"
   | "explain"
@@ -26,7 +26,6 @@ export type Onboarding_step =
 
 export type Route =
   | { name: "technical_config" }
-  | { name: "create_user" }
   | { name: "onboarding"; step: Onboarding_step }
   | { name: "home" }
   | { name: "config_hub" }
@@ -52,8 +51,6 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
   switch (route.name) {
     case "technical_config":
       return render_technical_config_page(mount_point, navigate);
-    case "create_user":
-      return render_create_user_page(mount_point, navigate);
     case "onboarding":
       return render_onboarding_step(mount_point, navigate, route.step);
     case "home":

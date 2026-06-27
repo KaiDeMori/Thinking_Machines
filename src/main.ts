@@ -6,15 +6,17 @@ import "./styles/visual_representation.css";
 import { create_navigate } from "./app_router";
 import { determine_initial_route } from "./initial_route";
 import { install_submit_shortcuts } from "./input_shortcuts";
-import { clear_pending_onboarding_language } from "./storage/user_store";
+import { clear_onboarding_user_id } from "./storage/user_store";
 import { install_model_listing_console_helper } from "./dev/model_listing_console_helper";
 import { install_storage_reset_console_helper } from "./dev/storage_reset_console_helper";
 
 install_submit_shortcuts();
 
-// A fresh app load is a fresh start for the transient onboarding language, so an abandoned new-user
-// flow never leaks its choice into this session (see planning/internationalisation.md).
-clear_pending_onboarding_language();
+// A fresh app load is a fresh start for the new-user flow: drop this tab's pointer to any
+// in-progress onboarding user, so an abandoned flow never resumes or leaks into this session. The
+// half-made record it pointed at is harmless — it has no name, so it is never chosen and never
+// listed (see planning/new_user_onboarding.md).
+clear_onboarding_user_id();
 
 const application_root = document.getElementById("app");
 if (application_root) {

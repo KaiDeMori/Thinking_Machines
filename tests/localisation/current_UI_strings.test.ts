@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach } from "vitest";
 
 import {
-  clear_pending_onboarding_language,
+  begin_or_resume_onboarding_user,
+  clear_onboarding_user_id,
   create_user,
   update_current_user,
-  write_pending_onboarding_language,
+  update_onboarding_user,
 } from "@src/storage/user_store";
 import { current_UI_strings } from "@src/localisation/current_UI_strings";
 
@@ -13,7 +14,7 @@ import { current_UI_strings } from "@src/localisation/current_UI_strings";
 describe("localisation — current_UI_strings reads the live stored language", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    // The pending onboarding language lives in sessionStorage, so clear it too between cases.
+    // The in-progress onboarding pointer lives in sessionStorage, so clear it too between cases.
     window.sessionStorage.clear();
   });
 
@@ -47,15 +48,18 @@ describe("localisation — current_UI_strings reads the live stored language", (
 
     // A new user is being added and has just picked German; the interface follows the pick at once,
     // without disturbing the still-current English user.
-    write_pending_onboarding_language("de");
+    begin_or_resume_onboarding_user();
+    update_onboarding_user({ language: "de" });
     expect(current_UI_strings().home.configuration).toBe("Konfiguration");
 
-    clear_pending_onboarding_language();
+    // Abandoning the new-user flow returns resolution to the still-current English user.
+    clear_onboarding_user_id();
     expect(current_UI_strings().home.configuration).toBe("Configuration");
   });
 
-  it("uses the pending onboarding language before any user exists", () => {
-    write_pending_onboarding_language("de");
+  it("uses the in-progress onboarding language before any user exists", () => {
+    begin_or_resume_onboarding_user();
+    update_onboarding_user({ language: "de" });
     expect(current_UI_strings().home.configuration).toBe("Konfiguration");
   });
 });

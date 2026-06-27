@@ -1,7 +1,7 @@
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { clear_active_topic_pointer, clear_turn_draft } from "../storage/topic_store";
-import { read_all_users, read_current_user, set_current_user, type Stored_user } from "../storage/user_store";
+import { read_current_user, read_named_users, set_current_user, type Stored_user } from "../storage/user_store";
 
 // Switch between users or create a new one. Each user keeps a separate shelf and character
 // sheet; switching lands on Home with no active Topic (see planning/data_and_storage.md).
@@ -15,7 +15,7 @@ export function render_users_page(mount_point: HTMLElement, navigate: Navigate):
   page_heading.textContent = text.users.page_heading;
 
   const users_container = document.createElement("div");
-  for (const user of read_all_users()) {
+  for (const user of read_named_users()) {
     users_container.append(build_user_entry(user, current_user, navigate));
   }
 

@@ -6,7 +6,7 @@
 
 const users_storage_key = "thinking_machines.users";
 const current_user_id_storage_key = "thinking_machines.current_user_id";
-const pending_onboarding_language_storage_key = "thinking_machines.pending_onboarding_language";
+const onboarding_user_id_storage_key = "thinking_machines.onboarding_user_id";
 
 export interface Stored_user {
   user_id: string;
@@ -27,6 +27,12 @@ export function read_all_users(): Stored_user[] {
   }
 }
 
+// Only completed users — those that finished onboarding and earned a name. A user mid-creation
+// has an empty username and stays out of the user list until promoted (see the onboarding user).
+export function read_named_users(): Stored_user[] {
+  return read_all_users().filter((user) => user.username !== "");
+}
+
 export function read_current_user(): Stored_user | null {
   const current_user_id = window.localStorage.getItem(current_user_id_storage_key);
   if (!current_user_id) return null;
@@ -37,7 +43,73 @@ export function set_current_user(user_id: string): void {
   window.localStorage.setItem(current_user_id_storage_key, user_id);
 }
 
+// Create a complete user from a freely-chosen name and make them current — the one-shot form used
+// where a finished user is wanted directly. The onboarding flow instead stages a user (see
+// create_onboarding_user) so language and theme can be set before the name exists.
 export function create_user(username: string): Stored_user {
+  const user = append_new_user(username);
+  set_current_user(user.user_id);
+  return user;
+}
+
+// Merges partial config into the current user — used by the Appearance page to record later edits.
+export function update_current_user(changes: Partial<Omit<Stored_user, "user_id">>): void {
+  const current_user = read_current_user();
+  if (current_user) update_user_by_id(current_user.user_id, changes);
+}
+
+// The new user being built right now, before they have a name. It is created up front so language
+// and theme can be set on a real record — no transient side-slots — and is held by a per-tab pointer
+// in sessionStorage rather than being made current immediately. That keeps an in-progress (or
+// abandoned) new-user flow from disturbing whoever is currently chosen, here or in another tab; the
+// record becomes current only when the name step promotes it (see planning/new_user_onboarding.md).
+export function read_onboarding_user_id(): string | null {
+  return window.sessionStorage.getItem(onboarding_user_id_storage_key);
+}
+
+export function clear_onboarding_user_id(): void {
+  window.sessionStorage.removeItem(onboarding_user_id_storage_key);
+}
+
+export function read_onboarding_user(): Stored_user | null {
+  const onboarding_user_id = read_onboarding_user_id();
+  if (!onboarding_user_id) return null;
+  return read_all_users().find((user) => user.user_id === onboarding_user_id) ?? null;
+}
+
+// The user the interface is presenting right now: the in-progress onboarding user while a new-user
+// flow runs in this tab, otherwise the chosen user. Locale and theme resolve through this, so a
+// new user's language and theme picks take effect immediately and bleed-free.
+export function read_effective_current_user(): Stored_user | null {
+  return read_onboarding_user() ?? read_current_user();
+}
+
+function create_onboarding_user(): Stored_user {
+  const user = append_new_user("");
+  window.sessionStorage.setItem(onboarding_user_id_storage_key, user.user_id);
+  return user;
+}
+
+// Reuse this tab's in-progress user if it still exists (so stepping back and forth keeps one draft),
+// otherwise start a fresh one.
+export function begin_or_resume_onboarding_user(): Stored_user {
+  return read_onboarding_user() ?? create_onboarding_user();
+}
+
+export function update_onboarding_user(changes: Partial<Omit<Stored_user, "user_id">>): void {
+  const onboarding_user_id = read_onboarding_user_id();
+  if (onboarding_user_id) update_user_by_id(onboarding_user_id, changes);
+}
+
+// The new user has a name now: make them the chosen user and end the in-progress flow.
+export function promote_onboarding_user_to_current(): void {
+  const onboarding_user_id = read_onboarding_user_id();
+  if (!onboarding_user_id) return;
+  set_current_user(onboarding_user_id);
+  clear_onboarding_user_id();
+}
+
+function append_new_user(username: string): Stored_user {
   const user: Stored_user = {
     user_id: crypto.randomUUID(),
     username,
@@ -46,39 +118,16 @@ export function create_user(username: string): Stored_user {
     visual_representation: null,
   };
   write_all_users([...read_all_users(), user]);
-  set_current_user(user.user_id);
   return user;
 }
 
-// Merges partial config into the current user — used by onboarding to record the language,
-// theme, and visual-representation choices as they are made.
-export function update_current_user(changes: Partial<Omit<Stored_user, "user_id">>): void {
-  const current_user = read_current_user();
-  if (!current_user) return;
+function update_user_by_id(user_id: string, changes: Partial<Omit<Stored_user, "user_id">>): void {
   const updated = read_all_users().map((user) =>
-    user.user_id === current_user.user_id ? { ...user, ...changes } : user,
+    user.user_id === user_id ? { ...user, ...changes } : user,
   );
   write_all_users(updated);
 }
 
 function write_all_users(users: Stored_user[]): void {
   window.localStorage.setItem(users_storage_key, JSON.stringify(users));
-}
-
-// The interface language a new user picks at the very start of onboarding, before their record
-// exists. It is transient and held in sessionStorage — per-tab, not per-install — so it drives the
-// interface only within the tab running the new-user flow and can never bleed into another tab where
-// a different user is current. It is applied to the user when they are created, and reset on app
-// open so an abandoned flow never leaks into a later session in the same tab (see
-// planning/internationalisation.md).
-export function read_pending_onboarding_language(): string | null {
-  return window.sessionStorage.getItem(pending_onboarding_language_storage_key);
-}
-
-export function write_pending_onboarding_language(language: string): void {
-  window.sessionStorage.setItem(pending_onboarding_language_storage_key, language);
-}
-
-export function clear_pending_onboarding_language(): void {
-  window.sessionStorage.removeItem(pending_onboarding_language_storage_key);
 }

@@ -1,12 +1,12 @@
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
-import { update_current_user } from "../../storage/user_store";
+import { update_onboarding_user } from "../../storage/user_store";
 import { theme_option_ids } from "../appearance_options";
 import { build_choice_button } from "./onboarding";
 
-// Options are listed with the pre-selected one first. The chosen theme is stored as its stable id
-// and applied by the router on the next navigation (see src/theme/theme_application.ts); it can be
-// changed later on the Appearance page.
+// Options are listed with the pre-selected one first. The chosen theme is stored as its stable id on
+// the in-progress user and applied by the router on the next navigation (see
+// src/theme/theme_application.ts); it can be changed later on the Appearance page.
 export function render_theme_step(mount_point: HTMLElement, navigate: Navigate): void {
   const text = current_UI_strings();
 
@@ -20,8 +20,8 @@ export function render_theme_step(mount_point: HTMLElement, navigate: Navigate):
   footer_note.textContent = text.onboarding.changeable_later;
 
   const choose = (theme: string) => {
-    update_current_user({ theme });
-    navigate({ name: "onboarding", step: "visual_representation" });
+    update_onboarding_user({ theme });
+    navigate({ name: "onboarding", step: "name" });
   };
 
   mount_point.append(opening_line, sub_line);
