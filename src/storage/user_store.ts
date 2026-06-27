@@ -20,23 +20,11 @@ export function read_all_users(): Stored_user[] {
   const raw = window.localStorage.getItem(users_storage_key);
   if (!raw) return [];
   try {
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? parsed.map(normalise_stored_user) : [];
+    const parsed = JSON.parse(raw) as Stored_user[];
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
-}
-
-// Reads one stored user, accepting the legacy `nickname` field (renamed to `username`) so records
-// written before the rename keep their name.
-function normalise_stored_user(record: Partial<Stored_user> & { nickname?: string }): Stored_user {
-  return {
-    user_id: record.user_id ?? "",
-    username: record.username ?? record.nickname ?? "",
-    language: record.language ?? null,
-    theme: record.theme ?? null,
-    visual_representation: record.visual_representation ?? null,
-  };
 }
 
 export function read_current_user(): Stored_user | null {

@@ -43,7 +43,7 @@ export const UI_strings_english = {
     visual_representation_heading: "Visual representation",
     theme_options: {
       light: "light (positive-bias)",
-      dark: "dark (positive-bias)",
+      dark: "dark (negative-bias)",
       pastel: "pastel (cute-bias 😊)",
     },
     visual_none_label: "None",
