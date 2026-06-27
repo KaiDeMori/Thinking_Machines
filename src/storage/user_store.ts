@@ -66,17 +66,19 @@ function write_all_users(users: Stored_user[]): void {
 }
 
 // The interface language a new user picks at the very start of onboarding, before their record
-// exists. It is transient and per-install: it drives the interface during the new-user flow, is
-// applied to the user when they are created, and is reset on app open so it never leaks from an
-// abandoned flow into a later session (see planning/internationalisation.md).
+// exists. It is transient and held in sessionStorage — per-tab, not per-install — so it drives the
+// interface only within the tab running the new-user flow and can never bleed into another tab where
+// a different user is current. It is applied to the user when they are created, and reset on app
+// open so an abandoned flow never leaks into a later session in the same tab (see
+// planning/internationalisation.md).
 export function read_pending_onboarding_language(): string | null {
-  return window.localStorage.getItem(pending_onboarding_language_storage_key);
+  return window.sessionStorage.getItem(pending_onboarding_language_storage_key);
 }
 
 export function write_pending_onboarding_language(language: string): void {
-  window.localStorage.setItem(pending_onboarding_language_storage_key, language);
+  window.sessionStorage.setItem(pending_onboarding_language_storage_key, language);
 }
 
 export function clear_pending_onboarding_language(): void {
-  window.localStorage.removeItem(pending_onboarding_language_storage_key);
+  window.sessionStorage.removeItem(pending_onboarding_language_storage_key);
 }

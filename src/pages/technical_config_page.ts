@@ -15,6 +15,12 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   mount_point.replaceChildren();
 
   const text = current_UI_strings();
+  const onward_route = continue_route();
+  // A returning user (one already exists) reached this page from configuration; they must be able to
+  // leave without a successful live test, since being offline, Anthropic being down, or a
+  // since-revoked key would otherwise strand them here. First-run (no user yet) omits this exit, so
+  // the app cannot be left unconfigured.
+  const is_returning_user = read_current_user() !== null;
 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.technical_config.page_heading;
@@ -63,7 +69,7 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     const outcome = await verify_api_key_connection(api_key_value);
     if (outcome.status === "connection_ok") {
       write_stored_api_key(api_key_value);
-      navigate(continue_route());
+      navigate(onward_route);
       return;
     }
 
@@ -75,6 +81,14 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   }
 
   mount_point.append(page_heading, api_key_input, test_button, outcome_line);
+
+  if (is_returning_user) {
+    const back_button = document.createElement("button");
+    back_button.type = "button";
+    back_button.textContent = text.common.back_to_configuration;
+    back_button.addEventListener("click", () => navigate(onward_route));
+    mount_point.append(back_button);
+  }
 }
 
 // First startup (no user yet) begins the new-user flow at the language choice; a returning user

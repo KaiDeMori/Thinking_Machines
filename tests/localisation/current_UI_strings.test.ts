@@ -11,7 +11,11 @@ import { current_UI_strings } from "@src/localisation/current_UI_strings";
 // `configuration` differs between the catalogs ("Configuration" vs "Konfiguration"), so it is the
 // telltale that the live read resolved to the right locale.
 describe("localisation — current_UI_strings reads the live stored language", () => {
-  beforeEach(() => window.localStorage.clear());
+  beforeEach(() => {
+    window.localStorage.clear();
+    // The pending onboarding language lives in sessionStorage, so clear it too between cases.
+    window.sessionStorage.clear();
+  });
 
   it("defaults to English when no user has been created", () => {
     expect(current_UI_strings().home.configuration).toBe("Configuration");

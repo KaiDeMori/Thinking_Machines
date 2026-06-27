@@ -1,6 +1,6 @@
 # New-user onboarding
 
-**Per-user, not per-install.** Onboarding runs **each time a new user is created** (after the nickname is set on the users page — see [application_pages_and_navigation.md](application_pages_and_navigation.md)). It is **strictly separate** from technical setup (API keys/endpoints), which is per-install and lives on the technical config page — see [model_providers.md](model_providers.md).
+**Per-user, not per-install.** Onboarding runs **each time a new user is created**. It **opens with the language choice** — a deliberately bare page (just the language buttons), since it must come before any localised text — and the **nickname is collected right after it** (the create-user page), so that page already speaks the chosen language; the rest of onboarding follows (see [application_pages_and_navigation.md](application_pages_and_navigation.md) and [internationalisation.md](internationalisation.md)). Onboarding is **strictly separate** from technical setup (API keys/endpoints), which is per-install and lives on the technical config page — see [model_providers.md](model_providers.md).
 
 Onboarding is the user's first taste of the app's spirit, so we make the first taste **itself a small act of thinking**, not a form to fill in (see [philosophy.md](philosophy.md)).
 

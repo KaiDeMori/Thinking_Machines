@@ -25,13 +25,14 @@ flowchart TD
     RESUME -- "Yes — resume" --> RENDER
     RESUME -- "No" --> HOME
 
-    HOME["Home page — previous Topics + config"] -- "Config → Users → Create user" --> ONB
+    HOME["Home page — previous Topics + config"] -- "Config → Users → New user" --> ONB
     HOME -- "Start new Topic" --> Q
     HOME -- "Continue a Topic" --> RENDER
 
     subgraph ONB["New-user onboarding"]
       direction TB
-      LANG["Language selection"] --> THEME["Theme selection"]
+      LANG["Language selection — bare, comes first"] --> NICK["Nickname — create user"]
+      NICK --> THEME["Theme selection"]
       THEME --> VIS["Visual representation"]
       VIS --> WELCOME["Welcome — Otis invites user to sit"]
       WELCOME --> EXPLAIN["Explain the idea"]
