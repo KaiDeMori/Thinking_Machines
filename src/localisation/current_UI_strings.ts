@@ -4,6 +4,8 @@ import type { UI_strings } from "./UI_strings_contract";
 import { UI_strings_english } from "./UI_strings_english";
 import { UI_strings_deutsch } from "./UI_strings_deutsch";
 
+export type { UI_strings } from "./UI_strings_contract";
+
 const catalogs: Record<Locale_id, UI_strings> = {
   en: UI_strings_english,
   de: UI_strings_deutsch,

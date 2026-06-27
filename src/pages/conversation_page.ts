@@ -2,6 +2,7 @@ import MarkdownIt from "markdown-it";
 import DOMPurify from "dompurify";
 
 import type { Navigate } from "../app_router";
+import { current_UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import {
@@ -24,12 +25,8 @@ const markdown_renderer = new MarkdownIt({ typographer: true, linkify: true });
 // buttons that step into a thinking visual — never a spinner, and the response is never shown until
 // asked for. A chosen visual fills the viewport; when the reply arrives its finish transition is the
 // ambient cue (no ping, badge, or sound) and a "Show me" button appears. The away invitation lives
-// in the away visual now, not on the waiting screen. Copy uses fuzzy timing, never a timer. See
-// planning/thinking_time.md.
-const thinking_state_line = "Let me think about that…";
-const ready_state_line = "Your thought is ready when you are.";
-const reveal_button_label = "Show me";
-const failed_state_line = "Otis's thinking was interrupted. Reload to pick it back up.";
+// in the away visual now, not on the waiting screen. Copy uses fuzzy timing, never a timer. The
+// waiting copy is localised, resolved per render from current_UI_strings(). See planning/thinking_time.md.
 
 type Waiting_state =
   | { kind: "idle" }
@@ -54,9 +51,11 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     return;
   }
 
+  const text = current_UI_strings();
+
   const intent = find_intent_by_id(active_topic.intent_id);
   if (!intent) {
-    render_unrecoverable(mount_point, navigate, "The saved intent is no longer recognised.");
+    render_unrecoverable(mount_point, navigate, text.conversation.intent_not_recognised);
     return;
   }
 
@@ -64,11 +63,11 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   const active_topic_id = active_topic.topic_id;
 
   const page_heading = document.createElement("h1");
-  page_heading.textContent = "Otis";
+  page_heading.textContent = text.conversation.page_heading;
 
   const back_to_home_button = document.createElement("button");
   back_to_home_button.type = "button";
-  back_to_home_button.textContent = "Back to Home";
+  back_to_home_button.textContent = text.common.back_to_home;
   back_to_home_button.addEventListener("click", () => {
     clear_active_topic_pointer();
     clear_turn_draft();
@@ -95,10 +94,13 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   const waiting_area = document.createElement("section");
   waiting_area.setAttribute("role", "status");
   const waiting_state_line = document.createElement("p");
-  const thinking_visual_buttons = build_thinking_visual_buttons((visual) => activate_thinking_visual(visual));
+  const thinking_visual_buttons = build_thinking_visual_buttons(
+    text.conversation.thinking_visuals_group_label,
+    (visual) => activate_thinking_visual(visual),
+  );
   const reveal_button = document.createElement("button");
   reveal_button.type = "button";
-  reveal_button.textContent = reveal_button_label;
+  reveal_button.textContent = text.conversation.reveal_button;
   reveal_button.addEventListener("click", () => {
     void handle_reveal();
   });
@@ -109,7 +111,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   // built once here and the activated visual draws its content (salient words, away invitation)
   // from it during the wait.
   const thinking_visual_overlay = create_thinking_visual_overlay({
-    reveal_label: reveal_button_label,
+    reveal_label: text.conversation.reveal_button,
     on_reveal: () => {
       void handle_reveal();
     },
@@ -197,20 +199,20 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
         thinking_visual_overlay.deactivate();
         break;
       case "thinking":
-        waiting_state_line.textContent = thinking_state_line;
+        waiting_state_line.textContent = text.conversation.thinking_state_line;
         // A fresh turn starts on the calm waiting screen — never inheriting a prior visual.
         thinking_visual_overlay.deactivate();
         break;
       case "ready":
-        waiting_state_line.textContent = ready_state_line;
+        waiting_state_line.textContent = text.conversation.ready_state_line;
         // If the user is inside a visual, its finish transition is the ambient cue; otherwise the
         // "Show me" button appearing on the page is.
         if (thinking_visual_overlay.is_active()) thinking_visual_overlay.finish();
         break;
       case "failed":
         waiting_state_line.textContent = state.detail
-          ? `${failed_state_line} ${state.detail}`
-          : failed_state_line;
+          ? `${text.conversation.thinking_interrupted} ${state.detail}`
+          : text.conversation.thinking_interrupted;
         thinking_visual_overlay.deactivate();
         break;
     }
@@ -270,12 +272,12 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
     const api_key = read_stored_api_key();
     if (!api_key) {
-      render_waiting_area({ kind: "failed", detail: "No API key — open Configuration first." });
+      render_waiting_area({ kind: "failed", detail: text.conversation.no_api_key_detail });
       return;
     }
     const pending_intent = find_intent_by_id(pending_turn.intent_id);
     if (!pending_intent) {
-      render_waiting_area({ kind: "failed", detail: "The saved intent is no longer recognised." });
+      render_waiting_area({ kind: "failed", detail: text.conversation.intent_not_recognised });
       return;
     }
 
@@ -314,11 +316,14 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 }
 
 // The icon-only buttons that step into a thinking visual, built from the set in its fixed order.
-function build_thinking_visual_buttons(on_choose: (visual: Thinking_visual) => void): HTMLDivElement {
+function build_thinking_visual_buttons(
+  group_label: string,
+  on_choose: (visual: Thinking_visual) => void,
+): HTMLDivElement {
   const buttons = document.createElement("div");
   buttons.className = "thinking-visual-buttons";
   buttons.setAttribute("role", "group");
-  buttons.setAttribute("aria-label", "Thinking visuals");
+  buttons.setAttribute("aria-label", group_label);
   for (const visual of thinking_visuals) {
     const button = document.createElement("button");
     button.type = "button";
@@ -360,7 +365,7 @@ function render_unrecoverable(mount_point: HTMLElement, navigate: Navigate, mess
   status_line.textContent = message;
   const back_to_home_button = document.createElement("button");
   back_to_home_button.type = "button";
-  back_to_home_button.textContent = "Back to Home";
+  back_to_home_button.textContent = current_UI_strings().common.back_to_home;
   back_to_home_button.addEventListener("click", () => {
     clear_active_topic_pointer();
     clear_turn_draft();

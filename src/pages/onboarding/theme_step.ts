@@ -1,4 +1,5 @@
 import type { Navigate } from "../../app_router";
+import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { update_current_user } from "../../storage/user_store";
 import { theme_options } from "../appearance_options";
 import { build_choice_button } from "./onboarding";
@@ -6,14 +7,16 @@ import { build_choice_button } from "./onboarding";
 // Options are listed with the pre-selected one first. The chosen theme is applied by the router on the next navigation
 // (see src/theme/theme_application.ts); it can be changed later on the Appearance page.
 export function render_theme_step(mount_point: HTMLElement, navigate: Navigate): void {
+  const text = current_UI_strings();
+
   const opening_line = document.createElement("h1");
-  opening_line.textContent = "Hello fellow being!";
+  opening_line.textContent = text.onboarding.theme.page_heading;
 
   const sub_line = document.createElement("p");
-  sub_line.textContent = "Before we begin: How do you want this page to look?";
+  sub_line.textContent = text.onboarding.theme.sub_line;
 
   const footer_note = document.createElement("p");
-  footer_note.textContent = "This can still be changed later.";
+  footer_note.textContent = text.onboarding.changeable_later;
 
   const choose = (theme: string) => {
     update_current_user({ theme });

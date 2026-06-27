@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import { request_otis_reply } from "../anthropic/anthropic_client_seam";
 import { otis_testing_model_id } from "../anthropic/anthropic_models";
+import { current_UI_strings } from "../localisation/current_UI_strings";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
 import { assemble_otis_prompt, type Otis_prose_layers } from "../otis/otis_prompt_assembler";
 import { build_user_context_for_current_user } from "../otis/otis_user_context";
@@ -85,17 +86,19 @@ export async function execute_pending_turn(
 export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   const { get_session, on_turn_sent, on_reply_ready, on_reply_failed, execute_request_on_send = true } = config;
 
+  const text = current_UI_strings();
+
   const container = document.createElement("div");
 
   const prompt_input = document.createElement("textarea");
   prompt_input.rows = 4;
   prompt_input.cols = 60;
-  prompt_input.placeholder = "Type your first words.";
+  prompt_input.placeholder = text.prompt_box.placeholder;
   prompt_input.spellcheck = false;
 
   const send_button = document.createElement("button");
   send_button.type = "button";
-  send_button.textContent = "Send";
+  send_button.textContent = text.prompt_box.send;
   // The composer is multi-line, so Ctrl/Cmd+Enter sends and a plain Enter inserts a new line.
   // The app-wide handler in input_shortcuts.ts reads this marker (see that module).
   send_button.dataset.submitShortcut = "";
@@ -137,17 +140,17 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   async function handle_send(): Promise<void> {
     const api_key = read_stored_api_key();
     if (!api_key) {
-      status_line.textContent = "No API key stored — open Configuration first.";
+      status_line.textContent = text.prompt_box.no_api_key;
       return;
     }
     const session = get_session();
     if (!session) {
-      status_line.textContent = "Choose a question first.";
+      status_line.textContent = text.prompt_box.choose_question_first;
       return;
     }
     const user_prompt = prompt_input.value.trim();
     if (!user_prompt) {
-      status_line.textContent = "Type something first.";
+      status_line.textContent = text.prompt_box.type_something_first;
       return;
     }
 

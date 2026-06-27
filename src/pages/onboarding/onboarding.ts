@@ -1,4 +1,5 @@
 import type { Navigate, Onboarding_step } from "../../app_router";
+import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { render_explain_step } from "./explain_step";
 import { render_first_situation_step } from "./first_situation_step";
 import { render_language_step } from "./language_step";
@@ -46,7 +47,7 @@ export function build_choice_button(label: string, on_choose: () => void): HTMLB
 export function build_continue_button(on_continue: () => void): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = "Continue";
+  button.textContent = current_UI_strings().common.continue;
   button.addEventListener("click", on_continue);
   return button;
 }

@@ -1,4 +1,5 @@
 import type { Navigate } from "../../app_router";
+import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { write_user_situation } from "../../storage/user_profile_store";
 import { read_current_user } from "../../storage/user_store";
 import { build_continue_button } from "./onboarding";
@@ -11,8 +12,9 @@ const placeholder_user_situation = { location: "example location", description: 
 
 export function render_first_situation_step(mount_point: HTMLElement, navigate: Navigate): void {
   const page_heading = document.createElement("h1");
-  page_heading.textContent = "Your situation";
+  page_heading.textContent = current_UI_strings().onboarding.first_situation.page_heading;
 
+  // Placeholder body — the real mood-select situation flow arrives with M4.
   const body = document.createElement("p");
   body.textContent = "Situation content placeholder.";
 

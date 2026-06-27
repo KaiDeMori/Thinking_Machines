@@ -1,4 +1,5 @@
 import type { Navigate } from "../app_router";
+import { current_UI_strings } from "../localisation/current_UI_strings";
 import { read_current_user, update_current_user } from "../storage/user_store";
 import { apply_current_user_theme } from "../theme/theme_application";
 import { theme_options, visual_representation_options } from "./appearance_options";
@@ -16,18 +17,20 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
     return;
   }
 
+  const text = current_UI_strings();
+
   const page_heading = document.createElement("h1");
-  page_heading.textContent = "Appearance";
+  page_heading.textContent = text.appearance.page_heading;
 
   const theme_heading = document.createElement("h2");
-  theme_heading.textContent = "Theme";
+  theme_heading.textContent = text.appearance.theme_heading;
   const theme_group = build_option_group(theme_options, current_user.theme, (theme) => {
     update_current_user({ theme });
     apply_current_user_theme();
   });
 
   const visual_heading = document.createElement("h2");
-  visual_heading.textContent = "Visual representation";
+  visual_heading.textContent = text.appearance.visual_representation_heading;
   const visual_group = build_option_group(
     visual_representation_options,
     current_user.visual_representation,
@@ -38,7 +41,7 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
 
   const back_to_config_button = document.createElement("button");
   back_to_config_button.type = "button";
-  back_to_config_button.textContent = "Back to Configuration";
+  back_to_config_button.textContent = text.common.back_to_configuration;
   back_to_config_button.addEventListener("click", () => navigate({ name: "config_hub" }));
 
   mount_point.append(

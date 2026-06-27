@@ -1,4 +1,5 @@
 import type { Navigate } from "../app_router";
+import { current_UI_strings } from "../localisation/current_UI_strings";
 import { clear_active_topic_pointer, clear_turn_draft } from "../storage/topic_store";
 import { read_all_users, read_current_user, set_current_user, type Stored_user } from "../storage/user_store";
 
@@ -8,9 +9,10 @@ export function render_users_page(mount_point: HTMLElement, navigate: Navigate):
   mount_point.replaceChildren();
 
   const current_user = read_current_user();
+  const text = current_UI_strings();
 
   const page_heading = document.createElement("h1");
-  page_heading.textContent = "Users";
+  page_heading.textContent = text.users.page_heading;
 
   const users_container = document.createElement("div");
   for (const user of read_all_users()) {
@@ -19,12 +21,12 @@ export function render_users_page(mount_point: HTMLElement, navigate: Navigate):
 
   const create_user_button = document.createElement("button");
   create_user_button.type = "button";
-  create_user_button.textContent = "Create new user";
+  create_user_button.textContent = text.users.create_new_user;
   create_user_button.addEventListener("click", () => navigate({ name: "create_user" }));
 
   const back_to_home_button = document.createElement("button");
   back_to_home_button.type = "button";
-  back_to_home_button.textContent = "Back to Home";
+  back_to_home_button.textContent = text.common.back_to_home;
   back_to_home_button.addEventListener("click", () => navigate({ name: "home" }));
 
   mount_point.append(page_heading, users_container, create_user_button, back_to_home_button);

@@ -1,4 +1,5 @@
 import type { Navigate } from "../app_router";
+import { current_UI_strings } from "../localisation/current_UI_strings";
 import { available_intents } from "../otis/otis_prose_layers";
 import { clear_active_topic_pointer, clear_turn_draft } from "../storage/topic_store";
 import { read_current_user } from "../storage/user_store";
@@ -20,13 +21,14 @@ export function render_topic_start_page(mount_point: HTMLElement, navigate: Navi
   }
 
   let session: Topic_session | null = null;
+  const text = current_UI_strings();
 
   const page_heading = document.createElement("h1");
-  page_heading.textContent = "Start a new Topic";
+  page_heading.textContent = text.topic_start.page_heading;
 
   const back_to_home_button = document.createElement("button");
   back_to_home_button.type = "button";
-  back_to_home_button.textContent = "Back to Home";
+  back_to_home_button.textContent = text.common.back_to_home;
   back_to_home_button.addEventListener("click", () => {
     clear_active_topic_pointer();
     clear_turn_draft();

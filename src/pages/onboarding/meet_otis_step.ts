@@ -1,4 +1,5 @@
 import type { Navigate } from "../../app_router";
+import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { write_character_sheet } from "../../storage/user_profile_store";
 import { read_current_user } from "../../storage/user_store";
 import { build_visual_representation_scene_image } from "../../visual_representation/visual_representation_scene_image";
@@ -18,8 +19,9 @@ export function render_meet_otis_step(mount_point: HTMLElement, navigate: Naviga
   );
 
   const page_heading = document.createElement("h1");
-  page_heading.textContent = "Meet Otis";
+  page_heading.textContent = current_UI_strings().onboarding.meet_otis.page_heading;
 
+  // Placeholder body — the real meet-Otis conversation arrives with M4 (notebook seeding).
   const body = document.createElement("p");
   body.textContent = "Meet-Otis content placeholder.";
 
