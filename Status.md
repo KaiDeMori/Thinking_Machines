@@ -4,6 +4,8 @@
 
 ## Where we are right now
 
+**Current focus — side-quest SQ1 (internationalisation), inserted before the rest of M3.** Now that the UI has settled, we're adding i18n: the **interface strings only**; the conversation and Otis's English instructions stay as they are. The architecture is locked in [planning/internationalisation.md](planning/internationalisation.md) and registered as **SQ1** in [planning/roadmap_and_milestones.md](planning/roadmap_and_milestones.md) (Side-quests). **SQ1.1 — the planning doc — is done**; next is **SQ1.2 — the core seam**. M3 polish (the human check of the thinking visuals) resumes after SQ1. The M3 state below stands unchanged.
+
 **M0, M1, and the flow correction (FC1–FC5) are complete and verified**, and the **first M2 sweep** (the "clear the decks of placeholder text" pass — real intent layers, real welcome/explain/intro copy, real Topic titles) is done. The app walks the full journey end-to-end with draft autosave and crash-resume.
 
 **M3 — the experience layer — is now largely built.** Its buildable pieces are done and verified:
@@ -20,7 +22,9 @@ Two onboarding screens (**meet-Otis**, **first-situation**) still show placehold
 
 ## Next step
 
-**The M3 thinking visuals are done — all three built, registered, and verified.** What remains in M3 is **polish and a human check**: see how clouds in the sky, animated typography, and away actually *feel* in use, and tune the authored copy that drives them. The salient-words instruction and the away invitation now live in `src/thinking_visuals/prompts/*.md` (`?raw`-bundled) and are meant to be fine-tuned by hand. The **away personalization** (location + character sheet via the quick Haiku call) stays a static invitation until its data arrives with **M4** (notebook + `user_situation`) — the architecture is ready for it.
+**SQ1.2 — the core i18n seam.** Build `src/localisation/`: the `Locale_id` + `resolve_locale_id` (mirroring `resolve_theme_id`, accepting legacy `"english"`/`"deutsch"` labels), the `UI_strings` contract with its context-note doc-comments, the English + German catalogs (`satisfies UI_strings`), `current_UI_strings`, and `language_hint_for_locale`. Rewire `otis_user_context` and the onboarding `language_step` onto the stable locale id. Land it with `tsc`, `npm test`, and `npm run build` green and **zero page changes** — the seam validated in isolation. Steps and rationale in [planning/internationalisation.md](planning/internationalisation.md); SQ1.3 (page migration) and SQ1.4 (selector as config control) follow.
+
+**After SQ1, M3 polish resumes.** **The M3 thinking visuals are done — all three built, registered, and verified.** What remains in M3 is **polish and a human check**: see how clouds in the sky, animated typography, and away actually *feel* in use, and tune the authored copy that drives them. The salient-words instruction and the away invitation now live in `src/thinking_visuals/prompts/*.md` (`?raw`-bundled) and are meant to be fine-tuned by hand. The **away personalization** (location + character sheet via the quick Haiku call) stays a static invitation until its data arrives with **M4** (notebook + `user_situation`) — the architecture is ready for it.
 
 After the polish, **M4** is the next milestone: among other things the two onboarding screens (**meet-Otis**, **first-situation**) still show placeholder copy on purpose, needing live model calls / structured output and the mood images. See `planning/thinking_time.md` and `planning/roadmap_and_milestones.md`.
 

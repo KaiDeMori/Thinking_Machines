@@ -39,13 +39,25 @@ Order reflects the build principle above: make it real and delightful, roughly i
 - **M3 — The experience layer (the soul).** The signature inversion, made real: the **deferred reveal** (show nothing while thinking; pre-render and cache; re-engage via a calm "Show me" gate), the **thinking visuals** (clouds in the sky, animated typography, away — opt-in, full-viewport) with the **ambient readiness cue**, the **no-app-sound policy** (Otis *suggests* external listening rather than playing anything — see [soundscapes.md](soundscapes.md)), and **real theming** (light / dark / pastel actually *applied*). *Done when:* the wait feels like Otis's thinking time, not a spinner, and the app feels calm and finished. *(Built so far: deferred reveal, theming, and all three thinking visuals — clouds in the sky, animated typography, away.)*
   See [thinking_time.md](thinking_time.md), [soundscapes.md](soundscapes.md), [technology.md](technology.md).
 
-- **M4 — Real personalization & robustness.** What makes it *yours*, plus the safety nets a tester needs. The **structured-output reliability spike** first (a throwaway: confirm the model reliably returns schema-valid JSON for the seed call); then **notebook seeding** (the `about the user` home page from the meet-Otis close) and the **`notebook_*` tools**; the **`user_situation` mood-flow** (the six mood images + authored descriptions, replacing the "example situation"); the **backup/restore zip**; **multi-language strings** (i18n). *Done when:* a returning user is met by their own notebook and scenes, and data survives export → import.
+- **M4 — Real personalization & robustness.** What makes it *yours*, plus the safety nets a tester needs. The **structured-output reliability spike** first (a throwaway: confirm the model reliably returns schema-valid JSON for the seed call); then **notebook seeding** (the `about the user` home page from the meet-Otis close) and the **`notebook_*` tools**; the **`user_situation` mood-flow** (the six mood images + authored descriptions, replacing the "example situation"); the **backup/restore zip**. (**Multi-language strings / i18n** were originally scoped here but are pulled forward as side-quest **SQ1** — see Side-quests below.) *Done when:* a returning user is met by their own notebook and scenes, and data survives export → import.
   See [otis_notebook.md](otis_notebook.md), [data_and_storage.md](data_and_storage.md), [new_user_onboarding.md](new_user_onboarding.md), [model_providers.md](model_providers.md).
 
 - **M5 — find-the-error.** The signature learning mechanic, added once the core experience is solid: a **ruse generator** (an almost-true statement with one planted error), confirmed by **two independent verifier calls** (a citations checker + a structured-output checker — separate calls, since citations and structured outputs are mutually exclusive), with the transient `activity` layer wired into the loop. Depends on M4's structured-output spike and on native web tools (citations). *Done when:* a ruse provably holds up — a factual-correctness check on the *content*, not a judgement of the persona.
   See [interaction_loop.md](interaction_loop.md).
 
 Threaded through all of these and never a milestone of its own: **persona authoring** (`Otis.md`, the realms, the intents — refined by hand) and the small **realm code seam** (give the assembler a realm slot + the `read_realm` tool). The core stands alone with zero realms loaded, so that wiring does not gate the first human test.
+
+## Side-quests  [decided]
+
+Work we insert **out of milestone order** when the moment is right — small, self-contained, slotted between or inside milestones rather than waiting for its "official" one. Numbered **SQn**, with steps **SQn.m**.
+
+- **SQ1 — Internationalisation (i18n).** Pulled forward from M4 and inserted **before the rest of M3**, now that the UI has settled enough to be worth translating once. We translate the **interface only**; the conversation and Otis's English instructions are untouched (see the **Multi-language [decided]** decision in [technology.md](technology.md)). Full architecture, rationale, and step detail live in [internationalisation.md](internationalisation.md); the steps map one-to-one:
+  - **SQ1.1** — the planning doc; architecture locked on paper. ✅
+  - **SQ1.2** — the core seam: locale id + resolver, the `UI_strings` contract, English + German catalogs, `current_UI_strings`, the `language_hint` derivation. Landed green with **zero** page changes.
+  - **SQ1.3** — migrate the pages onto `current_UI_strings()`, English and German authored together so nothing is ever half-translated.
+  - **SQ1.4** — surface the **prominent** language selector as a configuration control.
+
+  *Done when:* the interface reads fully in English or German, switchable, with the conversation and Otis's instructions untouched. After SQ1, M3 polish resumes.
 
 ## Beyond V1 — parked (not scheduled)
 
