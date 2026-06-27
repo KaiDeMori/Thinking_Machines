@@ -91,6 +91,10 @@ Because every onboarding screen after it is localised, the language must be the 
 
 The minimal **API key page** sits just before this flow: one header, the key field (placeholder `sk-ant-api03-…`), and a single **Test** button that is live only while the field holds a well-formed key (`is_well_formed_anthropic_api_key` — a first-pass guard against paste accidents; the network test is the real check). A successful test saves and proceeds at once. A returning user editing the key keeps a Back exit, so a failed/offline test can never strand them.
 
+## The language selector  [decided]
+
+The per-user language switch lives on the **Appearance page** (Configuration → Appearance), placed **first**, beside theme and visual representation — the natural home for per-user presentation choices, all stored as ids and applied live. Picking a language calls `update_current_user({ language })` and **re-renders the page in place**, so the whole surface flips language at once; everything else picks it up at its next render (the render-time model). The supported locales and their endonyms live once in `locale.ts` (`locale_options`), shared with the onboarding language step. The **Multi-language [decided]** note in [technology.md](technology.md) imagined a selector "on the main page"; a *more prominent* home-hub placement remains a possible later enhancement, but the Appearance page is the right V1 home (a configuration control, consistent with theme/visual).
+
 ## Open  [open]
 
 - **The exact locale tag form.** Short ids (`"en"`/`"de"`) are enough for the catalog; the decision names `en-us` / `de-de`. We can store the short id and expand to the regional tag only where `Intl` benefits — settled when step 2 lands.

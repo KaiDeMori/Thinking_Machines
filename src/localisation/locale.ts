@@ -13,3 +13,11 @@ export function resolve_locale_id(stored_language: string | null): Locale_id {
   if (normalised.startsWith("en")) return "en";
   return default_locale_id;
 }
+
+// The supported locales offered by the language pickers, each shown by its own-language name (an
+// endonym — never translated), in display order. One source of truth for the onboarding language
+// step and the Appearance-page language selector.
+export const locale_options: readonly { id: Locale_id; endonym: string }[] = [
+  { id: "en", endonym: "English" },
+  { id: "de", endonym: "Deutsch" },
+];

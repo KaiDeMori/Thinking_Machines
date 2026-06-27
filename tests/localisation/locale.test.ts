@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { resolve_locale_id } from "@src/localisation/locale";
+import { locale_options, resolve_locale_id } from "@src/localisation/locale";
 
 // Built from code points so the source stays plain ASCII and each whitespace gremlin is exact.
 const tab = String.fromCharCode(0x09);
@@ -41,6 +41,15 @@ describe("localisation — resolve_locale_id", () => {
     expect(resolve_locale_id(`${tab}${newline}DEUTSCH${carriage_return}`)).toBe("de");
     expect(resolve_locale_id(`${no_break_space}en${no_break_space}`)).toBe("en");
     expect(resolve_locale_id(`${byte_order_mark}de`)).toBe("de");
+  });
+
+  it("offers each supported locale by its own-language name, each id resolving to itself", () => {
+    expect(locale_options.map((option) => option.id)).toEqual(["en", "de"]);
+    expect(locale_options.find((option) => option.id === "en")?.endonym).toBe("English");
+    expect(locale_options.find((option) => option.id === "de")?.endonym).toBe("Deutsch");
+    for (const option of locale_options) {
+      expect(resolve_locale_id(option.id)).toBe(option.id);
+    }
   });
 
   it("falls back to en for anything unrecognised, and never throws", () => {

@@ -62,6 +62,8 @@ export interface UI_strings {
   appearance: {
     /** Heading of the per-user Appearance page. */
     page_heading: string;
+    /** Sub-heading above the interface-language options. */
+    language_heading: string;
     /** Sub-heading above the colour-theme options. */
     theme_heading: string;
     /** Sub-heading above the visual-representation options. */

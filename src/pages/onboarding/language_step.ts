@@ -1,4 +1,5 @@
 import type { Navigate } from "../../app_router";
+import { locale_options } from "../../localisation/locale";
 import { write_pending_onboarding_language } from "../../storage/user_store";
 import { build_choice_button } from "./onboarding";
 
@@ -13,8 +14,7 @@ export function render_language_step(mount_point: HTMLElement, navigate: Navigat
     navigate({ name: "create_user" });
   };
 
-  mount_point.append(
-    build_choice_button("English", () => choose("en")),
-    build_choice_button("Deutsch", () => choose("de")),
-  );
+  for (const locale of locale_options) {
+    mount_point.append(build_choice_button(locale.endonym, () => choose(locale.id)));
+  }
 }

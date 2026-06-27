@@ -38,6 +38,7 @@ export const UI_strings_english = {
   },
   appearance: {
     page_heading: "Appearance",
+    language_heading: "Language",
     theme_heading: "Theme",
     visual_representation_heading: "Visual representation",
     theme_options: {

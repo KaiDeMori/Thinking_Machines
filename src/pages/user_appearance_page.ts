@@ -1,5 +1,6 @@
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
+import { locale_options, resolve_locale_id } from "../localisation/locale";
 import { read_current_user, update_current_user } from "../storage/user_store";
 import { apply_current_user_theme, resolve_theme_id } from "../theme/theme_application";
 import {
@@ -30,6 +31,21 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.appearance.page_heading;
+
+  // Language is the most impactful presentation choice (it changes every other word on the page),
+  // so it sits first and, uniquely, re-renders the page in place on change: the user sees the whole
+  // surface switch language at once. The choice is stored as a stable locale id; the buttons show
+  // each language's own name (an endonym), never translated.
+  const language_heading = document.createElement("h2");
+  language_heading.textContent = text.appearance.language_heading;
+  const language_group = build_option_group(
+    locale_options.map((locale) => ({ id: locale.id, label: locale.endonym })),
+    resolve_locale_id(current_user.language),
+    (language) => {
+      update_current_user({ language });
+      render_user_appearance_page(mount_point, navigate);
+    },
+  );
 
   const theme_heading = document.createElement("h2");
   theme_heading.textContent = text.appearance.theme_heading;
@@ -64,6 +80,8 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
 
   mount_point.append(
     page_heading,
+    language_heading,
+    language_group,
     theme_heading,
     theme_group,
     visual_heading,

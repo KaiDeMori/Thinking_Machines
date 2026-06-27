@@ -53,11 +53,11 @@ Work we insert **out of milestone order** when the moment is right — small, se
 
 - **SQ1 — Internationalisation (i18n).** Pulled forward from M4 and inserted **before the rest of M3**, now that the UI has settled enough to be worth translating once. We translate the **interface only**; the conversation and Otis's English instructions are untouched (see the **Multi-language [decided]** decision in [technology.md](technology.md)). Full architecture, rationale, and step detail live in [internationalisation.md](internationalisation.md); the steps map one-to-one:
   - **SQ1.1** — the planning doc; architecture locked on paper. ✅
-  - **SQ1.2** — the core seam: locale id + resolver, the `UI_strings` contract, English + German catalogs, `current_UI_strings`, the `language_hint` derivation. Landed green with **zero** page changes.
-  - **SQ1.3** — migrate the pages onto `current_UI_strings()`, English and German authored together so nothing is ever half-translated.
-  - **SQ1.4** — surface the **prominent** language selector as a configuration control.
+  - **SQ1.2** — the core seam: locale id + resolver, the `UI_strings` contract, English + German catalogs, `current_UI_strings`, the `language_hint` derivation. ✅
+  - **SQ1.3** — migrate the pages onto `current_UI_strings()`, English and German authored together so nothing is ever half-translated. ✅
+  - **SQ1.4** — surface the language selector as a configuration control (the Appearance page, first, with a live in-place re-render). ✅
 
-  *Done when:* the interface reads fully in English or German, switchable, with the conversation and Otis's instructions untouched. After SQ1, M3 polish resumes.
+  Also landed under SQ1, beyond the four steps: the **theme/visual label↔id decoupling** (a stored id with a separately-localised label — resolving the labels-as-ids follow-up), the **locale-first onboarding flow** (language is now the first new-user step, before the nickname), and the **minimal API key page** (header + field + a single well-formed-gated Test, direct-proceed). **SQ1 is complete** — the interface reads fully in English or German, switchable, with the conversation and Otis's instructions untouched. The German authored prose remains a first-pass draft for native-speaker review. **M3 polish now resumes.**
 
 ## Beyond V1 — parked (not scheduled)
 
