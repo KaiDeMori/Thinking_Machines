@@ -58,5 +58,5 @@ Use the **official Anthropic SDK** (`@anthropic-ai/sdk`, TypeScript — matches 
 ## API keys & config  [decided]
 
 - Cost is controlled by **provider-side budgets** (a silent hard wall), never an in-app meter — see [philosophy.md](philosophy.md). If one conversation can blow a budget, that is not something the app should be solving.
-- The **technical config page** (per-install) collects the **Anthropic API key** and any technical config. It is required before anything can start, and is reachable any time via the config button. Purely technical — it does **not** explain the idea (that belongs to per-user onboarding) and is separate from the nickname. See [application_pages_and_navigation.md](application_pages_and_navigation.md) and [data_and_storage.md](data_and_storage.md).
+- The **technical config page** (per-install) collects the **Anthropic API key** and any technical config. It is required before anything can start, and is reachable any time via the config button. Purely technical — it does **not** explain the idea (that belongs to per-user onboarding) and is separate from the user's name. See [application_pages_and_navigation.md](application_pages_and_navigation.md) and [data_and_storage.md](data_and_storage.md).
 - Provide a **test-connection** feature that confirms the key is valid and working before the conversation can begin.

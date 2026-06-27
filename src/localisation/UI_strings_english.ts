@@ -32,9 +32,9 @@ export const UI_strings_english = {
   },
   create_user: {
     page_heading: "Create a new user",
-    nickname_label: "Nickname",
+    username_label: "Name",
     create: "Create",
-    nickname_required: "Enter a nickname first.",
+    username_required: "Enter a name first.",
   },
   appearance: {
     page_heading: "Appearance",
@@ -116,7 +116,7 @@ export const UI_strings_english = {
       page_heading: "Meet Otis",
     },
     first_situation: {
-      page_heading: "Your situation",
+      page_heading: "Your environment",
     },
   },
 } satisfies UI_strings;

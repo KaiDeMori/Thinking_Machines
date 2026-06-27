@@ -1,8 +1,8 @@
 // Users are personalisation, not security: friends and family share one browser and each
 // keep their own Topics and character sheet (see planning/data_and_storage.md). The user
-// record holds only small config — nickname plus the onboarding choices — so it lives in
-// localStorage as a single JSON list, alongside a pointer to whoever is currently chosen.
-// Heavy per-user data (Topics, the character sheet) is namespaced by user_id in IndexedDB.
+// record holds only small config — a freely-chosen name plus the onboarding choices — so it
+// lives in localStorage as a single JSON list, alongside a pointer to whoever is currently
+// chosen. Heavy per-user data (Topics, the character sheet) is namespaced by user_id in IndexedDB.
 
 const users_storage_key = "thinking_machines.users";
 const current_user_id_storage_key = "thinking_machines.current_user_id";
@@ -10,7 +10,7 @@ const pending_onboarding_language_storage_key = "thinking_machines.pending_onboa
 
 export interface Stored_user {
   user_id: string;
-  nickname: string;
+  username: string;
   language: string | null;
   theme: string | null;
   visual_representation: string | null;
@@ -20,11 +20,23 @@ export function read_all_users(): Stored_user[] {
   const raw = window.localStorage.getItem(users_storage_key);
   if (!raw) return [];
   try {
-    const parsed = JSON.parse(raw) as Stored_user[];
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? parsed.map(normalise_stored_user) : [];
   } catch {
     return [];
   }
+}
+
+// Reads one stored user, accepting the legacy `nickname` field (renamed to `username`) so records
+// written before the rename keep their name.
+function normalise_stored_user(record: Partial<Stored_user> & { nickname?: string }): Stored_user {
+  return {
+    user_id: record.user_id ?? "",
+    username: record.username ?? record.nickname ?? "",
+    language: record.language ?? null,
+    theme: record.theme ?? null,
+    visual_representation: record.visual_representation ?? null,
+  };
 }
 
 export function read_current_user(): Stored_user | null {
@@ -37,10 +49,10 @@ export function set_current_user(user_id: string): void {
   window.localStorage.setItem(current_user_id_storage_key, user_id);
 }
 
-export function create_user(nickname: string): Stored_user {
+export function create_user(username: string): Stored_user {
   const user: Stored_user = {
     user_id: crypto.randomUUID(),
-    nickname,
+    username,
     language: null,
     theme: null,
     visual_representation: null,

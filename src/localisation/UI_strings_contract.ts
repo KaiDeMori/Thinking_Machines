@@ -52,12 +52,12 @@ export interface UI_strings {
   create_user: {
     /** Heading of the create-a-new-user page. */
     page_heading: string;
-    /** Label for the nickname text field. */
-    nickname_label: string;
-    /** Button that creates the user from the entered nickname. */
+    /** Label for the name text field (the user's freely-chosen name for themselves). */
+    username_label: string;
+    /** Button that creates the user from the entered name. */
     create: string;
-    /** Validation shown when the nickname field is empty on submit. */
-    nickname_required: string;
+    /** Validation shown when the name field is empty on submit. */
+    username_required: string;
   };
   appearance: {
     /** Heading of the per-user Appearance page. */

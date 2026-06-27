@@ -22,7 +22,7 @@ export function render_users_page(mount_point: HTMLElement, navigate: Navigate):
   const create_user_button = document.createElement("button");
   create_user_button.type = "button";
   create_user_button.textContent = text.users.create_new_user;
-  // The new-user flow begins with the language choice (its bare first step), then the nickname.
+  // The new-user flow begins with the language choice (its bare first step), then the name.
   create_user_button.addEventListener("click", () => navigate({ name: "onboarding", step: "language" }));
 
   const back_to_home_button = document.createElement("button");
@@ -40,7 +40,7 @@ function build_user_entry(
 ): HTMLButtonElement {
   const entry_button = document.createElement("button");
   entry_button.type = "button";
-  entry_button.textContent = user.nickname;
+  entry_button.textContent = user.username;
   entry_button.setAttribute("aria-pressed", String(user.user_id === current_user?.user_id));
   entry_button.addEventListener("click", () => {
     set_current_user(user.user_id);

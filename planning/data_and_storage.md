@@ -11,7 +11,7 @@ What we store, and where it lives. All client-side (see [technology.md](technolo
 
 ## Where it lives  [decided]
 
-- **localStorage** — small config only (nickname, language, provider settings, the **active-Topic pointer**, the in-progress prompt draft). Synchronous, string-only, ~5 MB.
+- **localStorage** — small config only (name, language, provider settings, the **active-Topic pointer**, the in-progress prompt draft). Synchronous, string-only, ~5 MB.
 - **IndexedDB** — everything heavy: conversation/Topic history, uploaded documents, cached resources, citations. This is the "browser DB" from the seed doc.
 
 Keep the boundary explicit so it never gets muddled: *small config → localStorage; everything else → IndexedDB.*
@@ -23,7 +23,7 @@ Keep the boundary explicit so it never gets muddled: *small config → localStor
 
 ## Users  [decided]
 
-On start, either a user is already "logged in" or we ask for a **nickname**. This is **personalisation, not security** — no auth, no protection. It exists so friends and family can share one browser and each keep their own notebook and Topics. The nickname is freely chosen.
+On start, either a user is already "logged in" or we ask for a **name**. This is **personalisation, not security** — no auth, no protection. It exists so friends and family can share one browser and each keep their own notebook and Topics. The name is freely chosen, and we leave what it means to the user.
 
 ## Backup / restore  [decided]
 

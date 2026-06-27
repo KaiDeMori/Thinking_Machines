@@ -57,7 +57,7 @@ Work we insert **out of milestone order** when the moment is right — small, se
   - **SQ1.3** — migrate the pages onto `current_UI_strings()`, English and German authored together so nothing is ever half-translated. ✅
   - **SQ1.4** — surface the language selector as a configuration control (the Appearance page, first, with a live in-place re-render). ✅
 
-  Also landed under SQ1, beyond the four steps: the **theme/visual label↔id decoupling** (a stored id with a separately-localised label — resolving the labels-as-ids follow-up), the **locale-first onboarding flow** (language is now the first new-user step, before the nickname), and the **minimal API key page** (header + field + a single well-formed-gated Test, direct-proceed). **SQ1 is complete** — the interface reads fully in English or German, switchable, with the conversation and Otis's instructions untouched. The German authored prose remains a first-pass draft for native-speaker review. **M3 polish now resumes.**
+  Also landed under SQ1, beyond the four steps: the **theme/visual label↔id decoupling** (a stored id with a separately-localised label — resolving the labels-as-ids follow-up), the **locale-first onboarding flow** (language is now the first new-user step, before the name), and the **minimal API key page** (header + field + a single well-formed-gated Test, direct-proceed). **SQ1 is complete** — the interface reads fully in English or German, switchable, with the conversation and Otis's instructions untouched. The German authored prose remains a first-pass draft for native-speaker review. **M3 polish now resumes.**
 
 ## Beyond V1 — parked (not scheduled)
 

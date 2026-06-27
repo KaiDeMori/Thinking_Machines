@@ -31,8 +31,8 @@ flowchart TD
 
     subgraph ONB["New-user onboarding"]
       direction TB
-      LANG["Language selection — bare, comes first"] --> NICK["Nickname — create user"]
-      NICK --> THEME["Theme selection"]
+      LANG["Language selection — bare, comes first"] --> NAME["Name — create user"]
+      NAME --> THEME["Theme selection"]
       THEME --> VIS["Visual representation"]
       VIS --> WELCOME["Welcome — Otis invites user to sit"]
       WELCOME --> EXPLAIN["Explain the idea"]

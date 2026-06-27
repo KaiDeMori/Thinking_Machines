@@ -32,34 +32,34 @@ export const UI_strings_deutsch = {
   },
   create_user: {
     page_heading: "Neuen Benutzer erstellen",
-    nickname_label: "Spitzname",
+    username_label: "Name",
     create: "Erstellen",
-    nickname_required: "Bitte zuerst einen Spitznamen eingeben.",
+    username_required: "Bitte zuerst einen Namen eingeben.",
   },
   appearance: {
     page_heading: "Darstellung",
     language_heading: "Sprache",
-    theme_heading: "Farbschema",
+    theme_heading: "Design",
     visual_representation_heading: "Visuelle Darstellung",
     theme_options: {
-      light: "hell (positiv getönt)",
-      dark: "dunkel (positiv getönt)",
-      pastel: "pastell (niedlich getönt 😊)",
+      light: "hell (positiv-bias)",
+      dark: "dunkel (negativ-bias)",
+      pastel: "pastell (niedlich-bias 😊)",
     },
     visual_none_label: "Keine",
   },
   prompt_box: {
-    placeholder: "Schreib deine ersten Worte.",
+    placeholder: "Schreibe deine ersten Worte.",
     send: "Senden",
     no_api_key: "Kein API-Schlüssel gespeichert — öffne zuerst die Konfiguration.",
     choose_question_first: "Wähle zuerst eine Frage.",
-    type_something_first: "Schreib zuerst etwas.",
+    type_something_first: "Schreibe zuerst etwas.",
   },
   conversation: {
     page_heading: "Otis",
-    thinking_state_line: "Lass mich darüber nachdenken…",
+    thinking_state_line: "Lasse mich darüber nachdenken…",
     ready_state_line: "Dein Gedanke ist bereit, wenn du es bist.",
-    reveal_button: "Zeig es mir",
+    reveal_button: "Zeige es mir",
     thinking_interrupted: "Das Nachdenken von Otis wurde unterbrochen. Lade neu, um es wieder aufzunehmen.",
     thinking_visuals_group_label: "Denkvisualisierungen",
     no_api_key_detail: "Kein API-Schlüssel — öffne zuerst die Konfiguration.",
@@ -84,10 +84,10 @@ export const UI_strings_deutsch = {
     welcome: {
       page_heading: "Alle Zeit der Welt.",
       body:
-        "Neben mir ist ein freier Platz, und nirgendwo eine Uhr. Komm und setz dich — wir denken " +
+        "Neben mir ist ein freier Platz, und nirgendwo eine Uhr. Komm und setze dich — wir denken " +
         "gemeinsam, so langsam du magst. Hier muss nichts überstürzt und nichts zu Ende gebracht " +
         "werden.",
-      take_a_seat: "Setz dich",
+      take_a_seat: "Setze dich",
       scene_alt:
         "Otis sitzt barfuß in einer offenen, unaufgeregten Landschaft und weist auf den leeren Platz daneben.",
     },
@@ -107,7 +107,7 @@ export const UI_strings_deutsch = {
           "Antwort, wenn du das brauchst. Festzustecken und frustriert zu sein war nie der Sinn der " +
           "Sache.",
         "Hier gibt es keine Uhr und keine Punkte. Nimm dir alle Zeit, die du willst. Teile so viel " +
-          "oder so wenig, wie du magst. Hör auf, wann immer du möchtest — nichts muss fertig werden.",
+          "oder so wenig, wie du magst. Höre auf, wann immer du möchtest — nichts muss fertig werden.",
         "Und an den Tagen, an denen du einfach eine schnelle Antwort ohne Nachdenken willst, ist das " +
           "völlig in Ordnung — Otis wird sanft sagen, dass dir ein einfacher Chatbot besser dient, " +
           "und meint das freundlich. Die übrige Zeit ist es da, um an deiner Seite zu denken.",
@@ -117,7 +117,7 @@ export const UI_strings_deutsch = {
       page_heading: "Triff Otis",
     },
     first_situation: {
-      page_heading: "Deine Situation",
+      page_heading: "Deine Umgebung",
     },
   },
 } satisfies UI_strings;

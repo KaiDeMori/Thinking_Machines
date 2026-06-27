@@ -23,7 +23,7 @@ describe("user_store", () => {
     const created = create_user("Robin");
     expect(read_all_users()).toHaveLength(1);
     expect(read_current_user()?.user_id).toBe(created.user_id);
-    expect(read_current_user()?.nickname).toBe("Robin");
+    expect(read_current_user()?.username).toBe("Robin");
   });
 
   it("keeps separate users and switches the current one", () => {
