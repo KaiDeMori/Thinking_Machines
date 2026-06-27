@@ -1,9 +1,15 @@
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
-import { create_user } from "../storage/user_store";
+import {
+  clear_pending_onboarding_language,
+  create_user,
+  read_pending_onboarding_language,
+  update_current_user,
+} from "../storage/user_store";
 
-// Create a user from a freely-chosen nickname, then chain into onboarding. Reached on first
-// startup (after technical config) and from the Users page (see
+// Create a user from a freely-chosen nickname, then chain into onboarding. Reached from the
+// language step — the first thing a new user does — so the interface (and this page) already speaks
+// the chosen language; the choice is applied to the new user here (see
 // planning/application_pages_and_navigation.md and planning/new_user_onboarding.md).
 export function render_create_user_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
@@ -37,7 +43,12 @@ export function render_create_user_page(mount_point: HTMLElement, navigate: Navi
       return;
     }
     create_user(nickname);
-    navigate({ name: "onboarding", step: "language" });
+    // Language was chosen first (the bare language step) and held until the user existed; apply it
+    // now, then clear the transient slot. Onboarding continues with the theme choice.
+    const pending_language = read_pending_onboarding_language();
+    if (pending_language) update_current_user({ language: pending_language });
+    clear_pending_onboarding_language();
+    navigate({ name: "onboarding", step: "theme" });
   });
 
   mount_point.append(

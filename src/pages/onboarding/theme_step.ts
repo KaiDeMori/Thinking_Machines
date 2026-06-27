@@ -1,11 +1,12 @@
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { update_current_user } from "../../storage/user_store";
-import { theme_options } from "../appearance_options";
+import { theme_option_ids } from "../appearance_options";
 import { build_choice_button } from "./onboarding";
 
-// Options are listed with the pre-selected one first. The chosen theme is applied by the router on the next navigation
-// (see src/theme/theme_application.ts); it can be changed later on the Appearance page.
+// Options are listed with the pre-selected one first. The chosen theme is stored as its stable id
+// and applied by the router on the next navigation (see src/theme/theme_application.ts); it can be
+// changed later on the Appearance page.
 export function render_theme_step(mount_point: HTMLElement, navigate: Navigate): void {
   const text = current_UI_strings();
 
@@ -24,8 +25,8 @@ export function render_theme_step(mount_point: HTMLElement, navigate: Navigate):
   };
 
   mount_point.append(opening_line, sub_line);
-  for (const theme of theme_options) {
-    mount_point.append(build_choice_button(theme, () => choose(theme)));
+  for (const theme_id of theme_option_ids) {
+    mount_point.append(build_choice_button(text.appearance.theme_options[theme_id], () => choose(theme_id)));
   }
   mount_point.append(footer_note);
 }

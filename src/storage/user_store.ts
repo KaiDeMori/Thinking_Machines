@@ -6,6 +6,7 @@
 
 const users_storage_key = "thinking_machines.users";
 const current_user_id_storage_key = "thinking_machines.current_user_id";
+const pending_onboarding_language_storage_key = "thinking_machines.pending_onboarding_language";
 
 export interface Stored_user {
   user_id: string;
@@ -62,4 +63,20 @@ export function update_current_user(changes: Partial<Omit<Stored_user, "user_id"
 
 function write_all_users(users: Stored_user[]): void {
   window.localStorage.setItem(users_storage_key, JSON.stringify(users));
+}
+
+// The interface language a new user picks at the very start of onboarding, before their record
+// exists. It is transient and per-install: it drives the interface during the new-user flow, is
+// applied to the user when they are created, and is reset on app open so it never leaks from an
+// abandoned flow into a later session (see planning/internationalisation.md).
+export function read_pending_onboarding_language(): string | null {
+  return window.localStorage.getItem(pending_onboarding_language_storage_key);
+}
+
+export function write_pending_onboarding_language(language: string): void {
+  window.localStorage.setItem(pending_onboarding_language_storage_key, language);
+}
+
+export function clear_pending_onboarding_language(): void {
+  window.localStorage.removeItem(pending_onboarding_language_storage_key);
 }

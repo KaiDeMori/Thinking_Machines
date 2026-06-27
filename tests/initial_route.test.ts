@@ -16,9 +16,9 @@ describe("determine_initial_route", () => {
     expect(determine_initial_route()).toEqual({ name: "technical_config" });
   });
 
-  it("creates a user once the key is set but none exists", () => {
+  it("begins onboarding at the language step once the key is set but no user exists", () => {
     write_stored_api_key("sk-ant-test");
-    expect(determine_initial_route()).toEqual({ name: "create_user" });
+    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "language" });
   });
 
   it("lands on Home with a key and a user but no active Topic", () => {

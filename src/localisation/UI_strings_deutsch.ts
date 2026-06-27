@@ -40,6 +40,12 @@ export const UI_strings_deutsch = {
     page_heading: "Darstellung",
     theme_heading: "Farbschema",
     visual_representation_heading: "Visuelle Darstellung",
+    theme_options: {
+      light: "hell (positiv getönt)",
+      dark: "dunkel (positiv getönt)",
+      pastel: "pastell (niedlich getönt 😊)",
+    },
+    visual_none_label: "Keine",
   },
   prompt_box: {
     placeholder: "Schreib deine ersten Worte.",
@@ -59,23 +65,14 @@ export const UI_strings_deutsch = {
     intent_not_recognised: "Die gespeicherte Absicht wird nicht mehr erkannt.",
   },
   technical_config: {
-    page_heading: "Technische Konfiguration",
-    explanation:
-      "Otis spricht direkt von deinem Browser aus mit Anthropic. Füge deinen Anthropic-API-Schlüssel " +
-      "ein und teste die Verbindung. Der Schlüssel wird nur auf diesem Gerät gespeichert.",
-    api_key_label: "Anthropic-API-Schlüssel",
-    test_connection: "Verbindung testen",
-    paste_key_first: "Füge zuerst einen API-Schlüssel ein.",
+    page_heading: "Anthropic-API-Schlüssel",
+    test: "Testen",
     testing_connection: "Verbindung zu Anthropic wird getestet…",
-    connection_ok: (reply_text) => `Verbindung OK — Schlüssel auf diesem Gerät gespeichert. Otis antwortete: ${reply_text}`,
     invalid_key: "Anthropic hat diesen Schlüssel abgelehnt (HTTP 401). Prüfe den Schlüssel und versuche es erneut.",
     connection_failed: (detail) => `Verbindung fehlgeschlagen. ${detail}`,
   },
   onboarding: {
     changeable_later: "Das lässt sich später noch ändern.",
-    language: {
-      page_heading: "Sprache",
-    },
     theme: {
       page_heading: "Hallo, Mitwesen!",
       sub_line: "Bevor wir beginnen: Wie soll diese Seite aussehen?",

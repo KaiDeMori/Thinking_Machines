@@ -15,14 +15,17 @@ export const visual_representations: readonly Visual_representation[] = [
   { id: "hypa", display_label: "Hypa" },
 ];
 
-// Choosing no visual representation at all. It is offered as a choice and stored like any label,
-// but it is not a representation, so it is deliberately absent from the catalog: it then resolves
-// to nothing and the renderer shows no image, with no special-casing anywhere.
-export const no_visual_representation_label = "None";
+// Choosing no visual representation at all. It is offered as a choice and stored like any id, but
+// it is not a representation, so it is deliberately absent from the catalog: it then resolves to
+// nothing and the renderer shows no image, with no special-casing anywhere.
+export const no_visual_representation_id = "none";
 
-// Maps a stored display label back to its representation. A label that names no representation —
-// None, an unset choice, or anything unrecognised — resolves to nothing, which the caller renders
-// as no image. There is no fabricated default.
-export function resolve_visual_representation(stored_label: string | null): Visual_representation | undefined {
-  return visual_representations.find((representation) => representation.display_label === stored_label);
+// Maps a stored value back to its representation, accepting the stable id and — for back-compat
+// with records written before the label/id split — the legacy display label. A value that names no
+// representation ("none"/"None", an unset choice, or anything unrecognised) resolves to nothing,
+// which the caller renders as no image. There is no fabricated default.
+export function resolve_visual_representation(stored_value: string | null): Visual_representation | undefined {
+  return visual_representations.find(
+    (representation) => representation.id === stored_value || representation.display_label === stored_value,
+  );
 }

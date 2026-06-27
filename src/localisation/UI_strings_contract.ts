@@ -66,6 +66,10 @@ export interface UI_strings {
     theme_heading: string;
     /** Sub-heading above the visual-representation options. */
     visual_representation_heading: string;
+    /** Labels for the colour-theme choices, keyed by the stored theme id. */
+    theme_options: { light: string; dark: string; pastel: string };
+    /** Label for the "no visual representation" choice (the representations' own names are proper nouns, not translated). */
+    visual_none_label: string;
   };
   prompt_box: {
     /** Placeholder in the composer where the user types their prompt. */
@@ -98,20 +102,12 @@ export interface UI_strings {
     intent_not_recognised: string;
   };
   technical_config: {
-    /** Heading of the per-install technical configuration page. */
+    /** Heading of the per-install API key page; doubles as the field's accessible label. */
     page_heading: string;
-    /** Paragraph explaining the direct-to-Anthropic, device-local key setup. */
-    explanation: string;
-    /** Label for the Anthropic API key field. */
-    api_key_label: string;
-    /** Button that tests the entered key against Anthropic. */
-    test_connection: string;
-    /** Outcome shown when the test is attempted with an empty field. */
-    paste_key_first: string;
+    /** Button that tests the entered key against Anthropic (a successful test proceeds at once). */
+    test: string;
     /** Outcome shown while the connection test is in flight. */
     testing_connection: string;
-    /** Success outcome; carries Otis's short reply from the test call. */
-    connection_ok: (reply_text: string) => string;
     /** Outcome when Anthropic rejects the key as invalid (HTTP 401). */
     invalid_key: string;
     /** Outcome for any other failure; carries the underlying detail. */
@@ -120,10 +116,6 @@ export interface UI_strings {
   onboarding: {
     /** Footer note under the theme and visual-representation choices. */
     changeable_later: string;
-    language: {
-      /** Heading of the language-choice step. */
-      page_heading: string;
-    };
     theme: {
       /** Greeting heading of the theme-choice step. */
       page_heading: string;

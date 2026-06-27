@@ -22,7 +22,8 @@ export function render_users_page(mount_point: HTMLElement, navigate: Navigate):
   const create_user_button = document.createElement("button");
   create_user_button.type = "button";
   create_user_button.textContent = text.users.create_new_user;
-  create_user_button.addEventListener("click", () => navigate({ name: "create_user" }));
+  // The new-user flow begins with the language choice (its bare first step), then the nickname.
+  create_user_button.addEventListener("click", () => navigate({ name: "onboarding", step: "language" }));
 
   const back_to_home_button = document.createElement("button");
   back_to_home_button.type = "button";

@@ -1,13 +1,22 @@
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { read_current_user, update_current_user } from "../storage/user_store";
-import { apply_current_user_theme } from "../theme/theme_application";
-import { theme_options, visual_representation_options } from "./appearance_options";
+import { apply_current_user_theme, resolve_theme_id } from "../theme/theme_application";
+import {
+  no_visual_representation_id,
+  resolve_visual_representation,
+} from "../visual_representation/visual_representation_catalog";
+import {
+  theme_option_ids,
+  visual_representation_label,
+  visual_representation_option_ids,
+} from "./appearance_options";
 
 // The per-user Appearance settings, reachable from Configuration. The same choices made once
-// during onboarding become editable here: changing the theme
-// applies it live; changing the visual representation is recorded for when the images exist.
-// Everything here is the current user's own, never a shared setting.
+// during onboarding become editable here: changing the theme applies it live; changing the visual
+// representation is recorded for when the images exist. Each option is stored as its stable id and
+// shown with a localised label; the current selection is found by resolving the stored value (which
+// may be a legacy label) back to its id. Everything here is the current user's own.
 export function render_user_appearance_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 
@@ -24,16 +33,25 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
 
   const theme_heading = document.createElement("h2");
   theme_heading.textContent = text.appearance.theme_heading;
-  const theme_group = build_option_group(theme_options, current_user.theme, (theme) => {
-    update_current_user({ theme });
-    apply_current_user_theme();
-  });
+  const theme_group = build_option_group(
+    theme_option_ids.map((id) => ({ id, label: text.appearance.theme_options[id] })),
+    resolve_theme_id(current_user.theme),
+    (theme) => {
+      update_current_user({ theme });
+      apply_current_user_theme();
+    },
+  );
 
   const visual_heading = document.createElement("h2");
   visual_heading.textContent = text.appearance.visual_representation_heading;
+  const selected_visual_id =
+    resolve_visual_representation(current_user.visual_representation)?.id ?? no_visual_representation_id;
   const visual_group = build_option_group(
-    visual_representation_options,
-    current_user.visual_representation,
+    visual_representation_option_ids.map((id) => ({
+      id,
+      label: visual_representation_label(id, text.appearance.visual_none_label),
+    })),
+    selected_visual_id,
     (visual_representation) => {
       update_current_user({ visual_representation });
     },
@@ -54,33 +72,38 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
   );
 }
 
-// A group of mutually-exclusive option buttons reflecting the current selection via
-// aria-pressed; clicking selects one and records it, leaving the user on the page to keep
-// adjusting and to see the effect.
+interface Labeled_option {
+  id: string;
+  label: string;
+}
+
+// A group of mutually-exclusive option buttons reflecting the current selection via aria-pressed;
+// clicking selects one and records its id, leaving the user on the page to keep adjusting and to
+// see the effect.
 function build_option_group(
-  options: readonly string[],
-  selected: string | null,
-  on_select: (option: string) => void,
+  options: readonly Labeled_option[],
+  selected_id: string,
+  on_select: (id: string) => void,
 ): HTMLDivElement {
   const group = document.createElement("div");
   const buttons = new Map<string, HTMLButtonElement>();
 
-  const reflect_selection = (chosen: string) => {
-    for (const [option, button] of buttons) {
-      button.setAttribute("aria-pressed", String(option === chosen));
+  const reflect_selection = (chosen_id: string) => {
+    for (const [id, button] of buttons) {
+      button.setAttribute("aria-pressed", String(id === chosen_id));
     }
   };
 
   for (const option of options) {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = option;
-    button.setAttribute("aria-pressed", String(option === selected));
+    button.textContent = option.label;
+    button.setAttribute("aria-pressed", String(option.id === selected_id));
     button.addEventListener("click", () => {
-      on_select(option);
-      reflect_selection(option);
+      on_select(option.id);
+      reflect_selection(option.id);
     });
-    buttons.set(option, button);
+    buttons.set(option.id, button);
     group.append(button);
   }
 

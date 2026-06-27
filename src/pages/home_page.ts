@@ -19,7 +19,7 @@ export function render_home_page(mount_point: HTMLElement, navigate: Navigate): 
 async function render_home(mount_point: HTMLElement, navigate: Navigate): Promise<void> {
   const current_user = read_current_user();
   if (!current_user) {
-    navigate({ name: "create_user" });
+    navigate({ name: "onboarding", step: "language" });
     return;
   }
 

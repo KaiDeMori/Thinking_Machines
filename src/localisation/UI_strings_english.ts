@@ -40,6 +40,12 @@ export const UI_strings_english = {
     page_heading: "Appearance",
     theme_heading: "Theme",
     visual_representation_heading: "Visual representation",
+    theme_options: {
+      light: "light (positive-bias)",
+      dark: "dark (positive-bias)",
+      pastel: "pastel (cute-bias 😊)",
+    },
+    visual_none_label: "None",
   },
   prompt_box: {
     placeholder: "Type your first words.",
@@ -59,23 +65,14 @@ export const UI_strings_english = {
     intent_not_recognised: "The saved intent is no longer recognised.",
   },
   technical_config: {
-    page_heading: "Technical configuration",
-    explanation:
-      "Otis talks directly to Anthropic from your browser. Paste your Anthropic API key " +
-      "and test the connection. The key is stored only on this device.",
-    api_key_label: "Anthropic API key",
-    test_connection: "Test connection",
-    paste_key_first: "Paste an API key first.",
+    page_heading: "Anthropic API Key",
+    test: "Test",
     testing_connection: "Testing connection to Anthropic…",
-    connection_ok: (reply_text) => `Connection OK — key saved on this device. Otis replied: ${reply_text}`,
     invalid_key: "Anthropic rejected that key (HTTP 401). Check the key and try again.",
     connection_failed: (detail) => `Connection failed. ${detail}`,
   },
   onboarding: {
     changeable_later: "This can still be changed later.",
-    language: {
-      page_heading: "Language",
-    },
     theme: {
       page_heading: "Hello fellow being!",
       sub_line: "Before we begin: How do you want this page to look?",
