@@ -14,6 +14,12 @@ describe("api_key_format — is_well_formed_anthropic_api_key", () => {
     expect(is_well_formed_anthropic_api_key(prefix + mixed_body)).toBe(true);
   });
 
+  it("pins the body to exactly 95 characters — no tolerance band", () => {
+    expect(is_well_formed_anthropic_api_key(prefix + "A".repeat(95))).toBe(true);
+    expect(is_well_formed_anthropic_api_key(prefix + "A".repeat(94))).toBe(false);
+    expect(is_well_formed_anthropic_api_key(prefix + "A".repeat(96))).toBe(false);
+  });
+
   it("tolerates surrounding whitespace (a paste artefact)", () => {
     expect(is_well_formed_anthropic_api_key(`  ${valid_key}\n`)).toBe(true);
     expect(is_well_formed_anthropic_api_key(`\t${valid_key} `)).toBe(true);
