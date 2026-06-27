@@ -1,0 +1,89 @@
+# Internationalisation — translating the interface, not the conversation
+
+How *Thinking Machines* speaks more than one language. This doc is the **implementation architecture** for the **Multi-language [decided]** decision in [technology.md](technology.md); read that section first — it owns the *what* (translate the interface only, `language_hint` is a soft nudge, **en-us** default and **de-de** first). This doc owns the *how*.
+
+Neighbours: [technology.md](technology.md) · [prompt_composition.md](prompt_composition.md) · [otis_notebook.md](otis_notebook.md) · [data_and_storage.md](data_and_storage.md).
+
+## The two layers of "language", kept apart  [decided]
+
+There are two different language concerns and they must not be merged:
+
+1. **Interface language** — the static UI chrome (buttons, headings, labels). This is what we *translate*, into a fixed set of supported locales. Mechanical, global, the user flips it with one selector.
+2. **How the person relates to language** — mother tongue, "I'm practising Spanish", "keep the field's jargon in English even when we speak German". This is **rich, per-person, and evolving**, so it is **not** an interface setting and **not** a stored field. It lives in Otis's notebook home page `about the user` as voice-calibration nuance (see [otis_notebook.md](otis_notebook.md)), held lightly and revised by Otis. We deliberately rejected an "ask the mother tongue" intake step — that is the rigid form-filling the notebook philosophy avoids.
+
+The bridge between them is the **`language_hint`**: a single soft line in the system prompt telling Otis which language to *speak in* by default, while everything about *how to think* stays authored in English (see [prompt_composition.md](prompt_composition.md)).
+
+## Why Otis is always instructed in English  [decided]
+
+The persona prose (`Otis.md`, realms, intents) and all system instructions stay **English-only**, regardless of interface language. This is the capability-maximising choice, not a compromise:
+
+- **Instructions and output language are different registers.** A model follows English instructions most reliably and still produces fluent output in any language; the reply language is a surface choice layered on top. Translating the system prompt would *degrade* instruction-following and add a translation-drift surface for no gain.
+- **The persona would be diluted, not served, by translation.** Otis's voice is carefully authored; keeping one English persona and letting the model render it into the target language preserves more of Otis than N hand-translated personas kept in lock-step ever could.
+- **Mixed-mode wants it this way.** An un-translated frame lets Otis switch languages fluidly mid-conversation when the user explores a foreign word or culture — exactly the behaviour the decision asks for.
+
+So: **interface translated, conversation in whatever language the user converses in, instructions in English, `language_hint` chooses the default voice.**
+
+## Roll our own — no i18n library  [decided]
+
+The surface is small (UI chrome only) and the app is vanilla TS with no framework, so a framework-shaped i18n library (i18next, FormatJS, Lingui) is overkill. We build a tiny, fully type-safe catalog and own it. For dates and numbers we use the built-in `Intl` API directly, keyed off the active locale.
+
+The architecture mirrors an existing pattern in the codebase: **theme**. `theme_application.ts` stores a display label and resolves it to a stable id (`resolve_theme_id`) at point of use, re-applied on every navigation. Locale works the same way.
+
+### The seam
+
+A small `src/localisation/` module (full word, no `i18n` numeronym):
+
+- **`Locale_id`** and **`resolve_locale_id(stored_language)`** (`locale.ts`) — the stable id type (`"en"` | `"de"`, **en** default) and the resolver, mirroring `resolve_theme_id`. It also accepts the **legacy display labels** (`"english"`, `"deutsch"`) already stored from onboarding, so no migration of existing users is needed.
+- **`UI_strings`** contract interface (`UI_strings_contract.ts`) — the **single source of truth**. Every field carries its **context note as a doc-comment** (where/how the string is used), which is precisely the "one file with context notes for translators" the decision calls for. The interface doubles as the compile-time completeness check.
+- **One module per locale** (`UI_strings_english.ts`, `UI_strings_deutsch.ts`), each declared `satisfies UI_strings`. TypeScript then refuses to build if any locale omits a key — the "nothing half-translated" guarantee, for free.
+- **`current_UI_strings(): UI_strings`** (`current_UI_strings.ts`) — reads the current user's resolved locale and returns the matching catalog. Pages do `const text = current_UI_strings()` then read `text.home.start_new_topic`: property access with full autocomplete, **no magic-string keys, no runtime lookup**.
+- **`language_hint_for_locale(locale_id)`** (`language_hint.ts`) — derives the model-facing hint from the resolved locale, so the hint and the catalog flow from one source and the hint stops being coupled to button copy.
+
+### Property access, and interpolation as typed functions
+
+The catalog is accessed by **property**, not by string key, and any string needing a variable is a **typed function** in the contract — no `{placeholder}` parsing, no runtime format step, full type-safety at the call site:
+
+```ts
+// UI_strings_contract.ts — the translator's guide
+export interface UI_strings {
+  home: {
+    /** Heading on the hub page; the app/persona name, usually left untranslated. */
+    page_heading: string;
+    /** Button that begins a new Topic from the hub. */
+    start_new_topic: string;
+    /** One shelf row: the Topic title plus its locale-formatted date. */
+    shelf_entry: (title: string, created_at: Date) => string;
+  };
+}
+```
+
+### Context notes live once, in English, and are never translated  [decided]
+
+The context notes are doc-comments on the **contract interface only**. The per-locale modules are pure value objects — values, no comments — so the notes have exactly one home, in English, on the contract. This is deliberate and matters in two ways:
+
+- **No redundancy, and — the real point — no drift.** There is no per-locale copy of a note to fall out of sync, because there is only ever one note. Translating the notes into each language would be redundant (mildly bad) and a standing drift surface where a note and its string could disagree (much worse).
+- **Notes are input to generation, never output of it.** English is the reference locale. To produce another language we feed the model the contract (its English notes, as the brief) **plus** the English values, and ask for the new language's **values only**. The notes are *read to disambiguate*, never translated. Separating "what each string is for" (contract, English, stable) from "what it says in language X" (locale module, values) is exactly what makes "translate the values, read the notes" fall out for free.
+
+### Reactivity: render-time, no global store  [decided]
+
+The router already re-runs each page's render on navigation and calls `apply_current_user_theme()` every time, so resolving the locale **at render time** is all that's needed — a language change shows up on the next render, exactly like theme. The one place that needs instant feedback (the language control on the configuration / appearance page) simply re-invokes its own render after the change. No observer machinery, no reactive store.
+
+### Safety
+
+UI chrome is our own text set via `.textContent` (the existing pattern), so there is nothing to sanitise. The DOMPurify path stays reserved for model output; it is not involved here.
+
+## How we'll build it — the steps  [decided]
+
+Sequenced so the seam proves out before any page churns, and so no page is ever half-translated.
+
+1. **This planning doc** — lock the architecture on paper (done by this file); cross-linked from the **Multi-language [decided]** section in [technology.md](technology.md).
+2. **Build the core seam only.** `Locale_id` + `resolve_locale_id`, the `UI_strings` contract, English + German catalogs (scaffolded — a few keys may start identical), `current_UI_strings`, `language_hint_for_locale`. Rewire `otis_user_context` and the onboarding `language_step` onto the stable locale id (the selector writes `"en"`/`"de"`; the resolver still reads legacy labels). Land it with `tsc`, `npm test`, and `npm run build` green and **zero page changes** — the seam is validated in isolation.
+3. **Migrate page by page**, English and German authored **together** so nothing is ever half-translated. Start with the hub (`home_page`) and onboarding, then the rest. Each page moves from inline literals to `current_UI_strings()`; bare `toLocaleDateString()` and similar become locale-aware `Intl` calls keyed off the locale id.
+4. **Make the selector a real configuration control.** It already exists in onboarding; surface the **prominent** language selector on the configuration / appearance page (per the decision), with the local re-render for instant feedback.
+
+The "willing to change existing code" budget is spent almost entirely in **step 2**, on the `language`-field unification (display label → stable id behind a resolver). It is small, contained, and makes everything downstream cleaner.
+
+## Open  [open]
+
+- **The exact locale tag form.** Short ids (`"en"`/`"de"`) are enough for the catalog; the decision names `en-us` / `de-de`. We can store the short id and expand to the regional tag only where `Intl` benefits — settled when step 2 lands.
+- **Per-string overrides for the `language_hint` phrasing.** If Otis ever drifts to English on a non-English turn, the fix is the placement/wording of that one hint line (it currently sits mid-system-prompt, inside `user_context`) — tuned by hand, not by translating anything.
