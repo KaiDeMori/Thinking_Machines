@@ -83,6 +83,9 @@ export const UI_strings_english = {
     invalid_key: "Anthropic rejected that key (HTTP 401). Check the key and try again.",
     connection_failed: (detail) => `Connection failed. ${detail}`,
   },
+  preload: {
+    settling_in: "Settling in…",
+  },
   onboarding: {
     changeable_later: "This can still be changed later.",
     appearance: {

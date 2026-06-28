@@ -83,6 +83,9 @@ export const UI_strings_deutsch = {
     invalid_key: "Anthropic hat diesen Schlüssel abgelehnt (HTTP 401). Prüfe den Schlüssel und versuche es erneut.",
     connection_failed: (detail) => `Verbindung fehlgeschlagen. ${detail}`,
   },
+  preload: {
+    settling_in: "Wir richten uns ein…",
+  },
   onboarding: {
     changeable_later: "Das lässt sich später noch ändern.",
     appearance: {

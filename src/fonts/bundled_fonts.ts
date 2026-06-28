@@ -13,7 +13,7 @@ interface Bundled_face {
   readonly file: string;
 }
 
-const bundled_faces: readonly Bundled_face[] = [
+export const bundled_faces: readonly Bundled_face[] = [
   { family: "Atkinson Hyperlegible", weight: 400, style: "normal", file: "Atkinson_Hyperlegible/woff2/AtkinsonHyperlegible-Regular.woff2" },
   { family: "Atkinson Hyperlegible", weight: 700, style: "normal", file: "Atkinson_Hyperlegible/woff2/AtkinsonHyperlegible-Bold.woff2" },
   { family: "Atkinson Hyperlegible", weight: 400, style: "italic", file: "Atkinson_Hyperlegible/woff2/AtkinsonHyperlegible-Italic.woff2" },

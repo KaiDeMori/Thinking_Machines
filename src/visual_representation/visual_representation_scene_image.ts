@@ -34,3 +34,22 @@ export function build_visual_representation_scene_image(
   image.alt = alt_text;
   return image;
 }
+
+// The scenes actually rendered later in onboarding — the welcome seat and the meet-Otis sheet. The
+// picker scene is generated but not yet shown anywhere, so it is deliberately not warmed.
+const warmable_scenes: readonly Visual_representation_scene[] = ["sit_with_me", "create_user_character_sheet"];
+
+// Pulls the chosen representation's scene images into the browser cache the moment it is picked, so the
+// step that shows them paints without the first-load pop-in. Best-effort and fire-and-forget: a value
+// that names no representation ("None" / unset) warms nothing, and a fetch or decode that fails is
+// ignored — the later <img> simply loads as it would have. Reuses the same URL the renderer consumes,
+// so the warmed entry and the real request are byte-identical.
+export function warm_representation_scenes(stored_value: string): void {
+  const representation = resolve_visual_representation(stored_value);
+  if (!representation) return;
+  for (const scene of warmable_scenes) {
+    const image = new Image();
+    image.src = scene_image_url(representation.id, scene);
+    void image.decode?.().catch(() => {});
+  }
+}

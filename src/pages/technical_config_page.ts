@@ -2,6 +2,7 @@ import type { Navigate, Route } from "../app_router";
 import { verify_api_key_connection } from "../anthropic/anthropic_client_seam";
 import { is_well_formed_anthropic_api_key } from "../anthropic/api_key_format";
 import { current_UI_strings } from "../localisation/current_UI_strings";
+import { enter_app_when_warm, warm_bundled_fonts } from "../preload/app_warm_up";
 import { read_stored_api_key, write_stored_api_key } from "../storage/technical_config_storage";
 import { read_current_user } from "../storage/user_store";
 
@@ -21,6 +22,11 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   // since-revoked key would otherwise strand them here. First-run (no user yet) omits this exit, so
   // the app cannot be left unconfigured.
   const is_returning_user = read_current_user() !== null;
+
+  // Start warming the bundled fonts the instant the first-run key page appears, so they are cached by
+  // the time the key is accepted and the appearance step paints without a swap-in flash. A returning
+  // user editing the key skips this — their app is already warm.
+  if (!is_returning_user) warm_bundled_fonts();
 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.technical_config.page_heading;
@@ -65,7 +71,10 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     const outcome = await verify_api_key_connection(api_key_value);
     if (outcome.status === "connection_ok") {
       write_stored_api_key(api_key_value);
-      navigate(onward_route);
+      // First run pauses on the brief warm-up beat only if the fonts are not cached yet; a returning
+      // user editing the key goes straight back to configuration.
+      if (is_returning_user) navigate(onward_route);
+      else void enter_app_when_warm(navigate, onward_route);
       return;
     }
 

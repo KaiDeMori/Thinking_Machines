@@ -127,6 +127,10 @@ export interface UI_strings {
     /** Outcome for any other failure; carries the underlying detail. */
     connection_failed: (detail: string) => string;
   };
+  preload: {
+    /** Calm line on the brief "settling in" beat shown after the API key while the bundled fonts finish loading, before onboarding begins. */
+    settling_in: string;
+  };
   onboarding: {
     /** Footer note under the theme and visual-representation choices. */
     changeable_later: string;

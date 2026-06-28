@@ -2,6 +2,7 @@ import { render_conversation_page } from "./pages/conversation_page";
 import { render_config_hub_page } from "./pages/config_hub_page";
 import { render_home_page } from "./pages/home_page";
 import { render_onboarding_step } from "./pages/onboarding/onboarding";
+import { render_preload_page } from "./pages/preload_page";
 import { render_reread_intro_page } from "./pages/reread_intro_page";
 import { render_technical_config_page } from "./pages/technical_config_page";
 import { render_topic_start_page } from "./pages/topic_start_page";
@@ -27,6 +28,7 @@ export type Onboarding_step =
 
 export type Route =
   | { name: "technical_config" }
+  | { name: "preload" }
   | { name: "onboarding"; step: Onboarding_step }
   | { name: "home" }
   | { name: "config_hub" }
@@ -60,6 +62,8 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
   switch (route.name) {
     case "technical_config":
       return render_technical_config_page(mount_point, navigate);
+    case "preload":
+      return render_preload_page(mount_point);
     case "onboarding":
       return render_onboarding_step(mount_point, navigate, route.step);
     case "home":
