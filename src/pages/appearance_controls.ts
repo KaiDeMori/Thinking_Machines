@@ -19,16 +19,15 @@ import { theme_option_ids } from "./appearance_options";
 import { render_markdown_to_safe_html } from "../markdown/render_markdown";
 import example_markdown from "../../example_text.md?raw";
 
-// The shared appearance controls — theme, reading font, code font, and text size — with a live
-// preview. Reused identically by the onboarding appearance step and the Config → Appearance page.
-// Every change writes through the effective current user and re-applies theme + fonts to the document
-// root, so the whole surface — including the preview — updates instantly. The preview is the real
-// render path (render_markdown_to_safe_html over example_text.md), so what the user sees here is
-// exactly what a reply will look like; it deliberately includes a small Logo code block so the code
-// font's effect is visible. The user chooses family + size only — weight/italic/headings are the
-// renderer's job. See planning/M3_TBD.md.
-export function build_appearance_settings(): HTMLElement {
+// The shared appearance controls — theme, reading font, code font, and text size. Reused identically
+// by the onboarding appearance step and the Config → Appearance page, where build_appearance_layout
+// places them in the left rail beside the live preview. Every change writes through the effective
+// current user and re-applies theme + fonts to the document root, so the whole surface — including the
+// preview, which inherits from that root — updates instantly. The user chooses family + size only —
+// weight/italic/headings are the renderer's job. See planning/M3_TBD.md.
+export function build_appearance_controls(): HTMLElement {
   const container = document.createElement("div");
+  container.className = "appearance-controls";
   const text = current_UI_strings();
 
   const apply_live = () => {
@@ -58,20 +57,36 @@ export function build_appearance_settings(): HTMLElement {
     },
   );
 
-  const preview = document.createElement("div");
-  preview.className = "otis-reply appearance-preview";
-  // A decorative sample of a rendered reply, not part of the page's reading order.
-  preview.setAttribute("aria-hidden", "true");
-  preview.innerHTML = render_markdown_to_safe_html(example_markdown);
-
   container.append(
     labelled_group(text.appearance.theme_heading, theme_group, "appearance-theme"),
     labelled_group(text.appearance.reading_font_heading, reading_control, "appearance-reading-font"),
     labelled_group(text.appearance.code_font_heading, code_control, "appearance-code-font"),
     labelled_group(text.appearance.size_heading, size_group, "appearance-size"),
-    preview,
   );
   return container;
+}
+
+// The two-column appearance layout: a left rail of the given controls beside the live preview. The
+// preview is the real render path (render_markdown_to_safe_html over example_text.md), so what the
+// user sees is exactly what a reply will look like; it deliberately includes a small code block so the
+// code font's effect is visible. It is placed first in the source so that when the layout collapses to
+// a single column on narrow screens it sits on top — immediately visible — rather than buried beneath
+// the controls; on wide screens the grid moves it to the right, where it sticks in view as the rail
+// scrolls (see the .appearance-layout rules in app.css).
+export function build_appearance_layout(rail_children: readonly Node[]): HTMLElement {
+  const layout = document.createElement("div");
+  layout.className = "appearance-layout";
+
+  const preview = document.createElement("div");
+  preview.className = "otis-reply appearance-preview";
+  preview.innerHTML = render_markdown_to_safe_html(example_markdown);
+
+  const rail = document.createElement("div");
+  rail.className = "appearance-rail";
+  rail.append(...rail_children);
+
+  layout.append(preview, rail);
+  return layout;
 }
 
 // Wraps a setting's control under its heading in a labelled group, so assistive tech announces which

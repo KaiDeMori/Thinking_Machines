@@ -1,6 +1,6 @@
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
-import { build_appearance_settings } from "../appearance_controls";
+import { build_appearance_controls, build_appearance_layout } from "../appearance_controls";
 import { build_continue_button } from "./onboarding";
 
 // The appearance step: the new user shapes how the app looks and reads — theme, reading font, code
@@ -22,7 +22,7 @@ export function render_appearance_step(mount_point: HTMLElement, navigate: Navig
   mount_point.append(
     page_heading,
     sub_line,
-    build_appearance_settings(),
+    build_appearance_layout([build_appearance_controls()]),
     footer_note,
     build_continue_button(() => navigate({ name: "onboarding", step: "name" })),
   );

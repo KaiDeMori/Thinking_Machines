@@ -238,3 +238,45 @@ section[role="status"] button:hover:not(:disabled) {
 .appearance-mixed-font-row button {
   vertical-align: top;
 }
+
+/* The Appearance settings lay out as a left rail of controls beside the live preview. By default
+   (narrow screens) this is a single column with the preview on top — it comes first in the source —
+   so it is always seen before the controls. Above the breakpoint the page widens (#app gains
+   .app-wide via the router) and the layout becomes two columns with the preview held on the right.
+   Dropping the rail's leading top margin lets its first row meet the preview's top edge. */
+.appearance-rail > :first-child {
+  margin-top: 0;
+}
+
+@media (min-width: 56rem) {
+  #app.app-wide {
+    max-width: 62rem;
+  }
+
+  .appearance-layout {
+    display: grid;
+    grid-template-columns: 20rem minmax(0, 1fr);
+    gap: var(--space-lg);
+    align-items: start;
+  }
+
+  .appearance-layout > .appearance-rail {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  /* The preview holds the right column and sticks in view as the taller rail scrolls past it. */
+  .appearance-layout > .appearance-preview {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: var(--space-lg);
+    margin-top: 0;
+  }
+
+  /* When the controls lead the rail (the onboarding step has no Language/Visual around them), drop
+     their first heading's top margin too, so the rail's top edge meets the preview's. */
+  .appearance-rail > .appearance-controls:first-child > :first-child h2 {
+    margin-top: 0;
+  }
+}

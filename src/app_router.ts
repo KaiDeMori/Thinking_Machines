@@ -50,6 +50,13 @@ export function create_navigate(mount_point: HTMLElement): Navigate {
 }
 
 function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate): void {
+  // The Appearance settings — in configuration and as the onboarding appearance step — use a wider
+  // two-column layout with a side-by-side live preview; every other route keeps the single calm
+  // reading column. Toggled on each navigation, so leaving the page restores the narrow column.
+  const wants_wide_layout =
+    route.name === "appearance" || (route.name === "onboarding" && route.step === "appearance");
+  mount_point.classList.toggle("app-wide", wants_wide_layout);
+
   switch (route.name) {
     case "technical_config":
       return render_technical_config_page(mount_point, navigate);

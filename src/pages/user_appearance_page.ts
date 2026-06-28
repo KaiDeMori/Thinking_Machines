@@ -7,13 +7,15 @@ import {
   resolve_visual_representation,
 } from "../visual_representation/visual_representation_catalog";
 import { visual_representation_label, visual_representation_option_ids } from "./appearance_options";
-import { build_appearance_settings } from "./appearance_controls";
+import { build_appearance_controls, build_appearance_layout } from "./appearance_controls";
 
-// The per-user Appearance settings, reachable from Configuration. Language sits first and, uniquely,
-// re-renders the page in place on change (it changes every other word on the page). Then come the
-// shared appearance controls — theme, reading font, code font, and text size, with a live preview
-// (see src/pages/appearance_controls.ts) — and finally the visual representation. Everything here is
-// the current user's own and is applied live as it changes.
+// The per-user Appearance settings, reachable from Configuration. The page heading sits full-width
+// above a two-column layout (see build_appearance_layout): a left rail of all the controls beside the
+// live preview, which sticks in view on the right as the rail scrolls. The rail leads with Language,
+// which uniquely re-renders the page in place on change (it changes every other word on the page),
+// then the shared appearance controls — theme, reading font, code font, and text size — then the
+// visual representation, and finally Back. Everything here is the current user's own and is applied
+// live as it changes.
 export function render_user_appearance_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 
@@ -65,12 +67,14 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
 
   mount_point.append(
     page_heading,
-    language_heading,
-    language_group,
-    build_appearance_settings(),
-    visual_heading,
-    visual_group,
-    back_to_config_button,
+    build_appearance_layout([
+      language_heading,
+      language_group,
+      build_appearance_controls(),
+      visual_heading,
+      visual_group,
+      back_to_config_button,
+    ]),
   );
 }
 
