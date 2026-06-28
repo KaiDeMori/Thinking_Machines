@@ -28,8 +28,8 @@ if (application_root) {
   navigate(determine_initial_route());
 }
 
-// Dev-only: expose list_anthropic_models() in the browser console (see the dev helper).
+install_storage_reset_console_helper();
+
 if (import.meta.env.DEV) {
   install_model_listing_console_helper();
-  install_storage_reset_console_helper();
 }
