@@ -84,7 +84,7 @@ export const UI_strings_english = {
     connection_failed: (detail) => `Connection failed. ${detail}`,
   },
   preload: {
-    settling_in: "Settling in…",
+    settling_in: "Loading…",
   },
   onboarding: {
     changeable_later: "This can still be changed later.",
