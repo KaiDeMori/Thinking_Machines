@@ -20,6 +20,10 @@ Kids are a primary audience, and this must not become "a 10-finger typing course
 - A predefined set of **special effects** (fireworks, dancing letters, dissolving screen, …), exposed to Otis as **tools** with descriptions of what each looks like and when to use it.
 - Note: keep this consistent with the calm/anti-stimulation philosophy (see [philosophy.md](philosophy.md)) — effects should punctuate, not pester.
 
+## add **proper** aria support
+I suspect this also involves some additional authoring (image descriptions, etc.) and some work on the navigation.
+I might forget a few things here, but we need to make some decision first.
+
 ## PDF tooling
 
 Deeper PDF handling (PDF → markdown conversion as a Otis tool, rendered-image fallback for vision models). Tracked in [documents.md](documents.md).
