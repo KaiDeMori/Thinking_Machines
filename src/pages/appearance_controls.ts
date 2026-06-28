@@ -162,6 +162,7 @@ function availability_check_name(option: { is_browser_default?: boolean; display
 function build_reading_font_control(text: UI_strings, apply_live: () => void): HTMLElement {
   const wrapper = document.createElement("div");
   const fonts_row = document.createElement("div");
+  fonts_row.className = "appearance-font-options";
   let active_category = reading_font_category(read_effective_current_user()?.reading_font);
 
   const render_fonts = () => {

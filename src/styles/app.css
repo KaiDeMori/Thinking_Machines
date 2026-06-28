@@ -221,3 +221,11 @@ section[role="status"] button:hover:not(:disabled) {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
 }
+
+/* The reading-font list is rebuilt per category, and its self-rendered buttons vary slightly in
+   height between fonts (and in count between categories). A reserved min-height keeps the row's
+   footprint constant, so content below never shifts when switching Serif / Sans / Legibility. In
+   rem, so it scales with the chosen text size. */
+.appearance-font-options {
+  min-height: 4.5rem;
+}
