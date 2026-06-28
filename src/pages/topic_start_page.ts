@@ -51,7 +51,7 @@ export function render_topic_start_page(mount_point: HTMLElement, navigate: Navi
   for (const intent of available_intents) {
     const intent_button = document.createElement("button");
     intent_button.type = "button";
-    intent_button.textContent = intent.question_label;
+    intent_button.textContent = text.topic_start.intent_questions[intent.intent_id];
     intent_button.setAttribute("aria-pressed", "false");
     intent_button.addEventListener("click", () => {
       if (!session) session = begin_new_topic_session(current_user.user_id, intent);

@@ -14,32 +14,31 @@ export { otis_character_layer };
 
 // The four session-start questions are the one place Otis offers fixed options: each sets
 // the goal, not the content (see planning/interaction_loop.md). Clicking one selects its
-// intent layer for the assembled prompt. Order follows the interaction loop.
+// intent layer for the assembled prompt. Order follows the interaction loop. The visible
+// question text is interface chrome, so it lives in the localised UI strings catalog keyed by
+// intent id (topic_start.intent_questions); only the model-facing intent layer stays here.
+export type Intent_id = "learn_about" | "interests" | "on_your_mind" | "discuss";
+
 export interface Available_intent {
-  intent_id: string;
-  question_label: string;
+  intent_id: Intent_id;
   intent_layer: string;
 }
 
 export const available_intents: Available_intent[] = [
   {
     intent_id: "learn_about",
-    question_label: "What do you want to learn about?",
     intent_layer: learn_about_intent_layer,
   },
   {
     intent_id: "interests",
-    question_label: "What interests you?",
     intent_layer: interests_intent_layer,
   },
   {
     intent_id: "on_your_mind",
-    question_label: "What is currently on your mind?",
     intent_layer: on_your_mind_intent_layer,
   },
   {
     intent_id: "discuss",
-    question_label: "What do you want to discuss?",
     intent_layer: discuss_intent_layer,
   },
 ];

@@ -48,6 +48,8 @@ export interface UI_strings {
   topic_start: {
     /** Heading of the page where a new Topic's question is chosen. */
     page_heading: string;
+    /** The four session-start questions, keyed by intent id; each is a choice button and the shelf's fallback title. */
+    intent_questions: { learn_about: string; interests: string; on_your_mind: string; discuss: string };
   };
   create_user: {
     /** Heading of the create-a-new-user page. */

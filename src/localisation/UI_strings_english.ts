@@ -29,6 +29,12 @@ export const UI_strings_english = {
   },
   topic_start: {
     page_heading: "Start a new Topic",
+    intent_questions: {
+      learn_about: "What do you want to learn about?",
+      interests: "What interests you?",
+      on_your_mind: "What is currently on your mind?",
+      discuss: "What do you want to discuss?",
+    },
   },
   create_user: {
     page_heading: "Create a new user",

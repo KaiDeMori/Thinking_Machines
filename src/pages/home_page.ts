@@ -66,5 +66,6 @@ function build_shelf_entry(topic: Stored_topic, text: UI_strings, navigate: Navi
 function shelf_title_for(topic: Stored_topic, text: UI_strings): string {
   const title = topic.description.trim();
   if (title) return title;
-  return find_intent_by_id(topic.intent_id)?.question_label ?? text.home.untitled_topic;
+  const intent = find_intent_by_id(topic.intent_id);
+  return intent ? text.topic_start.intent_questions[intent.intent_id] : text.home.untitled_topic;
 }
