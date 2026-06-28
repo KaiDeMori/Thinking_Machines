@@ -250,7 +250,7 @@ section[role="status"] button:hover:not(:disabled) {
 
 @media (min-width: 56rem) {
   #app.app-wide {
-    max-width: 62rem;
+    max-width: none;
   }
 
   .appearance-layout {
