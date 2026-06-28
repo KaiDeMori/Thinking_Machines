@@ -27,7 +27,7 @@
          "request": "launch",
          "runtimeExecutable": "${userHome}\\Downloads\\chrome-win\\chrome.exe",
          "runtimeArgs": ["--disable-spell-checking"],
-         "url": "http://localhost:5173/",
+         "url": "http://localhost:5173/Thinking_Machines/",
          "webRoot": "${workspaceFolder}",
          "userDataDir": "${workspaceFolder}/chrome_user_profile"
       }

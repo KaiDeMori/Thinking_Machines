@@ -14,7 +14,7 @@ project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$project_root"
 
 dev_port="${OTIS_DEV_PORT:-5173}"
-dev_url="${OTIS_DEV_URL:-http://localhost:${dev_port}/}"
+dev_url="${OTIS_DEV_URL:-http://localhost:${dev_port}/Thinking_Machines/}"
 chrome_executable="${OTIS_CHROME:-$HOME/Downloads/chrome-win/chrome.exe}"
 profile_directory="${OTIS_CHROME_PROFILE:-${project_root}/chrome_user_profile}"
 
