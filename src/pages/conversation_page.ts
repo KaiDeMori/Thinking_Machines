@@ -18,7 +18,6 @@ import { build_thinking_visual_context } from "../thinking_visuals/thinking_visu
 import { thinking_visuals } from "../thinking_visuals/thinking_visual_catalog";
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 
-
 // The deferred reveal: while Otis thinks the user sees a calm waiting screen — a fuzzy line and the
 // buttons that step into a thinking visual — never a spinner, and the response is never shown until
 // asked for. A chosen visual fills the viewport; when the reply arrives its finish transition is the

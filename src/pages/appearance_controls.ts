@@ -3,6 +3,7 @@ import { read_effective_current_user, update_effective_current_user } from "../s
 import { apply_current_user_theme, resolve_theme_id } from "../theme/theme_application";
 import { apply_current_user_font } from "../fonts/font_application";
 import {
+  bundled_font_families,
   code_font_options,
   default_code_font_id,
   default_reading_font_id,
@@ -35,8 +36,6 @@ export function build_appearance_settings(): HTMLElement {
     apply_current_user_font();
   };
 
-  const theme_heading = document.createElement("h2");
-  theme_heading.textContent = text.appearance.theme_heading;
   const theme_group = build_choice_row(
     theme_option_ids.map((id) => ({ id, label: text.appearance.theme_options[id] })),
     resolve_theme_id(read_effective_current_user()?.theme ?? null),
@@ -46,16 +45,9 @@ export function build_appearance_settings(): HTMLElement {
     },
   );
 
-  const reading_heading = document.createElement("h2");
-  reading_heading.textContent = text.appearance.reading_font_heading;
   const reading_control = build_reading_font_control(text, apply_live);
-
-  const code_heading = document.createElement("h2");
-  code_heading.textContent = text.appearance.code_font_heading;
   const code_control = build_code_font_control(text, apply_live);
 
-  const size_heading = document.createElement("h2");
-  size_heading.textContent = text.appearance.size_heading;
   const size_labels = text.appearance.size_step_labels as Record<string, string>;
   const size_group = build_choice_row(
     size_steps.map((step) => ({ id: step.id, label: size_labels[step.id] })),
@@ -73,17 +65,27 @@ export function build_appearance_settings(): HTMLElement {
   preview.innerHTML = render_markdown_to_safe_html(example_markdown);
 
   container.append(
-    theme_heading,
-    theme_group,
-    reading_heading,
-    reading_control,
-    code_heading,
-    code_control,
-    size_heading,
-    size_group,
+    labelled_group(text.appearance.theme_heading, theme_group, "appearance-theme"),
+    labelled_group(text.appearance.reading_font_heading, reading_control, "appearance-reading-font"),
+    labelled_group(text.appearance.code_font_heading, code_control, "appearance-code-font"),
+    labelled_group(text.appearance.size_heading, size_group, "appearance-size"),
     preview,
   );
   return container;
+}
+
+// Wraps a setting's control under its heading in a labelled group, so assistive tech announces which
+// setting a row of option buttons belongs to (the same role="group" pattern the thinking-visual
+// buttons use). One appearance component is on screen at a time, so the fixed ids stay unique.
+function labelled_group(heading_text: string, control: HTMLElement, heading_id: string): HTMLElement {
+  const group = document.createElement("div");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-labelledby", heading_id);
+  const heading = document.createElement("h2");
+  heading.id = heading_id;
+  heading.textContent = heading_text;
+  group.append(heading, control);
+  return group;
 }
 
 interface Choice {
@@ -93,12 +95,11 @@ interface Choice {
   // themselves (serif in serif, a named font in that font).
   readonly css_font_family?: string;
   // The font name to availability-check after fonts load; the button is pruned if it is not present.
+  // Omitted for fonts that are always there (browser defaults and bundled fonts).
   readonly check_font_name?: string;
 }
 
-// A row of mutually-exclusive option buttons, reflecting the selection via aria-pressed. Buttons that
-// carry a check_font_name are removed once fonts have loaded if that font is not actually available,
-// so a category only ever shows fonts the user really has (plus the always-present generics).
+// A row of mutually-exclusive option buttons, reflecting the selection via aria-pressed.
 function build_choice_row(
   choices: readonly Choice[],
   selected_id: string,
@@ -130,24 +131,34 @@ function build_choice_row(
   return row;
 }
 
-// After the browser has settled its font loads (so bundled webfonts like Atkinson count), remove any
-// button whose checked font is not genuinely available. Rendering the button in its own font already
-// triggered the load. Where the fonts API is missing (e.g. jsdom in tests) nothing is pruned.
+// After the browser has settled its font loads, remove any button whose checked font is not genuinely
+// available — but never the currently-selected one (so an active choice is never stranded with no
+// pressed button), and never a browser-default or bundled font (those carry no check name). Where the
+// fonts API is missing (e.g. jsdom in tests) nothing is pruned.
 function prune_unavailable_font_buttons(row: HTMLElement): void {
   const prune = () => {
     for (const button of Array.from(row.querySelectorAll<HTMLButtonElement>("button[data-check-font-name]"))) {
+      if (button.getAttribute("aria-pressed") === "true") continue;
       if (!is_named_font_available(button.dataset.checkFontName ?? "")) button.remove();
     }
   };
   const fonts = document.fonts as FontFaceSet | undefined;
-  if (fonts?.ready) {
-    void fonts.ready.then(prune);
-  }
+  if (fonts?.ready) void fonts.ready.then(prune);
+}
+
+// The availability check applies only to fonts that rely on the user having them installed. The
+// per-category "browser default" and any bundled (self-hosted) font are always present, so they are
+// never checked or pruned — this keeps the Legibility category's anchor (Atkinson) guaranteed
+// present regardless of load timing.
+function availability_check_name(option: { is_browser_default?: boolean; display_name?: string }): string | undefined {
+  if (option.is_browser_default || !option.display_name) return undefined;
+  if (bundled_font_families.includes(option.display_name)) return undefined;
+  return option.display_name;
 }
 
 // Reading font: a row of category buttons (each rendered in its category's font) and, beneath, the
-// available fonts in the selected category (each rendered in itself). Choosing a category only
-// reveals its fonts; the stored choice changes when a specific font is clicked.
+// available fonts in the selected category (each rendered in itself). Choosing a category only reveals
+// its fonts; the stored choice changes when a specific font is clicked.
 function build_reading_font_control(text: UI_strings, apply_live: () => void): HTMLElement {
   const wrapper = document.createElement("div");
   const fonts_row = document.createElement("div");
@@ -161,7 +172,7 @@ function build_reading_font_control(text: UI_strings, apply_live: () => void): H
         id: option.id,
         label: option.is_browser_default ? text.appearance.browser_default_label : option.display_name ?? "",
         css_font_family: option.css_font_family,
-        check_font_name: option.is_browser_default ? undefined : option.display_name,
+        check_font_name: availability_check_name(option),
       }));
     fonts_row.replaceChildren(
       build_choice_row(choices, selected, (id) => {
@@ -197,7 +208,7 @@ function build_code_font_control(text: UI_strings, apply_live: () => void): HTML
       id: option.id,
       label: option.is_browser_default ? text.appearance.browser_default_label : option.display_name ?? "",
       css_font_family: option.css_font_family,
-      check_font_name: option.is_browser_default ? undefined : option.display_name,
+      check_font_name: availability_check_name(option),
     })),
     selected,
     (id) => {
