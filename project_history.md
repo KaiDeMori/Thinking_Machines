@@ -4,7 +4,7 @@
 
 ## The arc so far
 
-- **Genesis.** Otis (originally named "Soki") was conceived not as a character but as *the precise way we use the model* — a calm, anti-engagement thinking companion, the constructive arm of the *Notes on a Quiet Universe* essays. The original design session's keepsake lives in `planning/Original_Session_Essence.md`.
+- **Genesis.** Otis (originally named "Soki") was conceived not as a character but as *the precise way we use the model* — a calm, anti-engagement thinking companion, the constructive arm of the *Notes on a Quiet Universe* essays. The original design session's keepsake lives in `archive/Original_Session_Essence.md`.
 - **M0 → M1 + FC1–FC5.** Skeleton (Vite + TS + Vitest) → walking skeleton (thinnest path through every layer) → the flow correction that gave it real bones (router, Home hub, conversation view, persist-early lifecycle, per-user namespacing, routed onboarding).
 - **M2.** No placeholders — real intent layers, welcome/explain/intro copy, real Topic titles.
 - **M3.** The experience layer — deferred reveal, real theming, and all three thinking visuals (clouds in the sky, animated typography, away).
@@ -64,4 +64,4 @@ Verified green (`tsc` · 101 tests · build): the model comment; the language-id
 ## Doc reconciliation notes
 
 - `technology.md`'s *Multi-language* decision frames the locales as `en-us`/`de-de`; the implemented id form is `english`/`deutsch`. The decision's **intent** (English default, German as the second locale, interface-only) stands — the implementation truth lives in `internationalisation.md`. `technology.md`, a decision doc, was left untouched.
-- `Original_Session_Essence.md` (frozen in the pre-rename "Soki" naming) is a deliberate historical keepsake — the `Otis_rename` plan retained it in `planning/` on purpose, so it stays there; only its broken link to the (since-archived) rename doc was repaired.
+- `Original_Session_Essence.md` (frozen in the pre-rename "Soki" naming) is a historical keepsake. The original `Otis_rename` plan had kept it in `planning/`; it has since been **moved to `archive/`** to sit with the other historical records, its link to the rename doc fixed to match.

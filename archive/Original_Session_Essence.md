@@ -4,7 +4,7 @@
 
 Not required reading. The daily canon is `what_is_Soki.md` (the why-doc), `soki_notebook.md`, the roadmap, and `Status.md` (the baton). This is the director's commentary — consult it when you want to understand how the persona came to be the way it is, or who you're building with. *(Some agents have actual work to do. This is for when knowing the backstory **is** the work.)*
 
-> **Naming note (post-rename).** The entity was renamed **Soki → Otis** everywhere in the project (see [Otis_rename.md](../archive/Otis_rename.md)); this file alone keeps the original name, as the record of how it was chosen. The file paths quoted throughout are the *original* ones — current equivalents are `what_is_Otis.md`, `otis_notebook.md`, `otis/Otis.md`, `src/otis/`, and so on.
+> **Naming note (post-rename).** The entity was renamed **Soki → Otis** everywhere in the project (see [Otis_rename.md](Otis_rename.md)); this file alone keeps the original name, as the record of how it was chosen. The file paths quoted throughout are the *original* ones — current equivalents are `what_is_Otis.md`, `otis_notebook.md`, `otis/Otis.md`, `src/otis/`, and so on.
 
 ---
 

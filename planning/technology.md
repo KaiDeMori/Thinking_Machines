@@ -24,9 +24,9 @@ Consequences worth remembering:
 
 ## Multi-language  [decided]
 
-- **en-us** is default; **de-de** is the first extra language.
+- **English** is the default; **German** is the second locale. Locale ids are the spelled-out `english`/`deutsch`; a standard BCP-47 tag (`english → "en"`, `deutsch → "de"`) is derived wherever `Intl`/`lang` needs one.
 - Translate the **interface / static text only.** The **dynamic** text (the conversation) stays in whatever language the user converses in — sidestepping translation of generated content.
-- A **prominent language selector** on the main page feeds the model a **`language_hint`** — a *soft* preference, never a hard rule. It nudges the default reply language but must allow **mixed-mode**: if the user is exploring a foreign language or culture, replying in or switching between languages is welcome.
+- The **language selector** lives on the **Appearance page** (Configuration → Appearance), placed first; it sets the user's locale and feeds the model a **`language_hint`** — a *soft* preference, never a hard rule. It nudges the default reply language but must allow **mixed-mode**: if the user is exploring a foreign language or culture, replying in or switching between languages is welcome.
 - **All language-dependent strings live in one file**, each with a brief **context note** explaining where/how it's used, so translators (and future languages) have what they need without digging through code.
 
 The implementation architecture for all of the above — the roll-our-own typed catalog, the `language_hint` derivation, and the build steps — lives in [internationalisation.md](internationalisation.md).
@@ -42,9 +42,9 @@ The implementation architecture for all of the above — the roll-our-own typed 
 
 Only Otis's replies are rendered as markdown. The user's own prompt is inserted as a text node — no markdown processing for user input.
 
-## Theming  [open]
+## Theming  [decided]
 
-UI themes (light / dark / pastel / ancient style) and Otis's visual representations both switch via CSS — a class or data-attribute on the root element plus scoped custom properties. Whether a small library earns its place here (vs. hand-rolled CSS variable swaps + a line of JS) is undecided; decide when M3 builds it out.
+UI themes and Otis's visual representations switch via CSS — a `data-theme` attribute on the root element plus scoped custom properties. M3 built it **hand-rolled** (the palettes live in `src/styles/theme_tokens.css`, applied live by `theme_application.ts`); no library was needed. The built themes are **light / dark / pastel**; further themes (ancient, plus minimal black-on-white / white-on-black) are queued in `M3_TBD.md`.
 
 ## Naming conventions  [decided]
 

@@ -8,7 +8,7 @@ A standalone migration plan for renaming the **entity** from **Soki** to **Otis*
 
 - The **entity** — *the precise way we use the model; no stated appearance* — is renamed **Soki → Otis**, everywhere, all the way down: prose, code, filenames, folders, identifiers, CSS, routes, env vars, storage keys, and build/IDE labels.
 - **Soki** and **Hypa** are **visual representations**. Their names do **not** change. After this rename the token "Soki" denotes *only* a visual representation (a peer of Hypa) — never the entity.
-- The single historical exception is `planning/Original_Session_Essence.md`, which keeps "Soki" as a record of how the entity was originally named.
+- The single historical exception is `archive/Original_Session_Essence.md`, which keeps "Soki" as a record of how the entity was originally named.
 
 ## The governing principle: reclassify, don't replace
 
@@ -22,7 +22,7 @@ And the rename is sanctioned by the canon itself. `what_is_Soki.md` states the n
 
 1. **Depth — all the way down.** Folders `soki/`, `src/soki/`, `tests/soki/` → `otis/…`; every `soki_*` / `Soki_*` identifier; CSS, route, env, storage names; file names.
 2. **Storage — no migration.** No DB version bump, no data migration. All local storage and the DB are cleared before the first run on the renamed code, so persisted keys (e.g. `soki_reply` → `otis_reply`) are renamed freely.
-3. **Essence — retained as history.** `planning/Original_Session_Essence.md` keeps "Soki", with a one-line note added stating that the retention is deliberate.
+3. **Essence — retained as history.** `archive/Original_Session_Essence.md` keeps "Soki", with a one-line note added stating that the retention is deliberate.
 4. **Asset character-sheet filenames — untouched.** `Soki_visual_character_sheet.png` and `Hypa_visual_character_sheet.png` stay exactly as written: a deliberate divergence, never read by code, capitalised because they are names.
 
 ## What stays "Soki" / "Hypa" — the protect-list
@@ -32,7 +32,7 @@ Anything matching these is **not** part of the rename. The final verification sw
 - `assets/Soki/**` and `assets/Hypa/**` — every path and filename.
 - The visual-representation option `"Soki classic"` in `src/pages/appearance_options.ts` — the token "Soki" stays. (Whether to also keep the word "classic" is a minor UX wording call, not part of this rename.)
 - The asset-path reference `assets/Soki/images/` in `planning/new_user_onboarding.md` — the *path* stays; the entity references in that same sentence become Otis (see the worked example below).
-- `planning/Original_Session_Essence.md` — historical references.
+- `archive/Original_Session_Essence.md` — historical references.
 - `archive/**` — frozen design history; left exactly as written (decided — same status as the essence file).
 - `planning/Otis_rename.md` — this plan; it documents the rename, so it refers to "Soki" by necessity.
 - Git history and past commit messages — immutable, out of scope.
