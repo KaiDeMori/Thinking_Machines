@@ -43,3 +43,6 @@ The user starts all servers manually. Never launch a dev, preview, or any long-r
 ## No global config changes
 
 Keep every change inside this project's workspace. Never modify global or machine-level configuration (e.g. `~/.claude/CLAUDE.md`, global `settings.json`, anything outside this repo). If something seems to call for a global change, surface it and let the user make it.
+
+# No "aria" attributes in this project
+If we want aria, we will properly implement it later.
