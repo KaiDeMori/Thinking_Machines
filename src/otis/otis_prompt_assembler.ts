@@ -79,7 +79,7 @@ function render_user_context_section(user_context: Otis_user_context): string | 
   }
   if (user_context.language_hint?.trim()) {
     lines.push(
-      `Language preference (a soft hint, mixed-mode welcome): ${user_context.language_hint.trim()}`,
+      `Preferred reply language (a soft hint, mixed-mode welcome): ${user_context.language_hint.trim()}`,
     );
   }
 
