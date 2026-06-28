@@ -253,9 +253,11 @@ section[role="status"] button:hover:not(:disabled) {
     max-width: none;
   }
 
+  /* The preview (right column) is sized to its content but never wider than the reading measure, so
+     it hugs the sample with no empty gutter inside; the rail (left column) takes all the rest. */
   .appearance-layout {
     display: grid;
-    grid-template-columns: 20rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) fit-content(var(--measure));
     gap: var(--space-lg);
     align-items: start;
   }
