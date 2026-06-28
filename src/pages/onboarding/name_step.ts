@@ -23,7 +23,6 @@ export function render_name_step(mount_point: HTMLElement, navigate: Navigate): 
   username_input.type = "text";
 
   const status_line = document.createElement("p");
-  status_line.setAttribute("role", "status");
 
   const create_button = document.createElement("button");
   create_button.type = "button";

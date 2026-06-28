@@ -31,7 +31,6 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
   page_heading.textContent = text.appearance.page_heading;
 
   const language_heading = document.createElement("h2");
-  language_heading.id = "appearance-language";
   language_heading.textContent = text.appearance.language_heading;
   const language_group = build_option_group(
     locale_options.map((locale) => ({ id: locale.id, label: locale.endonym })),
@@ -40,11 +39,9 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
       update_current_user({ language });
       render_user_appearance_page(mount_point, navigate);
     },
-    "appearance-language",
   );
 
   const visual_heading = document.createElement("h2");
-  visual_heading.id = "appearance-visual";
   visual_heading.textContent = text.appearance.visual_representation_heading;
   const selected_visual_id =
     resolve_visual_representation(current_user.visual_representation)?.id ?? no_visual_representation_id;
@@ -57,7 +54,6 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
     (visual_representation) => {
       update_current_user({ visual_representation });
     },
-    "appearance-visual",
   );
 
   const back_to_config_button = document.createElement("button");
@@ -83,23 +79,19 @@ interface Labeled_option {
   label: string;
 }
 
-// A group of mutually-exclusive option buttons reflecting the current selection via aria-pressed;
-// clicking selects one and records its id, leaving the user on the page to keep adjusting. The row is
-// a labelled role="group" so assistive tech announces which setting it controls.
+// A group of mutually-exclusive option buttons reflecting the current selection with a selected class;
+// clicking selects one and records its id, leaving the user on the page to keep adjusting.
 function build_option_group(
   options: readonly Labeled_option[],
   selected_id: string,
   on_select: (id: string) => void,
-  labelledby_id: string,
 ): HTMLDivElement {
   const group = document.createElement("div");
-  group.setAttribute("role", "group");
-  group.setAttribute("aria-labelledby", labelledby_id);
   const buttons = new Map<string, HTMLButtonElement>();
 
   const reflect_selection = (chosen_id: string) => {
     for (const [id, button] of buttons) {
-      button.setAttribute("aria-pressed", String(id === chosen_id));
+      button.classList.toggle("selected", id === chosen_id);
     }
   };
 
@@ -107,7 +99,7 @@ function build_option_group(
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = option.label;
-    button.setAttribute("aria-pressed", String(option.id === selected_id));
+    button.classList.toggle("selected", option.id === selected_id);
     button.addEventListener("click", () => {
       on_select(option.id);
       reflect_selection(option.id);

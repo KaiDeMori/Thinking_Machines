@@ -109,7 +109,6 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   send_button.dataset.submitShortcut = "";
 
   const status_line = document.createElement("p");
-  status_line.setAttribute("role", "status");
 
   const saved_draft = read_turn_draft();
   if (saved_draft) prompt_input.value = saved_draft;

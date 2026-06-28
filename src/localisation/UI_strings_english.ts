@@ -73,7 +73,6 @@ export const UI_strings_english = {
     ready_state_line: "Your thought is ready when you are.",
     reveal_button: "Show me",
     thinking_interrupted: "Otis's thinking was interrupted. Reload to pick it back up.",
-    thinking_visuals_group_label: "Thinking visuals",
     no_api_key_detail: "No API key — open Configuration first.",
     intent_not_recognised: "The saved intent is no longer recognised.",
   },

@@ -31,8 +31,6 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   api_key_input.size = 60;
   api_key_input.autocomplete = "off";
   api_key_input.placeholder = "sk-ant-api03-…";
-  // No visible label (the page is intentionally bare), so the heading names the field for AT.
-  api_key_input.setAttribute("aria-label", text.technical_config.page_heading);
   api_key_input.value = read_stored_api_key() ?? "";
 
   const test_button = document.createElement("button");
@@ -43,9 +41,7 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   // covers the keyboard path too. See src/input_shortcuts.ts.
   test_button.dataset.submitShortcut = "";
 
-  // role=status lets assistive tech announce the outcome as it changes.
   const outcome_line = document.createElement("p");
-  outcome_line.setAttribute("role", "status");
 
   // The Test button is live only while the field holds a well-formed key — caught before any
   // network call, so an obviously broken paste cannot even be tested.

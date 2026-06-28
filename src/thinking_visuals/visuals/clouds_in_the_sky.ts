@@ -9,12 +9,10 @@ const cloud_count = 5;
 // phase exists for visuals that do (e.g. animated typography asking Haiku for words). It is
 // entirely CSS-driven: the phases only flip a data attribute the stylesheet transitions against,
 // so no animation loop is kept alive. The palette comes from the theme tokens, and all motion is
-// dropped under prefers-reduced-motion. The scene is decorative, so it is hidden from assistive
-// technology — the waiting status text carries the state for screen readers.
+// dropped under prefers-reduced-motion.
 export function create_clouds_in_the_sky(): Active_thinking_visual {
   const element = document.createElement("div");
   element.className = "thinking-visual thinking-visual--clouds-in-the-sky";
-  element.setAttribute("aria-hidden", "true");
 
   for (let cloud_index = 0; cloud_index < cloud_count; cloud_index += 1) {
     const cloud = document.createElement("div");

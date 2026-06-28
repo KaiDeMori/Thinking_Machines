@@ -58,10 +58,10 @@ export function build_appearance_controls(): HTMLElement {
   );
 
   container.append(
-    labelled_group(text.appearance.theme_heading, theme_group, "appearance-theme"),
-    labelled_group(text.appearance.reading_font_heading, reading_control, "appearance-reading-font"),
-    labelled_group(text.appearance.code_font_heading, code_control, "appearance-code-font"),
-    labelled_group(text.appearance.size_heading, size_group, "appearance-size"),
+    labelled_group(text.appearance.theme_heading, theme_group),
+    labelled_group(text.appearance.reading_font_heading, reading_control),
+    labelled_group(text.appearance.code_font_heading, code_control),
+    labelled_group(text.appearance.size_heading, size_group),
   );
   return container;
 }
@@ -89,15 +89,10 @@ export function build_appearance_layout(rail_children: readonly Node[]): HTMLEle
   return layout;
 }
 
-// Wraps a setting's control under its heading in a labelled group, so assistive tech announces which
-// setting a row of option buttons belongs to (the same role="group" pattern the thinking-visual
-// buttons use). One appearance component is on screen at a time, so the fixed ids stay unique.
-function labelled_group(heading_text: string, control: HTMLElement, heading_id: string): HTMLElement {
+// Wraps a setting's control under its heading, grouping the two as one block in the appearance rail.
+function labelled_group(heading_text: string, control: HTMLElement): HTMLElement {
   const group = document.createElement("div");
-  group.setAttribute("role", "group");
-  group.setAttribute("aria-labelledby", heading_id);
   const heading = document.createElement("h2");
-  heading.id = heading_id;
   heading.textContent = heading_text;
   group.append(heading, control);
   return group;
@@ -114,7 +109,7 @@ interface Choice {
   readonly check_font_name?: string;
 }
 
-// A row of mutually-exclusive option buttons, reflecting the selection via aria-pressed.
+// A row of mutually-exclusive option buttons, reflecting the current selection with a selected class.
 function build_choice_row(
   choices: readonly Choice[],
   selected_id: string,
@@ -124,7 +119,7 @@ function build_choice_row(
   const buttons = new Map<string, HTMLButtonElement>();
 
   const reflect = (chosen_id: string) => {
-    for (const [id, button] of buttons) button.setAttribute("aria-pressed", String(id === chosen_id));
+    for (const [id, button] of buttons) button.classList.toggle("selected", id === chosen_id);
   };
 
   for (const choice of choices) {
@@ -133,7 +128,7 @@ function build_choice_row(
     button.textContent = choice.label;
     if (choice.css_font_family) button.style.fontFamily = choice.css_font_family;
     if (choice.check_font_name) button.dataset.checkFontName = choice.check_font_name;
-    button.setAttribute("aria-pressed", String(choice.id === selected_id));
+    button.classList.toggle("selected", choice.id === selected_id);
     button.addEventListener("click", () => {
       on_select(choice.id);
       reflect(choice.id);
@@ -153,12 +148,12 @@ function build_choice_row(
 
 // After the browser has settled its font loads, remove any button whose checked font is not genuinely
 // available — but never the currently-selected one (so an active choice is never stranded with no
-// pressed button), and never a browser-default or bundled font (those carry no check name). Where the
+// selected button), and never a browser-default or bundled font (those carry no check name). Where the
 // fonts API is missing (e.g. jsdom in tests) nothing is pruned.
 function prune_unavailable_font_buttons(row: HTMLElement): void {
   const prune = () => {
     for (const button of Array.from(row.querySelectorAll<HTMLButtonElement>("button[data-check-font-name]"))) {
-      if (button.getAttribute("aria-pressed") === "true") continue;
+      if (button.classList.contains("selected")) continue;
       if (!is_named_font_available(button.dataset.checkFontName ?? "")) button.remove();
     }
   };

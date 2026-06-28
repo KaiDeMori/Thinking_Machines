@@ -80,7 +80,7 @@ button:disabled {
 
 /* The currently-chosen option in a mutually-exclusive group (Appearance settings, the intent
    questions): a gentle accent highlight, not a shout. */
-button[aria-pressed="true"] {
+button.selected {
   border-color: var(--color-accent);
   background: var(--color-surface-hover);
 }
@@ -119,10 +119,10 @@ label {
  * The deferred reveal's waiting area: a calm space, not a spinner. While Otis thinks it shows
  * a fuzzy line and the "go make a tea" invitation; when the reply is ready the line settles and
  * the "Show me" gate appears (see planning/thinking_time.md). data-waiting-kind is the seam the
- * later thinking visuals hang off. Scoped to section[role="status"] so the prompt box's own
+ * later thinking visuals hang off. Scoped to the waiting area so the prompt box's own
  * status paragraph is untouched.
  */
-section[role="status"] {
+.waiting-area {
   margin: var(--space-lg) 0;
   padding: var(--space-lg);
   background: var(--color-surface);
@@ -131,24 +131,24 @@ section[role="status"] {
   text-align: center;
 }
 
-section[role="status"] p {
+.waiting-area p {
   margin: 0 auto var(--space-sm);
   max-width: 32rem;
   color: var(--color-ink-soft);
 }
 
-section[role="status"] p:last-child {
+.waiting-area p:last-child {
   margin-bottom: 0;
 }
 
-section[role="status"] button {
+.waiting-area button {
   margin: var(--space-sm) 0 0;
   color: var(--color-accent-ink);
   background: var(--color-accent);
   border-color: var(--color-accent);
 }
 
-section[role="status"] button:hover:not(:disabled) {
+.waiting-area button:hover:not(:disabled) {
   background: var(--color-accent);
   opacity: 0.9;
 }

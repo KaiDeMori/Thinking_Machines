@@ -5,14 +5,12 @@ import type { Active_thinking_visual, Thinking_visual_context } from "../thinkin
 // the topic while Otis thinks (see planning/thinking_time.md). The words are fetched in the run
 // phase via the quick Haiku call; the background rests instantly meanwhile, and if none can be
 // fetched the scene simply stays a calm empty field. When the reply arrives the words settle and
-// fade — the ambient cue, never a reveal. The scene is decorative, so it is hidden from assistive
-// technology — the waiting status text carries the state. All motion is dropped under
-// prefers-reduced-motion. It is CSS-driven: the phases flip a data attribute the stylesheet
-// transitions against, and a guard keeps a late word fetch from writing into a torn-down scene.
+// fade — the ambient cue, never a reveal. All motion is dropped under prefers-reduced-motion. It is
+// CSS-driven: the phases flip a data attribute the stylesheet transitions against, and a guard keeps
+// a late word fetch from writing into a torn-down scene.
 export function create_animated_typography(context: Thinking_visual_context): Active_thinking_visual {
   const element = document.createElement("div");
   element.className = "thinking-visual thinking-visual--animated-typography";
-  element.setAttribute("aria-hidden", "true");
 
   const word_layer = document.createElement("div");
   word_layer.className = "thinking-visual-word-layer";

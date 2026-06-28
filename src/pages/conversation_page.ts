@@ -89,10 +89,9 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   // visual is active — when one is, its own button carries the reveal). The full-viewport visual
   // itself lives in the overlay below.
   const waiting_area = document.createElement("section");
-  waiting_area.setAttribute("role", "status");
+  waiting_area.className = "waiting-area";
   const waiting_state_line = document.createElement("p");
   const thinking_visual_buttons = build_thinking_visual_buttons(
-    text.conversation.thinking_visuals_group_label,
     (visual) => activate_thinking_visual(visual),
   );
   const reveal_button = document.createElement("button");
@@ -314,19 +313,15 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
 // The icon-only buttons that step into a thinking visual, built from the set in its fixed order.
 function build_thinking_visual_buttons(
-  group_label: string,
   on_choose: (visual: Thinking_visual) => void,
 ): HTMLDivElement {
   const buttons = document.createElement("div");
   buttons.className = "thinking-visual-buttons";
-  buttons.setAttribute("role", "group");
-  buttons.setAttribute("aria-label", group_label);
   for (const visual of thinking_visuals) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "thinking-visual-button";
     button.textContent = visual.hint_icon;
-    button.setAttribute("aria-label", visual.accessible_name);
     button.addEventListener("click", () => on_choose(visual));
     buttons.append(button);
   }

@@ -52,14 +52,13 @@ export function render_topic_start_page(mount_point: HTMLElement, navigate: Navi
     const intent_button = document.createElement("button");
     intent_button.type = "button";
     intent_button.textContent = text.topic_start.intent_questions[intent.intent_id];
-    intent_button.setAttribute("aria-pressed", "false");
     intent_button.addEventListener("click", () => {
       if (!session) session = begin_new_topic_session(current_user.user_id, intent);
       else void session.set_intent(intent);
       for (const other of intent_buttons_container.querySelectorAll<HTMLButtonElement>("button")) {
-        other.setAttribute("aria-pressed", "false");
+        other.classList.remove("selected");
       }
-      intent_button.setAttribute("aria-pressed", "true");
+      intent_button.classList.add("selected");
       prompt_box.container.hidden = false;
       prompt_box.focus_input();
     });

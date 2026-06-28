@@ -5,12 +5,11 @@ import type { Active_thinking_visual, Thinking_visual_context } from "../thinkin
 // the counterpart to the deferred reveal's promise that nothing is lost by stepping away (see
 // planning/thinking_time.md). It owns the away invitation that the waiting screen no longer shows on
 // its own. The line is fetched in the run phase: static today, personalized via the quick Haiku call
-// once the notebook and user_situation data lands. Decorative, so hidden from assistive technology;
-// CSS-driven, with a guard so a late fetch never writes into a torn-down scene.
+// once the notebook and user_situation data lands. CSS-driven, with a guard so a late fetch never
+// writes into a torn-down scene.
 export function create_away(context: Thinking_visual_context): Active_thinking_visual {
   const element = document.createElement("div");
   element.className = "thinking-visual thinking-visual--away";
-  element.setAttribute("aria-hidden", "true");
 
   const invitation = document.createElement("p");
   invitation.className = "thinking-visual-away-invitation";

@@ -41,7 +41,7 @@ function build_user_entry(
   const entry_button = document.createElement("button");
   entry_button.type = "button";
   entry_button.textContent = user.username;
-  entry_button.setAttribute("aria-pressed", String(user.user_id === current_user?.user_id));
+  entry_button.classList.toggle("selected", user.user_id === current_user?.user_id);
   entry_button.addEventListener("click", () => {
     set_current_user(user.user_id);
     clear_active_topic_pointer();

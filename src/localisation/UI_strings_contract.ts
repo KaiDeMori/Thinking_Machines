@@ -110,8 +110,6 @@ export interface UI_strings {
     reveal_button: string;
     /** Line shown when a turn's thinking was interrupted and needs a reload. */
     thinking_interrupted: string;
-    /** Accessible group label for the row of thinking-visual buttons. */
-    thinking_visuals_group_label: string;
     /** Failure detail when resuming a turn but no API key is stored. */
     no_api_key_detail: string;
     /** Failure detail when a saved Topic's intent is no longer recognised. */
