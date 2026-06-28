@@ -14,8 +14,6 @@
 
 **M3 polish now resumes** (the human check of the thinking visuals — see Next step and the M3 state below, which stands unchanged).
 
-**⚠ Test runner is currently broken** (project-wide, not SQ1): `npm test` aborts before any test runs — every suite fails at import with `Cannot read properties of undefined (reading 'config')`, including files untouched recently, so it is an environment/tooling regression in the vitest 4 / jsdom 29 / vite 8 stack, not a source bug. **`tsc` and `npm run build` are green and are the reliable checks until the runner is repaired.** The "98 tests" green count above is the last known-good figure (SQ1 completion), recorded before the regression; repairing the runner is an unscheduled chore.
-
 **Open SQ1 notes** (in [planning/internationalisation.md](planning/internationalisation.md)): the **German authored prose** (intro paragraphs, welcome copy, the whimsical theme/greeting labels, the four Topic-start intent questions) is a **first-pass draft awaiting native-speaker review**. (The earlier add-user *theme asymmetry* — bare steps showing the **previous** user's theme until the theme step ran — is now **resolved** by creating the user record up front: language and theme live on the same parked record, both applied through the effective current user.)
 
 **M0, M1, and the flow correction (FC1–FC5) are complete and verified**, and the **first M2 sweep** (the "clear the decks of placeholder text" pass — real intent layers, real welcome/explain/intro copy, real Topic titles) is done. The app walks the full journey end-to-end with draft autosave and crash-resume.
