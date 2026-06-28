@@ -157,16 +157,34 @@ function availability_check_name(option: { is_browser_default?: boolean; display
 }
 
 // Reading font: a row of category buttons (each rendered in its category's font) and, beneath, the
-// available fonts in the selected category (each rendered in itself). Choosing a category only reveals
-// its fonts; the stored choice changes when a specific font is clicked.
+// available fonts in the selected category (each rendered in itself). Switching category immediately
+// activates that category's font — its remembered pick from earlier this session, or its first option
+// — so a button is always pressed and the preview updates at once (no dead "nothing selected" state).
+// The per-category memory is in-session only; only the active reading_font is persisted.
 function build_reading_font_control(text: UI_strings, apply_live: () => void): HTMLElement {
   const wrapper = document.createElement("div");
   const fonts_row = document.createElement("div");
   fonts_row.className = "appearance-font-options";
-  let active_category = reading_font_category(read_effective_current_user()?.reading_font);
+
+  const stored_reading_font = read_effective_current_user()?.reading_font ?? default_reading_font_id;
+  let active_category = reading_font_category(stored_reading_font);
+
+  // Remembers the font last chosen in each category this session, so returning to a category restores
+  // that pick rather than snapping back to its first option. Seeded with the stored font for its own
+  // category; never persisted (a reload starts fresh from the stored reading_font).
+  const remembered_by_category = new Map<Font_category, string>([[active_category, stored_reading_font]]);
+
+  const first_font_in = (category: Font_category): string =>
+    reading_font_options.find((option) => option.category === category)!.id;
+
+  const select_reading_font = (id: string) => {
+    remembered_by_category.set(active_category, id);
+    update_effective_current_user({ reading_font: id });
+    apply_live();
+  };
 
   const render_fonts = () => {
-    const selected = read_effective_current_user()?.reading_font ?? default_reading_font_id;
+    const selected = remembered_by_category.get(active_category) ?? first_font_in(active_category);
     const choices: Choice[] = reading_font_options
       .filter((option) => option.category === active_category)
       .map((option) => ({
@@ -175,12 +193,7 @@ function build_reading_font_control(text: UI_strings, apply_live: () => void): H
         css_font_family: option.css_font_family,
         check_font_name: availability_check_name(option),
       }));
-    fonts_row.replaceChildren(
-      build_choice_row(choices, selected, (id) => {
-        update_effective_current_user({ reading_font: id });
-        apply_live();
-      }),
-    );
+    fonts_row.replaceChildren(build_choice_row(choices, selected, select_reading_font));
   };
 
   const category_row = build_choice_row(
@@ -190,8 +203,9 @@ function build_reading_font_control(text: UI_strings, apply_live: () => void): H
       css_font_family: category_preview_font(category),
     })),
     active_category,
-    (id) => {
-      active_category = id as Font_category;
+    (category) => {
+      active_category = category as Font_category;
+      select_reading_font(remembered_by_category.get(active_category) ?? first_font_in(active_category));
       render_fonts();
     },
   );
