@@ -74,6 +74,18 @@ export interface UI_strings {
     theme_options: { light: string; dark: string; pastel: string };
     /** Label for the "no visual representation" choice (the representations' own names are proper nouns, not translated). */
     visual_none_label: string;
+    /** Sub-heading above the reading-font (prose) options. */
+    reading_font_heading: string;
+    /** Sub-heading above the code-font (monospace, for code) option. */
+    code_font_heading: string;
+    /** Sub-heading above the text-size options. */
+    size_heading: string;
+    /** Labels for the reading-font categories, keyed by category id. */
+    font_category_labels: { serif: string; sans: string; legibility: string };
+    /** Label for the per-category "use the browser's default font" choice (named fonts show their own proper names, not translated). */
+    browser_default_label: string;
+    /** Labels for the text-size steps, keyed by the stored size id. */
+    size_step_labels: { small: string; medium: string; large: string; jumbo: string };
   };
   prompt_box: {
     /** Placeholder in the composer where the user types their prompt. */

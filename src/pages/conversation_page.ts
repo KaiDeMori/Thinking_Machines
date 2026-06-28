@@ -1,5 +1,4 @@
-import MarkdownIt from "markdown-it";
-import DOMPurify from "dompurify";
+import { render_markdown_to_safe_html } from "../markdown/render_markdown";
 
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
@@ -19,7 +18,6 @@ import { build_thinking_visual_context } from "../thinking_visuals/thinking_visu
 import { thinking_visuals } from "../thinking_visuals/thinking_visual_catalog";
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 
-const markdown_renderer = new MarkdownIt({ typographer: true, linkify: true });
 
 // The deferred reveal: while Otis thinks the user sees a calm waiting screen — a fuzzy line and the
 // buttons that step into a thinking visual — never a spinner, and the response is never shown until
@@ -170,7 +168,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     flip_forward_button.disabled = viewing_latest;
 
     const reply = has_replies ? (complete_turns[viewing_index]?.otis_reply ?? "") : "";
-    reply_container.innerHTML = DOMPurify.sanitize(markdown_renderer.render(reply));
+    reply_container.innerHTML = render_markdown_to_safe_html(reply);
 
     apply_waiting_visibility();
   }
@@ -228,7 +226,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       return;
     }
     pending_reveal_turn_id = ready_turn.turn_id;
-    pending_reveal_html = DOMPurify.sanitize(markdown_renderer.render(ready_turn.otis_reply));
+    pending_reveal_html = render_markdown_to_safe_html(ready_turn.otis_reply);
   }
 
   async function handle_reveal(): Promise<void> {

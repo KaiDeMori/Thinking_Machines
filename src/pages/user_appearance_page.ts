@@ -2,22 +2,18 @@ import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { locale_options, resolve_locale_id } from "../localisation/locale";
 import { read_current_user, update_current_user } from "../storage/user_store";
-import { apply_current_user_theme, resolve_theme_id } from "../theme/theme_application";
 import {
   no_visual_representation_id,
   resolve_visual_representation,
 } from "../visual_representation/visual_representation_catalog";
-import {
-  theme_option_ids,
-  visual_representation_label,
-  visual_representation_option_ids,
-} from "./appearance_options";
+import { visual_representation_label, visual_representation_option_ids } from "./appearance_options";
+import { build_appearance_settings } from "./appearance_controls";
 
-// The per-user Appearance settings, reachable from Configuration. The same choices made once
-// during onboarding become editable here: changing the theme applies it live; changing the visual
-// representation is recorded for when the images exist. Each option is stored as its stable id and
-// shown with a localised label; the current selection is found by resolving the stored value (which
-// may be a legacy label) back to its id. Everything here is the current user's own.
+// The per-user Appearance settings, reachable from Configuration. Language sits first and, uniquely,
+// re-renders the page in place on change (it changes every other word on the page). Then come the
+// shared appearance controls — theme, reading font, code font, and text size, with a live preview
+// (see src/pages/appearance_controls.ts) — and finally the visual representation. Everything here is
+// the current user's own and is applied live as it changes.
 export function render_user_appearance_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 
@@ -32,10 +28,6 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.appearance.page_heading;
 
-  // Language is the most impactful presentation choice (it changes every other word on the page),
-  // so it sits first and, uniquely, re-renders the page in place on change: the user sees the whole
-  // surface switch language at once. The choice is stored as a stable locale id; the buttons show
-  // each language's own name (an endonym), never translated.
   const language_heading = document.createElement("h2");
   language_heading.textContent = text.appearance.language_heading;
   const language_group = build_option_group(
@@ -44,17 +36,6 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
     (language) => {
       update_current_user({ language });
       render_user_appearance_page(mount_point, navigate);
-    },
-  );
-
-  const theme_heading = document.createElement("h2");
-  theme_heading.textContent = text.appearance.theme_heading;
-  const theme_group = build_option_group(
-    theme_option_ids.map((id) => ({ id, label: text.appearance.theme_options[id] })),
-    resolve_theme_id(current_user.theme),
-    (theme) => {
-      update_current_user({ theme });
-      apply_current_user_theme();
     },
   );
 
@@ -82,8 +63,7 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
     page_heading,
     language_heading,
     language_group,
-    theme_heading,
-    theme_group,
+    build_appearance_settings(),
     visual_heading,
     visual_group,
     back_to_config_button,
@@ -96,8 +76,7 @@ interface Labeled_option {
 }
 
 // A group of mutually-exclusive option buttons reflecting the current selection via aria-pressed;
-// clicking selects one and records its id, leaving the user on the page to keep adjusting and to
-// see the effect.
+// clicking selects one and records its id, leaving the user on the page to keep adjusting.
 function build_option_group(
   options: readonly Labeled_option[],
   selected_id: string,

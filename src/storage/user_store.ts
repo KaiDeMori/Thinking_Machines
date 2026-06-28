@@ -14,6 +14,9 @@ export interface Stored_user {
   language: string | null;
   theme: string | null;
   visual_representation: string | null;
+  reading_font: string | null;
+  code_font: string | null;
+  font_size: string | null;
 }
 
 export function read_all_users(): Stored_user[] {
@@ -130,6 +133,9 @@ function append_new_user(username: string): Stored_user {
     language: null,
     theme: null,
     visual_representation: null,
+    reading_font: null,
+    code_font: null,
+    font_size: null,
   };
   write_all_users([...read_all_users(), user]);
   return user;

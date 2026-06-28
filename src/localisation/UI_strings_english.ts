@@ -53,6 +53,12 @@ export const UI_strings_english = {
       pastel: "pastel (cute-bias 😊)",
     },
     visual_none_label: "None",
+    reading_font_heading: "Reading font",
+    code_font_heading: "Code font",
+    size_heading: "Text size",
+    font_category_labels: { serif: "Serif", sans: "Sans-serif", legibility: "Legibility" },
+    browser_default_label: "Browser default",
+    size_step_labels: { small: "Small", medium: "Medium", large: "Large", jumbo: "Jumbo" },
   },
   prompt_box: {
     placeholder: "Type your first words.",

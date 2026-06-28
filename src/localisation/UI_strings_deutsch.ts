@@ -53,6 +53,12 @@ export const UI_strings_deutsch = {
       pastel: "pastell (niedlich-bias 😊)",
     },
     visual_none_label: "Keine",
+    reading_font_heading: "Leseschrift",
+    code_font_heading: "Code-Schrift",
+    size_heading: "Schriftgröße",
+    font_category_labels: { serif: "Serif", sans: "Serifenlos", legibility: "Lesbarkeit" },
+    browser_default_label: "Browser-Standard",
+    size_step_labels: { small: "Klein", medium: "Mittel", large: "Groß", jumbo: "Riesig" },
   },
   prompt_box: {
     placeholder: "Schreibe deine ersten Worte.",
