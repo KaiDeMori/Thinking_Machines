@@ -20,6 +20,11 @@ import {
 } from "../storage/topic_store";
 import type { Topic_session } from "./topic_session";
 
+// During development the user handles all model selection by hand and will jump freely between
+// models — the fast model for cheap, quick iteration, sometimes a stronger one for a real
+// conversation round. The shipped target is Otis on the primary frontier model, with the fast model
+// reserved for the auxiliary "not Otis's voice" calls (see planning/model_providers.md); pinning the
+// live turn to the testing model here is just the development default.
 const otis_model = otis_testing_model_id;
 const otis_reply_max_tokens = 1024;
 const autosave_idle_milliseconds = 1000;

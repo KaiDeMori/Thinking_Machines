@@ -5,8 +5,8 @@ import type { Locale_id } from "./locale";
 // interface text the user reads, and it stays in English like the rest of Otis's instructions
 // (see planning/internationalisation.md, planning/prompt_composition.md).
 const language_hints: Record<Locale_id, string> = {
-  en: "English",
-  de: "German",
+  english: "English",
+  deutsch: "German",
 };
 
 export function language_hint_for_locale(locale_id: Locale_id): string {

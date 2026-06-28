@@ -1,6 +1,6 @@
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
-import { update_onboarding_user } from "../../storage/user_store";
+import { update_effective_current_user } from "../../storage/user_store";
 import { theme_option_ids } from "../appearance_options";
 import { build_choice_button } from "./onboarding";
 
@@ -20,7 +20,7 @@ export function render_theme_step(mount_point: HTMLElement, navigate: Navigate):
   footer_note.textContent = text.onboarding.changeable_later;
 
   const choose = (theme: string) => {
-    update_onboarding_user({ theme });
+    update_effective_current_user({ theme });
     navigate({ name: "onboarding", step: "name" });
   };
 

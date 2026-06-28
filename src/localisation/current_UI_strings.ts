@@ -7,8 +7,8 @@ import { UI_strings_deutsch } from "./UI_strings_deutsch";
 export type { UI_strings } from "./UI_strings_contract";
 
 const catalogs: Record<Locale_id, UI_strings> = {
-  en: UI_strings_english,
-  de: UI_strings_deutsch,
+  english: UI_strings_english,
+  deutsch: UI_strings_deutsch,
 };
 
 export function UI_strings_for_locale(locale_id: Locale_id): UI_strings {

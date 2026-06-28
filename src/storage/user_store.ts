@@ -84,6 +84,20 @@ export function read_effective_current_user(): Stored_user | null {
   return read_onboarding_user() ?? read_current_user();
 }
 
+// Write-side twin of read_effective_current_user: merges config into whichever user the interface is
+// presenting — the in-progress onboarding user when a new-user flow is running, otherwise the chosen
+// user. Onboarding steps write their picks through this so a choice lands on the right record no
+// matter where the step sits relative to promotion, removing any dependence on step order.
+export function update_effective_current_user(changes: Partial<Omit<Stored_user, "user_id">>): void {
+  const onboarding_user_id = read_onboarding_user_id();
+  if (onboarding_user_id) {
+    update_user_by_id(onboarding_user_id, changes);
+    return;
+  }
+  const current_user = read_current_user();
+  if (current_user) update_user_by_id(current_user.user_id, changes);
+}
+
 function create_onboarding_user(): Stored_user {
   const user = append_new_user("");
   window.sessionStorage.setItem(onboarding_user_id_storage_key, user.user_id);

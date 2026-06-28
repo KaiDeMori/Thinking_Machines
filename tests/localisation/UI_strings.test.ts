@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import { UI_strings_for_locale } from "@src/localisation/current_UI_strings";
 
-const locales = ["en", "de"] as const;
+const locales = ["english", "deutsch"] as const;
 
 // Invisible, control, and combining code points are built from their numbers so this source file
 // stays plain ASCII and the exact bytes under test are never ambiguous.
@@ -59,8 +59,8 @@ function has_invisible_gremlin(text: string): boolean {
 // Replicas of the catalogs' own date formatters, so the expected date suffix is pinned within the
 // run without depending on a specific ICU version's exact wording.
 const date_formatters: Record<(typeof locales)[number], Intl.DateTimeFormat> = {
-  en: new Intl.DateTimeFormat("en", { dateStyle: "medium" }),
-  de: new Intl.DateTimeFormat("de", { dateStyle: "medium" }),
+  english: new Intl.DateTimeFormat("en", { dateStyle: "medium" }),
+  deutsch: new Intl.DateTimeFormat("de", { dateStyle: "medium" }),
 };
 
 // Titles come from the user's own first words, so the interpolation must survive anything.
@@ -83,7 +83,7 @@ const gremlin_titles: Record<string, string> = {
 
 describe("localisation — UI string catalogs", () => {
   it("English and German share an identical shape", () => {
-    expect(shape_of(UI_strings_for_locale("de"))).toEqual(shape_of(UI_strings_for_locale("en")));
+    expect(shape_of(UI_strings_for_locale("deutsch"))).toEqual(shape_of(UI_strings_for_locale("english")));
   });
 
   it("authored strings are non-empty, trimmed, and free of control or zero-width gremlins", () => {
@@ -112,13 +112,13 @@ describe("localisation — UI string catalogs", () => {
     }
 
     it("does not evaluate template-literal syntax inside the title", () => {
-      const entry = UI_strings_for_locale("en").home.shelf_entry("${1 + 1}", created_at);
+      const entry = UI_strings_for_locale("english").home.shelf_entry("${1 + 1}", created_at);
       expect(entry.startsWith("${1 + 1}")).toBe(true);
       expect(entry.startsWith("2")).toBe(false);
     });
 
     it("does not normalise a decomposed character in the title", () => {
-      const entry = UI_strings_for_locale("en").home.shelf_entry(`e${combining_acute}`, created_at);
+      const entry = UI_strings_for_locale("english").home.shelf_entry(`e${combining_acute}`, created_at);
       expect(entry).toContain(`e${combining_acute}`);
       expect(entry).not.toContain(precomposed_e_acute);
     });

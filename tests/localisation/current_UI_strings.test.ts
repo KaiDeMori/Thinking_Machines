@@ -22,16 +22,16 @@ describe("localisation — current_UI_strings reads the live stored language", (
     expect(current_UI_strings().home.configuration).toBe("Configuration");
   });
 
-  it("follows the stored language through the resolver, legacy labels and messy casing included", () => {
+  it("follows the stored language through the resolver, messy casing and whitespace included", () => {
     create_user("Ada");
 
     update_current_user({ language: "deutsch" });
     expect(current_UI_strings().home.configuration).toBe("Konfiguration");
 
-    update_current_user({ language: "  EN-US  " });
+    update_current_user({ language: "  ENGLISH  " });
     expect(current_UI_strings().home.configuration).toBe("Configuration");
 
-    update_current_user({ language: "de" });
+    update_current_user({ language: "DEUTSCH" });
     expect(current_UI_strings().home.configuration).toBe("Konfiguration");
   });
 
@@ -43,13 +43,13 @@ describe("localisation — current_UI_strings reads the live stored language", (
 
   it("lets an in-progress onboarding language win over the current user's language", () => {
     create_user("Ada");
-    update_current_user({ language: "en" });
+    update_current_user({ language: "english" });
     expect(current_UI_strings().home.configuration).toBe("Configuration");
 
     // A new user is being added and has just picked German; the interface follows the pick at once,
     // without disturbing the still-current English user.
     begin_or_resume_onboarding_user();
-    update_onboarding_user({ language: "de" });
+    update_onboarding_user({ language: "deutsch" });
     expect(current_UI_strings().home.configuration).toBe("Konfiguration");
 
     // Abandoning the new-user flow returns resolution to the still-current English user.
@@ -59,7 +59,7 @@ describe("localisation — current_UI_strings reads the live stored language", (
 
   it("uses the in-progress onboarding language before any user exists", () => {
     begin_or_resume_onboarding_user();
-    update_onboarding_user({ language: "de" });
+    update_onboarding_user({ language: "deutsch" });
     expect(current_UI_strings().home.configuration).toBe("Konfiguration");
   });
 });

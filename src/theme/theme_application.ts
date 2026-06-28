@@ -1,9 +1,8 @@
 import { read_effective_current_user } from "../storage/user_store";
 
-// The visual theme is recorded during onboarding as a display label. We resolve that label to a
-// stable id and expose it as a data-attribute on the document root, where the stylesheet's
-// per-theme custom properties key off it. The "ancient style" theme named in the onboarding
-// copy is not built yet, so it is not resolvable here and falls back to the default.
+// The visual theme is recorded during onboarding as a stable id and exposed as a data-attribute on
+// the document root, where the stylesheet's per-theme custom properties key off it. Themes that are
+// planned but not built yet are not resolvable here and fall back to the default.
 export type Theme_id = "light" | "dark" | "pastel";
 
 const default_theme_id: Theme_id = "light";
