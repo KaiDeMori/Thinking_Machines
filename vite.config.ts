@@ -5,10 +5,10 @@ import { resolve } from "path";
 // (see planning/technology.md and planning/testing_strategy.md). The deterministic
 // Vitest layer runs in a jsdom environment so browser APIs like localStorage exist.
 export default defineConfig({
-  // The production build is served from a subfolder, not the domain root, so
-  // emitted asset URLs must be prefixed with that path. See .vscode/sftp.json
-  // (remotePath) and the deployment target https://peopleoftheprompt.org/Thinking_Machines/.
-  base: "/Thinking_Machines/",
+  // Emit asset URLs relative to index.html so the built bundle is deploy-path agnostic:
+  // it can be served from the domain root or any subfolder without rebuilding. The only
+  // place the deployment target is named is .vscode/sftp.json (remotePath).
+  base: "./",
   resolve: {
     alias: {
       "@src": resolve(__dirname, "src"),
