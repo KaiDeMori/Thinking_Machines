@@ -11,4 +11,4 @@ dist/
 # Generated AVIF served from public/, built from the PNG sources in assets/visual_representations/
 /public/visual_representations/
 
-public/fonts
+# public/fonts
