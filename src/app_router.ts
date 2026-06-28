@@ -17,7 +17,7 @@ import { apply_current_user_font } from "./fonts/font_application";
 
 export type Onboarding_step =
   | "language"
-  | "theme"
+  | "appearance"
   | "name"
   | "visual_representation"
   | "welcome"

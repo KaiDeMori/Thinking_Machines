@@ -5,7 +5,7 @@ import { render_first_situation_step } from "./first_situation_step";
 import { render_language_step } from "./language_step";
 import { render_meet_otis_step } from "./meet_otis_step";
 import { render_name_step } from "./name_step";
-import { render_theme_step } from "./theme_step";
+import { render_appearance_step } from "./appearance_step";
 import { render_visual_representation_step } from "./visual_representation_step";
 import { render_welcome_step } from "./welcome_step";
 
@@ -22,8 +22,8 @@ export function render_onboarding_step(
   switch (step) {
     case "language":
       return render_language_step(mount_point, navigate);
-    case "theme":
-      return render_theme_step(mount_point, navigate);
+    case "appearance":
+      return render_appearance_step(mount_point, navigate);
     case "name":
       return render_name_step(mount_point, navigate);
     case "visual_representation":

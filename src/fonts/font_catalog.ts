@@ -73,9 +73,17 @@ export const default_reading_font_id = "sans_default";
 export const default_code_font_id = "mono_default";
 export const default_size_id = "medium";
 
-// The Atkinson web font is bundled; the rest of the named fonts are "show only if the user has them
-// installed". The bundled name is checked the same way once it has loaded (see is_named_font_available).
-export const bundled_font_families: readonly string[] = ["Atkinson Hyperlegible"];
+// The self-hosted (bundled) font families — registered at startup from public/fonts/ (see
+// src/fonts/bundled_fonts.ts). These are always available, so the picker never subjects them to the
+// availability check. Any future family NOT listed here is treated as "show only if the user has it
+// installed".
+export const bundled_font_families: readonly string[] = [
+  "Atkinson Hyperlegible",
+  "Fira Code",
+  "DejaVu Serif",
+  "DejaVu Sans",
+  "DejaVu Sans Mono",
+];
 
 function reading_font_by_id(stored: string | null | undefined): Reading_font_option {
   return (

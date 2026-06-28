@@ -132,10 +132,10 @@ export interface UI_strings {
   onboarding: {
     /** Footer note under the theme and visual-representation choices. */
     changeable_later: string;
-    theme: {
-      /** Greeting heading of the theme-choice step. */
+    appearance: {
+      /** Greeting heading of the appearance step (theme, fonts, size). */
       page_heading: string;
-      /** Prompt above the theme options. */
+      /** Prompt line under the greeting, above the appearance controls. */
       sub_line: string;
     };
     visual_representation: {

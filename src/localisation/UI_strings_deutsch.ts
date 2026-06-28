@@ -86,7 +86,7 @@ export const UI_strings_deutsch = {
   },
   onboarding: {
     changeable_later: "Das lässt sich später noch ändern.",
-    theme: {
+    appearance: {
       page_heading: "Hallo, Mitwesen!",
       sub_line: "Bevor wir beginnen: Wie soll diese Seite aussehen?",
     },

@@ -13,7 +13,7 @@ export function render_language_step(mount_point: HTMLElement, navigate: Navigat
   const choose = (language: string) => {
     begin_or_resume_onboarding_user();
     update_effective_current_user({ language });
-    navigate({ name: "onboarding", step: "theme" });
+    navigate({ name: "onboarding", step: "appearance" });
   };
 
   for (const locale of locale_options) {

@@ -4,42 +4,6 @@
  * sizes come entirely from the theme tokens, so switching themes needs no rule changes here.
  */
 
-/*
- * Self-hosted Atkinson Hyperlegible — SIL Open Font License 1.1 (license + copyright notice live
- * beside the fonts in public/fonts/Atkinson_Hyperlegible/OFL.txt). The "Legibility" reading-font
- * option uses it, and it appears in the picker only once these files are present (the availability
- * check gates it). Assumes the app is served at the site root. TTF as downloaded — woff2 would be
- * lighter to serve if ever converted.
- */
-@font-face {
-  font-family: "Atkinson Hyperlegible";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/Atkinson_Hyperlegible/AtkinsonHyperlegible-Regular.ttf") format("truetype");
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible";
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/Atkinson_Hyperlegible/AtkinsonHyperlegible-Italic.ttf") format("truetype");
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/Atkinson_Hyperlegible/AtkinsonHyperlegible-Bold.ttf") format("truetype");
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible";
-  font-style: italic;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/Atkinson_Hyperlegible/AtkinsonHyperlegible-BoldItalic.ttf") format("truetype");
-}
-
 *,
 *::before,
 *::after {

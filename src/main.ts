@@ -6,11 +6,15 @@ import "./styles/visual_representation.css";
 import { create_navigate } from "./app_router";
 import { determine_initial_route } from "./initial_route";
 import { install_submit_shortcuts } from "./input_shortcuts";
+import { register_bundled_fonts } from "./fonts/bundled_fonts";
 import { clear_onboarding_user_id } from "./storage/user_store";
 import { install_model_listing_console_helper } from "./dev/model_listing_console_helper";
 import { install_storage_reset_console_helper } from "./dev/storage_reset_console_helper";
 
 install_submit_shortcuts();
+
+// Register the self-hosted fonts with base-aware URLs (see src/fonts/bundled_fonts.ts).
+register_bundled_fonts();
 
 // A fresh app load is a fresh start for the new-user flow: drop this tab's pointer to any
 // in-progress onboarding user, so an abandoned flow never resumes or leaks into this session. The
