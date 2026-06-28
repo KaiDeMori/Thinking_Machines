@@ -128,6 +128,11 @@ function build_choice_row(
   }
 
   prune_unavailable_font_buttons(row);
+  // A row whose buttons each show their own label in a different font gets a hook for the CSS that
+  // top-aligns them: as inline-blocks they would otherwise align by text baseline, which offsets
+  // equal-height boxes by each font's differing baseline and makes them jump a pixel or two when
+  // switching category. Scoped to these rows so baseline layout stays normal everywhere else.
+  if (choices.some((choice) => choice.css_font_family)) row.classList.add("appearance-mixed-font-row");
   return row;
 }
 

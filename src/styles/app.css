@@ -229,3 +229,12 @@ section[role="status"] button:hover:not(:disabled) {
 .appearance-font-options {
   min-height: 4.5rem;
 }
+
+/* The category, reading-font, and code-font buttons each render their own label in a different font
+   — the one place in the app where a row of buttons mixes fonts. As inline-blocks they align by text
+   baseline, so equal-height boxes sit a pixel or two apart wherever the fonts' baselines differ (the
+   "jump" when switching category). Aligning the boxes by their top edge removes it; this is scoped to
+   these rows so normal baseline layout is kept for every other button. */
+.appearance-mixed-font-row button {
+  vertical-align: top;
+}
