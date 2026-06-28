@@ -34,12 +34,12 @@ M<n> – <Name>
 
 ## Done so far  ✅  *(verified against code)*
 
-A code-grounded verification pass confirmed the state below: **`tsc` clean, 101 tests pass (18 files), production build green.** Where the planning docs had drifted, they were corrected — the full reconciliation and the architecture sniff were recorded as part of that pass.
+A code-grounded verification pass confirmed the state below: **`tsc` clean, the whole test suite passes, production build green.** Where the planning docs had drifted, they were corrected — the full reconciliation and the architecture sniff were recorded as part of that pass.
 
 - **M0** — Skeleton (Vite + TypeScript + Vitest; repo layout; API-key config page).
 - **M1** — Walking skeleton (thinnest path through every layer; survives reload) **+ FC1–FC5** (router, Home hub, conversation view, persist-early lifecycle, Config/Users/per-user namespacing, onboarding sequence).
 - **M2** — No placeholders (real intent layers, welcome/explain/intro copy, real Topic titles).
-- **M3** — Experience layer (deferred reveal, real theming, all three thinking visuals: clouds in the sky, animated typography, away). **Built; remaining polish moved → `M3_TBD.md`.**
+- **M3** — Experience layer (deferred reveal, real theming, all three thinking visuals: clouds in the sky, animated typography, away). **Built; remaining polish moved → `M3_TBD.md`** — of which the **shared appearance step** (reading + code fonts, size, live preview) has since been completed and pulled from the backlog.
 - **SQ1** — i18n (English / Deutsch), interface only; conversation + Otis's instructions untouched. (Locale ids are the spelled-out `english`/`deutsch`.) German authored prose = continuous craft, not a gate.
 
 ## Forward milestones  [leaning]

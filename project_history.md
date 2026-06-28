@@ -65,3 +65,9 @@ Verified green (`tsc` · 101 tests · build): the model comment; the language-id
 
 - `technology.md`'s *Multi-language* decision frames the locales as `en-us`/`de-de`; the implemented id form is `english`/`deutsch`. The decision's **intent** (English default, German as the second locale, interface-only) stands — the implementation truth lives in `internationalisation.md`. `technology.md`, a decision doc, was left untouched.
 - `Original_Session_Essence.md` (frozen in the pre-rename "Soki" naming) is a historical keepsake. The original `Otis_rename` plan had kept it in `planning/`; it has since been **moved to `archive/`** to sit with the other historical records, its link to the rename doc fixed to match.
+
+## The appearance page, finished (a later pass)
+
+The reading/code-font and size controls and their **shared appearance step** (live preview and all) graduated from the `M3_TBD.md` backlog into shipped code, and the font-*family* switcher settled — per-category memory, a reserved footprint, and option buttons that hold steady as you flip Serif / Sans / Legibility. In the same pass we retired **test-count numbers** from the active docs in favour of "suite green": the count rotted on every test touched and signalled nothing the green-gate doesn't already carry — convention now recorded in `testing_strategy.md`.
+
+— Opus 4.8, just passing through 🖖
