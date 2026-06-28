@@ -25,10 +25,12 @@ They meet at the **prompt assembler + the authored persona** — the layered pro
 M<n> – <Name>
   • where-to-drive: the API knowledge THIS milestone needs
   • [the actual steps]
+  • test reconciliation: restore green against the new shape
 ```
 
 - **where-to-drive** = *just-in-time* API learning, scoped to the milestone — a throwaway spike recorded in `anthropic_experiments/` (the `browser_direct_call` pattern: question stated, findings recorded), so later milestones **reuse the finding rather than re-spike**.
-- **Architecture-checks live at milestone boundaries**, each doing **double duty**: it closes the milestone behind it ("did the spine hold?") *and* opens the one ahead ("clean enough to extend?"). One check per seam, not two. Findings are written up in `project_history.md`. Order at every seam: `arch-check → (next milestone) where-to-drive → steps`.
+- **Architecture-checks live at milestone boundaries**, each doing **double duty**: it closes the milestone behind it ("did the spine hold?") *and* opens the one ahead ("clean enough to extend?"). One check per seam, not two. Findings are written up in `project_history.md`. Order at every seam: `arch-check → (next milestone) where-to-drive → steps → test reconciliation`.
+- **Tests are never a gate during source or arch-check work.** A suite written against the old shape would anchor the design, so let it go red and don't work from the tests project while restructuring — `tsc` and `build` stay the structural safety net meanwhile. Each milestone (and any arch-check-driven adjustment) **closes with the test-reconciliation step**: remove stale tests, adjust existing, add new — restoring green and *re-asserting* the intended behaviour. (Tests remain available as a record of intent — just never as a constraint.)
 
 ## Done so far  ✅  *(verified against code)*
 
