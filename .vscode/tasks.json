@@ -13,6 +13,16 @@
          "group": { "kind": "build", "isDefault": true },
          "presentation": { "reveal": "silent", "panel": "dedicated" },
          "runOptions": { "instancePolicy": "terminateOldest" }
+      },
+      {
+         "label": "Convert fonts to woff2",
+         "detail": "Fill each family's empty woff2/ folder from its ttf/ folder under public/fonts. Families whose woff2/ already has files are left untouched; delete a family's woff2 files first to regenerate.",
+         "type": "process",
+         "command": "node",
+         "args": ["scripts/convert_ttf_fonts_to_woff2.mjs"],
+         "options": { "cwd": "${workspaceFolder}" },
+         "problemMatcher": [],
+         "presentation": { "reveal": "always", "panel": "shared", "clear": true }
       }
    ]
 }

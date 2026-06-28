@@ -20,6 +20,7 @@
     "markdown-it": "^14.2.0"
   },
   "devDependencies": {
+    "@napi-rs/ttf2woff2": "^0.0.5",
     "@types/markdown-it": "^14.1.2",
     "@types/node": "^26.0.0",
     "jsdom": "^29.1.1",
