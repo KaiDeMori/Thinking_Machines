@@ -128,8 +128,8 @@ export interface UI_strings {
     connection_failed: (detail: string) => string;
   };
   preload: {
-    /** Calm line on the brief "settling in" beat shown after the API key while the bundled fonts finish loading, before onboarding begins. */
-    settling_in: string;
+    /** Line on the brief preload screen shown after the API key while the bundled fonts finish loading, before onboarding begins. */
+    message: string;
   };
   onboarding: {
     /** Footer note under the theme and visual-representation choices. */

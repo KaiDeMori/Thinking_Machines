@@ -1,19 +1,19 @@
 import { current_UI_strings } from "../localisation/current_UI_strings";
 
-// The brief, calm beat shown between the API key and onboarding while the bundled fonts finish
-// downloading. It is reached only when those fonts are not already warm (see
-// src/preload/app_warm_up.ts), so it is a momentary pause, not a routine gate — a still line, gently
-// breathing, that the warm-up replaces with the first onboarding step as soon as it is ready.
+// The brief preload screen between the API key and onboarding, shown while the bundled fonts finish
+// loading. It is reached only when those fonts are not already cached (see
+// src/preload/asset_preloading.ts), so it is a momentary pause, not a routine gate — a still line,
+// gently pulsing, that the preload replaces with the first onboarding step as soon as it is ready.
 export function render_preload_page(mount_point: HTMLElement): void {
   mount_point.replaceChildren();
 
-  const beat = document.createElement("div");
-  beat.className = "preload-beat";
+  const container = document.createElement("div");
+  container.className = "preload-screen";
 
-  const settling_line = document.createElement("p");
-  settling_line.className = "preload-settling-line";
-  settling_line.textContent = current_UI_strings().preload.settling_in;
+  const message_line = document.createElement("p");
+  message_line.className = "preload-message";
+  message_line.textContent = current_UI_strings().preload.message;
 
-  beat.append(settling_line);
-  mount_point.append(beat);
+  container.append(message_line);
+  mount_point.append(container);
 }

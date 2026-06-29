@@ -1,7 +1,7 @@
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { update_effective_current_user } from "../../storage/user_store";
-import { warm_representation_scenes } from "../../visual_representation/visual_representation_scene_image";
+import { preload_representation_scenes } from "../../visual_representation/visual_representation_scene_image";
 import { visual_representation_label, visual_representation_option_ids } from "../appearance_options";
 import { build_choice_button } from "./onboarding";
 
@@ -18,7 +18,7 @@ export function render_visual_representation_step(mount_point: HTMLElement, navi
 
   const choose = (visual_representation: string) => {
     update_effective_current_user({ visual_representation });
-    warm_representation_scenes(visual_representation);
+    preload_representation_scenes(visual_representation);
     navigate({ name: "onboarding", step: "welcome" });
   };
 

@@ -284,26 +284,26 @@ label {
 }
 
 /*
- * The warm-up beat between the API key and onboarding (see src/pages/preload_page.ts): a still,
- * centred line that breathes gently while the bundled fonts finish loading. It is reached only when
- * those fonts are not already cached, so it is a brief pause rather than a routine screen. The
- * breathing is dropped under prefers-reduced-motion, leaving a calm steady line.
+ * The preload screen between the API key and onboarding (see src/pages/preload_page.ts): a still,
+ * centred line that pulses gently while the bundled fonts finish loading. It is reached only when
+ * those fonts are not already cached, so it is a brief pause rather than a routine screen. The pulse
+ * is dropped under prefers-reduced-motion, leaving a calm steady line.
  */
-.preload-beat {
+.preload-screen {
   min-height: 60vh;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.preload-settling-line {
+.preload-message {
   margin: 0;
   text-align: center;
   color: var(--color-ink-soft);
-  animation: preload-settling-breath 2.4s ease-in-out infinite;
+  animation: preload-pulse 2.4s ease-in-out infinite;
 }
 
-@keyframes preload-settling-breath {
+@keyframes preload-pulse {
   0%,
   100% {
     opacity: 0.55;
@@ -314,7 +314,7 @@ label {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .preload-settling-line {
+  .preload-message {
     animation: none;
     opacity: 0.8;
   }
