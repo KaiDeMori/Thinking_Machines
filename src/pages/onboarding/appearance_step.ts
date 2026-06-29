@@ -22,8 +22,10 @@ export function render_appearance_step(mount_point: HTMLElement, navigate: Navig
   mount_point.append(
     page_heading,
     sub_line,
-    build_appearance_layout([build_appearance_controls()]),
-    footer_note,
-    build_continue_button(() => navigate({ name: "onboarding", step: "name" })),
+    build_appearance_layout([
+      build_appearance_controls(),
+      footer_note,
+      build_continue_button(() => navigate({ name: "onboarding", step: "name" })),
+    ]),
   );
 }
