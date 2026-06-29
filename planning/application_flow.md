@@ -20,7 +20,8 @@ This doc owns the **flow diagrams**. The *content* of each phase is detailed els
 flowchart TD
     OPEN(["App opens"]) --> HASKEY{"API key set?"}
     HASKEY -- "No — first startup" --> TECH["Technical config page"]
-    TECH --> ONB
+    TECH --> PRELOAD["Preload — warm fonts into cache"]
+    PRELOAD --> ONB
     HASKEY -- "Yes" --> RESUME{"Active Topic?"}
     RESUME -- "Yes — resume" --> RENDER
     RESUME -- "No" --> HOME
@@ -66,6 +67,8 @@ flowchart TD
     end
     RENDER -- "Back to Home — only exit from a Topic" --> HOME
 ```
+
+**First-startup preload.** Between the technical config page and onboarding, a brief preload screen warms the bundled fonts into the browser cache, so the appearance step (which renders every font) and the rest of onboarding appear without a font-swap flash. It runs **after** the connection test, on its own screen, so each waiting message stays honest — "testing connection" never silently covers the font download. Returning users (key already set) never see it. See [application_pages_and_navigation.md](application_pages_and_navigation.md) and [technology.md](technology.md).
 
 ## Structure — separate files, no code-monster
 

@@ -41,6 +41,7 @@ A code-grounded verification pass confirmed the state below: **`tsc` clean, the 
 - **M2** — No placeholders (real intent layers, welcome/explain/intro copy, real Topic titles).
 - **M3** — Experience layer (deferred reveal, real theming, all three thinking visuals: clouds in the sky, animated typography, away). **Built; remaining polish moved → `M3_TBD.md`** — of which the **shared appearance step** (reading + code fonts, size, live preview) has since been completed and pulled from the backlog.
 - **SQ1** — i18n (English / Deutsch), interface only; conversation + Otis's instructions untouched. (Locale ids are the spelled-out `english`/`deutsch`.) German authored prose = continuous craft, not a gate.
+- **SQ2** — Preload screen / asset warming. On first startup, a brief preload screen warms the full bundled-font set into cache (`document.fonts.load`) **after** the connection test, before onboarding — so the appearance step renders flash-free; the chosen visual representation's scene images warm on pick (`new Image()`). No service worker — plain HTTP disk cache. `tsc`/tests/build green. See [technology.md](technology.md), [application_flow.md](application_flow.md).
 
 ## Forward milestones  [leaning]
 

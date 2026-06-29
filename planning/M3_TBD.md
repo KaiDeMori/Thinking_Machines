@@ -14,6 +14,7 @@ M3 (the experience layer) is built and verified; these are the polish items we d
 ## Visual representation
 
 - **Show the mugshots in the selection UI.** Each visual representation has a prepared picker image (`public/visual_representations/{soki,hypa}/visual_representation_picker.avif`), but the selection step renders **text buttons only** right now. Show the image above each button (onboarding step and the Appearance page).
+  - When this lands, extend the warmer to preload the picker images too: today `preload_representation_scenes` (and the first-run preload) deliberately skip `visual_representation_picker` because nothing renders it. See [technology.md](technology.md) (fonts & asset preloading).
 
 ## Thinking visuals
 

@@ -46,6 +46,12 @@ Only Otis's replies are rendered as markdown. The user's own prompt is inserted 
 
 UI themes and Otis's visual representations switch via CSS — a `data-theme` attribute on the root element plus scoped custom properties. M3 built it **hand-rolled** (the palettes live in `src/styles/theme_tokens.css`, applied live by `theme_application.ts`); no library was needed. The built themes are **light / dark / pastel**; further themes (ancient, plus minimal black-on-white / white-on-black) are queued in `M3_TBD.md`.
 
+## Fonts & asset preloading  [decided]
+
+Self-hosted fonts live verbatim under `public/fonts/` (with their licences) and are registered at startup as **base-aware `@font-face`** rules — built from `import.meta.env.BASE_URL`, since a CSS `url()` can't read the deploy base (`src/fonts/bundled_fonts.ts`). They carry `font-display: swap`, so each woff2 is **lazy** by default: it downloads only when text first renders in that family — most visibly on the appearance step, where every option's label paints in its own font.
+
+To avoid that first-render flash, **first startup runs a brief preload screen** between the technical config page and onboarding (`src/preload/asset_preloading.ts`): it warms the whole bundled set via `document.fonts.load(...)` before the language step. It runs **after** the connection test, on its own screen, so each waiting message stays honest — the "testing connection" text never silently covers the font download. The chosen visual representation's scene images warm the same way, on pick, via `new Image()` (`src/visual_representation/visual_representation_scene_image.ts`). There is **no service worker**: warming just fills the ordinary HTTP disk cache, so a warmed asset is a cache hit when the real `<img>` / `@font-face` later requests the identical (unhashed, stable) URL. Best-effort throughout — a missing FontFaceSet (jsdom) or a slow load simply proceeds and the normal lazy loading takes over.
+
 ## Naming conventions  [decided]
 
 Per the project standard (also summarised in [AGENTS.md](AGENTS.md)):
