@@ -2,6 +2,26 @@
    "version": "0.2.0",
    "configurations": [
       {
+         "name": "Otis: build + launch Chrome",
+         "type": "chrome",
+         "request": "launch",
+         "preLaunchTask": "Otis build",
+         "runtimeExecutable": "${userHome}\\Downloads\\chrome-win\\chrome.exe",
+         "runtimeArgs": ["--disable-spell-checking"],
+         "url": "http://localhost:5173/",
+         "webRoot": "${workspaceFolder}",
+         "userDataDir": "${workspaceFolder}/chrome_user_profile"
+      },
+      {
+         "name": "Otis: Vite dev server (restart)",
+         "type": "node",
+         "request": "launch",
+         "cwd": "${workspaceFolder}",
+         "runtimeExecutable": "npm",
+         "runtimeArgs": ["run", "dev", "--", "--port", "5173", "--strictPort"],
+         "console": "integratedTerminal"
+      },
+      {
          "name": "browser-direct-call spike",
          "type": "chrome",
          "request": "launch",
@@ -18,16 +38,6 @@
          "runtimeExecutable": "${userHome}\\Downloads\\chrome-win\\chrome.exe",
          "runtimeArgs": ["--disable-spell-checking"],
          "url": "http://localhost:5500/anthropic_experiments/browser_direct_call/sdk_and_streaming.html",
-         "webRoot": "${workspaceFolder}",
-         "userDataDir": "${workspaceFolder}/chrome_user_profile"
-      },
-      {
-         "name": "Otis app (Vite dev)",
-         "type": "chrome",
-         "request": "launch",
-         "runtimeExecutable": "${userHome}\\Downloads\\chrome-win\\chrome.exe",
-         "runtimeArgs": ["--disable-spell-checking"],
-         "url": "http://localhost:5173/",
          "webRoot": "${workspaceFolder}",
          "userDataDir": "${workspaceFolder}/chrome_user_profile"
       }

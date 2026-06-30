@@ -15,6 +15,14 @@
          "runOptions": { "instancePolicy": "terminateOldest" }
       },
       {
+         "label": "Otis build",
+         "detail": "Typecheck + bundle (fail fast on type errors). Runs as the preLaunchTask before Chrome opens.",
+         "type": "npm",
+         "script": "build",
+         "problemMatcher": ["$tsc"],
+         "presentation": { "reveal": "silent", "panel": "shared", "clear": true }
+      },
+      {
          "label": "Convert fonts to woff2",
          "detail": "Fill each family's empty woff2/ folder from its ttf/ folder under public/fonts. Families whose woff2/ already has files are left untouched; delete a family's woff2 files first to regenerate.",
          "type": "process",
