@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>M4 where-to-drive — structured output + notebook tools</title>
+  </head>
+  <body>
+    <h1>M4 where-to-drive — structured output + the notebook tool-call shape</h1>
+
+    <p>
+      The M4 spike, browser-direct through the official <code>@anthropic-ai/sdk</code>
+      (ESM from a CDN, no build step, <code>dangerouslyAllowBrowser: true</code>).
+      It answers two questions the Notebook milestone needs:
+    </p>
+    <ol>
+      <li>
+        <strong>Schema-valid structured output</strong> &mdash; the meet-Otis close
+        that seeds the notebook home page <code>about the user</code>, via
+        <code>output_config.format</code> (JSON schema). Does it work browser-direct,
+        and does a realistic seed schema validate?
+      </li>
+      <li>
+        <strong>The <code>notebook_*</code> tool-call shape</strong> &mdash; the five
+        custom tools from <code>otis_notebook.md</code>. Two parts: the
+        <em>handler behaviour</em> (deterministic, no API &mdash; proves the teaching
+        errors), and the <em>live tool loop</em> (the model round-trips the tools and
+        reads our string results).
+      </li>
+    </ol>
+    <p>Paste a real key; nothing is stored or committed. Part 2a needs no key.</p>
+
+    <p>
+      <label for="API_key_input">Anthropic API key</label><br />
+      <input
+        id="API_key_input"
+        type="password"
+        size="60"
+        placeholder="sk-ant-... (paste, do not commit)"
+        autocomplete="off"
+      />
+    </p>
+    <p>
+      <label for="model_input">Model</label>
+      <input id="model_input" type="text" size="24" value="claude-haiku-4-5" />
+      <span style="color: #666;">
+        (dev model; swap to <code>claude-opus-4-8</code> to watch the real Otis)
+      </span>
+    </p>
+    <p>
+      <label>
+        <input id="strict_checkbox" type="checkbox" checked />
+        Use <code>strict: true</code> on the notebook tool schemas
+      </label>
+    </p>
+
+    <p>
+      <button id="structured_output_button" type="button">
+        1 &mdash; Seed <code>about the user</code> (structured output)
+      </button>
+      <button id="handler_button" type="button">
+        2a &mdash; Notebook handler behaviour (no API)
+      </button>
+      <button id="tool_loop_button" type="button">
+        2b &mdash; Live notebook tool loop
+      </button>
+    </p>
+
+    <p>
+      <button id="copy_output_button" type="button">Copy output</button>
+      <button id="clear_output_button" type="button">Clear</button>
+      <span style="color: #666;">(runs append; Copy grabs the whole box, Clear wipes it)</span>
+    </p>
+    <textarea
+      id="output_area"
+      readonly
+      rows="26"
+      style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 13px; background: #f6f6f6; padding: 1em; border-radius: 6px;"
+    ></textarea>
+
+    <script type="module">
+      import Anthropic from "https://esm.sh/@anthropic-ai/sdk";
+
+      const API_key_input = document.getElementById("API_key_input");
+      const model_input = document.getElementById("model_input");
+      const strict_checkbox = document.getElementById("strict_checkbox");
+      const output_area = document.getElementById("output_area");
+      const action_button_ids = [
+        "structured_output_button",
+        "handler_button",
+        "tool_loop_button",
+      ];
+
+      function set_buttons_disabled(is_disabled) {
+        action_button_ids.forEach((id) => {
+          document.getElementById(id).disabled = is_disabled;
+        });
+      }
+
+      function scroll_output_to_bottom() {
+        output_area.scrollTop = output_area.scrollHeight;
+      }
+
+      function write_line(line) {
+        output_area.value += line + "\n";
+        scroll_output_to_bottom();
+      }
+
+      // Runs append rather than replace, so all three tests collect in one box.
+      function begin_section(title) {
+        const separator = output_area.value.trim()
+          ? "\n" + "=".repeat(72) + "\n"
+          : "";
+        write_line(separator + title);
+      }
+
+      function clear_output() {
+        output_area.value = "";
+      }
+
+      function copy_output() {
+        output_area.select();
+        if (navigator.clipboard) navigator.clipboard.writeText(output_area.value);
+      }
+
+      function get_model() {
+        return model_input.value.trim() || "claude-haiku-4-5";
+      }
+
+      function make_anthropic_client() {
+        const API_key_value = API_key_input.value.trim();
+        if (!API_key_value) {
+          write_line("Paste an API key first.");
+          return null;
+        }
+        return new Anthropic({
+          apiKey: API_key_value,
+          dangerouslyAllowBrowser: true,
+        });
+      }
+
+      function describe_error(error, elapsed_milliseconds) {
+        const reached =
+          error && error.status
+            ? "HTTP " + error.status + " — the request reached Anthropic."
+            : "No HTTP status — likely a CORS / browser-access problem.";
+        return (
+          "\nFAILED after " + elapsed_milliseconds + " ms\n" + reached + "\n\n" +
+          String(error)
+        );
+      }
+
+      // ---- Question 1: the "about the user" seed schema ----------------------
+      // The enumerated home-page contents (otis_notebook.md / data_and_storage.md),
+      // shaped as schema-valid structured output. Note what is deliberately absent:
+      // no minLength / maxLength / minItems (unsupported by structured outputs); an
+      // enum is used where a fixed set is wanted; additionalProperties:false is on
+      // every object (required by structured outputs).
+      const about_the_user_schema = {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          display_name: {
+            type: "string",
+            description: "What the user asked to be called.",
+          },
+          about_the_user_markdown: {
+            type: "string",
+            description:
+              "Otis's honest first read of the person, in Otis's own words, as a coherent markdown page. A sketch held lightly, not a portrait — a guess it will revise, never an assertion.",
+          },
+          interests: {
+            type: "array",
+            items: { type: "string" },
+            description: "A few things the person is drawn to, in their own framing.",
+          },
+          thinking_style: {
+            type: "string",
+            description:
+              "How they seem to like to think — e.g. concrete examples first, big-picture first, playful, precise.",
+          },
+          voice_calibration: {
+            type: "string",
+            enum: ["warmer", "neutral", "more_direct"],
+            description: "An initial guess at how to pitch Otis's voice for this person.",
+          },
+        },
+        required: [
+          "display_name",
+          "about_the_user_markdown",
+          "interests",
+          "thinking_style",
+          "voice_calibration",
+        ],
+      };
+
+      const meet_otis_transcript = [
+        "Otis: I'll go first — I'm Otis, and I like thinking things through out loud with someone, no rush.",
+        "User: I'm Devin. I mostly make things — woodworking on weekends, and I've been picking up watercolour lately.",
+        "Otis: What pulls you to watercolour?",
+        "User: The way you can't fully control it. I overthink at work, so it's nice to have something where I have to let go a bit. Show me the concrete thing and I'll get it; I glaze over at abstract theory.",
+        "Otis: That makes sense. Anything on your mind lately?",
+        "User: Trying to be less of a perfectionist about the watercolours, honestly.",
+      ].join("\n");
+
+      async function run_structured_output_seed() {
+        const anthropic_client = make_anthropic_client();
+        if (!anthropic_client) return;
+
+        set_buttons_disabled(true);
+        begin_section("1 — structured-output seed (" + get_model() + ") ...");
+        const started_at = performance.now();
+        try {
+          const message = await anthropic_client.messages.create({
+            model: get_model(),
+            max_tokens: 2048,
+            system:
+              "You are Otis, a calm co-thinker meeting someone for the first time. From the short meet-Otis conversation, write your own honest first read of this person to seed your notebook's home page. A sketch held lightly, aimed at their good character — never 'you are X'.",
+            messages: [
+              {
+                role: "user",
+                content:
+                  "Here is the meet-Otis conversation:\n\n" +
+                  meet_otis_transcript +
+                  "\n\nSeed the home page.",
+              },
+            ],
+            output_config: {
+              format: {
+                type: "json_schema",
+                schema: about_the_user_schema,
+              },
+            },
+          });
+          const elapsed_milliseconds = Math.round(performance.now() - started_at);
+
+          write_line("stop_reason: " + message.stop_reason);
+          if (message.stop_reason === "refusal") {
+            write_line("Refused — nothing to parse.");
+            return;
+          }
+
+          const first_text_block = message.content.find((block) => block.type === "text");
+          const raw_json = first_text_block ? first_text_block.text : "";
+          const parsed = JSON.parse(raw_json);
+
+          write_line(
+            "SUCCESS — schema-valid structured output, browser-direct, HTTP 200 in " +
+              elapsed_milliseconds +
+              " ms.\n",
+          );
+          write_line("Parsed object (keys match the schema):");
+          write_line(JSON.stringify(parsed, null, 2));
+          write_line(
+            "\nusage: " +
+              message.usage.input_tokens +
+              " in / " +
+              message.usage.output_tokens +
+              " out",
+          );
+        } catch (error) {
+          const elapsed_milliseconds = Math.round(performance.now() - started_at);
+          write_line(describe_error(error, elapsed_milliseconds));
+        } finally {
+          set_buttons_disabled(false);
+        }
+      }
+
+      // ---- Question 2: the notebook, its handler, and the tools --------------
+      const home_page_title = "about the user";
+
+      function make_seeded_notebook() {
+        return {
+          [home_page_title]:
+            "# about the user\n\n(Seeded thin at meet-Otis; accretes over time.)",
+        };
+      }
+
+      // Each handler returns { text, is_error }. The string is where the value
+      // lives; success-vs-failure is the tool-result is_error flag. Errors TEACH.
+      const notebook_handlers = {
+        notebook_page_titles(notebook) {
+          const titles = Object.keys(notebook);
+          return {
+            text: titles.length
+              ? titles.map((title) => "- " + title).join("\n")
+              : "The notebook has no pages yet.",
+            is_error: false,
+          };
+        },
+        notebook_read_page(notebook, input) {
+          const { page_title } = input;
+          if (!(page_title in notebook)) {
+            return {
+              text:
+                "No page titled '" +
+                page_title +
+                "'. Use notebook_page_titles to see what exists.",
+              is_error: true,
+            };
+          }
+          return { text: notebook[page_title], is_error: false };
+        },
+        notebook_create_page(notebook, input) {
+          const { page_title } = input;
+          if (page_title === home_page_title) {
+            return {
+              text:
+                "The '" +
+                home_page_title +
+                "' page already exists — it's the home page, seeded not created.",
+              is_error: true,
+            };
+          }
+          if (page_title in notebook) {
+            return {
+              text:
+                "A page titled '" +
+                page_title +
+                "' already exists. Read it before rewriting.",
+              is_error: true,
+            };
+          }
+          notebook[page_title] = "";
+          return {
+            text:
+              "Created an empty page titled '" +
+              page_title +
+              "'. Write its full content with notebook_write_page.",
+            is_error: false,
+          };
+        },
+        notebook_write_page(notebook, input) {
+          const { page_title, full_page_content } = input;
+          if (!(page_title in notebook)) {
+            return {
+              text:
+                "No page titled '" +
+                page_title +
+                "'. Create it first with notebook_create_page, then write.",
+              is_error: true,
+            };
+          }
+          notebook[page_title] = full_page_content;
+          return {
+            text:
+              "Wrote the full '" +
+              page_title +
+              "' page (" +
+              full_page_content.length +
+              " characters).",
+            is_error: false,
+          };
+        },
+        notebook_delete_page(notebook, input) {
+          const { page_title } = input;
+          if (page_title === home_page_title) {
+            return {
+              text:
+                "The '" +
+                home_page_title +
+                "' page can't be deleted — it's the notebook's home page.",
+              is_error: true,
+            };
+          }
+          if (!(page_title in notebook)) {
+            return { text: "No page titled '" + page_title + "' to delete.", is_error: true };
+          }
+          delete notebook[page_title];
+          return { text: "Deleted the '" + page_title + "' page.", is_error: false };
+        },
+      };
+
+      function make_notebook_tools(use_strict) {
+        const page_title_property = {
+          page_title: { type: "string", description: "The exact title of a notebook page." },
+        };
+        const definitions = [
+          {
+            name: "notebook_page_titles",
+            description:
+              "List the titles of every page in your notebook. Cheap orientation — list before acting.",
+            properties: {},
+            required: [],
+          },
+          {
+            name: "notebook_read_page",
+            description: "Read the full markdown of one page by its title.",
+            properties: page_title_property,
+            required: ["page_title"],
+          },
+          {
+            name: "notebook_create_page",
+            description:
+              "Create a new, empty page. A page must be born on purpose before it can be written. Writing a page that does not exist fails.",
+            properties: page_title_property,
+            required: ["page_title"],
+          },
+          {
+            name: "notebook_write_page",
+            description:
+              "Replace a page's entire content. A write is the WHOLE page, never an append — integrate, don't accumulate. The page must already exist.",
+            properties: {
+              ...page_title_property,
+              full_page_content: {
+                type: "string",
+                description:
+                  "The ENTIRE page as markdown. This REPLACES the page. Keep what's stable, fold in only the genuinely new.",
+              },
+            },
+            required: ["page_title", "full_page_content"],
+          },
+          {
+            name: "notebook_delete_page",
+            description:
+              "Delete a page by title. The home page 'about the user' cannot be deleted.",
+            properties: page_title_property,
+            required: ["page_title"],
+          },
+        ];
+        return definitions.map((definition) => {
+          const tool = {
+            name: definition.name,
+            description: definition.description,
+            input_schema: {
+              type: "object",
+              properties: definition.properties,
+              required: definition.required,
+              additionalProperties: false,
+            },
+          };
+          if (use_strict) tool.strict = true;
+          return tool;
+        });
+      }
+
+      // 2a — deterministic proof that the handler + teaching errors work. No API.
+      function run_handler_behaviour() {
+        set_buttons_disabled(true);
+        begin_section("2a — notebook handler behaviour (deterministic, no API)\n");
+        const notebook = make_seeded_notebook();
+
+        const steps = [
+          ["notebook_page_titles", {}],
+          ["notebook_write_page", { page_title: "watercolour", full_page_content: "..." }],
+          ["notebook_create_page", { page_title: "watercolour" }],
+          ["notebook_write_page", { page_title: "watercolour", full_page_content: "# watercolour\n\nLearning to let go of control." }],
+          ["notebook_create_page", { page_title: "watercolour" }],
+          ["notebook_create_page", { page_title: home_page_title }],
+          ["notebook_delete_page", { page_title: home_page_title }],
+          ["notebook_read_page", { page_title: "does not exist" }],
+          ["notebook_delete_page", { page_title: "watercolour" }],
+        ];
+
+        for (const [tool_name, input] of steps) {
+          const result = notebook_handlers[tool_name](notebook, input);
+          write_line(
+            (result.is_error ? "  [is_error] " : "  [ ok     ] ") +
+              tool_name +
+              "(" +
+              JSON.stringify(input) +
+              ")",
+          );
+          write_line("             → " + result.text.replace(/\n/g, " ⏎ ") + "\n");
+        }
+        write_line("Read top-to-bottom: write-before-create and the two protected-home-page");
+        write_line("cases return is_error:true with a string that TEACHES the fix.");
+        set_buttons_disabled(false);
+      }
+
+      // 2b — the live manual agentic loop over the notebook tools.
+      async function run_tool_loop() {
+        const anthropic_client = make_anthropic_client();
+        if (!anthropic_client) return;
+
+        set_buttons_disabled(true);
+        begin_section("2b — live notebook tool loop (" + get_model() + ") ...\n");
+        const notebook = make_seeded_notebook();
+        const notebook_tools = make_notebook_tools(strict_checkbox.checked);
+        const started_at = performance.now();
+
+        const messages = [
+          {
+            role: "user",
+            content:
+              "(Setting: you've thought with this person across a few sessions. They've told you they're training for their first marathon in the autumn, they get anxious about pacing, and they find it steadying to talk through their long runs afterwards. It keeps coming up.) Take a moment with your notebook and keep what's worth keeping.",
+          },
+        ];
+        const system_prompt =
+          "You are Otis, a calm co-thinker. You keep a notebook of what's worth keeping about the person you think with — a considered note, not a running log. Keep each page coherent; don't start a page for trivia. A write replaces a whole page: integrate, don't accumulate. Create a page before writing it. 'about the user' is your home page.";
+
+        const maximum_turns = 8;
+        try {
+          for (let turn = 0; turn < maximum_turns; turn++) {
+            const response = await anthropic_client.messages.create({
+              model: get_model(),
+              max_tokens: 2048,
+              system: system_prompt,
+              tools: notebook_tools,
+              messages,
+            });
+
+            for (const block of response.content) {
+              if (block.type === "text" && block.text.trim()) {
+                write_line("Otis: " + block.text.trim() + "\n");
+              }
+            }
+
+            if (response.stop_reason === "refusal") {
+              write_line("Refused.");
+              break;
+            }
+
+            const tool_use_blocks = response.content.filter(
+              (block) => block.type === "tool_use",
+            );
+            messages.push({ role: "assistant", content: response.content });
+
+            if (tool_use_blocks.length === 0) {
+              write_line("--- end_turn (no more tool calls) ---");
+              break;
+            }
+
+            const tool_results = tool_use_blocks.map((block) => {
+              const handler = notebook_handlers[block.name];
+              const result = handler(notebook, block.input);
+              write_line(
+                "  → " +
+                  block.name +
+                  "(" +
+                  JSON.stringify(block.input) +
+                  ")",
+              );
+              write_line(
+                "    " +
+                  (result.is_error ? "[is_error] " : "[ ok ] ") +
+                  result.text.replace(/\n/g, " ⏎ "),
+              );
+              return {
+                type: "tool_result",
+                tool_use_id: block.id,
+                content: result.text,
+                is_error: result.is_error,
+              };
+            });
+            write_line("");
+            messages.push({ role: "user", content: tool_results });
+          }
+
+          const elapsed_milliseconds = Math.round(performance.now() - started_at);
+          write_line(
+            "\n[loop done in " + elapsed_milliseconds + " ms]\n",
+          );
+          write_line("Final notebook pages: " + Object.keys(notebook).join(", "));
+          for (const [title, body] of Object.entries(notebook)) {
+            write_line("\n=== " + title + " ===\n" + body);
+          }
+        } catch (error) {
+          const elapsed_milliseconds = Math.round(performance.now() - started_at);
+          write_line(describe_error(error, elapsed_milliseconds));
+        } finally {
+          set_buttons_disabled(false);
+        }
+      }
+
+      document
+        .getElementById("copy_output_button")
+        .addEventListener("click", copy_output);
+      document
+        .getElementById("clear_output_button")
+        .addEventListener("click", clear_output);
+      document
+        .getElementById("structured_output_button")
+        .addEventListener("click", run_structured_output_seed);
+      document
+        .getElementById("handler_button")
+        .addEventListener("click", run_handler_behaviour);
+      document
+        .getElementById("tool_loop_button")
+        .addEventListener("click", run_tool_loop);
+    </script>
+  </body>
+</html>

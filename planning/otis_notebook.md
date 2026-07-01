@@ -82,6 +82,8 @@ The design choices carry as much weight as the surface:
 
 *(Optional, later  [leaning]: have `notebook_page_titles()` return each title with a one-line **gist** — the same metadata-first trick as realm descriptions — so Otis knows which dynamic page to open without opening it. Overkill while there is essentially one page; useful once there are several.)*
 
+**[verified 2026-07-01]** The five signatures, the string + `is_error` result shape, and the teaching errors were exercised end-to-end — a deterministic handler pass plus a live `claude-haiku-4-5` tool loop — in `../anthropic_experiments/notebook_and_structured_output/`. The shape held unchanged, so the build copies it directly. Notable: even Haiku listed → read → did a whole-page *integrate* into `about the user` (keeping the seed line, not clobbering) and never spawned a dynamic page — the "built but shut" V1 stance held with no extra prompting.
+
 ## Discipline lives in prose, not the API  [leaning]
 
 The verbs make good behaviour *easy*; a line of **notebook-stance** (persona prose, user-led — [what_is_Otis.md](what_is_Otis.md)) makes it the *default*: *"Your notebook is for what's worth keeping — a considered note, not a running log. Keep each page coherent; don't start a page for trivia."*
