@@ -52,13 +52,13 @@ describe("drive_tool_loop", () => {
 
   it("runs a requested tool, feeds the result back, and returns the final text", async () => {
     const { create_message, seen_messages } = scripted_creator([
-      tool_use_message("t1", "notebook_write_page", { page_title: "about the user" }),
+      tool_use_message("t1", "notebook_write_page", { page_title: "Who I'm thinking with" }),
       final_text_message("noted, and here is my reply"),
     ]);
     const dispatched: Anthropic.ToolUseBlock[] = [];
     const outcome = await drive_tool_loop(create_message, start, async (tool_use) => {
       dispatched.push(tool_use);
-      return { text: "Wrote 'about the user'.", is_error: false };
+      return { text: "Wrote 'Who I'm thinking with'.", is_error: false };
     });
 
     expect(outcome).toEqual({ status: "reply_ready", reply_text: "noted, and here is my reply" });
@@ -78,7 +78,7 @@ describe("drive_tool_loop", () => {
     expect(result_block).toMatchObject({
       type: "tool_result",
       tool_use_id: "t1",
-      content: "Wrote 'about the user'.",
+      content: "Wrote 'Who I'm thinking with'.",
       is_error: false,
     });
   });

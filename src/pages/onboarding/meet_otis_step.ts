@@ -8,11 +8,15 @@ import { read_current_user } from "../../storage/user_store";
 import { build_visual_representation_scene_image } from "../../visual_representation/visual_representation_scene_image";
 import { build_continue_button } from "./onboarding";
 
-// Meet Otis — the scripted conversation that seeds the notebook home page "about the user". In
-// this skeleton it is a placeholder with no model call: continuing exercises the seam by writing
-// a stub home page, which the M4 build replaces with the real meet-Otis conversation and its
-// structured-output close (see planning/new_user_onboarding.md and planning/prompt_composition.md).
-const placeholder_about_the_user = "example about-the-user page";
+// Meet Otis — the scripted conversation that seeds the notebook home page "Who I'm thinking with".
+// Until the live conversation and its structured-output close land, continuing writes a thin but
+// real starter home page in Otis's voice, so a new user opens on a genuine (if sparse) read rather
+// than a placeholder (see planning/new_user_onboarding.md and planning/prompt_composition.md).
+const thin_starter_home_page =
+  "We have only just met, so I hardly know you yet — and that is exactly right. I will keep " +
+  "my honest read of you here and let it fill in as we think together: what you care about, " +
+  "how you like to work a problem, what is worth remembering. I hold it lightly and revise it " +
+  "freely — it is a sketch, never a verdict.";
 
 export function render_meet_otis_step(mount_point: HTMLElement, navigate: Navigate): void {
   const scene_image = build_visual_representation_scene_image(
@@ -37,7 +41,7 @@ export function render_meet_otis_step(mount_point: HTMLElement, navigate: Naviga
       await write_notebook_page(
         current_user.user_id,
         notebook_home_page_title,
-        placeholder_about_the_user,
+        thin_starter_home_page,
       );
     }
     navigate({ name: "onboarding", step: "first_situation" });

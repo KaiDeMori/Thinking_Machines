@@ -5,12 +5,13 @@
 // with no runtime fetch (see planning/prompt_composition.md and planning/technology.md).
 
 import otis_character_layer from "../../otis/Otis.md?raw";
+import otis_notebook_stance_layer from "../../otis/notebook_stance.md?raw";
 import learn_about_intent_layer from "../../otis/intents/learn_about.intent.md?raw";
 import interests_intent_layer from "../../otis/intents/interests.intent.md?raw";
 import on_your_mind_intent_layer from "../../otis/intents/on_your_mind.intent.md?raw";
 import discuss_intent_layer from "../../otis/intents/discuss.intent.md?raw";
 
-export { otis_character_layer };
+export { otis_character_layer, otis_notebook_stance_layer };
 
 // The four session-start questions are the one place Otis offers fixed options: each sets
 // the goal, not the content (see planning/interaction_loop.md). Clicking one selects its

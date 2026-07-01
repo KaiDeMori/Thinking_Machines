@@ -55,11 +55,12 @@ A code-grounded verification pass confirmed the state below: **`tsc` clean, the 
 - **where-to-drive — DONE.** Schema-valid **structured output** + the `notebook_*` **tool-call shape**, both verified browser-direct on Haiku (`../anthropic_experiments/notebook_and_structured_output/`).
 - **Design decided.** Five calls settled: the seed is a **single markdown field** stored verbatim as the home page (uniform with Otis's later whole-page rewrites); the home page **moves into its own per-user `notebooks` IndexedDB store** (`character_sheet` leaves the profile, `user_situation` stays); the tool loop is **hand-rolled and tool-agnostic** (no SDK toolRunner/Zod), with `strict: true`; **no streaming** on the deferred-reveal turn (it would leak the hidden reply — the loop runs inside the thinking-time wait); and the tool-turn `max_tokens` is raised from the dev default. See [otis_notebook.md](otis_notebook.md), [model_providers.md](model_providers.md).
 - **steps (ordered by dependency):**
-  1. **Store** — the `notebooks` store + migrate `character_sheet` → `pages["about the user"]` + repoint `user_context` (home page + dynamic page titles).
+  1. **Store** — the `notebooks` store + migrate `character_sheet` → `pages["Who I'm thinking with"]` + repoint `user_context` (home page + dynamic page titles).
   2. **Tool loop** — a tool-agnostic seam entry that stops discarding `tool_use` and round-trips `tool_result` until `end_turn`.
   3. **Notebook tools** — the five `notebook_*` handlers (string + `is_error`, teaching errors from the spike) wired into `execute_pending_turn`. *The notebook is now real.*
   4. **Seed → meet-Otis** — the structured-output seed call writes the home page at onboarding close; then a **minimal** live meet-Otis conversation (the rich persona conversation grows as craft afterward).
 - **Realm seam — after the notebook is verified.** Reuses the proven loop: the assembler has **no realm slot** today and the authored realm `.md` files are never imported, so add the realm slot, plumb it, add the `read_realm` tool, and compose the authored realms. See [otis_notebook.md](otis_notebook.md), [prompt_composition.md](prompt_composition.md).
+- **Post-M4 — first/second-person sweep (brief).** `Otis.md` is authored first-person (**I = Otis, you = the person**). Verify the *whole assembled prompt* holds that single frame — the user-context heading, `notebook_stance.md`, any realm/activity layers — so no piece reintroduces a second-person-Otis frame (the "who *you* are thinking with" trap that first named the home page `Who I'm thinking with`). Watch live for I/you attribution slips in both directions; a plan B is held if one-frame proves insufficient.
 
 ```
 ══ arch-check #2 — the heavy one (closes the Notebook load-test) ══

@@ -50,7 +50,7 @@ These are what a fresh mind would most likely "improve" away. Don't — not with
 
 - **A layered prompt, assembled at send time** — character (`Otis.md`) + intent + user_context + realms + activity. See [prompt_composition.md](prompt_composition.md).
 - **Realms** — *modes of being, not bodies of knowing*: transient stance layers (e.g. `tender`, `scaffold_yield`) pulled in only while relevant; the core stands alone without them. See `../otis/realms/README.md`.
-- **The notebook** — how Otis keeps an honest, accreting read of the user (home page = `about the user`). Its own doc: [otis_notebook.md](otis_notebook.md).
+- **The notebook** — how Otis keeps an honest, accreting read of the user (home page = `Who I'm thinking with`). Its own doc: [otis_notebook.md](otis_notebook.md).
 - **Escape hatches** — when someone just wants the answer handed over, Otis declines lightly and honestly (*"for that, a plain chatbot will serve you better"*) and defaults back to helping you think. Features, not failures — they reassert what the app is for. See [interaction_loop.md](interaction_loop.md).
 - **Persona as a first-class, swappable artifact.** Because we refine Otis by hand, the prose is **hot-swappable config, not buried in code** — the composer never inspects content, so the writing can evolve without touching the app.
 

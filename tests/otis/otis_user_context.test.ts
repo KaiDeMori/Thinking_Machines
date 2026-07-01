@@ -5,7 +5,7 @@ import { assemble_user_context } from "@src/otis/otis_user_context";
 describe("assemble_user_context", () => {
   it("is all-null for a brand-new user with no language, notebook, or profile", () => {
     expect(assemble_user_context(null, null, null)).toEqual({
-      about_the_user: null,
+      home_page: null,
       notebook_page_titles: null,
       user_situation: null,
       language_hint: null,
@@ -14,7 +14,7 @@ describe("assemble_user_context", () => {
 
   it("carries the language hint even when the notebook and profile are still empty", () => {
     expect(assemble_user_context("english", null, null)).toEqual({
-      about_the_user: null,
+      home_page: null,
       notebook_page_titles: null,
       user_situation: null,
       language_hint: "english",
@@ -27,7 +27,7 @@ describe("assemble_user_context", () => {
       {
         user_id: "user-1",
         pages: {
-          "about the user": "Likes first principles.",
+          "Who I'm thinking with": "Likes first principles.",
           "the novel": "A slow-burn mystery in progress.",
         },
       },
@@ -36,7 +36,7 @@ describe("assemble_user_context", () => {
         user_situation: { location: "a quiet train", description: "calm, headphones on" },
       },
     );
-    expect(context.about_the_user).toBe("Likes first principles.");
+    expect(context.home_page).toBe("Likes first principles.");
     expect(context.notebook_page_titles).toEqual(["the novel"]);
     expect(context.user_situation).toEqual({ location: "a quiet train", description: "calm, headphones on" });
     expect(context.language_hint).toBe("deutsch");
@@ -45,10 +45,10 @@ describe("assemble_user_context", () => {
   it("reports no dynamic page titles when only the home page exists", () => {
     const context = assemble_user_context(
       null,
-      { user_id: "user-1", pages: { "about the user": "A working sketch." } },
+      { user_id: "user-1", pages: { "Who I'm thinking with": "A working sketch." } },
       null,
     );
-    expect(context.about_the_user).toBe("A working sketch.");
+    expect(context.home_page).toBe("A working sketch.");
     expect(context.notebook_page_titles).toBeNull();
   });
 });

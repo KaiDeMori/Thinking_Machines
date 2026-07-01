@@ -7,7 +7,11 @@ import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_dela
 import { assemble_otis_prompt, type Otis_prose_layers } from "../otis/otis_prompt_assembler";
 import { build_user_context_for_current_user } from "../otis/otis_user_context";
 import { create_notebook_dispatch, notebook_tools } from "../otis/notebook_tools";
-import { otis_character_layer, type Available_intent } from "../otis/otis_prose_layers";
+import {
+  otis_character_layer,
+  otis_notebook_stance_layer,
+  type Available_intent,
+} from "../otis/otis_prose_layers";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import { read_current_user } from "../storage/user_store";
 import {
@@ -228,6 +232,7 @@ function build_prose_layers(selected_intent: Available_intent): Otis_prose_layer
   return {
     character: otis_character_layer,
     intent: selected_intent.intent_layer,
+    notebook_stance: otis_notebook_stance_layer,
     active_activity: null,
   };
 }

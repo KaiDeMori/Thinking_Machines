@@ -7,7 +7,7 @@ function call(name: string, input: Record<string, unknown> = {}): Anthropic.Tool
   return { type: "tool_use", id: "t", name, input } as unknown as Anthropic.ToolUseBlock;
 }
 
-const home = "about the user";
+const home = "Who I'm thinking with";
 
 describe("evaluate_notebook_tool", () => {
   it("lists page titles, and says so when the notebook is empty", () => {
@@ -20,7 +20,7 @@ describe("evaluate_notebook_tool", () => {
       call("notebook_page_titles"),
     );
     expect(listed.result.is_error).toBe(false);
-    expect(listed.result.text).toContain("- about the user");
+    expect(listed.result.text).toContain("- Who I'm thinking with");
     expect(listed.result.text).toContain("- the novel");
   });
 
@@ -73,6 +73,22 @@ describe("evaluate_notebook_tool", () => {
     );
     expect(evaluation.result.is_error).toBe(false);
     expect(evaluation.effect).toEqual({ kind: "write", page_title: home, content: "integrated read" });
+  });
+
+  it("normalises the home-page title, so odd casing or a curly apostrophe still means the one page", () => {
+    const off_case = evaluate_notebook_tool(
+      {},
+      call("notebook_write_page", { page_title: "who i'm thinking with", full_page_content: "read" }),
+    );
+    expect(off_case.result.is_error).toBe(false);
+    expect(off_case.effect).toEqual({ kind: "write", page_title: home, content: "read" });
+
+    const curly_apostrophe = evaluate_notebook_tool(
+      { [home]: "x" },
+      call("notebook_delete_page", { page_title: "Who I’m thinking with" }),
+    );
+    expect(curly_apostrophe.result.is_error).toBe(true);
+    expect(curly_apostrophe.result.text).toContain("can't be deleted");
   });
 
   it("protects the home page from create and delete", () => {

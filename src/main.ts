@@ -9,6 +9,7 @@ import { install_submit_shortcuts } from "./input_shortcuts";
 import { register_bundled_fonts } from "./fonts/bundled_fonts";
 import { clear_onboarding_user_id } from "./storage/user_store";
 import { install_model_listing_console_helper } from "./dev/model_listing_console_helper";
+import { install_notebook_dump_console_helper } from "./dev/notebook_dump_console_helper";
 import { install_storage_reset_console_helper } from "./dev/storage_reset_console_helper";
 
 install_submit_shortcuts();
@@ -29,6 +30,7 @@ if (application_root) {
 }
 
 install_storage_reset_console_helper();
+install_notebook_dump_console_helper();
 
 if (import.meta.env.DEV) {
   install_model_listing_console_helper();

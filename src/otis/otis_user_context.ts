@@ -10,7 +10,7 @@ import { language_hint_for_locale } from "../localisation/language_hint";
 import type { Otis_user_context } from "./otis_prompt_assembler";
 
 // Gathers the dynamic per-user context the assembler renders into Otis's system prompt: the
-// notebook home page "about the user" and its other page titles, the active situation from the
+// notebook home page "Who I'm thinking with" and its other page titles, the active situation from the
 // user's profile, and the language hint derived from the user's resolved locale (a soft
 // preference — see planning/internationalisation.md). Everything stays null/empty until
 // onboarding and later Topics seed it, in which case the assembler omits the empty parts.
@@ -37,7 +37,7 @@ export function assemble_user_context(
     ? Object.keys(notebook.pages).filter((title) => title !== notebook_home_page_title)
     : [];
   return {
-    about_the_user: notebook?.pages[notebook_home_page_title] ?? null,
+    home_page: notebook?.pages[notebook_home_page_title] ?? null,
     notebook_page_titles: dynamic_page_titles.length > 0 ? dynamic_page_titles : null,
     user_situation: profile?.user_situation ?? null,
     language_hint,

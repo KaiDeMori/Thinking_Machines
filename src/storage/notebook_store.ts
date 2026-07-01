@@ -6,14 +6,32 @@ import {
 } from "./indexed_db";
 
 // The per-user notebook: Otis's own honest read of the person, kept as an open map of
-// page_title -> markdown, one record per user. The reserved "about the user" home page is the
-// persistent model of the user (formerly the character sheet) and always rides in the prompt's
+// page_title -> markdown, one record per user. The reserved "Who I'm thinking with" home page is
+// the persistent model of the user (formerly the character sheet) and always rides in the prompt's
 // user_context; every other page is dynamic and read on demand. These are the storage
 // primitives only — the rule-enforcing notebook_* tool handlers (create-before-write, the
 // protected home page, the teaching errors) sit above them (see planning/otis_notebook.md and
 // planning/data_and_storage.md).
 
-export const notebook_home_page_title = "about the user";
+export const notebook_home_page_title = "Who I'm thinking with";
+
+// The model reaches for the home page in its own casing and sometimes a curly apostrophe; all of
+// those name the one reserved page, so identity is decided on a normalised form. This keeps a
+// stray capital from spawning a second "home" page beside the canonical one (see the case
+// normalisation note in planning/otis_notebook.md).
+function normalise_page_title(page_title: string): string {
+  return page_title
+    .trim()
+    .toLowerCase()
+    .replace(/[‘’]/g, "'")
+    .replace(/\s+/g, " ");
+}
+
+const normalised_home_page_title = normalise_page_title(notebook_home_page_title);
+
+export function is_home_page_title(page_title: string): boolean {
+  return normalise_page_title(page_title) === normalised_home_page_title;
+}
 
 export interface Stored_notebook {
   user_id: string;

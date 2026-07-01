@@ -8,20 +8,22 @@ import type Anthropic from "@anthropic-ai/sdk";
 // alternate persona drafts flow through the same composer, so the prose can be refined freely.
 
 // The authored prose layers, already loaded as strings. Composed in the order they appear
-// here: global character first, then the one chosen intent, then any transient activity.
+// here: global character first, then the one chosen intent, then the always-on notebook stance
+// that introduces the user-context section, then any transient activity.
 export interface Otis_prose_layers {
   character: string;
   intent: string;
+  notebook_stance: string;
   active_activity: string | null;
 }
 
-// The dynamic, per-user context — the structured data behind the third prose layer. Each
+// The dynamic, per-user context — the structured data behind the user-context prose layer. Each
 // field is rendered into the system prompt only when present; a fresh user has none, so the
-// composer sends just character + intent. The notebook home page "about the user" and its other
-// page titles come from the notebook store; the situation from the profile. Filled in as
+// composer sends just character + intent. The notebook home page "Who I'm thinking with" and its
+// other page titles come from the notebook store; the situation from the profile. Filled in as
 // onboarding and later Topics accrete (see planning/otis_notebook.md).
 export interface Otis_user_context {
-  about_the_user: string | null;
+  home_page: string | null;
   notebook_page_titles: string[] | null;
   user_situation: { location: string; description: string } | null;
   language_hint: string | null;
@@ -43,6 +45,7 @@ export function assemble_otis_system_prompt(
   const sections = [
     prose_layers.character,
     prose_layers.intent,
+    prose_layers.notebook_stance,
     render_user_context_section(user_context),
     prose_layers.active_activity,
   ];
@@ -73,8 +76,8 @@ export function assemble_otis_prompt(
 function render_user_context_section(user_context: Otis_user_context): string | null {
   const lines: string[] = [];
 
-  if (user_context.about_the_user?.trim()) {
-    lines.push("# Who you are thinking with", user_context.about_the_user.trim());
+  if (user_context.home_page?.trim()) {
+    lines.push("# Who I'm thinking with", user_context.home_page.trim());
   }
   if (user_context.notebook_page_titles && user_context.notebook_page_titles.length > 0) {
     lines.push(

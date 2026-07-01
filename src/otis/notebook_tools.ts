@@ -3,6 +3,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { Tool_dispatch, Tool_result_payload } from "../anthropic/anthropic_client_seam";
 import {
   delete_notebook_page,
+  is_home_page_title,
   notebook_home_page_title,
   read_notebook,
   write_notebook_page,
@@ -147,19 +148,20 @@ function list_titles(pages: Record<string, string>): Tool_result_payload {
 
 function read_page(pages: Record<string, string>, page_title: string): Tool_result_payload {
   if (!page_title.trim()) return missing_title.result;
-  if (!has_page(pages, page_title)) {
+  const target = is_home_page_title(page_title) ? notebook_home_page_title : page_title;
+  if (!has_page(pages, target)) {
     return {
       text: `No page titled '${page_title}'. Use notebook_page_titles to see what exists.`,
       is_error: true,
     };
   }
-  const content = pages[page_title];
+  const content = pages[target];
   return { text: content === "" ? "(This page is empty.)" : content, is_error: false };
 }
 
 function create_page(pages: Record<string, string>, page_title: string): Notebook_tool_evaluation {
   if (!page_title.trim()) return missing_title;
-  if (page_title === notebook_home_page_title) {
+  if (is_home_page_title(page_title)) {
     return {
       result: {
         text: `The '${notebook_home_page_title}' page already exists — it's the notebook's home page, always present.`,
@@ -192,8 +194,9 @@ function write_page(
   content: string,
 ): Notebook_tool_evaluation {
   if (!page_title.trim()) return missing_title;
+  const is_home_page = is_home_page_title(page_title);
   // The home page is seeded and always writable; every other page must be created first.
-  if (page_title !== notebook_home_page_title && !has_page(pages, page_title)) {
+  if (!is_home_page && !has_page(pages, page_title)) {
     return {
       result: {
         text: `No page titled '${page_title}'. Create it first with notebook_create_page, then write.`,
@@ -202,15 +205,17 @@ function write_page(
       effect: no_effect,
     };
   }
+  // A home-page write always lands on the canonical key, so a stray capital can never fork it.
+  const target = is_home_page ? notebook_home_page_title : page_title;
   return {
-    result: { text: `Wrote '${page_title}'.`, is_error: false },
-    effect: { kind: "write", page_title, content },
+    result: { text: `Wrote '${target}'.`, is_error: false },
+    effect: { kind: "write", page_title: target, content },
   };
 }
 
 function delete_page(pages: Record<string, string>, page_title: string): Notebook_tool_evaluation {
   if (!page_title.trim()) return missing_title;
-  if (page_title === notebook_home_page_title) {
+  if (is_home_page_title(page_title)) {
     return {
       result: {
         text: `The '${notebook_home_page_title}' page can't be deleted — it's the notebook's home page.`,
