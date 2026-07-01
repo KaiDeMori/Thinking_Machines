@@ -7,6 +7,8 @@ import { read_stored_api_key } from "../storage/technical_config_storage";
 import {
   clear_active_topic_pointer,
   clear_turn_draft,
+} from "../storage/session_state_store";
+import {
   mark_turn_revealed,
   read_active_topic,
   type Stored_turn,

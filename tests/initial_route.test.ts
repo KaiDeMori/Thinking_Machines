@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 
 import { determine_initial_route } from "@src/initial_route";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
-import { set_active_topic_pointer } from "@src/storage/topic_store";
+import { set_active_topic_pointer } from "@src/storage/session_state_store";
 import { create_user } from "@src/storage/user_store";
 
 // The open-app decision is driven entirely by localStorage state, so it is testable without

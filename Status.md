@@ -14,8 +14,8 @@ The roadmap was **re-sliced** into smaller, genuine milestones with **architectu
 
 **M4 — The Notebook** (the first real load-test of the spine). In order:
 
-1. **Opening fix** — make the **active-topic pointer + turn-draft per-user** (today they are global localStorage keys, so they bleed across users).
-2. **where-to-drive** — spike schema-valid **structured output** + the `notebook_*` **tool-call shape**; record the finding in `anthropic_experiments/`.
+1. **Opening fix — DONE (verified).** The **active-topic pointer + turn-draft are now per-user** — a `session_state` blob keyed by `user_id` in the new `session_state_store` (still synchronous localStorage). The onboarding-promotion **bleed is closed structurally** (a new user's namespace is simply empty) and **user-switching is loss-free** (each user keeps their own; a switch still lands calmly on Home). `tsc`/full suite/build green; new `tests/storage/session_state_store.test.ts` pins the isolation. See `planning/data_and_storage.md`. *(Manual hand-off pass — create A + start a topic, create a new user via onboarding to confirm no bleed, switch back to A to confirm resume + draft — still to be run in-app.)*
+2. **where-to-drive** *(next)* — spike schema-valid **structured output** + the `notebook_*` **tool-call shape**; record the finding in `anthropic_experiments/`.
 3. **Build** — the notebook store · the `about the user` home page (from the meet-Otis close) · the `notebook_*` tools · wire the live meet-Otis screen (currently placeholder).
 4. **Realm seam** (a real build — there is no slot today) — add the assembler realm slot, the `read_realm` tool, and compose the authored realms.
 

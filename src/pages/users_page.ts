@@ -1,10 +1,10 @@
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
-import { clear_active_topic_pointer, clear_turn_draft } from "../storage/topic_store";
 import { read_current_user, read_named_users, set_current_user, type Stored_user } from "../storage/user_store";
 
-// Switch between users or create a new one. Each user keeps a separate shelf and character
-// sheet; switching lands on Home with no active Topic (see planning/data_and_storage.md).
+// Switch between users or create a new one. Each user keeps a separate shelf, character sheet, and
+// session state (active Topic + draft), so switching lands on Home while every user keeps their own
+// (see planning/data_and_storage.md).
 export function render_users_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 
@@ -44,8 +44,6 @@ function build_user_entry(
   entry_button.classList.toggle("selected", user.user_id === current_user?.user_id);
   entry_button.addEventListener("click", () => {
     set_current_user(user.user_id);
-    clear_active_topic_pointer();
-    clear_turn_draft();
     navigate({ name: "home" });
   });
   return entry_button;

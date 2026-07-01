@@ -6,6 +6,7 @@ import {
   promote_onboarding_user_to_current,
   read_all_users,
   read_current_user,
+  read_current_user_id,
   read_effective_current_user,
   read_named_users,
   read_onboarding_user,
@@ -33,6 +34,12 @@ describe("user_store", () => {
     expect(read_all_users()).toHaveLength(1);
     expect(read_current_user()?.user_id).toBe(created.user_id);
     expect(read_current_user()?.username).toBe("Robin");
+  });
+
+  it("reads the current user's id alone, without loading the record", () => {
+    expect(read_current_user_id()).toBeNull();
+    const created = create_user("Robin");
+    expect(read_current_user_id()).toBe(created.user_id);
   });
 
   it("keeps separate users and switches the current one", () => {

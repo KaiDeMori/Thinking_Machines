@@ -1,9 +1,9 @@
 import type { Navigate } from "../app_router";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
+import { set_active_topic_pointer } from "../storage/session_state_store";
 import {
   read_topics_for_user,
-  set_active_topic_pointer,
   type Stored_topic,
 } from "../storage/topic_store";
 import { read_current_user } from "../storage/user_store";

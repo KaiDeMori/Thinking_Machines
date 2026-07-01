@@ -5,15 +5,12 @@ import {
   topics_created_at_index_name,
   topics_store_name,
 } from "./indexed_db";
+import { read_active_topic_pointer } from "./session_state_store";
 
 // A Topic is the working thread for one thing the user is thinking about. There is a shelf
-// of Topics per user and at most one active Topic, named by the active-Topic pointer in
-// localStorage (see planning/data_and_storage.md and planning/application_flow.md). The
-// in-progress prompt draft also lives in localStorage so an accidental reload never loses
-// the user's words.
-
-const active_topic_pointer_storage_key = "thinking_machines.active_topic_id";
-const turn_draft_storage_key = "thinking_machines.turn_draft";
+// of Topics per user and at most one active Topic, named by the active-Topic pointer. That
+// pointer and the in-progress prompt draft are light per-user session state and live in
+// session_state_store (see planning/data_and_storage.md and planning/application_flow.md).
 
 // A Topic's title is the user's opening words — the thing they came to think about — so it is
 // unknown until the first turn is sent. Long enough to be recognisable on the Home shelf, short
@@ -163,30 +160,6 @@ export async function mark_turn_revealed(topic_id: string, turn_id: string): Pro
       turn.turn_status = "complete";
     }
   });
-}
-
-export function read_active_topic_pointer(): string | null {
-  return window.localStorage.getItem(active_topic_pointer_storage_key);
-}
-
-export function set_active_topic_pointer(topic_id: string): void {
-  window.localStorage.setItem(active_topic_pointer_storage_key, topic_id);
-}
-
-export function clear_active_topic_pointer(): void {
-  window.localStorage.removeItem(active_topic_pointer_storage_key);
-}
-
-export function save_turn_draft(text: string): void {
-  window.localStorage.setItem(turn_draft_storage_key, text);
-}
-
-export function read_turn_draft(): string | null {
-  return window.localStorage.getItem(turn_draft_storage_key);
-}
-
-export function clear_turn_draft(): void {
-  window.localStorage.removeItem(turn_draft_storage_key);
 }
 
 async function mutate_topic(

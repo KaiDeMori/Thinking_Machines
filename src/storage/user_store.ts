@@ -36,8 +36,14 @@ export function read_named_users(): Stored_user[] {
   return read_all_users().filter((user) => user.username !== "");
 }
 
+// The chosen user's id alone, without loading the full record — the cheap lookup other stores
+// use to namespace per-user data (see session_state_store).
+export function read_current_user_id(): string | null {
+  return window.localStorage.getItem(current_user_id_storage_key);
+}
+
 export function read_current_user(): Stored_user | null {
-  const current_user_id = window.localStorage.getItem(current_user_id_storage_key);
+  const current_user_id = read_current_user_id();
   if (!current_user_id) return null;
   return read_all_users().find((user) => user.user_id === current_user_id) ?? null;
 }

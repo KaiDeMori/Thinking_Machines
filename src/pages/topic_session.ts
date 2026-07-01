@@ -1,7 +1,7 @@
 import type { Available_intent } from "../otis/otis_prose_layers";
+import { set_active_topic_pointer } from "../storage/session_state_store";
 import {
   create_topic,
-  set_active_topic_pointer,
   update_topic_intent,
   type Stored_topic,
 } from "../storage/topic_store";

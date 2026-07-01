@@ -1,6 +1,6 @@
 import type { Route } from "./app_router";
 import { read_stored_api_key } from "./storage/technical_config_storage";
-import { read_active_topic_pointer } from "./storage/topic_store";
+import { read_active_topic_pointer } from "./storage/session_state_store";
 import { read_current_user } from "./storage/user_store";
 
 // On app-open: configure the key first, then — if no user exists yet — begin the new-user flow at

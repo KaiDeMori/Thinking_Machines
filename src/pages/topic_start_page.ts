@@ -1,7 +1,7 @@
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { available_intents } from "../otis/otis_prose_layers";
-import { clear_active_topic_pointer, clear_turn_draft } from "../storage/topic_store";
+import { clear_active_topic_pointer, clear_turn_draft } from "../storage/session_state_store";
 import { read_current_user } from "../storage/user_store";
 import { create_prompt_box } from "./prompt_box";
 import { begin_new_topic_session, type Topic_session } from "./topic_session";

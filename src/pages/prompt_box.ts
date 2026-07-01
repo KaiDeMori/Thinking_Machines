@@ -9,12 +9,14 @@ import { build_user_context_for_current_user } from "../otis/otis_user_context";
 import { otis_character_layer, type Available_intent } from "../otis/otis_prose_layers";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import {
-  append_turn_to_topic,
-  build_pending_turn_record,
   clear_turn_draft,
-  read_active_topic,
   read_turn_draft,
   save_turn_draft,
+} from "../storage/session_state_store";
+import {
+  append_turn_to_topic,
+  build_pending_turn_record,
+  read_active_topic,
   store_reply_awaiting_reveal,
   type Stored_turn,
 } from "../storage/topic_store";

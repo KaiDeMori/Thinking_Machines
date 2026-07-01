@@ -11,7 +11,7 @@ What we store, and where it lives. All client-side (see [technology.md](technolo
 
 ## Where it lives  [decided]
 
-- **localStorage** — small config only (name, language, provider settings, the **active-Topic pointer**, the in-progress prompt draft). Synchronous, string-only, ~5 MB.
+- **localStorage** — small config only (name, language, provider settings), plus **per-user session state**: the **active-Topic pointer** and the in-progress prompt draft, kept in a small `session_state` blob **keyed by `user_id`** (`thinking_machines.session_state.<user_id>`, owned by `session_state_store`) so nothing bleeds across the people who share one browser. Synchronous, string-only, ~5 MB. Synchronous matters here: the pointer is read at app-open before any async work, and the draft must not lose the last keystrokes to a crash.
 - **IndexedDB** — everything heavy: conversation/Topic history, uploaded documents, cached resources, citations. This is the "browser DB" from the seed doc.
 
 Keep the boundary explicit so it never gets muddled: *small config → localStorage; everything else → IndexedDB.*
@@ -24,6 +24,8 @@ Keep the boundary explicit so it never gets muddled: *small config → localStor
 ## Users  [decided]
 
 On start, either a user is already "logged in" or we ask for a **name**. This is **personalisation, not security** — no auth, no protection. It exists so friends and family can share one browser and each keep their own notebook and Topics. The name is freely chosen, and we leave what it means to the user.
+
+Everything per-user is keyed by `user_id`, including the **session state** above. So **switching users lands calmly on Home while each user keeps their own** active Topic and draft — a switch preserves them rather than clearing them, and a freshly-created user simply has an empty namespace (the previous person's live Topic can never bleed in). A returning user's set pointer resumes their conversation on the next app-open.
 
 ## Backup / restore  [decided]
 
