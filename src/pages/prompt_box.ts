@@ -59,6 +59,10 @@ export interface Prompt_box {
   container: HTMLElement;
   set_send_enabled: (enabled: boolean) => void;
   focus_input: () => void;
+  // The composer's ghost text invites the very first words of a Topic; once an exchange exists
+  // the user knows where to write, so the page turns the invitation off (see the contract note
+  // on first_words_placeholder).
+  show_first_words_invitation: (show: boolean) => void;
 }
 
 // Calls Otis for an already-persisted pending turn and, on success, stores the reply and
@@ -117,7 +121,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   const prompt_input = document.createElement("textarea");
   prompt_input.rows = 4;
   prompt_input.cols = 60;
-  prompt_input.placeholder = text.prompt_box.placeholder;
+  prompt_input.placeholder = text.prompt_box.first_words_placeholder;
   prompt_input.spellcheck = false;
 
   const send_button = document.createElement("button");
@@ -225,7 +229,11 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     prompt_input.focus();
   }
 
-  return { container, set_send_enabled, focus_input };
+  function show_first_words_invitation(show: boolean): void {
+    prompt_input.placeholder = show ? text.prompt_box.first_words_placeholder : "";
+  }
+
+  return { container, set_send_enabled, focus_input, show_first_words_invitation };
 }
 
 function build_prose_layers(selected_intent: Available_intent): Otis_prose_layers {

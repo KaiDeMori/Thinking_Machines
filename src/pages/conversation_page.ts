@@ -169,6 +169,10 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     const reply = has_replies ? (complete_turns[viewing_index]?.otis_reply ?? "") : "";
     reply_container.innerHTML = render_markdown_to_safe_html(reply);
 
+    // The ghost text invites only a Topic's very first words; once a reply exists the composer
+    // needs no introduction.
+    prompt_box.show_first_words_invitation(!has_replies);
+
     apply_waiting_visibility();
   }
 

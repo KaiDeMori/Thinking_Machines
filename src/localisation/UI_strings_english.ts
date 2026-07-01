@@ -61,7 +61,7 @@ export const UI_strings_english = {
     size_step_labels: { small: "Small", medium: "Medium", large: "Large", jumbo: "Jumbo" },
   },
   prompt_box: {
-    placeholder: "Type your first words.",
+    first_words_placeholder: "Type your first words.",
     send: "Send",
     no_api_key: "No API key stored — open Configuration first.",
     choose_question_first: "Choose a question first.",

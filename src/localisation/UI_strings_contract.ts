@@ -88,8 +88,8 @@ export interface UI_strings {
     size_step_labels: { small: string; medium: string; large: string; jumbo: string };
   };
   prompt_box: {
-    /** Placeholder in the composer where the user types their prompt. */
-    placeholder: string;
+    /** Placeholder in the composer, shown only until the Topic's first exchange exists — an invitation for the very first words, not a permanent label. */
+    first_words_placeholder: string;
     /** Button that sends the composed prompt to Otis. */
     send: string;
     /** Status shown on send when no API key is stored yet. */
