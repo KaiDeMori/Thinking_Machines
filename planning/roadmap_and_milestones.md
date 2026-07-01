@@ -51,10 +51,15 @@ A code-grounded verification pass confirmed the state below: **`tsc` clean, the 
 
 ### M4 — The Notebook
 *The first real load-test of the whole spine (storage + assembler + tools + accreting real data).*
-- **Opening fix:** make the **active-topic pointer + turn-draft per-user** (today they are global localStorage keys, so they bleed across users). Do this first, before more per-user data lands. See [data_and_storage.md](data_and_storage.md).
-- **where-to-drive:** schema-valid **structured output** + the `notebook_*` **tool-call shape**.
-- **steps:** the notebook store · the *"about the user"* home page (from the meet-Otis close) · the `notebook_*` tools · wire the **live meet-Otis** screen (currently placeholder).
-- **Realm seam — now a real build, not a wiring.** The assembler currently composes only character + intent + user_context + activity; there is **no realm slot**, and the authored realm `.md` files on disk are never imported. So: add the realm slot, plumb it, add the `read_realm` tool, and actually compose the authored realms. (Assembler/tool work — naturally alongside the notebook.) See [otis_notebook.md](otis_notebook.md), [prompt_composition.md](prompt_composition.md).
+- **Opening fix — DONE.** The **active-topic pointer + turn-draft are per-user** now (a `session_state` blob keyed by `user_id`; see [data_and_storage.md](data_and_storage.md)).
+- **where-to-drive — DONE.** Schema-valid **structured output** + the `notebook_*` **tool-call shape**, both verified browser-direct on Haiku (`../anthropic_experiments/notebook_and_structured_output/`).
+- **Design decided.** Five calls settled: the seed is a **single markdown field** stored verbatim as the home page (uniform with Otis's later whole-page rewrites); the home page **moves into its own per-user `notebooks` IndexedDB store** (`character_sheet` leaves the profile, `user_situation` stays); the tool loop is **hand-rolled and tool-agnostic** (no SDK toolRunner/Zod), with `strict: true`; **no streaming** on the deferred-reveal turn (it would leak the hidden reply — the loop runs inside the thinking-time wait); and the tool-turn `max_tokens` is raised from the dev default. See [otis_notebook.md](otis_notebook.md), [model_providers.md](model_providers.md).
+- **steps (ordered by dependency):**
+  1. **Store** — the `notebooks` store + migrate `character_sheet` → `pages["about the user"]` + repoint `user_context` (home page + dynamic page titles).
+  2. **Tool loop** — a tool-agnostic seam entry that stops discarding `tool_use` and round-trips `tool_result` until `end_turn`.
+  3. **Notebook tools** — the five `notebook_*` handlers (string + `is_error`, teaching errors from the spike) wired into `execute_pending_turn`. *The notebook is now real.*
+  4. **Seed → meet-Otis** — the structured-output seed call writes the home page at onboarding close; then a **minimal** live meet-Otis conversation (the rich persona conversation grows as craft afterward).
+- **Realm seam — after the notebook is verified.** Reuses the proven loop: the assembler has **no realm slot** today and the authored realm `.md` files are never imported, so add the realm slot, plumb it, add the `read_realm` tool, and compose the authored realms. See [otis_notebook.md](otis_notebook.md), [prompt_composition.md](prompt_composition.md).
 
 ```
 ══ arch-check #2 — the heavy one (closes the Notebook load-test) ══

@@ -1,16 +1,18 @@
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
-import { write_character_sheet } from "../../storage/user_profile_store";
+import {
+  notebook_home_page_title,
+  write_notebook_page,
+} from "../../storage/notebook_store";
 import { read_current_user } from "../../storage/user_store";
 import { build_visual_representation_scene_image } from "../../visual_representation/visual_representation_scene_image";
 import { build_continue_button } from "./onboarding";
 
-// Meet Otis — the scripted conversation that seeds the character sheet. In this skeleton it
-// is a placeholder with no model call: continuing exercises the structured-output →
-// character-sheet seam by writing a stub sheet, which a later milestone replaces with the
-// real meet-Otis conversation and structured-output close (see planning/new_user_onboarding.md
-// and planning/prompt_composition.md).
-const placeholder_character_sheet = "example character sheet";
+// Meet Otis — the scripted conversation that seeds the notebook home page "about the user". In
+// this skeleton it is a placeholder with no model call: continuing exercises the seam by writing
+// a stub home page, which the M4 build replaces with the real meet-Otis conversation and its
+// structured-output close (see planning/new_user_onboarding.md and planning/prompt_composition.md).
+const placeholder_about_the_user = "example about-the-user page";
 
 export function render_meet_otis_step(mount_point: HTMLElement, navigate: Navigate): void {
   const scene_image = build_visual_representation_scene_image(
@@ -26,13 +28,17 @@ export function render_meet_otis_step(mount_point: HTMLElement, navigate: Naviga
   body.textContent = "Meet-Otis content placeholder.";
 
   const continue_button = build_continue_button(() => {
-    void seed_character_sheet_and_continue();
+    void seed_notebook_home_and_continue();
   });
 
-  async function seed_character_sheet_and_continue(): Promise<void> {
+  async function seed_notebook_home_and_continue(): Promise<void> {
     const current_user = read_current_user();
     if (current_user) {
-      await write_character_sheet(current_user.user_id, placeholder_character_sheet);
+      await write_notebook_page(
+        current_user.user_id,
+        notebook_home_page_title,
+        placeholder_about_the_user,
+      );
     }
     navigate({ name: "onboarding", step: "first_situation" });
   }

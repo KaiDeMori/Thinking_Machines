@@ -17,9 +17,12 @@ export interface Otis_prose_layers {
 
 // The dynamic, per-user context — the structured data behind the third prose layer. Each
 // field is rendered into the system prompt only when present; a fresh user has none, so the
-// composer sends just character + intent. Filled in during onboarding.
+// composer sends just character + intent. The notebook home page "about the user" and its other
+// page titles come from the notebook store; the situation from the profile. Filled in as
+// onboarding and later Topics accrete (see planning/otis_notebook.md).
 export interface Otis_user_context {
-  character_sheet: string | null;
+  about_the_user: string | null;
+  notebook_page_titles: string[] | null;
   user_situation: { location: string; description: string } | null;
   language_hint: string | null;
 }
@@ -70,8 +73,14 @@ export function assemble_otis_prompt(
 function render_user_context_section(user_context: Otis_user_context): string | null {
   const lines: string[] = [];
 
-  if (user_context.character_sheet?.trim()) {
-    lines.push("# Who you are thinking with", user_context.character_sheet.trim());
+  if (user_context.about_the_user?.trim()) {
+    lines.push("# Who you are thinking with", user_context.about_the_user.trim());
+  }
+  if (user_context.notebook_page_titles && user_context.notebook_page_titles.length > 0) {
+    lines.push(
+      "# Other notebook pages you have opened",
+      user_context.notebook_page_titles.map((title) => `- ${title}`).join("\n"),
+    );
   }
   if (user_context.user_situation) {
     const { location, description } = user_context.user_situation;

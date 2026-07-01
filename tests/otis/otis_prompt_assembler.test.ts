@@ -15,7 +15,8 @@ const character_only_layers: Otis_prose_layers = {
 };
 
 const empty_user_context: Otis_user_context = {
-  character_sheet: null,
+  about_the_user: null,
+  notebook_page_titles: null,
   user_situation: null,
   language_hint: null,
 };
@@ -40,7 +41,8 @@ describe("assemble_otis_system_prompt", () => {
 
   it("renders the user-context fields that are present, after the intent", () => {
     const system = assemble_otis_system_prompt(character_only_layers, {
-      character_sheet: "Likes first principles.",
+      about_the_user: "Likes first principles.",
+      notebook_page_titles: null,
       user_situation: { location: "a quiet train", description: "calm, headphones on" },
       language_hint: "en-US",
     });

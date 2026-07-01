@@ -12,7 +12,7 @@ What we store, and where it lives. All client-side (see [technology.md](technolo
 ## Where it lives  [decided]
 
 - **localStorage** — small config only (name, language, provider settings), plus **per-user session state**: the **active-Topic pointer** and the in-progress prompt draft, kept in a small `session_state` blob **keyed by `user_id`** (`thinking_machines.session_state.<user_id>`, owned by `session_state_store`) so nothing bleeds across the people who share one browser. Synchronous, string-only, ~5 MB. Synchronous matters here: the pointer is read at app-open before any async work, and the draft must not lose the last keystrokes to a crash.
-- **IndexedDB** — everything heavy: conversation/Topic history, uploaded documents, cached resources, citations. This is the "browser DB" from the seed doc.
+- **IndexedDB** — everything heavy: the **notebook** (its own `notebooks` object store, one record per user keyed by `user_id` — the `about the user` home page plus any dynamic pages), conversation/Topic history, uploaded documents, cached resources, citations. This is the "browser DB" from the seed doc. *(The former `character_sheet` — the model-of-the-user — moves out of the `user_profiles` store and becomes the notebook's home page; `user_situation` stays on the user profile.)*
 
 Keep the boundary explicit so it never gets muddled: *small config → localStorage; everything else → IndexedDB.*
 

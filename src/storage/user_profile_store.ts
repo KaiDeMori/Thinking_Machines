@@ -5,10 +5,10 @@ import {
   user_profiles_store_name,
 } from "./indexed_db";
 
-// The per-user "model of the user": the character sheet (seeded at onboarding, grows across
-// sessions) and the active user_situation. Both are thin seams now — onboarding writes
-// placeholders and the prompt assembler reads them; richer seeding and multiple situation
-// presets arrive in later milestones (see planning/data_and_storage.md and
+// The per-user profile: the active user_situation. (The model-of-the-user home page — formerly
+// the character sheet — now lives in the notebook store; see notebook_store.ts and
+// planning/data_and_storage.md.) This is a thin seam now — onboarding writes a placeholder and
+// the prompt assembler reads it; multiple situation presets arrive in a later milestone (see
 // planning/new_user_onboarding.md).
 
 export interface User_situation {
@@ -18,7 +18,6 @@ export interface User_situation {
 
 export interface Stored_user_profile {
   user_id: string;
-  character_sheet: string | null;
   user_situation: User_situation | null;
 }
 
@@ -34,10 +33,6 @@ export async function read_user_profile(user_id: string): Promise<Stored_user_pr
   }
 }
 
-export async function write_character_sheet(user_id: string, character_sheet: string): Promise<void> {
-  await update_profile(user_id, (profile) => ({ ...profile, character_sheet }));
-}
-
 export async function write_user_situation(user_id: string, user_situation: User_situation): Promise<void> {
   await update_profile(user_id, (profile) => ({ ...profile, user_situation }));
 }
@@ -47,7 +42,7 @@ async function update_profile(
   change: (profile: Stored_user_profile) => Stored_user_profile,
 ): Promise<void> {
   const existing = await read_user_profile(user_id);
-  const next = change(existing ?? { user_id, character_sheet: null, user_situation: null });
+  const next = change(existing ?? { user_id, user_situation: null });
   const database = await open_thinking_machines_database();
   try {
     await run_write_transaction(database, user_profiles_store_name, (store) => store.put(next));
