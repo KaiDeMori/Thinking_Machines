@@ -27,11 +27,11 @@ The five design decisions behind the mechanism are recorded across `planning/` (
 
 ## Next step
 
-**M4 — finish the Build, then the realm seam.**
+**M4 — build meet-Otis live, then the realm seam.**
 
-The whole **onboarding → notebook seed** approach is reopened — *how* the home page gets first written, and how meet-Otis works around it. The d1/d2/d3 fork below is the **current framing to challenge**, not a committed plan.
+**The seed fork is resolved (this session): the separate structured-output seed call is retired.** The home page is born at meet-Otis by Otis's own hand — starter page written at open, `notebook_*` tools handed over, the wrap ("I'm ready to begin", either party) leads Otis's first whole-page integrate. One page mechanism end-to-end; the starter page is the floor if no write lands. Alongside it, a new cross-cutting decision: **every conversation with Otis persists in full, turn by turn, always** — Topics already do; out-of-Topic conversations get their own per-user record. The cascade is updated (data_and_storage, new_user_onboarding, prompt_composition, otis_notebook, roadmap M4/M5).
 
-1. **Real seed → meet-Otis (the reopened question).** The stub is gone (thin starter page ships now), but the **structured-output seed call** — the **new call shape** in the seam (`messages.parse` / `output_config.format`), single markdown field stored verbatim — still needs to land. Open fork: **what does it seed from?** meet-Otis is still a placeholder with *no conversation*, and a seed call summarises a conversation. Current options: **(d1)** build a minimal live meet-Otis conversation first, then seed over it (the real M4 step, more work); **(d2)** keep the thin starter for now and defer the seed call until the conversation exists; **(d3)** seed from minimal known facts (name/language), no conversation.
+1. **Meet-Otis, live.** Build: the per-user out-of-Topic conversation record (meet-Otis now, M5 situation-creation reuses it) · the live meet-otis step (reuse the prompt box; banter-light, no reveal gate; fixed kickoff user-turn so Otis speaks first) · a first simple pass of `otis/onboarding/meet_otis.script.md` (author → user tests → iterate).
 2. **Realm seam.** Reuses the proven loop: add the assembler realm slot, the `read_realm` tool, and compose the authored realms.
 
 Close with **test reconciliation**, then **arch-check #2** (worth an adversarial multi-agent review of the notebook diff first). The user tests continuously; the notebook itself only becomes really testable once the pieces (seed, meet-Otis, onboarding) are assembled.

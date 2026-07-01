@@ -27,7 +27,7 @@ So one call = `character + intent + user_context + (active realms) + (active act
 
 Two flows live *outside* the four-button Topic loop and have their own compositions (see [new_user_onboarding.md](new_user_onboarding.md)):
 
-- **Onboarding (meet Otis)** is the **bootstrap of `user_context`** — the one call where `user_context` does not yet exist. Composition: `character + onboarding_script + (empty/seed user_context)`, with the `language_hint` still applied. Its close is a separate **structured-output** call that seeds the notebook home page `Who I'm thinking with` (see [model_providers.md](model_providers.md), [otis_notebook.md](otis_notebook.md)).
+- **Onboarding (meet Otis)** is the **bootstrap of `user_context`** — the thin starter home page is written as the conversation opens, so even this first composition carries a real (if sparse) `user_context`. Composition: `character + onboarding_script + user_context (starter home page)`, with the `language_hint` still applied and the `notebook_*` tools passed. The close is Otis's **own whole-page write** of its first sense of the person — the first accretion, through the same tools as ever after; there is **no separate structured-output seed call** (see [otis_notebook.md](otis_notebook.md), [new_user_onboarding.md](new_user_onboarding.md)).
 - **Situation-creation** is `character + situation_script + persisted user_context + the selected mood image's authored description`. It must work with a *thin* notebook (onboarding) and a *rich* one (returning user), and never depends on the onboarding transcript.
 
 These are neither the four-button **intents** nor the in-Topic **activities** (like find-the-error); they are sibling prose layers used before and around the Topic loop.
