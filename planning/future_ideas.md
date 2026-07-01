@@ -28,6 +28,10 @@ I might forget a few things here, but we need to make some decision first.
 
 Deeper PDF handling (PDF → markdown conversion as a Otis tool, rendered-image fallback for vision models). Tracked in [documents.md](documents.md).
 
+## Remove a user
+
+Users can be **created** (onboarding) but there is currently **no in-app way to remove one**. A real removal has to clear that user's whole namespace — notebook, Topics, `user_situation` presets (IndexedDB) and the `session_state` blob (localStorage) keyed by `user_id` — so it's a small data-lifecycle feature, not just a list edit. Ties into backup/restore, which already mirrors the per-user schema. Surfaced while manually testing the per-user session-state fix (see [data_and_storage.md](data_and_storage.md)). Out of scope for now; parked so it isn't lost.
+
 # Potential new realms
 
 ## scientific method & "How do we know?"
