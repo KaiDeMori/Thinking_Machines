@@ -53,6 +53,83 @@ export async function request_otis_reply(
   }
 }
 
+// A single result handed back to the model for one tool_use: a plain-language string (what
+// happened, and what to do about it) plus the tool-result is_error flag — the native Anthropic
+// convention the model is trained to read, never a bare bool/enum (see planning/otis_notebook.md).
+export interface Tool_result_payload {
+  text: string;
+  is_error: boolean;
+}
+
+// Runs one tool the model asked for and reports the result. Tool-agnostic on purpose: the seam
+// knows nothing about the notebook — the caller injects what each tool actually does.
+export type Tool_dispatch = (tool_use: Anthropic.ToolUseBlock) => Promise<Tool_result_payload>;
+
+// One create call in the loop, abstracted so the orchestration below can be driven by a scripted
+// creator in tests without touching the network.
+export type Message_creator = (messages: Anthropic.MessageParam[]) => Promise<Anthropic.Message>;
+
+// The most tool rounds one turn may take before we stop re-calling — a runaway/cost guard, not a
+// limit any honest turn should reach.
+const max_tool_rounds = 10;
+
+// The agentic loop, pure over its create call: keep exchanging with the model until it stops
+// asking for tools, running each requested tool and handing back the result string + is_error.
+// The model's intermediate turns (its narration + tool_use, our tool_results) stay in context but
+// never surface — only the final, tool-free text is returned. Tool calls within a round run
+// sequentially, so writes to the same store never race.
+export async function drive_tool_loop(
+  create_message: Message_creator,
+  initial_messages: Anthropic.MessageParam[],
+  dispatch: Tool_dispatch,
+): Promise<Otis_reply_outcome> {
+  const messages: Anthropic.MessageParam[] = [...initial_messages];
+  for (let round = 0; round < max_tool_rounds; round += 1) {
+    const message = await create_message(messages);
+    if (message.stop_reason !== "tool_use") {
+      return { status: "reply_ready", reply_text: extract_all_text(message) };
+    }
+    const tool_results: Anthropic.ToolResultBlockParam[] = [];
+    for (const block of message.content) {
+      if (block.type !== "tool_use") continue;
+      const result = await dispatch(block);
+      tool_results.push({
+        type: "tool_result",
+        tool_use_id: block.id,
+        content: result.text,
+        is_error: result.is_error,
+      });
+    }
+    messages.push(
+      { role: "assistant", content: message.content },
+      { role: "user", content: tool_results },
+    );
+  }
+  return {
+    status: "request_failed",
+    detail: `Otis kept using tools past ${max_tool_rounds} rounds without finishing the turn.`,
+  };
+}
+
+// Executes an assembled Otis turn that may use tools, driving the loop against the live SDK and
+// reducing any failure to the same plain outcome the single-shot turn uses.
+export async function run_otis_tool_turn(
+  api_key: string,
+  request: Anthropic.MessageCreateParamsNonStreaming,
+  dispatch: Tool_dispatch,
+): Promise<Otis_reply_outcome> {
+  const anthropic_client = create_anthropic_client(api_key);
+  try {
+    return await drive_tool_loop(
+      (messages) => anthropic_client.messages.create({ ...request, messages }),
+      request.messages,
+      dispatch,
+    );
+  } catch (caught_error) {
+    return { status: "request_failed", detail: describe_request_failure(caught_error) };
+  }
+}
+
 // Lists the models the given key can actually reach, straight from the Anthropic Models
 // API. Returns context windows and capabilities per model; pricing is not part of this
 // endpoint. Used by the dev-console helper to settle "which models do we have" against the

@@ -34,19 +34,6 @@ export async function read_notebook(user_id: string): Promise<Stored_notebook | 
   }
 }
 
-export async function read_notebook_page(
-  user_id: string,
-  page_title: string,
-): Promise<string | null> {
-  const notebook = await read_notebook(user_id);
-  return notebook?.pages[page_title] ?? null;
-}
-
-export async function read_notebook_page_titles(user_id: string): Promise<string[]> {
-  const notebook = await read_notebook(user_id);
-  return notebook ? Object.keys(notebook.pages) : [];
-}
-
 export async function write_notebook_page(
   user_id: string,
   page_title: string,

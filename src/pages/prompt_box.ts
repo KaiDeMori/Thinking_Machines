@@ -1,13 +1,15 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { request_otis_reply } from "../anthropic/anthropic_client_seam";
+import { run_otis_tool_turn } from "../anthropic/anthropic_client_seam";
 import { otis_testing_model_id } from "../anthropic/anthropic_models";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
 import { assemble_otis_prompt, type Otis_prose_layers } from "../otis/otis_prompt_assembler";
 import { build_user_context_for_current_user } from "../otis/otis_user_context";
+import { create_notebook_dispatch, notebook_tools } from "../otis/notebook_tools";
 import { otis_character_layer, type Available_intent } from "../otis/otis_prose_layers";
 import { read_stored_api_key } from "../storage/technical_config_storage";
+import { read_current_user } from "../storage/user_store";
 import {
   clear_turn_draft,
   read_turn_draft,
@@ -28,7 +30,9 @@ import type { Topic_session } from "./topic_session";
 // reserved for the auxiliary "not Otis's voice" calls (see planning/model_providers.md); pinning the
 // live turn to the testing model here is just the development default.
 const otis_model = otis_testing_model_id;
-const otis_reply_max_tokens = 1024;
+// A tool-using turn must fit Otis's reply plus any whole-page notebook write it makes along the
+// way, so this sits well above a plain chat reply's needs (raised from the skeleton's small default).
+const otis_reply_max_tokens = 4096;
 const autosave_idle_milliseconds = 1000;
 
 export interface Prompt_box_config {
@@ -68,16 +72,25 @@ export async function execute_pending_turn(
     (turn) => turn.turn_status !== "awaiting_reply" && turn.turn_id !== pending_turn.turn_id,
   );
 
+  const current_user = read_current_user();
+  if (!current_user) {
+    return { success: false, error_detail: "No current user for this turn." };
+  }
+
   const request = assemble_otis_prompt({
     prose_layers: build_prose_layers(selected_intent),
     user_context: await build_user_context_for_current_user(),
     conversation: build_conversation(prior_complete_turns, pending_turn.user_prompt),
     model: otis_model,
     max_tokens: otis_reply_max_tokens,
-    tools: [],
+    tools: notebook_tools,
   });
 
-  const outcome = await request_otis_reply(api_key, request);
+  const outcome = await run_otis_tool_turn(
+    api_key,
+    request,
+    create_notebook_dispatch(current_user.user_id),
+  );
   if (outcome.status !== "reply_ready") {
     return { success: false, error_detail: outcome.detail };
   }
