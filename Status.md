@@ -10,20 +10,21 @@ The roadmap was **re-sliced** into smaller, genuine milestones with **architectu
 
 **Appearance page layout is done.** Config → Appearance and the onboarding appearance step now share a **full-width, two-column layout**: all controls in a left rail beside a **content-sized, sticky live preview** on the right. The preview hugs the sample (rather than stretching), so each font's own character shows. `tsc`, build, and the full suite stay green; it scales cleanly through Large (Jumbo scrolls, by design).
 
+**M4 — The Notebook: the mechanism is live (Build increments 1–3 done, verified this session).** The notebook is a real per-user store and Otis now maintains it through tools during a Topic turn. `tsc` clean, full suite green (**127 tests**):
+- **Store** — a new per-user `notebooks` IndexedDB store (`src/storage/notebook_store.ts`); the former `character_sheet` moved out of the profile into `pages["about the user"]`; `user_context` repointed to the notebook home page + dynamic page titles (`user_situation` stays on the profile).
+- **Tool loop** — a tool-agnostic agentic loop in the seam (`run_otis_tool_turn` / `drive_tool_loop`): create → run tools → `tool_result` (string + `is_error`) → re-call until `end_turn`, with a runaway guard; the pure core is unit-tested.
+- **Notebook tools** — the five `notebook_*` tools (`src/otis/notebook_tools.ts`), `strict: true`, teaching-error rules in a pure `evaluate_notebook_tool`, wired into the live Topic turn (`execute_pending_turn`); tool-turn `max_tokens` raised to 4096. The home page is still the onboarding **stub** until the seed call lands.
+
+The five design decisions behind this are recorded across `planning/` (roadmap M4, `otis_notebook.md`, `model_providers.md`, `data_and_storage.md`).
+
 ## Next step
 
-**M4 — The Notebook** (the first real load-test of the spine). In order:
+**M4 — finish the Build, then the realm seam.**
 
-1. **Opening fix — DONE (verified).** The **active-topic pointer + turn-draft are now per-user** — a `session_state` blob keyed by `user_id` in the new `session_state_store` (still synchronous localStorage). The onboarding-promotion **bleed is closed structurally** (a new user's namespace is simply empty) and **user-switching is loss-free** (each user keeps their own; a switch still lands calmly on Home). `tsc`/full suite/build green; new `tests/storage/session_state_store.test.ts` pins the isolation. See `planning/data_and_storage.md`. *(Manual in-app pass done — added users, started a Topic + draft, switched around freely: no bleed, resume + draft hold. Aside surfaced: there is no in-app way to remove a user once added — parked in `planning/future_ideas.md`.)*
-2. **where-to-drive — DONE (verified 2026-07-01).** Both shapes work **browser-direct on Haiku**: schema-valid **structured output** (`output_config.format`) for the `about the user` seed, and the `notebook_*` **tool-call round-trip** (plain-language string result + `is_error`, teaching errors, `strict` usable). Even Haiku lists → reads → whole-page-integrates without spawning dynamic pages. Nothing in the notebook/assembler plan needs rethinking. Spike + findings: `anthropic_experiments/notebook_and_structured_output/`; folded into `planning/model_providers.md` and `planning/otis_notebook.md`.
-3. **Build — decided, ordered (next).** Five design calls settled this session and recorded in `planning/`: seed = a **single markdown field** stored verbatim; the home page **moves into a new per-user `notebooks` IndexedDB store** (`character_sheet` leaves the profile, `user_situation` stays); a **hand-rolled, tool-agnostic** tool loop (no Zod/beta); `strict: true`; **no streaming** (deferred reveal); a raised tool-turn `max_tokens`. Steps, by dependency:
-   1. **Store** — the `notebooks` store + migrate `character_sheet` → `pages["about the user"]` + repoint `user_context` (home page + dynamic page titles).
-   2. **Tool loop** — a tool-agnostic seam entry that stops discarding `tool_use` and round-trips `tool_result` until `end_turn`.
-   3. **Notebook tools** — the five `notebook_*` handlers (string + `is_error`, teaching errors from the spike) wired into `execute_pending_turn`. *The notebook is now real — the arch-check #2 load-test.*
-   4. **Seed → meet-Otis** — the structured-output seed call writes the home page at onboarding close; then a **minimal** live meet-Otis conversation.
-4. **Realm seam — after the notebook is verified.** Reuses the proven loop: add the assembler realm slot, the `read_realm` tool, and compose the authored realms.
+1. **Seed → minimal meet-Otis (next).** A structured-output seed call — a **new call shape** in the seam (`messages.parse` / `output_config.format`) — writes a real `about the user` home page at meet-Otis's close, replacing the stub in `src/pages/onboarding/meet_otis_step.ts`; then a **minimal** live meet-Otis conversation. Seed shape = a single markdown field, stored verbatim.
+2. **Realm seam.** Reuses the proven loop: add the assembler realm slot, the `read_realm` tool, and compose the authored realms.
 
-Close with **test reconciliation**, then **arch-check #2**. (Arch-check #1 — the code-grounded verification — is done.)
+Close with **test reconciliation**, then **arch-check #2** (worth an adversarial multi-agent review of the notebook diff first). Increments 1–3 are green but have **not yet had a real human try in the running app** — a natural next thing to do.
 
 Threads that are never gates: persona authoring (`otis/`) and translation tweaking are continuous craft.
 

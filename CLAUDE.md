@@ -40,6 +40,10 @@ The user does all git commits manually. Never run `git commit` or `git push`, an
 
 The user starts all servers manually. Never launch a dev, preview, or any long-running server yourself (e.g. `npm run dev`, `npm run launch`, `vite`, `vite preview`), and don't offer to. When a task needs a running server, build/typecheck/test as needed, then hand it to the user to start.
 
+## Out-of-memory (OOM): yield
+
+On an out-of-memory error (e.g. `tsc` → `Fatal process out of memory`): **stop and hand back to the user.** Don't retry — it's usually the machine, not the code, and retrying makes it worse.
+
 ## No global config changes
 
 Keep every change inside this project's workspace. Never modify global or machine-level configuration (e.g. `~/.claude/CLAUDE.md`, global `settings.json`, anything outside this repo). If something seems to call for a global change, surface it and let the user make it.
