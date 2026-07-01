@@ -29,12 +29,12 @@ The five design decisions behind the mechanism are recorded across `planning/` (
 
 **M4 — finish the Build, then the realm seam.**
 
-> **Being re-thought in a fresh conversation (user's call).** The whole **onboarding → notebook seed** approach is reopened — *how* the home page gets first written, and how meet-Otis works around it. The d1/d2/d3 fork below is the **current framing to challenge**, not a committed plan. Start the new conversation from here.
+The whole **onboarding → notebook seed** approach is reopened — *how* the home page gets first written, and how meet-Otis works around it. The d1/d2/d3 fork below is the **current framing to challenge**, not a committed plan.
 
 1. **Real seed → meet-Otis (the reopened question).** The stub is gone (thin starter page ships now), but the **structured-output seed call** — the **new call shape** in the seam (`messages.parse` / `output_config.format`), single markdown field stored verbatim — still needs to land. Open fork: **what does it seed from?** meet-Otis is still a placeholder with *no conversation*, and a seed call summarises a conversation. Current options: **(d1)** build a minimal live meet-Otis conversation first, then seed over it (the real M4 step, more work); **(d2)** keep the thin starter for now and defer the seed call until the conversation exists; **(d3)** seed from minimal known facts (name/language), no conversation.
 2. **Realm seam.** Reuses the proven loop: add the assembler realm slot, the `read_realm` tool, and compose the authored realms.
 
-Close with **test reconciliation**, then **arch-check #2** (worth an adversarial multi-agent review of the notebook diff first). Increments 1–3 are green but have **not yet had a real human try in the running app** — a natural next thing to do.
+Close with **test reconciliation**, then **arch-check #2** (worth an adversarial multi-agent review of the notebook diff first). The user tests continuously; the notebook itself only becomes really testable once the pieces (seed, meet-Otis, onboarding) are assembled.
 
 Threads that are never gates: persona authoring (`otis/`) and translation tweaking are continuous craft.
 

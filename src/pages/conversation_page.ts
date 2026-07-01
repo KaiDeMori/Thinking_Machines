@@ -162,7 +162,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     const has_replies = complete_turns.length > 0;
     const viewing_latest = viewing_index >= complete_turns.length - 1;
 
-    flip_controls.hidden = !has_replies;
     position_label.textContent = has_replies ? ` ${viewing_index + 1} / ${complete_turns.length} ` : "";
     flip_back_button.disabled = viewing_index <= 0;
     flip_forward_button.disabled = viewing_latest;
@@ -173,19 +172,25 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     apply_waiting_visibility();
   }
 
-  // The waiting screen belongs to the live turn, so it only appears at the latest position. The
-  // visual buttons show while thinking; the "Show me" button when a reply is ready. The prompt box
-  // composes the NEXT turn, so it belongs only when viewing the latest reply with nothing in flight
-  // — hidden while Otis is thinking or a reply waits behind the gate.
+  // The waiting screen belongs to the live turn and replaces the conversation view: while Otis
+  // thinks, and while a reply waits behind the gate, the previous reply and the flip controls
+  // leave the screen, so the wait is the calm screen the design asks for — never the old response
+  // with a status line beneath it (see planning/thinking_time.md). A failure is not a wait: the
+  // conversation view returns so the interrupted line never sits on an empty page. The visual
+  // buttons show while thinking; the "Show me" button when a reply is ready. The prompt box
+  // composes the NEXT turn, so it belongs only when viewing the latest reply with nothing in flight.
   function apply_waiting_visibility(): void {
     const viewing_latest = viewing_index >= complete_turns.length - 1;
     const state = current_waiting_state;
     const show_area = viewing_latest && state.kind !== "idle";
     const thinking = show_area && state.kind === "thinking";
     const ready = show_area && state.kind === "ready";
+    const replace_conversation_view = state.kind === "thinking" || state.kind === "ready";
     waiting_area.hidden = !show_area;
     thinking_visual_buttons.hidden = !thinking;
     reveal_button.hidden = !ready;
+    reply_container.hidden = replace_conversation_view;
+    flip_controls.hidden = replace_conversation_view || complete_turns.length === 0;
     prompt_box.container.hidden = !(viewing_latest && state.kind === "idle");
   }
 
@@ -200,6 +205,11 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
         waiting_state_line.textContent = text.conversation.thinking_state_line;
         // A fresh turn starts on the calm waiting screen — never inheriting a prior visual.
         thinking_visual_overlay.deactivate();
+        // The live turn owns the latest position: if a flip slipped in while Send was still
+        // persisting, come back — view included — so the waiting screen (and later the gate)
+        // can appear over the right reply.
+        viewing_index = complete_turns.length - 1;
+        render_current_view();
         break;
       case "ready":
         waiting_state_line.textContent = text.conversation.ready_state_line;
