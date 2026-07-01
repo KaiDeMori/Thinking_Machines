@@ -50,3 +50,7 @@ Keep every change inside this project's workspace. Never modify global or machin
 
 # No "aria" attributes in this project
 If we want aria, we will properly implement it later.
+
+# Brevity is king
+Keep your answers brief and to the point.
+The user will actively ask if they need details.
