@@ -14,17 +14,17 @@ export function render_appearance_step(mount_point: HTMLElement, navigate: Navig
   page_heading.textContent = text.onboarding.appearance.page_heading;
 
   const sub_line = document.createElement("p");
-  sub_line.textContent = text.onboarding.appearance.sub_line;
-
-  const footer_note = document.createElement("p");
-  footer_note.textContent = text.onboarding.changeable_later;
+  sub_line.append(
+    document.createTextNode(text.onboarding.appearance.sub_line),
+    document.createElement("br"),
+    document.createTextNode(text.onboarding.changeable_later),
+  );
 
   mount_point.append(
     page_heading,
     sub_line,
     build_appearance_layout([
       build_appearance_controls(),
-      footer_note,
       build_continue_button(() => navigate({ name: "onboarding", step: "name" })),
     ]),
   );
