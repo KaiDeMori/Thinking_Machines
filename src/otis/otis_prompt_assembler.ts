@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { notebook_reserved_page_title } from "../storage/notebook_store";
+import { person_page_display_title } from "../storage/notebook_store";
 
 export interface Otis_prose_layers {
   character: string;
@@ -61,7 +61,7 @@ function render_user_context_section(user_context: Otis_user_context): string | 
 
   if (user_context.reserved_page !== null) {
     const body = user_context.reserved_page.trim() || "(empty — nothing written here yet)";
-    lines.push(`# ${notebook_reserved_page_title}`, body);
+    lines.push(`# ${person_page_display_title}`, body);
   }
   if (user_context.notebook_page_titles && user_context.notebook_page_titles.length > 0) {
     lines.push(

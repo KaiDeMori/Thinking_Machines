@@ -27,7 +27,7 @@ import {
   type Stored_conversation_turn,
 } from "../../storage/conversation_store";
 import {
-  notebook_reserved_page_title,
+  person_page_key,
   read_notebook,
   write_notebook_page,
 } from "../../storage/notebook_store";
@@ -260,9 +260,9 @@ async function initialize_meet_otis_step(
     const notebook = await read_notebook(user_id);
     const reserved_page_exists =
       notebook != null &&
-      Object.prototype.hasOwnProperty.call(notebook.pages, notebook_reserved_page_title);
+      Object.prototype.hasOwnProperty.call(notebook.pages, person_page_key);
     if (!reserved_page_exists) {
-      await write_notebook_page(user_id, notebook_reserved_page_title, "");
+      await write_notebook_page(user_id, person_page_key, "");
     }
 
     const stored_conversation = await read_conversation(user_id, meet_otis_conversation_kind);

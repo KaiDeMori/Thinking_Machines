@@ -1,6 +1,6 @@
 import { read_current_user } from "../storage/user_store";
 import {
-  notebook_reserved_page_title,
+  person_page_key,
   read_notebook,
   type Stored_notebook,
 } from "../storage/notebook_store";
@@ -21,10 +21,10 @@ export function assemble_user_context(
   notebook: Stored_notebook | null,
 ): Otis_user_context {
   const dynamic_page_titles = notebook
-    ? Object.keys(notebook.pages).filter((title) => title !== notebook_reserved_page_title)
+    ? Object.keys(notebook.pages).filter((title) => title !== person_page_key)
     : [];
   return {
-    reserved_page: notebook?.pages[notebook_reserved_page_title] ?? null,
+    reserved_page: notebook?.pages[person_page_key] ?? null,
     notebook_page_titles: dynamic_page_titles.length > 0 ? dynamic_page_titles : null,
     language_hint,
   };

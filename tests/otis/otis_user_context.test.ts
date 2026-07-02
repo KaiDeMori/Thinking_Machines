@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import { assemble_user_context } from "@src/otis/otis_user_context";
+import { person_page_key } from "@src/storage/notebook_store";
 
 describe("assemble_user_context", () => {
   it("is all-null for a brand-new user with no language or notebook", () => {
@@ -23,7 +24,7 @@ describe("assemble_user_context", () => {
     const context = assemble_user_context("deutsch", {
       user_id: "user-1",
       pages: {
-        "Who I'm thinking with": "Likes first principles.",
+        [person_page_key]: "Likes first principles.",
         "the novel": "A slow-burn mystery in progress.",
       },
     });
@@ -35,7 +36,7 @@ describe("assemble_user_context", () => {
   it("reports no dynamic page titles when only the reserved page exists", () => {
     const context = assemble_user_context(null, {
       user_id: "user-1",
-      pages: { "Who I'm thinking with": "A working sketch." },
+      pages: { [person_page_key]: "A working sketch." },
     });
     expect(context.reserved_page).toBe("A working sketch.");
     expect(context.notebook_page_titles).toBeNull();

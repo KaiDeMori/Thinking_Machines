@@ -7,7 +7,7 @@ import {
   type Otis_prose_layers,
   type Otis_user_context,
 } from "@src/otis/otis_prompt_assembler";
-import { notebook_reserved_page_title } from "@src/storage/notebook_store";
+import { person_page_display_title } from "@src/storage/notebook_store";
 
 const character_only_layers: Otis_prose_layers = {
   character: "CHARACTER",
@@ -54,7 +54,7 @@ describe("assemble_otis_system_prompt", () => {
       ...empty_user_context,
       reserved_page: "",
     });
-    expect(system).toContain(`# ${notebook_reserved_page_title}`);
+    expect(system).toContain(`# ${person_page_display_title}`);
     expect(system).toContain("(empty — nothing written here yet)");
   });
 

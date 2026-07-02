@@ -5,21 +5,13 @@ import {
   run_write_transaction,
 } from "./indexed_db";
 
-//THIS IS BAD!
-export const notebook_reserved_page_title = "Who I'm thinking with";
+export const person_page_key = "person_page";
 
-function normalise_page_title(page_title: string): string {
-  return page_title
-    .trim()
-    .toLowerCase()
-    .replace(/[‘’]/g, "'")
-    .replace(/\s+/g, " ");
-}
+export const person_page_display_title = "Who I'm thinking with";
 
-const normalised_reserved_page_title = normalise_page_title(notebook_reserved_page_title);
-
-export function is_reserved_page_title(page_title: string): boolean {
-  return normalise_page_title(page_title) === normalised_reserved_page_title;
+export function is_person_page_title(page_title: string): boolean {
+  // The raw storage key counts too, so the person page can't be shadowed or deleted by addressing it directly.
+  return page_title === person_page_display_title || page_title === person_page_key;
 }
 
 export interface Stored_notebook {
