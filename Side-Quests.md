@@ -53,3 +53,6 @@ We have to find a common solutions where to put the viewport after any kind of t
 # Configuration button
 It needs to find its place in the UI. stable.
 Currently it shows up next to all kinds of buttons (since we ignored that so far 😁)
+
+# disable spellcheck
+We must disable spellcheck for **all** input fields.
