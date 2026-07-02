@@ -1,5 +1,5 @@
 // The interface language resolves to one of a small, fixed set of stable ids — the spelled-out
-// language name in lowercase, never an abbreviation (see planning/internationalisation.md). The
+// language name in lowercase, never an abbreviation. The
 // stored value is always one we wrote (an id chosen from the pickers below), so resolution only
 // normalises case and surrounding whitespace and matches a known id; anything unset or unrecognised
 // falls back to the default.

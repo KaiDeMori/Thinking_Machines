@@ -7,14 +7,13 @@ import {
   run_write_transaction,
 } from "./indexed_db";
 
-// Conversations outside the Topic loop — currently just meet-Otis (the store is keyed by kind,
-// so another out-of-Topic flow could reuse it). Every
-// conversation with Otis persists in full, turn by turn, persist-early: the user's message is
-// written when it is sent and the reply lands in the same turn record when it arrives, so neither
-// direction can be lost to a reload (see planning/data_and_storage.md). One record per user and
-// kind. A turn carrying `wraps` is the user's closing message; the conversation-level `wrapped`
-// flag is set in the same write that lands the closing reply, so an interrupted close simply
-// resumes as a pending turn instead of stranding a half-closed conversation.
+// Conversations outside the Topic loop — currently just meet-Otis (the store is keyed by kind, so
+// another out-of-Topic flow could reuse it). Every conversation with Otis persists in full, turn by
+// turn, persist-early: the user's message is written when it is sent and the reply lands in the same
+// turn record when it arrives, so neither direction can be lost to a reload. One record per user and
+// kind. A turn carrying `wraps` is the user's closing message; the conversation-level `wrapped` flag
+// is set in the same write that lands the closing reply, so an interrupted close simply resumes as a
+// pending turn instead of stranding a half-closed conversation.
 
 export type Conversation_kind = "meet_otis";
 

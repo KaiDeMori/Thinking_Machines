@@ -23,9 +23,8 @@ import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 // The deferred reveal: while Otis thinks the user sees a calm waiting screen — a fuzzy line and the
 // buttons that step into a thinking visual — never a spinner, and the response is never shown until
 // asked for. A chosen visual fills the viewport; when the reply arrives its finish transition is the
-// ambient cue (no ping, badge, or sound) and a "Show me" button appears. The away invitation lives
-// in the away visual now, not on the waiting screen. Copy uses fuzzy timing, never a timer. The
-// waiting copy is localised, resolved per render from current_UI_strings(). See planning/thinking_time.md.
+// ambient cue (no ping, badge, or sound) and a "Show me" button appears. Copy uses fuzzy timing,
+// never a timer, and is localised per render.
 
 type Waiting_state =
   | { kind: "idle" }
@@ -33,11 +32,10 @@ type Waiting_state =
   | { kind: "ready" }
   | { kind: "failed"; detail: string };
 
-// The single-turn dialog view: it shows only the latest revealed Otis reply (the user's prompt
-// is not echoed), with flip navigation through past replies. A fresh reply is never shown
-// automatically — it waits behind the "Show me" gate. Model output is untrusted, so rendered
-// markdown is sanitized before it touches the DOM. Back to Home is the only exit (see
-// planning/application_flow.md).
+// The single-turn dialog view: it shows only the latest revealed Otis reply (the user's prompt is
+// not echoed), with flip navigation through past replies. A fresh reply waits behind the "Show me"
+// gate. Model output is untrusted, so rendered markdown is sanitized before it touches the DOM.
+// Back to Home is the only exit.
 export function render_conversation_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
   void initialize_conversation_page(mount_point, navigate);
@@ -177,12 +175,12 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   }
 
   // The waiting screen belongs to the live turn and replaces the conversation view: while Otis
-  // thinks, and while a reply waits behind the gate, the previous reply and the flip controls
-  // leave the screen, so the wait is the calm screen the design asks for — never the old response
-  // with a status line beneath it (see planning/thinking_time.md). A failure is not a wait: the
-  // conversation view returns so the interrupted line never sits on an empty page. The visual
-  // buttons show while thinking; the "Show me" button when a reply is ready. The prompt box
-  // composes the NEXT turn, so it belongs only when viewing the latest reply with nothing in flight.
+  // thinks, and while a reply waits behind the gate, the previous reply and the flip controls leave
+  // the screen, so the wait is the calm screen the design asks for — never the old response with a
+  // status line beneath it. A failure is not a wait: the conversation view returns so the
+  // interrupted line never sits on an empty page. The visual buttons show while thinking; the "Show
+  // me" button when a reply is ready. The prompt box composes the NEXT turn, so it belongs only when
+  // viewing the latest reply with nothing in flight.
   function apply_waiting_visibility(): void {
     const viewing_latest = viewing_index >= complete_turns.length - 1;
     const state = current_waiting_state;

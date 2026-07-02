@@ -26,7 +26,7 @@ export interface Thinking_visual_overlay {
 // The full-viewport host a thinking visual lives in once the user steps into it. It owns the
 // scene, the bottom-centre "Show me" button (shown only once the reply has arrived), and the ESC
 // key that leaves the visual. Leaving via ESC is purely visual — it tears the scene down and
-// changes nothing about the conversation or the pending reply (see planning/thinking_time.md).
+// changes nothing about the conversation or the pending reply.
 // While a visual is open the rest of the page is made inert, so keyboard focus and assistive
 // technology stay with the scene that visually owns the viewport rather than leaking to the
 // controls hidden behind it; focus returns to where it was when the visual is left.

@@ -1,6 +1,6 @@
 // A thinking visual is a full-viewport scene shown during the deferred-reveal wait. The user opts
 // into one (or none) per wait; it never appears on its own. Each visual moves through three phases
-// so that even one which needs a model call still appears instantly (see planning/thinking_time.md):
+// so that even one which needs a model call still appears instantly:
 //   start  — synchronous, drawn immediately, waiting on nothing.
 //   run    — the wait itself, and the only place slow work (e.g. a quick Haiku call) belongs.
 //   finish — the reply has arrived: transition to a rest state. This is the ambient readiness cue;
@@ -16,8 +16,8 @@ export interface Active_thinking_visual {
 
 // The content a thinking visual may draw on during its run phase, supplied by the host. Each
 // provider degrades gracefully — yielding empty or static content rather than throwing — so a visual
-// that asks for content it cannot get simply shows its bare frame (see planning/thinking_time.md and
-// thinking_visual_content.ts). A visual that needs nothing (clouds in the sky) ignores it.
+// that asks for content it cannot get simply shows its bare frame. A visual that needs nothing
+// (clouds in the sky) ignores it.
 export interface Thinking_visual_context {
   // The salient words animated typography drifts; an empty list when none can be fetched.
   request_salient_words(): Promise<string[]>;

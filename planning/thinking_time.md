@@ -26,7 +26,7 @@ The gate is **not** a hard mechanism and introduces **no artificial lag**:
 - Over time the user **learns** roughly how much thinking a given question takes.
 - The hope: with the ambient cue below, the "is it gated per turn or only deep turns?" question may **dissolve organically** — the *spirit* of the app handles pacing, rather than a rule. Light playful banter can stay quick; deep turns naturally carry more weight. We do not force a rigid rule.
 
-The away invitation — a gentle "you can leave; nothing is lost" — now lives in the **away** visual (below), no longer shown unconditionally on the waiting screen. Its copy is authored in `src/thinking_visuals/prompts/away_hints.md` and fine-tuned by hand; the current opening line is **"Go make a tea. I'll keep your thought safe here — come back when you're ready, not a moment before."**
+The away invitation — a gentle "you can leave; nothing is lost" — lives in the **away** visual (below), not on the waiting screen itself. Its copy is authored in `src/thinking_visuals/prompts/away_hints.md` and fine-tuned by hand; the current opening line is **"Go make a tea. I'll keep your thought safe here — come back when you're ready, not a moment before."**
 
 ## The thinking visuals  [decided]
 

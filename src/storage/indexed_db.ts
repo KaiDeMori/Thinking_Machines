@@ -1,15 +1,13 @@
-// The single IndexedDB database for everything heavy and per-user: Topics, the per-user
-// notebook (the model-of-the-user reserved page plus any dynamic pages), and the per-user profile
-// (the active situation). Small config stays in localStorage (see planning/data_and_storage.md).
-// The schema lives here in one place so the stores are created in the same upgrade; bump the
-// version when the shape changes (storage is wiped between tests, so there is no migration yet).
+// The single IndexedDB database for everything heavy and per-user: Topics, notebooks, and
+// out-of-Topic conversations. Small config stays in localStorage. All stores are created in the
+// same upgrade; bump the version when the shape changes (storage is wiped between tests, so there
+// is no migration yet).
 
 const database_name = "thinking_machines";
 const database_version = 1; //do NOT change for now
 
 export const topics_store_name = "topics";
 export const topics_created_at_index_name = "by_created_at";
-export const user_profiles_store_name = "user_profiles";
 export const notebooks_store_name = "notebooks";
 export const conversations_store_name = "conversations";
 
@@ -21,9 +19,6 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
       if (!database.objectStoreNames.contains(topics_store_name)) {
         const topics = database.createObjectStore(topics_store_name, { keyPath: "topic_id" });
         topics.createIndex(topics_created_at_index_name, "created_at");
-      }
-      if (!database.objectStoreNames.contains(user_profiles_store_name)) {
-        database.createObjectStore(user_profiles_store_name, { keyPath: "user_id" });
       }
       if (!database.objectStoreNames.contains(notebooks_store_name)) {
         database.createObjectStore(notebooks_store_name, { keyPath: "user_id" });

@@ -1,6 +1,6 @@
 // The single source of truth for every translatable interface string. Each field's doc-comment
 // is its context note — where and how the string appears — and is the translator's brief; the
-// notes live here only, in English, and are never translated (see planning/internationalisation.md).
+// notes live here only, in English, and are never translated.
 // Every locale catalog is declared `satisfies UI_strings`, so a missing key fails the build.
 // Strings that take a runtime value are typed functions, so interpolation is checked at the call
 // site rather than parsed from placeholders.

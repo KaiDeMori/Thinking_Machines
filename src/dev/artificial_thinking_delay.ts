@@ -4,7 +4,7 @@ import { otis_testing_model_id } from "../anthropic/anthropic_models";
 const artificial_thinking_delay_milliseconds = 5_000;
 
 // DEV-ONLY testing aid — never runs in a production build. Otis's real thinking time is the whole
-// point of the deferred reveal (planning/thinking_time.md), and the app never manufactures waiting
+// point of the deferred reveal, and the app never manufactures waiting
 // in production. But the cheap Haiku model used during development answers too fast to actually
 // experience the thinking visuals, the wait, and the finish/reveal. So in dev, while Otis runs on
 // that Haiku model, we hold the thinking phase open for a fixed spell so the whole experience can

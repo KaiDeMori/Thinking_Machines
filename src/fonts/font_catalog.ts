@@ -3,8 +3,7 @@
 // the reading font drives `--font-body` (prose), the code font drives `--font-mono` (`code`/`pre`).
 // The user picks family + size only — weight, italic, and heading sizing are the renderer's job.
 // Monospace fonts deliberately live in the Legibility category (not a category of their own), so the
-// word "mono" never appears as a reading choice; its one home is the separate code font. See
-// planning/M3_TBD.md.
+// word "mono" never appears as a reading choice; its one home is the separate code font.
 
 export type Font_category = "serif" | "sans" | "legibility";
 

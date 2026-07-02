@@ -118,7 +118,7 @@ label {
 /*
  * The deferred reveal's waiting area: a calm space, not a spinner. While Otis thinks it shows
  * a fuzzy line and the "go make a tea" invitation; when the reply is ready the line settles and
- * the "Show me" gate appears (see planning/thinking_time.md). data-waiting-kind is the seam the
+ * the "Show me" gate appears. data-waiting-kind is the seam the
  * later thinking visuals hang off. Scoped to the waiting area so the prompt box's own
  * status paragraph is untouched.
  */

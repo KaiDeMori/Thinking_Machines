@@ -39,15 +39,11 @@ import { build_continue_button } from "./onboarding";
 // Meet Otis — the conversation that begins the notebook's reserved page "Who I'm thinking with".
 // The reserved page is created empty as the conversation opens (the one page a new notebook must
 // hold); Otis is the only hand that ever writes it. Otis's opening — its self-introduction and the
-// one open "who are you?"
-// question — is authored interface copy persisted as a completed first turn, so first contact
-// is exact; the model speaks only from the user's first answer onward, steered by the meet-otis
-// script layer, running the same tool loop as a live Topic turn (banter-light — replies show
-// directly, no deferred-reveal gate), and persisting in full, turn by turn. Either party can
-// close the meeting: the decline button under the opening question sends its label verbatim as
-// the user's closing message, and Otis closes it itself through the end_meeting tool — by
-// default right after the first answer, per the script (see planning/new_user_onboarding.md,
-// planning/otis_notebook.md, planning/data_and_storage.md).
+// one open "who are you?" — is authored interface copy persisted as a completed first turn, so
+// first contact is exact; the model speaks only from the user's first answer onward, running the
+// same tool loop as a live Topic turn (banter-light — replies show directly, no deferred-reveal
+// gate) and persisting in full. Either party can close the meeting: the decline button sends its
+// label verbatim as the user's closing message, or Otis closes it itself via the end_meeting tool.
 
 const meet_otis_conversation_kind = "meet_otis";
 
@@ -69,10 +65,8 @@ const end_meeting_tool: Anthropic.Tool = {
 // way (same reasoning as the live Topic turn).
 const reply_max_tokens = 4096;
 
-// The onboarding hand-off line shown if Otis closes the meeting with only tool calls and no
-// spoken closing line — the gentle hand-off from "who are you?" into the app. Placeholder: it is
-// user-facing but not yet localised, and may be replaced by advancing straight on or by steering
-// Otis to always end on a line (see planning/internationalisation.md, Open).
+// Shown if Otis closes the meeting with only tool calls and no spoken line — the gentle hand-off
+// from "who are you?" into the app. English-only for now (a user-facing edge string not yet localised).
 const meet_otis_continue_line = "Let's go on, then.";
 
 export function render_meet_otis_step(mount_point: HTMLElement, navigate: Navigate): void {

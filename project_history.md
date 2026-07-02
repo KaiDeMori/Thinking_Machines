@@ -70,4 +70,18 @@ Verified green (`tsc` · 101 tests · build): the model comment; the language-id
 
 The reading/code-font and size controls and their **shared appearance step** (live preview and all) graduated from the `M3_TBD.md` backlog into shipped code, and the font-*family* switcher settled — per-category memory, a reserved footprint, and option buttons that hold steady as you flip Serif / Sans / Legibility. In the same pass we retired **test-count numbers** from the active docs in favour of "suite green": the count rotted on every test touched and signalled nothing the green-gate doesn't already carry — convention now recorded in `testing_strategy.md`.
 
+## M4 — the Notebook, built (mechanism live)
+
+The notebook went from design to a working mechanism: a per-user `notebooks` IndexedDB store, a tool-agnostic agentic tool loop in the seam, and the five `notebook_*` tools with teaching errors. The old character sheet left the profile and became the notebook's reserved page, `Who I'm thinking with` — born empty when the user meets Otis, written by Otis's own hand at the close. The interim "special / home page" naming was retired in favour of **reserved** (always present) vs **dynamic** (every other) pages. The separate structured-output seed call was retired too: one page mechanism end-to-end. Design recorded across `planning/` (roadmap M4, `otis_notebook.md`, `data_and_storage.md`, `model_providers.md`).
+
+## Meet-Otis and the onboarding rework
+
+Meet-Otis became a real, live conversation — its own thin composer, no reveal gate — persisted in full like every conversation with Otis (a new per-user `conversations` store). The opening (Otis's self-introduction plus the one open "who are you?") is authored interface copy; the model speaks only from the user's first answer onward. Either party wraps: the user's "I'd rather not say at the moment" button or Otis's own `end_meeting` tool. Onboarding settled to **language → theme → name → one welcome / what-this-is page → meet Otis → Home**.
+
+The **situation/location beat was scratched** — location was a leaky, culture-specific proxy for the real signal (the person's communication situation: bandwidth, privacy, energy). Any revival will be a lightweight mood hint riding the notebook, not a situation store. The onboarding step and all its design were removed from the cascade; the only trace left behind was vestigial `user_situation` plumbing.
+
+## The consolidation pass
+
+A dedicated cleanup phase across the four content layers: reset `Status.md` and the roadmap from history-books back to lean; removed the vestigial `user_situation` profile cluster (the last trace of the scratched situation beat); swept code comments back to the better-comments standard (why over what, no history, no cross-reference back-links); and trimmed history residue from the planning cascade.
+
 — Opus 4.8, just passing through 🖖

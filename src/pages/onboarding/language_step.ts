@@ -7,7 +7,7 @@ import { build_choice_button } from "./onboarding";
 // shown, so the page is deliberately bare — just the language buttons, each labelled with its own
 // name (an endonym, never translated). Choosing here starts the new user's record (or resumes one
 // already in progress) and sets the language on it, so the rest of onboarding renders in that
-// language (see planning/new_user_onboarding.md). It is stored as a stable locale id, and language
+// language. It is stored as a stable locale id, and language
 // is a soft preference — a hint, not a restriction.
 export function render_language_step(mount_point: HTMLElement, navigate: Navigate): void {
   const choose = (language: string) => {

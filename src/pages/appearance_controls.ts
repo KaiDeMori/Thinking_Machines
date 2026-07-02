@@ -24,7 +24,7 @@ import example_markdown from "../../example_text.md?raw";
 // places them in the left rail beside the live preview. Every change writes through the effective
 // current user and re-applies theme + fonts to the document root, so the whole surface — including the
 // preview, which inherits from that root — updates instantly. The user chooses family + size only —
-// weight/italic/headings are the renderer's job. See planning/M3_TBD.md.
+// weight/italic/headings are the renderer's job.
 export function build_appearance_controls(): HTMLElement {
   const container = document.createElement("div");
   container.className = "appearance-controls";
@@ -72,7 +72,7 @@ export function build_appearance_controls(): HTMLElement {
 // code font's effect is visible. It is placed first in the source so that when the layout collapses to
 // a single column on narrow screens it sits on top — immediately visible — rather than buried beneath
 // the controls; on wide screens the grid moves it to the right, where it sticks in view as the rail
-// scrolls (see the .appearance-layout rules in app.css).
+// scrolls.
 export function build_appearance_layout(rail_children: readonly Node[]): HTMLElement {
   const layout = document.createElement("div");
   layout.className = "appearance-layout";

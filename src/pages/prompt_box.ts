@@ -28,23 +28,20 @@ import {
 } from "../storage/topic_store";
 import type { Topic_session } from "./topic_session";
 
-// During development the user handles all model selection by hand and will jump freely between
-// models — the fast model for cheap, quick iteration, sometimes a stronger one for a real
-// conversation round. The shipped target is Otis on the primary frontier model, with the fast model
-// reserved for the auxiliary "not Otis's voice" calls (see planning/model_providers.md); pinning the
-// live turn to the testing model here is just the development default.
+// The live turn is pinned to the fast testing model as the development default; the builder switches
+// models by hand. Shipped target: the primary frontier model for Otis, the fast model for the
+// auxiliary "not Otis's voice" calls.
 const otis_model = otis_testing_model_id;
-// A tool-using turn must fit Otis's reply plus any whole-page notebook write it makes along the
-// way, so this sits well above a plain chat reply's needs (raised from the skeleton's small default).
+// A tool-using turn must fit Otis's reply plus any whole-page notebook write, so this sits well above
+// a plain chat reply's needs.
 const otis_reply_max_tokens = 4096;
 const autosave_idle_milliseconds = 1000;
 
 export interface Prompt_box_config {
   get_session: () => Topic_session | null;
   // The page is told the turn was sent so it can show the waiting state (or hand off to another
-  // page). When the prompt box runs the request itself, it then reports the reply ready so the
-  // page can show the ambient cue and the "Show me" gate (never auto-revealing), or the failure
-  // so it can offer recovery. See planning/thinking_time.md.
+  // page). When the prompt box runs the request itself, it then reports the reply ready (the page
+  // shows the ambient cue and the "Show me" gate, never auto-revealing) or the failure.
   on_turn_sent: () => void;
   on_reply_ready?: () => Promise<void>;
   on_reply_failed?: (detail: string) => void;
@@ -59,15 +56,13 @@ export interface Prompt_box {
   container: HTMLElement;
   set_send_enabled: (enabled: boolean) => void;
   focus_input: () => void;
-  // The composer's ghost text invites the very first words of a Topic; once an exchange exists
-  // the user knows where to write, so the page turns the invitation off (see the contract note
-  // on first_words_placeholder).
+  // The composer's ghost text invites the very first words of a Topic; once an exchange exists the
+  // user knows where to write, so the page turns the invitation off.
   show_first_words_invitation: (show: boolean) => void;
 }
 
-// Calls Otis for an already-persisted pending turn and, on success, stores the reply and
-// leaves the turn ready to reveal — never shown until the user asks. Used by the prompt box
-// after persisting a new turn, and by the conversation page when retrying a turn that was
+// Calls Otis for an already-persisted pending turn and, on success, stores the reply and leaves the
+// turn ready to reveal. Used after persisting a new turn, and when retrying a turn that was
 // interrupted before a reply arrived.
 export async function execute_pending_turn(
   api_key: string,
@@ -104,7 +99,7 @@ export async function execute_pending_turn(
   }
 
   // DEV-only: hold the thinking phase open so the wait and the visuals can be experienced even on
-  // the fast Haiku model. Never delays a production build (see the helper).
+  // the fast model. Never delays a production build.
   await apply_artificial_thinking_delay(otis_model);
 
   await store_reply_awaiting_reveal(
@@ -131,8 +126,8 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   const send_button = document.createElement("button");
   send_button.type = "button";
   send_button.textContent = text.prompt_box.send;
-  // The composer is multi-line, so Ctrl/Cmd+Enter sends and a plain Enter inserts a new line.
-  // The app-wide handler in input_shortcuts.ts reads this marker (see that module).
+  // The composer is multi-line, so Ctrl/Cmd+Enter sends and a plain Enter inserts a new line. The
+  // app-wide handler in input_shortcuts.ts reads this marker.
   send_button.dataset.submitShortcut = "";
 
   const status_line = document.createElement("p");
@@ -249,7 +244,7 @@ function build_prose_layers(selected_intent: Available_intent): Otis_prose_layer
   };
 }
 
-// The whole conversation is replayed each turn (see planning/data_and_storage.md — 1BFC).
+// The whole conversation is replayed to the model each turn.
 function build_conversation(
   prior_turns: Stored_turn[],
   new_user_prompt: string,

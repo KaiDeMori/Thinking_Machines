@@ -2,12 +2,11 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import { notebook_reserved_page_title } from "../storage/notebook_store";
 
-// Assembles Otis at send time from her layers (see planning/prompt_composition.md —
-// "The assembler interface"). Everything here is pure: the system prompt is composed from
-// plain strings + structured user context, and the final Messages request is built around
-// it. The actual SDK call lives at the edge (src/anthropic/); reading the otis/*.md files
-// lives in otis_prose_layers.ts. Keeping this pure makes composition unit-testable and lets
-// alternate persona drafts flow through the same composer, so the prose can be refined freely.
+// Assembles Otis at send time from her layers. Everything here is pure: the system prompt is composed
+// from plain strings + structured user context, and the final Messages request is built around it.
+// The actual SDK call lives at the edge (src/anthropic/); reading the otis/*.md files lives in
+// otis_prose_layers.ts. Keeping this pure makes composition unit-testable and lets alternate persona
+// drafts flow through the same composer, so the prose can be refined freely.
 
 // The authored prose layers, already loaded as strings. Composed in the order they appear
 // here: global character first, then the one chosen intent, then the always-on notebook stance
@@ -19,15 +18,11 @@ export interface Otis_prose_layers {
   active_activity: string | null;
 }
 
-// The dynamic, per-user context — the structured data behind the user-context prose layer. Each
-// field is rendered into the system prompt only when present; a fresh user has none, so the
-// composer sends just character + intent. The notebook's reserved page "Who I'm thinking with" and
-// its other page titles come from the notebook store; the situation from the profile. Filled in
-// as onboarding and later Topics accrete (see planning/otis_notebook.md).
+// The dynamic per-user context rendered into Otis's system prompt. Each field renders only when
+// present, so a fresh user gets just character + intent.
 export interface Otis_user_context {
   reserved_page: string | null;
   notebook_page_titles: string[] | null;
-  user_situation: { location: string; description: string } | null;
   language_hint: string | null;
 }
 
@@ -91,10 +86,6 @@ function render_user_context_section(user_context: Otis_user_context): string | 
       "# Other notebook pages you have opened",
       user_context.notebook_page_titles.map((title) => `- ${title}`).join("\n"),
     );
-  }
-  if (user_context.user_situation) {
-    const { location, description } = user_context.user_situation;
-    lines.push(`Their current situation — ${location}: ${description}`);
   }
   if (user_context.language_hint?.trim()) {
     lines.push(

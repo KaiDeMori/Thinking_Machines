@@ -6,19 +6,16 @@ import {
 } from "./indexed_db";
 
 // The per-user notebook: Otis's own honest read of the person, kept as an open map of
-// page_title -> markdown, one record per user. The reserved "Who I'm thinking with" page
-// is the persistent model of the user (formerly the character sheet) and always rides in the
-// prompt's user_context; every other page is dynamic and read on demand. These are the storage
-// primitives only — the rule-enforcing notebook_* tool handlers (create-before-write, the
-// protected reserved page, the teaching errors) sit above them (see planning/otis_notebook.md and
-// planning/data_and_storage.md).
+// page_title -> markdown, one record per user. The reserved "Who I'm thinking with" page is the
+// persistent model of the user and always rides in the prompt's user_context; every other page is
+// dynamic and read on demand. These are the storage primitives only — the rule-enforcing notebook_*
+// tool handlers (create-before-write, the protected reserved page, the teaching errors) sit above them.
 
 export const notebook_reserved_page_title = "Who I'm thinking with";
 
 // The model reaches for the reserved page in its own casing and sometimes a curly apostrophe; all
 // of those name the one reserved page, so identity is decided on a normalised form. This keeps a
-// stray capital from spawning a second copy beside the canonical page (see the case
-// normalisation note in planning/otis_notebook.md).
+// stray capital from spawning a second copy beside the canonical page.
 function normalise_page_title(page_title: string): string {
   return page_title
     .trim()

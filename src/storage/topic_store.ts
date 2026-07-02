@@ -7,21 +7,19 @@ import {
 } from "./indexed_db";
 import { read_active_topic_pointer } from "./session_state_store";
 
-// A Topic is the working thread for one thing the user is thinking about. There is a shelf
-// of Topics per user and at most one active Topic, named by the active-Topic pointer. That
-// pointer and the in-progress prompt draft are light per-user session state and live in
-// session_state_store (see planning/data_and_storage.md and planning/application_flow.md).
+// A Topic is the working thread for one thing the user is thinking about. There is a shelf of
+// Topics per user and at most one active Topic, named by the active-Topic pointer. That pointer and
+// the in-progress prompt draft are light per-user session state and live in session_state_store.
 
 // A Topic's title is the user's opening words — the thing they came to think about — so it is
 // unknown until the first turn is sent. Long enough to be recognisable on the Home shelf, short
 // enough not to wrap.
 const max_topic_title_length = 60;
 
-// A turn moves through three states: "awaiting_reply" once persisted but before the model
-// answers; "ready_to_reveal" once the reply is stored but the user has not yet asked to see
-// it (the deferred reveal — the answer waits patiently across reloads); "complete" once the
-// user has revealed it, after which it joins the conversation history and is replayed into
-// context. See planning/thinking_time.md.
+// A turn moves through three states: "awaiting_reply" once persisted but before the model answers;
+// "ready_to_reveal" once the reply is stored but the user has not yet asked to see it (the deferred
+// reveal — the answer waits across reloads); "complete" once revealed, after which it joins the
+// conversation history and is replayed into context.
 export interface Stored_turn {
   turn_id: string;
   intent_id: string;
@@ -122,8 +120,7 @@ export async function append_turn_to_topic(topic_id: string, turn: Stored_turn):
   });
 }
 
-// Turns the user's opening prompt into a shelf title: the first non-empty line, with runs of
-// whitespace collapsed and the tail trimmed to a readable length (an ellipsis marks the cut).
+// The shelf title is the first non-empty line, capped at a readable length with an ellipsis.
 export function derive_topic_title(user_prompt: string): string {
   const first_line =
     user_prompt
@@ -135,8 +132,7 @@ export function derive_topic_title(user_prompt: string): string {
   return collapsed.slice(0, max_topic_title_length).trimEnd() + "…";
 }
 
-// Stores the model's reply and parks the turn in "ready_to_reveal": the reply is cached but
-// stays hidden until the user clicks "Show me" (see planning/thinking_time.md).
+// Parks the turn in "ready_to_reveal": the reply is cached but stays hidden until the user reveals it.
 export async function store_reply_awaiting_reveal(
   topic_id: string,
   turn_id: string,

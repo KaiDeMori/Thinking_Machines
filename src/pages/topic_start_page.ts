@@ -10,7 +10,7 @@ import { begin_new_topic_session, type Topic_session } from "./topic_session";
 // with nothing selected, and the prompt box is hidden until one is clicked. Clicking creates
 // the Topic in memory (intent set, nothing persisted), reveals the prompt box and focuses it;
 // switching intent reuses the same in-memory Topic. The box stays revealed once shown.
-// Persistence happens on autosave/Send, inside the prompt box (see planning/application_flow.md).
+// Persistence happens on autosave/Send, inside the prompt box.
 export function render_topic_start_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 

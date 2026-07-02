@@ -2,7 +2,7 @@ import type { Active_thinking_visual, Thinking_visual_context } from "../thinkin
 
 // Animated typography: salient words drawn from the conversation drift and dissolve over the plain
 // theme background, in the theme's own font and colours — mild engagement that keeps the mind near
-// the topic while Otis thinks (see planning/thinking_time.md). The words are fetched in the run
+// the topic while Otis thinks. The words are fetched in the run
 // phase via the quick Haiku call; the background rests instantly meanwhile, and if none can be
 // fetched the scene simply stays a calm empty field. When the reply arrives the words settle and
 // fade — the ambient cue, never a reveal. All motion is dropped under prefers-reduced-motion. It is

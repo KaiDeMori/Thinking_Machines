@@ -1,5 +1,5 @@
 // The visual representations a user can choose for Otis — a swappable face/scene set. Otis itself
-// has no stated appearance (see planning/what_is_Otis.md); a representation is purely presentational
+// has no stated appearance; a representation is purely presentational
 // and never enters the prompt. The catalog is the single source of truth: the onboarding and
 // Appearance buttons read their labels here, and the served-image path is built from the id (which
 // is also the folder name under assets/visual_representations/ and public/visual_representations/).

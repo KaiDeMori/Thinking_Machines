@@ -10,7 +10,7 @@ import { visual_representation_label, visual_representation_option_ids } from ".
 import { build_appearance_controls, build_appearance_layout } from "./appearance_controls";
 
 // The per-user Appearance settings, reachable from Configuration. The page heading sits full-width
-// above a two-column layout (see build_appearance_layout): a left rail of all the controls beside the
+// above a two-column layout: a left rail of all the controls beside the
 // live preview, which sticks in view on the right as the rail scrolls. The rail leads with Language,
 // which uniquely re-renders the page in place on change (it changes every other word on the page),
 // then the shared appearance controls — theme, reading font, code font, and text size — then the

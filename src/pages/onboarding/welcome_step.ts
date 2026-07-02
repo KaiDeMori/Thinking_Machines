@@ -2,12 +2,11 @@ import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { build_visual_representation_scene_image } from "../../visual_representation/visual_representation_scene_image";
 
-// The empty-seat welcome: Otis is already here, and the user's first move is to sit down
-// beside it — the "ready to begin" threshold made concrete. The page also carries the short
-// what-this-is explanation, so the invitation and the idea are one canonical piece of text;
-// the same content is re-readable any time from the config hub (see
-// planning/new_user_onboarding.md). The seat-taking is deliberately the user's own action,
-// so the button reads as the choice to sit rather than a generic "Continue".
+// The empty-seat welcome: Otis is already here, and the user's first move is to sit down beside it —
+// the "ready to begin" threshold made concrete. The page also carries the short what-this-is
+// explanation, so the invitation and the idea are one canonical piece of text, re-readable any time
+// from the config hub. The seat-taking is deliberately the user's own action, so the button reads as
+// the choice to sit rather than a generic "Continue".
 
 export function build_welcome_content(): HTMLElement {
   const text = current_UI_strings();

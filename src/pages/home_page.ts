@@ -10,7 +10,7 @@ import { read_current_user } from "../storage/user_store";
 
 // The hub the whole journey joins at: it shows the current user's shelf of previous Topics
 // and the way into configuration. A new Topic can be started only from here; clicking a
-// shelved Topic continues it (sets the active-Topic pointer). See planning/application_flow.md.
+// shelved Topic continues it (sets the active-Topic pointer).
 export function render_home_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
   void render_home(mount_point, navigate);

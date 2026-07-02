@@ -4,7 +4,7 @@ import { read_current_user_id } from "./user_store";
 // pointer (zero or one) and the in-progress turn draft. Kept in a small blob per user_id so nothing
 // bleeds across the people who share one browser — a freshly-promoted or newly-switched-to user
 // simply has an empty namespace, and switching away and back preserves each user's own resume-point
-// and draft (see planning/data_and_storage.md). Synchronous localStorage is required on both counts:
+// and draft. Synchronous localStorage is required on both counts:
 // initial_route reads the pointer at boot before any async work, and the draft must not lose the
 // last keystrokes to a crash. Keyed by the chosen user (read_current_user_id) — the pointer and
 // draft are only ever written while a real current user exists, so an onboarding user never owns one.

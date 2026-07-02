@@ -1,7 +1,7 @@
 /*
  * Theme tokens — the palettes the rest of the stylesheet draws from. Non-colour design tokens
  * (type, spacing, radius) are shared; each theme overrides only what makes it itself. The feel
- * is the product (see planning/philosophy.md): calm, unhurried, low-stimulation, never stark.
+ * is the product: calm, unhurried, low-stimulation, never stark.
  * Tweak a palette here and the whole app follows. The theme id is set on the document root by
  * src/theme/theme_application.ts.
  */

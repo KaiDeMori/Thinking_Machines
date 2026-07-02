@@ -4,8 +4,8 @@ import { promote_onboarding_user_to_current, update_onboarding_user } from "../.
 
 // The new user names themselves, after language and theme are already set on their in-progress
 // record. The name is the last thing the record was missing, so saving it promotes the record to
-// the chosen user; until then an abandoned flow never disturbs whoever is currently chosen (see
-// planning/new_user_onboarding.md). Onboarding continues with the visual-representation choice.
+// the chosen user; until then an abandoned flow never disturbs whoever is currently chosen.
+// Onboarding continues with the visual-representation choice.
 export function render_name_step(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 

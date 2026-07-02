@@ -12,9 +12,8 @@ import { apply_current_user_theme } from "./theme/theme_application";
 import { apply_current_user_font } from "./fonts/font_application";
 
 // The whole journey is in-memory: one route is live at a time and navigate swaps the page
-// into #app. No URLs, no history stack — Back to Home is the only way out of a Topic (see
-// planning/application_flow.md). Pages depend on this module only for the Route and Navigate
-// types; they never import one another.
+// into #app. No URLs, no history stack — Back to Home is the only way out of a Topic. Pages depend
+// on this module only for the Route and Navigate types; they never import one another.
 
 export type Onboarding_step =
   | "language"

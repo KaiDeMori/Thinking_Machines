@@ -2,11 +2,10 @@ import type { Active_thinking_visual, Thinking_visual_context } from "../thinkin
 
 // Away: the plainest visual — the theme background and a short, gentle invitation to leave entirely
 // (make a tea, stand up, go outside; the answer keeps however long you're gone). Full disengagement,
-// the counterpart to the deferred reveal's promise that nothing is lost by stepping away (see
-// planning/thinking_time.md). It owns the away invitation that the waiting screen no longer shows on
-// its own. The line is fetched in the run phase: static today, personalized via the quick Haiku call
-// once the notebook holds enough about the person. CSS-driven, with a guard so a late fetch never
-// writes into a torn-down scene.
+// the counterpart to the deferred reveal's promise that nothing is lost by stepping away. It owns
+// the away invitation, shown here rather than on the waiting screen. The line is fetched in the run
+// phase: static today, personalized via the quick Haiku call once the notebook holds enough about
+// the person. CSS-driven, with a guard so a late fetch never writes into a torn-down scene.
 export function create_away(context: Thinking_visual_context): Active_thinking_visual {
   const element = document.createElement("div");
   element.className = "thinking-visual thinking-visual--away";

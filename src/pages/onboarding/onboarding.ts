@@ -8,10 +8,8 @@ import { render_appearance_step } from "./appearance_step";
 import { render_visual_representation_step } from "./visual_representation_step";
 import { render_welcome_step } from "./welcome_step";
 
-// New-user onboarding as a sequence of routed steps (see planning/new_user_onboarding.md and
-// the flow in planning/application_flow.md). This pass is the navigational skeleton: the
-// language, theme, and visual-representation choices are recorded; the remaining steps carry
-// placeholder content and wire the seams later milestones fill.
+// New-user onboarding as a sequence of routed steps. Each step records its choice (language, theme,
+// name, visual representation) or runs its content (welcome, meet Otis) before advancing.
 export function render_onboarding_step(
   mount_point: HTMLElement,
   navigate: Navigate,

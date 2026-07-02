@@ -1,6 +1,6 @@
 // The theme and visual-representation choices, shared by new-user onboarding and the per-user
 // Appearance settings in configuration so there is a single source of truth. Each choice is stored
-// as a stable id and shown with a separately-localised label (see planning/internationalisation.md),
+// as a stable id and shown with a separately-localised label,
 // so a label can be translated without changing what is stored or how it resolves. The first theme
 // is the pre-selected default; the explicit "no representation" choice is offered last.
 

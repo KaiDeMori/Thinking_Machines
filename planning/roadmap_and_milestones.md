@@ -32,16 +32,17 @@ M<n> – <Name>
 - **Architecture-checks live at milestone boundaries**, each doing **double duty**: it closes the milestone behind it ("did the spine hold?") *and* opens the one ahead ("clean enough to extend?"). One check per seam, not two. Findings are recorded for the arch-check. Order at every seam: `arch-check → (next milestone) where-to-drive → steps → test reconciliation`.
 - **Tests are never a gate during source or arch-check work.** A suite written against the old shape would anchor the design, so let it go red and don't work from the tests project while restructuring — `tsc` and `build` stay the structural safety net meanwhile. Each milestone (and any arch-check-driven adjustment) **closes with the test-reconciliation step**: remove stale tests, adjust existing, add new — restoring green and *re-asserting* the intended behaviour. (Tests remain available as a record of intent — just never as a constraint.)
 
-## Done so far  ✅  *(verified against code)*
+## Done so far  ✅
 
-A code-grounded verification pass confirmed the state below: **`tsc` clean, the whole test suite passes, production build green.** Where the planning docs had drifted, they were corrected — the full reconciliation and the architecture sniff were recorded as part of that pass.
+Verified against code — `tsc` clean, full suite green, build green. The arc and its corrections live in [../project_history.md](../project_history.md).
 
 - **M0** — Skeleton (Vite + TypeScript + Vitest; repo layout; API-key config page).
 - **M1** — Walking skeleton (thinnest path through every layer; survives reload) **+ FC1–FC5** (router, Home hub, conversation view, persist-early lifecycle, Config/Users/per-user namespacing, onboarding sequence).
 - **M2** — No placeholders (real intent layers, welcome/explain/intro copy, real Topic titles).
-- **M3** — Experience layer (deferred reveal, real theming, all three thinking visuals: clouds in the sky, animated typography, away). **Built; remaining polish moved → `M3_TBD.md`** — of which the **shared appearance step** (reading + code fonts, size, live preview) has since been completed and pulled from the backlog.
-- **SQ1** — i18n (English / Deutsch), interface only; conversation + Otis's instructions untouched. (Locale ids are the spelled-out `english`/`deutsch`.) German authored prose = continuous craft, not a gate.
-- **SQ2** — Preload screen / asset warming. On first startup, a brief preload screen warms the full bundled-font set into cache (`document.fonts.load`) **after** the connection test, before onboarding — so the appearance step renders flash-free; the chosen visual representation's scene images warm on pick (`new Image()`). No service worker — plain HTTP disk cache. `tsc`/tests/build green. See [technology.md](technology.md), [application_flow.md](application_flow.md).
+- **M3** — Experience layer (deferred reveal, real theming, all three thinking visuals: clouds in the sky, animated typography, away). Remaining polish → `M3_TBD.md`; the shared appearance step (reading + code fonts, size, live preview) is done.
+- **SQ1** — i18n (English / Deutsch), interface only; conversation + Otis's instructions untouched. Locale ids are the spelled-out `english`/`deutsch`. German authored prose = continuous craft. See [internationalisation.md](internationalisation.md).
+- **SQ2** — Preload screen: warms the bundled fonts into cache after the connection test, before onboarding, so the appearance step renders flash-free; scene images warm on pick. No service worker — plain HTTP disk cache. See [technology.md](technology.md), [application_flow.md](application_flow.md).
+- **M4 — notebook mechanism** — the `notebooks` store, the tool-agnostic tool loop, and the five `notebook_*` tools, live in the Topic turn; meet-Otis is a live conversation that seeds the reserved page. **The realm seam remains** (below).
 
 ## Forward milestones  [leaning]
 
@@ -51,16 +52,11 @@ A code-grounded verification pass confirmed the state below: **`tsc` clean, the 
 
 ### M4 — The Notebook
 *The first real load-test of the whole spine (storage + assembler + tools + accreting real data).*
-- **Opening fix — DONE.** The **active-topic pointer + turn-draft are per-user** now (a `session_state` blob keyed by `user_id`; see [data_and_storage.md](data_and_storage.md)).
-- **where-to-drive — DONE.** Schema-valid **structured output** + the `notebook_*` **tool-call shape**, both verified browser-direct on Haiku (`../anthropic_experiments/notebook_and_structured_output/`).
-- **Design decided.** Five calls settled: the reserved page is **born at meet-Otis by Otis's own `notebook_write_page`** (the separate structured-output seed call is **retired** — one mechanism end-to-end); the reserved page **moves into its own per-user `notebooks` IndexedDB store** (`character_sheet` leaves the profile); the tool loop is **hand-rolled and tool-agnostic** (no SDK toolRunner/Zod), with `strict: true`; **no streaming** on the deferred-reveal turn (it would leak the hidden reply — the loop runs inside the thinking-time wait); and the tool-turn `max_tokens` is raised from the dev default. See [otis_notebook.md](otis_notebook.md), [model_providers.md](model_providers.md).
-- **steps (ordered by dependency):**
-  1. **Store** — the `notebooks` store + migrate `character_sheet` → `pages["Who I'm thinking with"]` + repoint `user_context` (reserved page + dynamic page titles).
-  2. **Tool loop** — a tool-agnostic seam entry that stops discarding `tool_use` and round-trips `tool_result` until `end_turn`.
-  3. **Notebook tools** — the five `notebook_*` handlers (string + `is_error`, teaching errors from the spike) wired into `execute_pending_turn`. *The notebook is now real.*
-  4. **Meet-Otis, live** — the minimal live conversation: the reserved page created empty at open, `notebook_*` tools handed over, the wrap (either party can call it — the user's decline button or Otis's `end_meeting` tool) leads Otis's first whole-page integrate; the conversation **persists in full**, like every conversation (see [data_and_storage.md](data_and_storage.md)). The rich persona conversation grows as craft afterward.
-- **Realm seam — after the notebook is verified.** Reuses the proven loop: the assembler has **no realm slot** today and the authored realm `.md` files are never imported, so add the realm slot, plumb it, add the `read_realm` tool, and compose the authored realms. See [otis_notebook.md](otis_notebook.md), [prompt_composition.md](prompt_composition.md).
-- **Post-M4 — first/second-person sweep (brief).** `Otis.md` is authored first-person (**I = Otis, you = the person**). Verify the *whole assembled prompt* holds that single frame — the user-context heading, `notebook_stance.md`, any realm/activity layers — so no piece reintroduces a second-person-Otis frame (the "who *you* are thinking with" trap that first named the reserved page `Who I'm thinking with`). Watch live for I/you attribution slips in both directions; a plan B is held if one-frame proves insufficient.
+
+The mechanism is **live** — the `notebooks` store, the tool-agnostic tool loop, the five `notebook_*` tools, and meet-Otis seeding the reserved page. See [otis_notebook.md](otis_notebook.md), [model_providers.md](model_providers.md). What remains:
+
+- **Realm seam.** The assembler has **no realm slot** today and the authored `../otis/realms/*.md` are never imported. Reusing the proven tool loop: add the realm slot, plumb it, add the `read_realm` tool, and compose the authored realms. See [prompt_composition.md](prompt_composition.md).
+- **First/second-person sweep (brief).** `Otis.md` is authored first-person (**I = Otis, you = the person**). Verify the *whole assembled prompt* holds that single frame — the user-context heading, `notebook_stance.md`, any realm layer — so no piece reintroduces a second-person-Otis frame. Watch live for I/you attribution slips in both directions.
 
 ```
 ══ arch-check #2 — the heavy one (closes the Notebook load-test) ══
@@ -76,7 +72,7 @@ A code-grounded verification pass confirmed the state below: **`tsc` clean, the 
 
 ### M6 — Backup / Restore  *(deliberately last)*
 - **steps:** gather persistence → zip → parse back. **No real where-to-drive** (purely local).
-- **Scope note (from the verification):** persistence is mixed — **per-user** (IndexedDB profiles + topics), **per-install** (the API key, correctly install-wide), and the active-topic pointer + draft that become per-user in M4. Backup/restore must mirror all of them.
+- **Scope note:** persistence is mixed — **per-user** (IndexedDB topics, notebooks, conversations, the active-topic pointer + turn-draft), and **per-install** (the API key, correctly install-wide). Backup/restore must mirror all of them.
 - **Why last:** it **mirrors the entire persistence schema** → a *second source of truth* that resists every schema change and tempts premature freezing. Pre-release we **reset storage freely** (no migration shims), so deferring costs **nothing in safety** and avoids real architectural drag. Built once the schema has stopped moving. See [data_and_storage.md](data_and_storage.md).
 
 ```
@@ -85,12 +81,11 @@ A code-grounded verification pass confirmed the state below: **`tsc` clean, the 
 
 ## Floating — never milestones  [decided]
 
-- **Persona authoring** (`Otis.md`, the realms, the intents) **and translation tweaking** — both continuous human craft, threaded through everything.
-- *(The realm **code** seam is no longer floating — it is folded into M4 as a real build.)*
+- **Persona authoring** (`Otis.md`, the realms, the intents) **and translation tweaking** — both continuous human craft, threaded through everything. *(The realm **code** seam is not floating — it is a real build in M4.)*
 
 ## Recorded for the arch-checks — not scheduled
 
-Smells the verification surfaced are **parked for the boundary checks** rather than fixed now — the full list was recorded with the verification. Example: an interrupted turn re-sends on every page reload with **no max-attempts guard** (a cost footgun; tolerable pre-release at single-user, low volume).
+Hygiene/architecture smells are **parked for the boundary checks** rather than fixed now (the full list is in [../project_history.md](../project_history.md)). Example: an interrupted turn re-sends on every page reload with **no max-attempts guard** (a cost footgun; tolerable pre-release at single-user, low volume).
 
 ## Beyond V1 — parked (not scheduled)
 

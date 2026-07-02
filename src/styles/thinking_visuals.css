@@ -3,7 +3,7 @@
  * chosen one lives in. A visual is opt-in: the user steps into it from the waiting screen, and ESC
  * leaves it. There are three — clouds in the sky, animated typography, and away — each filling the
  * viewport and moving through start/run/finish; the calm settling when the reply arrives is the
- * ambient readiness cue, never a reveal (see planning/thinking_time.md). The "Show me" button
+ * ambient readiness cue, never a reveal. The "Show me" button
  * rests at bottom centre. Everything is CSS-driven; colours come from the theme tokens, and all
  * motion is dropped under prefers-reduced-motion.
  */

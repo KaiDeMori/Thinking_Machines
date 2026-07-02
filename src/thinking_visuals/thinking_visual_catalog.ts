@@ -5,8 +5,7 @@ import type { Thinking_visual } from "./thinking_visual";
 
 // The catalog is the single place to add a thinking visual: drop a file in visuals/ and register it
 // here. The order is fixed — the buttons always appear in the same place and the same order. The set
-// runs from the visual that carries the mind away to the one that keeps it nearest the topic (see
-// planning/thinking_time.md).
+// runs from the visual that carries the mind away to the one that keeps it nearest the topic.
 export const thinking_visuals: readonly Thinking_visual[] = [
   {
     id: "clouds_in_the_sky",

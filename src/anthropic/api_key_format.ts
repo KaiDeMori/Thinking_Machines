@@ -5,7 +5,7 @@
 // real connection test. The prefix is self-describing: `sk` secret key, `ant` Anthropic, `api03`
 // the key-format version. The length is pinned to the spec, not a tolerant band, so truncation by
 // even one character is caught precisely. If Anthropic bumps the key-format version (a new `apiNN`),
-// update this here — that is intentional and expected (see planning/model_providers.md).
+// update this here — that is intentional and expected.
 const anthropic_api_key_pattern = /^sk-ant-api03-[A-Za-z0-9_-]{95}$/;
 
 // Whether the candidate looks like a well-formed Anthropic key. Surrounding whitespace is tolerated

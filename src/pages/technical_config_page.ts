@@ -10,8 +10,7 @@ import { read_current_user } from "../storage/user_store";
 // button. The button stays disabled until the field holds a well-formed key (a first-pass guard
 // against copy-paste accidents — the network test is the real check). A successful test saves the
 // key and proceeds at once, with no second confirmation. Per-install and bring-your-own; it does
-// not explain the idea (that is per-user onboarding). See planning/application_pages_and_navigation.md
-// and planning/model_providers.md. Plain DOM, no framework (planning/technology.md).
+// not explain the idea (that is per-user onboarding). Plain DOM, no framework.
 export function render_technical_config_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 

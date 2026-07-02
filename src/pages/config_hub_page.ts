@@ -2,7 +2,7 @@ import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 
 // The configuration hub: per-user Users, the per-install Technical config, and a link to
-// re-read the intro (see planning/application_pages_and_navigation.md).
+// re-read the intro.
 export function render_config_hub_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 

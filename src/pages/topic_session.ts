@@ -10,7 +10,7 @@ import {
 // box has one lifecycle to drive. A new Topic exists only in memory at first (the question
 // click sets the intent but persists nothing); the first autosave or Send calls
 // persist_if_needed, which writes the Topic record and sets the active-Topic pointer — the
-// moment it becomes the live Topic on storage (see planning/application_flow.md).
+// moment it becomes the live Topic on storage.
 
 export interface Topic_session {
   get_intent(): Available_intent;

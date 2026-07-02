@@ -10,8 +10,7 @@ const quick_call_max_tokens = 256;
 // scrap of generated content (the salient words a thinking visual animates, a personalized away
 // hint, …). It is deliberately not Otis's voice: it skips the persona assembler entirely, and its
 // text is never shown as a reply. It degrades gracefully — with no key or on any failure it yields
-// null, and the caller simply does without. The thinking visuals are its first user (see
-// planning/thinking_time.md).
+// null, and the caller simply does without. The thinking visuals are its first user.
 export async function request_quick_haiku_text(
   instruction: string,
   context?: string,
