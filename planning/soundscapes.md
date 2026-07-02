@@ -10,7 +10,7 @@ Rather than play anything, Otis **suggests external listening the user controls*
 
 Suggestions draw on two sources that compound over time:
 
-- **A curated seed list**  [leaning] — hand-picked defaults and discovery pointers: web-radio stations (e.g. **soma.fm**, whose channels suit thinking — worth compiling with per-channel descriptions so Otis can match one to a taste), concrete recordings ("Beethoven's piano sonatas, ideally the Gould recordings"), and pointers to places like SoundCloud where Otis can go find *"more in that style."*
+- **A curated seed list**  [leaning] — hand-picked defaults and discovery pointers: web-radio stations (e.g. **soma.fm**, whose channels suit thinking — worth compiling with per-channel descriptions so Otis can match one to a taste), concrete recordings ("Beethoven's piano sonatas, ideally the Gould recordings"), and pointers to places like SoundCloud where Otis can go find *"more in that style."* The collecting ground for this list is [soundscape_ideas.md](soundscape_ideas.md).
 - **The notebook**  [decided] — as Otis learns the person (what they like, how they listen, whether Spotify works on this machine), those notes accrete in the notebook and make the suggestions *personal*. Early on it offers a curated default; once it knows them, it can say **"go put on that favourite of yours 😉"** — the whole point. This is just the notebook doing what it already does (see [otis_notebook.md](otis_notebook.md)); there is nothing music-specific to build in storage.
 
 Otis gathers what it needs **conversationally, over time** — never an intake form. Things worth knowing: how they listen, what they like, whether they can play Spotify here, whether they know soma.fm.

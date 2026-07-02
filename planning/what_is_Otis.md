@@ -66,7 +66,7 @@ One stance keeps recurring at every level: **trust, transparency, persuadable-wi
 
 ## The persona is unmeasurable — and that is fine  [decided]
 
-Whether Otis *lands* is genuinely **untestable**: no eval, no A/B, no judging transcripts from the outside (see [../CLAUDE.md](../CLAUDE.md), [../Human_tests_driver.md](../Human_tests_driver.md), and the roadmap's build principle). Some people will like Otis and some won't; we learn only when a curious human actually uses the app. So this is **craft, not engineering** — refined by hand, never scored. This document is therefore a **rationale, never a spec to test against.**
+Whether Otis *lands* is genuinely **untestable**: no eval, no A/B, no judging transcripts from the outside (see [../CLAUDE.md](../CLAUDE.md) and the roadmap's build principle). Some people will like Otis and some won't; we learn only when a curious human actually uses the app. So this is **craft, not engineering** — refined by hand, never scored. This document is therefore a **rationale, never a spec to test against.**
 
 ## What this document is not  [decided]
 

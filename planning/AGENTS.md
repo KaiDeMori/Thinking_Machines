@@ -42,7 +42,7 @@ This file **must not be edited** without explicit user approval.
 - [roadmap_and_milestones.md](roadmap_and_milestones.md) — milestones, arch-checks, done-so-far.
 - [M3_TBD.md](M3_TBD.md) — deferred M3 polish; a backlog, not a milestone.
 - [future_ideas.md](future_ideas.md) — parked, not for V1.
-- [soundscape_ideas.md](soundscape_ideas.md) — the raw soundscape brainstorm behind soundscapes.md's seed list.
+- [soundscape_ideas.md](soundscape_ideas.md) — the collecting ground for the M5 curated seed list (see soundscapes.md).
 
 ## How to read this folder
 

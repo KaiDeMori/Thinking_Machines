@@ -14,10 +14,6 @@
 
 Long-running, multi-session project. At session start, read **`Status.md`** (repo root) for the current state and the next step, then continue. The full HandOver Protocol is in **`HandOver_protocol.md`**.
 
-## Human tests
-
-At the **end of a milestone** or **on user request**, follow **`Human_tests_driver.md`**.
-
 ## Judging Otis: humans, not transcripts
 
 Whether Otis's persona, realms, and intents "work" is **not** testable, eval-able, or judgeable by reading chat transcripts — that idea is abandoned as an illusion. We author the prose as well as we can and accept that some people will like Otis and some won't; the only real test is a curious human actually using the app. So the build priority is a **complete, polished, enjoyable** app: a tester who dislikes Otis must do so because of how it genuinely behaves, never because of bugs or a half-baked interface.
