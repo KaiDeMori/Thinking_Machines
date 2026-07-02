@@ -9,7 +9,7 @@ import {
 // page_title -> markdown, one record per user. The reserved "Who I'm thinking with" page is the
 // persistent model of the user and always rides in the prompt's user_context; every other page is
 // dynamic and read on demand. These are the storage primitives only — the rule-enforcing notebook_*
-// tool handlers (create-before-write, the protected reserved page, the teaching errors) sit above them.
+// tool handlers (create-before-write, the protected reserved page, the error messages) sit above them.
 
 export const notebook_reserved_page_title = "Who I'm thinking with";
 

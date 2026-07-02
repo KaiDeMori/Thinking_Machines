@@ -72,7 +72,7 @@ The reading/code-font and size controls and their **shared appearance step** (li
 
 ## M4 — the Notebook, built (mechanism live)
 
-The notebook went from design to a working mechanism: a per-user `notebooks` IndexedDB store, a tool-agnostic agentic tool loop in the seam, and the five `notebook_*` tools with teaching errors. The old character sheet left the profile and became the notebook's reserved page, `Who I'm thinking with` — born empty when the user meets Otis, written by Otis's own hand at the close. The interim "special / home page" naming was retired in favour of **reserved** (always present) vs **dynamic** (every other) pages. The separate structured-output seed call was retired too: one page mechanism end-to-end. Design recorded across `planning/` (roadmap M4, `otis_notebook.md`, `data_and_storage.md`, `model_providers.md`).
+The notebook went from design to a working mechanism: a per-user `notebooks` IndexedDB store, a tool-agnostic agentic tool loop in the seam, and the five `notebook_*` tools with plain-language error messages. The old character sheet left the profile and became the notebook's reserved page, `Who I'm thinking with` — born empty when the user meets Otis, written by Otis's own hand at the close. The interim "special / home page" naming was retired in favour of **reserved** (always present) vs **dynamic** (every other) pages. The separate structured-output seed call was retired too: one page mechanism end-to-end. Design recorded across `planning/` (roadmap M4, `otis_notebook.md`, `data_and_storage.md`, `model_providers.md`).
 
 ## Meet-Otis and the onboarding rework
 

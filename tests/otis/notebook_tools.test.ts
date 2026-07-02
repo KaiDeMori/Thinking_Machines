@@ -24,7 +24,7 @@ describe("evaluate_notebook_tool", () => {
     expect(listed.result.text).toContain("- the novel");
   });
 
-  it("reads an existing page and teaches on a missing one", () => {
+  it("reads an existing page and errors on a missing one", () => {
     expect(evaluate_notebook_tool({ [reserved_page]: "A sketch." }, call("notebook_read_page", { page_title: reserved_page })).result).toEqual({
       text: "A sketch.",
       is_error: false,
@@ -47,7 +47,7 @@ describe("evaluate_notebook_tool", () => {
     expect(duplicate.effect).toEqual({ kind: "none" });
   });
 
-  it("teaches create-before-write when writing a page that does not exist", () => {
+  it("errors with create-before-write guidance when writing a page that does not exist", () => {
     const evaluation = evaluate_notebook_tool(
       {},
       call("notebook_write_page", { page_title: "the novel", full_page_content: "chapter one" }),
@@ -102,7 +102,7 @@ describe("evaluate_notebook_tool", () => {
     expect(delete_reserved.effect).toEqual({ kind: "none" });
   });
 
-  it("deletes an existing dynamic page and teaches on a missing one", () => {
+  it("deletes an existing dynamic page and errors on a missing one", () => {
     const deleted = evaluate_notebook_tool(
       { [reserved_page]: "x", "the novel": "notes" },
       call("notebook_delete_page", { page_title: "the novel" }),

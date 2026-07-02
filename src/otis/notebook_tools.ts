@@ -12,8 +12,8 @@ import {
 // The notebook_* tools Otis uses to keep its own read of the person. Two halves: the tool schemas
 // below (passed to the model), and the pure rule logic `evaluate_notebook_tool` that decides each
 // call's plain-language result + what to persist. The rules — create-before-write, the protected
-// reserved page, whole-page writes — live in the teaching error strings, so a model that forgets the
-// habit self-corrects from the result it reads back.
+// reserved page, whole-page writes — surface as plain error messages when broken, so a model that
+// forgot a rule can see the way forward in the result it reads back.
 // The dispatch performs the decided effect against the store; the decision itself stays pure and
 // unit-testable without any storage.
 

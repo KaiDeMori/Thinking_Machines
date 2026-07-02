@@ -96,19 +96,19 @@ describe("drive_tool_loop", () => {
     });
   });
 
-  it("passes a teaching error's is_error flag through to the model", async () => {
+  it("passes a tool error's is_error flag through to the model", async () => {
     const { create_message, seen_messages } = scripted_creator([
       tool_use_message("t9", "notebook_write_page", { page_title: "the novel" }),
       final_text_message("okay, I will create it first"),
     ]);
-    const teaching: Tool_result_payload = {
+    const error_result: Tool_result_payload = {
       text: "No page titled 'the novel'. Create it first with notebook_create_page, then write.",
       is_error: true,
     };
-    await drive_tool_loop(create_message, start, async () => teaching);
+    await drive_tool_loop(create_message, start, async () => error_result);
 
     const result_block = (seen_messages[1][2].content as Anthropic.ToolResultBlockParam[])[0];
-    expect(result_block).toMatchObject({ tool_use_id: "t9", is_error: true, content: teaching.text });
+    expect(result_block).toMatchObject({ tool_use_id: "t9", is_error: true, content: error_result.text });
   });
 
   it("stops with a failure outcome if the model never finishes using tools", async () => {

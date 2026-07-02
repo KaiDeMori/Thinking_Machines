@@ -20,7 +20,7 @@ Prior spike (`../browser_direct_call/`) already proved a static page can reach t
    string   notebook_delete_page(string page_title)
    ```
 
-   The load-bearing design decision to verify: each call returns a **plain-language string + the tool-result `is_error` flag** (the native Anthropic convention), never a bare bool/enum — and the error strings **teach** (`write` before `create` → *"Create it first…"*; `delete` the home page → *"…it's the notebook's home page."*). Does the model round-trip these tools, read our string results, and self-correct on a teaching error?
+   The load-bearing design decision to verify: each call returns a **plain-language string + the tool-result `is_error` flag** (the native Anthropic convention), never a bare bool/enum — and a failed call comes back as a clear error message (`write` before `create` → *"Create it first…"*; `delete` the reserved page → *"…it's the notebook's reserved page."*). Does the model round-trip these tools, read our string results, and recover from an error?
 
 ---
 
@@ -29,7 +29,7 @@ Prior spike (`../browser_direct_call/`) already proved a static page can reach t
 One file — `index.html`. Vanilla HTML + the official `@anthropic-ai/sdk` loaded as an ESM module from a CDN (no build step), `dangerouslyAllowBrowser: true` (same browser-direct setup the prior spike verified). Three buttons:
 
 - **1 — Seed `about the user` (structured output).** One `messages.create` with `output_config.format`, feeding a short fake meet-Otis transcript; parses and prints the schema-valid object.
-- **2a — Notebook handler behaviour (no API).** Runs the in-memory notebook handler through create / write / write-before-create / duplicate-create / protected-home-page / read-missing / delete. Deterministic, no key needed — proves the teaching-error design end to end.
+- **2a — Notebook handler behaviour (no API).** Runs the in-memory notebook handler through create / write / write-before-create / duplicate-create / protected-home-page / read-missing / delete. Deterministic, no key needed — proves the error-message behaviour end to end.
 - **2b — Live notebook tool loop.** A manual agentic loop: the model drives the five tools against the same in-memory notebook; each `tool_use` is executed and returned as a `tool_result` string + `is_error`, until `end_turn`. Prints every call, our result, and the final notebook.
 
 Shared controls: model (defaults to `claude-haiku-4-5`, the dev model; swap to `claude-opus-4-8` for the real Otis) and a `strict: true` toggle for the tool schemas.
@@ -42,10 +42,10 @@ Serve over http (don't rely on `file://`) — e.g. the VS Code **LiveServer** us
 
 ## What to watch for
 
-- **Structured output:** HTTP 200 and a parsed object whose keys match the schema → works. A **400 mentioning an unsupported keyword** would mean the schema limits bite harder than expected (adjust and re-record). Watch `stop_reason` for `refusal` / `max_tokens`.
-- **`strict: true`:** does enabling it 400 on any of the five tools? If so, uncheck it, confirm the loop still works, and record that strict is unavailable for this shape.
-- **Teaching errors (2a):** the write-before-create, duplicate-create, and both protected-home-page rows must come back `is_error: true` with the teaching string.
-- **Live loop (2b):** the model should `create` before `write`; if it ever writes first, our `is_error` teaching result should make it self-correct on the next turn. Note whether behaviour differs between Haiku and Opus.
+- **Structured output:** HTTP 200 and a parsed object whose keys match the schema → works. A 400 naming an unsupported keyword means the schema limits are tighter than expected.
+- **`strict: true`:** whether enabling it 400s on any of the five tools.
+- **Error results (2a):** the invalid calls (write-before-create, duplicate create, create/delete on the reserved page, read-missing) come back `is_error: true` with a clear message.
+- **Live loop (2b):** the model creates a page before writing it, and recovers when a call comes back `is_error: true`.
 
 ## Definition of done
 
@@ -67,7 +67,7 @@ Serve over http (don't rely on `file://`) — e.g. the VS Code **LiveServer** us
 - The generated home page landed in exactly the intended register — a **sketch held lightly** ("suggests someone who…", "likely benefits from…"), not "you are X". So the *shape* of the seed (structured fields including a markdown field) is worth keeping; whether to render the page from the fields or store the markdown field verbatim is now a free design call, not a risk.
 - For the real code, `messages.parse()` is the ergonomic wrapper over this exact wire shape (plan of record); the spike used raw `output_config.format` to prove the shape the Anthropic-native assembler emits.
 
-### 2a — Notebook handler + teaching errors (deterministic, no API)
+### 2a — Notebook handler + error messages (deterministic, no API)
 
 Every branch behaves as designed, returning `{ text, is_error }`:
 - write-before-create → `is_error:true`, *"Create it first with notebook_create_page, then write."*
@@ -80,12 +80,12 @@ The **`is_error` flag + plain-language string** (not a bool/enum) is confirmed a
 
 - The manual agentic loop round-trips cleanly: the model emits `tool_use`, we execute against the in-memory notebook and return `tool_result` (string + `is_error`), it reads the result and continues to `end_turn`.
 - **Even Haiku shows the intended discipline:** it **listed** (`notebook_page_titles`) → **read** the home page → did a single **whole-page integrate** into `about the user`, *keeping the existing seed line* (accrete, don't clobber — the anti-drift behaviour we wanted). It did **not** spawn a dynamic page — the V1 "door built but shut" holds without extra prompting.
-- No teaching error fired because Haiku didn't misbehave; 2a covers that path deterministically.
+- No error fired because Haiku didn't misbehave; 2a covers that path deterministically.
 - The loop ran with the **`strict: true`** tool toggle in its default-on state and succeeded → strict tool schemas are usable for the `notebook_*` shape. (A strict-off A/B wasn't separately captured; flip the checkbox to confirm the negative if ever needed.)
 
 ### What this means for the build
 
-- No blockers. The `notebook_*` tools ship as the five signatures in `../../planning/otis_notebook.md`, with string + `is_error` results and the teaching-error copy taken straight from the handler here.
+- No blockers. The `notebook_*` tools ship as the five signatures in `../../planning/otis_notebook.md`, with string + `is_error` results and the error-message copy taken straight from the handler here.
 - The onboarding seed call ships as `output_config.format` (or `messages.parse()`) with a schema in the family tested here.
 - Open, but **not gating** — decide cheaply during the build: seed as structured-fields-rendered vs a single markdown field; whether to enable `strict` in production.
 - Still worth a later look (not here): Opus vs Haiku behaviour on the loop, and whether dynamic pages ever tempt over-jotting once actually enabled.
