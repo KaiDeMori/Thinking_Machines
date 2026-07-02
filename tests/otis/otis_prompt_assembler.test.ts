@@ -16,7 +16,7 @@ const character_only_layers: Otis_prose_layers = {
 };
 
 const empty_user_context: Otis_user_context = {
-  home_page: null,
+  special_page: null,
   notebook_page_titles: null,
   user_situation: null,
   language_hint: null,
@@ -42,7 +42,7 @@ describe("assemble_otis_system_prompt", () => {
 
   it("renders the user-context fields that are present, after the intent", () => {
     const system = assemble_otis_system_prompt(character_only_layers, {
-      home_page: "Likes first principles.",
+      special_page: "Likes first principles.",
       notebook_page_titles: null,
       user_situation: { location: "a quiet train", description: "calm, headphones on" },
       language_hint: "en-US",
@@ -55,7 +55,7 @@ describe("assemble_otis_system_prompt", () => {
   it("places the notebook stance after the intent and before the user context", () => {
     const system = assemble_otis_system_prompt(
       { ...character_only_layers, notebook_stance: "NOTEBOOK_STANCE" },
-      { ...empty_user_context, home_page: "Likes first principles." },
+      { ...empty_user_context, special_page: "Likes first principles." },
     );
     expect(system.indexOf("INTENT")).toBeLessThan(system.indexOf("NOTEBOOK_STANCE"));
     expect(system.indexOf("NOTEBOOK_STANCE")).toBeLessThan(system.indexOf("Likes first principles."));

@@ -22,7 +22,7 @@ import {
   type Stored_conversation_turn,
 } from "../../storage/conversation_store";
 import {
-  notebook_home_page_title,
+  notebook_special_page_title,
   read_notebook,
   write_notebook_page,
 } from "../../storage/notebook_store";
@@ -31,16 +31,16 @@ import { read_current_user } from "../../storage/user_store";
 import { build_visual_representation_scene_image } from "../../visual_representation/visual_representation_scene_image";
 import { build_continue_button } from "./onboarding";
 
-// Meet Otis — the conversation that begins the notebook home page "Who I'm thinking with".
+// Meet Otis — the conversation that begins the notebook's special page "Who I'm thinking with".
 // The thin starter page is written as the conversation opens, so the lifetime ticket rides from
 // the first word. Otis's opening — its self-introduction and the one open "who are you?"
 // question — is authored interface copy persisted as a completed first turn, so first contact
 // is exact; the model speaks only from the user's first answer onward, steered by the meet-otis
 // script layer, running the same tool loop as a live Topic turn (banter-light — replies show
 // directly, no deferred-reveal gate), and persisting in full, turn by turn. Either party can
-// close the meeting: the decline button sends its label verbatim as the user's closing message,
-// and Otis ends it itself through the end_meeting tool once it has written its first sense of
-// the person and said its farewell (see planning/new_user_onboarding.md,
+// close the meeting: the decline button under the opening question sends its label verbatim as
+// the user's closing message, and Otis closes it itself through the end_meeting tool — by
+// default right after the first answer, per the script (see planning/new_user_onboarding.md,
 // planning/otis_notebook.md, planning/data_and_storage.md).
 
 const meet_otis_conversation_kind = "meet_otis";
@@ -62,9 +62,10 @@ const end_meeting_tool: Anthropic.Tool = {
 // way (same reasoning as the live Topic turn).
 const reply_max_tokens = 4096;
 
-// The starter home page, written as the conversation opens: a genuine (if sparse) read in Otis's
-// voice, the floor the conversation's closing write folds into — and what stands if no write lands.
-const thin_starter_home_page =
+// The starter special page, written as the conversation opens: a genuine (if sparse) read in
+// Otis's voice, the floor the conversation's closing write folds into — and what stands if no
+// write lands.
+const thin_starter_special_page =
   "We have only just met, so I hardly know you yet — and that is exactly right. I will keep " +
   "my honest read of you here and let it fill in as we think together: what you care about, " +
   "how you like to work a problem, what is worth remembering. I hold it lightly and revise it " +
@@ -172,6 +173,9 @@ async function initialize_meet_otis_step(
     turn_in_flight = in_flight;
     send_button.disabled = in_flight;
     rather_not_say_button.disabled = in_flight;
+    // The decline belongs to the opening question alone: once the user has chosen to say
+    // something, the meeting runs on words (and on Otis's own close), so the button retires.
+    rather_not_say_button.hidden = turns.length > 1;
     composer.hidden = in_flight || wrapped;
   }
 
@@ -211,6 +215,10 @@ async function initialize_meet_otis_step(
 
   async function run_pending_turn(pending_turn: Stored_conversation_turn): Promise<void> {
     set_in_flight(true);
+    // While Otis gathers its thoughts, its previous words leave the stage too — only the status
+    // line speaks, so old words are never on screen as if they answered the new message. The
+    // finally block repaints the latest stored reply whatever the turn's outcome.
+    reply_container.replaceChildren();
     status_line.textContent = text.onboarding.meet_otis.waiting_for_otis_line;
     try {
       const api_key = read_stored_api_key();
@@ -264,7 +272,6 @@ async function initialize_meet_otis_step(
         closes_meeting,
       );
       status_line.textContent = "";
-      render_latest_reply();
       if (closes_meeting) {
         wrapped = true;
         show_wrapped_state();
@@ -276,6 +283,7 @@ async function initialize_meet_otis_step(
         caught_error instanceof Error ? caught_error.message : String(caught_error)
       }`;
     } finally {
+      render_latest_reply();
       set_in_flight(false);
     }
   }
@@ -285,8 +293,8 @@ async function initialize_meet_otis_step(
     // whole-page integrate it makes for the rest of the page's life — and re-entering the step
     // never clobbers a page Otis has already made its own.
     const notebook = await read_notebook(user_id);
-    if (!notebook?.pages[notebook_home_page_title]) {
-      await write_notebook_page(user_id, notebook_home_page_title, thin_starter_home_page);
+    if (!notebook?.pages[notebook_special_page_title]) {
+      await write_notebook_page(user_id, notebook_special_page_title, thin_starter_special_page);
     }
 
     const stored_conversation = await read_conversation(user_id, meet_otis_conversation_kind);
