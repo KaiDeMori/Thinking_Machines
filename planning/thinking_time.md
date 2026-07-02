@@ -57,7 +57,7 @@ Leaving a visual — via "Show me" or ESC — tears it down.
 
 Any thinking visual can make a small, fast **auxiliary** call — pinned to **Haiku** for speed — to fetch the content it needs (the salient words for animated typography; a personalized activity for away). This is **not Otis's voice**: it is a utility call, never shown as a reply, and it **degrades gracefully** — with no key or on failure the visual simply does without (animated typography stays a calm empty sky). The capability is general; the thinking visuals are merely its first user.
 
-For **away**, the personalized line is drawn from a prepared **`away_hints.md`** (several generic activities) and tailored using the **notebook** — Otis's read of the person (see [otis_notebook.md](otis_notebook.md), [data_and_storage.md](data_and_storage.md)). *[leaning]* — the architecture is prepared, but the personalization depends on the notebook being rich enough; until then away shows a static invitation.
+For **away**, the personalized line is drawn from a prepared **`away_hints.md`** (several generic activities) and tailored using the **notebook** — Otis's read of the person (see [notebook.md](notebook.md), [data_and_storage.md](data_and_storage.md)). *[leaning]* — the architecture is prepared, but the personalization depends on the notebook being rich enough; until then away shows a static invitation.
 
 > **[open]** How to word the away suggestion so it feels like an invitation, never a dismissal. A copy problem, not a structural one — and the seed for `away_hints.md`.
 

@@ -8,7 +8,7 @@ Test files live in `tests/`, mirroring the `src/` folder structure (e.g. `tests/
 
 - **Prompt assembler** — the most central testable unit. Given the active layers + dynamic user_context, assert the assembled system/messages + tools (snapshot-friendly). See [prompt_composition.md](prompt_composition.md).
 - **Storage** — IndexedDB round-trips, the localStorage ↔ IndexedDB boundary, and **export → import identity** for backup/restore (export then re-import yields the same data). See [data_and_storage.md](data_and_storage.md).
-- **Tools** — the tool loop and the notebook/realm tool handlers: the pure evaluate functions return the right result + effect for each call, and the error strings match the authored plain-language messages (see [otis_notebook.md](otis_notebook.md), [prompt_composition.md](prompt_composition.md)).
+- **Tools** — the tool loop and the notebook/realm tool handlers: the pure evaluate functions return the right result + effect for each call, and the error strings match the authored plain-language messages (see [notebook.md](notebook.md), [prompt_composition.md](prompt_composition.md)).
 - **Language strings** — completeness is the compiler's job (each catalog is declared `satisfies UI_strings`, so a missing key fails the build); tests cover the resolvers and locale behaviour instead. See [internationalisation.md](internationalisation.md).
 
 Whether Otis *behaves* well is **not testable by us at all** — not by unit tests, not by an eval harness, not by reading transcripts. We author the persona as well as we can and learn whether it lands only from real humans using the app (see [../CLAUDE.md](../CLAUDE.md)). Vitest covers the things that genuinely have a single correct answer; persona quality is not one of them.

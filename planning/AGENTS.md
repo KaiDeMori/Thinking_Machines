@@ -29,7 +29,7 @@ This file **must not be edited** without explicit user approval.
 ### The machinery
 
 - [prompt_composition.md](prompt_composition.md) — how Otis is assembled: layers, realms, tools, side-calls.
-- [otis_notebook.md](otis_notebook.md) — the notebook: reserved vs dynamic pages, the five tools.
+- [notebook.md](notebook.md) — the notebook: the person page, subject pages, the five tools.
 - [data_and_storage.md](data_and_storage.md) — what is stored, and where it lives.
 - [model_providers.md](model_providers.md) — the Anthropic seam and the model choices.
 - [technology.md](technology.md) — build stack and the static-client constraint.

@@ -2,14 +2,14 @@
 
 How *Thinking Machines* speaks more than one language. This doc is the **implementation architecture** for the **Multi-language [decided]** decision in [technology.md](technology.md); read that section first — it owns the *what* (translate the interface only, `language_hint` is a soft nudge, **English** default and **German** the second locale). This doc owns the *how*.
 
-Neighbours: [technology.md](technology.md) · [prompt_composition.md](prompt_composition.md) · [otis_notebook.md](otis_notebook.md) · [data_and_storage.md](data_and_storage.md).
+Neighbours: [technology.md](technology.md) · [prompt_composition.md](prompt_composition.md) · [notebook.md](notebook.md) · [data_and_storage.md](data_and_storage.md).
 
 ## The two layers of "language", kept apart  [decided]
 
 There are two different language concerns and they must not be merged:
 
 1. **Interface language** — the static UI chrome (buttons, headings, labels). This is what we *translate*, into a fixed set of supported locales. Mechanical, global, the user flips it with one selector.
-2. **How the person relates to language** — mother tongue, "I'm practising Spanish", "keep the field's jargon in English even when we speak German". This is **rich, per-person, and evolving**, so it is **not** an interface setting and **not** a stored field. It lives in Otis's notebook reserved page `Who I'm thinking with` as voice-calibration nuance (see [otis_notebook.md](otis_notebook.md)), held lightly and revised by Otis. We deliberately rejected an "ask the mother tongue" intake step — that is the rigid form-filling the notebook philosophy avoids.
+2. **How the person relates to language** — mother tongue, "I'm practising Spanish", "keep the field's jargon in English even when we speak German". This is **rich, per-person, and evolving**, so it is **not** an interface setting and **not** a stored field. It lives in Otis's notebook reserved page `Who I'm thinking with` as voice-calibration nuance (see [notebook.md](notebook.md)), held lightly and revised by Otis. We deliberately rejected an "ask the mother tongue" intake step — that is the rigid form-filling the notebook philosophy avoids.
 
 The bridge between them is the **`language_hint`**: a single soft line in the system prompt telling Otis which language to *speak in* by default, while everything about *how to think* stays authored in English (see [prompt_composition.md](prompt_composition.md)).
 
