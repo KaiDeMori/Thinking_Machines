@@ -58,3 +58,11 @@ The user will actively ask if they need details.
 # Adversarial reviews
 Take it slow on those. The agents often bring up non-sense that is more irritating than helpful. We generally prefer to do anything "adversarial" either during the discusssion or **after** testing. An adverserial review on a detailed and complex plan is much more helpful that one "post-fact".
 It is not a default thing to do.
+
+# Proper markdown
+Bad markdown like
+```
+- **foo**
+```
+is forbidden.
+Use real structure, numbered lists **only** when the order matters and emphasis sparingly. Use headings, subheadings, and paragraphs to structure the content. Avoid using bold or italics for headings or section titles.
