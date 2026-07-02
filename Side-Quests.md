@@ -59,6 +59,6 @@ We must disable spellcheck for **all** input fields.
 
 # Refactor person_page out of notebook
 We want to extract the person_page out of the notebook and make it a separate tool. this will also get rid of the strange "reserved page" concept and simplify the code. From my analysis, a single tool:
-* person_page_write
+* person_information_write
 should be enough, but the reasoning for this is not straight forward and i might be wrong.
 
