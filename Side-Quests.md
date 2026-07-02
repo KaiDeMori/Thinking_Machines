@@ -22,3 +22,10 @@ Ideally we would use this only at the very start of the turn, since once we show
 I am not sure if that is even possible, but ideally, we would have a way to "survive" a page reload during thinking. Maybe even a browser close?
 Really not sure. we nee to inspect API docs and online to find out what the options (if any) are.
 
+# General architecture thought
+We can split all logic into two distinct parts:
+* Special like "onboarding" or "meet otis", tha API key page, maybe more.
+* The core "topic" flow. Everything that happens after the user clicked on a previous topic or created a new one.
+I fear that we currently mix those and artificially try to "homogenize" them.
+I think this leads to dependencies in the code that make our life much harder.
+Ideally we would be able to work on either of them without having to worry about influencing the other.
