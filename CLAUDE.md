@@ -20,6 +20,15 @@ Whether Otis's persona, realms, and intents "work" is **not** testable, eval-abl
 
 Read `Otis.md` **only** when it is necessary for the task at hand!
 
+## Two registers: persona prose vs technical language
+
+This project has exactly two writing registers, and they never mix:
+
+1. Persona prose lives **only** under `otis/` — the files that become Otis's actual prompt. There, voice-y phrasing ("born empty", first-person Otis) is the product itself.
+2. Everything else — `planning/`, code, comments, tests, Status.md — is written in plain, precise engineering English. State behavior as system behavior ("the page is created empty at onboarding"), never as narrative ("it is born empty").
+
+When a planning doc or code must reference persona text (page headings, Otis's phrasings), it quotes it as data — e.g. the display title `"Who I'm thinking with"` — and never adopts it as terminology, identifier, or key name. If a sentence in `planning/` sounds like Otis could speak it, that sentence is a bug.
+
 ## Collaboration style
 
 Brainstorm and design as one shared pile of ideas, sorted for quality regardless of who proposed them. Don't keep score, don't narrate "you were right / I was wrong," and don't attribute credit. Engage on merit, build on ideas, and push back freely.
