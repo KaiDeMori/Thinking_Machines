@@ -34,3 +34,7 @@ Ideally we would be able to work on either of them without having to worry about
 How about a simple "I want to talk about me" topic button?
 This would give otis a good way to get more information about the person (although that of course is not the intent of the following conversation, but more of an inevitable side effect).
 But it might also play into that old human vanity of "linking to talk about oneself".
+
+# viewport
+The viewport after a transition is all over the place. Basically chaotic.
+We have to find a common solutions where to put the viewport after any kind of transition. I think the best solution is to always put it at the top of the page, so that the user can see the first lines of the conversation.
