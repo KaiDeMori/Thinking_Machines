@@ -89,6 +89,8 @@ The design choices carry as much weight as the surface:
 
 The verbs make good behaviour *easy*; a line of **notebook-stance** (persona prose, user-led — [what_is_Otis.md](what_is_Otis.md)) makes it the *default*: *"Your notebook is for what's worth keeping — a considered note, not a running log. Keep each page coherent; don't start a page for trivia."*
 
+The same layer carries the **app-matters exclusion**  [decided]: settings — above all the interface language, which the app already hands over as `language_hint` — never belong in the notebook. A language is written only as a fact about the person ("also speaks fluent Italian"), never as a preference (live testing showed Otis noting the preferred language on the home page).
+
 ## Two failure axes: spam and drift  [decided]
 
 Keep them apart — they have different fixes, and one knob does not do the other's job.

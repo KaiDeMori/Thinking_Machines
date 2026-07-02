@@ -118,13 +118,10 @@ export const UI_strings_english = {
           "turning it over, following where it leads, getting genuinely surprised. Thinking with " +
           "someone beats thinking alone — that's why I'm here.",
         "And you — who are you?",
-        "Anything counts as an answer: a name, what fills your days, something you love, a story " +
-          "you feel like telling. As much or as little as you like. And if you'd rather we just " +
-          "begin, that's fine too — the question will keep.",
       ],
       sit_down_message: "(I sit down on the rock beside you.)",
       waiting_for_otis_line: "Otis is gathering its thoughts…",
-      ready_to_begin_button: "I'm ready to begin.",
+      rather_not_say_button: "I'd rather not say at the moment.",
     },
     first_situation: {
       page_heading: "Your environment",

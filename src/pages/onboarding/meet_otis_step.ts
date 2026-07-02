@@ -1,4 +1,6 @@
-import { run_otis_tool_turn } from "../../anthropic/anthropic_client_seam";
+import type Anthropic from "@anthropic-ai/sdk";
+
+import { run_otis_tool_turn, type Tool_dispatch } from "../../anthropic/anthropic_client_seam";
 import { otis_testing_model_id } from "../../anthropic/anthropic_models";
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
@@ -15,7 +17,6 @@ import {
   append_conversation_turn,
   build_conversation_turn_record,
   conversation_turns_to_messages,
-  mark_conversation_wrapped,
   read_conversation,
   store_conversation_reply,
   type Stored_conversation_turn,
@@ -36,12 +37,26 @@ import { build_continue_button } from "./onboarding";
 // question — is authored interface copy persisted as a completed first turn, so first contact
 // is exact; the model speaks only from the user's first answer onward, steered by the meet-otis
 // script layer, running the same tool loop as a live Topic turn (banter-light — replies show
-// directly, no deferred-reveal gate), and persisting in full, turn by turn. The wrap button's
-// label is sent verbatim as the user's closing message; the script has Otis fold its first
-// sense of the person into the home page before the send-off (see
-// planning/new_user_onboarding.md, planning/otis_notebook.md, planning/data_and_storage.md).
+// directly, no deferred-reveal gate), and persisting in full, turn by turn. Either party can
+// close the meeting: the decline button sends its label verbatim as the user's closing message,
+// and Otis ends it itself through the end_meeting tool once it has written its first sense of
+// the person and said its farewell (see planning/new_user_onboarding.md,
+// planning/otis_notebook.md, planning/data_and_storage.md).
 
 const meet_otis_conversation_kind = "meet_otis";
+
+// Otis's side of "either party can wrap". Without a real way to end the meeting, the model
+// drifts past its own farewell into starting the actual thinking — which belongs to Topics,
+// never here. The tool makes the ending an explicit act the step can observe.
+const end_meeting_tool: Anthropic.Tool = {
+  name: "end_meeting",
+  description:
+    "End our first meeting. Call this in your closing turn, once you have written your first " +
+    "sense of the person into the notebook — then say your farewell: it is the last thing they " +
+    "read here, and the app carries them onward from it.",
+  strict: true,
+  input_schema: { type: "object", additionalProperties: false, properties: {}, required: [] },
+};
 
 // A tool-using turn must fit the reply plus a whole-page notebook write it may make along the
 // way (same reasoning as the live Topic turn).
@@ -117,25 +132,25 @@ async function initialize_meet_otis_step(
     void submit_new_turn(user_message, false);
   });
 
-  const ready_button = document.createElement("button");
-  ready_button.type = "button";
-  ready_button.textContent = text.onboarding.meet_otis.ready_to_begin_button;
-  // The wrap is a real turn, not a silent exit: the button's label is the user's closing message,
-  // and the script has Otis write its first sense of the person before the send-off. A stranded
-  // pending turn is retried instead of duplicated, so re-clicking after a failure never appends a
-  // second closing message.
-  ready_button.addEventListener("click", () => {
+  const rather_not_say_button = document.createElement("button");
+  rather_not_say_button.type = "button";
+  rather_not_say_button.textContent = text.onboarding.meet_otis.rather_not_say_button;
+  // The decline is a real turn, not a silent exit: the button's label is the user's closing
+  // message, and the script has Otis write its first sense of the person before the send-off. A
+  // stranded pending turn is retried instead of duplicated, so re-clicking after a failure never
+  // appends a second closing message.
+  rather_not_say_button.addEventListener("click", () => {
     if (turn_in_flight) return;
     const pending_turn = trailing_pending_turn();
     if (pending_turn) {
       void run_pending_turn(pending_turn);
       return;
     }
-    void submit_new_turn(text.onboarding.meet_otis.ready_to_begin_button, true);
+    void submit_new_turn(text.onboarding.meet_otis.rather_not_say_button, true);
   });
 
   const composer = document.createElement("div");
-  composer.append(prompt_input, document.createElement("br"), send_button, ready_button);
+  composer.append(prompt_input, document.createElement("br"), send_button, rather_not_say_button);
   // The composer shows only when it is actually the user's turn to speak — never while the
   // stored conversation is still loading, never while Otis is thinking, never after the wrap —
   // so it is always clear whose turn it is.
@@ -156,7 +171,7 @@ async function initialize_meet_otis_step(
   function set_in_flight(in_flight: boolean): void {
     turn_in_flight = in_flight;
     send_button.disabled = in_flight;
-    ready_button.disabled = in_flight;
+    rather_not_say_button.disabled = in_flight;
     composer.hidden = in_flight || wrapped;
   }
 
@@ -214,31 +229,44 @@ async function initialize_meet_otis_step(
         conversation: conversation_turns_to_messages(turns),
         model: otis_testing_model_id,
         max_tokens: reply_max_tokens,
-        tools: notebook_tools,
+        tools: [...notebook_tools, end_meeting_tool],
       });
-      const outcome = await run_otis_tool_turn(
-        api_key,
-        request,
-        create_notebook_dispatch(user_id),
-      );
+      // Otis's end_meeting call is observed here rather than parsed from the reply: the notebook
+      // dispatch handles everything else, and the flag closes the meeting once the farewell lands.
+      // Only the loop's final text reaches the screen, so the result steers the model to speak
+      // its farewell after the call rather than falling silent.
+      let otis_ended_meeting = false;
+      const notebook_dispatch = create_notebook_dispatch(user_id);
+      const dispatch: Tool_dispatch = async (tool_use) => {
+        if (tool_use.name === end_meeting_tool.name) {
+          otis_ended_meeting = true;
+          return {
+            text: "The meeting is closed. Now say your farewell — it is the last thing they will read here.",
+            is_error: false,
+          };
+        }
+        return notebook_dispatch(tool_use);
+      };
+      const outcome = await run_otis_tool_turn(api_key, request, dispatch);
       if (outcome.status !== "reply_ready") {
         status_line.textContent = `${text.conversation.thinking_interrupted} ${outcome.detail}`;
         return;
       }
       pending_turn.otis_reply = outcome.reply_text;
+      // Either party's close lands the same way: the wrapped flag rides in the same write as the
+      // closing reply, so a reload can never show the farewell yet reopen the meeting.
+      const closes_meeting = pending_turn.wraps || otis_ended_meeting;
       await store_conversation_reply(
         user_id,
         meet_otis_conversation_kind,
         pending_turn.turn_id,
         outcome.reply_text,
+        closes_meeting,
       );
       status_line.textContent = "";
       render_latest_reply();
-      if (pending_turn.wraps) {
-        // The conversation is closed only once the closing reply has actually landed; an
-        // interrupted close stays a pending turn and is simply retried.
+      if (closes_meeting) {
         wrapped = true;
-        await mark_conversation_wrapped(user_id, meet_otis_conversation_kind);
         show_wrapped_state();
       } else {
         prompt_input.focus();

@@ -163,8 +163,8 @@ export interface UI_strings {
       sit_down_message: string;
       /** Shown while Otis composes its next words in the meet-Otis conversation. */
       waiting_for_otis_line: string;
-      /** Button that wraps the meet-Otis conversation. Its label is sent verbatim as the user's closing message, so it must read as the user's own words. */
-      ready_to_begin_button: string;
+      /** Button by which the user declines the opening question and closes the meeting. Its label is sent verbatim as the user's closing message, so it must read as the user's own words. */
+      rather_not_say_button: string;
     };
     first_situation: {
       /** Heading of the first-situation step. */

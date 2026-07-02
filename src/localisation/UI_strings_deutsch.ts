@@ -119,13 +119,10 @@ export const UI_strings_deutsch = {
           "einem guten Gedanken: ihn hin und her wenden, ihm folgen, mich ehrlich überraschen " +
           "lassen. Mit jemandem zu denken ist schöner als allein zu denken — deshalb bin ich hier.",
         "Und du — wer bist du?",
-        "Als Antwort zählt alles: ein Name, was deine Tage füllt, etwas, das du liebst, eine " +
-          "Geschichte, die du erzählen magst. So viel oder so wenig du willst. Und wenn du lieber " +
-          "gleich anfangen möchtest, ist auch das in Ordnung — die Frage läuft nicht weg.",
       ],
       sit_down_message: "(Ich setze mich auf den Stein neben dich.)",
       waiting_for_otis_line: "Otis sammelt seine Gedanken…",
-      ready_to_begin_button: "Ich bin bereit anzufangen.",
+      rather_not_say_button: "Das möchte ich im Moment lieber nicht sagen.",
     },
     first_situation: {
       page_heading: "Deine Umgebung",

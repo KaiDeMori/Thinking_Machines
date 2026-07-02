@@ -12,8 +12,8 @@ import {
 // written when it is sent and the reply lands in the same turn record when it arrives, so neither
 // direction can be lost to a reload (see planning/data_and_storage.md). One record per user and
 // kind. A turn carrying `wraps` is the user's closing message; the conversation-level `wrapped`
-// flag is set only once that turn's reply has landed, so an interrupted close simply resumes as a
-// pending turn instead of stranding a half-closed conversation.
+// flag is set in the same write that lands the closing reply, so an interrupted close simply
+// resumes as a pending turn instead of stranding a half-closed conversation.
 
 export type Conversation_kind = "meet_otis";
 
@@ -89,26 +89,24 @@ export async function append_conversation_turn(
   });
 }
 
+// A closing reply carries its `wraps_conversation` in the same transaction: persisting the
+// wrapped flag separately would open a gap in which a reload shows the farewell but reopens the
+// conversation.
 export async function store_conversation_reply(
   user_id: string,
   conversation_kind: Conversation_kind,
   turn_id: string,
   otis_reply: string,
+  wraps_conversation: boolean = false,
 ): Promise<void> {
   await mutate_conversation(user_id, conversation_kind, (conversation) => {
     const turn = conversation.turns.find((candidate) => candidate.turn_id === turn_id);
     if (turn) {
       turn.otis_reply = otis_reply;
     }
-  });
-}
-
-export async function mark_conversation_wrapped(
-  user_id: string,
-  conversation_kind: Conversation_kind,
-): Promise<void> {
-  await mutate_conversation(user_id, conversation_kind, (conversation) => {
-    conversation.wrapped = true;
+    if (wraps_conversation) {
+      conversation.wrapped = true;
+    }
   });
 }
 
