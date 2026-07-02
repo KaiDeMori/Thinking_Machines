@@ -13,6 +13,8 @@ Each session opens with a small **pre-filled choice questionnaire** — the one 
 
 This sets the general topic and goal of the session. Each question is a **button**; clicking one stores the selection and loads a matching predefined **intent** file that shapes how Otis runs this kind of Topic (see *Assembling Otis* below).
 
+A fifth button — **How about music?** — is the one deliberate *subject* among these *goals* (an accepted exception), and the write-side of the soundscape loop. See [music_topic.md](music_topic.md).
+
 ## The human must initiate the topic  [decided]
 
 After the goal is chosen, the **first question must be answered by the human.** No templates, no examples, no suggestions. This is deliberate: it is the first (mental) step the user takes to enter this world of discovery, learning and thinking. We do not do this step for them. See [philosophy.md](philosophy.md).

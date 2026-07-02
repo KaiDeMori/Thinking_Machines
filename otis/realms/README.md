@@ -11,11 +11,10 @@ A realm `X` is one of:
 
 The identifier *is* the entry point; the `.realm.md` suffix marks the entry and sets it apart from any companions. This mirrors the sibling layers (`../intents/*.intent.md`, `../activities/*.activity.md`) and is deliberately our own convention — distinct from Anthropic's code-bearing "skills".
 
-## Loading  [leaning]
+## Loading  [decided]
 
-- App-state triggers (which intent is active, find-the-error running) → composed deterministically by the assembler.
-- Conversation-only triggers (a turn toward something painful, a push for the answer) → Otis pulls the realm itself via a small `read_realm`-style tool. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes".
+Realms load **one way — Otis pulls them.** There is no app-state trigger and no assembler realm slot (that was a phantom; its only real examples — the active intent, find-the-error running — are already the intent and activity layers). A **small always-on realm map** (what realms exist + when to reach for one) rides in the system context; Otis reads the moment (a turn toward something painful, a push for the answer, a session gone ripe) and calls `read_realm` to pull the realm's **body**. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes".
 
 ## Status
 
-`[open]` — the first realms (`tender`, `scaffold_yield`) are authored in M2 alongside the persona. Empty for now; the layout is real and committed.
+The first realms — `tender`, `scaffold_yield`, `enough` — are authored (continuous craft, refined by hand). The `read_realm` loading seam is M4's remaining build (see [../../planning/roadmap_and_milestones.md](../../planning/roadmap_and_milestones.md)).

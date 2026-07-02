@@ -62,21 +62,33 @@ The mechanism is **live** — the `notebooks` store, the tool-agnostic tool loop
 ══ arch-check #2 — the heavy one (closes the Notebook load-test) ══
 ```
 
-### M5 — Find-the-error
-- **where-to-drive:** citations / web tools — and **verify against the LIVE API** the claim that "citations and structured outputs are mutually exclusive in one call" (may be obsolete).
-- **steps:** the ruse generator · **two independent verifier calls** (a citations checker + a structured-output checker, separate calls) · the transient `activity` layer wired into the loop (the assembler slot exists but is always `null` today). See [interaction_loop.md](interaction_loop.md).
+### M5 — Music & Soundscapes
+*Builds straight on the just-hardened notebook read/write loop; the notebook is the only bridge between its two halves.*
+
+- **The "How about music?" topic** — a fifth, subject-flavored topic button: the deliberate occasion Otis gets to know the person *as a listener* and seeds a **Music** subject page. The **write** side. See [music_topic.md](music_topic.md).
+- **The soundscape side-call** — the first **thinking-time side-call**: a parallel, read-only, topic-aware call fired by the music thinking-visual, with its own thin prompt + model, web tools on, best-effort (static fallback), links in a new tab. The **read** side. See [soundscapes.md](soundscapes.md), [prompt_composition.md](prompt_composition.md).
+- **where-to-drive:** the `web_search` shape for the side-call — the **first web-tools spike**, which Find-the-error then reuses rather than re-spiking.
+- **test reconciliation:** restore green against the new topic button + the side-call.
 
 ```
 ══ arch-check #3 ══
 ```
 
-### M6 — Backup / Restore  *(deliberately last)*
+### M6 — Find-the-error
+- **where-to-drive:** citations / structured outputs — and **verify against the LIVE API** the claim that "citations and structured outputs are mutually exclusive in one call" (may be obsolete). Web-search itself is already de-risked in M5.
+- **steps:** the ruse generator · **two independent verifier calls** (a citations checker + a structured-output checker, separate calls) · the transient `activity` layer wired into the loop (the assembler slot exists but is always `null` today). See [interaction_loop.md](interaction_loop.md).
+
+```
+══ arch-check #4 ══
+```
+
+### M7 — Backup / Restore  *(deliberately last)*
 - **steps:** gather persistence → zip → parse back. **No real where-to-drive** (purely local).
 - **Scope note:** persistence is mixed — **per-user** (IndexedDB topics, notebooks, conversations, the active-topic pointer + turn-draft), and **per-install** (the API key, correctly install-wide). Backup/restore must mirror all of them.
 - **Why last:** it **mirrors the entire persistence schema** → a *second source of truth* that resists every schema change and tempts premature freezing. Pre-release we **reset storage freely** (no migration shims), so deferring costs **nothing in safety** and avoids real architectural drag. Built once the schema has stopped moving. See [data_and_storage.md](data_and_storage.md).
 
 ```
-══ arch-check #4 (light) ══
+══ arch-check #5 (light) ══
 ```
 
 ## Floating — never milestones  [decided]
