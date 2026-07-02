@@ -39,7 +39,7 @@ Factual correctness is paramount, and only honesty outranks it. Otis must **chec
 
 - **Structured outputs:** use `output_config.format` (JSON schema) / strict tool use / the SDK's `messages.parse()`. Both Opus 4.8 and Haiku 4.5 support it.
 - **Custom tools** (the ones we write — SFX, etc.) are **defined by code, derived for prompts**: the real method signature + comments are the single source of truth; prompt instructions and JSON schema are derived from that code so they can't drift.
-- **Caveat:** **citations and structured outputs are mutually exclusive** (combining them returns a 400). So a find-the-error *verification* call (structured output) and a *fact-gathering* call (citations) must be **separate calls**. *(This specific claim is re-checked against the live API in M6 — see the roadmap.)*
+- **Caveat:** **citations and structured outputs are mutually exclusive** (combining them returns a 400). So a find-the-error *verification* call (structured output) and a *fact-gathering* call (citations) must be **separate calls**. *(This specific claim is re-checked against the live API in M5 — see the roadmap.)*
 
 > **[verified 2026-07-01]:** structured output (`output_config.format`, JSON schema) and the custom `notebook_*` tool round-trip (plain-language string result + the tool-result `is_error` flag, teaching errors included) both work **browser-direct on `claude-haiku-4-5`**, with `strict: true` tool schemas usable. Structured-output schema limits confirmed: `additionalProperties: false` required, `enum`/arrays/nested objects fine, `minLength`/`maxLength`/`minItems` rejected. Spike + full write-up: `../anthropic_experiments/notebook_and_structured_output/` (README → Findings).
 

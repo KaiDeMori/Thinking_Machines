@@ -7,7 +7,8 @@ import {
   run_write_transaction,
 } from "./indexed_db";
 
-// Conversations outside the Topic loop — meet-Otis now, situation-creation later. Every
+// Conversations outside the Topic loop — currently just meet-Otis (the store is keyed by kind,
+// so another out-of-Topic flow could reuse it). Every
 // conversation with Otis persists in full, turn by turn, persist-early: the user's message is
 // written when it is sent and the reply lands in the same turn record when it arrives, so neither
 // direction can be lost to a reload (see planning/data_and_storage.md). One record per user and

@@ -12,7 +12,7 @@ const max_salient_words = 7;
 // freshest state when called, asks Haiku where needed, and degrades gracefully — with no key or on
 // any failure it yields empty or static content, so a visual never blocks or breaks (see
 // planning/thinking_time.md). Away's invitation is static today; it personalizes via the quick Haiku
-// call once the notebook and user_situation data lands (M4).
+// call once the notebook holds enough about the person.
 export function build_thinking_visual_context(): Thinking_visual_context {
   return {
     async request_salient_words() {

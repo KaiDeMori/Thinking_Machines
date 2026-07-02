@@ -19,13 +19,13 @@ After the goal is chosen, the **first question must be answered by the human.** 
 
 ## The flow, end to end  [decided]
 
-A Topic begins with `user_situation` already set: the default preset is shown prominently and can be changed in one tap (users with a single preset just ignore it). Presets are created during onboarding — see [new_user_onboarding.md](new_user_onboarding.md) and [data_and_storage.md](data_and_storage.md). Then:
+A Topic begins with the goal choice, then the human's first prompt. The steps:
 
 1. Show the four questions (above) as buttons.
 2. User clicks one → store the selection, load its intent file.
 3. Present the prompt box.
 4. User enters the initial prompt (nothing is pre-filled — the human initiates).
-5. Send the prompt together with everything else — Otis's global character, the chosen intent file, the notebook (reserved page `Who I'm thinking with`), the active `user_situation`, the language hint — to the model.
+5. Send the prompt together with everything else — Otis's global character, the chosen intent file, the notebook (reserved page `Who I'm thinking with`), the language hint — to the model.
 
 ## Assembling Otis  [leaning]
 

@@ -53,7 +53,7 @@ A code-grounded verification pass confirmed the state below: **`tsc` clean, the 
 *The first real load-test of the whole spine (storage + assembler + tools + accreting real data).*
 - **Opening fix — DONE.** The **active-topic pointer + turn-draft are per-user** now (a `session_state` blob keyed by `user_id`; see [data_and_storage.md](data_and_storage.md)).
 - **where-to-drive — DONE.** Schema-valid **structured output** + the `notebook_*` **tool-call shape**, both verified browser-direct on Haiku (`../anthropic_experiments/notebook_and_structured_output/`).
-- **Design decided.** Five calls settled: the reserved page is **born at meet-Otis by Otis's own `notebook_write_page`** (the separate structured-output seed call is **retired** — one mechanism end-to-end); the reserved page **moves into its own per-user `notebooks` IndexedDB store** (`character_sheet` leaves the profile, `user_situation` stays); the tool loop is **hand-rolled and tool-agnostic** (no SDK toolRunner/Zod), with `strict: true`; **no streaming** on the deferred-reveal turn (it would leak the hidden reply — the loop runs inside the thinking-time wait); and the tool-turn `max_tokens` is raised from the dev default. See [otis_notebook.md](otis_notebook.md), [model_providers.md](model_providers.md).
+- **Design decided.** Five calls settled: the reserved page is **born at meet-Otis by Otis's own `notebook_write_page`** (the separate structured-output seed call is **retired** — one mechanism end-to-end); the reserved page **moves into its own per-user `notebooks` IndexedDB store** (`character_sheet` leaves the profile); the tool loop is **hand-rolled and tool-agnostic** (no SDK toolRunner/Zod), with `strict: true`; **no streaming** on the deferred-reveal turn (it would leak the hidden reply — the loop runs inside the thinking-time wait); and the tool-turn `max_tokens` is raised from the dev default. See [otis_notebook.md](otis_notebook.md), [model_providers.md](model_providers.md).
 - **steps (ordered by dependency):**
   1. **Store** — the `notebooks` store + migrate `character_sheet` → `pages["Who I'm thinking with"]` + repoint `user_context` (reserved page + dynamic page titles).
   2. **Tool loop** — a tool-agnostic seam entry that stops discarding `tool_use` and round-trips `tool_result` until `end_turn`.
@@ -66,29 +66,21 @@ A code-grounded verification pass confirmed the state below: **`tsc` clean, the 
 ══ arch-check #2 — the heavy one (closes the Notebook load-test) ══
 ```
 
-### M5 — The Mood-flow
-- **where-to-drive:** the seed call's shape (reuses the **spike's** structured-output finding — `../anthropic_experiments/notebook_and_structured_output/`).
-- **steps:** the six mood images + authored descriptions · the `user_situation` flow · wire the **live first-situation** screen (currently placeholder). See [new_user_onboarding.md](new_user_onboarding.md).
+### M5 — Find-the-error
+- **where-to-drive:** citations / web tools — and **verify against the LIVE API** the claim that "citations and structured outputs are mutually exclusive in one call" (may be obsolete).
+- **steps:** the ruse generator · **two independent verifier calls** (a citations checker + a structured-output checker, separate calls) · the transient `activity` layer wired into the loop (the assembler slot exists but is always `null` today). See [interaction_loop.md](interaction_loop.md).
 
 ```
 ══ arch-check #3 ══
 ```
 
-### M6 — Find-the-error
-- **where-to-drive:** citations / web tools — and **verify against the LIVE API** the claim that "citations and structured outputs are mutually exclusive in one call" (may be obsolete).
-- **steps:** the ruse generator · **two independent verifier calls** (a citations checker + a structured-output checker, separate calls) · the transient `activity` layer wired into the loop (the assembler slot exists but is always `null` today). See [interaction_loop.md](interaction_loop.md).
-
-```
-══ arch-check #4 ══
-```
-
-### M7 — Backup / Restore  *(deliberately last)*
+### M6 — Backup / Restore  *(deliberately last)*
 - **steps:** gather persistence → zip → parse back. **No real where-to-drive** (purely local).
 - **Scope note (from the verification):** persistence is mixed — **per-user** (IndexedDB profiles + topics), **per-install** (the API key, correctly install-wide), and the active-topic pointer + draft that become per-user in M4. Backup/restore must mirror all of them.
 - **Why last:** it **mirrors the entire persistence schema** → a *second source of truth* that resists every schema change and tempts premature freezing. Pre-release we **reset storage freely** (no migration shims), so deferring costs **nothing in safety** and avoids real architectural drag. Built once the schema has stopped moving. See [data_and_storage.md](data_and_storage.md).
 
 ```
-══ arch-check #5 (light) ══
+══ arch-check #4 (light) ══
 ```
 
 ## Floating — never milestones  [decided]

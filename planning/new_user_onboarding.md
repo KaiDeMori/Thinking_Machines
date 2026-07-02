@@ -9,8 +9,6 @@ Onboarding is the user's first taste of the app's spirit, so we make the first t
 1. **Welcome & explain the idea — one page.**  [decided] The empty-seat welcome ("All the time in the world.") carries the short what-this-is body; sitting down leads straight into meeting Otis. Shown **once per new user** and **re-readable later via a link on the config page** (see [application_pages_and_navigation.md](application_pages_and_navigation.md)). **V1: static content.** The earlier separate, multi-paragraph "What this is" page is retired: it double-covered what the welcome already said and what Otis now says in person at the meeting — one canonical short text, so the copies cannot drift.
 2. **Meet Otis & seed the notebook** — a short conversation (below). **This is where onboarding ends:** the meeting's Continue lands the user on Home.
 
-*(A third beat — a `user_situation` / mood-select flow — was planned and is now **parked**; see below.)*
-
 ## Beat 2 — meet Otis, seed the notebook  [leaning]
 
 This beat is the **bootstrap of the notebook's reserved page** `Who I'm thinking with` (the model of the user — see [data_and_storage.md](data_and_storage.md), [otis_notebook.md](otis_notebook.md)). The reserved page has to start *somewhere*, and this is where.
@@ -34,22 +32,3 @@ Because the notebook **grows forever** (see [data_and_storage.md](data_and_stora
 - **Otis ends the meeting itself**  [decided] once it has a first sense of the person (or the user says they're ready): it writes the page, says its farewell, and calls its **`end_meeting` tool** in the same turn. A real mechanism, not a hint — without it the model has no way out of the meeting and drifts past its own goodbye into Topic-thinking ("what's on your mind?" belongs to Topics, never here; found in live testing).
 - **Either party can wrap** — the user's button or Otis's tool; the same dissolution the gating question gets in [thinking_time.md](thinking_time.md). The Continue click after the farewell is the deliberate threshold into the app, like "Show me".
 - Onboarding turns are **banter-light**, so they stay quick — no heavy deferred-reveal gate here.
-
-## Situation / mood — parked  [was leaning, now scratched]
-
-**Scratched, at least for now.** A third beat was planned: a `user_situation` / mood-select flow. The honest signal it chased is the person's *communication situation* (bandwidth, privacy, energy); *location* proved a leaky, culture-specific, hard-to-illustrate proxy for it. If revived, the better shape is a lightweight **per-session mood pick** — emoji chips, one tap, optional — most likely a **tool Otis calls when it's relevant** ("what mood are you in?"), not a forced step or a managed preset list. It is a **hint, not a gate**: a Topic starts fine without it (Otis reads how someone talks). Music/soundscape *suggestions* (the app never plays audio) will draw on the **notebook** instead. Plumbing left dormant — see [data_and_storage.md](data_and_storage.md). *The original design detail is kept below for reference.*
-
-The `user_situation` game mechanic  [was decided]: reusable **"scenes"** so Otis knows the user's real-world setting without interrogating them every time. This makes the model's reasoning easier and the user's situation tangible — a low-friction pick instead of a free-text answer.
-
-- **Self-contained, runnable anytime.** This flow runs here at onboarding **and** later whenever a known user adds a scene — so it must **not** depend on the beat-2 conversation (that transcript won't exist the second time). It depends only on the **persisted notebook** (thin at onboarding, richer for a returning user) plus the selected mood. See [data_and_storage.md](data_and_storage.md).
-- **Entry = a mood image.** Six pre-made images each capture a *situational feeling* (e.g. quiet room/desk, busy café, outdoors, in transit, bustling/public, late-night winding down). The user clicks one. Each image carries an **authored description** — that text, not the image, is what Otis receives (controllable and cheap; vision later if ever).
-- **Image carries the feeling; the conversation pins the facts.** Otis asks a concrete question that incorporates the chosen mood and yields the preset's `{ location, description }`. This matches "location is an attribute, not the identity" — the same desk can be a calm morning or a chaotic evening.
-- **One or many emerges; it is not asked up front.** After the first concrete scene, Otis gently checks "is this usually where you think, or do you move around — different places, different vibes?" The "always in my room" user is done with one; the "home + café + train" user loops the mood-select for the next scene. Open-ended, stop anytime; **at least one required.**
-
-## The shape, for later  [leaning]
-
-Beat 2's skeleton — **evocative entry point → a concrete question that incorporates it → open-ended conversation, either party can wrap** — is worth reusing if we add more conversational beats (a returning-user flow, a realm-triggered aside). Kept as a note; not built beyond meet-Otis now that the situation beat is parked.
-
-## How presets were to be used later  [parked]
-
-The plan had the active `user_situation` default to the most-likely preset at Topic start, changeable in one tap. Parked with the rest of the situation mechanic (above). [soundscapes.md](soundscapes.md) is reconciled (suggestions now rest on the notebook, not `user_situation`); [interaction_loop.md](interaction_loop.md) still describes the old Topic-start preset picker — to reconcile.

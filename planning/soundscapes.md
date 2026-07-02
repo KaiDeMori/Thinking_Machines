@@ -18,7 +18,3 @@ Otis gathers what it needs **conversationally, over time** — never an intake f
 ## Where a suggestion surfaces  [leaning]
 
 The natural home is a **music thinking-visual** — one of the choosable "screensavers" shown during the thinking wait (see [thinking_time.md](thinking_time.md)). It surfaces a suggestion — a curated default, or a personal one once the notebook holds taste notes — that the user can act on while Otis thinks. Decomposed, it is nothing new: **the notebook** (taste) + **the curated seed list** (content) + **one thinking-visual** (the surface). No subsystem.
-
-## No dependency on "situation"  [decided]
-
-Earlier this rode on `user_situation` (a noisy waiting room vs. a calm forest spot vs. an airport runway — the last discouraged, for safety 🤣). That mechanic is **scratched** (see [new_user_onboarding.md](new_user_onboarding.md), [data_and_storage.md](data_and_storage.md)); suggestions rest on the **notebook**, not a stored setting. If a lightweight **mood** signal ever returns — an emoji tap or a tool Otis calls — it could *softly* colour a suggestion, but as an influence, never a requirement.

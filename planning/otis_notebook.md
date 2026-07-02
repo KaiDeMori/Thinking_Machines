@@ -112,7 +112,7 @@ Not magic — model-driven writes can still over-jot. The safeguards are **degre
 
 ## Open / to reconcile  [open]
 
-*(Cross-references resolved: the cascade now consistently names the notebook and its `Who I'm thinking with` reserved page; `user_context` carries the reserved page plus the page titles, with dynamic page bodies fetched via `notebook_read_page`. **Store move decided**  [decided]: the reserved page gets its own per-user `notebooks` store; the old `character_sheet` field leaves the `user_profiles` record and becomes the notebook reserved page, while `user_situation` stays on the profile — see [data_and_storage.md](data_and_storage.md) and the roadmap.)*
+*(Cross-references resolved: the cascade now consistently names the notebook and its `Who I'm thinking with` reserved page; `user_context` carries the reserved page plus the page titles, with dynamic page bodies fetched via `notebook_read_page`. **Store move decided**  [decided]: the reserved page gets its own per-user `notebooks` store; the old `character_sheet` field leaves the `user_profiles` record and becomes the notebook reserved page — see [data_and_storage.md](data_and_storage.md).)*
 
 - **When Otis writes.** Exactly how, and how often, Otis is prompted to update a page is **persona prose** (user-led) — refined by hand as we author Otis, not paper-designed up front.
 - **Dynamic pages.** The trigger for opening one (a recurring project? a relationship the user keeps returning to?) stays open until we have watched single-page behaviour.

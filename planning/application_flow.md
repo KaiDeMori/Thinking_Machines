@@ -37,7 +37,6 @@ flowchart TD
       NAME --> VIS["Visual representation"]
       VIS --> WELCOME["Welcome — Otis invites user to sit + the idea in short"]
       WELCOME --> MEET["Meet Otis — seed notebook"]
-      MEET --> SITU["First user_situation"]
     end
     ONB --> HOME
 
@@ -124,7 +123,7 @@ stateDiagram-v2
 On reload, a persisted draft is restored verbatim; a turn left in `awaiting_reply` (network
 dropped mid-wait) is resumed with a retry, and one left in `ready_to_reveal` resumes straight to
 the **Show me** gate. The gate is whether an **active
-Topic** exists — a real entity (intent + `user_situation` + working notes + turns) per
+Topic** exists — a real entity (intent + working notes + turns) per
 [data_and_storage.md](data_and_storage.md). No turn-counting proxy.
 
 Each turn in the dialog view shows **only Otis's reply** — the user's own prompt is not

@@ -19,7 +19,7 @@ M3 (the experience layer) is built and verified; these are the polish items we d
 ## Thinking visuals
 
 - **Tune the authored copy** that drives the visuals — `src/thinking_visuals/prompts/*.md` (the salient-words instruction and the away invitation). Hand-tuned, by feel.
-- **Away personalization** (location + notebook, via the quick Haiku call) stays a static invitation until its data lands with the notebook / `user_situation` (M4 / M5). The architecture is ready for it.
+- **Away personalization** (via the quick Haiku call, drawing on the **notebook**) stays a static invitation until the notebook holds enough about the person. The architecture is ready for it.
 
 ## i18n
 

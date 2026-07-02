@@ -5,11 +5,9 @@ import {
   user_profiles_store_name,
 } from "./indexed_db";
 
-// The per-user profile: the active user_situation. (The model-of-the-user reserved page — formerly
-// the character sheet — now lives in the notebook store; see notebook_store.ts and
-// planning/data_and_storage.md.) user_situation is currently dormant: the onboarding step that
-// wrote it is gone and the mood/situation idea is parked (see planning/data_and_storage.md), so it
-// stays null and the assembler omits it. write_user_situation is kept for a future mood mechanism.
+// The per-user profile store. Its one field, user_situation, is currently unused — nothing writes
+// it (the onboarding step that did is gone), so it stays null and the assembler omits it. Kept as
+// dormant plumbing rather than ripped out with its store; wire or remove it later.
 
 export interface User_situation {
   location: string;
