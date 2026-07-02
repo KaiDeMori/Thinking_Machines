@@ -32,8 +32,9 @@ import { build_visual_representation_scene_image } from "../../visual_representa
 import { build_continue_button } from "./onboarding";
 
 // Meet Otis — the conversation that begins the notebook's reserved page "Who I'm thinking with".
-// The thin starter page is written as the conversation opens, so the lifetime ticket rides from
-// the first word. Otis's opening — its self-introduction and the one open "who are you?"
+// The reserved page is created empty as the conversation opens (the one page a new notebook must
+// hold); Otis is the only hand that ever writes it. Otis's opening — its self-introduction and the
+// one open "who are you?"
 // question — is authored interface copy persisted as a completed first turn, so first contact
 // is exact; the model speaks only from the user's first answer onward, steered by the meet-otis
 // script layer, running the same tool loop as a live Topic turn (banter-light — replies show
@@ -61,15 +62,6 @@ const end_meeting_tool: Anthropic.Tool = {
 // A tool-using turn must fit the reply plus a whole-page notebook write it may make along the
 // way (same reasoning as the live Topic turn).
 const reply_max_tokens = 4096;
-
-// The starter reserved page, written as the conversation opens: a genuine (if sparse) read in
-// Otis's voice, the floor the conversation's closing write folds into — and what stands if no
-// write lands.
-const thin_starter_reserved_page =
-  "We have only just met, so I hardly know you yet — and that is exactly right. I will keep " +
-  "my honest read of you here and let it fill in as we think together: what you care about, " +
-  "how you like to work a problem, what is worth remembering. I hold it lightly and revise it " +
-  "freely — it is a sketch, never a verdict.";
 
 export function render_meet_otis_step(mount_point: HTMLElement, navigate: Navigate): void {
   void initialize_meet_otis_step(mount_point, navigate);
@@ -289,12 +281,15 @@ async function initialize_meet_otis_step(
   }
 
   try {
-    // The page is already born when the conversation opens, so Otis's closing write is the same
-    // whole-page integrate it makes for the rest of the page's life — and re-entering the step
-    // never clobbers a page Otis has already made its own.
+    // A new notebook must hold exactly one page: the reserved page, created empty here as the
+    // conversation opens. Otis is the only hand that ever writes it; once the page exists it is
+    // left untouched, so a page Otis has since made its own is never clobbered on re-entry.
     const notebook = await read_notebook(user_id);
-    if (!notebook?.pages[notebook_reserved_page_title]) {
-      await write_notebook_page(user_id, notebook_reserved_page_title, thin_starter_reserved_page);
+    const reserved_page_exists =
+      notebook != null &&
+      Object.prototype.hasOwnProperty.call(notebook.pages, notebook_reserved_page_title);
+    if (!reserved_page_exists) {
+      await write_notebook_page(user_id, notebook_reserved_page_title, "");
     }
 
     const stored_conversation = await read_conversation(user_id, meet_otis_conversation_kind);
