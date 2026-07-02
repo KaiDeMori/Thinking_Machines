@@ -61,6 +61,7 @@ We must disable spellcheck for **all** input fields.
 We want to extract the person_page out of the notebook and make it a separate tool (not a page anymore). this will also get rid of the strange "reserved page" concept and simplify the code. From my analysis, a single tool:
 * person_information_write
 should be enough, but the reasoning for this is not straight forward and i might be wrong.
-This task is split in two parts:
+This task is split in three parts:
 1. edit the actual code
 2. update otis-facing prompts
+3. update planning docs
