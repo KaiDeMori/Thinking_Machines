@@ -4,12 +4,23 @@ Otis is not a single prompt. Every model call is **assembled at send time** from
 
 ## The layers  [leaning]
 
-The prose layers the composer assembles into the system context, in the order **character → intent → user_context → activity**:
+The composer assembles these prose layers into the system context, in order: **character → intent → user_context → activity**.
 
-- **character** — global, always on. The always-on core, `../otis/Otis.md`: who Otis is, voice, the spoiler-free co-thinker stance, escape hatches. Written as first-person dispositions, not rules. See [what_is_Otis.md](what_is_Otis.md).
-- **intent** — exactly one, chosen by the clicked question button. One md file per question. See [interaction_loop.md](interaction_loop.md).
-- **user context** — dynamic, assembled from stored data (not a static file): the **notebook** reserved page `Who I'm thinking with` **plus the dynamic page titles** (page *bodies* arrive on demand via `notebook_read_page`, the same metadata-first split as `read_realm`) + the `language_hint` (soft, mixed-mode-friendly). Data shapes in [data_and_storage.md](data_and_storage.md) and [otis_notebook.md](otis_notebook.md); `language_hint` in [technology.md](technology.md).
-- **activity** — optional and transient. Layered in **only while an activity is active**, then removed. First (and for V1, only) activity: **find-the-error** (see [interaction_loop.md](interaction_loop.md)). Usually empty.
+### character
+
+Global, always on. The always-on core, `../otis/Otis.md`: who Otis is, voice, the spoiler-free co-thinker stance, escape hatches. Written as first-person dispositions, not rules. See [what_is_Otis.md](what_is_Otis.md).
+
+### intent
+
+Exactly one, chosen by the clicked question button. One md file per question. See [interaction_loop.md](interaction_loop.md).
+
+### user context
+
+Dynamic, assembled from stored data (not a static file): the **notebook** reserved page `Who I'm thinking with` **plus the dynamic page titles** (page *bodies* arrive on demand via `notebook_read_page`, the same metadata-first split as `read_realm`) + the `language_hint` (soft, mixed-mode-friendly). Data shapes in [data_and_storage.md](data_and_storage.md) and [otis_notebook.md](otis_notebook.md); `language_hint` in [technology.md](technology.md).
+
+### activity
+
+Optional and transient. Layered in **only while an activity is active**, then removed. First (and for V1, only) activity: **find-the-error** (see [interaction_loop.md](interaction_loop.md)). Usually empty.
 
 ## Realms — reached through the `read_realm` tool  [decided]
 
@@ -31,9 +42,7 @@ Beyond the main turn (its prose layers, a **realm** Otis pulls, an engine-backed
 
 ## Onboarding — the composition outside the Topic loop  [leaning]
 
-Onboarding lives *outside* the four-button Topic loop and has its own composition (see [new_user_onboarding.md](new_user_onboarding.md)):
-
-- **Onboarding (meet Otis)** — the reserved page is created **empty** as the conversation opens, so this first composition's `user_context` carries just the `# Who I'm thinking with` heading, marked empty — the reserved page is always present, even blank. Composition: `character + onboarding_script + user_context`, with the `language_hint` applied and the `notebook_*` tools passed. The close is Otis's **own whole-page write** of its first sense of the person — its first write, through the same tools as ever after; there is **no separate structured-output seed call** (see [otis_notebook.md](otis_notebook.md), [new_user_onboarding.md](new_user_onboarding.md)).
+Onboarding lives *outside* the four-button Topic loop and has its own composition — **meet Otis** (see [new_user_onboarding.md](new_user_onboarding.md)). The reserved page is created **empty** as the conversation opens, so this first composition's `user_context` carries just the `# Who I'm thinking with` heading, marked empty — the reserved page is always present, even blank. Composition: `character + onboarding_script + user_context`, with the `language_hint` applied and the `notebook_*` tools passed. The close is Otis's **own whole-page write** of its first sense of the person — its first write, through the same tools as ever after; there is **no separate structured-output seed call** (see [otis_notebook.md](otis_notebook.md), [new_user_onboarding.md](new_user_onboarding.md)).
 
 These are neither the four-button **intents** nor the in-Topic **activities** (like find-the-error); they are sibling prose layers used before and around the Topic loop.
 
