@@ -28,9 +28,9 @@ This is the **single source**: the registry parsed from it drives the `read_real
 
 ## Loading  [decided]
 
-Realms load **one way — Otis pulls them.** There is no app-state trigger and no assembler realm slot (that was a phantom; its only real examples — the active intent, find-the-error running — are already the intent and activity layers). Otis reads the moment (a turn toward something painful, a push for the answer, a session gone ripe) and calls `read_realm` to pull the realm's **body**. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes".
+Realms load **one way — Otis pulls them.** Otis reads the moment (a turn toward something painful, a push for the answer, a session gone ripe) and calls `read_realm` to pull the realm's **body**. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes". A realm is only ever conversation-driven (there is no deterministic, app-state realm — the only candidates for one, the active intent and a running activity, are already their own layers).
 
-The realm listing and the reach-for-a-realm stance live **inside the `read_realm` tool**, not in the system prompt and not in the assembler — realms are a pure tools concern, so nothing about them touches prompt composition.
+The realm listing and the reach-for-a-realm stance live **inside the `read_realm` tool** — realms are a pure tools concern, reached through the tool alone. Prompt composition stays clear of them.
 
 ## Status
 
