@@ -59,6 +59,9 @@ export function assemble_otis_prompt(
 function render_user_context_section(user_context: Otis_user_context): string | null {
   const lines: string[] = [];
 
+  // Renders whenever the page exists, even when its body is empty (reserved_page is "" not null),
+  // so the heading is always present: notebook_stance.md refers to it as already here, and that
+  // reference must stay literally true.
   if (user_context.reserved_page !== null) {
     const body = user_context.reserved_page.trim() || "(empty — nothing written here yet)";
     lines.push(`# ${person_page_display_title}`, body);

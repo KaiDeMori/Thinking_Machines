@@ -65,6 +65,8 @@ export async function drive_tool_loop(
       return { status: "reply_ready", reply_text: extract_all_text(message) };
     }
     const tool_results: Anthropic.ToolResultBlockParam[] = [];
+    // Dispatched one at a time, not in parallel: tools in a round may write the same store (the
+    // notebook), and sequential dispatch keeps those writes from racing.
     for (const block of message.content) {
       if (block.type !== "tool_use") continue;
       const result = await dispatch(block);

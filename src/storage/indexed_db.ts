@@ -29,6 +29,8 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
   });
 }
 
+// Resolves on the transaction, not on the individual request: an IndexedDB transaction auto-commits
+// once it goes idle, so a get-then-put inside `operate` runs as one atomic read-modify-write.
 export function run_write_transaction(
   database: IDBDatabase,
   store_name: string,
