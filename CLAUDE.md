@@ -78,3 +78,6 @@ Use real structure, numbered lists **only** when the order matters and emphasis 
 # chrome profile folder
 **always** ignore `chrome_user_profile` folder. It is literally what it says and contains thousands of irrelevant files. If you try to enumerate it, the command **will** timeout and fail!
 The same is true for the `dist` folder but to a lesser extent.
+
+# Migration irrelevant
+This is a pre-alpha version. I always clear with `tabula rasa` before i test. So migration is irrelevant and should not be considered in any way.
