@@ -28,7 +28,7 @@ So one call = `character + intent + user_context + (active realms) + (active act
 Two flows live *outside* the four-button Topic loop and have their own compositions (see [new_user_onboarding.md](new_user_onboarding.md)):
 
 - **Onboarding (meet Otis)** — the reserved page is created **empty** as the conversation opens, so this first composition's `user_context` carries just the `# Who I'm thinking with` heading, marked empty — the reserved page is always present, even blank. Composition: `character + onboarding_script + user_context`, with the `language_hint` applied and the `notebook_*` tools passed. The close is Otis's **own whole-page write** of its first sense of the person — its first write, through the same tools as ever after; there is **no separate structured-output seed call** (see [otis_notebook.md](otis_notebook.md), [new_user_onboarding.md](new_user_onboarding.md)).
-- **Situation-creation** is `character + situation_script + persisted user_context + the selected mood image's authored description`. It must work with a *thin* notebook (onboarding) and a *rich* one (returning user), and never depends on the onboarding transcript.
+- **Situation-creation** — **parked** (the mood/situation flow is scratched for now; see [new_user_onboarding.md](new_user_onboarding.md), [data_and_storage.md](data_and_storage.md)). If ever revived as a conversation it would compose `character + situation_script + persisted user_context + the chosen mood's description`; the likelier shape is a one-tap mood pick or a tool Otis calls, not a scripted flow.
 
 These are neither the four-button **intents** nor the in-Topic **activities** (like find-the-error); they are sibling prose layers used before and around the Topic loop.
 

@@ -166,9 +166,5 @@ export interface UI_strings {
       /** Button by which the user declines the opening question and closes the meeting. Its label is sent verbatim as the user's closing message, so it must read as the user's own words. */
       rather_not_say_button: string;
     };
-    first_situation: {
-      /** Heading of the first-situation step. */
-      page_heading: string;
-    };
   };
 }

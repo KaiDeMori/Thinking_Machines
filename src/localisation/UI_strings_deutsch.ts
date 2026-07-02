@@ -124,8 +124,5 @@ export const UI_strings_deutsch = {
       waiting_for_otis_line: "Otis sammelt seine Gedanken…",
       rather_not_say_button: "Das möchte ich im Moment lieber nicht sagen.",
     },
-    first_situation: {
-      page_heading: "Deine Umgebung",
-    },
   },
 } satisfies UI_strings;

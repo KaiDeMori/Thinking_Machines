@@ -1,7 +1,6 @@
 import type { Navigate, Onboarding_step } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { save_onboarding_resume_step } from "../../storage/session_state_store";
-import { render_first_situation_step } from "./first_situation_step";
 import { render_language_step } from "./language_step";
 import { render_meet_otis_step } from "./meet_otis_step";
 import { render_name_step } from "./name_step";
@@ -22,7 +21,7 @@ export function render_onboarding_step(
   // From the name promotion onward the user is current, so a reload would land them on Home and
   // silently truncate onboarding — recording the step lets determine_initial_route resume it. The
   // pre-promotion steps stay unrecorded on purpose: their abandoned half-user is never chosen
-  // again. Cleared when the first-situation step completes.
+  // again. Cleared when the meet-Otis step completes — the last step of onboarding.
   if (step !== "language" && step !== "appearance" && step !== "name") {
     save_onboarding_resume_step(step);
   }
@@ -39,8 +38,6 @@ export function render_onboarding_step(
       return render_welcome_step(mount_point, navigate);
     case "meet_otis":
       return render_meet_otis_step(mount_point, navigate);
-    case "first_situation":
-      return render_first_situation_step(mount_point, navigate);
   }
 }
 

@@ -29,7 +29,6 @@ const resumable_onboarding_steps: readonly Onboarding_step[] = [
   "visual_representation",
   "welcome",
   "meet_otis",
-  "first_situation",
 ];
 
 function is_resumable_onboarding_step(step: string | null): step is Onboarding_step {

@@ -123,8 +123,5 @@ export const UI_strings_english = {
       waiting_for_otis_line: "Otis is gathering its thoughts…",
       rather_not_say_button: "I'd rather not say at the moment.",
     },
-    first_situation: {
-      page_heading: "Your environment",
-    },
   },
 } satisfies UI_strings;

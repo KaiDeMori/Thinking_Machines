@@ -48,8 +48,8 @@ describe("determine_initial_route", () => {
     write_stored_api_key("sk-ant-test");
     create_user("Robin");
     set_active_topic_pointer("topic-123");
-    save_onboarding_resume_step("first_situation");
-    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "first_situation" });
+    save_onboarding_resume_step("meet_otis");
+    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "meet_otis" });
   });
 
   it("ignores a stored step that is not a real post-promotion onboarding step", () => {

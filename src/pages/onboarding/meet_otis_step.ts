@@ -30,6 +30,7 @@ import {
   read_notebook,
   write_notebook_page,
 } from "../../storage/notebook_store";
+import { clear_onboarding_resume_step } from "../../storage/session_state_store";
 import { read_stored_api_key } from "../../storage/technical_config_storage";
 import { read_current_user } from "../../storage/user_store";
 import { build_visual_representation_scene_image } from "../../visual_representation/visual_representation_scene_image";
@@ -68,7 +69,7 @@ const end_meeting_tool: Anthropic.Tool = {
 const reply_max_tokens = 4096;
 
 // The onboarding hand-off line shown if Otis closes the meeting with only tool calls and no
-// spoken farewell — the doorway from "who are you?" into the situation step. Placeholder: it is
+// spoken farewell — the gentle hand-off from "who are you?" into the app. Placeholder: it is
 // user-facing but not yet localised, and may be replaced by advancing straight on or by steering
 // Otis to always end on a line (see planning/internationalisation.md, Open).
 const meet_otis_continue_line = "Let's go on, then.";
@@ -91,7 +92,12 @@ async function initialize_meet_otis_step(
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.onboarding.meet_otis.page_heading;
 
-  const continue_to_next_step = () => navigate({ name: "onboarding", step: "first_situation" });
+  const continue_to_next_step = () => {
+    // Meeting Otis is the last onboarding step: finishing it completes onboarding, so clear the
+    // resume marker (a reload now lands on Home, not back here) and enter the app.
+    clear_onboarding_resume_step();
+    navigate({ name: "home" });
+  };
 
   const current_user = read_current_user();
   if (!current_user) {
@@ -266,7 +272,7 @@ async function initialize_meet_otis_step(
       // closing reply, so a reload can never show the farewell yet reopen the meeting.
       const closes_meeting = pending_turn.wraps || otis_ended_meeting;
       // Otis can close the meeting with only tool calls and no spoken farewell; rather than show
-      // the neutral no-text notice at the doorway into the situation step, the onboarding hand-off
+      // the neutral no-text notice as the meeting closes into the app, the onboarding hand-off
       // gets its own gentle line. A textless turn that is not a close still falls back to neutral.
       const reply_to_store = outcome.reply_text
         ? outcome.reply_text

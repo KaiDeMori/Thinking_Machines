@@ -7,9 +7,9 @@ import {
 
 // The per-user profile: the active user_situation. (The model-of-the-user reserved page — formerly
 // the character sheet — now lives in the notebook store; see notebook_store.ts and
-// planning/data_and_storage.md.) This is a thin seam now — onboarding writes a placeholder and
-// the prompt assembler reads it; multiple situation presets arrive in a later milestone (see
-// planning/new_user_onboarding.md).
+// planning/data_and_storage.md.) user_situation is currently dormant: the onboarding step that
+// wrote it is gone and the mood/situation idea is parked (see planning/data_and_storage.md), so it
+// stays null and the assembler omits it. write_user_situation is kept for a future mood mechanism.
 
 export interface User_situation {
   location: string;

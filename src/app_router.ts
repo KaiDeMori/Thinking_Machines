@@ -22,8 +22,7 @@ export type Onboarding_step =
   | "name"
   | "visual_representation"
   | "welcome"
-  | "meet_otis"
-  | "first_situation";
+  | "meet_otis";
 
 export type Route =
   | { name: "technical_config" }

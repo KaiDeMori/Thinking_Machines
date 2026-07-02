@@ -67,8 +67,8 @@ export function clear_active_topic_pointer(): void {
 
 // The post-promotion stretch of onboarding records its current step here, so a reload lands the
 // user back on that step instead of Home — without this, determine_initial_route would silently
-// truncate onboarding for an already-promoted user (skipping e.g. the meet-Otis close and the
-// first-situation seed). Cleared when onboarding completes. Stored as a plain string; the router
+// truncate onboarding for an already-promoted user (skipping e.g. the meet-Otis conversation).
+// Cleared when onboarding completes — i.e. when the meet-Otis step finishes. Stored as a plain string; the router
 // validates it against the real steps at read time.
 export function read_onboarding_resume_step(): string | null {
   const user_id = read_current_user_id();
