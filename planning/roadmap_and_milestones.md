@@ -55,7 +55,7 @@ Verified against code — `tsc` clean, full suite green, build green. The arc an
 
 The mechanism is **live** — the `notebooks` store, the tool-agnostic tool loop, the five `notebook_*` tools, and meet-Otis seeding the reserved page. See [otis_notebook.md](otis_notebook.md), [model_providers.md](model_providers.md). What remains:
 
-- **Realm seam.** The assembler has **no realm slot** today and the authored `../otis/realms/*.md` are never imported. Reusing the proven tool loop: add the realm slot, plumb it, add the `read_realm` tool, and compose the authored realms. See [prompt_composition.md](prompt_composition.md).
+- **Realm seam.** The authored `../otis/realms/*.md` are never imported. Realms are **conversation-driven only** — Otis pulls one itself via a `read_realm` tool when a moment calls for it. There is **no assembler realm slot**: an app-state-triggered realm was a phantom (its only real examples — the active intent, find-the-error — are already the intent and activity layers). The build, reusing the proven tool loop: a small always-on **realm map** (what's available + when to reach for it), the `read_realm` tool, and the authored realms composed as its result. See [prompt_composition.md](prompt_composition.md).
 - **First/second-person sweep (brief).** `Otis.md` is authored first-person (**I = Otis, you = the person**). Verify the *whole assembled prompt* holds that single frame — the user-context heading, `notebook_stance.md`, any realm layer — so no piece reintroduces a second-person-Otis frame. Watch live for I/you attribution slips in both directions.
 
 ```
