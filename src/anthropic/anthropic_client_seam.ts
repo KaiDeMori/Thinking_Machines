@@ -40,6 +40,12 @@ export type Otis_reply_outcome =
   | { status: "reply_ready"; reply_text: string }
   | { status: "request_failed"; detail: string };
 
+// The neutral stand-in a caller shows when a turn comes back with no text at all and it has no
+// better, context-specific line. Not expected in normal use — Otis all but always replies in
+// prose — so it exists only so an unexpected empty reply never renders blank. English-only, like
+// the rest of the seam; a user-facing edge string (see planning/internationalisation.md, Open).
+export const otis_no_text_reply_notice = "(Otis's reply contained no text.)";
+
 export async function request_otis_reply(
   api_key: string,
   request: Anthropic.MessageCreateParamsNonStreaming,
@@ -145,17 +151,17 @@ export async function fetch_available_models(
   return models;
 }
 
+// The model's own words for this turn, joined across text blocks and trimmed — "" when the final
+// message carried no text at all. A turn can legitimately end with only tool calls (most often
+// Otis closing the meeting via end_meeting), so the seam stays honest about the empty case and
+// each caller supplies its own stand-in, since only the caller knows the context (the onboarding
+// hand-off vs a Topic reply). See otis_no_text_reply_notice for the neutral default.
 function extract_all_text(message: Anthropic.Message): string {
-  const text = message.content
+  return message.content
     .filter((block): block is Anthropic.TextBlock => block.type === "text")
     .map((block) => block.text)
     .join("\n")
     .trim();
-  // A turn can legitimately end with only tool calls and no prose — most often Otis closing the
-  // meeting through end_meeting without a spoken farewell. Fall back to a gentle continuation
-  // rather than surfacing an internal "no text" notice as the last thing the user reads. This
-  // fallback is user-facing but not yet localised — see planning/internationalisation.md (Open).
-  return text || "Let's go on, then.";
 }
 
 // Reuses the connection interpreter so a Otis turn and the key test agree on what a failure

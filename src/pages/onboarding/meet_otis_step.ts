@@ -1,6 +1,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { run_otis_tool_turn, type Tool_dispatch } from "../../anthropic/anthropic_client_seam";
+import {
+  otis_no_text_reply_notice,
+  run_otis_tool_turn,
+  type Tool_dispatch,
+} from "../../anthropic/anthropic_client_seam";
 import { otis_testing_model_id } from "../../anthropic/anthropic_models";
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
@@ -62,6 +66,12 @@ const end_meeting_tool: Anthropic.Tool = {
 // A tool-using turn must fit the reply plus a whole-page notebook write it may make along the
 // way (same reasoning as the live Topic turn).
 const reply_max_tokens = 4096;
+
+// The onboarding hand-off line shown if Otis closes the meeting with only tool calls and no
+// spoken farewell — the doorway from "who are you?" into the situation step. Placeholder: it is
+// user-facing but not yet localised, and may be replaced by advancing straight on or by steering
+// Otis to always end on a line (see planning/internationalisation.md, Open).
+const meet_otis_continue_line = "Let's go on, then.";
 
 export function render_meet_otis_step(mount_point: HTMLElement, navigate: Navigate): void {
   void initialize_meet_otis_step(mount_point, navigate);
@@ -252,15 +262,23 @@ async function initialize_meet_otis_step(
         status_line.textContent = `${text.conversation.thinking_interrupted} ${outcome.detail}`;
         return;
       }
-      pending_turn.otis_reply = outcome.reply_text;
       // Either party's close lands the same way: the wrapped flag rides in the same write as the
       // closing reply, so a reload can never show the farewell yet reopen the meeting.
       const closes_meeting = pending_turn.wraps || otis_ended_meeting;
+      // Otis can close the meeting with only tool calls and no spoken farewell; rather than show
+      // the neutral no-text notice at the doorway into the situation step, the onboarding hand-off
+      // gets its own gentle line. A textless turn that is not a close still falls back to neutral.
+      const reply_to_store = outcome.reply_text
+        ? outcome.reply_text
+        : closes_meeting
+          ? meet_otis_continue_line
+          : otis_no_text_reply_notice;
+      pending_turn.otis_reply = reply_to_store;
       await store_conversation_reply(
         user_id,
         meet_otis_conversation_kind,
         pending_turn.turn_id,
-        outcome.reply_text,
+        reply_to_store,
         closes_meeting,
       );
       status_line.textContent = "";

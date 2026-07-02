@@ -50,6 +50,19 @@ describe("drive_tool_loop", () => {
     expect(dispatched).toBe(0);
   });
 
+  it("returns empty text when the final message carries no prose, leaving the fallback to the caller", async () => {
+    const textless = {
+      stop_reason: "end_turn",
+      content: [],
+    } as unknown as Anthropic.Message;
+    const { create_message } = scripted_creator([textless]);
+    const outcome = await drive_tool_loop(create_message, start, async () => ({
+      text: "",
+      is_error: false,
+    }));
+    expect(outcome).toEqual({ status: "reply_ready", reply_text: "" });
+  });
+
   it("runs a requested tool, feeds the result back, and returns the final text", async () => {
     const { create_message, seen_messages } = scripted_creator([
       tool_use_message("t1", "notebook_write_page", { page_title: "Who I'm thinking with" }),
