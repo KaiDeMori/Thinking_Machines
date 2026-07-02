@@ -52,4 +52,4 @@ Beat 2's skeleton — **evocative entry point → a concrete question that incor
 
 ## How presets were to be used later  [parked]
 
-The plan had the active `user_situation` default to the most-likely preset at Topic start, changeable in one tap. Parked with the rest of the situation mechanic (above); [interaction_loop.md](interaction_loop.md) and [soundscapes.md](soundscapes.md) still describe the old plan — to reconcile.
+The plan had the active `user_situation` default to the most-likely preset at Topic start, changeable in one tap. Parked with the rest of the situation mechanic (above). [soundscapes.md](soundscapes.md) is reconciled (suggestions now rest on the notebook, not `user_situation`); [interaction_loop.md](interaction_loop.md) still describes the old Topic-start preset picker — to reconcile.
