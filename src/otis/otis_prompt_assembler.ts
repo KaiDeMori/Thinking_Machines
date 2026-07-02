@@ -1,5 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
+import { notebook_reserved_page_title } from "../storage/notebook_store";
+
 // Assembles Otis at send time from her layers (see planning/prompt_composition.md —
 // "The assembler interface"). Everything here is pure: the system prompt is composed from
 // plain strings + structured user context, and the final Messages request is built around
@@ -70,14 +72,19 @@ export function assemble_otis_prompt(
   return request;
 }
 
-// Renders the structured user context into prose, omitting fields that are not yet known.
-// Returns null when nothing is known, so the composer drops the section entirely rather
-// than emitting an empty, confusing header.
+// Renders the structured user context into prose. Fields not yet known are omitted, with one
+// exception: the always-present reserved page, whose heading renders whenever the page exists
+// (reserved_page is a string, even ""), so the notebook stance's "already here above, under that
+// same heading" stays literally true and Otis is always handed the exact title to write to.
+// Returns null when nothing at all is known, so the composer drops the section entirely.
 function render_user_context_section(user_context: Otis_user_context): string | null {
   const lines: string[] = [];
 
-  if (user_context.reserved_page?.trim()) {
-    lines.push("# Who I'm thinking with", user_context.reserved_page.trim());
+  // The heading is derived from the one title constant — a single source of truth shared with the
+  // store key and the notebook_* tool target, never a second hard-coded copy.
+  if (user_context.reserved_page !== null) {
+    const body = user_context.reserved_page.trim() || "(empty — nothing written here yet)";
+    lines.push(`# ${notebook_reserved_page_title}`, body);
   }
   if (user_context.notebook_page_titles && user_context.notebook_page_titles.length > 0) {
     lines.push(

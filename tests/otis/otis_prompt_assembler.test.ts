@@ -7,6 +7,7 @@ import {
   type Otis_prose_layers,
   type Otis_user_context,
 } from "@src/otis/otis_prompt_assembler";
+import { notebook_reserved_page_title } from "@src/storage/notebook_store";
 
 const character_only_layers: Otis_prose_layers = {
   character: "CHARACTER",
@@ -50,6 +51,15 @@ describe("assemble_otis_system_prompt", () => {
     expect(system.indexOf("INTENT")).toBeLessThan(system.indexOf("Likes first principles."));
     expect(system).toContain("a quiet train: calm, headphones on");
     expect(system).toContain("en-US");
+  });
+
+  it("always renders the reserved-page heading (derived from the constant) even when the page exists but is empty", () => {
+    const system = assemble_otis_system_prompt(character_only_layers, {
+      ...empty_user_context,
+      reserved_page: "",
+    });
+    expect(system).toContain(`# ${notebook_reserved_page_title}`);
+    expect(system).toContain("(empty — nothing written here yet)");
   });
 
   it("places the notebook stance after the intent and before the user context", () => {

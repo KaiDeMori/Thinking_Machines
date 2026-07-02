@@ -153,7 +153,8 @@ function extract_all_text(message: Anthropic.Message): string {
     .trim();
   // A turn can legitimately end with only tool calls and no prose — most often Otis closing the
   // meeting through end_meeting without a spoken farewell. Fall back to a gentle continuation
-  // rather than surfacing an internal "no text" notice as the last thing the user reads.
+  // rather than surfacing an internal "no text" notice as the last thing the user reads. This
+  // fallback is user-facing but not yet localised — see planning/internationalisation.md (Open).
   return text || "Let's go on, then.";
 }
 
