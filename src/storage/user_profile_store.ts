@@ -5,7 +5,7 @@ import {
   user_profiles_store_name,
 } from "./indexed_db";
 
-// The per-user profile: the active user_situation. (The model-of-the-user special page — formerly
+// The per-user profile: the active user_situation. (The model-of-the-user reserved page — formerly
 // the character sheet — now lives in the notebook store; see notebook_store.ts and
 // planning/data_and_storage.md.) This is a thin seam now — onboarding writes a placeholder and
 // the prompt assembler reads it; multiple situation presets arrive in a later milestone (see

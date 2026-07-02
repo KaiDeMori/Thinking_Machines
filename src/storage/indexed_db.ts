@@ -1,5 +1,5 @@
 // The single IndexedDB database for everything heavy and per-user: Topics, the per-user
-// notebook (the model-of-the-user special page plus any dynamic pages), and the per-user profile
+// notebook (the model-of-the-user reserved page plus any dynamic pages), and the per-user profile
 // (the active situation). Small config stays in localStorage (see planning/data_and_storage.md).
 // The schema lives here in one place so the stores are created in the same upgrade; bump the
 // version when the shape changes (storage is wiped between tests, so there is no migration yet).

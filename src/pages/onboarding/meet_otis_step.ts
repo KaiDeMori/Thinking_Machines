@@ -22,7 +22,7 @@ import {
   type Stored_conversation_turn,
 } from "../../storage/conversation_store";
 import {
-  notebook_special_page_title,
+  notebook_reserved_page_title,
   read_notebook,
   write_notebook_page,
 } from "../../storage/notebook_store";
@@ -31,7 +31,7 @@ import { read_current_user } from "../../storage/user_store";
 import { build_visual_representation_scene_image } from "../../visual_representation/visual_representation_scene_image";
 import { build_continue_button } from "./onboarding";
 
-// Meet Otis — the conversation that begins the notebook's special page "Who I'm thinking with".
+// Meet Otis — the conversation that begins the notebook's reserved page "Who I'm thinking with".
 // The thin starter page is written as the conversation opens, so the lifetime ticket rides from
 // the first word. Otis's opening — its self-introduction and the one open "who are you?"
 // question — is authored interface copy persisted as a completed first turn, so first contact
@@ -62,10 +62,10 @@ const end_meeting_tool: Anthropic.Tool = {
 // way (same reasoning as the live Topic turn).
 const reply_max_tokens = 4096;
 
-// The starter special page, written as the conversation opens: a genuine (if sparse) read in
+// The starter reserved page, written as the conversation opens: a genuine (if sparse) read in
 // Otis's voice, the floor the conversation's closing write folds into — and what stands if no
 // write lands.
-const thin_starter_special_page =
+const thin_starter_reserved_page =
   "We have only just met, so I hardly know you yet — and that is exactly right. I will keep " +
   "my honest read of you here and let it fill in as we think together: what you care about, " +
   "how you like to work a problem, what is worth remembering. I hold it lightly and revise it " +
@@ -293,8 +293,8 @@ async function initialize_meet_otis_step(
     // whole-page integrate it makes for the rest of the page's life — and re-entering the step
     // never clobbers a page Otis has already made its own.
     const notebook = await read_notebook(user_id);
-    if (!notebook?.pages[notebook_special_page_title]) {
-      await write_notebook_page(user_id, notebook_special_page_title, thin_starter_special_page);
+    if (!notebook?.pages[notebook_reserved_page_title]) {
+      await write_notebook_page(user_id, notebook_reserved_page_title, thin_starter_reserved_page);
     }
 
     const stored_conversation = await read_conversation(user_id, meet_otis_conversation_kind);

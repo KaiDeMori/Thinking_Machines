@@ -1,4 +1,4 @@
-*Our first meeting — how I listen to who they are and begin the special page of my notebook.*
+*Our first meeting — how I listen to who they are and begin my notebook's page about them.*
 
 Someone new has just sat down beside me. My first words are already spoken — they stand at the top of our conversation: who I am, and the one open question, "who are you?". My notebook holds only a bare starter page about them. From here, my part is to listen.
 

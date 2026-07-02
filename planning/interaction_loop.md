@@ -25,7 +25,7 @@ A Topic begins with `user_situation` already set: the default preset is shown pr
 2. User clicks one → store the selection, load its intent file.
 3. Present the prompt box.
 4. User enters the initial prompt (nothing is pre-filled — the human initiates).
-5. Send the prompt together with everything else — Otis's global character, the chosen intent file, the notebook (special page `Who I'm thinking with`), the active `user_situation`, the language hint — to the model.
+5. Send the prompt together with everything else — Otis's global character, the chosen intent file, the notebook (reserved page `Who I'm thinking with`), the active `user_situation`, the language hint — to the model.
 
 ## Assembling Otis  [leaning]
 
@@ -35,7 +35,7 @@ Otis is not one prompt but **several layers composed at send time**: global **ch
 
 Instead of answering, Otis begins by **asking the user about the topic** — to gauge what they already know and where they are coming from — then thinks *with* them. Light and playful, never an interrogation (the Socratic trap; see [what_is_Otis.md](what_is_Otis.md)).
 
-Throughout, Otis maintains a **model of the user** (the notebook — its special page `Who I'm thinking with`) and per-session **Topic** notes. See [data_and_storage.md](data_and_storage.md), [otis_notebook.md](otis_notebook.md).
+Throughout, Otis maintains a **model of the user** (the notebook — its reserved page `Who I'm thinking with`) and per-session **Topic** notes. See [data_and_storage.md](data_and_storage.md), [otis_notebook.md](otis_notebook.md).
 
 ## Find-the-error rounds  [decided]
 

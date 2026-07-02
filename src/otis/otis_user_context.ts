@@ -1,7 +1,7 @@
 import { read_current_user } from "../storage/user_store";
 import { read_user_profile, type Stored_user_profile } from "../storage/user_profile_store";
 import {
-  notebook_special_page_title,
+  notebook_reserved_page_title,
   read_notebook,
   type Stored_notebook,
 } from "../storage/notebook_store";
@@ -10,7 +10,7 @@ import { language_hint_for_locale } from "../localisation/language_hint";
 import type { Otis_user_context } from "./otis_prompt_assembler";
 
 // Gathers the dynamic per-user context the assembler renders into Otis's system prompt: the
-// notebook's special page "Who I'm thinking with" and its other page titles, the active situation from the
+// notebook's reserved page "Who I'm thinking with" and its other page titles, the active situation from the
 // user's profile, and the language hint derived from the user's resolved locale (a soft
 // preference — see planning/internationalisation.md). Everything stays null/empty until
 // onboarding and later Topics seed it, in which case the assembler omits the empty parts.
@@ -25,7 +25,7 @@ export async function build_user_context_for_current_user(): Promise<Otis_user_c
   return assemble_user_context(language_hint, notebook, profile);
 }
 
-// The pure mapping from stored data to the assembler's structured context. The special page
+// The pure mapping from stored data to the assembler's structured context. The reserved page
 // rides in full; the other page titles ride as a list (their bodies are fetched on demand via
 // the notebook_read_page tool — see planning/otis_notebook.md).
 export function assemble_user_context(
@@ -34,10 +34,10 @@ export function assemble_user_context(
   profile: Stored_user_profile | null,
 ): Otis_user_context {
   const dynamic_page_titles = notebook
-    ? Object.keys(notebook.pages).filter((title) => title !== notebook_special_page_title)
+    ? Object.keys(notebook.pages).filter((title) => title !== notebook_reserved_page_title)
     : [];
   return {
-    special_page: notebook?.pages[notebook_special_page_title] ?? null,
+    reserved_page: notebook?.pages[notebook_reserved_page_title] ?? null,
     notebook_page_titles: dynamic_page_titles.length > 0 ? dynamic_page_titles : null,
     user_situation: profile?.user_situation ?? null,
     language_hint,

@@ -19,11 +19,11 @@ export interface Otis_prose_layers {
 
 // The dynamic, per-user context — the structured data behind the user-context prose layer. Each
 // field is rendered into the system prompt only when present; a fresh user has none, so the
-// composer sends just character + intent. The notebook's special page "Who I'm thinking with" and
+// composer sends just character + intent. The notebook's reserved page "Who I'm thinking with" and
 // its other page titles come from the notebook store; the situation from the profile. Filled in
 // as onboarding and later Topics accrete (see planning/otis_notebook.md).
 export interface Otis_user_context {
-  special_page: string | null;
+  reserved_page: string | null;
   notebook_page_titles: string[] | null;
   user_situation: { location: string; description: string } | null;
   language_hint: string | null;
@@ -76,8 +76,8 @@ export function assemble_otis_prompt(
 function render_user_context_section(user_context: Otis_user_context): string | null {
   const lines: string[] = [];
 
-  if (user_context.special_page?.trim()) {
-    lines.push("# Who I'm thinking with", user_context.special_page.trim());
+  if (user_context.reserved_page?.trim()) {
+    lines.push("# Who I'm thinking with", user_context.reserved_page.trim());
   }
   if (user_context.notebook_page_titles && user_context.notebook_page_titles.length > 0) {
     lines.push(
