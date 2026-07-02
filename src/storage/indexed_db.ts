@@ -11,6 +11,7 @@ export const topics_store_name = "topics";
 export const topics_created_at_index_name = "by_created_at";
 export const user_profiles_store_name = "user_profiles";
 export const notebooks_store_name = "notebooks";
+export const conversations_store_name = "conversations";
 
 export function open_thinking_machines_database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -26,6 +27,11 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
       }
       if (!database.objectStoreNames.contains(notebooks_store_name)) {
         database.createObjectStore(notebooks_store_name, { keyPath: "user_id" });
+      }
+      if (!database.objectStoreNames.contains(conversations_store_name)) {
+        database.createObjectStore(conversations_store_name, {
+          keyPath: ["user_id", "conversation_kind"],
+        });
       }
     };
     open_request.onsuccess = () => resolve(open_request.result);

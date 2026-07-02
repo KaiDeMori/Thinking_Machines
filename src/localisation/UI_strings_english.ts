@@ -128,6 +128,8 @@ export const UI_strings_english = {
     },
     meet_otis: {
       page_heading: "Meet Otis",
+      waiting_for_otis_line: "Otis is gathering its thoughts…",
+      ready_to_begin_button: "I'm ready to begin.",
     },
     first_situation: {
       page_heading: "Your environment",

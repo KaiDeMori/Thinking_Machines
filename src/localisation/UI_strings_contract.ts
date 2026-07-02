@@ -163,6 +163,10 @@ export interface UI_strings {
     meet_otis: {
       /** Heading of the meet-Otis step. */
       page_heading: string;
+      /** Shown while Otis composes its next words in the meet-Otis conversation. */
+      waiting_for_otis_line: string;
+      /** Button that wraps the meet-Otis conversation. Its label is sent verbatim as the user's closing message, so it must read as the user's own words. */
+      ready_to_begin_button: string;
     };
     first_situation: {
       /** Heading of the first-situation step. */

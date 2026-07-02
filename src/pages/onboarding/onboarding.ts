@@ -1,5 +1,6 @@
 import type { Navigate, Onboarding_step } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
+import { save_onboarding_resume_step } from "../../storage/session_state_store";
 import { render_explain_step } from "./explain_step";
 import { render_first_situation_step } from "./first_situation_step";
 import { render_language_step } from "./language_step";
@@ -19,6 +20,13 @@ export function render_onboarding_step(
   step: Onboarding_step,
 ): void {
   mount_point.replaceChildren();
+  // From the name promotion onward the user is current, so a reload would land them on Home and
+  // silently truncate onboarding — recording the step lets determine_initial_route resume it. The
+  // pre-promotion steps stay unrecorded on purpose: their abandoned half-user is never chosen
+  // again. Cleared when the first-situation step completes.
+  if (step !== "language" && step !== "appearance" && step !== "name") {
+    save_onboarding_resume_step(step);
+  }
   switch (step) {
     case "language":
       return render_language_step(mount_point, navigate);

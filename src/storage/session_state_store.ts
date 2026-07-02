@@ -14,6 +14,7 @@ const session_state_key_prefix = "thinking_machines.session_state.";
 interface Stored_session_state {
   active_topic_id?: string;
   turn_draft?: string;
+  onboarding_resume_step?: string;
 }
 
 function session_state_key(user_id: string): string {
@@ -61,6 +62,29 @@ export function set_active_topic_pointer(topic_id: string): void {
 export function clear_active_topic_pointer(): void {
   update_current_session_state((state) => {
     delete state.active_topic_id;
+  });
+}
+
+// The post-promotion stretch of onboarding records its current step here, so a reload lands the
+// user back on that step instead of Home — without this, determine_initial_route would silently
+// truncate onboarding for an already-promoted user (skipping e.g. the meet-Otis close and the
+// first-situation seed). Cleared when onboarding completes. Stored as a plain string; the router
+// validates it against the real steps at read time.
+export function read_onboarding_resume_step(): string | null {
+  const user_id = read_current_user_id();
+  if (!user_id) return null;
+  return read_session_state(user_id).onboarding_resume_step ?? null;
+}
+
+export function save_onboarding_resume_step(step: string): void {
+  update_current_session_state((state) => {
+    state.onboarding_resume_step = step;
+  });
+}
+
+export function clear_onboarding_resume_step(): void {
+  update_current_session_state((state) => {
+    delete state.onboarding_resume_step;
   });
 }
 

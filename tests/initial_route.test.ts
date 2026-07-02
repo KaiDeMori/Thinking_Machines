@@ -2,7 +2,10 @@ import { describe, it, expect, beforeEach } from "vitest";
 
 import { determine_initial_route } from "@src/initial_route";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
-import { set_active_topic_pointer } from "@src/storage/session_state_store";
+import {
+  save_onboarding_resume_step,
+  set_active_topic_pointer,
+} from "@src/storage/session_state_store";
 import { create_user } from "@src/storage/user_store";
 
 // The open-app decision is driven entirely by localStorage state, so it is testable without
@@ -32,5 +35,27 @@ describe("determine_initial_route", () => {
     create_user("Robin");
     set_active_topic_pointer("topic-123");
     expect(determine_initial_route()).toEqual({ name: "conversation" });
+  });
+
+  it("lands a promoted user back on their unfinished onboarding step", () => {
+    write_stored_api_key("sk-ant-test");
+    create_user("Robin");
+    save_onboarding_resume_step("meet_otis");
+    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "meet_otis" });
+  });
+
+  it("prefers the unfinished onboarding step over an active Topic", () => {
+    write_stored_api_key("sk-ant-test");
+    create_user("Robin");
+    set_active_topic_pointer("topic-123");
+    save_onboarding_resume_step("first_situation");
+    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "first_situation" });
+  });
+
+  it("ignores a stored step that is not a real post-promotion onboarding step", () => {
+    write_stored_api_key("sk-ant-test");
+    create_user("Robin");
+    save_onboarding_resume_step("language");
+    expect(determine_initial_route()).toEqual({ name: "home" });
   });
 });

@@ -1,17 +1,56 @@
+import { run_otis_tool_turn } from "../../anthropic/anthropic_client_seam";
+import { otis_testing_model_id } from "../../anthropic/anthropic_models";
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
+import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
+import { create_notebook_dispatch, notebook_tools } from "../../otis/notebook_tools";
+import { assemble_otis_prompt } from "../../otis/otis_prompt_assembler";
+import { build_user_context_for_current_user } from "../../otis/otis_user_context";
+import {
+  otis_character_layer,
+  otis_meet_otis_script_layer,
+  otis_notebook_stance_layer,
+} from "../../otis/otis_prose_layers";
+import {
+  append_conversation_turn,
+  build_conversation_turn_record,
+  conversation_turns_to_messages,
+  mark_conversation_wrapped,
+  read_conversation,
+  store_conversation_reply,
+  type Stored_conversation_turn,
+} from "../../storage/conversation_store";
 import {
   notebook_home_page_title,
+  read_notebook,
   write_notebook_page,
 } from "../../storage/notebook_store";
+import { read_stored_api_key } from "../../storage/technical_config_storage";
 import { read_current_user } from "../../storage/user_store";
 import { build_visual_representation_scene_image } from "../../visual_representation/visual_representation_scene_image";
 import { build_continue_button } from "./onboarding";
 
-// Meet Otis — the scripted conversation that seeds the notebook home page "Who I'm thinking with".
-// Until the live conversation and its structured-output close land, continuing writes a thin but
-// real starter home page in Otis's voice, so a new user opens on a genuine (if sparse) read rather
-// than a placeholder (see planning/new_user_onboarding.md and planning/prompt_composition.md).
+// Meet Otis — the live conversation that begins the notebook home page "Who I'm thinking with".
+// The thin starter page is written as the conversation opens, so the lifetime ticket rides from
+// the first word; the conversation is steered by the meet-otis script layer, runs the same tool
+// loop as a live Topic turn (banter-light — replies show directly, no deferred-reveal gate), and
+// persists in full, turn by turn. The wrap button's label is sent verbatim as the user's closing
+// message; the script has Otis fold its first sense of the person into the home page before the
+// send-off (see planning/new_user_onboarding.md, planning/otis_notebook.md,
+// planning/data_and_storage.md).
+
+const meet_otis_conversation_kind = "meet_otis";
+
+// The user's side of the opening: the empty seat from the welcome scene, taken. It gives the
+// API's required first user turn honest content and cues Otis to greet first.
+const kickoff_message = "(I sit down on the rock beside you.)";
+
+// A tool-using turn must fit the reply plus a whole-page notebook write it may make along the
+// way (same reasoning as the live Topic turn).
+const reply_max_tokens = 4096;
+
+// The starter home page, written as the conversation opens: a genuine (if sparse) read in Otis's
+// voice, the floor the conversation's closing write folds into — and what stands if no write lands.
 const thin_starter_home_page =
   "We have only just met, so I hardly know you yet — and that is exactly right. I will keep " +
   "my honest read of you here and let it fill in as we think together: what you care about, " +
@@ -19,34 +58,234 @@ const thin_starter_home_page =
   "freely — it is a sketch, never a verdict.";
 
 export function render_meet_otis_step(mount_point: HTMLElement, navigate: Navigate): void {
+  void initialize_meet_otis_step(mount_point, navigate);
+}
+
+async function initialize_meet_otis_step(
+  mount_point: HTMLElement,
+  navigate: Navigate,
+): Promise<void> {
+  const text = current_UI_strings();
+
   const scene_image = build_visual_representation_scene_image(
     "create_user_character_sheet",
     "Otis sits beside the user, taking in who they are as their conversation begins.",
   );
 
   const page_heading = document.createElement("h1");
-  page_heading.textContent = current_UI_strings().onboarding.meet_otis.page_heading;
+  page_heading.textContent = text.onboarding.meet_otis.page_heading;
 
-  // Placeholder body — the real meet-Otis conversation arrives with M4 (notebook seeding).
-  const body = document.createElement("p");
-  body.textContent = "Meet-Otis content placeholder.";
+  const continue_to_next_step = () => navigate({ name: "onboarding", step: "first_situation" });
 
-  const continue_button = build_continue_button(() => {
-    void seed_notebook_home_and_continue();
+  const current_user = read_current_user();
+  if (!current_user) {
+    if (scene_image) mount_point.append(scene_image);
+    mount_point.append(page_heading, build_continue_button(continue_to_next_step));
+    return;
+  }
+  const user_id = current_user.user_id;
+
+  const reply_container = document.createElement("div");
+  reply_container.className = "otis-reply";
+
+  const status_line = document.createElement("p");
+
+  const prompt_input = document.createElement("textarea");
+  prompt_input.rows = 4;
+  prompt_input.cols = 60;
+  prompt_input.spellcheck = false;
+
+  const send_button = document.createElement("button");
+  send_button.type = "button";
+  send_button.textContent = text.prompt_box.send;
+  // Ctrl/Cmd+Enter sends, plain Enter inserts a new line — the app-wide handler in
+  // input_shortcuts.ts reads this marker.
+  send_button.dataset.submitShortcut = "";
+  // The controls start disabled and stay so until the stored conversation is loaded, so nothing
+  // can be clicked into a state that is not yet on screen.
+  send_button.disabled = true;
+  send_button.addEventListener("click", () => {
+    if (turn_in_flight) return;
+    const user_message = prompt_input.value.trim();
+    if (!user_message) {
+      // An empty send with a stranded pending turn is the natural retry gesture; a duplicate
+      // message would otherwise be the only way to nudge a failed request.
+      const pending_turn = trailing_pending_turn();
+      if (pending_turn) {
+        void run_pending_turn(pending_turn);
+      } else {
+        status_line.textContent = text.prompt_box.type_something_first;
+      }
+      return;
+    }
+    prompt_input.value = "";
+    void submit_new_turn(user_message, false);
   });
 
-  async function seed_notebook_home_and_continue(): Promise<void> {
-    const current_user = read_current_user();
-    if (current_user) {
-      await write_notebook_page(
-        current_user.user_id,
-        notebook_home_page_title,
-        thin_starter_home_page,
-      );
+  const ready_button = document.createElement("button");
+  ready_button.type = "button";
+  ready_button.textContent = text.onboarding.meet_otis.ready_to_begin_button;
+  ready_button.disabled = true;
+  // The wrap is a real turn, not a silent exit: the button's label is the user's closing message,
+  // and the script has Otis write its first sense of the person before the send-off. A stranded
+  // pending turn is retried instead of duplicated, so re-clicking after a failure never appends a
+  // second closing message.
+  ready_button.addEventListener("click", () => {
+    if (turn_in_flight) return;
+    const pending_turn = trailing_pending_turn();
+    if (pending_turn) {
+      void run_pending_turn(pending_turn);
+      return;
     }
-    navigate({ name: "onboarding", step: "first_situation" });
-  }
+    void submit_new_turn(text.onboarding.meet_otis.ready_to_begin_button, true);
+  });
+
+  const composer = document.createElement("div");
+  composer.append(prompt_input, document.createElement("br"), send_button, ready_button);
+
+  const continue_button = build_continue_button(continue_to_next_step);
+  continue_button.hidden = true;
 
   if (scene_image) mount_point.append(scene_image);
-  mount_point.append(page_heading, body, continue_button);
+  mount_point.append(page_heading, reply_container, status_line, composer, continue_button);
+
+  // The in-memory mirror of the persisted conversation, so each turn is built from the same
+  // record it was written to without re-reading the store.
+  let turns: Stored_conversation_turn[] = [];
+  let wrapped = false;
+  let turn_in_flight = false;
+
+  function set_in_flight(in_flight: boolean): void {
+    turn_in_flight = in_flight;
+    send_button.disabled = in_flight;
+    ready_button.disabled = in_flight;
+  }
+
+  function trailing_pending_turn(): Stored_conversation_turn | null {
+    const last_turn = turns[turns.length - 1];
+    return last_turn && last_turn.otis_reply === null ? last_turn : null;
+  }
+
+  function render_latest_reply(): void {
+    const latest_reply = [...turns].reverse().find((turn) => turn.otis_reply)?.otis_reply ?? "";
+    reply_container.innerHTML = render_markdown_to_safe_html(latest_reply);
+  }
+
+  function show_wrapped_state(): void {
+    composer.hidden = true;
+    continue_button.hidden = false;
+    continue_button.focus();
+  }
+
+  async function submit_new_turn(user_message: string, wraps: boolean): Promise<void> {
+    // In flight from the first synchronous moment, so a double-click cannot append the same
+    // message twice or race two model turns over the notebook.
+    set_in_flight(true);
+    const turn = build_conversation_turn_record(user_message, wraps);
+    turns.push(turn);
+    try {
+      await append_conversation_turn(user_id, meet_otis_conversation_kind, turn);
+    } catch (caught_error) {
+      // The mirror must stay honest: an unpersisted turn may not ride in later requests.
+      turns.pop();
+      status_line.textContent = String(caught_error);
+      set_in_flight(false);
+      return;
+    }
+    await run_pending_turn(turn);
+  }
+
+  async function run_pending_turn(pending_turn: Stored_conversation_turn): Promise<void> {
+    set_in_flight(true);
+    status_line.textContent = text.onboarding.meet_otis.waiting_for_otis_line;
+    try {
+      const api_key = read_stored_api_key();
+      if (!api_key) {
+        status_line.textContent = text.prompt_box.no_api_key;
+        return;
+      }
+      const request = assemble_otis_prompt({
+        prose_layers: {
+          character: otis_character_layer,
+          intent: otis_meet_otis_script_layer,
+          notebook_stance: otis_notebook_stance_layer,
+          active_activity: null,
+        },
+        user_context: await build_user_context_for_current_user(),
+        conversation: conversation_turns_to_messages(turns),
+        model: otis_testing_model_id,
+        max_tokens: reply_max_tokens,
+        tools: notebook_tools,
+      });
+      const outcome = await run_otis_tool_turn(
+        api_key,
+        request,
+        create_notebook_dispatch(user_id),
+      );
+      if (outcome.status !== "reply_ready") {
+        status_line.textContent = `${text.conversation.thinking_interrupted} ${outcome.detail}`;
+        return;
+      }
+      pending_turn.otis_reply = outcome.reply_text;
+      await store_conversation_reply(
+        user_id,
+        meet_otis_conversation_kind,
+        pending_turn.turn_id,
+        outcome.reply_text,
+      );
+      status_line.textContent = "";
+      render_latest_reply();
+      if (pending_turn.wraps) {
+        // The conversation is closed only once the closing reply has actually landed; an
+        // interrupted close stays a pending turn and is simply retried.
+        wrapped = true;
+        await mark_conversation_wrapped(user_id, meet_otis_conversation_kind);
+        show_wrapped_state();
+      } else {
+        prompt_input.focus();
+      }
+    } catch (caught_error) {
+      status_line.textContent = `${text.conversation.thinking_interrupted} ${
+        caught_error instanceof Error ? caught_error.message : String(caught_error)
+      }`;
+    } finally {
+      set_in_flight(false);
+    }
+  }
+
+  try {
+    // The page is already born when the conversation opens, so Otis's closing write is the same
+    // whole-page integrate it makes for the rest of the page's life — and re-entering the step
+    // never clobbers a page Otis has already made its own.
+    const notebook = await read_notebook(user_id);
+    if (!notebook?.pages[notebook_home_page_title]) {
+      await write_notebook_page(user_id, notebook_home_page_title, thin_starter_home_page);
+    }
+
+    const stored_conversation = await read_conversation(user_id, meet_otis_conversation_kind);
+    turns = stored_conversation?.turns ?? [];
+    // A completed wraps-turn also counts as wrapped, so a close whose flag write was interrupted
+    // still resumes past the composer.
+    wrapped =
+      (stored_conversation?.wrapped ?? false) ||
+      turns.some((turn) => turn.wraps && turn.otis_reply !== null);
+    render_latest_reply();
+
+    const last_turn = turns[turns.length - 1];
+    if (!last_turn) {
+      // A fresh meeting: the kickoff is the user's side of the opening — persisted like every
+      // turn, so the record is the whole truth of what the model received.
+      await submit_new_turn(kickoff_message, false);
+    } else if (last_turn.otis_reply === null) {
+      // A reload mid-turn: the user's words are already persisted, so just run the request again.
+      await run_pending_turn(last_turn);
+    } else if (wrapped) {
+      show_wrapped_state();
+    } else {
+      set_in_flight(false);
+    }
+  } catch (caught_error) {
+    status_line.textContent = String(caught_error);
+    set_in_flight(false);
+  }
 }

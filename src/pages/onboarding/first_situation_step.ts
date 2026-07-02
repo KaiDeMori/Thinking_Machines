@@ -1,5 +1,6 @@
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
+import { clear_onboarding_resume_step } from "../../storage/session_state_store";
 import { write_user_situation } from "../../storage/user_profile_store";
 import { read_current_user } from "../../storage/user_store";
 import { build_continue_button } from "./onboarding";
@@ -27,6 +28,8 @@ export function render_first_situation_step(mount_point: HTMLElement, navigate: 
     if (current_user) {
       await write_user_situation(current_user.user_id, placeholder_user_situation);
     }
+    // Onboarding is complete — a future reload lands on Home, not back in the flow.
+    clear_onboarding_resume_step();
     navigate({ name: "home" });
   }
 

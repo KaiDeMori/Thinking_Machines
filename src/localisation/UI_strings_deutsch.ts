@@ -129,6 +129,8 @@ export const UI_strings_deutsch = {
     },
     meet_otis: {
       page_heading: "Triff Otis",
+      waiting_for_otis_line: "Otis sammelt seine Gedanken…",
+      ready_to_begin_button: "Ich bin bereit anzufangen.",
     },
     first_situation: {
       page_heading: "Deine Umgebung",
