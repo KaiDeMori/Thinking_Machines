@@ -33,7 +33,7 @@ The notebook is **one object per user**: an open map of `page title → markdown
 
 ## The reserved page: `Who I'm thinking with`  [decided]
 
-It is **Otis's own honest read of the person, in Otis's words** — what they know, where they come from, interests, how they like to think, listening and voice-calibration hints (the contents enumerated in [data_and_storage.md](data_and_storage.md)).
+It is **Otis's own honest read of the person, in Otis's words**, kept lean — where they come from, what they care about, **what they already know and roughly how well across the fields that come up** (expert here, a beginner there), how they like to think, listening and voice-calibration hints (the contents enumerated in [data_and_storage.md](data_and_storage.md)). This page holds the **map** of who they are and what they know; the *depth* of any one subject they keep returning to accretes on that subject's own page.
 
 - **Never "the home page".**  [decided] "Home page" belongs to the app's Home and appears nowhere in the notebook's naming. The notebook has many pages; one is **reserved** and every other is **dynamic**. We call the reserved one the **reserved page** and name its content by its title, `Who I'm thinking with`.
 - **The reserved key is `Who I'm thinking with`**  [decided]. Two reasons: `Otis.md` is authored **first-person** (I = Otis, you = the person), so the reserved page is titled in that same voice; and **`user` is our engineering word** (`user_id`) that should never surface in Otis's mouth on a page the person can read. The key is matched **case- and apostrophe-normalised**, so the model's own casing always lands on the one canonical page rather than forking a second. The whole-prompt first/second-person consistency this depends on is tracked as a post-M4 sweep in [roadmap_and_milestones.md](roadmap_and_milestones.md).
@@ -48,14 +48,14 @@ It is **Otis's own honest read of the person, in Otis's words** — what they kn
 Two altitudes, deliberately distinct:
 
 1. **The durable gauge** — who the user is, broadly → the **reserved page** above. Built on the meet-Otis opening — Otis introduces itself first, then asks the one open "who are you?" — which makes getting-to-know a *conversation*, not an intake form (see [new_user_onboarding.md](new_user_onboarding.md)).
-2. **Topic knowledge** — what the user already knows about *this* → **loose notes in the same page(s)**, accreting **per subject** (not per-Topic-instance, and not a global trait — someone can be an expert sketcher and a novice at tax law).
+2. **Topic knowledge** — what the user already knows about *this*, at two resolutions: their **level** sits on the reserved page's map (an expert sketcher, a novice at tax law — per field, never global, never per-Topic-instance), because that calibrates every turn; the **depth** accretes on the subject's **own page** once they keep returning to it, and is read back only when that subject is live.
 
 On (2), two decisions worth keeping:
 
-- **No mastery map.**  We resist a separate, structured "what they've mastered" tracker — that is the slide from *companion* to *learning-management-system*: clinical, and against the calm. Topic knowledge stays **gist-level loose notes**, the way a friend remembers "oh, you know wine" — not a skill grid.
+- **No mastery map.**  We resist a separate, structured "what they've mastered" tracker — that is the slide from *companion* to *learning-management-system*: clinical, and against the calm. What we keep instead is a friend's rough sense: the reserved page's map holds their **level** across fields (knows wine, maths comes easily), and a subject page holds **prose notes** on a field they keep returning to — a skill grid at neither altitude.
 - **Inference over interrogation.**  Read the user's level mostly from *how they talk* (vocabulary, how they frame the question); ask at most **one** light explicit question, and only when it is genuinely ambiguous. A quiz at the top of a Topic is exactly the cold interrogation the persona avoids. When Otis does ask, "what do you already know about this?" is framed as the **first co-thinking move** — a prompt that warms up the *user's own* mind — not an intake question for Otis's notes.
 
-The annoyance this prevents — "telling Otis about *fractions* for the n-th time" — is fixed by **retrieval, not capture**: the accreted notes ride in context (the lifetime ticket), so Otis only gauges the gaps.
+The annoyance this prevents — "telling Otis about *fractions* for the n-th time" — is fixed by **retrieval, not capture**: the reserved page rides in context (the person, and their level across fields), the subject's page rides as a **title**, and Otis **reads that page when the subject comes back up** — so it picks up where it left off instead of re-asking.
 
 ## The tools  [decided]
 
@@ -82,13 +82,13 @@ The design choices carry as much weight as the surface:
   A bare bool throws that away and makes the model guess; it would specifically weaken the two frictions above.
 - **Protected reserved page.**  `Who I'm thinking with` cannot be deleted, and `create` on it fails ("already exists"). It is seeded, not model-born.
 
-*(Optional, later  [leaning]: have `notebook_page_titles()` return each title with a one-line **gist** — the same metadata-first trick as realm descriptions — so Otis knows which dynamic page to open without opening it. Overkill while there is essentially one page; useful once there are several.)*
+*(Optional, later  [leaning]: have `notebook_page_titles()` return each title with a one-line **gist** — the same metadata-first trick as realm descriptions — so Otis knows which subject page to open without opening it. Worth adding once a user has enough subject pages that titles alone turn ambiguous.)*
 
 **Verified against the spike.** The five signatures, the string + `is_error` result shape, and the teaching errors were exercised end-to-end — a deterministic handler pass plus a live `claude-haiku-4-5` tool loop — in `../anthropic_experiments/notebook_and_structured_output/`. The shape held unchanged, so the build copies it directly. Notable: even Haiku listed → read → did a whole-page *integrate* into the reserved page (keeping the seed line, not clobbering) and never spawned a dynamic page — the "built but shut" V1 stance held with no extra prompting.
 
 ## Discipline lives in prose, not the API  [leaning]
 
-The verbs make good behaviour *easy*; a line of **notebook-stance** (persona prose, user-led — [what_is_Otis.md](what_is_Otis.md)) makes it the *default*: *"Your notebook is for what's worth keeping — a considered note, not a running log. Keep each page coherent; don't start a page for trivia."*
+The verbs make good behaviour *easy*; the **notebook-stance** prose (persona prose, user-led — [what_is_Otis.md](what_is_Otis.md); authored in `../otis/notebook_stance.md`) makes it the *default*: the reserved page stays a short read of the *person*; a *subject* earns its own page; every page stays coherent; none is ever started for trivia.
 
 The same layer carries the **app-matters exclusion**  [decided]: settings — above all the interface language, which the app already hands over as `language_hint` — never belong in the notebook. A language is written only as a fact about the person ("also speaks fluent Italian"), never as a preference (live testing showed Otis noting the preferred language on the reserved page).
 
@@ -96,15 +96,18 @@ The same layer carries the **app-matters exclusion**  [decided]: settings — ab
 
 Keep them apart — they have different fixes, and one knob does not do the other's job.
 
-- **Spam** (too many pages) → **create-before-write** (a page must be born on purpose) + the prose discipline above.
+- **Spam** (pages that shouldn't exist — trivia, not real subjects) → **create-before-write** (a page must be born on purpose) + the prose discipline above. Real subject pages are wanted; only the trivia page is the failure.
 - **Drift** (a page eroding over rewrites — the photocopy-of-a-photocopy problem) → the page is **in view when Otis rewrites it** (the reserved page always is) + **accrete, don't re-author** in the prose: keep what's stable, fold in only the genuinely new.
 
 A later **consolidator**  [leaning] — a tidy/dedup pass over a page — is parked as an *optimisation*, not the primary mechanism. If built, it must accrete-not-re-author too, or it becomes the very drift it was meant to prevent.
 
-## Scope for V1  [leaning]
+## How the pages are used  [decided]
 
-- Build the **general expando** (dynamic-capable — basically free), but in V1 **actually use only `Who I'm thinking with`**. Dynamic pages are the back-door version of the junk risk (fifty trivia *pages* instead of fifty trivia *fragments*) — keep the door **built but mostly shut** until we have watched the behaviour.
-- The reserved page is **born** at meet-Otis (created empty at open + Otis's first write at the wrap). The per-Topic **accretion** and the **consolidator** are later — so in V1 Otis may re-meet "fractions" a time or two. That is the honest cost of deferring them, and it is fine.
+- **The reserved page is the model of the *person*, kept lean.** It rides in every prompt in full, so it stays a short, coherent read — who they are and how they think — never a store of subject facts.
+- **A subject the user keeps returning to gets its own page.** Detailed knowledge — a craft, a project, a field — accretes there, one coherent page per subject. Subject pages ride in context only as **titles**; a body loads on demand via `notebook_read_page` when that subject is live, so depth is unbounded without weighing down every turn.
+- **Gist on the reserved page, detail on the subject page.** The reserved page notes only that the subject is theirs ("a cellist"); the subject page carries the substance. Index and file — the same metadata-first split the assembler and `read_realm` use.
+- **Born on purpose.** A page is created before it is written and kept coherent; Otis opens one for a real subject, never for passing trivia.
+- The reserved page is **born at meet-Otis** (created empty at open + Otis's first write at the wrap); a subject page is born whenever a subject earns one.
 
 ## How we'll know it works  [decided]
 
@@ -112,5 +115,4 @@ Not magic — model-driven writes can still over-jot. The safeguards are **degre
 
 ## Open  [open]
 
-- **When Otis writes.** Exactly how, and how often, Otis is prompted to update a page is **persona prose** (user-led) — refined by hand as we author Otis, not paper-designed up front.
-- **Dynamic pages.** The trigger for opening one (a recurring project? a relationship the user keeps returning to?) stays open until we have watched single-page behaviour.
+- **When Otis writes, and what earns a page.** Exactly how and how often Otis updates a page — and where the line falls between a subject worth its own page and a passing mention — is **persona prose** (user-led), refined by hand as we author Otis, not paper-designed up front.
