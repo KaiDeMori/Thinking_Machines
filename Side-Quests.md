@@ -29,3 +29,8 @@ We can split all logic into two distinct parts:
 I fear that we currently mix those and artificially try to "homogenize" them.
 I think this leads to dependencies in the code that make our life much harder.
 Ideally we would be able to work on either of them without having to worry about influencing the other.
+
+# Another topic
+How about a simple "I want to talk about me" topic button?
+This would give otis a good way to get more information about the person (although that of course is not the intent of the following conversation, but more of an inevitable side effect).
+But it might also play into that old human vanity of "linking to talk about oneself".
