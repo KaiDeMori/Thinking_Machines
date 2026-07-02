@@ -11,10 +11,27 @@ A realm `X` is one of:
 
 The identifier *is* the entry point; the `.realm.md` suffix marks the entry and sets it apart from any companions. This mirrors the sibling layers (`../intents/*.intent.md`, `../activities/*.activity.md`) and is deliberately our own convention — distinct from Anthropic's code-bearing "skills".
 
+## Frontmatter  [decided]
+
+Each realm file opens with **YAML frontmatter** (the shape skill/agent files use) — `name` and `description` — followed by the prose body:
+
+```
+---
+name: tender
+description: something painful surfaces — grief, fear, shame, a hurt that's raw
+---
+# Realm — tender
+…prose…
+```
+
+This is the **single source**: the registry parsed from it drives the `read_realm` argument enum, the when-to-reach listing woven into the tool description, and the body `read_realm` returns. Add a realm file and it appears in all three at once — no second authoring step. A file with missing frontmatter simply drops out of the registry (enrich, never rescue).
+
 ## Loading  [decided]
 
-Realms load **one way — Otis pulls them.** There is no app-state trigger and no assembler realm slot (that was a phantom; its only real examples — the active intent, find-the-error running — are already the intent and activity layers). A **small always-on realm map** (what realms exist + when to reach for one) rides in the system context; Otis reads the moment (a turn toward something painful, a push for the answer, a session gone ripe) and calls `read_realm` to pull the realm's **body**. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes".
+Realms load **one way — Otis pulls them.** There is no app-state trigger and no assembler realm slot (that was a phantom; its only real examples — the active intent, find-the-error running — are already the intent and activity layers). Otis reads the moment (a turn toward something painful, a push for the answer, a session gone ripe) and calls `read_realm` to pull the realm's **body**. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes".
+
+The realm listing and the reach-for-a-realm stance live **inside the `read_realm` tool**, not in the system prompt and not in the assembler — realms are a pure tools concern, so nothing about them touches prompt composition.
 
 ## Status
 
-The first realms — `tender`, `scaffold_yield`, `enough` — are authored (continuous craft, refined by hand). The `read_realm` loading seam is M4's remaining build (see [../../planning/roadmap_and_milestones.md](../../planning/roadmap_and_milestones.md)).
+The first realms — `tender`, `scaffold_yield`, `enough` — are authored (continuous craft, refined by hand). The `read_realm` loading seam is **built** (`src/otis/realm_tools.ts` + the `compose_tool_bundles` seam); it rides both the topic-conversation turn and meet-Otis. See [../../planning/roadmap_and_milestones.md](../../planning/roadmap_and_milestones.md).

@@ -3,13 +3,14 @@ import type Anthropic from "@anthropic-ai/sdk";
 import {
   otis_no_text_reply_notice,
   run_otis_tool_turn,
-  type Tool_dispatch,
 } from "../../anthropic/anthropic_client_seam";
 import { otis_testing_model_id } from "../../anthropic/anthropic_models";
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
-import { create_notebook_dispatch, notebook_tools } from "../../otis/notebook_tools";
+import { notebook_tool_bundle } from "../../otis/notebook_tools";
+import { realm_tool_bundle } from "../../otis/realm_tools";
+import { compose_tool_bundles, type Tool_bundle } from "../../otis/tool_composition";
 import { assemble_otis_prompt } from "../../otis/otis_prompt_assembler";
 import { build_user_context_for_current_user } from "../../otis/otis_user_context";
 import {
@@ -229,6 +230,27 @@ async function initialize_meet_otis_step(
         status_line.textContent = text.prompt_box.no_api_key;
         return;
       }
+      // Otis's end_meeting call is observed here rather than parsed from the reply: the notebook and
+      // realm bundles handle everything else, and the flag closes the meeting once the closing reply
+      // lands. Only the loop's final text reaches the screen, so the result steers the model to speak
+      // its closing words after the call rather than falling silent. end_meeting is onboarding's own
+      // bundle — it never leaves this flow, so the topic-conversation turn never sees it.
+      let otis_ended_meeting = false;
+      const end_meeting_bundle: Tool_bundle = {
+        tools: [end_meeting_tool],
+        dispatch: async () => {
+          otis_ended_meeting = true;
+          return {
+            text: "The meeting is closed. Leave them with one warm, forward-looking line — glad to have met them, and there whenever they have something to think through. This is the last thing they read before they go on.",
+            is_error: false,
+          };
+        },
+      };
+      const { tools, dispatch } = compose_tool_bundles([
+        notebook_tool_bundle(user_id),
+        realm_tool_bundle,
+        end_meeting_bundle,
+      ]);
       const request = assemble_otis_prompt({
         prose_layers: {
           character: otis_character_layer,
@@ -240,24 +262,8 @@ async function initialize_meet_otis_step(
         conversation: conversation_turns_to_messages(turns),
         model: otis_testing_model_id,
         max_tokens: reply_max_tokens,
-        tools: [...notebook_tools, end_meeting_tool],
+        tools,
       });
-      // Otis's end_meeting call is observed here rather than parsed from the reply: the notebook
-      // dispatch handles everything else, and the flag closes the meeting once the closing reply lands.
-      // Only the loop's final text reaches the screen, so the result steers the model to speak
-      // its closing words after the call rather than falling silent.
-      let otis_ended_meeting = false;
-      const notebook_dispatch = create_notebook_dispatch(user_id);
-      const dispatch: Tool_dispatch = async (tool_use) => {
-        if (tool_use.name === end_meeting_tool.name) {
-          otis_ended_meeting = true;
-          return {
-            text: "The meeting is closed. Leave them with one warm, forward-looking line — glad to have met them, and there whenever they have something to think through. This is the last thing they read before they go on.",
-            is_error: false,
-          };
-        }
-        return notebook_dispatch(tool_use);
-      };
       const outcome = await run_otis_tool_turn(api_key, request, dispatch);
       if (outcome.status !== "reply_ready") {
         status_line.textContent = `${text.conversation.thinking_interrupted} ${outcome.detail}`;

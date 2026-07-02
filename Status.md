@@ -4,13 +4,13 @@
 
 ## Where we are
 
-**Through M4's notebook mechanism**, verified against code (`tsc` / suite / build green): the whole journey runs end-to-end (onboarding → meet-Otis → Home → Topic → deferred-reveal) with the live notebook and full conversation persistence. Dev runs on Haiku; shipped target is Opus for Otis, Haiku for auxiliary calls.
+**Through M4's realm seam**, verified against code (`tsc` / suite / build green): the whole journey runs end-to-end (onboarding → meet-Otis → Home → Topic → deferred-reveal) with the live notebook, full conversation persistence, and Otis able to pull a realm mid-conversation. Dev runs on Haiku; shipped target is Opus for Otis, Haiku for auxiliary calls.
 
-This session was **design, not code** — every decision is now written into the docs. Nothing here restates them; the pointers below lead to each.
+The realm seam landed with one refinement over the plan: the realm listing folded **into the `read_realm` tool** (stance + registry-derived listing + `strict` enum), so **the assembler and system prompt are untouched** — realms are a pure tools concern. The registry is built from **YAML frontmatter** in each `otis/realms/*.md`. A new generic **tool-bundle** seam (`compose_tool_bundles`) lets the topic-conversation turn and onboarding each declare their own tool sets independently, so neither can break the other; `end_meeting` is now onboarding-only. Both turns carry realms.
 
 ## Next step
 
-**Build the realm seam** — M4's last piece: a small always-on **realm map** + the **`read_realm`** tool + composing the authored `otis/realms/*.md` (never imported today). Realms are `read_realm`-only; there is no assembler realm slot. Then the **first/second-person sweep**, **test reconciliation**, and **arch-check #2** (closes the Notebook load-test).
+**The first/second-person sweep (brief)** — verify the *whole assembled prompt* holds the single frame (I = Otis, you = the person): the user-context heading, `notebook_stance.md`, the realm bodies. Watch live for I/you attribution slips. Test reconciliation is already green (new tests for the realm registry + bundle composition). Then **arch-check #2** (closes the Notebook load-test).
 
 After that, **M5 — Music & Soundscapes** (the next milestone). Persona authoring (`otis/`) and translation are continuous craft, never gates.
 

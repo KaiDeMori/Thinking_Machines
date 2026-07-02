@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 import type { Tool_dispatch, Tool_result_payload } from "../anthropic/anthropic_client_seam";
+import type { Tool_bundle } from "./tool_composition";
 import {
   delete_notebook_page,
   is_reserved_page_title,
@@ -134,6 +135,12 @@ export function create_notebook_dispatch(user_id: string): Tool_dispatch {
     }
     return result;
   };
+}
+
+// The notebook capability as one composable bundle, bound to the user whose notebook it reads and
+// writes. A turn site combines it with whatever other bundles it wants via compose_tool_bundles.
+export function notebook_tool_bundle(user_id: string): Tool_bundle {
+  return { tools: notebook_tools, dispatch: create_notebook_dispatch(user_id) };
 }
 
 function has_page(pages: Record<string, string>, page_title: string): boolean {

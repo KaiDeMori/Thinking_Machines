@@ -6,7 +6,9 @@ import { current_UI_strings } from "../localisation/current_UI_strings";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
 import { assemble_otis_prompt, type Otis_prose_layers } from "../otis/otis_prompt_assembler";
 import { build_user_context_for_current_user } from "../otis/otis_user_context";
-import { create_notebook_dispatch, notebook_tools } from "../otis/notebook_tools";
+import { notebook_tool_bundle } from "../otis/notebook_tools";
+import { realm_tool_bundle } from "../otis/realm_tools";
+import { compose_tool_bundles } from "../otis/tool_composition";
 import {
   otis_character_layer,
   otis_notebook_stance_layer,
@@ -80,20 +82,21 @@ export async function execute_pending_turn(
     return { success: false, error_detail: "No current user for this turn." };
   }
 
+  const { tools, dispatch } = compose_tool_bundles([
+    notebook_tool_bundle(current_user.user_id),
+    realm_tool_bundle,
+  ]);
+
   const request = assemble_otis_prompt({
     prose_layers: build_prose_layers(selected_intent),
     user_context: await build_user_context_for_current_user(),
     conversation: build_conversation(prior_complete_turns, pending_turn.user_prompt),
     model: otis_model,
     max_tokens: otis_reply_max_tokens,
-    tools: notebook_tools,
+    tools,
   });
 
-  const outcome = await run_otis_tool_turn(
-    api_key,
-    request,
-    create_notebook_dispatch(current_user.user_id),
-  );
+  const outcome = await run_otis_tool_turn(api_key, request, dispatch);
   if (outcome.status !== "reply_ready") {
     return { success: false, error_detail: outcome.detail };
   }
