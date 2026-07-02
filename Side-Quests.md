@@ -18,3 +18,7 @@ So the idea "we don't stream" still holds, but maybe there is a hybrid approach?
 Could it make sense to give otis a tool that works like "show this single line right now to the user" or "set initial status line"?
 Ideally we would use this only at the very start of the turn, since once we show the "during thinking" UI, we really dont want to update it anymore (that would be against our "calm" approach).
 
+# page reload during thinking
+I am not sure if that is even possible, but ideally, we would have a way to "survive" a page reload during thinking. Maybe even a browser close?
+Really not sure. we nee to inspect API docs and online to find out what the options (if any) are.
+
