@@ -52,14 +52,15 @@ import { build_continue_button } from "./onboarding";
 const meet_otis_conversation_kind = "meet_otis";
 
 // Otis's side of "either party can wrap". Without a real way to end the meeting, the model
-// drifts past its own farewell into starting the actual thinking — which belongs to Topics,
+// drifts past its own close into starting the actual thinking — which belongs to Topics,
 // never here. The tool makes the ending an explicit act the step can observe.
 const end_meeting_tool: Anthropic.Tool = {
   name: "end_meeting",
   description:
     "End our first meeting. Call this in your closing turn, once you have written your first " +
-    "sense of the person into the notebook — then say your farewell: it is the last thing they " +
-    "read here, and the app carries them onward from it.",
+    "sense of the person into the notebook — then close warmly: not a goodbye, but the sense " +
+    "that you are about to begin together. Your words are the last thing they read before they " +
+    "step into the app.",
   strict: true,
   input_schema: { type: "object", additionalProperties: false, properties: {}, required: [] },
 };
@@ -69,7 +70,7 @@ const end_meeting_tool: Anthropic.Tool = {
 const reply_max_tokens = 4096;
 
 // The onboarding hand-off line shown if Otis closes the meeting with only tool calls and no
-// spoken farewell — the gentle hand-off from "who are you?" into the app. Placeholder: it is
+// spoken closing line — the gentle hand-off from "who are you?" into the app. Placeholder: it is
 // user-facing but not yet localised, and may be replaced by advancing straight on or by steering
 // Otis to always end on a line (see planning/internationalisation.md, Open).
 const meet_otis_continue_line = "Let's go on, then.";
@@ -248,16 +249,16 @@ async function initialize_meet_otis_step(
         tools: [...notebook_tools, end_meeting_tool],
       });
       // Otis's end_meeting call is observed here rather than parsed from the reply: the notebook
-      // dispatch handles everything else, and the flag closes the meeting once the farewell lands.
+      // dispatch handles everything else, and the flag closes the meeting once the closing reply lands.
       // Only the loop's final text reaches the screen, so the result steers the model to speak
-      // its farewell after the call rather than falling silent.
+      // its closing words after the call rather than falling silent.
       let otis_ended_meeting = false;
       const notebook_dispatch = create_notebook_dispatch(user_id);
       const dispatch: Tool_dispatch = async (tool_use) => {
         if (tool_use.name === end_meeting_tool.name) {
           otis_ended_meeting = true;
           return {
-            text: "The meeting is closed. Now say your farewell — it is the last thing they will read here.",
+            text: "The meeting is closed. Now close warmly — not a goodbye, but a welcome onward — the last thing they read before stepping into the app.",
             is_error: false,
           };
         }
@@ -269,9 +270,9 @@ async function initialize_meet_otis_step(
         return;
       }
       // Either party's close lands the same way: the wrapped flag rides in the same write as the
-      // closing reply, so a reload can never show the farewell yet reopen the meeting.
+      // closing reply, so a reload can never show the close yet reopen the meeting.
       const closes_meeting = pending_turn.wraps || otis_ended_meeting;
-      // Otis can close the meeting with only tool calls and no spoken farewell; rather than show
+      // Otis can close the meeting with only tool calls and no spoken closing line; rather than show
       // the neutral no-text notice as the meeting closes into the app, the onboarding hand-off
       // gets its own gentle line. A textless turn that is not a close still falls back to neutral.
       const reply_to_store = outcome.reply_text

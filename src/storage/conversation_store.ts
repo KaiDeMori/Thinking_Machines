@@ -90,7 +90,7 @@ export async function append_conversation_turn(
 }
 
 // A closing reply carries its `wraps_conversation` in the same transaction: persisting the
-// wrapped flag separately would open a gap in which a reload shows the farewell but reopens the
+// wrapped flag separately would open a gap in which a reload shows the closing reply but reopens the
 // conversation.
 export async function store_conversation_reply(
   user_id: string,
