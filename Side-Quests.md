@@ -38,3 +38,7 @@ But it might also play into that old human vanity of "linking to talk about ones
 # viewport
 The viewport after a transition is all over the place. Basically chaotic.
 We have to find a common solutions where to put the viewport after any kind of transition. I think the best solution is to always put it at the top of the page, so that the user can see the first lines of the conversation.
+
+# Configuration button
+It needs to find its place in the UI. stable.
+Currently it shows up next to all kinds of buttons (since we ignored that so far 😁)
