@@ -6,12 +6,6 @@ import {
   type Stored_topic,
 } from "../storage/topic_store";
 
-// The in-memory live Topic, shared by the topic-start and conversation pages so the prompt
-// box has one lifecycle to drive. A new Topic exists only in memory at first (the question
-// click sets the intent but persists nothing); the first autosave or Send calls
-// persist_if_needed, which writes the Topic record and sets the active-Topic pointer — the
-// moment it becomes the live Topic on storage.
-
 export interface Topic_session {
   get_intent(): Available_intent;
   get_topic_id(): string;
@@ -56,7 +50,6 @@ export function resume_topic_session(
       await update_topic_intent(stored_topic.topic_id, next_intent.intent_id);
     },
     async persist_if_needed() {
-      // A resumed Topic is already persisted and already the active one.
     },
   };
 }

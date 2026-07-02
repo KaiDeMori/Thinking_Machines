@@ -3,7 +3,6 @@ import { describe, it, expect } from "vitest";
 import { is_well_formed_anthropic_api_key } from "@src/anthropic/api_key_format";
 
 const prefix = "sk-ant-api03-";
-// A canonical-length body (~95 base64url characters), and one exercising the whole base64url alphabet.
 const plain_body = "A".repeat(95);
 const mixed_body = "Ab9-_".repeat(19); // 95 chars: upper, lower, digit, dash, underscore
 const valid_key = prefix + plain_body;

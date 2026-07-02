@@ -7,28 +7,14 @@ import tender_realm_file from "../../otis/realms/tender.realm.md?raw";
 import scaffold_yield_realm_file from "../../otis/realms/scaffold_yield.realm.md?raw";
 import enough_realm_file from "../../otis/realms/enough.realm.md?raw";
 
-// Realms are Otis's transient modes of being — a stance layer pulled in mid-conversation and let go
-// again, never sitting in the always-on core. Otis pulls one itself with the read_realm tool; there
-// is no app-state trigger and no assembler slot. The registry is the single source: it drives the
-// read_realm argument enum, the listing woven into the tool description, and the body the tool
-// returns — so a realm is offered, guessable, and loadable from exactly one place, and adding a
-// realm file adds it everywhere at once with no second authoring step.
-
 export const read_realm_tool_name = "read_realm";
 
-// One realm, parsed from its authored file. The name and the when-to-reach-for-it description come
-// from the file's YAML frontmatter (the same shape skill and agent files use); the body is the
-// prose beneath, which is what read_realm hands back to the model.
 export interface Realm_entry {
   name: string;
   description: string;
   body: string;
 }
 
-// Parses a realm file's leading YAML frontmatter (name + description as single-line values) and the
-// prose body beneath it. Returns null when the frontmatter, either required field, or the body is
-// missing — a malformed realm file simply drops out of the registry rather than breaking the app,
-// keeping faith with "a realm only enriches, never rescues".
 export function parse_realm_file(raw: string): Realm_entry | null {
   const byte_order_mark = "﻿";
   const without_bom = raw.startsWith(byte_order_mark) ? raw.slice(byte_order_mark.length) : raw;
@@ -66,9 +52,6 @@ export function build_realm_registry(raw_files: string[]): Realm_entry[] {
     .filter((entry): entry is Realm_entry => entry !== null);
 }
 
-// The stance behind reaching for a realm at all — deliberately in the tool itself, not a separate
-// prose layer, so the whole realm capability travels as one thing. The when-to-reach list is
-// derived from the registry, so it never drifts from the realms that actually exist.
 export function build_read_realm_tool(registry: Realm_entry[]): Anthropic.Tool {
   const realm_listing = registry.map((realm) => `- ${realm.name}: ${realm.description}`).join("\n");
   const description =
@@ -92,9 +75,6 @@ export function build_read_realm_tool(registry: Realm_entry[]): Anthropic.Tool {
   };
 }
 
-// Pure: given the registry and one read_realm call, return the realm body the model reads back. The
-// argument is an enum of the registry's own names, so a valid call always resolves; the not-found
-// branch is a structural guard, never a fuzzy match.
 export function evaluate_read_realm(
   registry: Realm_entry[],
   tool_use: Anthropic.ToolUseBlock,
@@ -117,9 +97,6 @@ function strip_wrapping_quotes(value: string): string {
   return value;
 }
 
-// The authored realms, loaded at build time via Vite's ?raw. This is the one impure edge; the parse,
-// build, tool, and dispatch above are all pure over plain strings, so they stay unit-testable
-// without the filesystem.
 export const realm_registry: Realm_entry[] = build_realm_registry([
   tender_realm_file,
   scaffold_yield_realm_file,
@@ -128,7 +105,6 @@ export const realm_registry: Realm_entry[] = build_realm_registry([
 
 export const read_realm_tool: Anthropic.Tool = build_read_realm_tool(realm_registry);
 
-// Static — realms need no per-user context, so the bundle is a constant rather than a factory.
 export const realm_tool_bundle: Tool_bundle = {
   tools: [read_realm_tool],
   dispatch: async (tool_use) => evaluate_read_realm(realm_registry, tool_use),

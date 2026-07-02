@@ -8,8 +8,6 @@ import {
 } from "@src/storage/session_state_store";
 import { create_user } from "@src/storage/user_store";
 
-// The open-app decision is driven entirely by localStorage state, so it is testable without
-// IndexedDB.
 describe("determine_initial_route", () => {
   beforeEach(() => {
     window.localStorage.clear();

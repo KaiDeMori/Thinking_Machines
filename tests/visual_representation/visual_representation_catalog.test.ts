@@ -5,10 +5,6 @@ import {
   visual_representations,
 } from "@src/visual_representation/visual_representation_catalog";
 
-// The visual representation is now stored as a stable id; resolution maps that id back to its entry
-// and still accepts the legacy display label for records written before the split. "none"/"None" is
-// not a representation, so it resolves to nothing and the renderer shows no image — the same path as
-// an unset choice, with no special-casing.
 describe("visual_representation_catalog — resolve_visual_representation", () => {
   it("maps each representation's stored id to its entry", () => {
     expect(resolve_visual_representation("soki")?.id).toBe("soki");

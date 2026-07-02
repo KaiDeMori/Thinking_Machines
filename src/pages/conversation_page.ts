@@ -20,22 +20,12 @@ import { build_thinking_visual_context } from "../thinking_visuals/thinking_visu
 import { thinking_visuals } from "../thinking_visuals/thinking_visual_catalog";
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 
-// The deferred reveal: while Otis thinks the user sees a calm waiting screen — a fuzzy line and the
-// buttons that step into a thinking visual — never a spinner, and the response is never shown until
-// asked for. A chosen visual fills the viewport; when the reply arrives its finish transition is the
-// ambient cue (no ping, badge, or sound) and a "Show me" button appears. Copy uses fuzzy timing,
-// never a timer, and is localised per render.
-
 type Waiting_state =
   | { kind: "idle" }
   | { kind: "thinking" }
   | { kind: "ready" }
   | { kind: "failed"; detail: string };
 
-// The single-turn dialog view: it shows only the latest revealed Otis reply (the user's prompt is
-// not echoed), with flip navigation through past replies. A fresh reply waits behind the "Show me"
-// gate. Model output is untrusted, so rendered markdown is sanitized before it touches the DOM.
-// Back to Home is the only exit.
 export function render_conversation_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
   void initialize_conversation_page(mount_point, navigate);
@@ -84,10 +74,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   flip_forward_button.textContent = "→";
   flip_controls.append(flip_back_button, position_label, flip_forward_button);
 
-  // The waiting screen for the live turn: a fuzzy line, the icon buttons that step into a thinking
-  // visual (shown while thinking), and the "Show me" button (shown when the reply is ready and no
-  // visual is active — when one is, its own button carries the reveal). The full-viewport visual
-  // itself lives in the overlay below.
   const waiting_area = document.createElement("section");
   waiting_area.className = "waiting-area";
   const waiting_state_line = document.createElement("p");
@@ -102,10 +88,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   });
   waiting_area.append(waiting_state_line, thinking_visual_buttons, reveal_button);
 
-  // The full-viewport overlay a chosen visual lives in. Its "Show me" button triggers the very
-  // same reveal as the page's, so there is only one way to reveal a response; the visual context is
-  // built once here and the activated visual draws its content (salient words, away invitation)
-  // from it during the wait.
   const thinking_visual_overlay = create_thinking_visual_overlay({
     reveal_label: text.conversation.reveal_button,
     on_reveal: () => {
@@ -114,12 +96,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     visual_context: build_thinking_visual_context(),
   });
 
-  // The reply that has arrived but not yet been revealed, rendered ahead of time so the reveal
-  // is instant — the waiting was already done; the reveal is a gift, not a load.
   let pending_reveal_html: string | null = null;
   let pending_reveal_turn_id: string | null = null;
-  // Seed from the persisted turn so arriving on an in-flight turn (the topic-start hand-off, or a
-  // reload) shows the waiting screen at once rather than flashing the composer.
   let current_waiting_state: Waiting_state = initial_waiting_state(active_topic.turns);
 
   const prompt_box = create_prompt_box({
@@ -148,9 +126,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     }
   });
 
-  // Stepping into a thinking visual: it fills the viewport immediately. If the reply is already
-  // waiting, the visual goes straight to its finished state and offers the reveal; otherwise it
-  // runs until the reply arrives.
   function activate_thinking_visual(visual: Thinking_visual): void {
     thinking_visual_overlay.activate(visual);
     if (current_waiting_state.kind === "ready") thinking_visual_overlay.finish();
@@ -167,20 +142,11 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     const reply = has_replies ? (complete_turns[viewing_index]?.otis_reply ?? "") : "";
     reply_container.innerHTML = render_markdown_to_safe_html(reply);
 
-    // The ghost text invites only a Topic's very first words; once a reply exists the composer
-    // needs no introduction.
     prompt_box.show_first_words_invitation(!has_replies);
 
     apply_waiting_visibility();
   }
 
-  // The waiting screen belongs to the live turn and replaces the conversation view: while Otis
-  // thinks, and while a reply waits behind the gate, the previous reply and the flip controls leave
-  // the screen, so the wait is the calm screen the design asks for — never the old response with a
-  // status line beneath it. A failure is not a wait: the conversation view returns so the
-  // interrupted line never sits on an empty page. The visual buttons show while thinking; the "Show
-  // me" button when a reply is ready. The prompt box composes the NEXT turn, so it belongs only when
-  // viewing the latest reply with nothing in flight.
   function apply_waiting_visibility(): void {
     const viewing_latest = viewing_index >= complete_turns.length - 1;
     const state = current_waiting_state;
@@ -205,18 +171,12 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
         break;
       case "thinking":
         waiting_state_line.textContent = text.conversation.thinking_state_line;
-        // A fresh turn starts on the calm waiting screen — never inheriting a prior visual.
         thinking_visual_overlay.deactivate();
-        // The live turn owns the latest position: if a flip slipped in while Send was still
-        // persisting, come back — view included — so the waiting screen (and later the gate)
-        // can appear over the right reply.
         viewing_index = complete_turns.length - 1;
         render_current_view();
         break;
       case "ready":
         waiting_state_line.textContent = text.conversation.ready_state_line;
-        // If the user is inside a visual, its finish transition is the ambient cue; otherwise the
-        // "Show me" button appearing on the page is.
         if (thinking_visual_overlay.is_active()) thinking_visual_overlay.finish();
         break;
       case "failed":
@@ -264,9 +224,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     render_current_view();
   }
 
-  // A reply that arrived but was never revealed waits patiently; a turn still awaiting a reply
-  // means the network dropped after the prompt was persisted but before Otis answered, so we
-  // retry it once. Either way the user's words and Otis's answer are never lost.
   async function resume_unfinished_turn(): Promise<void> {
     const refreshed = await read_active_topic();
     const turns = refreshed?.turns ?? [];
@@ -325,7 +282,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   await resume_unfinished_turn();
 }
 
-// The icon-only buttons that step into a thinking visual, built from the set in its fixed order.
 function build_thinking_visual_buttons(
   on_choose: (visual: Thinking_visual) => void,
 ): HTMLDivElement {
@@ -346,9 +302,6 @@ function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
   return turns.filter((turn) => turn.turn_status === "complete");
 }
 
-// The waiting state to open on, read from the persisted turns: a reply already waiting behind the
-// gate lands on "ready", an unanswered turn on "thinking", otherwise idle. Lets the first render
-// match what resume_unfinished_turn will confirm, with no flash of the composer in between.
 function initial_waiting_state(turns: Stored_turn[]): Waiting_state {
   if (latest_turn_with_status(turns, "ready_to_reveal")) return { kind: "ready" };
   if (latest_turn_with_status(turns, "awaiting_reply")) return { kind: "thinking" };

@@ -5,9 +5,6 @@ import {
   parse_salient_words,
 } from "@src/thinking_visuals/thinking_visual_content";
 
-// The content layer feeds the thinking visuals from the quick Haiku call. Its parsing is lenient by
-// design — the call is auxiliary — and it must degrade to empty/static content so a visual never
-// blocks or breaks (see planning/thinking_time.md).
 describe("thinking_visual_content — parse_salient_words", () => {
   it("splits a one-per-line list into clean words", () => {
     expect(parse_salient_words("dawn\nharbour\nslow tide\n")).toEqual(["dawn", "harbour", "slow tide"]);

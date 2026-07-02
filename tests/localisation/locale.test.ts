@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 
 import { locale_options, resolve_locale_id } from "@src/localisation/locale";
 
-// Built from code points so the source stays plain ASCII and each whitespace gremlin is exact.
 const tab = String.fromCharCode(0x09);
 const newline = String.fromCharCode(0x0a);
 const carriage_return = String.fromCharCode(0x0d);
@@ -10,10 +9,6 @@ const no_break_space = String.fromCharCode(0x00a0);
 const byte_order_mark = String.fromCharCode(0xfeff);
 const zero_width_space = String.fromCharCode(0x200b);
 
-// The stored language is always a spelled-out id we wrote (chosen from locale_options). Resolution
-// normalises case and surrounding whitespace and matches a known id exactly; an abbreviation, a
-// regional tag, or any other stored value is unrecognised and lands on the default rather than
-// throwing.
 describe("localisation — resolve_locale_id", () => {
   it("maps the stable spelled-out ids through", () => {
     expect(resolve_locale_id("english")).toBe("english");
@@ -57,8 +52,6 @@ describe("localisation — resolve_locale_id", () => {
     expect(resolve_locale_id("日本語")).toBe("english");
     expect(resolve_locale_id("🦄")).toBe("english");
     expect(resolve_locale_id("x".repeat(1000))).toBe("english");
-    // A zero-width space is not whitespace, so it is not stripped and the value never matches a
-    // known id — the safe default is exactly what we want for a garbage value.
     expect(resolve_locale_id(`${zero_width_space}deutsch`)).toBe("english");
   });
 });

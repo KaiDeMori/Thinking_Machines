@@ -5,9 +5,6 @@ import {
   derive_topic_title,
 } from "@src/storage/topic_store";
 
-// The pure title/turn helpers of the topic store. Topics themselves live in IndexedDB (exercised
-// by the manual end-to-end check); the active-Topic pointer and prompt draft moved to
-// session_state_store (see its own test).
 describe("topic_store — derive_topic_title", () => {
   it("uses the opening words as written when they are short", () => {
     expect(derive_topic_title("Why is the sky blue?")).toBe("Why is the sky blue?");

@@ -15,12 +15,8 @@ import { install_storage_reset_console_helper } from "./dev/storage_reset_consol
 
 install_submit_shortcuts();
 
-// Register the self-hosted fonts with base-aware URLs.
 register_bundled_fonts();
 
-// A fresh app load is a fresh start for the new-user flow: drop this tab's pointer to any
-// in-progress onboarding user, so an abandoned flow never resumes or leaks into this session. The
-// half-made record it pointed at is harmless — it has no name, so it is never chosen and never listed.
 clear_onboarding_user_id();
 
 const application_root = document.getElementById("app");

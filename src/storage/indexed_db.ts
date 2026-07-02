@@ -1,8 +1,3 @@
-// The single IndexedDB database for everything heavy and per-user: Topics, notebooks, and
-// out-of-Topic conversations. Small config stays in localStorage. All stores are created in the
-// same upgrade; bump the version when the shape changes (storage is wiped between tests, so there
-// is no migration yet).
-
 const database_name = "thinking_machines";
 const database_version = 1; //do NOT change for now
 
@@ -34,9 +29,6 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
   });
 }
 
-// Resolves once a write transaction commits. `operate` issues its IndexedDB requests
-// synchronously against the store; the promise settles on the transaction, not the request,
-// so read-modify-write (get then put) within `operate` is safe.
 export function run_write_transaction(
   database: IDBDatabase,
   store_name: string,

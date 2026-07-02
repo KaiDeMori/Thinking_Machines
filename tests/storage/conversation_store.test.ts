@@ -6,10 +6,6 @@ import {
   type Stored_conversation_turn,
 } from "@src/storage/conversation_store";
 
-// The pure helpers of the out-of-Topic conversation store. The records themselves live in
-// IndexedDB (exercised by the manual end-to-end check, like Topics); what is testable is the
-// turn-record shape and the mapping from persisted turns to the Messages request.
-
 function completed_turn(user_message: string, otis_reply: string): Stored_conversation_turn {
   return { ...build_conversation_turn_record(user_message, false), otis_reply };
 }

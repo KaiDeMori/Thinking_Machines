@@ -7,14 +7,6 @@ import {
   run_write_transaction,
 } from "./indexed_db";
 
-// Conversations outside the Topic loop — currently just meet-Otis (the store is keyed by kind, so
-// another out-of-Topic flow could reuse it). Every conversation with Otis persists in full, turn by
-// turn, persist-early: the user's message is written when it is sent and the reply lands in the same
-// turn record when it arrives, so neither direction can be lost to a reload. One record per user and
-// kind. A turn carrying `wraps` is the user's closing message; the conversation-level `wrapped` flag
-// is set in the same write that lands the closing reply, so an interrupted close simply resumes as a
-// pending turn instead of stranding a half-closed conversation.
-
 export type Conversation_kind = "meet_otis";
 
 export interface Stored_conversation_turn {
@@ -46,9 +38,6 @@ export function build_conversation_turn_record(
   };
 }
 
-// Renders the persisted turns into the Messages shape. Every user message rides; a turn still
-// awaiting its reply contributes only its user side — so the request for a pending turn is built
-// straight from the same record the turn was persisted to.
 export function conversation_turns_to_messages(
   turns: Stored_conversation_turn[],
 ): Anthropic.MessageParam[] {
@@ -89,9 +78,6 @@ export async function append_conversation_turn(
   });
 }
 
-// A closing reply carries its `wraps_conversation` in the same transaction: persisting the
-// wrapped flag separately would open a gap in which a reload shows the closing reply but reopens the
-// conversation.
 export async function store_conversation_reply(
   user_id: string,
   conversation_kind: Conversation_kind,
@@ -110,8 +96,6 @@ export async function store_conversation_reply(
   });
 }
 
-// Read-modify-write inside one transaction; a missing record is born on its first mutation, so
-// callers never need a separate create step.
 async function mutate_conversation(
   user_id: string,
   conversation_kind: Conversation_kind,

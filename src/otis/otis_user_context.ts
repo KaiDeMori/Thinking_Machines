@@ -8,9 +8,6 @@ import { resolve_locale_id } from "../localisation/locale";
 import { language_hint_for_locale } from "../localisation/language_hint";
 import type { Otis_user_context } from "./otis_prompt_assembler";
 
-// Gathers the dynamic per-user context the assembler renders into Otis's system prompt: the
-// notebook's reserved page and its other page titles, and the language hint from the user's
-// resolved locale. Everything stays null/empty until onboarding and later Topics seed it.
 export async function build_user_context_for_current_user(): Promise<Otis_user_context> {
   const current_user = read_current_user();
   if (!current_user) return assemble_user_context(null, null);
@@ -19,9 +16,6 @@ export async function build_user_context_for_current_user(): Promise<Otis_user_c
   return assemble_user_context(language_hint, notebook);
 }
 
-// The pure mapping from stored data to the assembler's structured context. The reserved page rides
-// in full; the other page titles ride as a list, their bodies fetched on demand via the
-// notebook_read_page tool.
 export function assemble_user_context(
   language_hint: string | null,
   notebook: Stored_notebook | null,

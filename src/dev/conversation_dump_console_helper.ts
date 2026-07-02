@@ -6,13 +6,6 @@ import {
 import type { Stored_conversation } from "../storage/conversation_store";
 import { read_named_users } from "../storage/user_store";
 
-// Dev-console convenience: print every stored out-of-Topic conversation, turn by turn, in a form
-// that copies cleanly out of the browser dev tools — one string, one console.log, so it selects
-// and copies as a single block (same reasoning as the notebook dump helper). Installed on window
-// (see main.ts).
-//
-// Usage, in the browser dev tools:
-//   await dump_conversations()
 async function dump_conversations(): Promise<void> {
   console.log(await format_all_conversations());
 }

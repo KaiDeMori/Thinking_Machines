@@ -4,8 +4,6 @@ import { UI_strings_for_locale } from "@src/localisation/current_UI_strings";
 
 const locales = ["english", "deutsch"] as const;
 
-// Invisible, control, and combining code points are built from their numbers so this source file
-// stays plain ASCII and the exact bytes under test are never ambiguous.
 const tab = String.fromCharCode(0x09);
 const newline = String.fromCharCode(0x0a);
 const control_character = String.fromCharCode(0x01);
@@ -20,9 +18,6 @@ const em_dash = String.fromCodePoint(0x2014);
 
 type Shape = { [key: string]: "string" | "function" | Shape };
 
-// The `satisfies UI_strings` declaration already guarantees each catalog covers every key; this
-// reduces a catalog to the kind (string vs function) of each leaf so the two can be compared,
-// catching any locale that fills a key with the wrong shape of value.
 function shape_of(value: object): Shape {
   const result: Shape = {};
   for (const [key, entry] of Object.entries(value)) {
@@ -43,8 +38,6 @@ function collect_authored_strings(value: object): string[] {
   return collected;
 }
 
-// C0 control characters, DEL, the zero-width family, and the byte-order mark — invisible gremlins
-// that should never ride along inside an authored interface string.
 function has_invisible_gremlin(text: string): boolean {
   for (const character of text) {
     const code_point = character.codePointAt(0) ?? 0;
@@ -56,14 +49,11 @@ function has_invisible_gremlin(text: string): boolean {
   return false;
 }
 
-// Replicas of the catalogs' own date formatters, so the expected date suffix is pinned within the
-// run without depending on a specific ICU version's exact wording.
 const date_formatters: Record<(typeof locales)[number], Intl.DateTimeFormat> = {
   english: new Intl.DateTimeFormat("en", { dateStyle: "medium" }),
   deutsch: new Intl.DateTimeFormat("de", { dateStyle: "medium" }),
 };
 
-// Titles come from the user's own first words, so the interpolation must survive anything.
 const gremlin_titles: Record<string, string> = {
   empty: "",
   only_whitespace: "   ",

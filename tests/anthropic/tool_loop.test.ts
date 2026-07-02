@@ -6,8 +6,6 @@ import {
   type Tool_result_payload,
 } from "@src/anthropic/anthropic_client_seam";
 
-// The loop only reads stop_reason and content, so minimal shapes cast to the SDK types keep the
-// tests robust against unrelated fields on the full Message type.
 function tool_use_message(id: string, name: string, input: unknown): Anthropic.Message {
   return {
     stop_reason: "tool_use",
@@ -22,8 +20,6 @@ function final_text_message(text: string): Anthropic.Message {
   } as unknown as Anthropic.Message;
 }
 
-// A create call that replays scripted responses in order and snapshots the messages it was handed
-// each round, so a test can assert exactly what the model saw on the next round.
 function scripted_creator(responses: Anthropic.Message[]) {
   const seen_messages: Anthropic.MessageParam[][] = [];
   let index = 0;
@@ -78,8 +74,6 @@ describe("drive_tool_loop", () => {
     expect(dispatched).toHaveLength(1);
     expect(dispatched[0].name).toBe("notebook_write_page");
 
-    // Two model calls: the first sees only the opening turn; the second also sees the assistant
-    // tool_use turn and our tool_result turn.
     expect(seen_messages).toHaveLength(2);
     expect(seen_messages[0]).toEqual(start);
     const second_round = seen_messages[1];

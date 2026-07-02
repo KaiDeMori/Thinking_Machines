@@ -6,11 +6,6 @@ import {
 } from "./storage/session_state_store";
 import { read_current_user } from "./storage/user_store";
 
-// On app-open: configure the key first, then — if no user exists yet — begin the new-user flow at
-// the language choice (its first step), then land an already-promoted user back on their
-// unfinished onboarding step if one is recorded, then resume a live Topic if the active-Topic
-// pointer is set, otherwise land on Home. All inputs are
-// localStorage-backed, so this decision is pure with respect to IndexedDB.
 export function determine_initial_route(): Route {
   if (read_stored_api_key() === null) return { name: "technical_config" };
   if (read_current_user() === null) return { name: "onboarding", step: "language" };
@@ -22,9 +17,6 @@ export function determine_initial_route(): Route {
   return { name: "home" };
 }
 
-// Only the steps after the name promotion are ever recorded (before it, the half-made onboarding
-// user is abandoned on reload by design); the stored string is untrusted, so it is checked against
-// the real steps before it becomes a route.
 const resumable_onboarding_steps: readonly Onboarding_step[] = [
   "visual_representation",
   "welcome",

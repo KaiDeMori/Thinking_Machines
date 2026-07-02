@@ -19,12 +19,6 @@ import { theme_option_ids } from "./appearance_options";
 import { render_markdown_to_safe_html } from "../markdown/render_markdown";
 import example_markdown from "../../example_text.md?raw";
 
-// The shared appearance controls — theme, reading font, code font, and text size. Reused identically
-// by the onboarding appearance step and the Config → Appearance page, where build_appearance_layout
-// places them in the left rail beside the live preview. Every change writes through the effective
-// current user and re-applies theme + fonts to the document root, so the whole surface — including the
-// preview, which inherits from that root — updates instantly. The user chooses family + size only —
-// weight/italic/headings are the renderer's job.
 export function build_appearance_controls(): HTMLElement {
   const container = document.createElement("div");
   container.className = "appearance-controls";
@@ -66,13 +60,6 @@ export function build_appearance_controls(): HTMLElement {
   return container;
 }
 
-// The two-column appearance layout: a left rail of the given controls beside the live preview. The
-// preview is the real render path (render_markdown_to_safe_html over example_text.md), so what the
-// user sees is exactly what a reply will look like; it deliberately includes a small code block so the
-// code font's effect is visible. It is placed first in the source so that when the layout collapses to
-// a single column on narrow screens it sits on top — immediately visible — rather than buried beneath
-// the controls; on wide screens the grid moves it to the right, where it sticks in view as the rail
-// scrolls.
 export function build_appearance_layout(rail_children: readonly Node[]): HTMLElement {
   const layout = document.createElement("div");
   layout.className = "appearance-layout";
@@ -89,7 +76,6 @@ export function build_appearance_layout(rail_children: readonly Node[]): HTMLEle
   return layout;
 }
 
-// Wraps a setting's control under its heading, grouping the two as one block in the appearance rail.
 function labelled_group(heading_text: string, control: HTMLElement): HTMLElement {
   const group = document.createElement("div");
   const heading = document.createElement("h2");
@@ -101,15 +87,10 @@ function labelled_group(heading_text: string, control: HTMLElement): HTMLElement
 interface Choice {
   readonly id: string;
   readonly label: string;
-  // When set, the button renders its own label in this font — the category and font choices show
-  // themselves (serif in serif, a named font in that font).
   readonly css_font_family?: string;
-  // The font name to availability-check after fonts load; the button is pruned if it is not present.
-  // Omitted for fonts that are always there (browser defaults and bundled fonts).
   readonly check_font_name?: string;
 }
 
-// A row of mutually-exclusive option buttons, reflecting the current selection with a selected class.
 function build_choice_row(
   choices: readonly Choice[],
   selected_id: string,
@@ -138,18 +119,10 @@ function build_choice_row(
   }
 
   prune_unavailable_font_buttons(row);
-  // A row whose buttons each show their own label in a different font gets a hook for the CSS that
-  // top-aligns them: as inline-blocks they would otherwise align by text baseline, which offsets
-  // equal-height boxes by each font's differing baseline and makes them jump a pixel or two when
-  // switching category. Scoped to these rows so baseline layout stays normal everywhere else.
   if (choices.some((choice) => choice.css_font_family)) row.classList.add("appearance-mixed-font-row");
   return row;
 }
 
-// After the browser has settled its font loads, remove any button whose checked font is not genuinely
-// available — but never the currently-selected one (so an active choice is never stranded with no
-// selected button), and never a browser-default or bundled font (those carry no check name). Where the
-// fonts API is missing (e.g. jsdom in tests) nothing is pruned.
 function prune_unavailable_font_buttons(row: HTMLElement): void {
   const prune = () => {
     for (const button of Array.from(row.querySelectorAll<HTMLButtonElement>("button[data-check-font-name]"))) {
@@ -161,21 +134,12 @@ function prune_unavailable_font_buttons(row: HTMLElement): void {
   if (fonts?.ready) void fonts.ready.then(prune);
 }
 
-// The availability check applies only to fonts that rely on the user having them installed. The
-// per-category "browser default" and any bundled (self-hosted) font are always present, so they are
-// never checked or pruned — this keeps the Legibility category's anchor (Atkinson) guaranteed
-// present regardless of load timing.
 function availability_check_name(option: { is_browser_default?: boolean; display_name?: string }): string | undefined {
   if (option.is_browser_default || !option.display_name) return undefined;
   if (bundled_font_families.includes(option.display_name)) return undefined;
   return option.display_name;
 }
 
-// Reading font: a row of category buttons (each rendered in its category's font) and, beneath, the
-// available fonts in the selected category (each rendered in itself). Switching category immediately
-// activates that category's font — its remembered pick from earlier this session, or its first option
-// — so a button is always pressed and the preview updates at once (no dead "nothing selected" state).
-// The per-category memory is in-session only; only the active reading_font is persisted.
 function build_reading_font_control(text: UI_strings, apply_live: () => void): HTMLElement {
   const wrapper = document.createElement("div");
   const fonts_row = document.createElement("div");
@@ -184,9 +148,6 @@ function build_reading_font_control(text: UI_strings, apply_live: () => void): H
   const stored_reading_font = read_effective_current_user()?.reading_font ?? default_reading_font_id;
   let active_category = reading_font_category(stored_reading_font);
 
-  // Remembers the font last chosen in each category this session, so returning to a category restores
-  // that pick rather than snapping back to its first option. Seeded with the stored font for its own
-  // category; never persisted (a reload starts fresh from the stored reading_font).
   const remembered_by_category = new Map<Font_category, string>([[active_category, stored_reading_font]]);
 
   const first_font_in = (category: Font_category): string =>
@@ -230,7 +191,6 @@ function build_reading_font_control(text: UI_strings, apply_live: () => void): H
   return wrapper;
 }
 
-// Code font: a single row of monospace options (browser default + named), each rendered in itself.
 function build_code_font_control(text: UI_strings, apply_live: () => void): HTMLElement {
   const selected = read_effective_current_user()?.code_font ?? default_code_font_id;
   return build_choice_row(

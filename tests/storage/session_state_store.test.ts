@@ -10,9 +10,6 @@ import {
 } from "@src/storage/session_state_store";
 import { create_user, set_current_user } from "@src/storage/user_store";
 
-// The active-Topic pointer and the prompt draft are per-user session state — a session_state blob
-// keyed by user_id in localStorage. jsdom provides a real localStorage, so these are genuine
-// round-trips, and the whole point of the store is that they never bleed across users.
 describe("session_state_store — per-user pointer and draft", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -53,12 +50,10 @@ describe("session_state_store — per-user pointer and draft", () => {
     set_active_topic_pointer("alice-topic");
     save_turn_draft("alice's half-written thought");
 
-    // create_user makes the new user current: Bob starts with an empty namespace, no bleed.
     const bob = create_user("Bob");
     expect(read_active_topic_pointer()).toBeNull();
     expect(read_turn_draft()).toBeNull();
 
-    // Switching back restores Alice's own resume-point and draft — loss-free.
     set_current_user(alice.user_id);
     expect(read_active_topic_pointer()).toBe("alice-topic");
     expect(read_turn_draft()).toBe("alice's half-written thought");

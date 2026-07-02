@@ -1,12 +1,6 @@
 import type { Navigate, Route } from "../app_router";
 import { bundled_faces } from "../fonts/bundled_fonts";
 
-// After the API key is accepted on first run, the app pauses on the preload screen while the bundled
-// fonts are pulled into cache, then enters onboarding. This deliberately runs after the connection
-// test, on its own screen, so each waiting message stays honest: "testing connection" covers only the
-// API round-trip and the preload screen covers only the font download — the two never overlap and so
-// never get blamed for each other's wait. Best-effort: where the FontFaceSet API is missing (jsdom) or
-// a load stalls, a safety timeout lets the app proceed and the normal lazy loading takes over.
 const maximum_preload_wait_ms = 8000;
 
 export async function preload_then_enter(navigate: Navigate, target: Route): Promise<void> {

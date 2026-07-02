@@ -1,8 +1,3 @@
-// The thin seam that loads Otis's authored prose layers (otis/*.md) into the app. Kept separate from
-// the assembler (otis_prompt_assembler.ts) so the composer stays pure and tests or alternate persona
-// drafts can supply persona files directly without touching the filesystem. Vite inlines these at
-// build time via the ?raw suffix, so the static client ships the prose with no runtime fetch.
-
 import otis_character_layer from "../../otis/Otis.md?raw";
 import otis_notebook_stance_layer from "../../otis/notebook_stance.md?raw";
 import otis_meet_otis_script_layer from "../../otis/onboarding/meet_otis.script.md?raw";
@@ -13,10 +8,6 @@ import discuss_intent_layer from "../../otis/intents/discuss.intent.md?raw";
 
 export { otis_character_layer, otis_notebook_stance_layer, otis_meet_otis_script_layer };
 
-// The four session-start questions are the one place Otis offers fixed options: each sets the goal,
-// not the content. Clicking one selects its intent layer for the assembled prompt. The visible
-// question text is interface chrome, so it lives in the localised UI strings catalog keyed by intent
-// id (topic_start.intent_questions); only the model-facing intent layer stays here.
 export type Intent_id = "learn_about" | "interests" | "on_your_mind" | "discuss";
 
 export interface Available_intent {

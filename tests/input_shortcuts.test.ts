@@ -2,8 +2,6 @@ import { describe, it, expect } from "vitest";
 
 import { should_submit_on_key, type Submit_decision_inputs } from "@src/input_shortcuts";
 
-// The keyboard submit policy: single-line inputs submit on Enter or Ctrl/Cmd+Enter; a textarea
-// submits only with a modifier, so a plain Enter stays a new line.
 function decision(overrides: Partial<Submit_decision_inputs>): boolean {
   return should_submit_on_key({
     key: "Enter",

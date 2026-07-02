@@ -6,13 +6,6 @@ import {
 import type { Stored_notebook } from "../storage/notebook_store";
 import { read_named_users } from "../storage/user_store";
 
-// Dev-console convenience: print every stored notebook, page by page, in a form that copies
-// cleanly out of the browser dev tools — the raw object inspector mangles multi-line markdown.
-// The whole dump is assembled into one string and emitted with a single console.log, so it
-// selects and copies as one block. Installed on window (see main.ts).
-//
-// Usage, in the browser dev tools:
-//   await dump_notebook()
 async function dump_notebook(): Promise<void> {
   console.log(await format_all_notebooks());
 }

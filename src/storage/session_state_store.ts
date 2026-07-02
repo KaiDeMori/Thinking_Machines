@@ -1,14 +1,5 @@
 import { read_current_user_id } from "./user_store";
 
-// Light per-user session state that must survive a hard reload synchronously: the active-Topic
-// pointer (zero or one) and the in-progress turn draft. Kept in a small blob per user_id so nothing
-// bleeds across the people who share one browser — a freshly-promoted or newly-switched-to user
-// simply has an empty namespace, and switching away and back preserves each user's own resume-point
-// and draft. Synchronous localStorage is required on both counts:
-// initial_route reads the pointer at boot before any async work, and the draft must not lose the
-// last keystrokes to a crash. Keyed by the chosen user (read_current_user_id) — the pointer and
-// draft are only ever written while a real current user exists, so an onboarding user never owns one.
-
 const session_state_key_prefix = "thinking_machines.session_state.";
 
 interface Stored_session_state {
@@ -32,9 +23,6 @@ function read_session_state(user_id: string): Stored_session_state {
   }
 }
 
-// Applies one change to the current user's session blob, or does nothing when no user is chosen
-// (matching determine_initial_route, which only reads the pointer once a current user exists). An
-// emptied blob is removed entirely rather than left as residue.
 function update_current_session_state(change: (state: Stored_session_state) => void): void {
   const user_id = read_current_user_id();
   if (!user_id) return;
@@ -65,11 +53,6 @@ export function clear_active_topic_pointer(): void {
   });
 }
 
-// The post-promotion stretch of onboarding records its current step here, so a reload lands the
-// user back on that step instead of Home — without this, determine_initial_route would silently
-// truncate onboarding for an already-promoted user (skipping e.g. the meet-Otis conversation).
-// Cleared when onboarding completes — i.e. when the meet-Otis step finishes. Stored as a plain string; the router
-// validates it against the real steps at read time.
 export function read_onboarding_resume_step(): string | null {
   const user_id = read_current_user_id();
   if (!user_id) return null;

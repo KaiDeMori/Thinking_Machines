@@ -1,8 +1,5 @@
 import { read_effective_current_user } from "../storage/user_store";
 
-// The visual theme is recorded during onboarding as a stable id and exposed as a data-attribute on
-// the document root, where the stylesheet's per-theme custom properties key off it. Themes that are
-// planned but not built yet are not resolvable here and fall back to the default.
 export type Theme_id = "light" | "dark" | "pastel";
 
 const default_theme_id: Theme_id = "light";
@@ -14,10 +11,6 @@ export function resolve_theme_id(stored_theme: string | null): Theme_id {
   return default_theme_id;
 }
 
-// Applies the chosen theme to the document root, from the user currently in focus — the in-progress
-// onboarding user while a new-user flow runs, otherwise the chosen user. Called on every navigation
-// so the theme always matches who the interface is presenting, including before any user exists,
-// where it falls back to the default.
 export function apply_current_user_theme(): void {
   const effective_user = read_effective_current_user();
   document.documentElement.dataset.theme = resolve_theme_id(effective_user?.theme ?? null);

@@ -8,18 +8,12 @@ import { render_appearance_step } from "./appearance_step";
 import { render_visual_representation_step } from "./visual_representation_step";
 import { render_welcome_step } from "./welcome_step";
 
-// New-user onboarding as a sequence of routed steps. Each step records its choice (language, theme,
-// name, visual representation) or runs its content (welcome, meet Otis) before advancing.
 export function render_onboarding_step(
   mount_point: HTMLElement,
   navigate: Navigate,
   step: Onboarding_step,
 ): void {
   mount_point.replaceChildren();
-  // From the name promotion onward the user is current, so a reload would land them on Home and
-  // silently truncate onboarding — recording the step lets determine_initial_route resume it. The
-  // pre-promotion steps stay unrecorded on purpose: their abandoned half-user is never chosen
-  // again. Cleared when the meet-Otis step completes — the last step of onboarding.
   if (step !== "language" && step !== "appearance" && step !== "name") {
     save_onboarding_resume_step(step);
   }

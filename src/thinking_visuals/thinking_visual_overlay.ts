@@ -5,13 +5,8 @@ import type {
 } from "./thinking_visual";
 
 export interface Thinking_visual_overlay_config {
-  // The reveal button's label, owned by the page — the single source for the shared reveal copy.
   reveal_label: string;
-  // The shared "Show me" action. The overlay's reveal button and the page's reveal button trigger
-  // the very same reveal, so there is only ever one way to reveal a response.
   on_reveal: () => void;
-  // The content (salient words, away invitation) the activated visual draws on during its run phase.
-  // Built once by the page; each provider reads fresh and degrades gracefully when called.
   visual_context: Thinking_visual_context;
 }
 
@@ -23,13 +18,6 @@ export interface Thinking_visual_overlay {
   is_active(): boolean;
 }
 
-// The full-viewport host a thinking visual lives in once the user steps into it. It owns the
-// scene, the bottom-centre "Show me" button (shown only once the reply has arrived), and the ESC
-// key that leaves the visual. Leaving via ESC is purely visual — it tears the scene down and
-// changes nothing about the conversation or the pending reply.
-// While a visual is open the rest of the page is made inert, so keyboard focus and assistive
-// technology stay with the scene that visually owns the viewport rather than leaking to the
-// controls hidden behind it; focus returns to where it was when the visual is left.
 export function create_thinking_visual_overlay(
   config: Thinking_visual_overlay_config,
 ): Thinking_visual_overlay {
@@ -59,8 +47,6 @@ export function create_thinking_visual_overlay(
     }
   }
 
-  // Confines focus and assistive technology to the viewport-owning scene by making every sibling
-  // of the overlay inert while it is open, and releasing them when it closes.
   function set_background_inert(make_inert: boolean): void {
     const parent = element.parentElement;
     if (!parent) return;
@@ -92,7 +78,6 @@ export function create_thinking_visual_overlay(
   function finish(): void {
     active_visual?.finish();
     reveal_button.hidden = false;
-    // The freshly-appeared reveal is the keyboard's first stop — no hunting behind the scene.
     reveal_button.focus();
   }
 

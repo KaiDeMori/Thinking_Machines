@@ -116,7 +116,6 @@ describe("evaluate_notebook_tool", () => {
   });
 
   it("does not treat inherited object keys as existing pages", () => {
-    // A page titled like a prototype member must not read as present via `in`.
     const evaluation = evaluate_notebook_tool(
       {},
       call("notebook_write_page", { page_title: "toString", full_page_content: "x" }),

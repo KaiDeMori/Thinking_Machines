@@ -2,14 +2,6 @@ import type { Active_thinking_visual } from "../thinking_visual";
 
 const cloud_count = 5;
 
-// Clouds in the sky: a calm sky that fades in on start and drifts while Otis thinks; when the
-// reply arrives it clears — the clouds dissolve and the sky brightens. That clearing is the finish
-// transition, an ambient cue perceptible even in peripheral vision, never a reveal of the response.
-// The sky needs nothing fetched, so its run phase is empty — that
-// phase exists for visuals that do (e.g. animated typography asking Haiku for words). It is
-// entirely CSS-driven: the phases only flip a data attribute the stylesheet transitions against,
-// so no animation loop is kept alive. The palette comes from the theme tokens, and all motion is
-// dropped under prefers-reduced-motion.
 export function create_clouds_in_the_sky(): Active_thinking_visual {
   const element = document.createElement("div");
   element.className = "thinking-visual thinking-visual--clouds-in-the-sky";
@@ -26,7 +18,6 @@ export function create_clouds_in_the_sky(): Active_thinking_visual {
       element.dataset.phase = "drifting";
     },
     run() {
-      // The sky simply drifts; it needs nothing fetched.
     },
     finish() {
       element.dataset.phase = "cleared";

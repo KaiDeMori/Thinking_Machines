@@ -2,8 +2,6 @@ import { describe, it, expect } from "vitest";
 
 import { resolve_theme_id } from "@src/theme/theme_application";
 
-// The onboarding records the theme as its full display label (locked copy); resolution maps
-// those labels to stable ids and defaults safely for anything unrecognised or unset.
 describe("theme_application — resolve_theme_id", () => {
   it("maps the locked onboarding labels to ids", () => {
     expect(resolve_theme_id("light (positive-bias)")).toBe("light");

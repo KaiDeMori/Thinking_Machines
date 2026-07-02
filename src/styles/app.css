@@ -1,9 +1,3 @@
-/*
- * The app's base styling. There is no framework and almost no markup classes: pages build
- * plain elements, so this styles element types within a centred reading column. Colours and
- * sizes come entirely from the theme tokens, so switching themes needs no rule changes here.
- */
-
 *,
 *::before,
 *::after {
@@ -21,7 +15,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* The whole journey mounts here: one calm, centred reading column on every page. */
 #app {
   max-width: var(--measure);
   margin: 0 auto;
@@ -78,8 +71,6 @@ button:disabled {
   cursor: default;
 }
 
-/* The currently-chosen option in a mutually-exclusive group (Appearance settings, the intent
-   questions): a gentle accent highlight, not a shout. */
 button.selected {
   border-color: var(--color-accent);
   background: var(--color-surface-hover);
@@ -115,13 +106,6 @@ label {
   outline-offset: 2px;
 }
 
-/*
- * The deferred reveal's waiting area: a calm space, not a spinner. While Otis thinks it shows
- * a fuzzy line and the "go make a tea" invitation; when the reply is ready the line settles and
- * the "Show me" gate appears. data-waiting-kind is the seam the
- * later thinking visuals hang off. Scoped to the waiting area so the prompt box's own
- * status paragraph is untouched.
- */
 .waiting-area {
   margin: var(--space-lg) 0;
   padding: var(--space-lg);
@@ -153,7 +137,6 @@ label {
   opacity: 0.9;
 }
 
-/* Otis's reply, rendered from markdown. Scoped so reply-only spacing never leaks elsewhere. */
 .otis-reply {
   margin: var(--space-md) 0 var(--space-lg);
 }
@@ -213,8 +196,6 @@ label {
   word-break: break-word;
 }
 
-/* The live sample on the appearance step / Appearance page: a rendered reply that follows the chosen
-   theme, fonts, and size as the user adjusts them. Boxed so it reads as a sample, not page content. */
 .appearance-preview {
   margin-top: var(--space-lg);
   padding: var(--space-md);
@@ -222,28 +203,14 @@ label {
   border-radius: var(--radius);
 }
 
-/* The reading-font list is rebuilt per category, and its self-rendered buttons vary slightly in
-   height between fonts (and in count between categories). A reserved min-height keeps the row's
-   footprint constant, so content below never shifts when switching Serif / Sans / Legibility. In
-   rem, so it scales with the chosen text size. */
 .appearance-font-options {
   min-height: 4.5rem;
 }
 
-/* The category, reading-font, and code-font buttons each render their own label in a different font
-   — the one place in the app where a row of buttons mixes fonts. As inline-blocks they align by text
-   baseline, so equal-height boxes sit a pixel or two apart wherever the fonts' baselines differ (the
-   "jump" when switching category). Aligning the boxes by their top edge removes it; this is scoped to
-   these rows so normal baseline layout is kept for every other button. */
 .appearance-mixed-font-row button {
   vertical-align: top;
 }
 
-/* The Appearance settings lay out as a left rail of controls beside the live preview. By default
-   (narrow screens) this is a single column with the preview on top — it comes first in the source —
-   so it is always seen before the controls. Above the breakpoint the page widens (#app gains
-   .app-wide via the router) and the layout becomes two columns with the preview held on the right.
-   Dropping the rail's leading top margin lets its first row meet the preview's top edge. */
 .appearance-rail > :first-child {
   margin-top: 0;
 }
@@ -253,8 +220,6 @@ label {
     max-width: none;
   }
 
-  /* The preview (right column) is sized to its content but never wider than the reading measure, so
-     it hugs the sample with no empty gutter inside; the rail (left column) takes all the rest. */
   .appearance-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) fit-content(var(--measure));
@@ -267,7 +232,6 @@ label {
     grid-row: 1;
   }
 
-  /* The preview holds the right column and sticks in view as the taller rail scrolls past it. */
   .appearance-layout > .appearance-preview {
     grid-column: 2;
     grid-row: 1;
@@ -276,19 +240,11 @@ label {
     margin-top: 0;
   }
 
-  /* When the controls lead the rail (the onboarding step has no Language/Visual around them), drop
-     their first heading's top margin too, so the rail's top edge meets the preview's. */
   .appearance-rail > .appearance-controls:first-child > :first-child h2 {
     margin-top: 0;
   }
 }
 
-/*
- * The preload screen between the API key and onboarding (see src/pages/preload_page.ts): a still,
- * centred line that pulses gently while the bundled fonts finish loading. It is reached only when
- * those fonts are not already cached, so it is a brief pause rather than a routine screen. The pulse
- * is dropped under prefers-reduced-motion, leaving a calm steady line.
- */
 .preload-screen {
   min-height: 60vh;
   display: flex;

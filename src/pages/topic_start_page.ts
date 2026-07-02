@@ -6,11 +6,6 @@ import { read_current_user } from "../storage/user_store";
 import { create_prompt_box } from "./prompt_box";
 import { begin_new_topic_session, type Topic_session } from "./topic_session";
 
-// The one-shot questionnaire that opens a Topic: the four intent questions are a radio group
-// with nothing selected, and the prompt box is hidden until one is clicked. Clicking creates
-// the Topic in memory (intent set, nothing persisted), reveals the prompt box and focuses it;
-// switching intent reuses the same in-memory Topic. The box stays revealed once shown.
-// Persistence happens on autosave/Send, inside the prompt box.
 export function render_topic_start_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 
@@ -37,10 +32,6 @@ export function render_topic_start_page(mount_point: HTMLElement, navigate: Navi
 
   const intent_buttons_container = document.createElement("div");
 
-  // The first turn is composed here, but the conversation page owns the waiting and reveal
-  // experience — so on send we leave for it immediately. The prompt box persists the turn and
-  // hands off (execute_request_on_send: false); the conversation page then runs the now awaiting
-  // turn, so the user departs at once and the request still fires exactly once.
   const prompt_box = create_prompt_box({
     get_session: () => session,
     execute_request_on_send: false,

@@ -7,19 +7,8 @@ import {
 } from "./indexed_db";
 import { read_active_topic_pointer } from "./session_state_store";
 
-// A Topic is the working thread for one thing the user is thinking about. There is a shelf of
-// Topics per user and at most one active Topic, named by the active-Topic pointer. That pointer and
-// the in-progress prompt draft are light per-user session state and live in session_state_store.
-
-// A Topic's title is the user's opening words — the thing they came to think about — so it is
-// unknown until the first turn is sent. Long enough to be recognisable on the Home shelf, short
-// enough not to wrap.
 const max_topic_title_length = 60;
 
-// A turn moves through three states: "awaiting_reply" once persisted but before the model answers;
-// "ready_to_reveal" once the reply is stored but the user has not yet asked to see it (the deferred
-// reveal — the answer waits across reloads); "complete" once revealed, after which it joins the
-// conversation history and is replayed into context.
 export interface Stored_turn {
   turn_id: string;
   intent_id: string;
@@ -74,7 +63,6 @@ export async function create_topic(parts: {
   return topic;
 }
 
-// The shelf: every Topic owned by the user, newest first.
 export async function read_topics_for_user(user_id: string): Promise<Stored_topic[]> {
   const database = await open_thinking_machines_database();
   try {
@@ -112,7 +100,6 @@ export async function update_topic_intent(topic_id: string, intent_id: string): 
 
 export async function append_turn_to_topic(topic_id: string, turn: Stored_turn): Promise<void> {
   await mutate_topic(topic_id, (topic) => {
-    // The Topic takes its title from the user's opening words, set once on the first real turn.
     if (!topic.description && turn.user_prompt.trim()) {
       topic.description = derive_topic_title(turn.user_prompt);
     }
@@ -120,7 +107,6 @@ export async function append_turn_to_topic(topic_id: string, turn: Stored_turn):
   });
 }
 
-// The shelf title is the first non-empty line, capped at a readable length with an ellipsis.
 export function derive_topic_title(user_prompt: string): string {
   const first_line =
     user_prompt
@@ -132,7 +118,6 @@ export function derive_topic_title(user_prompt: string): string {
   return collapsed.slice(0, max_topic_title_length).trimEnd() + "…";
 }
 
-// Parks the turn in "ready_to_reveal": the reply is cached but stays hidden until the user reveals it.
 export async function store_reply_awaiting_reveal(
   topic_id: string,
   turn_id: string,
@@ -147,8 +132,6 @@ export async function store_reply_awaiting_reveal(
   });
 }
 
-// The reveal commit point: flips a parked reply to "complete" so it enters the conversation
-// history. Guarded so a double reveal is a no-op and only a parked turn can be revealed.
 export async function mark_turn_revealed(topic_id: string, turn_id: string): Promise<void> {
   await mutate_topic(topic_id, (topic) => {
     const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);

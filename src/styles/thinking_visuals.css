@@ -1,15 +1,3 @@
-/*
- * The thinking visuals shown during the deferred-reveal wait, and the full-viewport overlay a
- * chosen one lives in. A visual is opt-in: the user steps into it from the waiting screen, and ESC
- * leaves it. There are three — clouds in the sky, animated typography, and away — each filling the
- * viewport and moving through start/run/finish; the calm settling when the reply arrives is the
- * ambient readiness cue, never a reveal. The "Show me" button
- * rests at bottom centre. Everything is CSS-driven; colours come from the theme tokens, and all
- * motion is dropped under prefers-reduced-motion.
- */
-
-/* The icon-only buttons on the waiting screen — always in the same place and order. They are kept
-   quiet (surface, not accent) so the accent stays reserved for the "Show me" reveal. */
 .thinking-visual-buttons {
   display: flex;
   gap: var(--space-xs);
@@ -31,15 +19,12 @@
   border-color: var(--color-border);
 }
 
-/* Keep the icon buttons quiet on hover too — app.css's .waiting-area button:hover would
-   otherwise paint them with the accent reserved for the "Show me" reveal. */
 .waiting-area .thinking-visual-buttons .thinking-visual-button:hover:not(:disabled) {
   background: var(--color-surface-hover);
   border-color: var(--color-border);
   opacity: 1;
 }
 
-/* The full-viewport overlay. No explicit display, so the hidden attribute hides it natively. */
 .thinking-visual-overlay {
   position: fixed;
   inset: 0;
@@ -68,16 +53,14 @@
   opacity: 0.9;
 }
 
-/* A visual fills the overlay. */
 .thinking-visual {
   position: absolute;
   inset: 0;
   overflow: hidden;
 }
 
-/* Clouds in the sky. */
 .thinking-visual--clouds-in-the-sky {
-  /* Light theme — soft daytime blue easing to a pale horizon. */
+
   --sky-top: #aacbe8;
   --sky-bottom: #e9f1f6;
   --cloud-color: #ffffff;
@@ -87,7 +70,7 @@
 }
 
 :root[data-theme="dark"] .thinking-visual--clouds-in-the-sky {
-  /* Dusk sky — deep blue-grey, clouds a faint soft glow. */
+
   --sky-top: #1c2a38;
   --sky-bottom: #2a3a44;
   --cloud-color: #9fb4c4;
@@ -95,7 +78,7 @@
 }
 
 :root[data-theme="pastel"] .thinking-visual--clouds-in-the-sky {
-  /* Cotton-candy sky — soft pink easing into lavender. */
+
   --sky-top: #f7d5ec;
   --sky-bottom: #e9e2f7;
   --cloud-color: #ffffff;
@@ -107,12 +90,11 @@
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--cloud-color), transparent);
   filter: blur(10px);
-  /* Hidden until the scene fades in on start; cleared again on finish. */
+
   opacity: 0;
   transition: opacity 2.6s ease;
 }
 
-/* start: the sky fades in and the clouds begin to drift. */
 .thinking-visual--clouds-in-the-sky[data-phase="drifting"] .thinking-visual-cloud {
   opacity: var(--cloud-opacity);
   animation-name: thinking-visual-cloud-drift;
@@ -120,7 +102,6 @@
   animation-iteration-count: infinite;
 }
 
-/* finish: the reply has arrived — the clouds clear and the sky brightens (the ambient cue). */
 .thinking-visual--clouds-in-the-sky[data-phase="cleared"] {
   filter: brightness(1.08) saturate(1.05);
 }
@@ -130,9 +111,6 @@
   animation-play-state: paused;
 }
 
-/* Five clouds at different heights, sizes, and speeds for a calm, parallax drift. The per-cloud
-   left offset is the resting position used when motion is reduced; otherwise the drift sweeps each
-   cloud clear across and the offset is incidental. */
 .thinking-visual-cloud:nth-child(1) { top: 12%; left: 6%;  width: 26vw; height: 7vw;  animation-duration: 66s; animation-delay: -10s; }
 .thinking-visual-cloud:nth-child(2) { top: 30%; left: 40%; width: 38vw; height: 10vw; animation-duration: 92s; animation-delay: -48s; }
 .thinking-visual-cloud:nth-child(3) { top: 50%; left: 22%; width: 20vw; height: 6vw;  animation-duration: 54s; animation-delay: -24s; }
@@ -155,9 +133,6 @@
   }
 }
 
-/* Animated typography. Salient words from the conversation drift and dissolve over the plain theme
-   background, in the theme's own font and colours. The words are added once the quick Haiku call
-   returns; until then (or if none come) the field simply rests empty. */
 .thinking-visual--animated-typography {
   background: var(--color-canvas);
   display: flex;
@@ -178,8 +153,7 @@
   font-family: var(--font-body);
   font-size: clamp(1.5rem, 5vw, 3.5rem);
   color: var(--color-ink);
-  /* Each word breathes in and out on a slow loop, staggered by its index so the field is never
-     wholly lit or wholly dark. */
+
   opacity: 0;
   animation-name: thinking-visual-word-breathe;
   animation-duration: 7s;
@@ -188,7 +162,6 @@
   animation-delay: calc(var(--word-index) * 1.1s);
 }
 
-/* finish: the reply has arrived — the words settle and fade, and the field brightens (the cue). */
 .thinking-visual--animated-typography[data-phase="cleared"] {
   filter: brightness(1.06);
 }
@@ -218,7 +191,6 @@
   }
 }
 
-/* Away. The plain theme background and a short, gentle invitation to leave; the calmest visual. */
 .thinking-visual--away {
   background: var(--color-canvas);
   display: flex;
@@ -235,7 +207,7 @@
   font-size: clamp(1.2rem, 3.5vw, 2rem);
   line-height: 1.5;
   color: var(--color-ink-soft);
-  /* Fades up once the invitation is in place; eases back a little when the reply arrives. */
+
   opacity: 0;
   transition: opacity 2.6s ease;
 }

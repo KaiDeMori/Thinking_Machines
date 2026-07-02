@@ -2,8 +2,6 @@ import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { read_current_user, read_named_users, set_current_user, type Stored_user } from "../storage/user_store";
 
-// Switch between users or create a new one. Each user keeps a separate shelf, notebook, and session
-// state (active Topic + draft), so switching lands on Home while every user keeps their own.
 export function render_users_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 
@@ -21,7 +19,6 @@ export function render_users_page(mount_point: HTMLElement, navigate: Navigate):
   const create_user_button = document.createElement("button");
   create_user_button.type = "button";
   create_user_button.textContent = text.users.create_new_user;
-  // The new-user flow begins with the language choice (its bare first step), then the name.
   create_user_button.addEventListener("click", () => navigate({ name: "onboarding", step: "language" }));
 
   const back_to_home_button = document.createElement("button");

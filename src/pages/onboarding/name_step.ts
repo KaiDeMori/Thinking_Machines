@@ -2,10 +2,6 @@ import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { promote_onboarding_user_to_current, update_onboarding_user } from "../../storage/user_store";
 
-// The new user names themselves, after language and theme are already set on their in-progress
-// record. The name is the last thing the record was missing, so saving it promotes the record to
-// the chosen user; until then an abandoned flow never disturbs whoever is currently chosen.
-// Onboarding continues with the visual-representation choice.
 export function render_name_step(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 
@@ -27,8 +23,6 @@ export function render_name_step(mount_point: HTMLElement, navigate: Navigate): 
   const create_button = document.createElement("button");
   create_button.type = "button";
   create_button.textContent = text.create_user.create;
-  // The app-wide keyboard handler submits the name field through this button (Enter or
-  // Ctrl/Cmd+Enter, since it is single-line). See src/input_shortcuts.ts.
   create_button.dataset.submitShortcut = "";
   create_button.addEventListener("click", () => {
     const username = username_input.value.trim();

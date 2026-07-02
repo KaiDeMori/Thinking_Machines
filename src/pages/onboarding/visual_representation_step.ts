@@ -5,8 +5,6 @@ import { preload_representation_scenes } from "../../visual_representation/visua
 import { visual_representation_label, visual_representation_option_ids } from "../appearance_options";
 import { build_choice_button } from "./onboarding";
 
-// The choice is stored as its stable id but not applied yet (the images are out of scope); it can
-// be changed later on the Appearance page.
 export function render_visual_representation_step(mount_point: HTMLElement, navigate: Navigate): void {
   const text = current_UI_strings();
 

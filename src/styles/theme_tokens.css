@@ -1,11 +1,3 @@
-/*
- * Theme tokens — the palettes the rest of the stylesheet draws from. Non-colour design tokens
- * (type, spacing, radius) are shared; each theme overrides only what makes it itself. The feel
- * is the product: calm, unhurried, low-stimulation, never stark.
- * Tweak a palette here and the whole app follows. The theme id is set on the document root by
- * src/theme/theme_application.ts.
- */
-
 :root {
   --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -20,7 +12,6 @@
   --space-lg: 2rem;
   --space-xl: 3rem;
 
-  /* Light (positive-bias) — the default. Warm off-white paper, soft dark ink, sage accent. */
   color-scheme: light;
   --color-canvas: #f7f5ef;
   --color-ink: #2e2a25;
@@ -33,7 +24,7 @@
 }
 
 :root[data-theme="dark"] {
-  /* Soft dark, not stark black — restful low contrast. */
+
   color-scheme: dark;
   --color-canvas: #1f2421;
   --color-ink: #e7e3d9;
@@ -46,7 +37,7 @@
 }
 
 :root[data-theme="pastel"] {
-  /* Cute-bias — soft lavender-pink, rounder corners, friendly. */
+
   color-scheme: light;
   --radius: 0.85rem;
   --color-canvas: #fbf2f8;

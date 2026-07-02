@@ -5,7 +5,6 @@ import {
   run_write_transaction,
 } from "./indexed_db";
 
-//This is BAD!
 export const notebook_reserved_page_title = "Who I'm thinking with";
 
 function normalise_page_title(page_title: string): string {

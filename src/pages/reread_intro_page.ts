@@ -2,8 +2,6 @@ import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { build_welcome_content } from "./onboarding/welcome_step";
 
-// The same welcome content as onboarding — the empty-seat invitation and the short what-this-is —
-// reachable any time from the config hub.
 export function render_reread_intro_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 

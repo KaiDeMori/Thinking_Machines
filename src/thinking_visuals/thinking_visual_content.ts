@@ -4,15 +4,8 @@ import type { Thinking_visual_context } from "./thinking_visual";
 import salient_words_instruction from "./prompts/salient_words.md?raw";
 import away_hints from "./prompts/away_hints.md?raw";
 
-// The most words animated typography drifts at once — kept small so the scene stays uncluttered.
 const max_salient_words = 7;
 
-// The content a thinking visual draws on during its run phase, wired to the quick Haiku call. It is
-// built once by the host and handed to each visual through the overlay; every provider reads the
-// freshest state when called, asks Haiku where needed, and degrades gracefully — with no key or on
-// any failure it yields empty or static content, so a visual never blocks or breaks. Away's
-// invitation is static today; it personalizes via the quick Haiku call once the notebook holds
-// enough about the person.
 export function build_thinking_visual_context(): Thinking_visual_context {
   return {
     async request_salient_words() {
@@ -27,8 +20,6 @@ export function build_thinking_visual_context(): Thinking_visual_context {
   };
 }
 
-// Joins the conversation so far into one block for the salient-words call — each turn's prompt, and
-// its reply once it exists. Read fresh at call time so the words reflect what the user just sent.
 async function read_conversation_excerpt(): Promise<string> {
   const active_topic = await read_active_topic();
   if (!active_topic) return "";
@@ -40,9 +31,6 @@ async function read_conversation_excerpt(): Promise<string> {
   return parts.join("\n\n");
 }
 
-// Splits Haiku's plain list into clean words — one per line or comma-separated — stripping any list
-// markers it added, dropping blanks, and capping the count so the scene stays calm. Lenient by
-// design: the call is auxiliary, so a loosely-formatted reply still yields usable words.
 export function parse_salient_words(reply_text: string): string[] {
   return reply_text
     .split(/[\n,]+/)
@@ -51,8 +39,6 @@ export function parse_salient_words(reply_text: string): string[] {
     .slice(0, max_salient_words);
 }
 
-// The first real line of the authored hints is the gentle away invitation shown today; the rest are
-// seed material for the later Haiku personalization.
 function static_away_hint(): string {
   const first_line = away_hints
     .split("\n")

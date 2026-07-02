@@ -1,15 +1,7 @@
-// The self-hosted fonts, registered at startup. They live verbatim in public/fonts/ (kept there with
-// their licenses), so their URLs must be built from import.meta.env.BASE_URL — exactly like the
-// visual-representation images (see visual_representation_scene_image.ts) — to survive a subpath
-// deployment, since a CSS @font-face url() cannot read the base. So rather than hard-code paths in
-// app.css we inject one <style> of @font-face rules with base-aware URLs. These families are the
-// always-available ones listed in bundled_font_families (font_catalog.ts).
-
 interface Bundled_face {
   readonly family: string;
   readonly weight: 400 | 700;
   readonly style: "normal" | "italic";
-  // Path under public/fonts/ (woff2).
   readonly file: string;
 }
 

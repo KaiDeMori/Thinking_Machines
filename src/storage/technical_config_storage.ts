@@ -1,7 +1,3 @@
-// Where the per-install Anthropic API key lives in the browser. localStorage is the
-// decided home for the key: the app is a static client with no backend, and the key is
-// bring-your-own.
-
 const anthropic_api_key_storage_key = "thinking_machines.anthropic_api_key";
 
 export function read_stored_api_key(): string | null {

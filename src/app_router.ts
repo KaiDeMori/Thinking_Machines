@@ -11,10 +11,6 @@ import { render_users_page } from "./pages/users_page";
 import { apply_current_user_theme } from "./theme/theme_application";
 import { apply_current_user_font } from "./fonts/font_application";
 
-// The whole journey is in-memory: one route is live at a time and navigate swaps the page
-// into #app. No URLs, no history stack — Back to Home is the only way out of a Topic. Pages depend
-// on this module only for the Route and Navigate types; they never import one another.
-
 export type Onboarding_step =
   | "language"
   | "appearance"
@@ -39,8 +35,6 @@ export type Navigate = (route: Route) => void;
 
 export function create_navigate(mount_point: HTMLElement): Navigate {
   const navigate: Navigate = (route) => {
-    // Re-applied on every navigation so the theme and fonts always match whoever is currently
-    // chosen (they can change on the appearance step or when switching users).
     apply_current_user_theme();
     apply_current_user_font();
     render_route(route, mount_point, navigate);
@@ -49,9 +43,6 @@ export function create_navigate(mount_point: HTMLElement): Navigate {
 }
 
 function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate): void {
-  // The Appearance settings — in configuration and as the onboarding appearance step — use a wider
-  // two-column layout with a side-by-side live preview; every other route keeps the single calm
-  // reading column. Toggled on each navigation, so leaving the page restores the narrow column.
   const wants_wide_layout =
     route.name === "appearance" || (route.name === "onboarding" && route.step === "appearance");
   mount_point.classList.toggle("app-wide", wants_wide_layout);

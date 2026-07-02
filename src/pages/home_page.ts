@@ -8,9 +8,6 @@ import {
 } from "../storage/topic_store";
 import { read_current_user } from "../storage/user_store";
 
-// The hub the whole journey joins at: it shows the current user's shelf of previous Topics
-// and the way into configuration. A new Topic can be started only from here; clicking a
-// shelved Topic continues it (sets the active-Topic pointer).
 export function render_home_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
   void render_home(mount_point, navigate);
@@ -61,8 +58,6 @@ function build_shelf_entry(topic: Stored_topic, text: UI_strings, navigate: Navi
   return entry_button;
 }
 
-// A Topic gets its title from the user's first words, but one persisted from an abandoned draft
-// has none yet — there, the chosen question stands in so the shelf is never blank.
 function shelf_title_for(topic: Stored_topic, text: UI_strings): string {
   const title = topic.description.trim();
   if (title) return title;

@@ -6,20 +6,11 @@ import { preload_then_enter } from "../preload/asset_preloading";
 import { read_stored_api_key, write_stored_api_key } from "../storage/technical_config_storage";
 import { read_current_user } from "../storage/user_store";
 
-// The technical-config page, deliberately minimal: one header, the key field, and a single Test
-// button. The button stays disabled until the field holds a well-formed key (a first-pass guard
-// against copy-paste accidents — the network test is the real check). A successful test saves the
-// key and proceeds at once, with no second confirmation. Per-install and bring-your-own; it does
-// not explain the idea (that is per-user onboarding). Plain DOM, no framework.
 export function render_technical_config_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 
   const text = current_UI_strings();
   const onward_route = continue_route();
-  // A returning user (one already exists) reached this page from configuration; they must be able to
-  // leave without a successful live test, since being offline, Anthropic being down, or a
-  // since-revoked key would otherwise strand them here. First-run (no user yet) omits this exit, so
-  // the app cannot be left unconfigured.
   const is_returning_user = read_current_user() !== null;
 
   const page_heading = document.createElement("h1");
@@ -36,15 +27,10 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   const test_button = document.createElement("button");
   test_button.type = "button";
   test_button.textContent = text.technical_config.test;
-  // The single-line key field submits through this button via the app-wide keyboard handler
-  // (Enter or Ctrl/Cmd+Enter). A disabled button ignores the submit, so the well-formed gate
-  // covers the keyboard path too. See src/input_shortcuts.ts.
   test_button.dataset.submitShortcut = "";
 
   const outcome_line = document.createElement("p");
 
-  // The Test button is live only while the field holds a well-formed key — caught before any
-  // network call, so an obviously broken paste cannot even be tested.
   const refresh_test_enabled = () => {
     test_button.disabled = !is_well_formed_anthropic_api_key(api_key_input.value);
   };
@@ -65,8 +51,6 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     const outcome = await verify_api_key_connection(api_key_value);
     if (outcome.status === "connection_ok") {
       write_stored_api_key(api_key_value);
-      // First run loads the bundled fonts on the preload screen before onboarding; a returning user
-      // editing the key goes straight back to configuration, where its app is already running.
       if (is_returning_user) navigate(onward_route);
       else void preload_then_enter(navigate, onward_route);
       return;
@@ -90,8 +74,6 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   }
 }
 
-// First startup (no user yet) begins the new-user flow at the language choice; a returning user
-// editing the key returns to the config hub.
 function continue_route(): Route {
   return read_current_user() === null ? { name: "onboarding", step: "language" } : { name: "config_hub" };
 }

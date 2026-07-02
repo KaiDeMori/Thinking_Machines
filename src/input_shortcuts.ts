@@ -1,9 +1,3 @@
-// A single, app-wide policy for submitting text fields from the keyboard, installed once so no
-// input carries its own handler. A single-line input submits on Enter or Ctrl/Cmd+Enter; a
-// multi-line textarea submits only on Ctrl/Cmd+Enter, so a plain Enter always inserts a new
-// line. "Submit" means activating the field's primary button, which each page marks declaratively
-// with the data-submit-shortcut attribute.
-
 const single_line_input_types = new Set([
   "text",
   "password",
@@ -25,7 +19,6 @@ export interface Submit_decision_inputs {
   shift: boolean;
 }
 
-// The pure policy, kept separate from the DOM so it can be reasoned about and tested directly.
 export function should_submit_on_key(inputs: Submit_decision_inputs): boolean {
   if (inputs.key !== "Enter" || inputs.is_composing) return false;
   if (inputs.is_textarea) return inputs.ctrl_or_meta;
@@ -61,9 +54,6 @@ function handle_keydown(event: KeyboardEvent): void {
   submit_button.click();
 }
 
-// The field's primary button lives in the nearest ancestor that contains a marked button, so a
-// field pairs with the closest submit (e.g. the prompt box's own Send), never an unrelated
-// button elsewhere on the page.
 function find_submit_button(field: Element): HTMLButtonElement | null {
   let scope = field.parentElement;
   while (scope) {

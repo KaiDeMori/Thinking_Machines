@@ -16,8 +16,6 @@ import {
   update_onboarding_user,
 } from "@src/storage/user_store";
 
-// Users are small per-user config in localStorage, with the in-progress onboarding pointer in
-// sessionStorage; jsdom provides both.
 describe("user_store", () => {
   beforeEach(() => {
     window.localStorage.clear();

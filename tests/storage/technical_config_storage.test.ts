@@ -6,8 +6,6 @@ import {
   clear_stored_api_key,
 } from "@src/storage/technical_config_storage";
 
-// jsdom (configured in vite.config.ts) provides a real localStorage, so these exercise the
-// actual round-trip rather than a hand-rolled mock.
 describe("technical_config_storage", () => {
   beforeEach(() => {
     window.localStorage.clear();

@@ -3,10 +3,6 @@ import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { build_appearance_controls, build_appearance_layout } from "../appearance_controls";
 import { build_continue_button } from "./onboarding";
 
-// The appearance step: the new user shapes how the app looks and reads — theme, reading font, code
-// font, and text size — with a live preview, before choosing a name. The very same controls appear
-// later on the Config → Appearance page. Choices are stored on
-// the in-progress onboarding user and applied live; "Continue" moves on to the name step.
 export function render_appearance_step(mount_point: HTMLElement, navigate: Navigate): void {
   const text = current_UI_strings();
 

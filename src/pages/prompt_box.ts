@@ -30,27 +30,15 @@ import {
 } from "../storage/topic_store";
 import type { Topic_session } from "./topic_session";
 
-// The live turn is pinned to the fast testing model as the development default; the builder switches
-// models by hand. Shipped target: the primary frontier model for Otis, the fast model for the
-// auxiliary "not Otis's voice" calls.
 const otis_model = otis_testing_model_id;
-// A tool-using turn must fit Otis's reply plus any whole-page notebook write, so this sits well above
-// a plain chat reply's needs.
 const otis_reply_max_tokens = 4096;
 const autosave_idle_milliseconds = 1000;
 
 export interface Prompt_box_config {
   get_session: () => Topic_session | null;
-  // The page is told the turn was sent so it can show the waiting state (or hand off to another
-  // page). When the prompt box runs the request itself, it then reports the reply ready (the page
-  // shows the ambient cue and the "Show me" gate, never auto-revealing) or the failure.
   on_turn_sent: () => void;
   on_reply_ready?: () => Promise<void>;
   on_reply_failed?: (detail: string) => void;
-  // Whether the prompt box runs the model request after persisting the turn. Default true (the
-  // conversation page shows the wait in place). The topic-start page sets this false: on send it
-  // persists the turn and immediately navigates to the conversation page, which runs the now
-  // awaiting turn — so the user leaves at once and the request still fires exactly once.
   execute_request_on_send?: boolean;
 }
 
@@ -58,14 +46,9 @@ export interface Prompt_box {
   container: HTMLElement;
   set_send_enabled: (enabled: boolean) => void;
   focus_input: () => void;
-  // The composer's ghost text invites the very first words of a Topic; once an exchange exists the
-  // user knows where to write, so the page turns the invitation off.
   show_first_words_invitation: (show: boolean) => void;
 }
 
-// Calls Otis for an already-persisted pending turn and, on success, stores the reply and leaves the
-// turn ready to reveal. Used after persisting a new turn, and when retrying a turn that was
-// interrupted before a reply arrived.
 export async function execute_pending_turn(
   api_key: string,
   pending_turn: Stored_turn,
@@ -101,8 +84,6 @@ export async function execute_pending_turn(
     return { success: false, error_detail: outcome.detail };
   }
 
-  // DEV-only: hold the thinking phase open so the wait and the visuals can be experienced even on
-  // the fast model. Never delays a production build.
   await apply_artificial_thinking_delay(otis_model);
 
   await store_reply_awaiting_reveal(
@@ -129,8 +110,6 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   const send_button = document.createElement("button");
   send_button.type = "button";
   send_button.textContent = text.prompt_box.send;
-  // The composer is multi-line, so Ctrl/Cmd+Enter sends and a plain Enter inserts a new line. The
-  // app-wide handler in input_shortcuts.ts reads this marker.
   send_button.dataset.submitShortcut = "";
 
   const status_line = document.createElement("p");
@@ -153,8 +132,6 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
   container.append(prompt_input, document.createElement("br"), send_button, status_line);
 
-  // Persists the Topic and the draft together once the user has typed something — the first
-  // thing written to storage, so an accidental reload before Send loses nothing.
   async function autosave_draft(): Promise<void> {
     const text = prompt_input.value;
     if (!text.trim()) {
@@ -194,13 +171,8 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     prompt_input.value = "";
     clear_turn_draft();
 
-    // The turn is persisted, so the user is free to leave: the request runs in the background
-    // and the reply waits behind the page's "Show me" gate. We never auto-reveal it.
     on_turn_sent();
 
-    // The turn is persisted as awaiting_reply, so the page may hand off here: the topic-start page
-    // navigates to the conversation page, which runs the awaiting turn. Running it here too would
-    // duplicate the request.
     if (!execute_request_on_send) {
       send_button.disabled = false;
       return;
@@ -220,9 +192,6 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     }
   }
 
-  // Gates only the Send button: the textarea stays editable from the start so the user can
-  // begin composing before choosing a question. Sending is what requires a chosen intent
-  // (handle_send guards this), and autosave only persists once a session exists.
   function set_send_enabled(enabled: boolean): void {
     send_button.disabled = !enabled;
   }
@@ -247,7 +216,6 @@ function build_prose_layers(selected_intent: Available_intent): Otis_prose_layer
   };
 }
 
-// The whole conversation is replayed to the model each turn.
 function build_conversation(
   prior_turns: Stored_turn[],
   new_user_prompt: string,

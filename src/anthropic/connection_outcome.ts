@@ -1,19 +1,10 @@
-// The result of a key/connection test, and the pure function that derives it.
-//
-// A real network call cannot be unit-tested offline, so interpretation is split out from
-// the call itself: the seam (anthropic_client_seam.ts) reduces whatever the SDK does into
-// a plain Connection_attempt_result, and this pure function turns that into the outcome
-// the UI shows. The distinctions mirror the browser-direct-call spike findings
-// (anthropic_experiments/): a missing HTTP status is the CORS / offline signature, while
-// any HTTP status means the request actually reached Anthropic.
-
+// A missing HTTP status is the CORS / offline signature; any HTTP status means the request
+// actually reached Anthropic. (Established by the browser-direct-call spike in anthropic_experiments/.)
 export type Connection_test_outcome =
   | { status: "connection_ok"; reply_text: string }
   | { status: "invalid_api_key" }
   | { status: "request_failed"; detail: string };
 
-// A provider-agnostic summary of what the test call did, decoupled from the SDK so the
-// interpretation below is trivially testable.
 export type Connection_attempt_result =
   | { kind: "succeeded"; reply_text: string | null }
   | { kind: "failed"; http_status: number | null; detail: string };
@@ -28,8 +19,6 @@ export function interpret_connection_outcome(
     };
   }
 
-  // The request reached Anthropic but the key was rejected — the one failure worth its own
-  // user-facing message.
   if (attempt.http_status === 401) {
     return { status: "invalid_api_key" };
   }

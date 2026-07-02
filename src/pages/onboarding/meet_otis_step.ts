@@ -37,20 +37,8 @@ import { read_current_user } from "../../storage/user_store";
 import { build_visual_representation_scene_image } from "../../visual_representation/visual_representation_scene_image";
 import { build_continue_button } from "./onboarding";
 
-// Meet Otis — the conversation that begins the notebook's reserved page "Who I'm thinking with".
-// The reserved page is created empty as the conversation opens (the one page a new notebook must
-// hold); Otis is the only hand that ever writes it. Otis's opening — its self-introduction and the
-// one open "who are you?" — is authored interface copy persisted as a completed first turn, so
-// first contact is exact; the model speaks only from the user's first answer onward, running the
-// same tool loop as a live Topic turn (banter-light — replies show directly, no deferred-reveal
-// gate) and persisting in full. Either party can close the meeting: the decline button sends its
-// label verbatim as the user's closing message, or Otis closes it itself via the end_meeting tool.
-
 const meet_otis_conversation_kind = "meet_otis";
 
-// Otis's side of "either party can wrap". Without a real way to end the meeting, the model
-// drifts past its own close into starting the actual thinking — which belongs to Topics,
-// never here. The tool makes the ending an explicit act the step can observe.
 const end_meeting_tool: Anthropic.Tool = {
   name: "end_meeting",
   description:
@@ -62,12 +50,8 @@ const end_meeting_tool: Anthropic.Tool = {
   input_schema: { type: "object", additionalProperties: false, properties: {}, required: [] },
 };
 
-// A tool-using turn must fit the reply plus a whole-page notebook write it may make along the
-// way (same reasoning as the live Topic turn).
 const reply_max_tokens = 4096;
 
-// Shown if Otis closes the meeting with only tool calls and no spoken line — the gentle hand-off
-// from "who are you?" into the app. English-only for now (a user-facing edge string not yet localised).
 const meet_otis_continue_line = "Let's go on, then.";
 
 export function render_meet_otis_step(mount_point: HTMLElement, navigate: Navigate): void {
@@ -89,8 +73,6 @@ async function initialize_meet_otis_step(
   page_heading.textContent = text.onboarding.meet_otis.page_heading;
 
   const continue_to_next_step = () => {
-    // Meeting Otis is the last onboarding step: finishing it completes onboarding, so clear the
-    // resume marker (a reload now lands on Home, not back here) and enter the app.
     clear_onboarding_resume_step();
     navigate({ name: "home" });
   };
@@ -116,15 +98,11 @@ async function initialize_meet_otis_step(
   const send_button = document.createElement("button");
   send_button.type = "button";
   send_button.textContent = text.prompt_box.send;
-  // Ctrl/Cmd+Enter sends, plain Enter inserts a new line — the app-wide handler in
-  // input_shortcuts.ts reads this marker.
   send_button.dataset.submitShortcut = "";
   send_button.addEventListener("click", () => {
     if (turn_in_flight) return;
     const user_message = prompt_input.value.trim();
     if (!user_message) {
-      // An empty send with a stranded pending turn is the natural retry gesture; a duplicate
-      // message would otherwise be the only way to nudge a failed request.
       const pending_turn = trailing_pending_turn();
       if (pending_turn) {
         void run_pending_turn(pending_turn);
@@ -140,10 +118,6 @@ async function initialize_meet_otis_step(
   const rather_not_say_button = document.createElement("button");
   rather_not_say_button.type = "button";
   rather_not_say_button.textContent = text.onboarding.meet_otis.rather_not_say_button;
-  // The decline is a real turn, not a silent exit: the button's label is the user's closing
-  // message, and the script has Otis write its first sense of the person before the send-off. A
-  // stranded pending turn is retried instead of duplicated, so re-clicking after a failure never
-  // appends a second closing message.
   rather_not_say_button.addEventListener("click", () => {
     if (turn_in_flight) return;
     const pending_turn = trailing_pending_turn();
@@ -156,9 +130,6 @@ async function initialize_meet_otis_step(
 
   const composer = document.createElement("div");
   composer.append(prompt_input, document.createElement("br"), send_button, rather_not_say_button);
-  // The composer shows only when it is actually the user's turn to speak — never while the
-  // stored conversation is still loading, never while Otis is thinking, never after the wrap —
-  // so it is always clear whose turn it is.
   composer.hidden = true;
 
   const continue_button = build_continue_button(continue_to_next_step);
@@ -167,8 +138,6 @@ async function initialize_meet_otis_step(
   if (scene_image) mount_point.append(scene_image);
   mount_point.append(page_heading, reply_container, status_line, composer, continue_button);
 
-  // The in-memory mirror of the persisted conversation, so each turn is built from the same
-  // record it was written to without re-reading the store.
   let turns: Stored_conversation_turn[] = [];
   let wrapped = false;
   let turn_in_flight = false;
@@ -177,8 +146,6 @@ async function initialize_meet_otis_step(
     turn_in_flight = in_flight;
     send_button.disabled = in_flight;
     rather_not_say_button.disabled = in_flight;
-    // The decline belongs to the opening question alone: once the user has chosen to say
-    // something, the meeting runs on words (and on Otis's own close), so the button retires.
     rather_not_say_button.hidden = turns.length > 1;
     composer.hidden = in_flight || wrapped;
   }
@@ -200,15 +167,12 @@ async function initialize_meet_otis_step(
   }
 
   async function submit_new_turn(user_message: string, wraps: boolean): Promise<void> {
-    // In flight from the first synchronous moment, so a double-click cannot append the same
-    // message twice or race two model turns over the notebook.
     set_in_flight(true);
     const turn = build_conversation_turn_record(user_message, wraps);
     turns.push(turn);
     try {
       await append_conversation_turn(user_id, meet_otis_conversation_kind, turn);
     } catch (caught_error) {
-      // The mirror must stay honest: an unpersisted turn may not ride in later requests.
       turns.pop();
       status_line.textContent = String(caught_error);
       set_in_flight(false);
@@ -219,9 +183,6 @@ async function initialize_meet_otis_step(
 
   async function run_pending_turn(pending_turn: Stored_conversation_turn): Promise<void> {
     set_in_flight(true);
-    // While Otis gathers its thoughts, its previous words leave the stage too — only the status
-    // line speaks, so old words are never on screen as if they answered the new message. The
-    // finally block repaints the latest stored reply whatever the turn's outcome.
     reply_container.replaceChildren();
     status_line.textContent = text.onboarding.meet_otis.waiting_for_otis_line;
     try {
@@ -230,11 +191,6 @@ async function initialize_meet_otis_step(
         status_line.textContent = text.prompt_box.no_api_key;
         return;
       }
-      // Otis's end_meeting call is observed here rather than parsed from the reply: the notebook and
-      // realm bundles handle everything else, and the flag closes the meeting once the closing reply
-      // lands. Only the loop's final text reaches the screen, so the result steers the model to speak
-      // its closing words after the call rather than falling silent. end_meeting is onboarding's own
-      // bundle — it never leaves this flow, so the topic-conversation turn never sees it.
       let otis_ended_meeting = false;
       const end_meeting_bundle: Tool_bundle = {
         tools: [end_meeting_tool],
@@ -269,12 +225,7 @@ async function initialize_meet_otis_step(
         status_line.textContent = `${text.conversation.thinking_interrupted} ${outcome.detail}`;
         return;
       }
-      // Either party's close lands the same way: the wrapped flag rides in the same write as the
-      // closing reply, so a reload can never show the close yet reopen the meeting.
       const closes_meeting = pending_turn.wraps || otis_ended_meeting;
-      // Otis can close the meeting with only tool calls and no spoken closing line; rather than show
-      // the neutral no-text notice as the meeting closes into the app, the onboarding hand-off
-      // gets its own gentle line. A textless turn that is not a close still falls back to neutral.
       const reply_to_store = outcome.reply_text
         ? outcome.reply_text
         : closes_meeting
@@ -306,9 +257,6 @@ async function initialize_meet_otis_step(
   }
 
   try {
-    // A new notebook must hold exactly one page: the reserved page, created empty here as the
-    // conversation opens. Otis is the only hand that ever writes it; once the page exists it is
-    // left untouched, so a page Otis has since made its own is never clobbered on re-entry.
     const notebook = await read_notebook(user_id);
     const reserved_page_exists =
       notebook != null &&
@@ -319,8 +267,6 @@ async function initialize_meet_otis_step(
 
     const stored_conversation = await read_conversation(user_id, meet_otis_conversation_kind);
     turns = stored_conversation?.turns ?? [];
-    // A completed wraps-turn also counts as wrapped, so a close whose flag write was interrupted
-    // still resumes past the composer.
     wrapped =
       (stored_conversation?.wrapped ?? false) ||
       turns.some((turn) => turn.wraps && turn.otis_reply !== null);
@@ -328,10 +274,6 @@ async function initialize_meet_otis_step(
 
     const last_turn = turns[turns.length - 1];
     if (!last_turn) {
-      // A fresh meeting: the opening is authored, not generated — first contact is exact
-      // interface copy in the user's language, persisted as a completed turn so the record stays
-      // the whole truth of what the model later receives. The user's side is the empty seat from
-      // the welcome scene, taken; the model speaks only from the user's first answer onward.
       const opening_turn = build_conversation_turn_record(
         text.onboarding.meet_otis.sit_down_message,
         false,
@@ -343,7 +285,6 @@ async function initialize_meet_otis_step(
       set_in_flight(false);
       prompt_input.focus();
     } else if (last_turn.otis_reply === null) {
-      // A reload mid-turn: the user's words are already persisted, so just run the request again.
       await run_pending_turn(last_turn);
     } else if (wrapped) {
       show_wrapped_state();
