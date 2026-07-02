@@ -54,3 +54,7 @@ If we want aria, we will properly implement it later.
 # Brevity is king
 Keep your answers brief and to the point.
 The user will actively ask if they need details.
+
+# Adversarial reviews
+Take it slow on those. The agents often bring up non-sense that is more irritating than helpful. We generally prefer to do anything "adversarial" either during the discusssion or **after** testing. An adverserial review on a detailed and complex plan is much more helpful that one "post-fact".
+It is not a default thing to do.
