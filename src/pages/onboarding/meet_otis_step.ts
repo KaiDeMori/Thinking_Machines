@@ -58,9 +58,9 @@ const end_meeting_tool: Anthropic.Tool = {
   name: "end_meeting",
   description:
     "End our first meeting. Call this in your closing turn, once you have written your first " +
-    "sense of the person into the notebook — then close warmly: not a goodbye, but the sense " +
-    "that you are about to begin together. Your words are the last thing they read before they " +
-    "step into the app.",
+    "sense of the person into the notebook. Then leave them with one warm, forward-looking line " +
+    "— glad to have met them, and there whenever they have something to think through. Those " +
+    "words are the last thing they read before they go on.",
   strict: true,
   input_schema: { type: "object", additionalProperties: false, properties: {}, required: [] },
 };
@@ -258,7 +258,7 @@ async function initialize_meet_otis_step(
         if (tool_use.name === end_meeting_tool.name) {
           otis_ended_meeting = true;
           return {
-            text: "The meeting is closed. Now close warmly — not a goodbye, but a welcome onward — the last thing they read before stepping into the app.",
+            text: "The meeting is closed. Leave them with one warm, forward-looking line — glad to have met them, and there whenever they have something to think through. This is the last thing they read before they go on.",
             is_error: false,
           };
         }
