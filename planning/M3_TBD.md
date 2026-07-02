@@ -1,6 +1,6 @@
 # M3 — to be done (deferred polish)
 
-M3 (the experience layer) is built and verified; these are the polish items we deliberately **moved out** so M4 could start. This is a **backlog, not a milestone** — pull from it whenever the moment is right. See [roadmap_and_milestones.md](roadmap_and_milestones.md). Ideas also collect in the repo-root `notes.md`.
+M3 (the experience layer) is built and verified; these are the polish items we deliberately **moved out** so M4 could start. This is a **backlog, not a milestone** — pull from it whenever the moment is right. See [roadmap_and_milestones.md](roadmap_and_milestones.md). Ideas also collect in the repo-root `Side-Quests.md`.
 
 ## Themes
 

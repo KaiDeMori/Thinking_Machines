@@ -2,9 +2,9 @@
 
 Otis is not a single prompt. Every model call is **assembled at send time** from a few layers, so each concern lives in its own editable, swappable file (matches the "persona as a versioned artifact" decision in [what_is_Otis.md](what_is_Otis.md)).
 
-## The layers  [leaning]
+## The layers  [decided]
 
-The composer assembles these prose layers into the system context, in order: **character → intent → user_context → activity**.
+The composer assembles these prose layers into the system context, in order: **character → intent → notebook_stance → user_context → activity**.
 
 ### character
 
@@ -13,6 +13,10 @@ Global, always on. The always-on core, `../otis/Otis.md`: who Otis is, voice, th
 ### intent
 
 Exactly one, chosen by the clicked question button. One md file per question. See [interaction_loop.md](interaction_loop.md).
+
+### notebook stance
+
+Always on since the notebook landed: `../otis/notebook_stance.md` — the notebook discipline (the reserved page stays a lean read of the person, a subject earns its own page, whole-page integrate-not-append), sitting directly above the user-context section it introduces. See [otis_notebook.md](otis_notebook.md).
 
 ### user context
 
@@ -32,9 +36,9 @@ First realms: **tender** (something painful surfaces), **scaffold_yield** (the s
 
 ## Tools — passed in the `tools` parameter  [decided]
 
-Alongside the prose, one call carries the applicable **tools**: Anthropic's **native server-side tools** (`web_search`, `web_fetch`; later `code_execution`) plus the **custom tools** we write (e.g. SFX, and `read_realm` above). The web tools cover fetch/fact-check natively; custom tools are defined by code and derived for prompts. See [model_providers.md](model_providers.md).
+Alongside the prose, one call carries the applicable **tools** — today the **custom tools** we write (the `notebook_*` five, `read_realm` above, onboarding's `end_meeting`), combined per turn by the tool-bundle seam. Anthropic's **native server-side tools** (`web_search`, `web_fetch`; later `code_execution`) join when their milestones land — the first web-tools spike rides M5 (see [roadmap_and_milestones.md](roadmap_and_milestones.md)); they cover fetch/fact-check natively. Custom tools are defined by code and derived for prompts. See [model_providers.md](model_providers.md).
 
-So one call = `character + intent + user_context + (active activity)` as system context, the user's prompt as the user message, and the applicable **tools** in the tools parameter — `read_realm` among them, the way a realm enters.
+So one call = `character + intent + notebook_stance + user_context + (active activity)` as system context, the user's prompt as the user message, and the applicable **tools** in the tools parameter — `read_realm` among them, the way a realm enters.
 
 ## Thinking-time side-calls — a third pattern  [decided]
 
@@ -42,7 +46,7 @@ Beyond the main turn (its prose layers, a **realm** Otis pulls, an engine-backed
 
 ## Onboarding — the composition outside the Topic loop  [leaning]
 
-Onboarding lives *outside* the four-button Topic loop and has its own composition — **meet Otis** (see [new_user_onboarding.md](new_user_onboarding.md)). The reserved page is created **empty** as the conversation opens, so this first composition's `user_context` carries just the `# Who I'm thinking with` heading, marked empty — the reserved page is always present, even blank. Composition: `character + onboarding_script + user_context`, with the `language_hint` applied and the `notebook_*` tools passed. The close is Otis's **own whole-page write** of its first sense of the person — its first write, through the same tools as ever after; there is **no separate structured-output seed call** (see [otis_notebook.md](otis_notebook.md), [new_user_onboarding.md](new_user_onboarding.md)).
+Onboarding lives *outside* the four-button Topic loop and has its own composition — **meet Otis** (see [new_user_onboarding.md](new_user_onboarding.md)). The reserved page is created **empty** as the conversation opens, so this first composition's `user_context` carries just the `# Who I'm thinking with` heading, marked empty — the reserved page is always present, even blank. Composition: `character + onboarding_script + notebook_stance + user_context` (the script rides in the composer's intent slot), with the `language_hint` applied and the `notebook_*`, `read_realm`, and `end_meeting` tool bundles passed — `end_meeting` is the meeting's own wrap tool, onboarding-only (see [new_user_onboarding.md](new_user_onboarding.md)). The close is Otis's **own whole-page write** of its first sense of the person — its first write, through the same tools as ever after; there is **no separate structured-output seed call** (see [otis_notebook.md](otis_notebook.md), [new_user_onboarding.md](new_user_onboarding.md)).
 
 These are neither the four-button **intents** nor the in-Topic **activities** (like find-the-error); they are sibling prose layers used before and around the Topic loop.
 
@@ -53,6 +57,7 @@ Authored md files (the static layers) live together. Tools are **not** here — 
 ```
 otis/
   Otis.md                     # the always-on character core
+  notebook_stance.md          # the always-on notebook discipline
   realms/
     tender.realm.md           # something painful surfaces
     scaffold_yield.realm.md   # the struggle has stopped working
@@ -68,15 +73,15 @@ otis/
     meet_otis.script.md            # the listening stance after the authored opening
 ```
 
-- The character core (`Otis.md`) and the first realms are authored in M2 (see [what_is_Otis.md](what_is_Otis.md)). The **content** of the intent and activity files is still to be authored — their semantics are [open].
+- `Otis.md`, the three realms, the four intents, the notebook stance, and the meet-Otis script are **authored** — refined continuously as craft, never gated (see [what_is_Otis.md](what_is_Otis.md)). Only the **activity** content (find-the-error) is still a stub, authored with its milestone; its semantics remain [open].
 - A **prompt assembler** (e.g. `assemble_otis_prompt`) reads the active layers + dynamic user context + the tool list and produces the final Anthropic Messages request (see [model_providers.md](model_providers.md)).
 
 ## The assembler interface  [decided]
 
 Settled with M1 (the walking skeleton). The assembler is split so the interesting part is pure and unit-testable, and the SDK call stays at the edge (`src/otis/otis_prompt_assembler.ts`):
 
-- **`assemble_otis_system_prompt(prose_layers, user_context) → string`** — pure. Composes the system context in the fixed layer order **character → intent → user_context → activity**. The authored prose layers (`character`, `intent`, optional `active_activity`) arrive as plain strings; the loader that reads the `otis/*.md` files is a separate thin seam (Vite `?raw` import — `otis_prose_layers.ts`), so persona authoring can feed *alternate* character/intent files through the same composer without touching the filesystem. `user_context` is the **structured** dynamic data — with the notebook (M4) it carries the reserved page `Who I'm thinking with` (read from the `notebooks` store) **plus the dynamic page titles**, alongside `language_hint` (see [otis_notebook.md](otis_notebook.md)); it is rendered to prose here, and empty fields are omitted (except the always-present reserved page, whose heading renders even when blank once the notebook exists) — a fresh M1 user has no notebook at all, so the skeleton's system prompt is just character + intent.
-- **`assemble_otis_prompt(input) → Anthropic.MessageCreateParams`** — pure. Wraps the composed system prompt with the running `conversation` messages, the `model`, `max_tokens`, and the `tools` list (passed alongside the prose, empty until the native web tools land). The result is the final Messages request; the call seam (`src/anthropic/`) only *executes* it.
+- **`assemble_otis_system_prompt(prose_layers, user_context) → string`** — pure. Composes the system context in the fixed layer order **character → intent → notebook_stance → user_context → activity**. The authored prose layers (`character`, `intent`, `notebook_stance`, optional `active_activity`) arrive as plain strings; the loader that reads the `otis/*.md` files is a separate thin seam (Vite `?raw` import — `otis_prose_layers.ts`), so persona authoring can feed *alternate* character/intent files through the same composer without touching the filesystem. `user_context` is the **structured** dynamic data — with the notebook (M4) it carries the reserved page `Who I'm thinking with` (read from the `notebooks` store) **plus the dynamic page titles**, alongside `language_hint` (see [otis_notebook.md](otis_notebook.md)); it is rendered to prose here, and empty fields are omitted (except the always-present reserved page, whose heading renders even when blank once the notebook exists) — a fresh M1 user had no notebook at all, so the skeleton's system prompt was just character + intent.
+- **`assemble_otis_prompt(input) → Anthropic.MessageCreateParams`** — pure. Wraps the composed system prompt with the running `conversation` messages, the `model`, `max_tokens`, and the `tools` list (passed alongside the prose — the per-turn bundles: the `notebook_*` five, `read_realm`, onboarding's `end_meeting`). The result is the final Messages request; the call seam (`src/anthropic/`) only *executes* it.
 
 The composer handles only the prose layers; **realms ride in the `read_realm` tool** (stance + registry-derived listing + a `strict` name enum, built from each realm file's YAML frontmatter), and a realm **body** arrives mid-stream as that tool's result — a sliver of model agency over its own context. Per-turn tool sets are combined by a generic **tool-bundle** seam (`compose_tool_bundles`), so the topic-conversation turn and onboarding compose their own tools without coupling (see [roadmap_and_milestones.md](roadmap_and_milestones.md), M4).
 

@@ -11,9 +11,9 @@ Each session opens with a small **pre-filled choice questionnaire** — the one 
 > What is currently on your mind?
 > What do you want to discuss?
 
-This sets the general topic and goal of the session. Each question is a **button**; clicking one stores the selection and loads a matching predefined **intent** file that shapes how Otis runs this kind of Topic (see *Assembling Otis* below).
+This sets the general topic and goal of the session. Each question is a **button**; clicking one selects it (in memory — the click itself persists nothing, see [application_flow.md](application_flow.md)) and loads a matching predefined **intent** file that shapes how Otis runs this kind of Topic (see *Assembling Otis* below).
 
-A fifth button — **How about music?** — is the one deliberate *subject* among these *goals* (an accepted exception), and the write-side of the soundscape loop. See [music_topic.md](music_topic.md).
+A fifth button — **How about music?** — is the one deliberate *subject* among these *goals* (an accepted exception), and the write-side of the soundscape loop; it **lands with M5** — today the app shows the four. See [music_topic.md](music_topic.md).
 
 ## The human must initiate the topic  [decided]
 
@@ -24,14 +24,14 @@ After the goal is chosen, the **first question must be answered by the human.** 
 A Topic begins with the goal choice, then the human's first prompt. The steps:
 
 1. Show the four questions (above) as buttons.
-2. User clicks one → store the selection, load its intent file.
+2. User clicks one → select it in memory (nothing persisted until the draft autosave — see [application_flow.md](application_flow.md)), load its intent file.
 3. Present the prompt box.
 4. User enters the initial prompt (nothing is pre-filled — the human initiates).
-5. Send the prompt together with everything else — Otis's global character, the chosen intent file, the notebook (reserved page `Who I'm thinking with`), the language hint — to the model.
+5. Send the prompt together with everything else — Otis's global character, the chosen intent file, the notebook stance, the notebook (reserved page `Who I'm thinking with` + the dynamic page titles), the language hint — to the model.
 
-## Assembling Otis  [leaning]
+## Assembling Otis  [decided]
 
-Otis is not one prompt but **several layers composed at send time**: global **character** (always on) + the **intent** chosen by the clicked button + dynamic **user context** + an optional, transient **activity** (e.g. find-the-error), with **tools** passed alongside. Full layer model and file layout: [prompt_composition.md](prompt_composition.md).
+Otis is not one prompt but **several layers composed at send time**: global **character** (always on) + the **intent** chosen by the clicked button + the always-on **notebook stance** + dynamic **user context** + an optional, transient **activity** (e.g. find-the-error), with **tools** passed alongside. Full layer model and file layout: [prompt_composition.md](prompt_composition.md).
 
 ## The conversation  [decided]
 

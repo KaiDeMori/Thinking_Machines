@@ -10,7 +10,7 @@ The realm seam landed with one refinement over the plan: the realm listing folde
 
 ## Next step
 
-**The first/second-person sweep (brief)** — verify the *whole assembled prompt* holds the single frame (I = Otis, you = the person): the user-context heading, `notebook_stance.md`, the realm bodies. Watch live for I/you attribution slips. Test reconciliation is already green (new tests for the realm registry + bundle composition). Then **arch-check #2** (closes the Notebook load-test).
+**The first/second-person sweep (brief)** — verify the *whole assembled prompt* holds the single frame (I = Otis, you = the person): the user-context heading, `notebook_stance.md`, the realm bodies, and the meet-Otis script (`otis/onboarding/meet_otis.script.md` carries the same third-person pattern). Watch live for I/you attribution slips. Test reconciliation is already green (new tests for the realm registry + bundle composition). Then **arch-check #2** (closes the Notebook load-test).
 
 After that, **M5 — Music & Soundscapes** (the next milestone). Persona authoring (`otis/`) and translation are continuous craft, never gates.
 

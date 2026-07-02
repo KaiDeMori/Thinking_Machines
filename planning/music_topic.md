@@ -1,6 +1,6 @@
 # The music topic — "How about music?"
 
-A **fifth topic button**, beside the four session-start intents ([interaction_loop.md](interaction_loop.md)). It is deliberately different in kind: the four are **goals** (learn / interest / mind / discuss), subject-neutral; this one is a **subject**. That axis-mix is a real smell — but an **accepted** one: *music* is a special word (a goal, a task, a subject, a feeling, all at once), so it earns the exception. We would not add "How about physics?", and we do not open a general subjects row; if more subjects ever want in, they graduate into their own "Otis invites you to…" surface rather than swelling the goals row.
+A **fifth topic button**, beside the four session-start intents ([interaction_loop.md](interaction_loop.md)). It is deliberately different in kind: the four are **goals** (learn / interest / mind / discuss), subject-neutral; this one is a **subject**. That axis-mix is a real smell — but an **accepted** one: *music* is a special word (a goal, a task, a subject, a feeling, all at once), so it earns the exception. We would not add "How about physics?", and we do not open a general subjects row; if more subjects ever want in, they graduate into their own "Otis invites you to…" surface rather than swelling the goals row. The button **lands with M5** (see [roadmap_and_milestones.md](roadmap_and_milestones.md)); today the app shows the four.
 
 ## What it's for  [decided]
 
