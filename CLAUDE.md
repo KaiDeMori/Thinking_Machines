@@ -52,8 +52,11 @@ Keep your answers brief and to the point.
 The user will actively ask if they need details.
 
 # Adversarial reviews
-Take it slow on those. The agents often bring up non-sense that is more irritating than helpful. We generally prefer to do anything "adversarial" either during the discusssion or **after** testing. An adverserial review on a detailed and complex plan is much more helpful that one "post-fact".
-It is not a default thing to do.
+Take it slow on those. The agents often bring up non-sense that is more irritating than helpful. It is not a default thing to do.
+
+# Workflow agents
+They **must not be trusted**. We can use workflows and they have a place, but **every claim** an agent makes **must** be verified agains code and docs.
+Purely fictional statements from workflow agents and missed details have caused us many issues in the past.
 
 # Proper markdown
 Bad markdown like
@@ -62,3 +65,7 @@ Bad markdown like
 ```
 is forbidden.
 Use real structure, numbered lists **only** when the order matters and emphasis sparingly. Use headings, subheadings, and paragraphs to structure the content. Avoid using bold or italics for headings or section titles.
+
+# chrome profile folder
+**always** ignore `chrome_user_profile` folder. It is literally what it says and contains thousands of irrelevant files. If you try to enumerate it, the command **will** timeout and fail!
+The same is true for the `dist` folder but to a lesser extent.
