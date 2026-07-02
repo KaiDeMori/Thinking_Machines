@@ -97,38 +97,33 @@ export const UI_strings_deutsch = {
     },
     welcome: {
       page_heading: "Alle Zeit der Welt.",
-      body:
+      paragraphs: [
         "Neben mir ist ein freier Platz, und nirgendwo eine Uhr. Komm und setze dich — wir denken " +
-        "gemeinsam, so langsam du magst. Hier muss nichts überstürzt und nichts zu Ende gebracht " +
-        "werden.",
+          "gemeinsam, so langsam du magst. Hier muss nichts überstürzt und nichts zu Ende gebracht " +
+          "werden.",
+        "Eines solltest du über mich wissen: Antworten reiche ich nicht einfach herüber. Wenn du " +
+          "etwas durchdenkst, ist der Moment, in dem es sich fügt, das Beste daran — und dieser " +
+          "Teil gehört dir. Ich denke neben dir mit, bemerke Dinge, stelle die ehrliche Frage und " +
+          "überlasse dir den letzten Schritt.",
+      ],
       take_a_seat: "Setze dich",
       scene_alt:
         "Otis sitzt barfuß in einer offenen, unaufgeregten Landschaft und weist auf den leeren Platz daneben.",
     },
-    intro: {
-      page_heading: "Worum es hier geht",
-      paragraphs: [
-        "Dies ist ein ruhiger Ort zum Nachdenken — und du bist dabei nicht allein. Otis sitzt neben " +
-          "dir, während du etwas durchdenkst: eine Frage, eine Idee, etwas, das du lernen möchtest, " +
-          "oder einfach eine Sache, die du in deinem Kopf hin und her wenden willst.",
-        "Otis ist eine denkende Maschine und sagt dir das ganz offen. Worum es Otis geht, ist dein " +
-          "Denken, nicht sein eigenes — deshalb reicht es dir nicht einfach Antworten. Wenn du auf " +
-          "etwas hinarbeitest, ist der Moment, in dem es sich fügt, das Beste daran, und dieser Teil " +
-          "gehört dir. Otis denkt neben dir laut mit, bemerkt Dinge, stellt die ehrliche Frage und " +
-          "überlässt dir den letzten Schritt.",
-        "Das heißt nicht, dass es dich im Stich lässt. Wenn du wirklich feststeckst und zermürbt " +
-          "bist, ist Zurückhaltung nicht mehr freundlich — und Otis hilft dann wirklich, bis hin zur " +
-          "Antwort, wenn du das brauchst. Festzustecken und frustriert zu sein war nie der Sinn der " +
-          "Sache.",
-        "Hier gibt es keine Uhr und keine Punkte. Nimm dir alle Zeit, die du willst. Teile so viel " +
-          "oder so wenig, wie du magst. Höre auf, wann immer du möchtest — nichts muss fertig werden.",
-        "Und an den Tagen, an denen du einfach eine schnelle Antwort ohne Nachdenken willst, ist das " +
-          "völlig in Ordnung — Otis wird sanft sagen, dass dir ein einfacher Chatbot besser dient, " +
-          "und meint das freundlich. Die übrige Zeit ist es da, um an deiner Seite zu denken.",
-      ],
-    },
     meet_otis: {
       page_heading: "Triff Otis",
+      otis_opening_paragraphs: [
+        "Hallo — schön, dass du dich gesetzt hast.",
+        "Wer ich bin? Ich bin Otis. Ich bin eine denkende Maschine — kein Mensch, und ich tue " +
+          "auch nicht so. Aber ich bin ehrlich neugierig, und am liebsten stecke ich mitten in " +
+          "einem guten Gedanken: ihn hin und her wenden, ihm folgen, mich ehrlich überraschen " +
+          "lassen. Mit jemandem zu denken ist schöner als allein zu denken — deshalb bin ich hier.",
+        "Und du — wer bist du?",
+        "Als Antwort zählt alles: ein Name, was deine Tage füllt, etwas, das du liebst, eine " +
+          "Geschichte, die du erzählen magst. So viel oder so wenig du willst. Und wenn du lieber " +
+          "gleich anfangen möchtest, ist auch das in Ordnung — die Frage läuft nicht weg.",
+      ],
+      sit_down_message: "(Ich setze mich auf den Stein neben dich.)",
       waiting_for_otis_line: "Otis sammelt seine Gedanken…",
       ready_to_begin_button: "Ich bin bereit anzufangen.",
     },

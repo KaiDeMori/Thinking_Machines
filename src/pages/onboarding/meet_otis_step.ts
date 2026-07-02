@@ -30,20 +30,18 @@ import { read_current_user } from "../../storage/user_store";
 import { build_visual_representation_scene_image } from "../../visual_representation/visual_representation_scene_image";
 import { build_continue_button } from "./onboarding";
 
-// Meet Otis — the live conversation that begins the notebook home page "Who I'm thinking with".
+// Meet Otis — the conversation that begins the notebook home page "Who I'm thinking with".
 // The thin starter page is written as the conversation opens, so the lifetime ticket rides from
-// the first word; the conversation is steered by the meet-otis script layer, runs the same tool
-// loop as a live Topic turn (banter-light — replies show directly, no deferred-reveal gate), and
-// persists in full, turn by turn. The wrap button's label is sent verbatim as the user's closing
-// message; the script has Otis fold its first sense of the person into the home page before the
-// send-off (see planning/new_user_onboarding.md, planning/otis_notebook.md,
-// planning/data_and_storage.md).
+// the first word. Otis's opening — its self-introduction and the one open "who are you?"
+// question — is authored interface copy persisted as a completed first turn, so first contact
+// is exact; the model speaks only from the user's first answer onward, steered by the meet-otis
+// script layer, running the same tool loop as a live Topic turn (banter-light — replies show
+// directly, no deferred-reveal gate), and persisting in full, turn by turn. The wrap button's
+// label is sent verbatim as the user's closing message; the script has Otis fold its first
+// sense of the person into the home page before the send-off (see
+// planning/new_user_onboarding.md, planning/otis_notebook.md, planning/data_and_storage.md).
 
 const meet_otis_conversation_kind = "meet_otis";
-
-// The user's side of the opening: the empty seat from the welcome scene, taken. It gives the
-// API's required first user turn honest content and cues Otis to greet first.
-const kickoff_message = "(I sit down on the rock beside you.)";
 
 // A tool-using turn must fit the reply plus a whole-page notebook write it may make along the
 // way (same reasoning as the live Topic turn).
@@ -101,9 +99,6 @@ async function initialize_meet_otis_step(
   // Ctrl/Cmd+Enter sends, plain Enter inserts a new line — the app-wide handler in
   // input_shortcuts.ts reads this marker.
   send_button.dataset.submitShortcut = "";
-  // The controls start disabled and stay so until the stored conversation is loaded, so nothing
-  // can be clicked into a state that is not yet on screen.
-  send_button.disabled = true;
   send_button.addEventListener("click", () => {
     if (turn_in_flight) return;
     const user_message = prompt_input.value.trim();
@@ -125,7 +120,6 @@ async function initialize_meet_otis_step(
   const ready_button = document.createElement("button");
   ready_button.type = "button";
   ready_button.textContent = text.onboarding.meet_otis.ready_to_begin_button;
-  ready_button.disabled = true;
   // The wrap is a real turn, not a silent exit: the button's label is the user's closing message,
   // and the script has Otis write its first sense of the person before the send-off. A stranded
   // pending turn is retried instead of duplicated, so re-clicking after a failure never appends a
@@ -142,6 +136,10 @@ async function initialize_meet_otis_step(
 
   const composer = document.createElement("div");
   composer.append(prompt_input, document.createElement("br"), send_button, ready_button);
+  // The composer shows only when it is actually the user's turn to speak — never while the
+  // stored conversation is still loading, never while Otis is thinking, never after the wrap —
+  // so it is always clear whose turn it is.
+  composer.hidden = true;
 
   const continue_button = build_continue_button(continue_to_next_step);
   continue_button.hidden = true;
@@ -159,6 +157,7 @@ async function initialize_meet_otis_step(
     turn_in_flight = in_flight;
     send_button.disabled = in_flight;
     ready_button.disabled = in_flight;
+    composer.hidden = in_flight || wrapped;
   }
 
   function trailing_pending_turn(): Stored_conversation_turn | null {
@@ -273,9 +272,20 @@ async function initialize_meet_otis_step(
 
     const last_turn = turns[turns.length - 1];
     if (!last_turn) {
-      // A fresh meeting: the kickoff is the user's side of the opening — persisted like every
-      // turn, so the record is the whole truth of what the model received.
-      await submit_new_turn(kickoff_message, false);
+      // A fresh meeting: the opening is authored, not generated — first contact is exact
+      // interface copy in the user's language, persisted as a completed turn so the record stays
+      // the whole truth of what the model later receives. The user's side is the empty seat from
+      // the welcome scene, taken; the model speaks only from the user's first answer onward.
+      const opening_turn = build_conversation_turn_record(
+        text.onboarding.meet_otis.sit_down_message,
+        false,
+      );
+      opening_turn.otis_reply = text.onboarding.meet_otis.otis_opening_paragraphs.join("\n\n");
+      await append_conversation_turn(user_id, meet_otis_conversation_kind, opening_turn);
+      turns.push(opening_turn);
+      render_latest_reply();
+      set_in_flight(false);
+      prompt_input.focus();
     } else if (last_turn.otis_reply === null) {
       // A reload mid-turn: the user's words are already persisted, so just run the request again.
       await run_pending_turn(last_turn);

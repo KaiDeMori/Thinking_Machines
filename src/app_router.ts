@@ -22,7 +22,6 @@ export type Onboarding_step =
   | "name"
   | "visual_representation"
   | "welcome"
-  | "explain"
   | "meet_otis"
   | "first_situation";
 

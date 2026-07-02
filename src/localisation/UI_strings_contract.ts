@@ -145,24 +145,22 @@ export interface UI_strings {
       page_heading: string;
     };
     welcome: {
-      /** Heading of the empty-seat welcome step. */
+      /** Heading of the empty-seat welcome step, which also carries the short what-this-is explanation (shown in onboarding and re-readable from the config hub). */
       page_heading: string;
-      /** Invitation body of the welcome step. */
-      body: string;
+      /** The welcome paragraphs, in order: the invitation to sit, then what thinking here is like. */
+      paragraphs: string[];
       /** Button by which the user "sits down" to begin — deliberately not a generic Continue. */
       take_a_seat: string;
       /** Alt text for the welcome scene image. */
       scene_alt: string;
     };
-    intro: {
-      /** Heading of the "what this is" explanation (onboarding and re-read). */
-      page_heading: string;
-      /** The explanation paragraphs, in order. */
-      paragraphs: string[];
-    };
     meet_otis: {
       /** Heading of the meet-Otis step. */
       page_heading: string;
+      /** Otis's authored first words, in paragraphs: a brief honest self-introduction and the one open "who are you?" question. Persisted as Otis's opening turn of the conversation; the model speaks only from the user's first answer onward. */
+      otis_opening_paragraphs: string[];
+      /** The user's side of the opening — taking the empty seat. Persisted as the first user turn and read by the model; never shown on screen, but written as the user's own words. */
+      sit_down_message: string;
       /** Shown while Otis composes its next words in the meet-Otis conversation. */
       waiting_for_otis_line: string;
       /** Button that wraps the meet-Otis conversation. Its label is sent verbatim as the user's closing message, so it must read as the user's own words. */

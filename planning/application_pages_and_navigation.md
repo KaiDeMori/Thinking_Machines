@@ -8,7 +8,7 @@ The top-level screens and how the user moves between them. The guiding rule: **t
 - **Config page** — a hub that leads to two pages:
   - **Users page** — switch between users and create a new user (a freely chosen name; data in [data_and_storage.md](data_and_storage.md)). Creating a user triggers [new_user_onboarding.md](new_user_onboarding.md).
   - **Technical config page** — change technical details like API keys/endpoints, with a test-connection check. This is the *same* page used at first startup. Its content is described in [model_providers.md](model_providers.md).
-  - A **link to re-read the intro** — the "explain the idea" content from onboarding (static; some users will want it more than once). See [new_user_onboarding.md](new_user_onboarding.md).
+  - A **link to re-read the intro** — the welcome page from onboarding, the invitation and the idea in short (static; some users will want it more than once). See [new_user_onboarding.md](new_user_onboarding.md).
 - **Preload screen** — a brief, transient threshold shown on first startup, between the technical config page and onboarding. Not a hub and not somewhere the user navigates to: it warms the bundled fonts into the browser cache so the appearance step and the rest of onboarding render without a font-swap flash. It runs *after* the connection test, so the "testing connection" wait never silently covers the font download. See [technology.md](technology.md) (fonts & asset preloading).
 
 ## First startup vs. returning  [leaning]

@@ -9,7 +9,7 @@ started only from there**.
 This doc owns the **flow diagrams**. The *content* of each phase is detailed elsewhere:
 
 - Pages and the per-install/per-user split — [application_pages_and_navigation.md](application_pages_and_navigation.md).
-- Onboarding phases (language, theme, visual representation, welcome, explain, meet Otis, first situation) — [new_user_onboarding.md](new_user_onboarding.md).
+- Onboarding phases (language, theme, visual representation, welcome incl. the idea in short, meet Otis, first situation) — [new_user_onboarding.md](new_user_onboarding.md).
 - The session itself (questions, the human-initiates rule, the conversation) — [interaction_loop.md](interaction_loop.md).
 - The wait & reveal (deferred reveal, thinking visuals, the **Show me** gate) — [thinking_time.md](thinking_time.md).
 - What gets stored and where — [data_and_storage.md](data_and_storage.md).
@@ -35,9 +35,8 @@ flowchart TD
       LANG["Language selection — bare, comes first"] --> THEME["Theme selection"]
       THEME --> NAME["Name — completes & promotes the new user"]
       NAME --> VIS["Visual representation"]
-      VIS --> WELCOME["Welcome — Otis invites user to sit"]
-      WELCOME --> EXPLAIN["Explain the idea"]
-      EXPLAIN --> MEET["Meet Otis — seed notebook"]
+      VIS --> WELCOME["Welcome — Otis invites user to sit + the idea in short"]
+      WELCOME --> MEET["Meet Otis — seed notebook"]
       MEET --> SITU["First user_situation"]
     end
     ONB --> HOME

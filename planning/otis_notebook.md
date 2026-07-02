@@ -46,7 +46,7 @@ This is the old **character sheet**, reframed as page one. It is **Otis's own ho
 
 Two altitudes, deliberately distinct:
 
-1. **The durable gauge** — who the user is, broadly → the **home page** above. Built on the meet-Otis "*I'll go first*" reciprocity, which makes getting-to-know a *conversation*, not an intake form (see [new_user_onboarding.md](new_user_onboarding.md)).
+1. **The durable gauge** — who the user is, broadly → the **home page** above. Built on the meet-Otis opening — Otis introduces itself first, then asks the one open "who are you?" — which makes getting-to-know a *conversation*, not an intake form (see [new_user_onboarding.md](new_user_onboarding.md)).
 2. **Topic knowledge** — what the user already knows about *this* → **loose notes in the same page(s)**, accreting **per subject** (not per-Topic-instance, and not a global trait — someone can be an expert sketcher and a novice at tax law).
 
 On (2), two decisions worth keeping:

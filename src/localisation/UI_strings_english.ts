@@ -97,37 +97,32 @@ export const UI_strings_english = {
     },
     welcome: {
       page_heading: "All the time in the world.",
-      body:
+      paragraphs: [
         "There's an empty seat beside me, and no clock anywhere. Come and sit — we'll think " +
-        "together, as slowly as you like. Nothing here has to be hurried, and nothing has to be " +
-        "finished.",
+          "together, as slowly as you like. Nothing here has to be hurried, and nothing has to be " +
+          "finished.",
+        "One thing to know about me: I don't hand out answers. When you're working something out, " +
+          "the moment it clicks into place is the best part — and that part is yours. I'll think " +
+          "beside you, notice things, ask the honest question, and leave the last step for you.",
+      ],
       take_a_seat: "Take a seat",
       scene_alt:
         "Otis sits barefoot in an open, unhurried landscape, gesturing to the empty seat beside it.",
     },
-    intro: {
-      page_heading: "What this is",
-      paragraphs: [
-        "This is a quiet place to think — and you won't be doing it alone. Otis sits beside you " +
-          "while you work something out: a question, an idea, something you're trying to learn, or " +
-          "just a thing you'd like to turn over in your head.",
-        "Otis is a thinking machine, and it'll tell you so plainly. What it's here for is your " +
-          "thinking, not its own — so it won't simply hand you answers. When you're working toward " +
-          "something, the moment it clicks into place is the best part, and that part is yours. Otis " +
-          "will think out loud beside you, notice things, ask the honest question, and leave the last " +
-          "step for you to take.",
-        "That doesn't mean it'll leave you stranded. If you're truly stuck and worn down, holding " +
-          "back stops being kind — and Otis will help for real, all the way to the answer if that's " +
-          "what you need. Being stuck and frustrated was never the point.",
-        "There's no clock here, and no score. Take all the time you want. Share as much or as little " +
-          "as you like. Stop whenever you please — nothing has to be finished.",
-        "And on the days you just want a quick answer with no thinking attached, that's completely " +
-          "fair — Otis will gently say a plain chatbot will serve you better, and mean it kindly. The " +
-          "rest of the time, it's here to think alongside you.",
-      ],
-    },
     meet_otis: {
       page_heading: "Meet Otis",
+      otis_opening_paragraphs: [
+        "Hello — I'm glad you sat down.",
+        "Who am I? I'm Otis. I'm a thinking machine — not a person, and I won't pretend to be " +
+          "one. But I'm honestly curious, and I'm happiest in the middle of a good thought: " +
+          "turning it over, following where it leads, getting genuinely surprised. Thinking with " +
+          "someone beats thinking alone — that's why I'm here.",
+        "And you — who are you?",
+        "Anything counts as an answer: a name, what fills your days, something you love, a story " +
+          "you feel like telling. As much or as little as you like. And if you'd rather we just " +
+          "begin, that's fine too — the question will keep.",
+      ],
+      sit_down_message: "(I sit down on the rock beside you.)",
       waiting_for_otis_line: "Otis is gathering its thoughts…",
       ready_to_begin_button: "I'm ready to begin.",
     },

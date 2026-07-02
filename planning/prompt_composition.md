@@ -50,7 +50,7 @@ otis/
   activities/
     find_the_error.activity.md
   onboarding/
-    meet_otis.script.md            # scripted opening + "I'll go first" + interview goal
+    meet_otis.script.md            # the listening stance after the authored opening
     create_user_situation.script.md
     user_situation_moods/          # the six mood images + their authored descriptions
 ```

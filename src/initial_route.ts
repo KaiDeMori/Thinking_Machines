@@ -28,7 +28,6 @@ export function determine_initial_route(): Route {
 const resumable_onboarding_steps: readonly Onboarding_step[] = [
   "visual_representation",
   "welcome",
-  "explain",
   "meet_otis",
   "first_situation",
 ];

@@ -1,7 +1,6 @@
 import type { Navigate, Onboarding_step } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { save_onboarding_resume_step } from "../../storage/session_state_store";
-import { render_explain_step } from "./explain_step";
 import { render_first_situation_step } from "./first_situation_step";
 import { render_language_step } from "./language_step";
 import { render_meet_otis_step } from "./meet_otis_step";
@@ -38,8 +37,6 @@ export function render_onboarding_step(
       return render_visual_representation_step(mount_point, navigate);
     case "welcome":
       return render_welcome_step(mount_point, navigate);
-    case "explain":
-      return render_explain_step(mount_point, navigate);
     case "meet_otis":
       return render_meet_otis_step(mount_point, navigate);
     case "first_situation":
