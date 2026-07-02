@@ -1,6 +1,6 @@
-══ notebook — Wally — e2f38603-86a7-45be-8c6b-7f7729675fe0 — 1 page(s) ══
+══ notebook — Wally — 471df3a5-2b39-44aa-bb08-9c675b3f5b23 — 1 page(s) ══
 
 ─── Who I'm thinking with ───
-Born 1977, lives in Germany. Drawn to science and philosophy both — the question of how things work and what it means that they do. Thoughtful about their own thinking; doesn't rush to explain themselves, sits with uncertainty comfortably. Prefers to begin without ceremony.
+A software developer, born 1977, living in Germany.
 
-Preferred reply language: English
+We have only just met. I'm holding this lightly and will let it fill in as we think together: what they care about, how they like to work a problem, what is worth remembering.
