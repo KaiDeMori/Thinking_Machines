@@ -2,7 +2,7 @@
 
 # zeige es mir -> Weiter
 
-# Users page
+# back to home button
 the Back to Home sits at a strange position.
 Maybe we should find a permanent place for that button.
 Currently it is always at a different position, depending on what page is shown.
