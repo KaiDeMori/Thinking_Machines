@@ -151,7 +151,10 @@ function extract_all_text(message: Anthropic.Message): string {
     .map((block) => block.text)
     .join("\n")
     .trim();
-  return text || "(Otis's reply contained no text.)";
+  // A turn can legitimately end with only tool calls and no prose — most often Otis closing the
+  // meeting through end_meeting without a spoken farewell. Fall back to a gentle continuation
+  // rather than surfacing an internal "no text" notice as the last thing the user reads.
+  return text || "Let's go on, then.";
 }
 
 // Reuses the connection interpreter so a Otis turn and the key test agree on what a failure
