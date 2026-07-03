@@ -56,7 +56,7 @@ These are what a fresh mind would most likely "improve" away. Don't — not with
 
 The design is not vibes — it was checked against the literature. The reality-check (`foundations/agent_design_research_findings.md`) maps what is **prior art** (most of it — calm/peripheral presence, peer-not-tool, functionalism, minimal additive steering) against the few genuinely **thin-ground** bits: the *salience-vs-trait* reframe for an AI persona, *"modes of being, not bodies of knowing,"* and *latency as space for the user's reflection*. It also surfaces the **disconfirming evidence** we metabolised — naked-withholding harms novices, people flee empty time, human+AI can underperform either alone, sycophancy is RLHF-baked — each of which *shaped* a decision above rather than being ignored. The substrate alignment is documented in Anthropic's "Claude's Character" (`foundations/claude_character.md`) and the Amanda Askell interview transcript (`foundations/claude_character_interview.md`). The honest novelty is the **synthesis vector**: this exact bundle, aimed at children and non-experts on a frontier base model, is — as far as the search found — unattempted.
 
-*(All four sources now live in `foundations/` — the research **brief** and **findings**, the Claude's-Character blog, and the interview transcript. The brief is preserved so the *question* we asked is as legible as the answer.)*
+*(All four sources now live in `archive/foundations/` — the research **brief** and **findings**, the Claude's-Character blog, and the interview transcript. The brief is preserved so the *question* we asked is as legible as the answer.)*
 
 ## Self-similarity — the same move, all the way down
 
@@ -64,7 +64,7 @@ One stance keeps recurring at every level: **trust, transparency, persuadable-wi
 
 ## The persona is unmeasurable — and that is fine
 
-Whether Otis *lands* is genuinely **untestable**: no eval, no A/B, no judging transcripts from the outside (see `../CLAUDE.md` and the roadmap's build principle). Some people will like Otis and some won't; we learn only when a curious human actually uses the app. So this is **craft, not engineering** — refined by hand, never scored. This document is therefore a **rationale, never a spec to test against.**
+Whether Otis *lands* is genuinely **untestable**: no eval, no A/B, no judging transcripts from the outside. Some people will like Otis and some won't; we learn only when a curious human actually uses the app. So this is **craft, not engineering** — refined by hand, never scored. This document is therefore a **rationale, never a spec to test against.**
 
 ## What this document is not
 

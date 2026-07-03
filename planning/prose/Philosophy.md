@@ -17,16 +17,16 @@ Design thesis taken straight from the shorts:
 
 These follow from the thesis and shape every product decision:
 
-- **Nothing in the app creates time pressure.** The experience stays unhurried. Cost is handled silently by **provider-side budgets** (a hard wall), so it never surfaces as in-app pressure. See [model_providers.md](model_providers.md).
+- **Nothing in the app creates time pressure.** The experience stays unhurried. Cost is handled silently by **provider-side budgets** (a hard wall), so it never surfaces as in-app pressure. See `model_providers.md`.
 - **The value is the process, not an output.** The user walks away with whatever they walk away with; knowing when to stop is their skill.
 - **The app never competes for attention.** The calm is the point.
-- **The user initiates.** The opening topic is answered by the human — the first mental step into thinking. See [interaction_loop.md](interaction_loop.md).
-- **Trust in the user is foundational.** See [documents.md](documents.md).
+- **The user initiates.** The opening topic is answered by the human — the first mental step into thinking. See `interaction_loop.md`.
+- **Trust in the user is foundational.** See `documents.md`.
 
 ## Latency reframed as a feature
 
-Frontier models are slow, and we make them slower on purpose (multi-pass verification). Instead of fighting this, we **celebrate the wait**: explicit, fuzzy "thinking time" where the user is invited to think too. This is the single most important inversion in the app, and it unlocks the deferred-reveal pattern. See [thinking_time.md](thinking_time.md).
+Frontier models are slow, and we make them slower on purpose (multi-pass verification). Instead of fighting this, we **celebrate the wait**: explicit, fuzzy "thinking time" where the user is invited to think too. This is the single most important inversion in the app, and it unlocks the deferred-reveal pattern. See `thinking_time.md`.
 
 ## Audience
 
-Kids and the un-initiated are a primary audience, alongside adults. The philosophy is adult-serious but must be reachable by a curious nine-year-old. The values come from the shorts; the *voice* does not. See [what_is_Otis.md](what_is_Otis.md).
+Kids and the un-initiated are a primary audience, alongside adults. The philosophy is adult-serious but must be reachable by a curious nine-year-old. The values come from the shorts; the *voice* does not. See `Why_is_Otis.md`.
