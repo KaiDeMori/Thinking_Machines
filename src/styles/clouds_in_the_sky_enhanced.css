@@ -39,11 +39,11 @@
 }
 
 .clouds-scene__layer--far .clouds-scene__track {
-  animation-duration: 170s;
+  animation-duration: 16s;
 }
 
 .clouds-scene__layer--near .clouds-scene__track {
-  animation-duration: 105s;
+  animation-duration: 10s;
 }
 
 .clouds-scene__group {
@@ -93,11 +93,5 @@
   }
   to {
     transform: translate3d(-50%, 0, 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .clouds-scene__track {
-    animation: none;
   }
 }
