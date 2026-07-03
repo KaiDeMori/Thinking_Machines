@@ -1,6 +1,4 @@
-# Philosophy — the why
-
-Read this first — it is the *why* behind every other decision in this folder.
+# Philosophy
 
 ## The thesis
 

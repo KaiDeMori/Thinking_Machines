@@ -1,4 +1,4 @@
-# What is Otis?
+# Why is Otis?
 
 *The **why**, not the **what**. The persona itself — Otis's voice and conduct — lives in the prose: `../otis/Otis.md` (the always-on core), the realms, the intents. This document is the **reasoning behind that prose**: the decisions, their reasons, the rejected alternatives, and the lore. It exists so the prose can be **trusted and left alone** — or changed *knowingly*, never blindly.*
 
