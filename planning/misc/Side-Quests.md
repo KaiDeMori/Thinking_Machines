@@ -65,3 +65,7 @@ This task is split in three parts:
 1. edit the actual code
 2. update otis-facing prompts
 3. update planning docs
+
+# Emoji rendering
+
+Somtimes emojis in otis answer are not rendered correctly.
