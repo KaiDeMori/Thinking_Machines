@@ -14,10 +14,10 @@ export interface Cloud_parameters {
 export function default_cloud_parameters(): Cloud_parameters {
   return {
     target_cloud_count: 9,
-    speed_scale: 1.2,
-    blur_pixels: 5,
+    speed_scale: 0.4,
+    blur_pixels: 8,
     bob_scale: 1,
-    fade_in_seconds: 3,
+    fade_in_seconds: 6,
     fade_out_seconds: 6,
     lifespan_min_seconds: 30,
     lifespan_max_seconds: 120,
