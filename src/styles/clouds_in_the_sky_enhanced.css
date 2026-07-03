@@ -11,63 +11,16 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
-}
-
-.clouds-scene__layer {
-  position: absolute;
-  inset: 0;
-}
-
-.clouds-scene__layer--far {
-  opacity: 0.82;
-}
-
-.clouds-scene__layer--near {
-  opacity: 0.95;
-}
-
-.clouds-scene__track {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 200%;
-  height: 100%;
-  animation-name: clouds-scene-drift;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform;
-}
-
-.clouds-scene__layer--far .clouds-scene__track {
-  animation-duration: 95s;
-}
-
-.clouds-scene__layer--near .clouds-scene__track {
-  animation-duration: 60s;
-}
-
-.clouds-scene__group {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 50%;
-  height: 100%;
-}
-
-.clouds-scene__group:nth-child(2) {
-  left: 50%;
 }
 
 .clouds-scene__cloud {
   position: absolute;
+  left: 0;
+  top: 0;
   width: calc(210px * var(--cloud-scale, 1));
   height: calc(84px * var(--cloud-scale, 1));
-  transform: translate(-50%, -50%) scaleX(var(--cloud-flip, 1));
   filter: blur(5px);
-  animation: clouds-scene-breathe var(--breathe-duration, 7s) ease-in-out infinite alternate;
-  animation-delay: var(--breathe-delay, 0s);
+  will-change: transform, opacity;
 }
 
 .clouds-scene__puff {
@@ -89,22 +42,4 @@
   display: block;
   width: 100%;
   height: 100%;
-}
-
-@keyframes clouds-scene-drift {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-@keyframes clouds-scene-breathe {
-  from {
-    opacity: 0.82;
-  }
-  to {
-    opacity: 1;
-  }
 }

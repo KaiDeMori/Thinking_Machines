@@ -61,7 +61,7 @@ What the clouds "do", cheap to showy:
 - Form and dissolve — per-cloud opacity fade-in on entry and fade-out on exit, so clouds gather as they arrive and thin out as they leave. Removes the hard edge pop and adds a sense that weather is happening.
 - feTurbulence morph — animate `baseFrequency` so the vapour slowly roils and shape-shifts. The most alive-looking option, but animating a filter attribute repaints every frame on the CPU/filter pipeline (not GPU-composited) and every source warns it can hurt performance badly. Standard mitigation: keep the filter static and drift the filtered element with a cheap transform; reserve real morphing for a small, constrained area. Note also that animating `seed` jumps between unrelated noise fields (visible flicker) — use a looping `baseFrequency` value list, or the animated `feColorMatrix` hueRotate trick, for a smooth loop.
 
-Working target for a polished, calm-but-interesting sky: drift + parallax + gentle form/dissolve as the always-on cheap layer, with feTurbulence morph reserved as an optional, small-area flourish behind a toggle.
+Decision: the motion is a JS simulation, not CSS keyframes. Seamlessness is explicitly not a goal — each mount is a unique, RNG-seeded scene. Clouds are entities that fade in as whole constructs (forming mid-sky or drifting in from the edge), drift with a gentle bob, and either dissolve in place or clip out at the borders with a grace margin. The catalogue above still informs the rendering-side choices, and the feTurbulence morph remains an optional later flourish.
 
 ## Performance and accessibility constraints
 
@@ -78,27 +78,27 @@ Ordered milestones. Each one should look good and be committable on its own befo
 2. M1 — Static sky. Replace the flat blue with the multi-stop linear-gradient plus the radial sun bloom. No motion. Compare against the reference.
 3. M2 — Static hills. Add the SVG bezier hill as a layered element, then a second, more distant, bluer hill for aerial-perspective depth. Still static.
 4. M3 — Static clouds, cheap tier. Hand-place radial-gradient / blurred-blob clouds to match the Bliss composition. This is also the static fallback.
-5. M4 — Drift. Add the `translateX` loop with a seamless wrap to a single cloud layer.
-6. M5 — Parallax. Split clouds into two to four layers at different speeds, sizes, and opacity.
-7. M6 — Life. Add per-cloud form/dissolve, and optionally a subtle breathing pulse.
+5. M4 — Cloud simulation (replaces CSS drift, parallax, and the seamless loop). A requestAnimationFrame simulation drives clouds as entities: RNG-seeded so each mount is a unique scene; randomized depth sets size, speed, opacity, and height; each cloud fades in as a whole construct wherever it appears and fades out on death, or clips out at the border with a grace margin; density self-maintains by recycling. Parallax emerges from per-cloud depth, not discrete layers.
+6. M5 — Organic motion. Replace the placeholder per-cloud sine bob with basic value noise (Perlin-ish) driving vertical drift and slight wind variation, for non-repeating movement.
+7. M6 — Density and rhythm tuning. Tune spawn cadence, count, fade timings, and the mix of dissolve-in-place versus drift-off-edge until the scene feels right.
 8. M7 — Photoreal upgrade (branch/optional). Swap the cheap blobs for feTurbulence + feDisplacementMap clouds, keeping drift on the element with a static filter.
 9. M8 — Morph flourish (optional). Animate `baseFrequency` in a small area behind a toggle; measure paint cost and decide whether it stays.
 10. M9 — Lifecycle and accessibility. Wire motion to `[data-phase]` (idle → drifting → cleared), and finish the `prefers-reduced-motion` fallback.
 
 ## Progress
 
-M0–M6 implemented. `create_clouds_in_the_sky_enhanced()` now builds a DOM subtree (a clouds container with a far and a near cloud layer, each a duplicated-group track, plus the hills SVG), and the shared stylesheet paints the whole scene.
+Static composition (M1–M3) plus the cloud simulation (M4) are implemented. `create_clouds_in_the_sky_enhanced()` builds the sky (CSS background), a clouds container the simulation populates, and the hills SVG.
 
 - Sky (M1): multi-stop vertical linear-gradient with a soft radial horizon bloom, on the root element background.
 - Hills (M2): inline SVG, two cubic-bezier paths (a hazier far ridge behind a brighter near hill) with vertical green gradients, stretched full-width via `preserveAspectRatio="none"`, painted in front of the clouds.
-- Clouds (M3): cheap tier — each cloud is a cluster of white circle puffs plus one blue-grey underside puff, softened by a parent `filter: blur()`; three clouds per layer, varied by scale and horizontal flip.
-- Drift (M4): each layer's track is 200% wide holding two identical cloud groups, translated `-50%` on a linear infinite loop so the wrap is seamless.
-- Parallax (M5): far and near layers run the same drift at different durations and opacities for depth.
-- Life (M6): a horizontal mask on the cloud container fades clouds in and out at the screen edges (position-based, so the seamless loop is preserved), and each cloud runs a slow, staggered opacity breathing pulse. Duplicated clouds share the same breathing phase, so the two groups stay pixel-identical and the wrap remains seamless.
+- Cloud rendering (M3): cheap tier — each cloud is a cluster of white circle puffs plus one blue-grey underside puff, softened by a parent `filter: blur()`, sized by a per-cloud scale.
+- Cloud simulation (M4): a `requestAnimationFrame` loop in the factory drives clouds as entities. A seeded RNG (mulberry32; the seed is stored on `element.dataset.sceneSeed`) makes every mount a unique scene. Each cloud gets a randomized depth that sets its size, drift speed, opacity, and height in the sky, plus a randomized lifespan, flip, and a placeholder sine bob. Clouds fade in as a whole construct — either forming mid-sky or drifting in from the right — hold, then fade out on death or clip out past the left border with a grace margin; density self-maintains by recycling. Parallax emerges from per-cloud depth, not discrete layers. The seamless loop, parallax layers, edge-fade mask, and CSS breathing from the earlier approach were all removed.
 
-Motion is currently always-on and not yet gated by `[data-phase]`. The `prefers-reduced-motion` fallback is deferred to M9: an early version that froze the track was removed because the development machine has reduced-motion enabled, which silently froze the whole lab. When M9 re-adds the fallback it must ship with a lab override so the developer can still preview motion despite the OS setting. Typecheck passes.
+The simulation auto-starts on mount and is stopped and cleaned up by `stop()`. Motion is not yet gated by `[data-phase]`. Typecheck passes.
 
-Next: eyeball the composition in the lab against the reference and tune colours/positions, then M6 (per-cloud form/dissolve and optional breathing), then the M7 feTurbulence upgrade.
+Reduced-motion note: an early CSS fallback that froze the animation was removed because the development machine has reduced-motion enabled, which silently froze the whole lab. When M9 re-adds a fallback it must ship with a lab override so the developer can still preview motion despite the OS setting.
+
+Next: eyeball the simulation in the lab and tune density, speed, fade timings, and the dissolve-in-place versus drift-off-edge mix; then M5 (value-noise organic motion), then the M7 feTurbulence rendering upgrade.
 
 ## References
 
