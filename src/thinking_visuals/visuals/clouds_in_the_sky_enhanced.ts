@@ -1,5 +1,29 @@
 import type { Active_thinking_visual } from "../thinking_visual";
 
+export interface Cloud_parameters {
+  target_cloud_count: number;
+  speed_scale: number;
+  blur_pixels: number;
+  bob_scale: number;
+  fade_in_seconds: number;
+  fade_out_seconds: number;
+  lifespan_min_seconds: number;
+  lifespan_max_seconds: number;
+}
+
+export function default_cloud_parameters(): Cloud_parameters {
+  return {
+    target_cloud_count: 9,
+    speed_scale: 1.2,
+    blur_pixels: 5,
+    bob_scale: 1,
+    fade_in_seconds: 3,
+    fade_out_seconds: 6,
+    lifespan_min_seconds: 30,
+    lifespan_max_seconds: 120,
+  };
+}
+
 interface Puff_spec {
   left_percent: number;
   top_percent: number;
@@ -36,8 +60,6 @@ const base_cloud_width = 210;
 const base_cloud_height = 84;
 const sky_top_fraction = 0.06;
 const sky_bottom_fraction = 0.4;
-const fade_in_seconds = 3;
-const fade_out_seconds = 6;
 const grace_pixels = 280;
 const max_frame_seconds = 0.05;
 
@@ -77,6 +99,7 @@ function build_cloud_element(scale: number): HTMLDivElement {
   const cloud = document.createElement("div");
   cloud.className = "clouds-scene__cloud";
   cloud.style.setProperty("--cloud-scale", String(scale));
+  cloud.style.opacity = "0";
 
   for (const puff_spec of cloud_puffs) {
     const puff = document.createElement("div");
@@ -92,7 +115,12 @@ function build_cloud_element(scale: number): HTMLDivElement {
   return cloud;
 }
 
-function create_cloud(rng: () => number, view_width: number, view_height: number): Cloud {
+function create_cloud(
+  rng: () => number,
+  view_width: number,
+  view_height: number,
+  parameters: Cloud_parameters,
+): Cloud {
   const depth = rng();
   const scale = (0.55 + depth * 0.9) * random_between(rng, 0.9, 1.1);
   const drift_speed = (7 + depth * 18) * random_between(rng, 0.85, 1.15);
@@ -113,17 +141,17 @@ function create_cloud(rng: () => number, view_width: number, view_height: number
     drift_speed,
     base_alpha,
     age_seconds: 0,
-    lifespan_seconds: random_between(rng, 40, 150),
+    lifespan_seconds: random_between(rng, parameters.lifespan_min_seconds, parameters.lifespan_max_seconds),
     bob_amplitude: random_between(rng, 4, 14),
     bob_angular_speed: random_between(rng, 0.08, 0.22),
     bob_phase: rng() * Math.PI * 2,
   };
 }
 
-function cloud_alpha(cloud: Cloud): number {
-  const fade_in = Math.min(cloud.age_seconds / fade_in_seconds, 1);
+function cloud_alpha(cloud: Cloud, parameters: Cloud_parameters): number {
+  const fade_in = Math.min(cloud.age_seconds / parameters.fade_in_seconds, 1);
   const remaining = cloud.lifespan_seconds - cloud.age_seconds;
-  const fade_out = Math.min(remaining / fade_out_seconds, 1);
+  const fade_out = Math.min(remaining / parameters.fade_out_seconds, 1);
   return cloud.base_alpha * Math.max(0, Math.min(fade_in, fade_out));
 }
 
@@ -132,7 +160,11 @@ interface Cloud_simulation {
   stop(): void;
 }
 
-function create_cloud_simulation(container: HTMLElement, seed: number): Cloud_simulation {
+function create_cloud_simulation(
+  container: HTMLElement,
+  seed: number,
+  parameters: Cloud_parameters,
+): Cloud_simulation {
   const rng = create_rng(seed);
   let clouds: Cloud[] = [];
   let view_width = 0;
@@ -142,19 +174,30 @@ function create_cloud_simulation(container: HTMLElement, seed: number): Cloud_si
   let frame_handle = 0;
   let previous_time = 0;
   let has_previous_time = false;
+  let applied_blur = -1;
 
   function target_count(): number {
-    return Math.min(11, Math.max(4, Math.round(view_width / 300)));
+    return Math.max(0, Math.round(parameters.target_cloud_count));
+  }
+
+  function place_cloud(cloud: Cloud): void {
+    const bob =
+      cloud.bob_amplitude * parameters.bob_scale * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
+    const left = cloud.center_x - cloud.half_width;
+    const top = cloud.base_center_y + bob - cloud.half_height;
+    cloud.element.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scaleX(${cloud.flip})`;
+    cloud.element.style.opacity = cloud_alpha(cloud, parameters).toFixed(3);
   }
 
   function spawn_cloud(mode: Spawn_mode): Cloud {
-    const cloud = create_cloud(rng, view_width, view_height);
+    const cloud = create_cloud(rng, view_width, view_height, parameters);
     if (mode === "anywhere") {
       cloud.center_x = random_between(rng, cloud.half_width, view_width - cloud.half_width);
     } else if (mode === "initial") {
       cloud.center_x = random_between(rng, -cloud.half_width, view_width + cloud.half_width);
       cloud.age_seconds = random_between(rng, 0, cloud.lifespan_seconds * 0.55);
     }
+    place_cloud(cloud);
     container.append(cloud.element);
     return cloud;
   }
@@ -167,17 +210,21 @@ function create_cloud_simulation(container: HTMLElement, seed: number): Cloud_si
     initialized = true;
   }
 
+  function apply_blur(): void {
+    if (parameters.blur_pixels !== applied_blur) {
+      container.style.setProperty("--cloud-blur", `${parameters.blur_pixels}px`);
+      applied_blur = parameters.blur_pixels;
+    }
+  }
+
   function update(delta_seconds: number): void {
+    apply_blur();
+
     const survivors: Cloud[] = [];
     for (const cloud of clouds) {
       cloud.age_seconds += delta_seconds;
-      cloud.center_x -= cloud.drift_speed * delta_seconds;
-
-      const bob = cloud.bob_amplitude * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
-      const left = cloud.center_x - cloud.half_width;
-      const top = cloud.base_center_y + bob - cloud.half_height;
-      cloud.element.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scaleX(${cloud.flip})`;
-      cloud.element.style.opacity = cloud_alpha(cloud).toFixed(3);
+      cloud.center_x -= cloud.drift_speed * parameters.speed_scale * delta_seconds;
+      place_cloud(cloud);
 
       const drifted_off = cloud.center_x < -cloud.half_width - grace_pixels;
       const expired = cloud.age_seconds >= cloud.lifespan_seconds;
@@ -189,8 +236,16 @@ function create_cloud_simulation(container: HTMLElement, seed: number): Cloud_si
     }
     clouds = survivors;
 
-    while (clouds.length < target_count()) {
+    const target = target_count();
+    while (clouds.length < target) {
       clouds.push(spawn_cloud(rng() < 0.5 ? "anywhere" : "edge"));
+    }
+    for (let index = 0; index < clouds.length - target; index += 1) {
+      const cloud = clouds[clouds.length - 1 - index];
+      const forced_end = cloud.age_seconds + parameters.fade_out_seconds;
+      if (cloud.lifespan_seconds > forced_end) {
+        cloud.lifespan_seconds = forced_end;
+      }
     }
   }
 
@@ -241,7 +296,9 @@ function create_cloud_simulation(container: HTMLElement, seed: number): Cloud_si
   };
 }
 
-export function create_clouds_in_the_sky_enhanced(): Active_thinking_visual {
+export function create_clouds_in_the_sky_enhanced(
+  parameters: Cloud_parameters = default_cloud_parameters(),
+): Active_thinking_visual {
   const element = document.createElement("div");
   element.className = "thinking-visual thinking-visual--clouds-in-the-sky-enhanced";
 
@@ -259,7 +316,7 @@ export function create_clouds_in_the_sky_enhanced(): Active_thinking_visual {
     element.append(hills);
   }
 
-  const simulation = create_cloud_simulation(sky_clouds, seed);
+  const simulation = create_cloud_simulation(sky_clouds, seed, parameters);
   simulation.start();
 
   return {

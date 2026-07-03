@@ -19,7 +19,7 @@
   top: 0;
   width: calc(210px * var(--cloud-scale, 1));
   height: calc(84px * var(--cloud-scale, 1));
-  filter: blur(5px);
+  filter: blur(var(--cloud-blur, 5px));
   will-change: transform, opacity;
 }
 

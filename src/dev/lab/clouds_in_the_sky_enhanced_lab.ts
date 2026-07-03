@@ -1,19 +1,32 @@
 import "../../styles/clouds_in_the_sky_enhanced.css";
-import { create_clouds_in_the_sky_enhanced } from "../../thinking_visuals/visuals/clouds_in_the_sky_enhanced";
+import {
+  create_clouds_in_the_sky_enhanced,
+  default_cloud_parameters,
+  type Cloud_parameters,
+} from "../../thinking_visuals/visuals/clouds_in_the_sky_enhanced";
 import type { Active_thinking_visual } from "../../thinking_visuals/thinking_visual";
 import { create_logger, set_logging_enabled } from "../../diagnostics/otis_log";
+
+declare global {
+  interface Window {
+    cloud_parameters: Cloud_parameters;
+  }
+}
 
 set_logging_enabled(true);
 const lab_log = create_logger("lab");
 
 const visual_host = document.getElementById("lab_visual_host");
 const controls = document.getElementById("lab_controls");
+const sliders = document.getElementById("lab_sliders");
 
+const parameters = default_cloud_parameters();
+window.cloud_parameters = parameters;
 let active_visual: Active_thinking_visual | null = null;
 
 function mount_fresh_visual(): void {
   active_visual?.stop();
-  active_visual = create_clouds_in_the_sky_enhanced();
+  active_visual = create_clouds_in_the_sky_enhanced(parameters);
   visual_host?.append(active_visual.element);
 }
 
@@ -28,10 +41,63 @@ function add_phase_control(label: string, trigger: () => void): void {
   controls?.append(button);
 }
 
+interface Slider_spec {
+  label: string;
+  key: keyof Cloud_parameters;
+  min: number;
+  max: number;
+  step: number;
+}
+
+const slider_specs: Slider_spec[] = [
+  { label: "Count", key: "target_cloud_count", min: 1, max: 30, step: 1 },
+  { label: "Speed", key: "speed_scale", min: 0.1, max: 8, step: 0.1 },
+  { label: "Blur", key: "blur_pixels", min: 0, max: 24, step: 0.5 },
+  { label: "Bob", key: "bob_scale", min: 0, max: 6, step: 0.1 },
+  { label: "Fade in", key: "fade_in_seconds", min: 0.1, max: 12, step: 0.1 },
+  { label: "Fade out", key: "fade_out_seconds", min: 0.1, max: 15, step: 0.1 },
+  { label: "Life min", key: "lifespan_min_seconds", min: 3, max: 120, step: 1 },
+  { label: "Life max", key: "lifespan_max_seconds", min: 5, max: 240, step: 1 },
+];
+
+function add_slider(spec: Slider_spec): void {
+  const row = document.createElement("label");
+  row.className = "lab-slider";
+
+  const name = document.createElement("span");
+  name.className = "lab-slider__label";
+  name.textContent = spec.label;
+
+  const input = document.createElement("input");
+  input.type = "range";
+  input.min = String(spec.min);
+  input.max = String(spec.max);
+  input.step = String(spec.step);
+  input.value = String(parameters[spec.key]);
+
+  const value_display = document.createElement("span");
+  value_display.className = "lab-slider__value";
+  value_display.textContent = String(parameters[spec.key]);
+
+  input.addEventListener("input", () => {
+    const value = Number(input.value);
+    parameters[spec.key] = value;
+    value_display.textContent = String(value);
+  });
+
+  row.append(name, input, value_display);
+  sliders?.append(row);
+}
+
 add_phase_control("Start", () => active_visual?.start());
 add_phase_control("Run", () => active_visual?.run());
 add_phase_control("Finish", () => active_visual?.finish());
 add_phase_control("Stop", () => active_visual?.stop());
 add_phase_control("Reset", () => mount_fresh_visual());
+add_phase_control("Export", () => console.log(JSON.stringify(parameters, null, 2)));
+
+for (const spec of slider_specs) {
+  add_slider(spec);
+}
 
 mount_fresh_visual();

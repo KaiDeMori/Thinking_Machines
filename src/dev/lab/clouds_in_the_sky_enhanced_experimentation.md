@@ -96,6 +96,10 @@ Static composition (M1–M3) plus the cloud simulation (M4) are implemented. `cr
 
 The simulation auto-starts on mount and is stopped and cleaned up by `stop()`. Motion is not yet gated by `[data-phase]`. Typecheck passes.
 
+Lab tooling: the tunable knobs are a `Cloud_parameters` object (count, speed scale, blur, bob scale, fade in/out, lifespan min/max). `create_clouds_in_the_sky_enhanced(parameters?)` reads it live each frame, so changes take effect without a remount (new-cloud-only values like lifespan apply as clouds recycle; lowering the count fades the excess out). The lab owns one parameters object, drives it from a slider panel in the lower-left corner, and passes it into the factory, so the panel survives Reset (which just re-rolls the seed for a fresh scene). An Export button pretty-prints the live parameters to the console, and the same object is exposed as `window.cloud_parameters`, so exported JSON is a 1:1 match with the `Cloud_parameters` shape and can be baked back into `default_cloud_parameters()`.
+
+Newly spawned clouds are positioned and given their opacity synchronously at spawn (and start at `opacity: 0`), so a cloud never paints one frame at its default top-left position before the simulation places it.
+
 Reduced-motion note: an early CSS fallback that froze the animation was removed because the development machine has reduced-motion enabled, which silently froze the whole lab. When M9 re-adds a fallback it must ship with a lab override so the developer can still preview motion despite the OS setting.
 
 Next: eyeball the simulation in the lab and tune density, speed, fade timings, and the dissolve-in-place versus drift-off-edge mix; then M5 (value-noise organic motion), then the M7 feTurbulence rendering upgrade.
