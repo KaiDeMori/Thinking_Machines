@@ -27,5 +27,7 @@ export function get_remembered_anthropic_models(): Anthropic.ModelInfo[] {
 }
 
 export function missing_configured_model_ids(available_model_ids: readonly string[]): string[] {
-  return [otis_model, auxiliary_model].filter((id) => !available_model_ids.includes(id));
+  return [otis_model, auxiliary_model].filter(
+    (id) => !available_model_ids.some((available_id) => available_id.startsWith(id)),
+  );
 }
