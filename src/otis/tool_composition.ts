@@ -1,6 +1,9 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 import type { Tool_dispatch } from "../anthropic/anthropic_client_seam";
+import { create_logger, preview_for_log } from "../diagnostics/otis_log";
+
+const tool_log = create_logger("tools");
 
 export interface Tool_bundle {
   tools: Anthropic.Tool[];
@@ -27,9 +30,16 @@ export function compose_tool_bundles(bundles: Tool_bundle[]): Composed_tools {
   const dispatch: Tool_dispatch = async (tool_use) => {
     const handler = dispatch_by_tool_name.get(tool_use.name);
     if (!handler) {
+      tool_log.warn(`unknown tool '${tool_use.name}'`);
       return { text: `Unknown tool '${tool_use.name}'.`, is_error: true };
     }
-    return handler(tool_use);
+    const result = await handler(tool_use);
+    tool_log.log(tool_use.name, {
+      input: tool_use.input,
+      is_error: result.is_error,
+      result: preview_for_log(result.text),
+    });
+    return result;
   };
   return { tools, dispatch };
 }

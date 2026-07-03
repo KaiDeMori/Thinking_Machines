@@ -7,6 +7,7 @@ import {
   otis_thinking_type,
 } from "../anthropic/anthropic_models";
 import { current_UI_strings } from "../localisation/current_UI_strings";
+import { create_logger } from "../diagnostics/otis_log";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
 import { assemble_otis_prompt, type Otis_prose_layers } from "../otis/otis_prompt_assembler";
 import { build_user_context_for_current_user } from "../otis/otis_user_context";
@@ -37,6 +38,8 @@ import type { Topic_session } from "./topic_session";
 
 const otis_reply_max_tokens = 4096;
 const autosave_idle_milliseconds = 1000;
+
+const turn_log = create_logger("turn");
 
 export interface Prompt_box_config {
   get_session: () => Topic_session | null;
@@ -86,10 +89,20 @@ export async function execute_pending_turn(
     tools,
   });
 
+  turn_log.log("turn start", {
+    intent: selected_intent.intent_id,
+    model: otis_model,
+    effort: otis_reasoning_effort,
+    thinking: otis_thinking_type,
+    tools: tools.map((tool) => tool.name),
+  });
+
   const outcome = await run_otis_tool_turn(api_key, request, dispatch);
   if (outcome.status !== "reply_ready") {
+    turn_log.error("turn failed", { detail: outcome.detail });
     return { success: false, error_detail: outcome.detail };
   }
+  turn_log.log("turn ready", { reply_length: outcome.reply_text.length });
 
   await apply_artificial_thinking_delay();
 

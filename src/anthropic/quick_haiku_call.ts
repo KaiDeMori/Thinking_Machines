@@ -2,9 +2,12 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import { request_otis_reply } from "./anthropic_client_seam";
 import { auxiliary_model } from "./anthropic_models";
+import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 
 const quick_call_max_tokens = 256;
+
+const side_call_log = create_logger("side-call");
 
 export async function request_quick_haiku_text(
   instruction: string,
@@ -21,5 +24,12 @@ export async function request_quick_haiku_text(
   };
 
   const outcome = await request_otis_reply(api_key, request);
-  return outcome.status === "reply_ready" ? outcome.reply_text : null;
+  const reply = outcome.status === "reply_ready" ? outcome.reply_text : null;
+  side_call_log.log("quick haiku", {
+    model: auxiliary_model,
+    instruction: preview_for_log(instruction, 120),
+    ok: reply !== null,
+    preview: reply === null ? null : preview_for_log(reply, 120),
+  });
+  return reply;
 }

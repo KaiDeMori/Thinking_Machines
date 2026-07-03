@@ -1,7 +1,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 import type { Tool_result_payload } from "../anthropic/anthropic_client_seam";
+import { create_logger } from "../diagnostics/otis_log";
 import type { Tool_bundle } from "./tool_composition";
+
+const realm_log = create_logger("realms");
 
 export const read_realm_tool_name = "read_realm";
 
@@ -106,6 +109,11 @@ export const realm_registry: Realm_entry[] = build_realm_registry(
     .sort()
     .map((path) => realm_files[path]),
 );
+
+realm_log.log("registry built", {
+  count: realm_registry.length,
+  names: realm_registry.map((realm) => realm.name),
+});
 
 export const read_realm_tool: Anthropic.Tool = build_read_realm_tool(realm_registry);
 
