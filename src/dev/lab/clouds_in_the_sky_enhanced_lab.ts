@@ -30,8 +30,10 @@ window.cloud_modes = modes;
 let active_mode = modes[0];
 let scene_seed = new_seed();
 let active_visual: Active_thinking_visual | null = null;
+let blend_mode = "normal";
 
 const control_reloaders: Array<() => void> = [];
+const blend_modes = ["normal", "lighten", "screen", "overlay", "soft-light", "multiply"];
 
 function new_seed(): number {
   return Math.floor(Math.random() * 0xffffffff);
@@ -41,6 +43,11 @@ function mount_fresh_visual(): void {
   active_visual?.stop();
   active_visual = create_clouds_in_the_sky_enhanced(active_mode, scene_seed);
   visual_host?.append(active_visual.element);
+  apply_blend_mode();
+}
+
+function apply_blend_mode(): void {
+  active_visual?.element.style.setProperty("--cloud-blend", blend_mode);
 }
 
 function reload_controls(): void {
@@ -109,6 +116,32 @@ function add_toggle(label: string, read: () => boolean, write: (value: boolean) 
     input.checked = read();
   });
   row.append(input, name);
+  sliders?.append(row);
+}
+
+function add_blend_select(): void {
+  const row = document.createElement("label");
+  row.className = "lab-check";
+
+  const name = document.createElement("span");
+  name.textContent = "Blend";
+
+  const select = document.createElement("select");
+  select.className = "lab-blend-select";
+  for (const value of blend_modes) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value;
+    select.append(option);
+  }
+  select.value = blend_mode;
+
+  select.addEventListener("change", () => {
+    blend_mode = select.value;
+    apply_blend_mode();
+  });
+
+  row.append(name, select);
   sliders?.append(row);
 }
 
@@ -192,6 +225,7 @@ add_toggle(
     active_mode.turbulence = value;
   },
 );
+add_blend_select();
 for (const spec of slider_specs) {
   add_slider(spec);
 }

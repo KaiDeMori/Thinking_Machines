@@ -11,6 +11,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
+  isolation: isolate;
 }
 
 .clouds-scene__cloud {
@@ -20,6 +21,7 @@
   width: calc(210px * var(--cloud-scale, 1));
   height: calc(84px * var(--cloud-scale, 1));
   filter: blur(var(--cloud-blur, 5px));
+  mix-blend-mode: var(--cloud-blend, normal);
   will-change: transform, opacity;
 }
 
