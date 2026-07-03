@@ -58,40 +58,42 @@ Thank you for asking. this is a very tricky and confusing part and multiple mode
 
 Now for those two files. Let's make sure you are the last model getting confused by them, shall we? 😉
 
-The essayistic register in `philosophy.md` and `what_is_Otis.md` `must` stay, but we move them to a dedicated folder and explain their function in the AGENTS.md index.  These are only used when actually working on prose for otis prompts or UI text. So in this special case the "flowery" register actually helps. The problem with these was that every agent read them, even when we were working on purely technical stuff.
+The essayistic register in both files **must** stay. These are only used when actually working on prose for otis prompts or UI text. In this special case the "flowery" register actually helps. The issue with these was that every agent read them, even when we were working on purely technical stuff.
 
+I did the following already:
+* edited them. dont read again for now, we will take care later.
+* moved and renamed: 
+  * `planning/prose/Why_is_Otis.md`
+  * `planning/prose/Philosophy.md`
+
+This means we can completely ignore them for now and do not want to reference them from anywhere in the other docs, not even AGENTS.md since I (the user) will just manually attach them or mention them when they are needed.
 
 # What happens to the foundations/ evidence base?
 
 `planning/foundations/` holds the research brief, findings, Anthropic's "Claude's Character", and the Amanda Askell interview transcript. `persona_reasoning.md` leans on it heavily.
 
-- Keep `foundations/` as-is; `persona_reasoning.md` links to it (this is the one place I'd allow a link out of AGENTS.md, since it's a reference dump, not a peer doc). (my recommendation)
-- Move it under `misc/` — it's background, not active planning.
-- Trim it too (summarise findings, drop the full transcripts).
+I moved it to the `archive` folder. Ignore for now. Do not reference them in any planning docs.
 
 # Where do the repo-root docs go?
 
 Today at repo root: `Status.md`, `HandOver_protocol.md`, `Side-Quests.md`, `project_history.md`, plus the `otis/` prose.
 
-- `Status.md` + `HandOver_protocol.md` stay at repo root (the hand-over baton); `Side-Quests.md` → `planning/misc/side_quests.md`; `project_history.md` → `planning/misc/` (or leave at root?). (my recommendation, pending your call on project_history)
-- Move `project_history.md` into `planning/misc/` too.
-- Leave `project_history.md` at repo root; only move `Side-Quests.md`.
-- Delete `project_history.md` — it's archival and you handle the archive.
+* `Status.md` + `HandOver_protocol.md` stay at repo root
+* `Side-Quests.md` → `planning/misc/Side-Quests.md` BUT you **must** honor existing capitalization! Also please don't change extra characters, you replaced "-" with "_" without reason. Please make sure that doesnt happen anywhere else in the plan.
+* `project_history.md` → `archive/`. Ignore from now on. Must not be referenced in the plannind docs.
 
 # Keep the mermaid diagrams?
 
 `application_flow.md` has three (whole-journey flowchart, persist-early state machine, and one more). They are dense but information-rich.
 
-- Keep the whole-journey flowchart and the persist-early state machine; drop any third/redundant one. (my recommendation)
-- Keep all diagrams — they carry a lot per byte.
-- Replace diagrams with terse prose/step-lists to cut length.
+- Keep all diagrams — for a later step.
+
+# clarification
+
+Just to be sure: we must remove all of the "Neighbors" lines since the only direct references will be from the AGENTS.md file.
 
 # How do you want to review the rewrite?
 
-Once these are answered.
-
-- Doc by doc: I write one (or a small batch), you review, then I continue — safest for register/tone. (my recommendation)
-- I produce a full draft of all new docs at once, then we iterate.
-- I start with AGENTS.md + the structure/moves, you approve the skeleton, then I fill in the bodies.
-
-Neighbours
+It is important for you to focus on this one.
+I will review when everything is done.
+I leave it to you how to proceed and what approach to use.
