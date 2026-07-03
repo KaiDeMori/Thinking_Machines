@@ -2,43 +2,68 @@ These are the decisions I need from you before rewriting the planning docs. I ha
 
 Answer inline under each question (edit the bullets, cross out, or add your own). The doc rewrite itself is the very last step.
 
-# Is this the target folder structure?
-
-Proposed tree (22 files → ~15 + subfolders). Merges are the main lever for "fewer files, less text".
-
-```
-planning/
-  AGENTS.md                    the ONLY index; links every doc below
-  philosophy.md                the why (compressed)
-  persona_reasoning.md         was what_is_Otis.md — reasoning behind the otis/ prose
-  interaction_loop.md          session flow · four questions · find-the-error · escape hatches
-  prompt_composition.md        layers · realms · tools · side-calls · assembler interface
-  notebook.md                  notebook pages + person information
-  data_and_storage.md          stores · localStorage/IndexedDB split · users · backup/restore
-  model_providers.md           Anthropic seam · models · native tools · documents intake
-  technology.md                stack · static-client · fonts · markdown · theming · testing · naming
-  application_flow.md          journey + pages/navigation MERGED · owns the diagrams
-  thinking_time.md             deferred reveal + thinking visuals
-  internationalisation.md      i18n architecture (cut hard — currently the largest doc)
-  roadmap_and_milestones.md    milestones (cut hard)
-  onboarding/
-    onboarding.md              language → appearance → name → visual → welcome → meet-otis
-    meet_otis.md               the meeting + seeding the person read
-  music/
-    music_topic.md             the fifth button (write side)
-    soundscapes.md             the thinking-time side-call (read side)
-  misc/
-    side_quests.md             moved from repo root
-    deferred_polish.md         was M3_TBD.md
-    future_ideas.md
-    soundscape_ideas.md
-  foundations/                 evidence base, kept as-is
-```
-
 Merges folded in: `application_pages_and_navigation.md` → `application_flow.md`; `documents.md` (1.3 KB) → `model_providers.md`; `testing_strategy.md` → `technology.md`.
 
 I think we might better split them more closely to the code. `realm` and `activity` folders come to mind.
 We could ask the question: Which files should actually exist directly in the planning folder? and then categorize the rest. but good start!
+
+## Suggested structure
+
+Principle: mirror the code's areas; almost nothing lives directly in `planning/` — only the index and the plan. Everything else is categorized into a folder that maps to a code area, so a doc sits next to where its code lives in your head.
+
+Directly in `planning/`: just `AGENTS.md` and `roadmap_and_milestones.md`. That is the answer to "which files live at root".
+
+```
+planning/
+  AGENTS.md                        the ONLY index; links every doc below
+  roadmap_and_milestones.md        milestones; the only place [OPEN] ever appears
+
+  experience/                      the user-facing journey (src/pages, src/app_router, src/thinking_visuals)
+    application_flow.md            whole journey + pages & navigation + the mermaid diagrams
+    interaction_loop.md            the four questions · human-initiates · escape hatches
+    thinking_time.md               deferred reveal + the three thinking visuals
+
+  otis/                            how Otis is assembled (src/otis + the otis/ prose)
+    prompt_composition.md          layers · assembler · intents · tool bundles · side-calls
+    notebook.md                    notebook pages + person information (src/storage/notebook_store, person_information_store)
+    realms/
+      realms.md                    the read_realm seam + the realm roster (mirrors otis/realms + src/otis/realm_tools)
+    activities/
+      find_the_error.md            the activity layer — M6, not built; fuller detail (mirrors otis/activities)
+
+  onboarding/                      mirrors src/pages/onboarding
+    onboarding.md                  language → appearance → name → visual → welcome
+    meet_otis.md                   the meeting + seeding the person read
+
+  music/                           M5, not built; fuller detail
+    music_topic.md                 the fifth button (write side)
+    soundscapes.md                 the thinking-time side-call (read side)
+
+  platform/                        the technical substrate
+    technology.md                  stack · static-client · fonts · markdown · theming · testing · naming
+    model_providers.md             Anthropic seam · models (Opus primary) · native tools · documents intake
+    data_and_storage.md            the stores · localStorage/IndexedDB split · users · backup/restore (src/storage)
+    internationalisation.md        i18n architecture (src/localisation)
+
+  misc/
+    Side-Quests.md                 moved from repo root — name preserved exactly
+    M3_TBD.md                      deferred polish — name preserved exactly
+    future_ideas.md
+    soundscape_ideas.md
+```
+
+Moves / merges / new files this implies (so you can veto any single one):
+
+- Merged away: `application_pages_and_navigation.md` → into `experience/application_flow.md`; `documents.md` → into `platform/model_providers.md`; `testing_strategy.md` → into `platform/technology.md`.
+- New focused docs, carved out for the unbuilt features you want in more detail: `otis/realms/realms.md` (realm content pulled out of prompt_composition), `otis/activities/find_the_error.md` (pulled out of interaction_loop and expanded for M6).
+- Renamed on move: `new_user_onboarding.md` → `onboarding/onboarding.md`. Every other kept doc keeps its exact current filename.
+- Untouched by me and never referenced: `planning/prose/` (your two files) and everything now in `archive/`.
+
+Levers if you want it flatter or fewer files (pick any, or none):
+
+- Flatten `realms/realms.md` and `activities/find_the_error.md` to `otis/realms.md` and `otis/find_the_error.md` (drops the two one-doc folders).
+- Collapse `music/` to a single `music.md`, and/or `onboarding/` to a single `onboarding.md`.
+- Move the four `platform/` docs up to `planning/` root instead of a folder.
 
 # How should a doc signal what is built vs. not-yet-built?
 
