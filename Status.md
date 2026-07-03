@@ -4,23 +4,23 @@
 
 ## Where we are
 
-**Through M4's realm seam**, verified against code (`tsc` / suite / build green): the whole journey runs end-to-end (onboarding → meet-Otis → Home → Topic → deferred-reveal) with the live notebook, full conversation persistence, and Otis able to pull a realm mid-conversation. Dev runs on Haiku; shipped target is Opus for Otis, Haiku for auxiliary calls.
+**Through M4 — the notebook mechanism and the realm seam**, verified against code (`tsc` / suite / build green): the whole journey runs end-to-end (onboarding → meet-Otis → Home → Topic → deferred-reveal) with the live notebook, full conversation persistence, and Otis able to pull a realm mid-conversation. Dev runs Otis on Sonnet and auxiliary calls on Haiku; the shipped target is Opus for Otis, Haiku still for auxiliary calls.
 
-The realm seam landed with one refinement over the plan: the realm listing folded **into the `read_realm` tool** (stance + registry-derived listing + `strict` enum), so **the assembler and system prompt are untouched** — realms are a pure tools concern. The registry is built from **YAML frontmatter** in each `otis/realms/*.md`. A new generic **tool-bundle** seam (`compose_tool_bundles`) lets the topic-conversation turn and onboarding each declare their own tool sets independently, so neither can break the other; `end_meeting` is now onboarding-only. Both turns carry realms.
+The realm seam landed with one refinement over the plan: the realm listing folded **into the `read_realm` tool** (stance + registry-derived listing + `strict` enum), so **the assembler and system prompt are untouched** — realms are a pure tools concern. The registry is built from **YAML frontmatter** in each `otis/realms/*.md`. A generic **tool-bundle** seam (`compose_tool_bundles`) lets the topic-conversation turn and onboarding each declare their own tool sets independently, so neither can break the other; `end_meeting` is now onboarding-only. Both turns carry realms.
 
 ## Next step
 
-**The first/second-person sweep (brief)** — verify the *whole assembled prompt* holds the single frame (I = Otis, you = the person): the user-context heading, `notebook_stance.md`, the realm bodies, and the meet-Otis script (`otis/onboarding/meet_otis.script.md` carries the same third-person pattern). Watch live for I/you attribution slips. Test reconciliation is already green (new tests for the realm registry + bundle composition). Then **arch-check #2** (closes the Notebook load-test).
+**The first/second-person sweep (brief)** — verify the *whole assembled prompt* holds the single frame (I = Otis, you = the person): the user-context heading, `notebook_stance.md`, the realm bodies, and the meet-Otis script (`otis/onboarding/meet_otis.script.md`), watching live for I/you attribution slips. Test reconciliation is already green (new tests for the realm registry + bundle composition). Then the **architecture-check** at the M4→M5 boundary closes M4 and opens the milestone ahead.
 
 After that, **M5 — Music & Soundscapes** (the next milestone). Persona authoring (`otis/`) and translation are continuous craft, never gates.
 
 ## Pointers
 
-- Roadmap & milestones — `planning/roadmap_and_milestones.md`
-- Prompt composition (the three patterns: realm · activity · thinking-time side-call) — `planning/prompt_composition.md`
-- Notebook (subject pages) + person information — `planning/notebook.md`
-- Soundscapes & the music topic — `planning/soundscapes.md`, `planning/music_topic.md`
-- Deferred M3 polish — `planning/M3_TBD.md`
+- Roadmap & milestones (build status + the `[OPEN]` items) — `planning/roadmap_and_milestones.md`
+- Prompt composition (the assembler, the prose layers, the tool bundles, the side-calls) — `planning/otis/prompt_composition.md`
+- Realms (the `read_realm` seam and the roster) — `planning/otis/realms/realms.md`
+- Notebook (subject pages) + person information — `planning/otis/notebook.md`
+- Music & Soundscapes (M5) — `planning/music/music_topic.md`, `planning/music/soundscapes.md`
+- Deferred M3 polish — `planning/misc/M3_TBD.md`
 - The map of the idea — `planning/AGENTS.md`
-- Project history (archival) — `project_history.md`
 - HandOver protocol — `HandOver_protocol.md`
