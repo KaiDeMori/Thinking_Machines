@@ -4,7 +4,11 @@ import {
   otis_no_text_reply_notice,
   run_otis_tool_turn,
 } from "../../anthropic/anthropic_client_seam";
-import { otis_model, otis_reasoning_effort } from "../../anthropic/anthropic_models";
+import {
+  otis_model,
+  otis_reasoning_effort,
+  otis_thinking_type,
+} from "../../anthropic/anthropic_models";
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
@@ -220,6 +224,7 @@ async function initialize_meet_otis_step(
         model: otis_model,
         max_tokens: reply_max_tokens,
         reasoning_effort: otis_reasoning_effort,
+        thinking_type: otis_thinking_type,
         tools,
       });
       const outcome = await run_otis_tool_turn(api_key, request, dispatch);

@@ -29,6 +29,17 @@ export const auxiliary_model = "claude-haiku-4-5";
 export type Otis_reasoning_effort = NonNullable<Anthropic.OutputConfig["effort"]>;
 export const otis_reasoning_effort: Otis_reasoning_effort = "low";
 
+/**
+ * Thinking mode for otis_model's turns — edited by hand while tuning settings.
+ * Derived from the SDK's own ThinkingConfigParam type, minus "enabled" (a fixed budget_tokens),
+ * which the API rejects on Sonnet 5.
+ *
+ * - adaptive
+ * - disabled
+ */
+export type Otis_thinking_type = Exclude<Anthropic.ThinkingConfigParam["type"], "enabled">;
+export const otis_thinking_type: Otis_thinking_type = "adaptive";
+
 // The catalog fetched during the connection test, kept in memory for the session — not
 // persisted. Held for later checks (e.g. on first page load); read nowhere else yet.
 let remembered_anthropic_models: Anthropic.ModelInfo[] = [];
