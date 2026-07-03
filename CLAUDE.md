@@ -75,9 +75,13 @@ Bad markdown like
 is forbidden.
 Use real structure, numbered lists **only** when the order matters and emphasis sparingly. Use headings, subheadings, and paragraphs to structure the content. Avoid using bold or italics for headings or section titles.
 
-# chrome profile folder
-**always** ignore `chrome_user_profile` folder. It is literally what it says and contains thousands of irrelevant files. If you try to enumerate it, the command **will** timeout and fail!
-The same is true for the `dist` folder but to a lesser extent.
+# ignore the following folders
+**always** ignore these folders:
+* `chrome_user_profile` folder. It is literally what it says and contains thousands of irrelevant files. If you try to enumerate it, the command **will** timeout and fail!
+* `dist`
+* `node_modules`
+* `archive` folder. The user handles that.
+
 
 # Migration irrelevant
 This is a pre-alpha version. I always clear with `tabula rasa` before i test. So migration is irrelevant and should not be considered in any way.
