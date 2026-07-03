@@ -4,12 +4,7 @@ A **realm** is a transient stance layer — a *mode of being*, not a *body of kn
 
 ## Naming  [decided]
 
-A realm `X` is one of:
-
-- `X.realm.md`     — a single prose file (the default; realms are pure prose)
-- `X/X.realm.md`   — a folder, when the realm carries companion files; the entry mirrors the folder name (no fixed sentinel file)
-
-The identifier *is* the entry point; the `.realm.md` suffix marks the entry and sets it apart from any companions. This mirrors the sibling layers (`../intents/*.intent.md`, `../activities/*.activity.md`) and is deliberately our own convention — distinct from Anthropic's code-bearing "skills".
+A realm `X` is a single prose file `X.realm.md` living directly in this folder — realms are pure prose. Discovery is flat: the loader gathers every top-level `*.realm.md` and does not scan subfolders, so a realm is one file, not a folder of companions. The `.realm.md` suffix marks the entry and mirrors the sibling layers (`../intents/*.intent.md`, `../activities/*.activity.md`) — deliberately our own convention, distinct from Anthropic's code-bearing "skills".
 
 ## Frontmatter  [decided]
 
@@ -24,7 +19,7 @@ description: something painful surfaces — grief, fear, shame, a hurt that's ra
 …prose…
 ```
 
-This is the **single source**: the registry parsed from it drives the `read_realm` argument enum, the when-to-reach listing woven into the tool description, and the body `read_realm` returns. Add a realm file and it appears in all three at once — no second authoring step. A file with missing frontmatter simply drops out of the registry (enrich, never rescue).
+This is the **single source**: the registry parsed from it drives the `read_realm` argument enum, the when-to-reach listing woven into the tool description, and the body `read_realm` returns. The registry is assembled at build by a flat glob of this folder (`import.meta.glob`, eager), so dropping a well-formed `<name>.realm.md` here is the whole registration — it appears in all three at once, with no second authoring step and no list to maintain by hand. A file with missing frontmatter simply drops out of the registry (enrich, never rescue).
 
 ## Loading  [decided]
 
@@ -34,4 +29,4 @@ The realm listing and the reach-for-a-realm stance live **inside the `read_realm
 
 ## Status
 
-The first realms — `tender`, `scaffold_yield`, `enough` — are authored (continuous craft, refined by hand). The `read_realm` loading seam is **built** (`src/otis/realm_tools.ts` + the `compose_tool_bundles` seam); it rides both the topic-conversation turn and meet-Otis. See [../../planning/roadmap_and_milestones.md](../../planning/roadmap_and_milestones.md).
+The behavioral realms — `tender`, `scaffold_yield`, `enough` — are authored (continuous craft, refined by hand), alongside `pirates`, an in-vivo smoke-test realm kept in the roster to make a successful realm-pull unmistakable. The `read_realm` loading seam is **built** (`src/otis/realm_tools.ts` builds the registry from a flat build-time glob of this folder, plus the `compose_tool_bundles` seam); it rides both the topic-conversation turn and meet-Otis. See [../../planning/roadmap_and_milestones.md](../../planning/roadmap_and_milestones.md).

@@ -20,7 +20,7 @@ Verified against code — `tsc` clean, suite green, build green.
 - **M3** — Experience layer: the deferred reveal, hand-rolled theming (light/dark/pastel), all three thinking visuals (clouds in the sky, animated typography, away), and the shared appearance step (fonts, size, live preview).
 - **i18n** — English and Deutsch, interface only; the conversation and Otis's instructions stay English. Locale ids are the spelled-out `english`/`deutsch`.
 - **Preload** — the font-preload screen after the connection test, before onboarding.
-- **M4 — notebook mechanism + realm seam** — the `notebooks` and `person_information` stores, the tool-agnostic tool loop, the five `notebook_*` tools plus `person_information_write`, and meet-Otis seeding the person information. The realm seam: the `read_realm` tool, a registry parsed from each realm file's YAML frontmatter, and a generic tool-bundle composition seam (`compose_tool_bundles`). Both the topic turn and meet-Otis carry the realm bundle.
+- **M4 — notebook mechanism + realm seam** — the `notebooks` and `person_information` stores, the tool-agnostic tool loop, the five `notebook_*` tools plus `person_information_write`, and meet-Otis seeding the person information. The realm seam: the `read_realm` tool, a registry gathered at build by a flat glob of the realms folder and parsed from each realm file's YAML frontmatter, and a generic tool-bundle composition seam (`compose_tool_bundles`). Both the topic turn and meet-Otis carry the realm bundle.
 
 ## Forward
 

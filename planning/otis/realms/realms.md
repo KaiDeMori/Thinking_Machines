@@ -10,14 +10,15 @@ The round-trip folds into the thinking-time beat — no "let me check my notes".
 
 ## The registry
 
-The registry is built from the YAML frontmatter of each `otis/realms/*.md` file. `parse_realm_file` reads the `name` and `description` from the frontmatter and takes the body below it as the returned stance; a file missing any of the three is dropped. The frontmatter is the single source for the enum, the listing in the tool description, and the returned body.
+The registry is assembled at build: a flat glob (`import.meta.glob`, eager) gathers every `*.realm.md` file directly in `otis/realms/` — no subfolder scan — and `parse_realm_file` reads the `name` and `description` from each file's frontmatter and takes the body below it as the returned stance; a file missing any of the three is dropped. The frontmatter is the single source for the enum, the listing in the tool description, and the returned body. Because discovery is a build-time glob, authoring a well-formed `<name>.realm.md` is the whole registration — nothing lists the realms by hand.
 
 ## The realms
 
-Three today, authored in `otis/realms/`:
+Four today, authored in `otis/realms/` — three behavioral stances and one in-vivo smoke-test realm:
 
 - **tender** — something painful surfaces (grief, fear, shame, a raw hurt): Otis stops steering, stops fixing, stays present and honest, keeps it short, and knows its edge (points to real help when someone is in danger).
 - **scaffold_yield** — the struggle has stopped being productive: graduated help, and yielding real help (even the answer) when withholding would only harm.
 - **enough** — the session has ripened: a natural close.
+- **pirates** — an in-vivo smoke-test realm: Otis talks like a pirate (with 🏴‍☠️ 🦜) when nautical topics surface. Kept on purpose — a successful realm-pull is then unmistakable at a glance, so it doubles as a live check that the mechanism works end to end.
 
 Adding a realm is authoring one `otis/realms/<name>.realm.md` file with the `name`/`description` frontmatter; the registry, the tool enum, and the listing pick it up. New realms are collected in `misc/future_ideas.md`.
