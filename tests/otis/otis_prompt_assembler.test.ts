@@ -7,7 +7,7 @@ import {
   type Otis_prose_layers,
   type Otis_user_context,
 } from "@src/otis/otis_prompt_assembler";
-import { person_page_display_title } from "@src/storage/notebook_store";
+import { person_information_heading } from "@src/storage/person_information_store";
 
 const character_only_layers: Otis_prose_layers = {
   character: "CHARACTER",
@@ -17,7 +17,7 @@ const character_only_layers: Otis_prose_layers = {
 };
 
 const empty_user_context: Otis_user_context = {
-  reserved_page: null,
+  person_information: null,
   notebook_page_titles: null,
   language_hint: null,
 };
@@ -41,7 +41,7 @@ describe("assemble_otis_system_prompt", () => {
 
   it("renders the user-context fields that are present, after the intent", () => {
     const system = assemble_otis_system_prompt(character_only_layers, {
-      reserved_page: "Likes first principles.",
+      person_information: "Likes first principles.",
       notebook_page_titles: null,
       language_hint: "en-US",
     });
@@ -49,19 +49,19 @@ describe("assemble_otis_system_prompt", () => {
     expect(system).toContain("en-US");
   });
 
-  it("always renders the reserved-page heading (derived from the constant) even when the page exists but is empty", () => {
+  it("always renders the person-information heading (derived from the constant) even when the record exists but is empty", () => {
     const system = assemble_otis_system_prompt(character_only_layers, {
       ...empty_user_context,
-      reserved_page: "",
+      person_information: "",
     });
-    expect(system).toContain(`# ${person_page_display_title}`);
+    expect(system).toContain(`# ${person_information_heading}`);
     expect(system).toContain("(empty — nothing written here yet)");
   });
 
   it("places the notebook stance after the intent and before the user context", () => {
     const system = assemble_otis_system_prompt(
       { ...character_only_layers, notebook_stance: "NOTEBOOK_STANCE" },
-      { ...empty_user_context, reserved_page: "Likes first principles." },
+      { ...empty_user_context, person_information: "Likes first principles." },
     );
     expect(system.indexOf("INTENT")).toBeLessThan(system.indexOf("NOTEBOOK_STANCE"));
     expect(system.indexOf("NOTEBOOK_STANCE")).toBeLessThan(system.indexOf("Likes first principles."));

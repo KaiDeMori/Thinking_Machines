@@ -5,15 +5,6 @@ import {
   run_write_transaction,
 } from "./indexed_db";
 
-export const person_page_key = "person_page";
-
-export const person_page_display_title = "Who I'm thinking with";
-
-export function is_person_page_title(page_title: string): boolean {
-  // The raw storage key counts too, so the person page can't be shadowed or deleted by addressing it directly.
-  return page_title === person_page_display_title || page_title === person_page_key;
-}
-
 export interface Stored_notebook {
   user_id: string;
   pages: Record<string, string>;

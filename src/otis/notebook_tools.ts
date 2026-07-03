@@ -4,9 +4,6 @@ import type { Tool_dispatch, Tool_result_payload } from "../anthropic/anthropic_
 import type { Tool_bundle } from "./tool_composition";
 import {
   delete_notebook_page,
-  is_person_page_title,
-  person_page_display_title,
-  person_page_key,
   read_notebook,
   write_notebook_page,
 } from "../storage/notebook_store";
@@ -132,44 +129,26 @@ function has_page(pages: Record<string, string>, page_title: string): boolean {
   return Object.prototype.hasOwnProperty.call(pages, page_title);
 }
 
-function storage_key_for_title(page_title: string): string {
-  return is_person_page_title(page_title) ? person_page_key : page_title;
-}
-
-function display_title_for_key(page_key: string): string {
-  return page_key === person_page_key ? person_page_display_title : page_key;
-}
-
 function list_titles(pages: Record<string, string>): Tool_result_payload {
-  const titles = Object.keys(pages).map(display_title_for_key);
+  const titles = Object.keys(pages);
   if (titles.length === 0) return { text: "Your notebook has no pages yet.", is_error: false };
   return { text: titles.map((title) => `- ${title}`).join("\n"), is_error: false };
 }
 
 function read_page(pages: Record<string, string>, page_title: string): Tool_result_payload {
   if (!page_title.trim()) return missing_title.result;
-  const target = storage_key_for_title(page_title);
-  if (!has_page(pages, target)) {
+  if (!has_page(pages, page_title)) {
     return {
       text: `No page titled '${page_title}'. Use notebook_page_titles to see what exists.`,
       is_error: true,
     };
   }
-  const content = pages[target];
+  const content = pages[page_title];
   return { text: content === "" ? "(This page is empty.)" : content, is_error: false };
 }
 
 function create_page(pages: Record<string, string>, page_title: string): Notebook_tool_evaluation {
   if (!page_title.trim()) return missing_title;
-  if (is_person_page_title(page_title)) {
-    return {
-      result: {
-        text: `The '${person_page_display_title}' page already exists — it's the notebook's reserved page, always present.`,
-        is_error: true,
-      },
-      effect: no_effect,
-    };
-  }
   if (has_page(pages, page_title)) {
     return {
       result: {
@@ -194,8 +173,7 @@ function write_page(
   content: string,
 ): Notebook_tool_evaluation {
   if (!page_title.trim()) return missing_title;
-  const is_person_page = is_person_page_title(page_title);
-  if (!is_person_page && !has_page(pages, page_title)) {
+  if (!has_page(pages, page_title)) {
     return {
       result: {
         text: `No page titled '${page_title}'. Create it first with notebook_create_page, then write.`,
@@ -204,24 +182,14 @@ function write_page(
       effect: no_effect,
     };
   }
-  const target = is_person_page ? person_page_key : page_title;
   return {
-    result: { text: `Wrote '${display_title_for_key(target)}'.`, is_error: false },
-    effect: { kind: "write", page_title: target, content },
+    result: { text: `Wrote '${page_title}'.`, is_error: false },
+    effect: { kind: "write", page_title, content },
   };
 }
 
 function delete_page(pages: Record<string, string>, page_title: string): Notebook_tool_evaluation {
   if (!page_title.trim()) return missing_title;
-  if (is_person_page_title(page_title)) {
-    return {
-      result: {
-        text: `The '${person_page_display_title}' page can't be deleted — it's the notebook's reserved page, always present.`,
-        is_error: true,
-      },
-      effect: no_effect,
-    };
-  }
   if (!has_page(pages, page_title)) {
     return {
       result: { text: `No page titled '${page_title}' to delete.`, is_error: true },

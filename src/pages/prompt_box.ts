@@ -7,6 +7,7 @@ import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_dela
 import { assemble_otis_prompt, type Otis_prose_layers } from "../otis/otis_prompt_assembler";
 import { build_user_context_for_current_user } from "../otis/otis_user_context";
 import { notebook_tool_bundle } from "../otis/notebook_tools";
+import { person_information_tool_bundle } from "../otis/person_information_tool";
 import { realm_tool_bundle } from "../otis/realm_tools";
 import { compose_tool_bundles } from "../otis/tool_composition";
 import {
@@ -67,6 +68,7 @@ export async function execute_pending_turn(
 
   const { tools, dispatch } = compose_tool_bundles([
     notebook_tool_bundle(current_user.user_id),
+    person_information_tool_bundle(current_user.user_id),
     realm_tool_bundle,
   ]);
 

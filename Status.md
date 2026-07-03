@@ -18,7 +18,7 @@ After that, **M5 — Music & Soundscapes** (the next milestone). Persona authori
 
 - Roadmap & milestones — `planning/roadmap_and_milestones.md`
 - Prompt composition (the three patterns: realm · activity · thinking-time side-call) — `planning/prompt_composition.md`
-- Notebook (person page vs subject pages) — `planning/notebook.md`
+- Notebook (subject pages) + person information — `planning/notebook.md`
 - Soundscapes & the music topic — `planning/soundscapes.md`, `planning/music_topic.md`
 - Deferred M3 polish — `planning/M3_TBD.md`
 - The map of the idea — `planning/AGENTS.md`

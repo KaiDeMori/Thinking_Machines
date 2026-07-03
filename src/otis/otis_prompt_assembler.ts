@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { person_page_display_title } from "../storage/notebook_store";
+import { person_information_heading } from "../storage/person_information_store";
 
 export interface Otis_prose_layers {
   character: string;
@@ -10,7 +10,7 @@ export interface Otis_prose_layers {
 }
 
 export interface Otis_user_context {
-  reserved_page: string | null;
+  person_information: string | null;
   notebook_page_titles: string[] | null;
   language_hint: string | null;
 }
@@ -59,12 +59,12 @@ export function assemble_otis_prompt(
 function render_user_context_section(user_context: Otis_user_context): string | null {
   const lines: string[] = [];
 
-  // Renders whenever the page exists, even when its body is empty (reserved_page is "" not null),
-  // so the heading is always present: notebook_stance.md refers to it as already here, and that
-  // reference must stay literally true.
-  if (user_context.reserved_page !== null) {
-    const body = user_context.reserved_page.trim() || "(empty — nothing written here yet)";
-    lines.push(`# ${person_page_display_title}`, body);
+  // Renders whenever the record exists, even when the body is empty (person_information is "" not
+  // null), so the heading is always present: notebook_stance.md refers to it as always here, and
+  // that reference must stay literally true.
+  if (user_context.person_information !== null) {
+    const body = user_context.person_information.trim() || "(empty — nothing written here yet)";
+    lines.push(`# ${person_information_heading}`, body);
   }
   if (user_context.notebook_page_titles && user_context.notebook_page_titles.length > 0) {
     lines.push(

@@ -4,6 +4,7 @@ const database_version = 1; //do NOT change for now
 export const topics_store_name = "topics";
 export const topics_created_at_index_name = "by_created_at";
 export const notebooks_store_name = "notebooks";
+export const person_information_store_name = "person_information";
 export const conversations_store_name = "conversations";
 
 export function open_thinking_machines_database(): Promise<IDBDatabase> {
@@ -17,6 +18,9 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
       }
       if (!database.objectStoreNames.contains(notebooks_store_name)) {
         database.createObjectStore(notebooks_store_name, { keyPath: "user_id" });
+      }
+      if (!database.objectStoreNames.contains(person_information_store_name)) {
+        database.createObjectStore(person_information_store_name, { keyPath: "user_id" });
       }
       if (!database.objectStoreNames.contains(conversations_store_name)) {
         database.createObjectStore(conversations_store_name, {

@@ -1,44 +1,43 @@
 import { describe, it, expect } from "vitest";
 
 import { assemble_user_context } from "@src/otis/otis_user_context";
-import { person_page_key } from "@src/storage/notebook_store";
 
 describe("assemble_user_context", () => {
-  it("is all-null for a brand-new user with no language or notebook", () => {
-    expect(assemble_user_context(null, null)).toEqual({
-      reserved_page: null,
+  it("is all-null for a brand-new user with no language, notebook, or person information", () => {
+    expect(assemble_user_context(null, null, null)).toEqual({
+      person_information: null,
       notebook_page_titles: null,
       language_hint: null,
     });
   });
 
-  it("carries the language hint even when the notebook is still empty", () => {
-    expect(assemble_user_context("english", null)).toEqual({
-      reserved_page: null,
+  it("carries the language hint even when nothing else is known yet", () => {
+    expect(assemble_user_context("english", null, null)).toEqual({
+      person_information: null,
       notebook_page_titles: null,
       language_hint: "english",
     });
   });
 
-  it("maps the notebook's reserved page and its other page titles through", () => {
-    const context = assemble_user_context("deutsch", {
+  it("maps the person information and every notebook page title through", () => {
+    const context = assemble_user_context("deutsch", "Likes first principles.", {
       user_id: "user-1",
       pages: {
-        [person_page_key]: "Likes first principles.",
         "the novel": "A slow-burn mystery in progress.",
+        "tide tables": "Numbers we keep returning to.",
       },
     });
-    expect(context.reserved_page).toBe("Likes first principles.");
-    expect(context.notebook_page_titles).toEqual(["the novel"]);
+    expect(context.person_information).toBe("Likes first principles.");
+    expect(context.notebook_page_titles).toEqual(["the novel", "tide tables"]);
     expect(context.language_hint).toBe("deutsch");
   });
 
-  it("reports no dynamic page titles when only the reserved page exists", () => {
-    const context = assemble_user_context(null, {
+  it("reports no page titles for an empty notebook, but still carries person information", () => {
+    const context = assemble_user_context(null, "A working sketch.", {
       user_id: "user-1",
-      pages: { [person_page_key]: "A working sketch." },
+      pages: {},
     });
-    expect(context.reserved_page).toBe("A working sketch.");
+    expect(context.person_information).toBe("A working sketch.");
     expect(context.notebook_page_titles).toBeNull();
   });
 });

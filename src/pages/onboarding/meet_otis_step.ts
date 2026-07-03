@@ -9,6 +9,7 @@ import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
 import { notebook_tool_bundle } from "../../otis/notebook_tools";
+import { person_information_tool_bundle } from "../../otis/person_information_tool";
 import { realm_tool_bundle } from "../../otis/realm_tools";
 import { compose_tool_bundles, type Tool_bundle } from "../../otis/tool_composition";
 import { assemble_otis_prompt } from "../../otis/otis_prompt_assembler";
@@ -27,10 +28,9 @@ import {
   type Stored_conversation_turn,
 } from "../../storage/conversation_store";
 import {
-  person_page_key,
-  read_notebook,
-  write_notebook_page,
-} from "../../storage/notebook_store";
+  read_person_information,
+  write_person_information,
+} from "../../storage/person_information_store";
 import { clear_onboarding_resume_step } from "../../storage/session_state_store";
 import { read_stored_api_key } from "../../storage/technical_config_storage";
 import { read_current_user } from "../../storage/user_store";
@@ -42,10 +42,10 @@ const meet_otis_conversation_kind = "meet_otis";
 const end_meeting_tool: Anthropic.Tool = {
   name: "end_meeting",
   description:
-    "End our first meeting. Call this in your closing turn, once you have written your first " +
-    "sense of the person into the notebook. Then leave them with one warm, forward-looking line " +
-    "— glad to have met them, and there whenever they have something to think through. Those " +
-    "words are the last thing they read before they go on.",
+    "End our first meeting. Call this in your closing turn, once you have set down your first " +
+    "sense of the person with person_information_write. Then leave them with one warm, " +
+    "forward-looking line — glad to have met them, and there whenever they have something to think " +
+    "through. Those words are the last thing they read before they go on.",
   strict: true,
   input_schema: { type: "object", additionalProperties: false, properties: {}, required: [] },
 };
@@ -204,6 +204,7 @@ async function initialize_meet_otis_step(
       };
       const { tools, dispatch } = compose_tool_bundles([
         notebook_tool_bundle(user_id),
+        person_information_tool_bundle(user_id),
         realm_tool_bundle,
         end_meeting_bundle,
       ]);
@@ -257,12 +258,9 @@ async function initialize_meet_otis_step(
   }
 
   try {
-    const notebook = await read_notebook(user_id);
-    const reserved_page_exists =
-      notebook != null &&
-      Object.prototype.hasOwnProperty.call(notebook.pages, person_page_key);
-    if (!reserved_page_exists) {
-      await write_notebook_page(user_id, person_page_key, "");
+    const person_information = await read_person_information(user_id);
+    if (person_information === null) {
+      await write_person_information(user_id, "");
     }
 
     const stored_conversation = await read_conversation(user_id, meet_otis_conversation_kind);
