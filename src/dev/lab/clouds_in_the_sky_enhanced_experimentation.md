@@ -87,13 +87,14 @@ Ordered milestones. Each one should look good and be committable on its own befo
 
 ## Progress
 
-M0–M5 implemented. `create_clouds_in_the_sky_enhanced()` now builds a DOM subtree (a clouds container with a far and a near cloud layer, each a duplicated-group track, plus the hills SVG), and the shared stylesheet paints the whole scene.
+M0–M6 implemented. `create_clouds_in_the_sky_enhanced()` now builds a DOM subtree (a clouds container with a far and a near cloud layer, each a duplicated-group track, plus the hills SVG), and the shared stylesheet paints the whole scene.
 
 - Sky (M1): multi-stop vertical linear-gradient with a soft radial horizon bloom, on the root element background.
 - Hills (M2): inline SVG, two cubic-bezier paths (a hazier far ridge behind a brighter near hill) with vertical green gradients, stretched full-width via `preserveAspectRatio="none"`, painted in front of the clouds.
 - Clouds (M3): cheap tier — each cloud is a cluster of white circle puffs plus one blue-grey underside puff, softened by a parent `filter: blur()`; three clouds per layer, varied by scale and horizontal flip.
 - Drift (M4): each layer's track is 200% wide holding two identical cloud groups, translated `-50%` on a linear infinite loop so the wrap is seamless.
 - Parallax (M5): far and near layers run the same drift at different durations and opacities for depth.
+- Life (M6): a horizontal mask on the cloud container fades clouds in and out at the screen edges (position-based, so the seamless loop is preserved), and each cloud runs a slow, staggered opacity breathing pulse. Duplicated clouds share the same breathing phase, so the two groups stay pixel-identical and the wrap remains seamless.
 
 Motion is currently always-on and not yet gated by `[data-phase]`. The `prefers-reduced-motion` fallback is deferred to M9: an early version that froze the track was removed because the development machine has reduced-motion enabled, which silently froze the whole lab. When M9 re-adds the fallback it must ship with a lab override so the developer can still preview motion despite the OS setting. Typecheck passes.
 

@@ -51,13 +51,15 @@ const hills_markup = `
   <path d="M0,73 C14,60 30,55 46,58 C64,62 82,73 100,71 L100,100 L0,100 Z" fill="url(#clouds-scene-hill-near)" />
 </svg>`;
 
-function build_cloud(spec: Cloud_spec): HTMLDivElement {
+function build_cloud(spec: Cloud_spec, index: number): HTMLDivElement {
   const cloud = document.createElement("div");
   cloud.className = "clouds-scene__cloud";
   cloud.style.left = `${spec.left_percent}%`;
   cloud.style.top = `${spec.top_percent}%`;
   cloud.style.setProperty("--cloud-scale", String(spec.scale));
   cloud.style.setProperty("--cloud-flip", String(spec.flip));
+  cloud.style.setProperty("--breathe-delay", `-${(index * 2.3).toFixed(2)}s`);
+  cloud.style.setProperty("--breathe-duration", `${6 + index * 1.6}s`);
 
   for (const puff_spec of cloud_puffs) {
     const puff = document.createElement("div");
@@ -76,9 +78,9 @@ function build_cloud(spec: Cloud_spec): HTMLDivElement {
 function build_cloud_group(specs: Cloud_spec[]): HTMLDivElement {
   const group = document.createElement("div");
   group.className = "clouds-scene__group";
-  for (const spec of specs) {
-    group.append(build_cloud(spec));
-  }
+  specs.forEach((spec, index) => {
+    group.append(build_cloud(spec, index));
+  });
   return group;
 }
 

@@ -11,6 +11,8 @@
   position: absolute;
   inset: 0;
   z-index: 1;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
 }
 
 .clouds-scene__layer {
@@ -64,6 +66,8 @@
   height: calc(84px * var(--cloud-scale, 1));
   transform: translate(-50%, -50%) scaleX(var(--cloud-flip, 1));
   filter: blur(5px);
+  animation: clouds-scene-breathe var(--breathe-duration, 7s) ease-in-out infinite alternate;
+  animation-delay: var(--breathe-delay, 0s);
 }
 
 .clouds-scene__puff {
@@ -93,5 +97,14 @@
   }
   to {
     transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes clouds-scene-breathe {
+  from {
+    opacity: 0.82;
+  }
+  to {
+    opacity: 1;
   }
 }
