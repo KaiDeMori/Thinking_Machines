@@ -1,17 +1,21 @@
 import "../../styles/clouds_in_the_sky_enhanced.css";
 import {
   create_clouds_in_the_sky_enhanced,
-  default_cloud_parameters,
-  type Cloud_parameters,
+  default_cloud_modes,
+  type Cloud_mode,
 } from "../../thinking_visuals/visuals/clouds_in_the_sky_enhanced";
 import type { Active_thinking_visual } from "../../thinking_visuals/thinking_visual";
 import { create_logger, set_logging_enabled } from "../../diagnostics/otis_log";
 
 declare global {
   interface Window {
-    cloud_parameters: Cloud_parameters;
+    cloud_modes: Cloud_mode[];
   }
 }
+
+type Numeric_mode_key = {
+  [Key in keyof Cloud_mode]: Cloud_mode[Key] extends number ? Key : never;
+}[keyof Cloud_mode];
 
 set_logging_enabled(true);
 const lab_log = create_logger("lab");
@@ -20,22 +24,29 @@ const visual_host = document.getElementById("lab_visual_host");
 const controls = document.getElementById("lab_controls");
 const sliders = document.getElementById("lab_sliders");
 
-const parameters = default_cloud_parameters();
-window.cloud_parameters = parameters;
-let active_visual: Active_thinking_visual | null = null;
-let render_mode: "puffs" | "turbulence" = "puffs";
+const modes = default_cloud_modes();
+window.cloud_modes = modes;
 
-function apply_render_mode(): void {
-  if (active_visual) {
-    active_visual.element.dataset.clouds = render_mode;
-  }
+let active_mode = modes[0];
+let scene_seed = new_seed();
+let active_visual: Active_thinking_visual | null = null;
+
+const control_reloaders: Array<() => void> = [];
+
+function new_seed(): number {
+  return Math.floor(Math.random() * 0xffffffff);
 }
 
 function mount_fresh_visual(): void {
   active_visual?.stop();
-  active_visual = create_clouds_in_the_sky_enhanced(parameters);
+  active_visual = create_clouds_in_the_sky_enhanced(active_mode, scene_seed);
   visual_host?.append(active_visual.element);
-  apply_render_mode();
+}
+
+function reload_controls(): void {
+  for (const reload of control_reloaders) {
+    reload();
+  }
 }
 
 function add_phase_control(label: string, trigger: () => void): void {
@@ -49,9 +60,61 @@ function add_phase_control(label: string, trigger: () => void): void {
   controls?.append(button);
 }
 
+function add_mode_listbox(): void {
+  const listbox = document.createElement("select");
+  listbox.className = "lab-mode-select";
+
+  modes.forEach((mode, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = mode.label;
+    listbox.append(option);
+  });
+  listbox.value = String(modes.indexOf(active_mode));
+
+  listbox.addEventListener("change", () => {
+    active_mode = modes[Number(listbox.value)];
+    reload_controls();
+    mount_fresh_visual();
+  });
+
+  control_reloaders.push(() => {
+    listbox.value = String(modes.indexOf(active_mode));
+  });
+
+  sliders?.append(listbox);
+  // A dynamically created select is first laid out as a collapsed dropdown; setting
+  // its size once connected and forcing a reflow makes it render as a multi-row listbox.
+  listbox.size = modes.length;
+  void listbox.offsetHeight;
+}
+
+function add_toggle(label: string, read: () => boolean, write: (value: boolean) => void): void {
+  const row = document.createElement("label");
+  row.className = "lab-check";
+
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.checked = read();
+
+  const name = document.createElement("span");
+  name.textContent = label;
+
+  input.addEventListener("change", () => {
+    write(input.checked);
+    mount_fresh_visual();
+  });
+
+  control_reloaders.push(() => {
+    input.checked = read();
+  });
+  row.append(input, name);
+  sliders?.append(row);
+}
+
 interface Slider_spec {
   label: string;
-  key: keyof Cloud_parameters;
+  key: Numeric_mode_key;
   min: number;
   max: number;
   step: number;
@@ -83,16 +146,21 @@ function add_slider(spec: Slider_spec): void {
   input.min = String(spec.min);
   input.max = String(spec.max);
   input.step = String(spec.step);
-  input.value = String(parameters[spec.key]);
+  input.value = String(active_mode[spec.key]);
 
   const value_display = document.createElement("span");
   value_display.className = "lab-slider__value";
-  value_display.textContent = String(parameters[spec.key]);
+  value_display.textContent = String(active_mode[spec.key]);
 
   input.addEventListener("input", () => {
     const value = Number(input.value);
-    parameters[spec.key] = value;
+    active_mode[spec.key] = value;
     value_display.textContent = String(value);
+  });
+
+  control_reloaders.push(() => {
+    input.value = String(active_mode[spec.key]);
+    value_display.textContent = String(active_mode[spec.key]);
   });
 
   row.append(name, input, value_display);
@@ -103,13 +171,27 @@ add_phase_control("Start", () => active_visual?.start());
 add_phase_control("Run", () => active_visual?.run());
 add_phase_control("Finish", () => active_visual?.finish());
 add_phase_control("Stop", () => active_visual?.stop());
-add_phase_control("Reset", () => mount_fresh_visual());
-add_phase_control("Export", () => console.log(JSON.stringify(parameters, null, 2)));
-add_phase_control("Toggle turbulence", () => {
-  render_mode = render_mode === "puffs" ? "turbulence" : "puffs";
-  apply_render_mode();
+add_phase_control("Reset", () => {
+  scene_seed = new_seed();
+  mount_fresh_visual();
 });
+add_phase_control("Export", () => console.log(JSON.stringify(active_mode, null, 2)));
 
+add_mode_listbox();
+add_toggle(
+  "Varied silhouette",
+  () => active_mode.silhouette === "varied",
+  (value) => {
+    active_mode.silhouette = value ? "varied" : "symmetric";
+  },
+);
+add_toggle(
+  "Turbulence",
+  () => active_mode.turbulence,
+  (value) => {
+    active_mode.turbulence = value;
+  },
+);
 for (const spec of slider_specs) {
   add_slider(spec);
 }
