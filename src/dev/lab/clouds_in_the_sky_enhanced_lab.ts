@@ -33,7 +33,24 @@ let active_visual: Active_thinking_visual | null = null;
 let blend_mode = "normal";
 
 const control_reloaders: Array<() => void> = [];
-const blend_modes = ["normal", "lighten", "screen", "overlay", "soft-light", "multiply"];
+const blend_modes = [
+  "normal",
+  "multiply",
+  "screen",
+  "overlay",
+  "darken",
+  "lighten",
+  "color-dodge",
+  "color-burn",
+  "hard-light",
+  "soft-light",
+  "difference",
+  "exclusion",
+  "hue",
+  "saturation",
+  "color",
+  "luminosity",
+];
 
 function new_seed(): number {
   return Math.floor(Math.random() * 0xffffffff);
