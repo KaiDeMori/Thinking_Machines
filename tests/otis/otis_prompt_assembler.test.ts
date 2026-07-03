@@ -86,6 +86,7 @@ describe("assemble_otis_prompt", () => {
     conversation,
     model: "claude-haiku-4-5",
     max_tokens: 1024,
+    reasoning_effort: "high" as const,
   };
 
   it("builds a Messages request carrying the composed system prompt and conversation", () => {

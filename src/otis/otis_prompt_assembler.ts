@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
+import type { Otis_reasoning_effort } from "../anthropic/anthropic_models";
 import { person_information_heading } from "../storage/person_information_store";
 
 export interface Otis_prose_layers {
@@ -21,6 +22,7 @@ export interface Otis_prompt_input {
   conversation: Anthropic.MessageParam[];
   model: string;
   max_tokens: number;
+  reasoning_effort: Otis_reasoning_effort;
   tools: NonNullable<Anthropic.MessageCreateParams["tools"]>;
 }
 
@@ -47,6 +49,8 @@ export function assemble_otis_prompt(
   const request: Anthropic.MessageCreateParamsNonStreaming = {
     model: input.model,
     max_tokens: input.max_tokens,
+    thinking: { type: "adaptive" },
+    output_config: { effort: input.reasoning_effort },
     system: assemble_otis_system_prompt(input.prose_layers, input.user_context),
     messages: input.conversation,
   };

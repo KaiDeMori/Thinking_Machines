@@ -14,6 +14,21 @@ import type Anthropic from "@anthropic-ai/sdk";
 export const otis_model = "claude-sonnet-5";
 export const auxiliary_model = "claude-haiku-4-5";
 
+/**
+ * Reasoning effort for otis_model's turns — edited by hand while tuning settings.
+ * Derived from the SDK's own OutputConfig type, so only values the API actually accepts are
+ * assignable here. auxiliary_model (Haiku) has no effort/thinking parameter; this does not apply
+ * to it.
+ *
+ * - low
+ * - medium
+ * - high
+ * - xhigh
+ * - max
+ */
+export type Otis_reasoning_effort = NonNullable<Anthropic.OutputConfig["effort"]>;
+export const otis_reasoning_effort: Otis_reasoning_effort = "low";
+
 // The catalog fetched during the connection test, kept in memory for the session — not
 // persisted. Held for later checks (e.g. on first page load); read nowhere else yet.
 let remembered_anthropic_models: Anthropic.ModelInfo[] = [];
