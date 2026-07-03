@@ -1,0 +1,20 @@
+# New-user onboarding
+
+Per-user, not per-install: onboarding runs each time a new user is created. It is strictly separate from technical setup (API key), which is per-install. The steps are the `Onboarding_step` union in `src/app_router.ts`, sequenced by `src/pages/onboarding/onboarding.ts`:
+
+`language → appearance → name → visual_representation → welcome → meet_otis`
+
+## The steps
+
+1. **Language** — a deliberately bare page (just the language buttons), because it must come before any localised text. Choosing a language creates the new user's record up front, without a name, and sets the language on it. The record is parked per-tab (`sessionStorage` `onboarding_user_id`) and not made current, so an in-progress or abandoned flow never disturbs whoever is currently chosen. Both the catalog and the theme resolve through `read_effective_current_user()`, so the new user sees their own language immediately.
+2. **Appearance** — the shared appearance step: theme, reading and code fonts, and text size, with a live preview.
+3. **Name** — the last thing the record was missing; saving it promotes the parked record to the chosen user.
+4. **Visual representation** — the exchangeable image used to represent Otis.
+5. **Welcome** — one page: the empty-seat invitation ("All the time in the world.") carrying the short what-this-is text. Static, shown once per new user, and re-readable later via a link on the config page. There is no separate "What this is" page, so the copy cannot drift.
+6. **Meet Otis** — a short conversation that seeds the person read; its Continue lands the user on Home. Detailed in `meet_otis.md`.
+
+## Resume
+
+Onboarding need not complete in one sitting: for steps after the name (`visual_representation`, `welcome`, `meet_otis`), `onboarding.ts` saves an `onboarding_resume_step` in session state, and `initial_route.ts` resumes from it on the next boot. Steps up to the name are not resumed — the parked record they leave behind is harmless, since without a name it is never chosen or listed. `main.ts` drops the per-tab pointer on every boot, so an abandoned flow never leaks into a later session.
+
+Onboarding is the user's first taste of the app's spirit, so the first taste is itself a small act of thinking, not a form to fill in.

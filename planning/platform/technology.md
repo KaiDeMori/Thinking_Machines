@@ -1,0 +1,51 @@
+# Technology
+
+Build stack, the static-client constraint, and the cross-cutting front-end concerns (markdown, theming, fonts, testing, naming).
+
+## Static-client constraint
+
+The app is a plain static site: no server-side code, opens in any common browser. Consequences:
+
+- The browser never fetches arbitrary origins itself (CORS). Fetching and web search are delegated to Anthropic's server-side tools. Calling the Anthropic API directly from the page works because the SDK sends the `anthropic-dangerous-direct-browser-access` header (`dangerouslyAllowBrowser: true`).
+- The Anthropic API key lives in the browser (bring-your-own-key, personal/family use).
+- Storage is browser-only: localStorage plus IndexedDB.
+
+## Build stack
+
+Vite plus TypeScript (strict), Vitest for tests. Runtime dependencies are the Anthropic SDK (`@anthropic-ai/sdk`), `markdown-it`, and `dompurify`. Dev dependencies include `sharp` and `@napi-rs/ttf2woff2` (asset and font conversion) and `jsdom` (test DOM).
+
+`vite.config.ts` sets `base: "./"` and the `@src` → `src` alias, and configures Vitest (`jsdom`, globals, `tests/**/*.test.ts`). `tsconfig.json` is strict, ES2022, bundler resolution, `noUnusedLocals`/`noUnusedParameters`/`noFallthroughCasesInSwitch`, `resolveJsonModule`.
+
+Scripts (`package.json`):
+
+- `dev` — Vite dev server with HMR.
+- `build` — `tsc && vite build` (typecheck then bundle).
+- `test` — `vitest run`.
+- `launch` — `scripts/build_and_launch.sh`: build, restart the dev server on a fixed port, open a dedicated not-installed Chrome with its own gitignored profile folder. Chrome path, profile, and port are env-overridable.
+- `predev` / `prebuild` — `scripts/convert_png_sources_to_avif.mjs` regenerates AVIF assets.
+
+Dev-only browser helpers are installed on `window`: `list_anthropic_models()` behind `import.meta.env.DEV`; storage-reset, notebook-dump, and conversation-dump helpers are installed unconditionally (from `src/dev/`).
+
+## Markdown rendering
+
+`src/markdown/render_markdown.ts` renders reply text with `markdown-it` (`typographer: true`, `linkify: true`, HTML passthrough left off) then sanitises with DOMPurify — model output is untrusted, so sanitisation is mandatory. Only Otis's replies are rendered as markdown; the user's own prompt is inserted as a text node.
+
+## Theming
+
+Themes switch via a `data-theme` attribute on the root plus scoped CSS custom properties, hand-rolled (`src/styles/theme_tokens.css`, applied by `src/theme/theme_application.ts`). Built themes: light, dark, pastel. `src/app_router.ts` re-applies the current user's theme on every navigation.
+
+## Fonts and preloading
+
+Self-hosted fonts live under `public/fonts/`. `src/fonts/bundled_fonts.ts` registers them at startup as base-aware `@font-face` rules built from `import.meta.env.BASE_URL` (a CSS `url()` cannot read the deploy base), with `font-display: swap` so each woff2 loads lazily. Bundled families: Atkinson Hyperlegible, Fira Code, DejaVu Serif, DejaVu Sans, DejaVu Sans Mono.
+
+To avoid a first-render font swap, first startup shows a brief preload screen (`src/preload/asset_preloading.ts`) that warms every bundled face via `document.fonts.load(...)` (best-effort, 8-second cap) after the connection test and before onboarding. There is no service worker — warming just fills the ordinary HTTP disk cache.
+
+## Testing
+
+Vitest covers everything with a single correct answer: fast, offline, no API key. Test files live in `tests/`, mirroring `src/`, importing via the `@src` alias. Coverage includes the prompt assembler, storage round-trips, the tool loop and the notebook/realm/person-information tool handlers (asserting the exact plain-language result and error strings), and the localisation resolvers. Locale catalog completeness is a compile-time guarantee (each catalog is declared `satisfies UI_strings`), so tests cover behaviour, not completeness.
+
+Whether Otis *behaves* well is not testable — not by unit tests, an eval harness, or reading transcripts. That is judged only by a real human using the app. Do not record test counts in docs; a milestone advances only when the whole suite is green ("suite green", never "N tests").
+
+## Naming conventions
+
+`loose_snake_case` for variables, properties, methods, and non-class filenames; `Loose_snake_head_case` for classes and files containing them. Keep standard abbreviations normally cased (`DB`, `SQL`, `JSON`, `UI`, `API`); prefer full English words otherwise. Never start or end a name with an underscore. Treat filenames as case-sensitive even on Windows. Prefer the longer, semantically stronger name — a good name usually has three or more words (a strong preference, not a hard rule).

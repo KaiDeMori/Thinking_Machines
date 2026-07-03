@@ -1,60 +1,52 @@
-# Planning — map of the idea
+# Planning — the map
 
-This folder is the **source of truth** for the thinking behind *Thinking Machines* (the "Otis" app). It is a set of small, cross-referencing documents — a cascade. Start here, follow the links.
+This folder is the planning source of truth for *Thinking Machines* (the "Otis" app). Each doc covers one aspect and stands on its own; **this file is the only index** — the docs do not link to each other, so start here and follow the links you need.
 
-This file **must not be edited** without explicit user approval.
+The code is the ground truth. Anything stated as fact in these docs is based on the actual code; where a doc and the code disagree, the code wins. Read `roadmap_and_milestones.md` first for what is built versus planned. When resuming work, read `../Status.md` (repo root) for the current state and next step; the HandOver Protocol is in `../HandOver_protocol.md`.
 
-`../archive/The idea.md` is the original free-form brain-dump and stays as the historical seed. Only for archival purposes, not updated.
+## At the root
 
-**Resuming work?** Read `../Status.md` (repo root) for the current state and next step; the HandOver Protocol is in `../HandOver_protocol.md`.
+- [roadmap_and_milestones.md](roadmap_and_milestones.md) — what is built, what is next, and the only place `[OPEN]` items live.
 
-## The map
+## experience/ — the user-facing journey
 
-### The why & the persona reasoning
+- [experience/application_flow.md](experience/application_flow.md) — the whole journey, the pages and navigation, and the flow diagrams.
+- [experience/interaction_loop.md](experience/interaction_loop.md) — the four questions, the human-initiates rule, and the escape hatches.
+- [experience/thinking_time.md](experience/thinking_time.md) — the deferred reveal and the three thinking visuals.
 
-- [philosophy.md](philosophy.md) — the why behind every other decision; read first.
-- [what_is_Otis.md](what_is_Otis.md) — the reasoning behind the persona prose (the prose itself lives in `../otis/`).
-- [foundations/](foundations/README.md) — the evidence base the persona design rests on.
+## otis/ — how Otis is assembled
 
-### The experience
+- [otis/prompt_composition.md](otis/prompt_composition.md) — the prose layers, the assembler, the intents, the tool bundles, and the side-calls.
+- [otis/notebook.md](otis/notebook.md) — the notebook pages and the person information, with their tools and stores.
+- [otis/realms/realms.md](otis/realms/realms.md) — the `read_realm` seam and the realm roster.
+- [otis/activities/find_the_error.md](otis/activities/find_the_error.md) — the activity layer and find-the-error (M6, not built).
 
-- [interaction_loop.md](interaction_loop.md) — how a session flows: the four questions, human-initiates, find-the-error.
-- [thinking_time.md](thinking_time.md) — the deferred reveal and the thinking visuals.
-- [new_user_onboarding.md](new_user_onboarding.md) — the per-user onboarding beats, incl. meet-Otis.
-- [application_flow.md](application_flow.md) — the end-to-end journey; owns the flow diagrams.
-- [application_pages_and_navigation.md](application_pages_and_navigation.md) — the top-level screens; the per-install/per-user split.
-- [soundscapes.md](soundscapes.md) — soundscapes: suggested, never played; the thinking-time side-call.
-- [music_topic.md](music_topic.md) — the fifth topic button; the write side of the soundscape loop.
+## onboarding/
 
-### The machinery
+- [onboarding/onboarding.md](onboarding/onboarding.md) — the new-user steps: language → appearance → name → visual → welcome.
+- [onboarding/meet_otis.md](onboarding/meet_otis.md) — the meeting and the seeding of the person read.
 
-- [prompt_composition.md](prompt_composition.md) — how Otis is assembled: layers, realms, tools, side-calls.
-- [notebook.md](notebook.md) — the notebook (subject pages, the five tools) and the separate person information (its own store + `person_information_write`).
-- [data_and_storage.md](data_and_storage.md) — what is stored, and where it lives.
-- [model_providers.md](model_providers.md) — the Anthropic seam and the model choices.
-- [technology.md](technology.md) — build stack and the static-client constraint.
-- [internationalisation.md](internationalisation.md) — translating the interface, not the conversation.
-- [documents.md](documents.md) — bring-your-own-docs intake (Files API, `web_fetch`).
-- [testing_strategy.md](testing_strategy.md) — what Vitest covers, and what is deliberately untestable.
+## music/ — M5, not built
 
-### The plan & the parking lots
+- [music/music_topic.md](music/music_topic.md) — the fifth button (the write side).
+- [music/soundscapes.md](music/soundscapes.md) — the thinking-time side-call (the read side).
 
-- [roadmap_and_milestones.md](roadmap_and_milestones.md) — milestones, arch-checks, done-so-far.
-- [M3_TBD.md](M3_TBD.md) — deferred M3 polish; a backlog, not a milestone.
-- [future_ideas.md](future_ideas.md) — parked, not for V1.
-- [soundscape_ideas.md](soundscape_ideas.md) — the collecting ground for the M5 curated seed list (see soundscapes.md).
+## platform/ — the technical substrate
 
-## How to read this folder
+- [platform/technology.md](platform/technology.md) — the build stack, the static-client constraint, markdown, theming, fonts, testing, and naming.
+- [platform/model_providers.md](platform/model_providers.md) — the Anthropic seam, the models, the native tools, and document intake.
+- [platform/data_and_storage.md](platform/data_and_storage.md) — the stores, the localStorage/IndexedDB split, users, and backup/restore.
+- [platform/internationalisation.md](platform/internationalisation.md) — the i18n architecture.
 
-- Each doc covers one aspect and links to its neighbours.
-- Every claim carries a status so we know how firm it is:
-  - **[decided]** — agreed, build on it.
-  - **[leaning]** — current preference, not locked.
-  - **[open]** — genuinely undecided, needs discussion or experimentation.
-- The philosophy and spine are settled; the persona is the open frontier (see `../Status.md` for current stage).
+## misc/ — parking lots
+
+- [misc/M3_TBD.md](misc/M3_TBD.md) — deferred M3 polish.
+- [misc/future_ideas.md](misc/future_ideas.md) — parked features and new realm ideas.
+- [misc/soundscape_ideas.md](misc/soundscape_ideas.md) — the collecting ground for the M5 seed list.
+- [misc/Side-Quests.md](misc/Side-Quests.md) — loose notes.
 
 ## Conventions
 
-- Naming follows the project standard: `loose_snake_case` for files/variables/most things, `Loose_snake_head_case` for classes; keep standard abbreviations (DB, SQL, JSON, UI, API) normally cased; prefer full English words. (`AGENTS.md` and `MEMORY.md` are convention filenames, exempt like `README`.)
-- **Explicit over brief:** prefer the longer, semantically stronger name; single-word names are almost always too weak; a good name usually has 3+ words (strong preference, not a hard rule — especially for code). Full detail in [technology.md](technology.md).
-- **No line numbers in any plan.** Refer to sections, functions, or concepts by name — line numbers rot.
+- Plain, precise engineering English throughout. Persona prose (the voice-y, first-person register) lives only under `otis/` — the files that become Otis's actual prompt. When a planning doc must reference persona text, it quotes it as data, never adopts it as terminology.
+- Naming follows the project standard: `loose_snake_case` for files and most identifiers, `Loose_snake_head_case` for classes; standard abbreviations (`DB`, `SQL`, `JSON`, `UI`, `API`) stay normally cased; prefer full English words. (`AGENTS.md` is a convention filename, exempt like `README`.)
+- No line numbers in any plan — refer to sections, functions, or concepts by name.
