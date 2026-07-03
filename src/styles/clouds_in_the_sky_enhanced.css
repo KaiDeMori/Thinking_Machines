@@ -39,11 +39,11 @@
 }
 
 .clouds-scene__layer--far .clouds-scene__track {
-  animation-duration: 16s;
+  animation-duration: 95s;
 }
 
 .clouds-scene__layer--near .clouds-scene__track {
-  animation-duration: 10s;
+  animation-duration: 60s;
 }
 
 .clouds-scene__group {

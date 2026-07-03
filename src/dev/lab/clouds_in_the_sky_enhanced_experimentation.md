@@ -95,7 +95,7 @@ M0–M5 implemented. `create_clouds_in_the_sky_enhanced()` now builds a DOM subt
 - Drift (M4): each layer's track is 200% wide holding two identical cloud groups, translated `-50%` on a linear infinite loop so the wrap is seamless.
 - Parallax (M5): far and near layers run the same drift at different durations and opacities for depth.
 
-Reduced-motion fallback freezes the track (static composition). Motion is currently always-on and not yet gated by `[data-phase]`. Typecheck passes.
+Motion is currently always-on and not yet gated by `[data-phase]`. The `prefers-reduced-motion` fallback is deferred to M9: an early version that froze the track was removed because the development machine has reduced-motion enabled, which silently froze the whole lab. When M9 re-adds the fallback it must ship with a lab override so the developer can still preview motion despite the OS setting. Typecheck passes.
 
 Next: eyeball the composition in the lab against the reference and tune colours/positions, then M6 (per-cloud form/dissolve and optional breathing), then the M7 feTurbulence upgrade.
 
