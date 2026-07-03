@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lab — clouds in the sky (enhanced)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+
+      .lab-visual-host {
+        position: fixed;
+        inset: 0;
+      }
+
+      .lab-controls {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        z-index: 100;
+        display: flex;
+        gap: 6px;
+        padding: 8px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.82);
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+        font: 13px system-ui, sans-serif;
+      }
+
+      .lab-controls button {
+        font: inherit;
+        padding: 4px 9px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="lab-visual-host" id="lab_visual_host"></div>
+    <div class="lab-controls" id="lab_controls"></div>
+    <script type="module" src="./clouds_in_the_sky_enhanced_lab.ts"></script>
+  </body>
+</html>
