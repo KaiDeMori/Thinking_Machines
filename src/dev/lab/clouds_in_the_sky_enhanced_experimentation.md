@@ -85,6 +85,20 @@ Ordered milestones. Each one should look good and be committable on its own befo
 9. M8 — Morph flourish (optional). Animate `baseFrequency` in a small area behind a toggle; measure paint cost and decide whether it stays.
 10. M9 — Lifecycle and accessibility. Wire motion to `[data-phase]` (idle → drifting → cleared), and finish the `prefers-reduced-motion` fallback.
 
+## Progress
+
+M0–M5 implemented. `create_clouds_in_the_sky_enhanced()` now builds a DOM subtree (a clouds container with a far and a near cloud layer, each a duplicated-group track, plus the hills SVG), and the shared stylesheet paints the whole scene.
+
+- Sky (M1): multi-stop vertical linear-gradient with a soft radial horizon bloom, on the root element background.
+- Hills (M2): inline SVG, two cubic-bezier paths (a hazier far ridge behind a brighter near hill) with vertical green gradients, stretched full-width via `preserveAspectRatio="none"`, painted in front of the clouds.
+- Clouds (M3): cheap tier — each cloud is a cluster of white circle puffs plus one blue-grey underside puff, softened by a parent `filter: blur()`; three clouds per layer, varied by scale and horizontal flip.
+- Drift (M4): each layer's track is 200% wide holding two identical cloud groups, translated `-50%` on a linear infinite loop so the wrap is seamless.
+- Parallax (M5): far and near layers run the same drift at different durations and opacities for depth.
+
+Reduced-motion fallback freezes the track (static composition). Motion is currently always-on and not yet gated by `[data-phase]`. Typecheck passes.
+
+Next: eyeball the composition in the lab against the reference and tune colours/positions, then M6 (per-cloud form/dissolve and optional breathing), then the M7 feTurbulence upgrade.
+
 ## References
 
 Curated from the research pass; low-quality or unverifiable hits dropped.
