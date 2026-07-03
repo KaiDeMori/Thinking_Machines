@@ -6,6 +6,7 @@ import type { Tool_bundle } from "./tool_composition";
 import tender_realm_file from "../../otis/realms/tender.realm.md?raw";
 import scaffold_yield_realm_file from "../../otis/realms/scaffold_yield.realm.md?raw";
 import enough_realm_file from "../../otis/realms/enough.realm.md?raw";
+import pirates_realm_file from "../../otis/realms/pirates.realm.md?raw";
 
 export const read_realm_tool_name = "read_realm";
 
@@ -101,6 +102,8 @@ export const realm_registry: Realm_entry[] = build_realm_registry([
   tender_realm_file,
   scaffold_yield_realm_file,
   enough_realm_file,
+  // Temporary in-vivo smoke-test realm; remove this line and the file when realm testing is done.
+  pirates_realm_file,
 ]);
 
 export const read_realm_tool: Anthropic.Tool = build_read_realm_tool(realm_registry);

@@ -96,9 +96,10 @@ describe("evaluate_read_realm", () => {
 });
 
 describe("the authored realm registry", () => {
-  const expected_names = ["enough", "scaffold_yield", "tender"];
+  // "pirates" is the temporary in-vivo smoke-test realm; drop it here when that realm is removed.
+  const expected_names = ["enough", "pirates", "scaffold_yield", "tender"];
 
-  it("loads the three authored realms with non-empty descriptions and bodies", () => {
+  it("loads the authored realms with non-empty descriptions and bodies", () => {
     expect(realm_registry.map((realm) => realm.name).sort()).toEqual(expected_names);
     for (const realm of realm_registry) {
       expect(realm.description.length).toBeGreaterThan(0);
