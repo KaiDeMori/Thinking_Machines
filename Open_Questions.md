@@ -37,7 +37,7 @@ planning/
 
 Merges folded in: `application_pages_and_navigation.md` → `application_flow.md`; `documents.md` (1.3 KB) → `model_providers.md`; `testing_strategy.md` → `technology.md`.
 
-I think we might better split them more closely to the code. `realm` and `activity` comes to mind.
+I think we might better split them more closely to the code. `realm` and `activity` folders come to mind.
 We could ask the question: Which files should actually exist directly in the planning folder? and then categorize the rest. but good start!
 
 # How should a doc signal what is built vs. not-yet-built?
@@ -91,6 +91,13 @@ Today at repo root: `Status.md`, `HandOver_protocol.md`, `Side-Quests.md`, `proj
 # clarification
 
 Just to be sure: we must remove all of the "Neighbors" lines since the only direct references will be from the AGENTS.md file.
+
+# small but important caveats:
+
+## the primary model **is** opus. please find out all details.
+
+## i18n contract
+we dont have per-field descriptions, i think. just remove that concept.
 
 # How do you want to review the rewrite?
 
