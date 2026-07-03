@@ -35,15 +35,6 @@ interface Puff_spec {
   is_shade?: boolean;
 }
 
-const cloud_puffs: Puff_spec[] = [
-  { left_percent: 52, top_percent: 70, width_percent: 80, is_shade: true },
-  { left_percent: 26, top_percent: 64, width_percent: 46 },
-  { left_percent: 74, top_percent: 64, width_percent: 46 },
-  { left_percent: 50, top_percent: 66, width_percent: 64 },
-  { left_percent: 40, top_percent: 48, width_percent: 42 },
-  { left_percent: 63, top_percent: 50, width_percent: 40 },
-];
-
 const hills_markup = `
 <svg class="clouds-scene__hills" viewBox="0 0 100 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -110,13 +101,50 @@ function random_between(rng: () => number, minimum: number, maximum: number): nu
   return minimum + (maximum - minimum) * rng();
 }
 
-function build_cloud_element(scale: number): HTMLDivElement {
+function generate_cloud_puffs(rng: () => number): Puff_spec[] {
+  const puffs: Puff_spec[] = [
+    {
+      left_percent: random_between(rng, 48, 56),
+      top_percent: random_between(rng, 68, 73),
+      width_percent: random_between(rng, 74, 86),
+      is_shade: true,
+    },
+    {
+      left_percent: random_between(rng, 46, 54),
+      top_percent: random_between(rng, 63, 68),
+      width_percent: random_between(rng, 58, 70),
+    },
+    {
+      left_percent: random_between(rng, 20, 32),
+      top_percent: random_between(rng, 62, 70),
+      width_percent: random_between(rng, 40, 52),
+    },
+    {
+      left_percent: random_between(rng, 68, 80),
+      top_percent: random_between(rng, 62, 70),
+      width_percent: random_between(rng, 40, 52),
+    },
+  ];
+
+  const top_bump_count = 1 + Math.floor(rng() * 3);
+  for (let index = 0; index < top_bump_count; index += 1) {
+    puffs.push({
+      left_percent: random_between(rng, 34, 66),
+      top_percent: random_between(rng, 44, 56),
+      width_percent: random_between(rng, 30, 46),
+    });
+  }
+
+  return puffs;
+}
+
+function build_cloud_element(scale: number, puffs: Puff_spec[]): HTMLDivElement {
   const cloud = document.createElement("div");
   cloud.className = "clouds-scene__cloud";
   cloud.style.setProperty("--cloud-scale", String(scale));
   cloud.style.opacity = "0";
 
-  for (const puff_spec of cloud_puffs) {
+  for (const puff_spec of puffs) {
     const puff = document.createElement("div");
     puff.className = puff_spec.is_shade
       ? "clouds-scene__puff clouds-scene__puff--shade"
@@ -145,9 +173,10 @@ function create_cloud(
   const half_width = (base_cloud_width * scale) / 2;
   const half_height = (base_cloud_height * scale) / 2;
   const flip: 1 | -1 = rng() < 0.5 ? -1 : 1;
+  const element = build_cloud_element(scale, generate_cloud_puffs(rng));
 
   return {
-    element: build_cloud_element(scale),
+    element,
     center_x: view_width + half_width + grace_pixels,
     base_center_y: view_height * vertical_fraction,
     half_width,
