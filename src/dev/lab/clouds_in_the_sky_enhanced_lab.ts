@@ -59,6 +59,8 @@ interface Slider_spec {
 
 const slider_specs: Slider_spec[] = [
   { label: "Count", key: "target_cloud_count", min: 1, max: 30, step: 1 },
+  { label: "Size min", key: "scale_min", min: 0.2, max: 1.5, step: 0.05 },
+  { label: "Size max", key: "scale_max", min: 0.5, max: 3, step: 0.05 },
   { label: "Speed", key: "speed_scale", min: 0.1, max: 8, step: 0.1 },
   { label: "Blur", key: "blur_pixels", min: 0, max: 24, step: 0.5 },
   { label: "Bob", key: "bob_scale", min: 0, max: 6, step: 0.1 },
@@ -111,5 +113,23 @@ add_phase_control("Toggle turbulence", () => {
 for (const spec of slider_specs) {
   add_slider(spec);
 }
+
+let gui_visible = true;
+function set_gui_visible(visible: boolean): void {
+  const display = visible ? "" : "none";
+  if (controls) {
+    controls.style.display = display;
+  }
+  if (sliders) {
+    sliders.style.display = display;
+  }
+}
+
+document.addEventListener("keydown", (event) => {
+  if ((event.key === "g" || event.key === "G") && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    gui_visible = !gui_visible;
+    set_gui_visible(gui_visible);
+  }
+});
 
 mount_fresh_visual();

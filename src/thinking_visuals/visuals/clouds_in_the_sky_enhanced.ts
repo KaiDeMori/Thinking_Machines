@@ -2,6 +2,8 @@ import type { Active_thinking_visual } from "../thinking_visual";
 
 export interface Cloud_parameters {
   target_cloud_count: number;
+  scale_min: number;
+  scale_max: number;
   speed_scale: number;
   blur_pixels: number;
   bob_scale: number;
@@ -14,6 +16,8 @@ export interface Cloud_parameters {
 export function default_cloud_parameters(): Cloud_parameters {
   return {
     target_cloud_count: 9,
+    scale_min: 0.55,
+    scale_max: 1.45,
     speed_scale: 0.4,
     blur_pixels: 8,
     bob_scale: 1,
@@ -133,7 +137,7 @@ function create_cloud(
   parameters: Cloud_parameters,
 ): Cloud {
   const depth = rng();
-  const scale = (0.55 + depth * 0.9) * random_between(rng, 0.9, 1.1);
+  const scale = (parameters.scale_min + depth * (parameters.scale_max - parameters.scale_min)) * random_between(rng, 0.9, 1.1);
   const drift_speed = (7 + depth * 18) * random_between(rng, 0.85, 1.15);
   const base_alpha = 0.5 + depth * 0.45;
   const vertical_fraction =
