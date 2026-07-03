@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 import { otis_no_text_reply_notice, run_otis_tool_turn } from "../anthropic/anthropic_client_seam";
-import { otis_testing_model_id } from "../anthropic/anthropic_models";
+import { otis_model } from "../anthropic/anthropic_models";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
 import { assemble_otis_prompt, type Otis_prose_layers } from "../otis/otis_prompt_assembler";
@@ -31,7 +31,6 @@ import {
 } from "../storage/topic_store";
 import type { Topic_session } from "./topic_session";
 
-const otis_model = otis_testing_model_id;
 const otis_reply_max_tokens = 4096;
 const autosave_idle_milliseconds = 1000;
 
@@ -86,7 +85,7 @@ export async function execute_pending_turn(
     return { success: false, error_detail: outcome.detail };
   }
 
-  await apply_artificial_thinking_delay(otis_model);
+  await apply_artificial_thinking_delay();
 
   await store_reply_awaiting_reveal(
     topic_id,

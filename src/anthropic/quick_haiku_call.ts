@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 import { request_otis_reply } from "./anthropic_client_seam";
-import { otis_quick_haiku_model_id } from "./anthropic_models";
+import { auxiliary_model } from "./anthropic_models";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 
 const quick_call_max_tokens = 256;
@@ -15,7 +15,7 @@ export async function request_quick_haiku_text(
 
   const user_content = context ? `${instruction}\n\n${context}` : instruction;
   const request: Anthropic.MessageCreateParamsNonStreaming = {
-    model: otis_quick_haiku_model_id,
+    model: auxiliary_model,
     max_tokens: quick_call_max_tokens,
     messages: [{ role: "user", content: user_content }],
   };

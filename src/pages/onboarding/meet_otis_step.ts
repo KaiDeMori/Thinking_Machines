@@ -4,7 +4,7 @@ import {
   otis_no_text_reply_notice,
   run_otis_tool_turn,
 } from "../../anthropic/anthropic_client_seam";
-import { otis_testing_model_id } from "../../anthropic/anthropic_models";
+import { otis_model } from "../../anthropic/anthropic_models";
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
@@ -217,7 +217,7 @@ async function initialize_meet_otis_step(
         },
         user_context: await build_user_context_for_current_user(),
         conversation: conversation_turns_to_messages(turns),
-        model: otis_testing_model_id,
+        model: otis_model,
         max_tokens: reply_max_tokens,
         tools,
       });

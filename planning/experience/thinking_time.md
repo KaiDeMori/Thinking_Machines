@@ -8,7 +8,7 @@ The response is never shown until the user asks for it. When a turn is sent, Oti
 
 Why it matters: attention sovereignty (the user never waits for the machine); leaving without penalty (the answer waits however long the user is gone); and free latency (slow multi-pass verification and slow frontier models cost zero UX once the user has walked away, which directly serves factual correctness).
 
-The waiting screen has four states (`idle` / `thinking` / `ready` / `failed`). While Otis works it shows a single fuzzy line ("Let me think about that…"); when the reply lands the line changes and Show me appears. The gate is soft: fuzzy timing language, never a countdown, never an artificial timer — the wait is exactly the real work. (In development only, `apply_artificial_thinking_delay` adds a fixed 5-second pause on the testing model so the wait can be felt.)
+The waiting screen has four states (`idle` / `thinking` / `ready` / `failed`). While Otis works it shows a single fuzzy line ("Let me think about that…"); when the reply lands the line changes and Show me appears. The gate is soft: fuzzy timing language, never a countdown, never an artificial timer — the wait is exactly the real work. (In development only, `apply_artificial_thinking_delay` adds a fixed 5-second pause so the wait can be felt.)
 
 ## The thinking visuals
 

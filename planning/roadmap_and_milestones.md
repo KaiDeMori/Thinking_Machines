@@ -4,7 +4,7 @@ The ordering of what is built and what is next. This is the one place that recor
 
 ## Build principle
 
-Two foundations meet at the prompt assembler: the technical spine (static client, the Anthropic call seam, the assembler, storage, the experience layer — ordinary engineering) and the authored persona (character, realms, intents — craft, not engineering, and not measurable). The persona is judged only by a real human using the app, never by an eval or by reading transcripts. Persona authoring and translation are continuous craft, threaded through everything, never gated milestone steps. Development runs on Haiku (cheap and fast, so interface bugs get chased without analysing replies); the shipped target is Otis on Opus with Haiku for auxiliary calls.
+Two foundations meet at the prompt assembler: the technical spine (static client, the Anthropic call seam, the assembler, storage, the experience layer — ordinary engineering) and the authored persona (character, realms, intents — craft, not engineering, and not measurable). The persona is judged only by a real human using the app, never by an eval or by reading transcripts. Persona authoring and translation are continuous craft, threaded through everything, never gated milestone steps. Development runs the main turn on `otis_model` = Sonnet and auxiliary calls on `auxiliary_model` = Haiku; the shipped target sets `otis_model` = Opus, auxiliary calls staying on Haiku. See `platform/model_providers.md`.
 
 ## Milestone discipline
 
@@ -30,7 +30,6 @@ Verified against code — `tsc` clean, suite green, build green.
 
 ## Open
 
-- `[OPEN]` **Primary-turn model.** The topic turn and the meet-Otis turn are currently wired to `otis_testing_model_id` (Haiku), and `otis_primary_model_id` in `src/anthropic/anthropic_models.ts` is set to `claude-sonnet-4-6`. The shipped design is Opus for the main turn; the value and the wiring need to be flipped for release.
 - `[OPEN]` **Interrupted-turn re-send.** A turn left in `awaiting_reply` re-runs on every page reload with no max-attempts guard — a cost footgun, tolerable pre-release at single-user, low volume.
 - `[OPEN]` **Away personalisation.** The away visual is architected to draw a personal line from the notebook, but currently returns a static line. It stays static until the notebook holds enough about the person.
 - `[OPEN]` **Two English-only edge strings.** `otis_no_text_reply_notice` and the meet-Otis substitute `meet_otis_continue_line` ("Let's go on, then.") are not translated; both want translation or a better solution.

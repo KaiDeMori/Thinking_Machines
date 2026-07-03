@@ -4,11 +4,14 @@ How Otis talks to a model, which models are used, and how the key is configured.
 
 ## Models
 
-The shipped Otis runs on Opus 4.8 (`claude-opus-4-8`): 1M context window, 128K max output, adaptive thinking only (`thinking: {type: "adaptive"}`, no `budget_tokens`), the `output_config.effort` control, structured outputs, and native web tools. Auxiliary and development calls run on Haiku 4.5 (`claude-haiku-4-5`): 200K context, cheap and fast.
+Two constants in `src/anthropic/anthropic_models.ts` select every model, edited by hand — there is no environment detection and no automatic switching:
 
-Model ids are three constants in `src/anthropic/anthropic_models.ts` — `otis_primary_model_id`, `otis_testing_model_id`, `otis_quick_haiku_model_id` — hand-tunable during development. The addressable-model catalog is the verbatim `GET /v1/models` response stored in `anthropic_models.json`, refreshed by the dev helper `list_anthropic_models()`. The endpoint carries context windows and capabilities but not pricing.
+- `otis_model` — the main conversation turn and onboarding (the meet-Otis turn). Opus 4.8 (`claude-opus-4-8`) in production; Sonnet 5 (`claude-sonnet-5`) in testing and development.
+- `auxiliary_model` — the API-key connection test and the quick thinking-time side-calls. Haiku 4.5 (`claude-haiku-4-5`) throughout.
 
-Development posture: the topic-conversation turn and the meet-Otis turn are currently wired to `otis_testing_model_id` (Haiku), and `otis_primary_model_id` is set to a dev-chosen value. Shipping flips the main turn to the primary model. The current-value discrepancy is tracked as an open item in `roadmap_and_milestones.md`.
+Opus 4.8 gives a 1M context window, 128K max output, adaptive thinking only (`thinking: {type: "adaptive"}`, no `budget_tokens`), the `output_config.effort` control, structured outputs, and native web tools. Haiku 4.5 is 200K context, cheap and fast. The committed value of `otis_model` is the development one (Sonnet); a human changes it to Opus for production.
+
+The addressable-model catalog is the verbatim `GET /v1/models` response stored in `anthropic_models.json`, refreshed by the dev helper `list_anthropic_models()`. The endpoint carries context windows and capabilities but not pricing.
 
 ## The call seam
 
@@ -16,7 +19,7 @@ Development posture: the topic-conversation turn and the meet-Otis turn are curr
 
 - `request_otis_reply` — a single non-tool request; returns `reply_ready` with the concatenated text blocks, or `request_failed` with a message. `otis_no_text_reply_notice` covers a reply with no text.
 - `run_otis_tool_turn` / `drive_tool_loop` — the hand-rolled, tool-agnostic tool loop: create the message, and while `stop_reason === "tool_use"` run each tool block through the dispatch function (one at a time, so tools in a round that write the same store cannot race), append the `tool_result` blocks, and re-call. Capped at 10 rounds. Non-streaming.
-- `verify_api_key_connection` — the test-connection call (Haiku, `max_tokens: 16`, "Reply with one word: hello").
+- `verify_api_key_connection` — the test-connection call (`auxiliary_model`, `max_tokens: 16`, "Reply with one word: hello").
 - `fetch_available_models` — lists models for the dev helper.
 
 No streaming on the topic turn: the reply is hidden behind the thinking-time wait and the "Show me" gate, so the loop's round-trips run inside the wait and only the final text is stored and revealed.

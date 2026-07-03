@@ -1,13 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-import { otis_testing_model_id } from "./anthropic_models";
+import { auxiliary_model } from "./anthropic_models";
 import {
   interpret_connection_outcome,
   type Connection_attempt_result,
   type Connection_test_outcome,
 } from "./connection_outcome";
 
-const connection_test_model = otis_testing_model_id;
+const connection_test_model = auxiliary_model;
 
 function create_anthropic_client(api_key: string): Anthropic {
   return new Anthropic({
