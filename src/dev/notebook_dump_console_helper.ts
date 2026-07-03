@@ -8,6 +8,7 @@ import type { Stored_notebook } from "../storage/notebook_store";
 import type { Stored_person_information } from "../storage/person_information_store";
 import { person_information_heading } from "../storage/person_information_store";
 import { read_named_users } from "../storage/user_store";
+import { register_otis_console } from "./otis_console";
 
 async function dump_notebook(): Promise<void> {
   console.log(await format_notebook_dump());
@@ -76,5 +77,5 @@ async function read_all_person_information(): Promise<Stored_person_information[
 }
 
 export function install_notebook_dump_console_helper(): void {
-  Object.assign(window, { dump_notebook });
+  register_otis_console({ dump_notebook });
 }

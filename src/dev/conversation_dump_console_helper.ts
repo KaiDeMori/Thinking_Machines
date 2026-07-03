@@ -5,6 +5,7 @@ import {
 } from "../storage/indexed_db";
 import type { Stored_conversation } from "../storage/conversation_store";
 import { read_named_users } from "../storage/user_store";
+import { register_otis_console } from "./otis_console";
 
 async function dump_conversations(): Promise<void> {
   console.log(await format_all_conversations());
@@ -47,5 +48,5 @@ async function read_all_conversations(): Promise<Stored_conversation[]> {
 }
 
 export function install_conversation_dump_console_helper(): void {
-  Object.assign(window, { dump_conversations });
+  register_otis_console({ dump_conversations });
 }

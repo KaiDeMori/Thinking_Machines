@@ -24,7 +24,7 @@ Scripts (`package.json`):
 - `launch` — `scripts/build_and_launch.sh`: build, restart the dev server on a fixed port, open a dedicated not-installed Chrome with its own gitignored profile folder. Chrome path, profile, and port are env-overridable.
 - `predev` / `prebuild` — `scripts/convert_png_sources_to_avif.mjs` regenerates AVIF assets.
 
-Dev-only browser helpers are installed on `window`: `list_anthropic_models()` behind `import.meta.env.DEV`; storage-reset, notebook-dump, and conversation-dump helpers are installed unconditionally (from `src/dev/`).
+Dev and diagnostic browser helpers are unified under one `window.otis` namespace (`src/dev/otis_console.ts`): `otis.logging.on()` / `.off()` / `.status()` gates the diagnostic log stream (`src/diagnostics/otis_log.ts`); `otis.tabula_rasa()`, `otis.dump_notebook()`, and `otis.dump_conversations()` are installed unconditionally (from `src/dev/`); `otis.list_anthropic_models()` is installed behind `import.meta.env.DEV`.
 
 ## Markdown rendering
 

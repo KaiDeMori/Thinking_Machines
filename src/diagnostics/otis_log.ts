@@ -4,11 +4,13 @@
  * Every log line routes through one enable flag so the whole stream can be silenced or restored
  * centrally. The flag is resolved once at load: a persisted localStorage choice wins, otherwise the
  * shipped default applies (the test runner stays quiet regardless). Toggle it live from the browser
- * console via `window.otis_log`.
+ * console via `otis.logging`.
  *
  * Each line carries a channel tag (`[otis:realms]`, `[otis:tools]`, …) so the browser console's own
  * text filter does per-channel filtering — no channel bookkeeping lives here.
  */
+
+import { register_otis_console } from "../dev/otis_console";
 
 const logging_enabled_by_default = true;
 const logging_enabled_storage_key = "otis_logging_enabled";
@@ -57,15 +59,15 @@ export function is_logging_enabled(): boolean {
 }
 
 export function install_otis_log_console_control(): void {
-  Object.assign(window, {
-    otis_log: {
+  register_otis_console({
+    logging: {
       on: () => set_logging_enabled(true),
       off: () => set_logging_enabled(false),
       status: () => is_logging_enabled(),
     },
   });
   if (is_logging_enabled()) {
-    create_logger("log").log("on — window.otis_log.off() to silence, .on() to restore");
+    create_logger("log").log("on — otis.logging.off() to silence, .on() to restore");
   }
 }
 

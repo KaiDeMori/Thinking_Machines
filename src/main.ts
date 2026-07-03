@@ -12,8 +12,10 @@ import { clear_onboarding_user_id } from "./storage/user_store";
 import { install_conversation_dump_console_helper } from "./dev/conversation_dump_console_helper";
 import { install_model_listing_console_helper } from "./dev/model_listing_console_helper";
 import { install_notebook_dump_console_helper } from "./dev/notebook_dump_console_helper";
+import { install_otis_console } from "./dev/otis_console";
 import { install_storage_reset_console_helper } from "./dev/storage_reset_console_helper";
 
+install_otis_console();
 install_otis_log_console_control();
 
 install_submit_shortcuts();

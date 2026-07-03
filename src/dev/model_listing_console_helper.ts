@@ -1,11 +1,12 @@
 import { fetch_available_models } from "../anthropic/anthropic_client_seam";
 import { read_stored_api_key } from "../storage/technical_config_storage";
+import { register_otis_console } from "./otis_console";
 
 async function list_anthropic_models(api_key?: string): Promise<unknown[]> {
   const resolved_api_key = api_key ?? read_stored_api_key();
   if (!resolved_api_key) {
     console.warn(
-      'No API key found. Save one on the technical-config page, or call list_anthropic_models("sk-ant-...").',
+      'No API key found. Save one on the technical-config page, or call otis.list_anthropic_models("sk-ant-...").',
     );
     return [];
   }
@@ -31,5 +32,5 @@ function read_optional_number(source: object, field_name: string): number | null
 }
 
 export function install_model_listing_console_helper(): void {
-  Object.assign(window, { list_anthropic_models });
+  register_otis_console({ list_anthropic_models });
 }
