@@ -23,11 +23,19 @@ const sliders = document.getElementById("lab_sliders");
 const parameters = default_cloud_parameters();
 window.cloud_parameters = parameters;
 let active_visual: Active_thinking_visual | null = null;
+let render_mode: "puffs" | "turbulence" = "puffs";
+
+function apply_render_mode(): void {
+  if (active_visual) {
+    active_visual.element.dataset.clouds = render_mode;
+  }
+}
 
 function mount_fresh_visual(): void {
   active_visual?.stop();
   active_visual = create_clouds_in_the_sky_enhanced(parameters);
   visual_host?.append(active_visual.element);
+  apply_render_mode();
 }
 
 function add_phase_control(label: string, trigger: () => void): void {
@@ -95,6 +103,10 @@ add_phase_control("Finish", () => active_visual?.finish());
 add_phase_control("Stop", () => active_visual?.stop());
 add_phase_control("Reset", () => mount_fresh_visual());
 add_phase_control("Export", () => console.log(JSON.stringify(parameters, null, 2)));
+add_phase_control("Toggle turbulence", () => {
+  render_mode = render_mode === "puffs" ? "turbulence" : "puffs";
+  apply_render_mode();
+});
 
 for (const spec of slider_specs) {
   add_slider(spec);

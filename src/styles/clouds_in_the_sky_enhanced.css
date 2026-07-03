@@ -35,6 +35,16 @@
   background: rgba(190, 208, 226, 0.5);
 }
 
+.clouds-scene__filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.thinking-visual--clouds-in-the-sky-enhanced[data-clouds="turbulence"] .clouds-scene__cloud {
+  filter: url(#clouds-scene-turbulence);
+}
+
 .clouds-scene__hills {
   position: absolute;
   inset: 0;

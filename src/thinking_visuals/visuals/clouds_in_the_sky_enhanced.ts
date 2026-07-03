@@ -56,6 +56,17 @@ const hills_markup = `
   <path d="M0,73 C14,60 30,55 46,58 C64,62 82,73 100,71 L100,100 L0,100 Z" fill="url(#clouds-scene-hill-near)" />
 </svg>`;
 
+const filters_markup = `
+<svg class="clouds-scene__filters" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="clouds-scene-turbulence" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise" />
+      <feDisplacementMap in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </defs>
+</svg>`;
+
 const base_cloud_width = 210;
 const base_cloud_height = 84;
 const sky_top_fraction = 0.06;
@@ -304,6 +315,7 @@ export function create_clouds_in_the_sky_enhanced(
 
   const seed = Math.floor(Math.random() * 0xffffffff);
   element.dataset.sceneSeed = String(seed);
+  element.dataset.clouds = "puffs";
 
   const sky_clouds = document.createElement("div");
   sky_clouds.className = "clouds-scene__sky-clouds";
@@ -314,6 +326,13 @@ export function create_clouds_in_the_sky_enhanced(
   const hills = hills_wrapper.firstElementChild;
   if (hills) {
     element.append(hills);
+  }
+
+  const filters_wrapper = document.createElement("div");
+  filters_wrapper.innerHTML = filters_markup;
+  const filters = filters_wrapper.firstElementChild;
+  if (filters) {
+    element.append(filters);
   }
 
   const simulation = create_cloud_simulation(sky_clouds, seed, parameters);

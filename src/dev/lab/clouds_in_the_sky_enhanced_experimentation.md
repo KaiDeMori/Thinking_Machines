@@ -63,12 +63,12 @@ What the clouds "do", cheap to showy:
 
 Decision: the motion is a JS simulation, not CSS keyframes. Seamlessness is explicitly not a goal — each mount is a unique, RNG-seeded scene. Clouds are entities that fade in as whole constructs (forming mid-sky or drifting in from the edge), drift with a gentle bob, and either dissolve in place or clip out at the borders with a grace margin. The catalogue above still informs the rendering-side choices, and the feTurbulence morph remains an optional later flourish.
 
-## Performance and accessibility constraints
+## Performance constraints
 
 - Animate only `transform` and `opacity` for the always-on motion; these are GPU-composited and do not repaint. Avoid animating `left`/`margin`/`background-position` (per-frame layout/paint).
 - Treat SVG filter animation as expensive and opt-in: static filter drifted by transform is the default; animated `baseFrequency` only in a small region, measured before keeping.
-- Wrap all motion in `@media (prefers-reduced-motion: no-preference)` so the static composition is the default for users who ask for reduced motion. The static frame must look finished on its own (no clouds parked at opacity 0).
-- No `aria` attributes in this project (per project instruction); revisit accessibility semantics later if needed.
+
+This visual has no reduced-motion or accessibility handling, by design, and never will. It is a decorative motion visual — it only makes sense when a user actively chooses motion. Calmer or static alternatives for people who need them are provided elsewhere in the app and are out of scope here.
 
 ## Incremental build plan
 
@@ -83,7 +83,7 @@ Ordered milestones. Each one should look good and be committable on its own befo
 7. M6 — Density and rhythm tuning. Tune spawn cadence, count, fade timings, and the mix of dissolve-in-place versus drift-off-edge until the scene feels right.
 8. M7 — Photoreal upgrade (branch/optional). Swap the cheap blobs for feTurbulence + feDisplacementMap clouds, keeping drift on the element with a static filter.
 9. M8 — Morph flourish (optional). Animate `baseFrequency` in a small area behind a toggle; measure paint cost and decide whether it stays.
-10. M9 — Lifecycle and accessibility. Wire motion to `[data-phase]` (idle → drifting → cleared), and finish the `prefers-reduced-motion` fallback.
+10. M9 — Lifecycle wiring. Drive the simulation from `[data-phase]` (idle → drifting → cleared) so the sky responds to the thinking lifecycle.
 
 ## Progress
 
@@ -100,9 +100,9 @@ Lab tooling: the tunable knobs are a `Cloud_parameters` object (count, speed sca
 
 Newly spawned clouds are positioned and given their opacity synchronously at spawn (and start at `opacity: 0`), so a cloud never paints one frame at its default top-left position before the simulation places it.
 
-Reduced-motion note: an early CSS fallback that froze the animation was removed because the development machine has reduced-motion enabled, which silently froze the whole lab. When M9 re-adds a fallback it must ship with a lab override so the developer can still preview motion despite the OS setting.
+M7 prototype (feTurbulence): the visual injects a hidden SVG `<filter>` (feGaussianBlur → feTurbulence fractalNoise → feDisplacementMap) and carries a `data-clouds` mode on its root (`puffs` by default, or `turbulence`). In turbulence mode the CSS swaps each `.clouds-scene__cloud`'s filter to `url(#clouds-scene-turbulence)`, which warps the puff-blob into an irregular fractal cloud; the simulation is untouched, so the static filter just rides along as the element drifts (the recommended cheap pattern). The lab has a Toggle turbulence button that persists across Reset. Known first-cut limits: a single shared filter and seed, so every cloud warps with the same noise pattern; and a fixed displacement scale, so smaller (far) clouds warp proportionally harder than large near ones. The blur slider does not affect turbulence mode (its softening is baked into the filter).
 
-Next: eyeball the simulation in the lab and tune density, speed, fade timings, and the dissolve-in-place versus drift-off-edge mix; then M5 (value-noise organic motion), then the M7 feTurbulence rendering upgrade.
+Next: compare puffs versus turbulence in the lab and, if turbulence is worth keeping, tune the filter (displacement scale, baseFrequency, blur) and add per-cloud seed variety; then M5 (value-noise organic bob) for the drift; and eventually the "particle" churn (puffs drifting within each cloud).
 
 ## References
 
@@ -124,4 +124,3 @@ Cloud motion and performance:
 - Pure-CSS drifting clouds walkthrough — https://thecodeplayer.com/walkthrough/pure-css3-animated-clouds-background
 - Reference drift/parallax pen — https://codepen.io/Mark_Bowley/pen/LYZEBq
 - SVG displacement + performance warnings — https://www.smashingmagazine.com/2021/09/deep-dive-wonderful-world-svg-displacement-filtering/
-- prefers-reduced-motion — https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
