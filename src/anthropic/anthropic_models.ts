@@ -1,9 +1,4 @@
-import anthropic_models_catalog from "./anthropic_models.json";
-
-// The verbatim Anthropic Models API response (GET /v1/models), captured with the dev helper
-// list_anthropic_models. Refresh by re-running it and replacing anthropic_models.json; the
-// endpoint carries no pricing.
-export const available_anthropic_models = anthropic_models_catalog;
+import type Anthropic from "@anthropic-ai/sdk";
 
 /**
  * The only place models are selected — edited by hand.
@@ -19,6 +14,18 @@ export const available_anthropic_models = anthropic_models_catalog;
 export const otis_model = "claude-sonnet-5";
 export const auxiliary_model = "claude-haiku-4-5";
 
-export function find_anthropic_model(model_id: string) {
-  return available_anthropic_models.find((model) => model.id === model_id);
+// The catalog fetched during the connection test, kept in memory for the session — not
+// persisted. Held for later checks (e.g. on first page load); read nowhere else yet.
+let remembered_anthropic_models: Anthropic.ModelInfo[] = [];
+
+export function remember_anthropic_models(models: Anthropic.ModelInfo[]): void {
+  remembered_anthropic_models = models;
+}
+
+export function get_remembered_anthropic_models(): Anthropic.ModelInfo[] {
+  return remembered_anthropic_models;
+}
+
+export function missing_configured_model_ids(available_model_ids: readonly string[]): string[] {
+  return [otis_model, auxiliary_model].filter((id) => !available_model_ids.includes(id));
 }

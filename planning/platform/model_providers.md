@@ -11,7 +11,7 @@ Two constants in `src/anthropic/anthropic_models.ts` select every model, edited 
 
 Opus 4.8 gives a 1M context window, 128K max output, adaptive thinking only (`thinking: {type: "adaptive"}`, no `budget_tokens`), the `output_config.effort` control, structured outputs, and native web tools. Haiku 4.5 is 200K context, cheap and fast. The committed value of `otis_model` is the development one (Sonnet); a human changes it to Opus for production.
 
-The addressable-model catalog is the verbatim `GET /v1/models` response stored in `anthropic_models.json`, refreshed by the dev helper `list_anthropic_models()`. The endpoint carries context windows and capabilities but not pricing.
+The connection test is a `GET /v1/models` call: it confirms both `otis_model` and `auxiliary_model` are available on the account — a missing one fails the test with a browser `alert` — and keeps the fetched catalog in memory for the session. Nothing is persisted (no store holds a model catalog). The dev helper `list_anthropic_models()` prints the live list to the console; the endpoint carries context windows and capabilities but not pricing.
 
 ## The call seam
 
@@ -19,8 +19,8 @@ The addressable-model catalog is the verbatim `GET /v1/models` response stored i
 
 - `request_otis_reply` — a single non-tool request; returns `reply_ready` with the concatenated text blocks, or `request_failed` with a message. `otis_no_text_reply_notice` covers a reply with no text.
 - `run_otis_tool_turn` / `drive_tool_loop` — the hand-rolled, tool-agnostic tool loop: create the message, and while `stop_reason === "tool_use"` run each tool block through the dispatch function (one at a time, so tools in a round that write the same store cannot race), append the `tool_result` blocks, and re-call. Capped at 10 rounds. Non-streaming.
-- `verify_api_key_connection` — the test-connection call (`auxiliary_model`, `max_tokens: 16`, "Reply with one word: hello").
-- `fetch_available_models` — lists models for the dev helper.
+- `verify_api_key_connection` — the test-connection call: lists models via `GET /v1/models`, confirms `otis_model` and `auxiliary_model` are present (else `models_missing`), and remembers the catalog.
+- `fetch_available_models` — lists models; backs both the connection test and the dev helper.
 
 No streaming on the topic turn: the reply is hidden behind the thinking-time wait and the "Show me" gate, so the loop's round-trips run inside the wait and only the final text is stored and revealed.
 

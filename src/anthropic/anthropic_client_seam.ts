@@ -1,13 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-import { auxiliary_model } from "./anthropic_models";
+import { missing_configured_model_ids, remember_anthropic_models } from "./anthropic_models";
 import {
-  interpret_connection_outcome,
-  type Connection_attempt_result,
+  interpret_connection_failure,
+  type Connection_failure,
   type Connection_test_outcome,
 } from "./connection_outcome";
-
-const connection_test_model = auxiliary_model;
 
 function create_anthropic_client(api_key: string): Anthropic {
   return new Anthropic({
@@ -19,8 +17,18 @@ function create_anthropic_client(api_key: string): Anthropic {
 export async function verify_api_key_connection(
   api_key: string,
 ): Promise<Connection_test_outcome> {
-  const attempt = await attempt_connection_test(create_anthropic_client(api_key));
-  return interpret_connection_outcome(attempt);
+  let models: Anthropic.ModelInfo[];
+  try {
+    models = await fetch_available_models(api_key);
+  } catch (caught_error) {
+    return interpret_connection_failure(describe_caught_error(caught_error));
+  }
+  remember_anthropic_models(models);
+  const missing_model_ids = missing_configured_model_ids(models.map((model) => model.id));
+  if (missing_model_ids.length > 0) {
+    return { status: "models_missing", missing_model_ids };
+  }
+  return { status: "connection_ok" };
 }
 
 export type Otis_reply_outcome =
@@ -125,46 +133,18 @@ function extract_all_text(message: Anthropic.Message): string {
 }
 
 function describe_request_failure(caught_error: unknown): string {
-  const interpreted = interpret_connection_outcome(describe_caught_error(caught_error));
+  const interpreted = interpret_connection_failure(describe_caught_error(caught_error));
   if (interpreted.status === "invalid_api_key") {
     return "Anthropic rejected the stored API key (HTTP 401). Re-check it on the configuration page.";
   }
-  if (interpreted.status === "request_failed") {
-    return interpreted.detail;
-  }
-  return "Unexpected failure.";
+  return interpreted.detail;
 }
 
-async function attempt_connection_test(
-  anthropic_client: Anthropic,
-): Promise<Connection_attempt_result> {
-  try {
-    const message = await anthropic_client.messages.create({
-      model: connection_test_model,
-      max_tokens: 16,
-      messages: [{ role: "user", content: "Reply with one word: hello" }],
-    });
-    return { kind: "succeeded", reply_text: extract_first_text_block(message) };
-  } catch (caught_error) {
-    return describe_caught_error(caught_error);
-  }
-}
-
-function extract_first_text_block(message: Anthropic.Message): string | null {
-  const first_block = message.content[0];
-  return first_block && first_block.type === "text" ? first_block.text : null;
-}
-
-function describe_caught_error(caught_error: unknown): Connection_attempt_result {
+function describe_caught_error(caught_error: unknown): Connection_failure {
   if (caught_error instanceof Anthropic.APIError) {
-    return {
-      kind: "failed",
-      http_status: caught_error.status ?? null,
-      detail: caught_error.message,
-    };
+    return { http_status: caught_error.status ?? null, detail: caught_error.message };
   }
   return {
-    kind: "failed",
     http_status: null,
     detail: caught_error instanceof Error ? caught_error.message : String(caught_error),
   };

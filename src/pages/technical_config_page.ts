@@ -56,6 +56,19 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
       return;
     }
 
+    if (outcome.status === "models_missing") {
+      const missing = outcome.missing_model_ids.join(", ");
+      alert(
+        `The API key works, but this account cannot use the configured models: ${missing}. ` +
+          `Otis will not run until anthropic_models.ts points at models this account can access.`,
+      );
+      outcome_line.textContent = text.technical_config.connection_failed(
+        `configured models unavailable: ${missing}`,
+      );
+      refresh_test_enabled();
+      return;
+    }
+
     outcome_line.textContent =
       outcome.status === "invalid_api_key"
         ? text.technical_config.invalid_key
