@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lab — turbulence + churn flip (isolation)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        font: 12px system-ui, sans-serif;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(120% 75% at 40% 74%, rgba(255, 253, 244, 0.55), rgba(255, 253, 244, 0) 55%),
+          linear-gradient(to bottom, #2f74cf 0%, #4189d8 26%, #66a7e6 50%, #a2ccef 74%, #d6e9f6 100%);
+      }
+
+      /* Four motionless clouds on a 2x2 grid — no drift, bob, fade, or scale envelope, so churn
+         is the only moving input. More clouds means more independent chances to catch the flip. */
+      .grid {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        place-items: center;
+      }
+
+      .cloud {
+        position: relative;
+        width: 320px;
+        height: 130px;
+      }
+
+      .cloud.contain {
+        contain: paint;
+      }
+
+      .cloud.turbulent {
+        filter: url(#turb);
+      }
+      .cloud.turbulent.fixed-region {
+        filter: url(#turb_fixed);
+      }
+
+      .puff {
+        position: absolute;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #ffffff;
+        transform: translate(-50%, -50%);
+        animation-name: churn;
+        animation-timing-function: linear;
+        animation-iteration-count: infinite;
+      }
+      .puff--shade {
+        background: rgba(190, 208, 226, 0.5);
+      }
+
+      .cloud.paused .puff {
+        animation-play-state: paused;
+      }
+
+      /* Present only in the "anchor child" condition: a fixed, non-churning box that always
+         spans the whole filter region, so the union of painted content can no longer breathe.
+         Faint enough to barely tint the scene, opaque enough to still count as painted ink. */
+      .anchor {
+        position: absolute;
+        left: -60%;
+        top: -60%;
+        width: 220%;
+        height: 220%;
+        background: rgba(255, 255, 255, 0.03);
+        display: none;
+      }
+      .cloud.anchor-on .anchor {
+        display: block;
+      }
+
+      @keyframes churn {
+        0% {
+          transform: translate(-50%, -50%) translate(var(--churn, 0px), 0);
+        }
+        25% {
+          transform: translate(-50%, -50%) translate(0, var(--churn, 0px));
+        }
+        50% {
+          transform: translate(-50%, -50%) translate(calc(-1 * var(--churn, 0px)), 0);
+        }
+        75% {
+          transform: translate(-50%, -50%) translate(0, calc(-1 * var(--churn, 0px)));
+        }
+        100% {
+          transform: translate(-50%, -50%) translate(var(--churn, 0px), 0);
+        }
+      }
+
+      /* Outline tracing each cloud's live union bounding box of its puffs — the box the
+         hypothesis says the noise field is anchored to. Watch its top-left while a cloud flips. */
+      .ink-box {
+        position: absolute;
+        border: 1px solid #ff2d55;
+        pointer-events: none;
+        display: none;
+      }
+      .cloud.show-box .ink-box {
+        display: block;
+      }
+
+      .panel {
+        position: absolute;
+        z-index: 10;
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 8px;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+        padding: 10px 12px;
+      }
+      .panel--controls {
+        top: 12px;
+        left: 12px;
+        display: grid;
+        gap: 8px;
+        width: 260px;
+      }
+      .panel--readout {
+        top: 12px;
+        right: 12px;
+        font-variant-numeric: tabular-nums;
+        white-space: pre;
+        line-height: 1.4;
+      }
+      .panel--legend {
+        bottom: 12px;
+        left: 12px;
+        max-width: 420px;
+        line-height: 1.5;
+        opacity: 0.92;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 96px 1fr 44px;
+        align-items: center;
+        gap: 8px;
+      }
+      .row output {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .conditions {
+        display: grid;
+        gap: 3px;
+      }
+      .conditions label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .checks {
+        display: flex;
+        gap: 14px;
+      }
+      .checks label {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      .reset {
+        font: inherit;
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      h1 {
+        font-size: 13px;
+        margin: 0 0 2px;
+      }
+      code {
+        background: rgba(0, 0, 0, 0.06);
+        padding: 0 3px;
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <svg width="0" height="0" style="position: absolute" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Verbatim copy of the shipped #clouds-scene-turbulence filter: the region tracks the
+             element (objectBoundingBox default), which is the behaviour under test. -->
+        <filter id="turb" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise" />
+          <feDisplacementMap id="disp" in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+
+        <!-- Same chain, but the region is a fixed rectangle in the element's user space instead
+             of tracking content, so a breathing ink box cannot move the noise anchor. -->
+        <filter id="turb_fixed" filterUnits="userSpaceOnUse" x="-150" y="-150" width="620" height="430" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise" />
+          <feDisplacementMap id="disp_fixed" in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
+
+    <div class="panel panel--controls">
+      <h1>Turbulence + churn flip — isolation</h1>
+      <div class="checks">
+        <label><input type="checkbox" id="turbulence_on" checked /> Turbulence</label>
+        <label><input type="checkbox" id="churn_play" checked /> Churn play</label>
+        <label><input type="checkbox" id="box_on" checked /> Ink box</label>
+      </div>
+      <div class="row">
+        <span>Churn amp</span>
+        <input type="range" id="churn_amp" min="0" max="30" step="0.5" value="8" />
+        <output id="churn_amp_out">8px</output>
+      </div>
+      <div class="row">
+        <span>Displace scale</span>
+        <input type="range" id="disp_scale" min="0" max="80" step="1" value="42" />
+        <output id="disp_scale_out">42</output>
+      </div>
+      <div class="conditions" id="conditions">
+        <strong>Anchor condition</strong>
+        <label><input type="radio" name="cond" value="baseline" checked /> Baseline (region tracks content)</label>
+        <label><input type="radio" name="cond" value="contain" /> Pin: <code>contain: paint</code> (crops)</label>
+        <label><input type="radio" name="cond" value="fixed" /> Pin: fixed filter region</label>
+        <label><input type="radio" name="cond" value="anchor" /> Pin: fixed anchor child</label>
+      </div>
+      <button type="button" class="reset" id="reset">Reset — new clouds (keep settings)</button>
+    </div>
+
+    <div class="panel panel--readout" id="readout">ink box —</div>
+
+    <div class="panel panel--legend">
+      <strong>Hypothesis 1.</strong> The noise field is anchored to the puffs' union (ink-overflow)
+      box, not the cloud's fixed border box. Churn makes that union box breathe, so its top-left
+      jumps between regimes and the whole silhouette snaps. Push Churn amp up to make flips loud,
+      Reset to re-roll shapes until one flips, then switch to any <em>Pin</em> condition: if the
+      flip stops while the puffs still visibly churn, the breathing box was the cause. Watch each
+      cloud's ink-box origin in the readout — it should stop jumping under a pin.
+    </div>
+
+    <script>
+      const CLOUD_COUNT = 4;
+
+      function random_between(minimum, maximum) {
+        return minimum + (maximum - minimum) * Math.random();
+      }
+
+      // Port of the shipped "varied" silhouette generator: a wide low shade puff, a central body,
+      // two shoulders, and one to three top bumps. The top bumps are the little protrusions most
+      // prone to flipping, so re-rolling them is how we hunt for a glitching shape.
+      function generate_varied_puffs() {
+        const puffs = [
+          { left: random_between(48, 56), top: random_between(68, 73), width: random_between(74, 86), shade: true },
+          { left: random_between(46, 54), top: random_between(63, 68), width: random_between(58, 70) },
+          { left: random_between(20, 32), top: random_between(62, 70), width: random_between(40, 52) },
+          { left: random_between(68, 80), top: random_between(62, 70), width: random_between(40, 52) },
+        ];
+        const top_bump_count = 1 + Math.floor(Math.random() * 3);
+        for (let index = 0; index < top_bump_count; index += 1) {
+          puffs.push({ left: random_between(34, 66), top: random_between(44, 56), width: random_between(30, 46) });
+        }
+        return puffs;
+      }
+
+      const grid = document.getElementById("grid");
+      const readout = document.getElementById("readout");
+
+      // Each cloud keeps its persistent scaffold (anchor + ink-box); only the puffs are re-rolled.
+      const clouds = [];
+      for (let index = 0; index < CLOUD_COUNT; index += 1) {
+        const cloud = document.createElement("div");
+        cloud.className = "cloud turbulent show-box";
+
+        const anchor = document.createElement("div");
+        anchor.className = "anchor";
+
+        const ink_box = document.createElement("div");
+        ink_box.className = "ink-box";
+
+        cloud.append(anchor, ink_box);
+        grid.append(cloud);
+        clouds.push({ element: cloud, ink_box, puffs: [] });
+      }
+
+      function reroll_cloud(entry) {
+        for (const puff of entry.puffs) {
+          puff.remove();
+        }
+        const specs = generate_varied_puffs();
+        entry.puffs = specs.map((spec) => {
+          const puff = document.createElement("div");
+          puff.className = spec.shade ? "puff puff--shade" : "puff";
+          puff.style.left = spec.left + "%";
+          puff.style.top = spec.top + "%";
+          puff.style.width = spec.width + "%";
+          puff.style.animationDuration = random_between(4, 9).toFixed(2) + "s";
+          puff.style.animationDelay = "-" + random_between(0, 9).toFixed(2) + "s";
+          entry.element.append(puff);
+          return puff;
+        });
+      }
+
+      function reroll_all() {
+        for (const entry of clouds) {
+          reroll_cloud(entry);
+        }
+      }
+
+      const turbulence_on = document.getElementById("turbulence_on");
+      const churn_play = document.getElementById("churn_play");
+      const box_on = document.getElementById("box_on");
+      const churn_amp = document.getElementById("churn_amp");
+      const churn_amp_out = document.getElementById("churn_amp_out");
+      const disp_scale = document.getElementById("disp_scale");
+      const disp_scale_out = document.getElementById("disp_scale_out");
+      const disp = document.getElementById("disp");
+      const disp_fixed = document.getElementById("disp_fixed");
+
+      function selected_condition() {
+        return document.querySelector('input[name="cond"]:checked').value;
+      }
+
+      function apply_state() {
+        const condition = selected_condition();
+        for (const entry of clouds) {
+          const cloud = entry.element;
+          cloud.classList.toggle("turbulent", turbulence_on.checked);
+          cloud.classList.toggle("fixed-region", turbulence_on.checked && condition === "fixed");
+          cloud.classList.toggle("contain", condition === "contain");
+          cloud.classList.toggle("anchor-on", condition === "anchor");
+          cloud.classList.toggle("paused", !churn_play.checked);
+          cloud.classList.toggle("show-box", box_on.checked);
+        }
+      }
+
+      function apply_churn_amp() {
+        // Set once on the grid; puffs inherit --churn through the cascade.
+        grid.style.setProperty("--churn", churn_amp.value + "px");
+        churn_amp_out.textContent = churn_amp.value + "px";
+      }
+
+      function apply_disp_scale() {
+        disp.setAttribute("scale", disp_scale.value);
+        disp_fixed.setAttribute("scale", disp_scale.value);
+        disp_scale_out.textContent = disp_scale.value;
+      }
+
+      for (const control of [turbulence_on, churn_play, box_on]) {
+        control.addEventListener("change", apply_state);
+      }
+      document.getElementById("conditions").addEventListener("change", apply_state);
+      churn_amp.addEventListener("input", apply_churn_amp);
+      disp_scale.addEventListener("input", apply_disp_scale);
+      document.getElementById("reset").addEventListener("click", reroll_all);
+
+      reroll_all();
+      apply_state();
+      apply_churn_amp();
+      apply_disp_scale();
+
+      // Per-frame instrumentation: each cloud's union of pre-filter puff paint boxes is exactly
+      // the ink-overflow box the hypothesis implicates. Drawing it and printing its top-left lets
+      // the eye correlate a jump in the origin with a flip in that cloud's silhouette.
+      function measure() {
+        const lines = ["ink box origin (cloud-relative)"];
+        clouds.forEach((entry, index) => {
+          const cloud_rect = entry.element.getBoundingClientRect();
+          let left = Infinity;
+          let top = Infinity;
+          let right = -Infinity;
+          let bottom = -Infinity;
+          for (const puff of entry.puffs) {
+            const rect = puff.getBoundingClientRect();
+            left = Math.min(left, rect.left);
+            top = Math.min(top, rect.top);
+            right = Math.max(right, rect.right);
+            bottom = Math.max(bottom, rect.bottom);
+          }
+          entry.ink_box.style.left = left - cloud_rect.left + "px";
+          entry.ink_box.style.top = top - cloud_rect.top + "px";
+          entry.ink_box.style.width = right - left + "px";
+          entry.ink_box.style.height = bottom - top + "px";
+
+          const origin_x = (left - cloud_rect.left).toFixed(1);
+          const origin_y = (top - cloud_rect.top).toFixed(1);
+          lines.push("C" + (index + 1) + "  x " + origin_x.padStart(7) + "   y " + origin_y.padStart(7));
+        });
+        readout.textContent = lines.join("\n");
+        requestAnimationFrame(measure);
+      }
+      requestAnimationFrame(measure);
+    </script>
+  </body>
+</html>
