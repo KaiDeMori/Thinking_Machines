@@ -101,16 +101,28 @@
         }
       }
 
-      /* Outline tracing each cloud's live union bounding box of its puffs — the box the
-         hypothesis says the noise field is anchored to. Watch its top-left while a cloud flips. */
+      /* Markers live here, above and outside every filtered cloud, so the turbulence can never
+         displace the outline that is measuring it. Red solid traces each cloud's live puff-union
+         box (it breathes with churn in every mode); blue dashed shows the actual fixed filter
+         region in the fixed-region condition (steady by construction) for direct comparison. */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5;
+        display: none;
+      }
+      .overlay.show-box {
+        display: block;
+      }
       .ink-box {
         position: absolute;
         border: 1px solid #ff2d55;
-        pointer-events: none;
-        display: none;
       }
-      .cloud.show-box .ink-box {
-        display: block;
+      .region-box {
+        position: absolute;
+        border: 1px dashed #2d7dff;
+        display: none;
       }
 
       .panel {
@@ -190,6 +202,7 @@
     <div class="stage">
       <div class="grid" id="grid"></div>
     </div>
+    <div class="overlay show-box" id="overlay"></div>
 
     <svg width="0" height="0" style="position: absolute" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -267,23 +280,31 @@
       }
 
       const grid = document.getElementById("grid");
+      const overlay = document.getElementById("overlay");
       const readout = document.getElementById("readout");
 
-      // Each cloud keeps its persistent scaffold (anchor + ink-box); only the puffs are re-rolled.
+      // Must match the x/y/width/height on #turb_fixed above.
+      const FIXED_REGION = { x: -150, y: -150, width: 620, height: 430 };
+
+      // Each cloud holds its anchor scaffold; its markers live in the unfiltered overlay instead,
+      // so the filter cannot warp them and they do not perturb the cloud's own ink-overflow.
       const clouds = [];
       for (let index = 0; index < CLOUD_COUNT; index += 1) {
         const cloud = document.createElement("div");
-        cloud.className = "cloud turbulent show-box";
+        cloud.className = "cloud turbulent";
 
         const anchor = document.createElement("div");
         anchor.className = "anchor";
+        cloud.append(anchor);
+        grid.append(cloud);
 
+        const region_box = document.createElement("div");
+        region_box.className = "region-box";
         const ink_box = document.createElement("div");
         ink_box.className = "ink-box";
+        overlay.append(region_box, ink_box);
 
-        cloud.append(anchor, ink_box);
-        grid.append(cloud);
-        clouds.push({ element: cloud, ink_box, puffs: [] });
+        clouds.push({ element: cloud, ink_box, region_box, puffs: [] });
       }
 
       function reroll_cloud(entry) {
@@ -333,8 +354,8 @@
           cloud.classList.toggle("contain", condition === "contain");
           cloud.classList.toggle("anchor-on", condition === "anchor");
           cloud.classList.toggle("paused", !churn_play.checked);
-          cloud.classList.toggle("show-box", box_on.checked);
         }
+        overlay.classList.toggle("show-box", box_on.checked);
       }
 
       function apply_churn_amp() {
@@ -384,7 +405,8 @@
           fps_window_start = now;
         }
 
-        const lines = ["ink box origin (cloud-relative)"];
+        const show_region = box_on.checked && turbulence_on.checked && selected_condition() === "fixed";
+        const lines = ["puff-union origin (cloud-relative)"];
         clouds.forEach((entry, index) => {
           const cloud_rect = entry.element.getBoundingClientRect();
           let left = Infinity;
@@ -398,10 +420,22 @@
             right = Math.max(right, rect.right);
             bottom = Math.max(bottom, rect.bottom);
           }
-          entry.ink_box.style.left = left - cloud_rect.left + "px";
-          entry.ink_box.style.top = top - cloud_rect.top + "px";
+          // Positioned in viewport space in the unfiltered overlay, so the marker itself is never
+          // displaced by the turbulence it measures.
+          entry.ink_box.style.left = left + "px";
+          entry.ink_box.style.top = top + "px";
           entry.ink_box.style.width = right - left + "px";
           entry.ink_box.style.height = bottom - top + "px";
+
+          if (show_region) {
+            entry.region_box.style.display = "block";
+            entry.region_box.style.left = cloud_rect.left + FIXED_REGION.x + "px";
+            entry.region_box.style.top = cloud_rect.top + FIXED_REGION.y + "px";
+            entry.region_box.style.width = FIXED_REGION.width + "px";
+            entry.region_box.style.height = FIXED_REGION.height + "px";
+          } else {
+            entry.region_box.style.display = "none";
+          }
 
           const origin_x = (left - cloud_rect.left).toFixed(1);
           const origin_y = (top - cloud_rect.top).toFixed(1);
