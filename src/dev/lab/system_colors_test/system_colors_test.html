@@ -17,14 +17,18 @@
     gap: 1rem;
   }
 
+  .item {
+    text-align: center;
+  }
+
   .box {
     border: 1px solid black;
     height: 100px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 0.5rem;
+  }
+
+  .label {
+    margin-top: 0.25rem;
+    color: black;
   }
 
   .canvas          { background-color: Canvas; }
@@ -51,25 +55,25 @@
 <body>
   <h1>CSS system colors</h1>
   <div class="grid">
-    <div class="box canvas">Canvas</div>
-    <div class="box canvas-text">CanvasText</div>
-    <div class="box field">Field</div>
-    <div class="box field-text">FieldText</div>
-    <div class="box button-face">ButtonFace</div>
-    <div class="box button-text">ButtonText</div>
-    <div class="box button-border">ButtonBorder</div>
-    <div class="box highlight">Highlight</div>
-    <div class="box highlight-text">HighlightText</div>
-    <div class="box gray-text">GrayText</div>
-    <div class="box accent-color">AccentColor</div>
-    <div class="box accent-color-text">AccentColorText</div>
-    <div class="box mark">Mark</div>
-    <div class="box mark-text">MarkText</div>
-    <div class="box link-text">LinkText</div>
-    <div class="box visited-text">VisitedText</div>
-    <div class="box active-text">ActiveText</div>
-    <div class="box selected-item">SelectedItem</div>
-    <div class="box selected-item-text">SelectedItemText</div>
+    <div class="item"><div class="box canvas"></div><div class="label">Canvas</div></div>
+    <div class="item"><div class="box canvas-text"></div><div class="label">CanvasText</div></div>
+    <div class="item"><div class="box field"></div><div class="label">Field</div></div>
+    <div class="item"><div class="box field-text"></div><div class="label">FieldText</div></div>
+    <div class="item"><div class="box button-face"></div><div class="label">ButtonFace</div></div>
+    <div class="item"><div class="box button-text"></div><div class="label">ButtonText</div></div>
+    <div class="item"><div class="box button-border"></div><div class="label">ButtonBorder</div></div>
+    <div class="item"><div class="box highlight"></div><div class="label">Highlight</div></div>
+    <div class="item"><div class="box highlight-text"></div><div class="label">HighlightText</div></div>
+    <div class="item"><div class="box gray-text"></div><div class="label">GrayText</div></div>
+    <div class="item"><div class="box accent-color"></div><div class="label">AccentColor</div></div>
+    <div class="item"><div class="box accent-color-text"></div><div class="label">AccentColorText</div></div>
+    <div class="item"><div class="box mark"></div><div class="label">Mark</div></div>
+    <div class="item"><div class="box mark-text"></div><div class="label">MarkText</div></div>
+    <div class="item"><div class="box link-text"></div><div class="label">LinkText</div></div>
+    <div class="item"><div class="box visited-text"></div><div class="label">VisitedText</div></div>
+    <div class="item"><div class="box active-text"></div><div class="label">ActiveText</div></div>
+    <div class="item"><div class="box selected-item"></div><div class="label">SelectedItem</div></div>
+    <div class="item"><div class="box selected-item-text"></div><div class="label">SelectedItemText</div></div>
   </div>
 </body>
 </html>
