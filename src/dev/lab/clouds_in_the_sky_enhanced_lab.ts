@@ -24,6 +24,9 @@ const lab_log = create_logger("lab");
 const visual_host = document.getElementById("lab_visual_host");
 const controls = document.getElementById("lab_controls");
 const sliders = document.getElementById("lab_sliders");
+const sliders_right = document.getElementById("lab_sliders_right");
+
+let target_panel: HTMLElement | null = sliders;
 
 const modes = default_cloud_modes();
 window.cloud_modes = modes;
@@ -83,7 +86,7 @@ function add_group_header(text: string): void {
   const header = document.createElement("div");
   header.className = "lab-group";
   header.textContent = text;
-  sliders?.append(header);
+  target_panel?.append(header);
 }
 
 function add_mode_listbox(): void {
@@ -108,7 +111,7 @@ function add_mode_listbox(): void {
     listbox.value = String(modes.indexOf(active_mode));
   });
 
-  sliders?.append(listbox);
+  target_panel?.append(listbox);
   // A dynamically created select is first laid out as a collapsed dropdown; setting
   // its size once connected and forcing a reflow makes it render as a multi-row listbox.
   listbox.size = modes.length;
@@ -144,7 +147,7 @@ function add_toggle(
     input.checked = read();
   });
   row.append(input, name);
-  sliders?.append(row);
+  target_panel?.append(row);
 }
 
 function add_blend_select(hint: string): void {
@@ -174,7 +177,7 @@ function add_blend_select(hint: string): void {
   });
 
   row.append(name, select);
-  sliders?.append(row);
+  target_panel?.append(row);
 }
 
 interface Slider_spec {
@@ -192,8 +195,8 @@ const scene_sliders: Slider_spec[] = [
 ];
 
 const spread_sliders: Slider_spec[] = [
-  { label: "Smallest cloud", key: "scale_min", min: 0.2, max: 1.5, step: 0.05, unit: "×", hint: "Size of the smallest clouds." },
-  { label: "Largest cloud", key: "scale_max", min: 0.5, max: 3, step: 0.05, unit: "×", hint: "Size of the largest clouds." },
+  { label: "Smallest cloud", key: "scale_min", min: 0.2, max: 1.5, step: 0.05, unit: "×", hint: "Size of the smallest clouds. 1× is the reference size (~210px wide); 0.5× is half, 2× is double." },
+  { label: "Largest cloud", key: "scale_max", min: 0.5, max: 3, step: 0.05, unit: "×", hint: "Size of the largest clouds. 1× is the reference size (~210px wide); 0.5× is half, 2× is double." },
   { label: "Shortest life", key: "lifespan_min_seconds", min: 3, max: 120, step: 1, unit: "s", hint: "The briefest a cloud lives." },
   { label: "Longest life", key: "lifespan_max_seconds", min: 5, max: 240, step: 1, unit: "s", hint: "The longest a cloud lives." },
 ];
@@ -213,8 +216,8 @@ const envelope_sliders: Slider_spec[] = [
 ];
 
 const motion_sliders: Slider_spec[] = [
-  { label: "Drift", key: "speed_scale", min: 0, max: 8, step: 0.1, unit: "×", hint: "How fast clouds drift sideways." },
-  { label: "Bob", key: "bob_scale", min: 0, max: 6, step: 0.1, unit: "×", hint: "How much clouds gently sway up and down." },
+  { label: "Drift", key: "speed_scale", min: 0, max: 8, step: 0.1, unit: "×", hint: "Sideways drift speed. 1× is the built-in default; 0 stops it, 2× is twice as fast." },
+  { label: "Bob", key: "bob_scale", min: 0, max: 6, step: 0.1, unit: "×", hint: "Vertical sway amount. 1× is the built-in default; 0 is none, 2× is double." },
   { label: "Churn", key: "churn_pixels", min: 0, max: 3, step: 0.01, unit: "px", hint: "How much each cloud's shape wobbles." },
 ];
 
@@ -262,7 +265,7 @@ function add_slider(spec: Slider_spec): void {
   sync_from_mode();
 
   row.append(name, input, value_display);
-  sliders?.append(row);
+  target_panel?.append(row);
 }
 
 function add_slider_group(header: string, specs: Slider_spec[]): void {
@@ -282,11 +285,14 @@ add_phase_control("Reset", () => {
 });
 add_phase_control("Export", () => console.log(JSON.stringify(active_mode, null, 2)));
 
+target_panel = sliders;
 add_group_header("Mode");
 add_mode_listbox();
 add_slider_group("Scene", scene_sliders);
 add_slider_group("Spread", spread_sliders);
 add_slider_group("Envelope", envelope_sliders);
+
+target_panel = sliders_right;
 add_slider_group("Motion", motion_sliders);
 add_slider_group("Look", look_sliders);
 add_blend_select("How overlapping clouds blend together.");
@@ -326,6 +332,9 @@ function set_gui_visible(visible: boolean): void {
   }
   if (sliders) {
     sliders.style.display = display;
+  }
+  if (sliders_right) {
+    sliders_right.style.display = display;
   }
 }
 

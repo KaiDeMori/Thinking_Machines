@@ -49,6 +49,13 @@
         background: rgba(255, 255, 255, 0.82);
         box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
         font: 12px system-ui, sans-serif;
+        max-height: calc(100vh - 24px);
+        overflow-y: auto;
+      }
+
+      .lab-sliders--right {
+        left: auto;
+        right: 12px;
       }
 
       .lab-slider {
@@ -98,6 +105,7 @@
     <div class="lab-visual-host" id="lab_visual_host"></div>
     <div class="lab-controls" id="lab_controls"></div>
     <div class="lab-sliders" id="lab_sliders"></div>
+    <div class="lab-sliders lab-sliders--right" id="lab_sliders_right"></div>
     <script type="module" src="./clouds_in_the_sky_enhanced_lab.ts"></script>
   </body>
 </html>
