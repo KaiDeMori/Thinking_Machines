@@ -135,12 +135,12 @@
         white-space: pre;
         line-height: 1.4;
       }
-      .panel--legend {
+      .panel--fps {
         bottom: 12px;
         left: 12px;
-        max-width: 420px;
-        line-height: 1.5;
-        opacity: 0.92;
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 13px;
       }
       .row {
         display: grid;
@@ -240,14 +240,7 @@
 
     <div class="panel panel--readout" id="readout">ink box —</div>
 
-    <div class="panel panel--legend">
-      <strong>Hypothesis 1.</strong> The noise field is anchored to the puffs' union (ink-overflow)
-      box, not the cloud's fixed border box. Churn makes that union box breathe, so its top-left
-      jumps between regimes and the whole silhouette snaps. Push Churn amp up to make flips loud,
-      Reset to re-roll shapes until one flips, then switch to any <em>Pin</em> condition: if the
-      flip stops while the puffs still visibly churn, the breathing box was the cause. Watch each
-      cloud's ink-box origin in the readout — it should stop jumping under a pin.
-    </div>
+    <div class="panel panel--fps" id="fps">-- fps</div>
 
     <script>
       const CLOUD_COUNT = 4;
@@ -371,8 +364,26 @@
 
       // Per-frame instrumentation: each cloud's union of pre-filter puff paint boxes is exactly
       // the ink-overflow box the hypothesis implicates. Drawing it and printing its top-left lets
-      // the eye correlate a jump in the origin with a flip in that cloud's silhouette.
-      function measure() {
+      // the eye correlate a jump in the origin with a flip in that cloud's silhouette. The frame
+      // timestamp also feeds a coarse fps readout, refreshed on a fixed interval so it stays legible.
+      const fps_display = document.getElementById("fps");
+      let fps_frames = 0;
+      let fps_window_start = 0;
+      let fps_started = false;
+
+      function measure(now) {
+        if (!fps_started) {
+          fps_window_start = now;
+          fps_started = true;
+        }
+        fps_frames += 1;
+        if (now - fps_window_start >= 500) {
+          const fps = Math.round((fps_frames * 1000) / (now - fps_window_start));
+          fps_display.textContent = String(fps).padStart(3, " ") + " fps";
+          fps_frames = 0;
+          fps_window_start = now;
+        }
+
         const lines = ["ink box origin (cloud-relative)"];
         clouds.forEach((entry, index) => {
           const cloud_rect = entry.element.getBoundingClientRect();
