@@ -4,10 +4,10 @@ import {
   default_cloud_modes,
   base_cloud_width,
   fastest_cloud_drift_pixels_per_second,
+  type Active_clouds_in_the_sky_enhanced,
   type Cloud_mode,
   type Cloud_blend,
 } from "../../thinking_visuals/visuals/clouds_in_the_sky_enhanced";
-import type { Active_thinking_visual } from "../../thinking_visuals/thinking_visual";
 import { create_logger, set_logging_enabled } from "../../diagnostics/otis_log";
 import { combine_into_dual_range_input } from "./dual_range_input";
 
@@ -36,7 +36,7 @@ window.cloud_modes = modes;
 
 let active_mode = modes[0];
 let scene_seed = new_seed();
-let active_visual: Active_thinking_visual | null = null;
+let active_visual: Active_clouds_in_the_sky_enhanced | null = null;
 
 const control_reloaders: Array<() => void> = [];
 const blend_modes: Cloud_blend[] = [
@@ -108,7 +108,7 @@ function add_mode_listbox(): void {
   listbox.addEventListener("change", () => {
     active_mode = modes[Number(listbox.value)];
     reload_controls();
-    mount_fresh_visual();
+    active_visual?.set_mode(active_mode);
   });
 
   control_reloaders.push(() => {
@@ -455,7 +455,7 @@ add_toggle(
   (value) => {
     active_mode.silhouette = value ? "varied" : "symmetric";
   },
-  true,
+  false,
   "Varied shapes per cloud, or one symmetric cartoon shape.",
 );
 add_toggle(

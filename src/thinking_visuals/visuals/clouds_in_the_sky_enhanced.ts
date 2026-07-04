@@ -264,16 +264,18 @@ type Sim_phase = "idle" | "ramp_up" | "running" | "ramp_down" | "stopped";
 interface Cloud_simulation {
   begin_ramp_up(): void;
   begin_ramp_down(): void;
+  set_mode(next_mode: Cloud_mode): void;
   dispose(): void;
 }
 
 function create_cloud_simulation(
   container: HTMLElement,
   seed: number,
-  mode: Cloud_mode,
+  initial_mode: Cloud_mode,
   on_phase_change: (phase: Sim_phase) => void,
 ): Cloud_simulation {
   const rng = create_rng(seed);
+  let mode = initial_mode;
   let clouds: Cloud[] = [];
   let view_width = 0;
   let view_height = 0;
@@ -449,6 +451,9 @@ function create_cloud_simulation(
     begin_ramp_down() {
       set_phase("ramp_down");
     },
+    set_mode(next_mode) {
+      mode = next_mode;
+    },
     dispose() {
       rendering = false;
       if (frame_handle) {
@@ -463,10 +468,16 @@ function create_cloud_simulation(
   };
 }
 
+/** The enhanced clouds visual plus a live look-swap the lab uses to change modes without
+ *  tearing down the running scene. Not part of the app-facing `Active_thinking_visual` contract. */
+export interface Active_clouds_in_the_sky_enhanced extends Active_thinking_visual {
+  set_mode(next_mode: Cloud_mode): void;
+}
+
 export function create_clouds_in_the_sky_enhanced(
   mode: Cloud_mode = default_cloud_modes()[0],
   seed: number = Math.floor(Math.random() * 0xffffffff),
-): Active_thinking_visual {
+): Active_clouds_in_the_sky_enhanced {
   const element = document.createElement("div");
   element.className = "thinking-visual thinking-visual--clouds-in-the-sky-enhanced";
   element.dataset.sceneSeed = String(seed);
@@ -507,6 +518,9 @@ export function create_clouds_in_the_sky_enhanced(
     },
     finish() {
       simulation.begin_ramp_down();
+    },
+    set_mode(next_mode) {
+      simulation.set_mode(next_mode);
     },
     dispose() {
       simulation.dispose();
