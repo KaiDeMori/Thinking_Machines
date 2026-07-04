@@ -51,7 +51,7 @@ export function default_cloud_modes(): Cloud_mode[] {
     speed_scale: 0.4,
     layer_opacity: 0.9,
     bob_scale: 1,
-    churn: 4,
+    churn: 3,
     fade_in_seconds: 6,
     fade_out_seconds: 6,
     lifespan_min_seconds: 30,
