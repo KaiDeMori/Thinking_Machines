@@ -12,3 +12,5 @@ dist/
 /public/visual_representations/
 
 # public/fonts
+
+external_libs
