@@ -69,3 +69,9 @@ This task is split in three parts:
 # Emoji rendering
 
 Somtimes emojis in otis answer are not rendered correctly.
+
+# To stream or not to stream (again)
+
+I am still struggling to find out what we really want. On one side, we want no-streaming, calm, almost boring interface, on the other side we still would love to give the user some kind of feedback.
+My latest idea was: Would it be possible to give otis a tool like `gauge_complexity` that would allow it to emit a single string early in the thinking. We would encourage it through the system promot to call it once, early in the thinking process, when it has gauge the complexity of the task. It should be very coarse, definitely **not** any concrete time estimates.
+More like "I'll be back shortly" or "Oh wow. That might take quite a while."
