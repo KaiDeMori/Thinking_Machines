@@ -2,11 +2,31 @@ import type { Active_thinking_visual } from "../thinking_visual";
 
 export type Cloud_silhouette = "symmetric" | "varied";
 
+export type Cloud_blend =
+  | "normal"
+  | "multiply"
+  | "screen"
+  | "overlay"
+  | "darken"
+  | "lighten"
+  | "color-dodge"
+  | "color-burn"
+  | "hard-light"
+  | "soft-light"
+  | "difference"
+  | "exclusion"
+  | "hue"
+  | "saturation"
+  | "color"
+  | "luminosity";
+
 export interface Cloud_mode {
   id: string;
   label: string;
   silhouette: Cloud_silhouette;
   turbulence: boolean;
+  goo: boolean;
+  blend: Cloud_blend;
   target_cloud_count: number;
   scale_min: number;
   scale_max: number;
@@ -35,9 +55,10 @@ export function default_cloud_modes(): Cloud_mode[] {
   };
 
   return [
-    { id: "cartoon", label: "Cartoon", silhouette: "symmetric", turbulence: false, blur_pixels: 0, ...motion },
-    { id: "fluffy", label: "Fluffy", silhouette: "varied", turbulence: false, blur_pixels: 8, ...motion },
-    { id: "turbulent", label: "Turbulent", silhouette: "varied", turbulence: true, blur_pixels: 0, ...motion },
+    { id: "cartoon", label: "Cartoon", silhouette: "symmetric", turbulence: false, goo: false, blend: "normal", blur_pixels: 0, ...motion },
+    { id: "fluffy", label: "Fluffy", silhouette: "varied", turbulence: false, goo: false, blend: "normal", blur_pixels: 8, ...motion },
+    { id: "turbulent", label: "Turbulent", silhouette: "varied", turbulence: true, goo: false, blend: "normal", blur_pixels: 0, ...motion },
+    { id: "gooey", label: "Gooey", silhouette: "varied", turbulence: false, goo: true, blend: "normal", blur_pixels: 0, ...motion, target_cloud_count: 7, scale_min: 0.8, scale_max: 1.9 },
   ];
 }
 
@@ -236,6 +257,9 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
   let has_previous_time = false;
   let applied_blur = -1;
   let applied_opacity = -1;
+  let applied_blend = "";
+  let applied_turbulence: boolean | null = null;
+  let applied_goo: boolean | null = null;
 
   function target_count(): number {
     return Math.max(0, Math.round(mode.target_cloud_count));
@@ -279,6 +303,18 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
     if (mode.layer_opacity !== applied_opacity) {
       container.style.opacity = String(mode.layer_opacity);
       applied_opacity = mode.layer_opacity;
+    }
+    if (mode.blend !== applied_blend) {
+      container.style.setProperty("--cloud-blend", mode.blend);
+      applied_blend = mode.blend;
+    }
+    if (mode.turbulence !== applied_turbulence) {
+      container.dataset.clouds = mode.turbulence ? "turbulence" : "puffs";
+      applied_turbulence = mode.turbulence;
+    }
+    if (mode.goo !== applied_goo) {
+      container.dataset.goo = mode.goo ? "on" : "off";
+      applied_goo = mode.goo;
     }
   }
 
@@ -368,11 +404,14 @@ export function create_clouds_in_the_sky_enhanced(
   const element = document.createElement("div");
   element.className = "thinking-visual thinking-visual--clouds-in-the-sky-enhanced";
   element.dataset.sceneSeed = String(seed);
-  element.dataset.clouds = mode.turbulence ? "turbulence" : "puffs";
 
   const sky_clouds = document.createElement("div");
   sky_clouds.className = "clouds-scene__sky-clouds";
   sky_clouds.style.opacity = String(mode.layer_opacity);
+  sky_clouds.style.setProperty("--cloud-blur", `${mode.blur_pixels}px`);
+  sky_clouds.style.setProperty("--cloud-blend", mode.blend);
+  sky_clouds.dataset.clouds = mode.turbulence ? "turbulence" : "puffs";
+  sky_clouds.dataset.goo = mode.goo ? "on" : "off";
   element.append(sky_clouds);
 
   const hills_wrapper = document.createElement("div");

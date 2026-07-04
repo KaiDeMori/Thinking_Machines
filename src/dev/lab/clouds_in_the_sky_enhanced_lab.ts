@@ -3,6 +3,7 @@ import {
   create_clouds_in_the_sky_enhanced,
   default_cloud_modes,
   type Cloud_mode,
+  type Cloud_blend,
 } from "../../thinking_visuals/visuals/clouds_in_the_sky_enhanced";
 import type { Active_thinking_visual } from "../../thinking_visuals/thinking_visual";
 import { create_logger, set_logging_enabled } from "../../diagnostics/otis_log";
@@ -30,11 +31,9 @@ window.cloud_modes = modes;
 let active_mode = modes[0];
 let scene_seed = new_seed();
 let active_visual: Active_thinking_visual | null = null;
-let blend_mode = "normal";
-let goo_enabled = false;
 
 const control_reloaders: Array<() => void> = [];
-const blend_modes = [
+const blend_modes: Cloud_blend[] = [
   "normal",
   "multiply",
   "screen",
@@ -61,18 +60,6 @@ function mount_fresh_visual(): void {
   active_visual?.stop();
   active_visual = create_clouds_in_the_sky_enhanced(active_mode, scene_seed);
   visual_host?.append(active_visual.element);
-  apply_blend_mode();
-  apply_goo();
-}
-
-function apply_blend_mode(): void {
-  active_visual?.element.style.setProperty("--cloud-blend", blend_mode);
-}
-
-function apply_goo(): void {
-  if (active_visual) {
-    active_visual.element.dataset.goo = goo_enabled ? "on" : "off";
-  }
 }
 
 function reload_controls(): void {
@@ -121,7 +108,12 @@ function add_mode_listbox(): void {
   void listbox.offsetHeight;
 }
 
-function add_toggle(label: string, read: () => boolean, write: (value: boolean) => void): void {
+function add_toggle(
+  label: string,
+  read: () => boolean,
+  write: (value: boolean) => void,
+  requires_remount: boolean,
+): void {
   const row = document.createElement("label");
   row.className = "lab-check";
 
@@ -134,7 +126,9 @@ function add_toggle(label: string, read: () => boolean, write: (value: boolean) 
 
   input.addEventListener("change", () => {
     write(input.checked);
-    mount_fresh_visual();
+    if (requires_remount) {
+      mount_fresh_visual();
+    }
   });
 
   control_reloaders.push(() => {
@@ -159,34 +153,17 @@ function add_blend_select(): void {
     option.textContent = value;
     select.append(option);
   }
-  select.value = blend_mode;
+  select.value = active_mode.blend;
 
   select.addEventListener("change", () => {
-    blend_mode = select.value;
-    apply_blend_mode();
+    active_mode.blend = blend_modes[select.selectedIndex];
+  });
+
+  control_reloaders.push(() => {
+    select.value = active_mode.blend;
   });
 
   row.append(name, select);
-  sliders?.append(row);
-}
-
-function add_goo_toggle(): void {
-  const row = document.createElement("label");
-  row.className = "lab-check";
-
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.checked = goo_enabled;
-
-  const name = document.createElement("span");
-  name.textContent = "Goo merge (experimental)";
-
-  input.addEventListener("change", () => {
-    goo_enabled = input.checked;
-    apply_goo();
-  });
-
-  row.append(input, name);
   sliders?.append(row);
 }
 
@@ -263,6 +240,7 @@ add_toggle(
   (value) => {
     active_mode.silhouette = value ? "varied" : "symmetric";
   },
+  true,
 );
 add_toggle(
   "Turbulence",
@@ -270,9 +248,17 @@ add_toggle(
   (value) => {
     active_mode.turbulence = value;
   },
+  false,
+);
+add_toggle(
+  "Goo merge",
+  () => active_mode.goo,
+  (value) => {
+    active_mode.goo = value;
+  },
+  false,
 );
 add_blend_select();
-add_goo_toggle();
 for (const spec of slider_specs) {
   add_slider(spec);
 }

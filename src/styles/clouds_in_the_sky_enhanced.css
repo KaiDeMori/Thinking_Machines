@@ -43,11 +43,11 @@
   height: 0;
 }
 
-.thinking-visual--clouds-in-the-sky-enhanced[data-clouds="turbulence"] .clouds-scene__cloud {
+.clouds-scene__sky-clouds[data-clouds="turbulence"] .clouds-scene__cloud {
   filter: url(#clouds-scene-turbulence);
 }
 
-.thinking-visual--clouds-in-the-sky-enhanced[data-goo="on"] .clouds-scene__sky-clouds {
+.clouds-scene__sky-clouds[data-goo="on"] {
   filter: url(#clouds-scene-goo);
 }
 
