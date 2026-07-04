@@ -70,6 +70,24 @@
         font-variant-numeric: tabular-nums;
       }
 
+      .lab-slider--region {
+        grid-template-columns: 96px 120px 84px;
+      }
+
+      .lab-dual-range {
+        display: flex;
+        box-sizing: border-box;
+        /* Reserves room for both thumbs so the flex-sized inputs meet without overflowing;
+           this amount must match the thumb-width value passed to combine_into_dual_range_input. */
+        padding-right: 32px;
+      }
+
+      .lab-dual-range input[type="range"] {
+        flex-shrink: 0;
+        min-width: 16px;
+        margin: 0;
+      }
+
       .lab-mode-select {
         width: 100%;
         font: inherit;

@@ -7,6 +7,7 @@ import {
 } from "../../thinking_visuals/visuals/clouds_in_the_sky_enhanced";
 import type { Active_thinking_visual } from "../../thinking_visuals/thinking_visual";
 import { create_logger, set_logging_enabled } from "../../diagnostics/otis_log";
+import { combine_into_dual_range_input } from "./dual_range_input";
 
 declare global {
   interface Window {
@@ -190,15 +191,44 @@ interface Slider_spec {
   hint: string;
 }
 
+interface Region_slider_spec {
+  label: string;
+  min_key: Numeric_mode_key;
+  max_key: Numeric_mode_key;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+  hint: string;
+}
+
+const DUAL_RANGE_THUMB_WIDTH_PIXELS = 16;
+
 const scene_sliders: Slider_spec[] = [
   { label: "Cloud count", key: "target_cloud_count", min: 1, max: 30, step: 1, unit: "", hint: "How many clouds share the sky at once." },
 ];
 
-const spread_sliders: Slider_spec[] = [
-  { label: "Smallest cloud", key: "scale_min", min: 0.2, max: 1.5, step: 0.05, unit: "×", hint: "Size of the smallest clouds. 1× is the reference size (~210px wide); 0.5× is half, 2× is double." },
-  { label: "Largest cloud", key: "scale_max", min: 0.5, max: 3, step: 0.05, unit: "×", hint: "Size of the largest clouds. 1× is the reference size (~210px wide); 0.5× is half, 2× is double." },
-  { label: "Shortest life", key: "lifespan_min_seconds", min: 3, max: 120, step: 1, unit: "s", hint: "The briefest a cloud lives." },
-  { label: "Longest life", key: "lifespan_max_seconds", min: 5, max: 240, step: 1, unit: "s", hint: "The longest a cloud lives." },
+const spread_sliders: Region_slider_spec[] = [
+  {
+    label: "Cloud size",
+    min_key: "scale_min",
+    max_key: "scale_max",
+    min: 0.2,
+    max: 3,
+    step: 0.05,
+    unit: "×",
+    hint: "Size range of clouds, smallest to largest. 1× is the reference size (~210px wide); 0.5× is half, 2× is double.",
+  },
+  {
+    label: "Lifespan",
+    min_key: "lifespan_min_seconds",
+    max_key: "lifespan_max_seconds",
+    min: 3,
+    max: 240,
+    step: 1,
+    unit: "s",
+    hint: "How long clouds live, shortest to longest.",
+  },
 ];
 
 const envelope_sliders: Slider_spec[] = [
@@ -275,6 +305,75 @@ function add_slider_group(header: string, specs: Slider_spec[]): void {
   }
 }
 
+function add_region_slider(spec: Region_slider_spec): void {
+  const row = document.createElement("label");
+  row.className = "lab-slider lab-slider--region";
+  row.title = spec.hint;
+
+  const name = document.createElement("span");
+  name.className = "lab-slider__label";
+  name.textContent = spec.label;
+
+  const min_input = document.createElement("input");
+  min_input.type = "range";
+  min_input.min = String(spec.min);
+  min_input.max = String(spec.max);
+  min_input.step = String(spec.step);
+
+  const max_input = document.createElement("input");
+  max_input.type = "range";
+  max_input.min = String(spec.min);
+  max_input.max = String(spec.max);
+  max_input.step = String(spec.step);
+
+  const region = document.createElement("div");
+  region.className = "lab-dual-range";
+  region.append(min_input, max_input);
+
+  const value_display = document.createElement("span");
+  value_display.className = "lab-slider__value";
+
+  function show(min_value: number, max_value: number): string {
+    return `${min_value} – ${max_value}${spec.unit}`;
+  }
+
+  const dual_range = combine_into_dual_range_input(min_input, max_input, DUAL_RANGE_THUMB_WIDTH_PIXELS);
+
+  function sync_from_mode(): void {
+    const min_value = Math.min(spec.max, Math.max(spec.min, active_mode[spec.min_key]));
+    const max_value = Math.min(spec.max, Math.max(spec.min, active_mode[spec.max_key]));
+    active_mode[spec.min_key] = min_value;
+    active_mode[spec.max_key] = max_value;
+    dual_range.set_values(min_value, max_value);
+    value_display.textContent = show(min_value, max_value);
+  }
+
+  min_input.addEventListener("input", () => {
+    const value = Number(min_input.value);
+    active_mode[spec.min_key] = value;
+    value_display.textContent = show(value, Number(max_input.value));
+  });
+
+  max_input.addEventListener("input", () => {
+    const value = Number(max_input.value);
+    active_mode[spec.max_key] = value;
+    value_display.textContent = show(Number(min_input.value), value);
+  });
+
+  control_reloaders.push(sync_from_mode);
+  sync_from_mode();
+
+  row.append(name, region, value_display);
+  target_panel?.append(row);
+}
+
+function add_region_slider_group(header: string, specs: Region_slider_spec[]): void {
+  add_group_header(header);
+  for (const spec of specs) {
+    add_region_slider(spec);
+  }
+}
+
 add_phase_control("Start", () => active_visual?.start());
 add_phase_control("Run", () => active_visual?.run());
 add_phase_control("Finish", () => active_visual?.finish());
@@ -289,7 +388,7 @@ target_panel = sliders;
 add_group_header("Mode");
 add_mode_listbox();
 add_slider_group("Scene", scene_sliders);
-add_slider_group("Spread", spread_sliders);
+add_region_slider_group("Spread", spread_sliders);
 add_slider_group("Envelope", envelope_sliders);
 
 target_panel = sliders_right;
