@@ -67,6 +67,12 @@
         animation-play-state: paused;
       }
 
+      /* A held cloud freezes its puffs cloud-relative: the subtree stops changing, so the browser
+         reuses the cached filter raster (drift/translation still ride along on that layer). */
+      .cloud.churn-hold .puff {
+        animation-play-state: paused;
+      }
+
       /* Present only in the "anchor child" condition: a fixed, non-churning box that always
          spans the whole filter region, so the union of painted content can no longer breathe.
          Faint enough to barely tint the scene, opaque enough to still count as painted ink. */
@@ -236,9 +242,22 @@
         <input type="range" id="churn_amp" min="0" max="30" step="0.5" value="8" />
         <output id="churn_amp_out">8px</output>
       </div>
+      <div class="checks">
+        <label><input type="checkbox" id="step_hold" /> Step-and-hold churn</label>
+      </div>
+      <div class="row">
+        <span>Hold</span>
+        <input type="range" id="hold_s" min="0.2" max="4" step="0.1" value="1.4" />
+        <output id="hold_s_out">1.4s</output>
+      </div>
+      <div class="row">
+        <span>Move</span>
+        <input type="range" id="move_s" min="0.05" max="0.6" step="0.01" value="0.15" />
+        <output id="move_s_out">0.15s</output>
+      </div>
       <div class="row">
         <span>Displace scale</span>
-        <input type="range" id="disp_scale" min="0" max="80" step="1" value="42" />
+        <input type="range" id="disp_scale" min="0" max="120" step="1" value="42" />
         <output id="disp_scale_out">42</output>
       </div>
       <div class="conditions" id="conditions">
@@ -304,7 +323,7 @@
         ink_box.className = "ink-box";
         overlay.append(region_box, ink_box);
 
-        clouds.push({ element: cloud, ink_box, region_box, puffs: [] });
+        clouds.push({ element: cloud, ink_box, region_box, puffs: [], moving: null });
       }
 
       function reroll_cloud(entry) {
@@ -340,6 +359,11 @@
       const disp_scale_out = document.getElementById("disp_scale_out");
       const disp = document.getElementById("disp");
       const disp_fixed = document.getElementById("disp_fixed");
+      const step_hold = document.getElementById("step_hold");
+      const hold_s = document.getElementById("hold_s");
+      const hold_s_out = document.getElementById("hold_s_out");
+      const move_s = document.getElementById("move_s");
+      const move_s_out = document.getElementById("move_s_out");
 
       function selected_condition() {
         return document.querySelector('input[name="cond"]:checked').value;
@@ -347,6 +371,7 @@
 
       function apply_state() {
         const condition = selected_condition();
+        const stepping = step_hold.checked && churn_play.checked;
         for (const entry of clouds) {
           const cloud = entry.element;
           cloud.classList.toggle("turbulent", turbulence_on.checked);
@@ -354,6 +379,10 @@
           cloud.classList.toggle("contain", condition === "contain");
           cloud.classList.toggle("anchor-on", condition === "anchor");
           cloud.classList.toggle("paused", !churn_play.checked);
+          if (!stepping) {
+            cloud.classList.remove("churn-hold");
+            entry.moving = null;
+          }
         }
         overlay.classList.toggle("show-box", box_on.checked);
       }
@@ -370,18 +399,48 @@
         disp_scale_out.textContent = disp_scale.value;
       }
 
-      for (const control of [turbulence_on, churn_play, box_on]) {
+      for (const control of [turbulence_on, churn_play, box_on, step_hold]) {
         control.addEventListener("change", apply_state);
       }
       document.getElementById("conditions").addEventListener("change", apply_state);
       churn_amp.addEventListener("input", apply_churn_amp);
       disp_scale.addEventListener("input", apply_disp_scale);
+      hold_s.addEventListener("input", () => {
+        hold_s_out.textContent = Number(hold_s.value).toFixed(1) + "s";
+      });
+      move_s.addEventListener("input", () => {
+        move_s_out.textContent = Number(move_s.value).toFixed(2) + "s";
+      });
       document.getElementById("reset").addEventListener("click", reroll_all);
 
       reroll_all();
       apply_state();
       apply_churn_amp();
       apply_disp_scale();
+
+      // Step-and-hold churn: hold each cloud's puffs still for most of the cycle (static subtree,
+      // so the filter raster stays cached and the frame is cheap), then let the animation advance
+      // for a short move window. Each cloud's cycle is staggered so their expensive move windows
+      // land on different frames, spreading the recompute cost instead of spiking it all at once.
+      // The hold class is written only on a hold/move transition, never per frame, so a held cloud
+      // truly leaves its subtree untouched.
+      function update_step_hold(now) {
+        if (!(step_hold.checked && churn_play.checked)) {
+          return;
+        }
+        const hold_ms = Number(hold_s.value) * 1000;
+        const move_ms = Number(move_s.value) * 1000;
+        const cycle = hold_ms + move_ms;
+        clouds.forEach((entry, index) => {
+          const offset = (cycle * index) / clouds.length;
+          const phase = (((now - offset) % cycle) + cycle) % cycle;
+          const moving = phase < move_ms;
+          if (entry.moving !== moving) {
+            entry.moving = moving;
+            entry.element.classList.toggle("churn-hold", !moving);
+          }
+        });
+      }
 
       // Per-frame instrumentation: each cloud's union of pre-filter puff paint boxes is exactly
       // the ink-overflow box the hypothesis implicates. Drawing it and printing its top-left lets
@@ -404,6 +463,8 @@
           fps_frames = 0;
           fps_window_start = now;
         }
+
+        update_step_hold(now);
 
         const show_region = box_on.checked && turbulence_on.checked && selected_condition() === "fixed";
         const lines = ["puff-union origin (cloud-relative)"];
