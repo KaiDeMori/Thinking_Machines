@@ -367,12 +367,25 @@ function add_region_slider(spec: Region_slider_spec): void {
   region.append(min_input, max_input);
 
   const value_display = document.createElement("span");
-  value_display.className = "lab-slider__value";
+  value_display.className = "lab-slider__value lab-slider__value--range";
 
-  function show(min_value: number, max_value: number): string {
+  const min_value_display = document.createElement("span");
+  min_value_display.className = "lab-slider__value-min";
+
+  const dash_display = document.createElement("span");
+  dash_display.className = "lab-slider__value-dash";
+  dash_display.textContent = "–";
+
+  const max_value_display = document.createElement("span");
+  max_value_display.className = "lab-slider__value-max";
+
+  value_display.append(min_value_display, dash_display, max_value_display);
+
+  function show(min_value: number, max_value: number): void {
     const shown_min = spec.display_scale === undefined ? min_value : Math.round(min_value * spec.display_scale);
     const shown_max = spec.display_scale === undefined ? max_value : Math.round(max_value * spec.display_scale);
-    return `${shown_min} – ${shown_max}${spec.unit}`;
+    min_value_display.textContent = String(shown_min);
+    max_value_display.textContent = `${shown_max}${spec.unit}`;
   }
 
   const dual_range = combine_into_dual_range_input(min_input, max_input, DUAL_RANGE_THUMB_WIDTH_PIXELS);
@@ -383,19 +396,19 @@ function add_region_slider(spec: Region_slider_spec): void {
     active_mode[spec.min_key] = min_value;
     active_mode[spec.max_key] = max_value;
     dual_range.set_values(min_value, max_value);
-    value_display.textContent = show(min_value, max_value);
+    show(min_value, max_value);
   }
 
   min_input.addEventListener("input", () => {
     const value = Number(min_input.value);
     active_mode[spec.min_key] = value;
-    value_display.textContent = show(value, Number(max_input.value));
+    show(value, Number(max_input.value));
   });
 
   max_input.addEventListener("input", () => {
     const value = Number(max_input.value);
     active_mode[spec.max_key] = value;
-    value_display.textContent = show(Number(min_input.value), value);
+    show(Number(min_input.value), value);
   });
 
   control_reloaders.push(sync_from_mode);

@@ -1,5 +1,17 @@
 import { defineConfig } from "vitest/config";
 import { resolve } from "path";
+import { readdirSync } from "fs";
+
+const lab_directory = resolve(__dirname, "src/dev/lab");
+const lab_inputs = Object.fromEntries(
+  readdirSync(lab_directory, { recursive: true })
+    .filter((entry) => entry.toString().endsWith(".html"))
+    .map((entry) => {
+      const relative_path = entry.toString().replace(/\\/g, "/");
+      const name = relative_path.replace(/\.html$/, "").replace(/\//g, "_");
+      return [name, resolve(lab_directory, relative_path)];
+    }),
+);
 
 export default defineConfig({
   base: "./",
@@ -12,10 +24,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, "index.html"),
-        clouds_in_the_sky_enhanced: resolve(
-          __dirname,
-          "src/dev/lab/clouds_in_the_sky_enhanced.html",
-        ),
+        ...lab_inputs,
       },
     },
   },

@@ -71,7 +71,30 @@
       }
 
       .lab-slider--region {
-        grid-template-columns: 96px 120px 84px;
+        grid-template-columns: 96px 120px 100px;
+      }
+
+      /* The min/dash/max cells sit in fixed grid tracks rather than one right-aligned text run,
+         so a digit-count change in either number can never shift the dash — every row's dash
+         lands on the same track boundary, lining them up down the whole panel. */
+      .lab-slider__value--range {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+      }
+
+      .lab-slider__value-min {
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .lab-slider__value-dash {
+        padding: 0 4px;
+      }
+
+      .lab-slider__value-max {
+        text-align: left;
+        white-space: nowrap;
       }
 
       .lab-dual-range {

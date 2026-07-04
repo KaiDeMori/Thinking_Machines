@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>System colors test</title>
+<style>
+  body {
+    background: white;
+    color: black;
+    font-family: sans-serif;
+    padding: 2rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1rem;
+  }
+
+  .box {
+    border: 1px solid black;
+    height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0.5rem;
+  }
+
+  .canvas          { background-color: Canvas; }
+  .canvas-text      { background-color: CanvasText; }
+  .field            { background-color: Field; }
+  .field-text       { background-color: FieldText; }
+  .button-face      { background-color: ButtonFace; }
+  .button-text      { background-color: ButtonText; }
+  .button-border    { background-color: ButtonBorder; }
+  .highlight        { background-color: Highlight; }
+  .highlight-text   { background-color: HighlightText; }
+  .gray-text        { background-color: GrayText; }
+  .accent-color     { background-color: AccentColor; }
+  .accent-color-text{ background-color: AccentColorText; }
+  .mark             { background-color: Mark; }
+  .mark-text        { background-color: MarkText; }
+  .link-text        { background-color: LinkText; }
+  .visited-text     { background-color: VisitedText; }
+  .active-text      { background-color: ActiveText; }
+  .selected-item        { background-color: SelectedItem; }
+  .selected-item-text   { background-color: SelectedItemText; }
+</style>
+</head>
+<body>
+  <h1>CSS system colors</h1>
+  <div class="grid">
+    <div class="box canvas">Canvas</div>
+    <div class="box canvas-text">CanvasText</div>
+    <div class="box field">Field</div>
+    <div class="box field-text">FieldText</div>
+    <div class="box button-face">ButtonFace</div>
+    <div class="box button-text">ButtonText</div>
+    <div class="box button-border">ButtonBorder</div>
+    <div class="box highlight">Highlight</div>
+    <div class="box highlight-text">HighlightText</div>
+    <div class="box gray-text">GrayText</div>
+    <div class="box accent-color">AccentColor</div>
+    <div class="box accent-color-text">AccentColorText</div>
+    <div class="box mark">Mark</div>
+    <div class="box mark-text">MarkText</div>
+    <div class="box link-text">LinkText</div>
+    <div class="box visited-text">VisitedText</div>
+    <div class="box active-text">ActiveText</div>
+    <div class="box selected-item">SelectedItem</div>
+    <div class="box selected-item-text">SelectedItemText</div>
+  </div>
+</body>
+</html>
