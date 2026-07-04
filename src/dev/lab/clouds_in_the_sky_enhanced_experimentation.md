@@ -143,7 +143,9 @@ Each cloud's size follows a lifetime envelope: it arcs from its birth scale up t
 
 Cloud shapes are gently dynamic: each puff runs a small, staggered CSS orbit (a four-point loop), with per-puff duration and phase drawn from the cloud's shape RNG and a shared amplitude from the per-mode `churn_pixels` (a `--cloud-churn` length on the container). Because the puffs are fused by blur (and goo), the churn reads as the whole silhouette breathing rather than individual circles moving; cartoon (no blur) shows it most, so its default churn is lower. It is pure CSS transform animation (GPU-composited); `churn_pixels: 0` is static.
 
-Open issue: with a turbulent mode and churn above 0, some clouds' shapes visibly step/jump. It is not yet diagnosed. Churn is not altered under turbulence — the slider value is always what is applied.
+### Turbulence + churn flip
+
+The bi-stable silhouette-snap glitch (definition, root cause, fix, and the lab evidence behind it) is documented separately in `turbulence_churn_flipping_glitch.md`.
 
 M7 prototype (feTurbulence): the visual injects a hidden SVG `<filter>` (feGaussianBlur → feTurbulence fractalNoise → feDisplacementMap) and toggles turbulence via `data-clouds` on the cloud container (`puffs` or `turbulence`). When a mode has `turbulence` on, the container carries `data-clouds="turbulence"` and the CSS swaps each `.clouds-scene__cloud`'s filter to `url(#clouds-scene-turbulence)`, which displaces the puff-blob into an irregular fractal edge; the simulation is untouched, so the static filter just rides along as the element drifts (the recommended cheap pattern). Known first-cut limits: a single shared filter and seed, so every cloud is displaced by the same noise pattern; and a fixed displacement scale, so smaller (far) clouds are displaced proportionally harder than large near ones. Blur has no effect while turbulence is on (its softening is baked into the filter).
 
