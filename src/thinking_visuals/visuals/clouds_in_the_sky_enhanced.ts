@@ -30,12 +30,12 @@ export interface Cloud_mode {
   target_cloud_count: number;
   scale_min: number;
   scale_max: number;
-  lifetime_size_floor: number;
+  birth_scale_percent: number;
   speed_scale: number;
   blur_pixels: number;
   layer_opacity: number;
   bob_scale: number;
-  churn: number;
+  churn_pixels: number;
   fade_in_seconds: number;
   fade_out_seconds: number;
   lifespan_min_seconds: number;
@@ -47,11 +47,11 @@ export function default_cloud_modes(): Cloud_mode[] {
     target_cloud_count: 9,
     scale_min: 0.55,
     scale_max: 1.45,
-    lifetime_size_floor: 0.5,
+    birth_scale_percent: 50,
     speed_scale: 0.4,
     layer_opacity: 0.9,
     bob_scale: 1,
-    churn: 3,
+    churn_pixels: 3,
     fade_in_seconds: 6,
     fade_out_seconds: 6,
     lifespan_min_seconds: 30,
@@ -59,7 +59,7 @@ export function default_cloud_modes(): Cloud_mode[] {
   };
 
   return [
-    { id: "cartoon", label: "Cartoon", silhouette: "symmetric", turbulence: false, goo: false, blend: "normal", blur_pixels: 0, ...motion, churn: 2 },
+    { id: "cartoon", label: "Cartoon", silhouette: "symmetric", turbulence: false, goo: false, blend: "normal", blur_pixels: 0, ...motion, churn_pixels: 2 },
     { id: "fluffy", label: "Fluffy", silhouette: "varied", turbulence: false, goo: false, blend: "normal", blur_pixels: 8, ...motion },
     { id: "turbulent", label: "Turbulent", silhouette: "varied", turbulence: true, goo: false, blend: "normal", blur_pixels: 0, ...motion },
     { id: "gooey", label: "Gooey", silhouette: "varied", turbulence: false, goo: true, blend: "normal", blur_pixels: 0, ...motion, target_cloud_count: 7, scale_min: 0.8, scale_max: 1.9 },
@@ -278,7 +278,8 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
       cloud.bob_amplitude * mode.bob_scale * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
     const life_fraction = cloud.lifespan_seconds > 0 ? cloud.age_seconds / cloud.lifespan_seconds : 0;
     const swell = Math.sin(Math.PI * Math.min(Math.max(life_fraction, 0), 1));
-    const size_factor = mode.lifetime_size_floor + (1 - mode.lifetime_size_floor) * swell;
+    const birth_scale = mode.birth_scale_percent / 100;
+    const size_factor = birth_scale + (1 - birth_scale) * swell;
     const left = cloud.center_x - cloud.half_width;
     const top = cloud.base_center_y + bob - cloud.half_height;
     cloud.element.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scale(${size_factor.toFixed(3)}) scaleX(${cloud.flip})`;
@@ -311,9 +312,9 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
       container.style.setProperty("--cloud-blur", `${mode.blur_pixels}px`);
       applied_blur = mode.blur_pixels;
     }
-    if (mode.churn !== applied_churn) {
-      container.style.setProperty("--cloud-churn", `${mode.churn}px`);
-      applied_churn = mode.churn;
+    if (mode.churn_pixels !== applied_churn) {
+      container.style.setProperty("--cloud-churn", `${mode.churn_pixels}px`);
+      applied_churn = mode.churn_pixels;
     }
     if (mode.layer_opacity !== applied_opacity) {
       container.style.opacity = String(mode.layer_opacity);
@@ -424,7 +425,7 @@ export function create_clouds_in_the_sky_enhanced(
   sky_clouds.className = "clouds-scene__sky-clouds";
   sky_clouds.style.opacity = String(mode.layer_opacity);
   sky_clouds.style.setProperty("--cloud-blur", `${mode.blur_pixels}px`);
-  sky_clouds.style.setProperty("--cloud-churn", `${mode.churn}px`);
+  sky_clouds.style.setProperty("--cloud-churn", `${mode.churn_pixels}px`);
   sky_clouds.style.setProperty("--cloud-blend", mode.blend);
   sky_clouds.dataset.clouds = mode.turbulence ? "turbulence" : "puffs";
   sky_clouds.dataset.goo = mode.goo ? "on" : "off";

@@ -6,6 +6,37 @@ We build slowly: get a good static composition first, then add motion one increm
 
 Design stance: visual pleasantry outranks historic accuracy. Getting the hills approximately right is enough to trigger recognition in anyone who knows the photo; for everyone else it should simply look nice. We match Bliss only as far as it serves a pleasant scene, and judge by eye as we go.
 
+## Glossary
+
+The single vocabulary, used verbatim across the lab labels, tooltips, and this document. A sky holds many clouds. Each parameter is either a spread — a low/high pair that each cloud is randomly drawn from, creating variety between clouds — or an envelope — a curve one cloud follows over its own life.
+
+Scene
+- Cloud count (`target_cloud_count`) — how many clouds share the sky at once.
+
+Spread (how clouds differ from each other)
+- Smallest cloud (`scale_min`) — size of the smallest clouds.
+- Largest cloud (`scale_max`) — size of the largest clouds.
+- Shortest life (`lifespan_min_seconds`) — the briefest a cloud lives.
+- Longest life (`lifespan_max_seconds`) — the longest a cloud lives.
+
+Envelope (how one cloud changes over its life)
+- Birth scale (`birth_scale_percent`) — starting size as a percentage of a cloud's full size; 100 = constant, lower makes clouds grow in from small.
+- Fade in (`fade_in_seconds`) — seconds to fade in when a cloud appears.
+- Fade out (`fade_out_seconds`) — seconds to fade out as a cloud leaves.
+
+Motion
+- Drift (`speed_scale`) — sideways drift speed.
+- Bob (`bob_scale`) — gentle up/down sway.
+- Churn (`churn_pixels`) — how much each cloud's shape wobbles.
+
+Look
+- Blur (`blur_pixels`) — edge softness.
+- Opacity (`layer_opacity`) — overall see-through-ness of the cloud layer.
+- Blend (`blend`) — how overlapping clouds blend.
+- Silhouette (`silhouette`) — symmetric (cartoon) or varied.
+- Turbulence (`turbulence`) — fractal wispy edges.
+- Goo (`goo`) — merge overlaps into blobs.
+
 ## Integration surface
 
 This is not a throwaway sketch — the lab imports the real app asset, so experiments land directly in the shipped files.
@@ -96,7 +127,7 @@ Static composition (M1–M3), the cloud simulation (M4), the feTurbulence render
 
 The simulation auto-starts on mount and is stopped and cleaned up by `stop()`. Motion is not yet gated by `[data-phase]`. Typecheck passes.
 
-Modes framework: a `Cloud_mode` object holds everything for one look — the look fields (`id`, `label`, `silhouette`, `turbulence`, `goo`, `blend`) and every numeric knob (count, size min/max, birth size, speed, blur, layer opacity, bob, churn, fade in/out, lifespan min/max). `default_cloud_modes()` returns the array [cartoon, fluffy, turbulent, gooey], all sharing the same base motion values and differing in the look fields (gooey also starts with fewer, bigger clouds). `create_clouds_in_the_sky_enhanced(mode, seed?)` reads the mode live for both motion and rendering, applying the look attributes (blur, layer opacity, blend, turbulence, goo) to the cloud container each frame with change-detection, so mode edits take effect instantly without a re-mount. There is deliberately no global/per-mode split — one flat object shape is used everywhere, so adding or removing a knob is a single change, and a future convenience helper can copy one field across all modes.
+Modes framework: a `Cloud_mode` object holds everything for one look — the look fields (`id`, `label`, `silhouette`, `turbulence`, `goo`, `blend`) and every numeric knob (cloud count, size spread, life spread, birth scale, fade in/out, drift, bob, churn, blur, opacity — see the Glossary). `default_cloud_modes()` returns the array [cartoon, fluffy, turbulent, gooey], all sharing the same base motion values and differing in the look fields (gooey also starts with fewer, bigger clouds). `create_clouds_in_the_sky_enhanced(mode, seed?)` reads the mode live for both motion and rendering, applying the look attributes (blur, layer opacity, blend, turbulence, goo) to the cloud container each frame with change-detection, so mode edits take effect instantly without a re-mount. There is deliberately no global/per-mode split — one flat object shape is used everywhere, so adding or removing a knob is a single change, and a future convenience helper can copy one field across all modes.
 
 Lab tooling: the lab owns the modes array and the current seed. A listbox picks the active mode; selecting one loads its values into every control and re-mounts with the current seed (so you A/B the same scene across looks). Numeric sliders, three checkboxes (Varied silhouette, Turbulence, Goo merge), and a Blend dropdown all write straight back into the active mode. Everything applies live except silhouette, which is baked when each cloud is born and so re-mounts with the current seed; the mode listbox also re-mounts (silhouette may differ). Each slider's min/max is the authoritative authoring range: switching to a mode caps any out-of-range numeric value into the slider's range and writes the capped value back into the mode. Reset re-rolls the seed. Export prints the active mode as JSON, and `window.cloud_modes` exposes the array. The `G` key toggles the control panels for clean screenshots.
 
@@ -108,9 +139,9 @@ Option B (the `gooey` mode): a `clouds-scene-goo` SVG filter — a blur followed
 
 Newly spawned clouds are positioned and given their opacity synchronously at spawn (and start at `opacity: 0`), so a cloud never paints one frame at its default top-left position before the simulation places it.
 
-Each cloud's size follows a lifetime envelope: it arcs from a floor at birth up to its full base size at mid-life and back to the floor at death (a `sin` curve over age/lifespan), so clouds grow in and shrink out alongside the opacity fade. The floor is the per-mode `lifetime_size_floor` (1 = constant size, off). It is applied as a `scale()` in the per-frame transform, so it is GPU-composited with no layout cost.
+Each cloud's size follows a lifetime envelope: it arcs from its birth scale up to full base size at mid-life and back down over the rest of its life (a `sin` curve over age/lifespan), so clouds grow in and shrink out alongside the opacity fade. The starting size is the per-mode `birth_scale_percent` (100 = constant size). It is applied as a `scale()` in the per-frame transform, so it is GPU-composited with no layout cost.
 
-Cloud shapes are gently dynamic: each puff runs a small, staggered CSS orbit (a four-point loop), with per-puff duration and phase drawn from the cloud's shape RNG and a shared amplitude from the per-mode `churn` (a `--cloud-churn` length on the container). Because the puffs are fused by blur (and goo), the churn reads as the whole silhouette breathing rather than individual circles moving; cartoon (no blur) shows it most, so its default churn is lower. It is pure CSS transform animation (GPU-composited); `churn: 0` is static.
+Cloud shapes are gently dynamic: each puff runs a small, staggered CSS orbit (a four-point loop), with per-puff duration and phase drawn from the cloud's shape RNG and a shared amplitude from the per-mode `churn_pixels` (a `--cloud-churn` length on the container). Because the puffs are fused by blur (and goo), the churn reads as the whole silhouette breathing rather than individual circles moving; cartoon (no blur) shows it most, so its default churn is lower. It is pure CSS transform animation (GPU-composited); `churn_pixels: 0` is static.
 
 M7 prototype (feTurbulence): the visual injects a hidden SVG `<filter>` (feGaussianBlur → feTurbulence fractalNoise → feDisplacementMap) and toggles turbulence via `data-clouds` on the cloud container (`puffs` or `turbulence`). When a mode has `turbulence` on, the container carries `data-clouds="turbulence"` and the CSS swaps each `.clouds-scene__cloud`'s filter to `url(#clouds-scene-turbulence)`, which warps the puff-blob into an irregular fractal cloud; the simulation is untouched, so the static filter just rides along as the element drifts (the recommended cheap pattern). Known first-cut limits: a single shared filter and seed, so every cloud warps with the same noise pattern; and a fixed displacement scale, so smaller (far) clouds warp proportionally harder than large near ones. Blur has no effect while turbulence is on (its softening is baked into the filter).
 

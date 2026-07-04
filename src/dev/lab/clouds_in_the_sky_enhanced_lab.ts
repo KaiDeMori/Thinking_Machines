@@ -79,6 +79,13 @@ function add_phase_control(label: string, trigger: () => void): void {
   controls?.append(button);
 }
 
+function add_group_header(text: string): void {
+  const header = document.createElement("div");
+  header.className = "lab-group";
+  header.textContent = text;
+  sliders?.append(header);
+}
+
 function add_mode_listbox(): void {
   const listbox = document.createElement("select");
   listbox.className = "lab-mode-select";
@@ -113,9 +120,11 @@ function add_toggle(
   read: () => boolean,
   write: (value: boolean) => void,
   requires_remount: boolean,
+  hint: string,
 ): void {
   const row = document.createElement("label");
   row.className = "lab-check";
+  row.title = hint;
 
   const input = document.createElement("input");
   input.type = "checkbox";
@@ -138,9 +147,10 @@ function add_toggle(
   sliders?.append(row);
 }
 
-function add_blend_select(): void {
+function add_blend_select(hint: string): void {
   const row = document.createElement("label");
   row.className = "lab-check";
+  row.title = hint;
 
   const name = document.createElement("span");
   name.textContent = "Blend";
@@ -173,27 +183,50 @@ interface Slider_spec {
   min: number;
   max: number;
   step: number;
+  unit: string;
+  hint: string;
 }
 
-const slider_specs: Slider_spec[] = [
-  { label: "Count", key: "target_cloud_count", min: 1, max: 30, step: 1 },
-  { label: "Size min", key: "scale_min", min: 0.2, max: 1.5, step: 0.05 },
-  { label: "Size max", key: "scale_max", min: 0.5, max: 3, step: 0.05 },
-  { label: "Birth size", key: "lifetime_size_floor", min: 0.1, max: 1, step: 0.05 },
-  { label: "Speed", key: "speed_scale", min: 0.0, max: 8, step: 0.1 },
-  { label: "Blur", key: "blur_pixels", min: 0, max: 24, step: 0.5 },
-  { label: "Opacity", key: "layer_opacity", min: 0.2, max: 1, step: 0.05 },
-  { label: "Bob", key: "bob_scale", min: 0, max: 6, step: 0.1 },
-  { label: "Churn", key: "churn", min: 0, max: 3, step: 0.01 },
-  { label: "Fade in", key: "fade_in_seconds", min: 0.1, max: 12, step: 0.1 },
-  { label: "Fade out", key: "fade_out_seconds", min: 0.1, max: 15, step: 0.1 },
-  { label: "Life min", key: "lifespan_min_seconds", min: 3, max: 120, step: 1 },
-  { label: "Life max", key: "lifespan_max_seconds", min: 5, max: 240, step: 1 },
+const scene_sliders: Slider_spec[] = [
+  { label: "Cloud count", key: "target_cloud_count", min: 1, max: 30, step: 1, unit: "", hint: "How many clouds share the sky at once." },
+];
+
+const spread_sliders: Slider_spec[] = [
+  { label: "Smallest cloud", key: "scale_min", min: 0.2, max: 1.5, step: 0.05, unit: "×", hint: "Size of the smallest clouds." },
+  { label: "Largest cloud", key: "scale_max", min: 0.5, max: 3, step: 0.05, unit: "×", hint: "Size of the largest clouds." },
+  { label: "Shortest life", key: "lifespan_min_seconds", min: 3, max: 120, step: 1, unit: "s", hint: "The briefest a cloud lives." },
+  { label: "Longest life", key: "lifespan_max_seconds", min: 5, max: 240, step: 1, unit: "s", hint: "The longest a cloud lives." },
+];
+
+const envelope_sliders: Slider_spec[] = [
+  {
+    label: "Birth scale",
+    key: "birth_scale_percent",
+    min: 0,
+    max: 100,
+    step: 1,
+    unit: "%",
+    hint: "Starting size as a percentage of a cloud's full size. 100% keeps size constant; lower values make clouds grow in from small.",
+  },
+  { label: "Fade in", key: "fade_in_seconds", min: 0.1, max: 12, step: 0.1, unit: "s", hint: "Seconds a cloud takes to fade in when it appears." },
+  { label: "Fade out", key: "fade_out_seconds", min: 0.1, max: 15, step: 0.1, unit: "s", hint: "Seconds a cloud takes to fade out as it leaves." },
+];
+
+const motion_sliders: Slider_spec[] = [
+  { label: "Drift", key: "speed_scale", min: 0, max: 8, step: 0.1, unit: "×", hint: "How fast clouds drift sideways." },
+  { label: "Bob", key: "bob_scale", min: 0, max: 6, step: 0.1, unit: "×", hint: "How much clouds gently sway up and down." },
+  { label: "Churn", key: "churn_pixels", min: 0, max: 3, step: 0.01, unit: "px", hint: "How much each cloud's shape wobbles." },
+];
+
+const look_sliders: Slider_spec[] = [
+  { label: "Blur", key: "blur_pixels", min: 0, max: 24, step: 0.5, unit: "px", hint: "Edge softness of the clouds." },
+  { label: "Opacity", key: "layer_opacity", min: 0.2, max: 1, step: 0.05, unit: "", hint: "Overall see-through-ness of the cloud layer." },
 ];
 
 function add_slider(spec: Slider_spec): void {
   const row = document.createElement("label");
   row.className = "lab-slider";
+  row.title = spec.hint;
 
   const name = document.createElement("span");
   name.className = "lab-slider__label";
@@ -208,17 +241,21 @@ function add_slider(spec: Slider_spec): void {
   const value_display = document.createElement("span");
   value_display.className = "lab-slider__value";
 
+  function show(value: number): string {
+    return `${value}${spec.unit}`;
+  }
+
   function sync_from_mode(): void {
     const capped = Math.min(spec.max, Math.max(spec.min, active_mode[spec.key]));
     active_mode[spec.key] = capped;
     input.value = String(capped);
-    value_display.textContent = String(capped);
+    value_display.textContent = show(capped);
   }
 
   input.addEventListener("input", () => {
     const value = Number(input.value);
     active_mode[spec.key] = value;
-    value_display.textContent = String(value);
+    value_display.textContent = show(value);
   });
 
   control_reloaders.push(sync_from_mode);
@@ -226,6 +263,13 @@ function add_slider(spec: Slider_spec): void {
 
   row.append(name, input, value_display);
   sliders?.append(row);
+}
+
+function add_slider_group(header: string, specs: Slider_spec[]): void {
+  add_group_header(header);
+  for (const spec of specs) {
+    add_slider(spec);
+  }
 }
 
 add_phase_control("Start", () => active_visual?.start());
@@ -238,7 +282,14 @@ add_phase_control("Reset", () => {
 });
 add_phase_control("Export", () => console.log(JSON.stringify(active_mode, null, 2)));
 
+add_group_header("Mode");
 add_mode_listbox();
+add_slider_group("Scene", scene_sliders);
+add_slider_group("Spread", spread_sliders);
+add_slider_group("Envelope", envelope_sliders);
+add_slider_group("Motion", motion_sliders);
+add_slider_group("Look", look_sliders);
+add_blend_select("How overlapping clouds blend together.");
 add_toggle(
   "Varied silhouette",
   () => active_mode.silhouette === "varied",
@@ -246,6 +297,7 @@ add_toggle(
     active_mode.silhouette = value ? "varied" : "symmetric";
   },
   true,
+  "Varied shapes per cloud, or one symmetric cartoon shape.",
 );
 add_toggle(
   "Turbulence",
@@ -254,6 +306,7 @@ add_toggle(
     active_mode.turbulence = value;
   },
   false,
+  "Fractal wispy edges (SVG filter).",
 );
 add_toggle(
   "Goo merge",
@@ -262,11 +315,8 @@ add_toggle(
     active_mode.goo = value;
   },
   false,
+  "Merge overlapping clouds into blobs (heavy).",
 );
-add_blend_select();
-for (const spec of slider_specs) {
-  add_slider(spec);
-}
 
 let gui_visible = true;
 function set_gui_visible(visible: boolean): void {
