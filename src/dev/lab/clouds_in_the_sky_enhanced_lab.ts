@@ -31,6 +31,7 @@ let active_mode = modes[0];
 let scene_seed = new_seed();
 let active_visual: Active_thinking_visual | null = null;
 let blend_mode = "normal";
+let goo_enabled = false;
 
 const control_reloaders: Array<() => void> = [];
 const blend_modes = [
@@ -61,10 +62,17 @@ function mount_fresh_visual(): void {
   active_visual = create_clouds_in_the_sky_enhanced(active_mode, scene_seed);
   visual_host?.append(active_visual.element);
   apply_blend_mode();
+  apply_goo();
 }
 
 function apply_blend_mode(): void {
   active_visual?.element.style.setProperty("--cloud-blend", blend_mode);
+}
+
+function apply_goo(): void {
+  if (active_visual) {
+    active_visual.element.dataset.goo = goo_enabled ? "on" : "off";
+  }
 }
 
 function reload_controls(): void {
@@ -162,6 +170,26 @@ function add_blend_select(): void {
   sliders?.append(row);
 }
 
+function add_goo_toggle(): void {
+  const row = document.createElement("label");
+  row.className = "lab-check";
+
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.checked = goo_enabled;
+
+  const name = document.createElement("span");
+  name.textContent = "Goo merge (experimental)";
+
+  input.addEventListener("change", () => {
+    goo_enabled = input.checked;
+    apply_goo();
+  });
+
+  row.append(input, name);
+  sliders?.append(row);
+}
+
 interface Slider_spec {
   label: string;
   key: Numeric_mode_key;
@@ -176,6 +204,7 @@ const slider_specs: Slider_spec[] = [
   { label: "Size max", key: "scale_max", min: 0.5, max: 3, step: 0.05 },
   { label: "Speed", key: "speed_scale", min: 0.0, max: 8, step: 0.1 },
   { label: "Blur", key: "blur_pixels", min: 0, max: 24, step: 0.5 },
+  { label: "Opacity", key: "layer_opacity", min: 0.2, max: 1, step: 0.05 },
   { label: "Bob", key: "bob_scale", min: 0, max: 6, step: 0.1 },
   { label: "Fade in", key: "fade_in_seconds", min: 0.1, max: 12, step: 0.1 },
   { label: "Fade out", key: "fade_out_seconds", min: 0.1, max: 15, step: 0.1 },
@@ -243,6 +272,7 @@ add_toggle(
   },
 );
 add_blend_select();
+add_goo_toggle();
 for (const spec of slider_specs) {
   add_slider(spec);
 }

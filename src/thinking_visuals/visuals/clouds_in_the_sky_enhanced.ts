@@ -12,6 +12,7 @@ export interface Cloud_mode {
   scale_max: number;
   speed_scale: number;
   blur_pixels: number;
+  layer_opacity: number;
   bob_scale: number;
   fade_in_seconds: number;
   fade_out_seconds: number;
@@ -25,6 +26,7 @@ export function default_cloud_modes(): Cloud_mode[] {
     scale_min: 0.55,
     scale_max: 1.45,
     speed_scale: 0.4,
+    layer_opacity: 0.9,
     bob_scale: 1,
     fade_in_seconds: 6,
     fade_out_seconds: 6,
@@ -79,6 +81,10 @@ const filters_markup = `
       <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise" />
       <feDisplacementMap in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
     </filter>
+    <filter id="clouds-scene-goo" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="blurred" />
+      <feColorMatrix in="blurred" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -10" />
+    </filter>
   </defs>
 </svg>`;
 
@@ -99,7 +105,6 @@ interface Cloud {
   half_height: number;
   flip: 1 | -1;
   drift_speed: number;
-  base_alpha: number;
   age_seconds: number;
   lifespan_seconds: number;
   bob_amplitude: number;
@@ -182,7 +187,6 @@ function create_cloud(rng: () => number, view_width: number, view_height: number
   const depth = rng();
   const scale = (mode.scale_min + depth * (mode.scale_max - mode.scale_min)) * random_between(rng, 0.9, 1.1);
   const drift_speed = (7 + depth * 18) * random_between(rng, 0.85, 1.15);
-  const base_alpha = 0.5 + depth * 0.45;
   const vertical_fraction =
     sky_top_fraction + depth * (sky_bottom_fraction - sky_top_fraction) + random_between(rng, -0.03, 0.03);
   const half_width = (base_cloud_width * scale) / 2;
@@ -200,7 +204,6 @@ function create_cloud(rng: () => number, view_width: number, view_height: number
     half_height,
     flip,
     drift_speed,
-    base_alpha,
     age_seconds: 0,
     lifespan_seconds: random_between(rng, mode.lifespan_min_seconds, mode.lifespan_max_seconds),
     bob_amplitude: random_between(rng, 4, 14),
@@ -209,11 +212,11 @@ function create_cloud(rng: () => number, view_width: number, view_height: number
   };
 }
 
-function cloud_alpha(cloud: Cloud, mode: Cloud_mode): number {
+function cloud_fade_alpha(cloud: Cloud, mode: Cloud_mode): number {
   const fade_in = Math.min(cloud.age_seconds / mode.fade_in_seconds, 1);
   const remaining = cloud.lifespan_seconds - cloud.age_seconds;
   const fade_out = Math.min(remaining / mode.fade_out_seconds, 1);
-  return cloud.base_alpha * Math.max(0, Math.min(fade_in, fade_out));
+  return Math.max(0, Math.min(fade_in, fade_out));
 }
 
 interface Cloud_simulation {
@@ -232,6 +235,7 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
   let previous_time = 0;
   let has_previous_time = false;
   let applied_blur = -1;
+  let applied_opacity = -1;
 
   function target_count(): number {
     return Math.max(0, Math.round(mode.target_cloud_count));
@@ -243,7 +247,7 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
     const left = cloud.center_x - cloud.half_width;
     const top = cloud.base_center_y + bob - cloud.half_height;
     cloud.element.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scaleX(${cloud.flip})`;
-    cloud.element.style.opacity = cloud_alpha(cloud, mode).toFixed(3);
+    cloud.element.style.opacity = cloud_fade_alpha(cloud, mode).toFixed(3);
   }
 
   function spawn_cloud(placement: Spawn_placement): Cloud {
@@ -267,15 +271,19 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
     initialized = true;
   }
 
-  function apply_blur(): void {
+  function apply_layer_styles(): void {
     if (mode.blur_pixels !== applied_blur) {
       container.style.setProperty("--cloud-blur", `${mode.blur_pixels}px`);
       applied_blur = mode.blur_pixels;
     }
+    if (mode.layer_opacity !== applied_opacity) {
+      container.style.opacity = String(mode.layer_opacity);
+      applied_opacity = mode.layer_opacity;
+    }
   }
 
   function update(delta_seconds: number): void {
-    apply_blur();
+    apply_layer_styles();
 
     const survivors: Cloud[] = [];
     for (const cloud of clouds) {
@@ -364,6 +372,7 @@ export function create_clouds_in_the_sky_enhanced(
 
   const sky_clouds = document.createElement("div");
   sky_clouds.className = "clouds-scene__sky-clouds";
+  sky_clouds.style.opacity = String(mode.layer_opacity);
   element.append(sky_clouds);
 
   const hills_wrapper = document.createElement("div");
