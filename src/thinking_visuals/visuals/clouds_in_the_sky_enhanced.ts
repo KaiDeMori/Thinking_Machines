@@ -35,6 +35,7 @@ export interface Cloud_mode {
   blur_pixels: number;
   layer_opacity: number;
   bob_scale: number;
+  churn: number;
   fade_in_seconds: number;
   fade_out_seconds: number;
   lifespan_min_seconds: number;
@@ -50,6 +51,7 @@ export function default_cloud_modes(): Cloud_mode[] {
     speed_scale: 0.4,
     layer_opacity: 0.9,
     bob_scale: 1,
+    churn: 4,
     fade_in_seconds: 6,
     fade_out_seconds: 6,
     lifespan_min_seconds: 30,
@@ -57,7 +59,7 @@ export function default_cloud_modes(): Cloud_mode[] {
   };
 
   return [
-    { id: "cartoon", label: "Cartoon", silhouette: "symmetric", turbulence: false, goo: false, blend: "normal", blur_pixels: 0, ...motion },
+    { id: "cartoon", label: "Cartoon", silhouette: "symmetric", turbulence: false, goo: false, blend: "normal", blur_pixels: 0, ...motion, churn: 2 },
     { id: "fluffy", label: "Fluffy", silhouette: "varied", turbulence: false, goo: false, blend: "normal", blur_pixels: 8, ...motion },
     { id: "turbulent", label: "Turbulent", silhouette: "varied", turbulence: true, goo: false, blend: "normal", blur_pixels: 0, ...motion },
     { id: "gooey", label: "Gooey", silhouette: "varied", turbulence: false, goo: true, blend: "normal", blur_pixels: 0, ...motion, target_cloud_count: 7, scale_min: 0.8, scale_max: 1.9 },
@@ -186,7 +188,7 @@ function generate_varied_puffs(rng: () => number): Puff_spec[] {
   return puffs;
 }
 
-function build_cloud_element(scale: number, puffs: Puff_spec[]): HTMLDivElement {
+function build_cloud_element(scale: number, puffs: Puff_spec[], rng: () => number): HTMLDivElement {
   const cloud = document.createElement("div");
   cloud.className = "clouds-scene__cloud";
   cloud.style.setProperty("--cloud-scale", String(scale));
@@ -200,6 +202,8 @@ function build_cloud_element(scale: number, puffs: Puff_spec[]): HTMLDivElement 
     puff.style.left = `${puff_spec.left_percent}%`;
     puff.style.top = `${puff_spec.top_percent}%`;
     puff.style.width = `${puff_spec.width_percent}%`;
+    puff.style.setProperty("--puff-churn-duration", `${random_between(rng, 4, 9).toFixed(2)}s`);
+    puff.style.setProperty("--puff-churn-delay", `-${random_between(rng, 0, 9).toFixed(2)}s`);
     cloud.append(puff);
   }
 
@@ -216,8 +220,9 @@ function create_cloud(rng: () => number, view_width: number, view_height: number
   const half_height = (base_cloud_height * scale) / 2;
   const flip: 1 | -1 = rng() < 0.5 ? -1 : 1;
   const shape_seed = Math.floor(rng() * 0xffffffff);
-  const puffs = mode.silhouette === "varied" ? generate_varied_puffs(create_rng(shape_seed)) : symmetric_puffs;
-  const element = build_cloud_element(scale, puffs);
+  const shape_rng = create_rng(shape_seed);
+  const puffs = mode.silhouette === "varied" ? generate_varied_puffs(shape_rng) : symmetric_puffs;
+  const element = build_cloud_element(scale, puffs, shape_rng);
 
   return {
     element,
@@ -258,6 +263,7 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
   let previous_time = 0;
   let has_previous_time = false;
   let applied_blur = -1;
+  let applied_churn = -1;
   let applied_opacity = -1;
   let applied_blend = "";
   let applied_turbulence: boolean | null = null;
@@ -304,6 +310,10 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
     if (mode.blur_pixels !== applied_blur) {
       container.style.setProperty("--cloud-blur", `${mode.blur_pixels}px`);
       applied_blur = mode.blur_pixels;
+    }
+    if (mode.churn !== applied_churn) {
+      container.style.setProperty("--cloud-churn", `${mode.churn}px`);
+      applied_churn = mode.churn;
     }
     if (mode.layer_opacity !== applied_opacity) {
       container.style.opacity = String(mode.layer_opacity);
@@ -414,6 +424,7 @@ export function create_clouds_in_the_sky_enhanced(
   sky_clouds.className = "clouds-scene__sky-clouds";
   sky_clouds.style.opacity = String(mode.layer_opacity);
   sky_clouds.style.setProperty("--cloud-blur", `${mode.blur_pixels}px`);
+  sky_clouds.style.setProperty("--cloud-churn", `${mode.churn}px`);
   sky_clouds.style.setProperty("--cloud-blend", mode.blend);
   sky_clouds.dataset.clouds = mode.turbulence ? "turbulence" : "puffs";
   sky_clouds.dataset.goo = mode.goo ? "on" : "off";

@@ -31,6 +31,8 @@
   border-radius: 50%;
   background: #ffffff;
   transform: translate(-50%, -50%);
+  animation: clouds-scene-churn var(--puff-churn-duration, 6s) linear infinite;
+  animation-delay: var(--puff-churn-delay, 0s);
 }
 
 .clouds-scene__puff--shade {
@@ -49,6 +51,24 @@
 
 .clouds-scene__sky-clouds[data-goo="on"] {
   filter: url(#clouds-scene-goo);
+}
+
+@keyframes clouds-scene-churn {
+  0% {
+    transform: translate(-50%, -50%) translate(var(--cloud-churn, 0px), 0);
+  }
+  25% {
+    transform: translate(-50%, -50%) translate(0, var(--cloud-churn, 0px));
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(calc(-1 * var(--cloud-churn, 0px)), 0);
+  }
+  75% {
+    transform: translate(-50%, -50%) translate(0, calc(-1 * var(--cloud-churn, 0px)));
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(var(--cloud-churn, 0px), 0);
+  }
 }
 
 .clouds-scene__hills {

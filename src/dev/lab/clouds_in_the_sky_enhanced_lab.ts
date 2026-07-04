@@ -184,6 +184,7 @@ const slider_specs: Slider_spec[] = [
   { label: "Blur", key: "blur_pixels", min: 0, max: 24, step: 0.5 },
   { label: "Opacity", key: "layer_opacity", min: 0.2, max: 1, step: 0.05 },
   { label: "Bob", key: "bob_scale", min: 0, max: 6, step: 0.1 },
+  { label: "Churn", key: "churn", min: 0, max: 4, step: 0.1 },
   { label: "Fade in", key: "fade_in_seconds", min: 0.1, max: 12, step: 0.1 },
   { label: "Fade out", key: "fade_out_seconds", min: 0.1, max: 15, step: 0.1 },
   { label: "Life min", key: "lifespan_min_seconds", min: 3, max: 120, step: 1 },
