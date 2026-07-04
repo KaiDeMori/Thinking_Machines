@@ -4,6 +4,11 @@
 // The two inputs sit side by side in a flex row. Their widths are resized via flex-basis so
 // their tracks meet at the midpoint between the two selected values, and each input's own
 // min/max attribute is pinned to that midpoint — so the thumbs can never cross.
+//
+// Each input also gets a `--fill-pos` custom property marking where the selected region begins
+// on its track, so the stylesheet can paint the fill between the two thumbs. The value folds in
+// the thumb-width correction, so the colour boundary lands under the thumb centre rather than at
+// the track edge (the thumb travel is inset by half a thumb at each end).
 
 export interface Dual_range_input {
   update(method?: "floor" | "ceil"): void;
@@ -11,6 +16,11 @@ export interface Dual_range_input {
 }
 
 const MIDPOINT_PRECISION = 3;
+
+function fill_fraction(value: number, from: number, to: number): number {
+  const span = to - from;
+  return span > 0 ? (value - from) / span : 0;
+}
 
 export function combine_into_dual_range_input(
   min_input: HTMLInputElement,
@@ -36,6 +46,15 @@ export function combine_into_dual_range_input(
 
     min_input.max = midpoint.toFixed(MIDPOINT_PRECISION);
     max_input.min = midpoint.toFixed(MIDPOINT_PRECISION);
+
+    apply_fill(min_input, fill_fraction(min_value, domain_min, midpoint));
+    apply_fill(max_input, fill_fraction(max_value, midpoint, domain_max));
+  }
+
+  function apply_fill(input: HTMLInputElement, fraction: number): void {
+    const filled_percent = (fraction * 100).toFixed(MIDPOINT_PRECISION);
+    const thumb_offset = (0.5 - fraction).toFixed(MIDPOINT_PRECISION);
+    input.style.setProperty("--fill-pos", `calc(${filled_percent}% + (${thumb_offset} * ${thumb_width_pixels}px))`);
   }
 
   function set_values(min_value: number, max_value: number): void {

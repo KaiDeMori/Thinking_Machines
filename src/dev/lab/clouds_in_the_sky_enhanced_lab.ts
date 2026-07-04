@@ -202,6 +202,8 @@ interface Region_slider_spec {
   hint: string;
 }
 
+// Must equal --thumb-width on .lab-dual-range in the lab's stylesheet; the resize math and
+// the CSS that reserves thumb space both depend on this being the same value.
 const DUAL_RANGE_THUMB_WIDTH_PIXELS = 16;
 
 const scene_sliders: Slider_spec[] = [
