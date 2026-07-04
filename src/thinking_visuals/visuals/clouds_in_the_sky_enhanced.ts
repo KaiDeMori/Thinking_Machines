@@ -34,7 +34,8 @@ export interface Cloud_mode {
   speed_scale: number;
   blur_pixels: number;
   layer_opacity: number;
-  bob_scale: number;
+  bob_min_pixels: number;
+  bob_max_pixels: number;
   churn_pixels: number;
   fade_in_seconds: number;
   fade_out_seconds: number;
@@ -50,7 +51,8 @@ export function default_cloud_modes(): Cloud_mode[] {
     birth_scale_percent: 50,
     speed_scale: 0.4,
     layer_opacity: 0.9,
-    bob_scale: 1,
+    bob_min_pixels: 4,
+    bob_max_pixels: 14,
     churn_pixels: 3,
     fade_in_seconds: 6,
     fade_out_seconds: 6,
@@ -113,8 +115,10 @@ const filters_markup = `
   </defs>
 </svg>`;
 
-const base_cloud_width = 210;
+export const base_cloud_width = 210;
 const base_cloud_height = 84;
+const slowest_cloud_drift_pixels_per_second = 7;
+export const fastest_cloud_drift_pixels_per_second = 25;
 const sky_top_fraction = 0.06;
 const sky_bottom_fraction = 0.4;
 const grace_pixels = 280;
@@ -213,7 +217,10 @@ function build_cloud_element(scale: number, puffs: Puff_spec[], rng: () => numbe
 function create_cloud(rng: () => number, view_width: number, view_height: number, mode: Cloud_mode): Cloud {
   const depth = rng();
   const scale = (mode.scale_min + depth * (mode.scale_max - mode.scale_min)) * random_between(rng, 0.9, 1.1);
-  const drift_speed = (7 + depth * 18) * random_between(rng, 0.85, 1.15);
+  const drift_speed =
+    (slowest_cloud_drift_pixels_per_second +
+      depth * (fastest_cloud_drift_pixels_per_second - slowest_cloud_drift_pixels_per_second)) *
+    random_between(rng, 0.85, 1.15);
   const vertical_fraction =
     sky_top_fraction + depth * (sky_bottom_fraction - sky_top_fraction) + random_between(rng, -0.03, 0.03);
   const half_width = (base_cloud_width * scale) / 2;
@@ -234,7 +241,7 @@ function create_cloud(rng: () => number, view_width: number, view_height: number
     drift_speed,
     age_seconds: 0,
     lifespan_seconds: random_between(rng, mode.lifespan_min_seconds, mode.lifespan_max_seconds),
-    bob_amplitude: random_between(rng, 4, 14),
+    bob_amplitude: random_between(rng, mode.bob_min_pixels, mode.bob_max_pixels),
     bob_angular_speed: random_between(rng, 0.08, 0.22),
     bob_phase: rng() * Math.PI * 2,
   };
@@ -274,8 +281,7 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
   }
 
   function place_cloud(cloud: Cloud): void {
-    const bob =
-      cloud.bob_amplitude * mode.bob_scale * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
+    const bob = cloud.bob_amplitude * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
     const life_fraction = cloud.lifespan_seconds > 0 ? cloud.age_seconds / cloud.lifespan_seconds : 0;
     const swell = Math.sin(Math.PI * Math.min(Math.max(life_fraction, 0), 1));
     const birth_scale = mode.birth_scale_percent / 100;

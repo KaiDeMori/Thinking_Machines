@@ -2,6 +2,8 @@ import "../../styles/clouds_in_the_sky_enhanced.css";
 import {
   create_clouds_in_the_sky_enhanced,
   default_cloud_modes,
+  base_cloud_width,
+  fastest_cloud_drift_pixels_per_second,
   type Cloud_mode,
   type Cloud_blend,
 } from "../../thinking_visuals/visuals/clouds_in_the_sky_enhanced";
@@ -188,6 +190,8 @@ interface Slider_spec {
   max: number;
   step: number;
   unit: string;
+  /** Multiplies the raw model value for the readout only, so a stored factor reads as a real-world unit; the slider still drives the raw value. */
+  display_scale?: number;
   hint: string;
 }
 
@@ -199,6 +203,8 @@ interface Region_slider_spec {
   max: number;
   step: number;
   unit: string;
+  /** Multiplies the raw model values for the readout only, so a stored factor reads as a real-world unit; the sliders still drive the raw values. */
+  display_scale?: number;
   hint: string;
 }
 
@@ -218,8 +224,9 @@ const spread_sliders: Region_slider_spec[] = [
     min: 0.2,
     max: 3,
     step: 0.05,
-    unit: "×",
-    hint: "Size range of clouds, smallest to largest. 1× is the reference size (~210px wide); 0.5× is half, 2× is double.",
+    unit: "px",
+    display_scale: base_cloud_width,
+    hint: "Width range of clouds, narrowest to widest (each cloud varies slightly around this).",
   },
   {
     label: "Lifespan",
@@ -247,11 +254,37 @@ const envelope_sliders: Slider_spec[] = [
   { label: "Fade out", key: "fade_out_seconds", min: 0.1, max: 15, step: 0.1, unit: "s", hint: "Seconds a cloud takes to fade out as it leaves." },
 ];
 
-const motion_sliders: Slider_spec[] = [
-  { label: "Drift", key: "speed_scale", min: 0, max: 8, step: 0.1, unit: "×", hint: "Sideways drift speed. 1× is the built-in default; 0 stops it, 2× is twice as fast." },
-  { label: "Bob", key: "bob_scale", min: 0, max: 6, step: 0.1, unit: "×", hint: "Vertical sway amount. 1× is the built-in default; 0 is none, 2× is double." },
-  { label: "Churn", key: "churn_pixels", min: 0, max: 3, step: 0.01, unit: "px", hint: "How much each cloud's shape wobbles." },
-];
+const drift_slider: Slider_spec = {
+  label: "Drift",
+  key: "speed_scale",
+  min: 0,
+  max: 8,
+  step: 0.1,
+  unit: "px/s",
+  display_scale: fastest_cloud_drift_pixels_per_second,
+  hint: "Sideways drift speed of the fastest (closest) cloud; nearer clouds drift faster, farther ones slower.",
+};
+
+const bob_slider: Region_slider_spec = {
+  label: "Bob",
+  min_key: "bob_min_pixels",
+  max_key: "bob_max_pixels",
+  min: 0,
+  max: 40,
+  step: 1,
+  unit: "px",
+  hint: "Vertical sway amplitude range, gentlest to strongest.",
+};
+
+const churn_slider: Slider_spec = {
+  label: "Churn",
+  key: "churn_pixels",
+  min: 0,
+  max: 3,
+  step: 0.01,
+  unit: "px",
+  hint: "How much each cloud's shape wobbles.",
+};
 
 const look_sliders: Slider_spec[] = [
   { label: "Blur", key: "blur_pixels", min: 0, max: 24, step: 0.5, unit: "px", hint: "Edge softness of the clouds." },
@@ -277,7 +310,8 @@ function add_slider(spec: Slider_spec): void {
   value_display.className = "lab-slider__value";
 
   function show(value: number): string {
-    return `${value}${spec.unit}`;
+    const shown = spec.display_scale === undefined ? value : Math.round(value * spec.display_scale);
+    return `${shown}${spec.unit}`;
   }
 
   function sync_from_mode(): void {
@@ -336,7 +370,9 @@ function add_region_slider(spec: Region_slider_spec): void {
   value_display.className = "lab-slider__value";
 
   function show(min_value: number, max_value: number): string {
-    return `${min_value} – ${max_value}${spec.unit}`;
+    const shown_min = spec.display_scale === undefined ? min_value : Math.round(min_value * spec.display_scale);
+    const shown_max = spec.display_scale === undefined ? max_value : Math.round(max_value * spec.display_scale);
+    return `${shown_min} – ${shown_max}${spec.unit}`;
   }
 
   const dual_range = combine_into_dual_range_input(min_input, max_input, DUAL_RANGE_THUMB_WIDTH_PIXELS);
@@ -394,7 +430,10 @@ add_region_slider_group("Spread", spread_sliders);
 add_slider_group("Envelope", envelope_sliders);
 
 target_panel = sliders_right;
-add_slider_group("Motion", motion_sliders);
+add_group_header("Motion");
+add_slider(drift_slider);
+add_region_slider(bob_slider);
+add_slider(churn_slider);
 add_slider_group("Look", look_sliders);
 add_blend_select("How overlapping clouds blend together.");
 add_toggle(
