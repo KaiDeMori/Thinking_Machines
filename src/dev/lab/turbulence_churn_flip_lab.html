@@ -216,7 +216,7 @@
              element (objectBoundingBox default), which is the behaviour under test. -->
         <filter id="turb" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
-          <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise" />
+          <feTurbulence id="turb_noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise" />
           <feDisplacementMap id="disp" in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
         </filter>
 
@@ -224,7 +224,7 @@
              of tracking content, so a breathing ink box cannot move the noise anchor. -->
         <filter id="turb_fixed" filterUnits="userSpaceOnUse" x="-150" y="-150" width="620" height="430" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
-          <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise" />
+          <feTurbulence id="turb_fixed_noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise" />
           <feDisplacementMap id="disp_fixed" in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
@@ -239,8 +239,13 @@
       </div>
       <div class="row">
         <span>Churn amp</span>
-        <input type="range" id="churn_amp" min="0" max="30" step="0.5" value="8" />
-        <output id="churn_amp_out">8px</output>
+        <input type="range" id="churn_amp" min="0" max="30" step="0.5" value="30" />
+        <output id="churn_amp_out"></output>
+      </div>
+      <div class="row">
+        <span>Churn speed</span>
+        <input type="range" id="churn_speed" min="0.0" max="0.3" step="0.01" value="0.14" />
+        <output id="churn_speed_out"></output>
       </div>
       <div class="checks">
         <label><input type="checkbox" id="step_hold" /> Step-and-hold churn</label>
@@ -253,12 +258,17 @@
       <div class="row">
         <span>Move</span>
         <input type="range" id="move_s" min="0.05" max="0.6" step="0.01" value="0.15" />
-        <output id="move_s_out">0.15s</output>
+        <output id="move_s_out"></output>
       </div>
       <div class="row">
         <span>Displace scale</span>
-        <input type="range" id="disp_scale" min="0" max="120" step="1" value="42" />
-        <output id="disp_scale_out">42</output>
+        <input type="range" id="disp_scale" min="0" max="120" step="1" value="120" />
+        <output id="disp_scale_out"></output>
+      </div>
+      <div class="row">
+        <span>Octaves</span>
+        <input type="range" id="octaves" min="1" max="6" step="1" value="4" />
+        <output id="octaves_out"></output>
       </div>
       <div class="conditions" id="conditions">
         <strong>Anchor condition</strong>
@@ -337,8 +347,10 @@
           puff.style.left = spec.left + "%";
           puff.style.top = spec.top + "%";
           puff.style.width = spec.width + "%";
-          puff.style.animationDuration = random_between(4, 9).toFixed(2) + "s";
-          puff.style.animationDelay = "-" + random_between(0, 9).toFixed(2) + "s";
+          // The orbit period and phase are stored raw; churn speed scales them into the actual
+          // animation-duration/-delay, so speed stays independent of amplitude.
+          puff._base_duration = random_between(4, 9);
+          puff._base_delay = -random_between(0, 9);
           entry.element.append(puff);
           return puff;
         });
@@ -348,6 +360,7 @@
         for (const entry of clouds) {
           reroll_cloud(entry);
         }
+        apply_churn_speed();
       }
 
       const turbulence_on = document.getElementById("turbulence_on");
@@ -364,6 +377,12 @@
       const hold_s_out = document.getElementById("hold_s_out");
       const move_s = document.getElementById("move_s");
       const move_s_out = document.getElementById("move_s_out");
+      const churn_speed = document.getElementById("churn_speed");
+      const churn_speed_out = document.getElementById("churn_speed_out");
+      const octaves = document.getElementById("octaves");
+      const octaves_out = document.getElementById("octaves_out");
+      const turb_noise = document.getElementById("turb_noise");
+      const turb_fixed_noise = document.getElementById("turb_fixed_noise");
 
       function selected_condition() {
         return document.querySelector('input[name="cond"]:checked').value;
@@ -399,12 +418,31 @@
         disp_scale_out.textContent = disp_scale.value;
       }
 
+      function apply_churn_speed() {
+        const speed = Number(churn_speed.value);
+        for (const entry of clouds) {
+          for (const puff of entry.puffs) {
+            puff.style.animationDuration = (puff._base_duration / speed).toFixed(2) + "s";
+            puff.style.animationDelay = (puff._base_delay / speed).toFixed(2) + "s";
+          }
+        }
+        churn_speed_out.textContent = speed.toFixed(2) + "×";
+      }
+
+      function apply_octaves() {
+        turb_noise.setAttribute("numOctaves", octaves.value);
+        turb_fixed_noise.setAttribute("numOctaves", octaves.value);
+        octaves_out.textContent = octaves.value;
+      }
+
       for (const control of [turbulence_on, churn_play, box_on, step_hold]) {
         control.addEventListener("change", apply_state);
       }
       document.getElementById("conditions").addEventListener("change", apply_state);
       churn_amp.addEventListener("input", apply_churn_amp);
+      churn_speed.addEventListener("input", apply_churn_speed);
       disp_scale.addEventListener("input", apply_disp_scale);
+      octaves.addEventListener("input", apply_octaves);
       hold_s.addEventListener("input", () => {
         hold_s_out.textContent = Number(hold_s.value).toFixed(1) + "s";
       });
@@ -417,6 +455,7 @@
       apply_state();
       apply_churn_amp();
       apply_disp_scale();
+      apply_octaves();
 
       // Step-and-hold churn: hold each cloud's puffs still for most of the cycle (static subtree,
       // so the filter raster stays cached and the frame is cheap), then let the animation advance
