@@ -63,9 +63,10 @@ function new_seed(): number {
 }
 
 function mount_fresh_visual(): void {
-  active_visual?.stop();
+  active_visual?.dispose();
   active_visual = create_clouds_in_the_sky_enhanced(active_mode, scene_seed);
   visual_host?.append(active_visual.element);
+  active_visual.start();
 }
 
 function reload_controls(): void {
@@ -426,9 +427,8 @@ function add_region_slider_group(header: string, specs: Region_slider_spec[]): v
 }
 
 add_phase_control("Start", () => active_visual?.start());
-add_phase_control("Run", () => active_visual?.run());
 add_phase_control("Finish", () => active_visual?.finish());
-add_phase_control("Stop", () => active_visual?.stop());
+add_phase_control("Dispose", () => active_visual?.dispose());
 add_phase_control("Reset", () => {
   scene_seed = new_seed();
   mount_fresh_visual();

@@ -17,12 +17,10 @@ export function create_clouds_in_the_sky(): Active_thinking_visual {
     start() {
       element.dataset.phase = "drifting";
     },
-    run() {
-    },
     finish() {
       element.dataset.phase = "cleared";
     },
-    stop() {
+    dispose() {
       element.remove();
     },
   };

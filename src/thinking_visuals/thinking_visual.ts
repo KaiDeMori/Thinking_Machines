@@ -1,9 +1,8 @@
 export interface Active_thinking_visual {
   readonly element: HTMLElement;
   start(): void;
-  run(): void;
   finish(): void;
-  stop(): void;
+  dispose(): void;
 }
 
 export interface Thinking_visual_context {

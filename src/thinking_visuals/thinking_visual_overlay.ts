@@ -56,7 +56,7 @@ export function create_thinking_visual_overlay(
   }
 
   function tear_down_visual(): void {
-    active_visual?.stop();
+    active_visual?.dispose();
     active_visual = null;
   }
 
@@ -68,7 +68,6 @@ export function create_thinking_visual_overlay(
     active_visual = created;
     visual_host.append(created.element);
     created.start();
-    created.run();
     reveal_button.hidden = true;
     element.hidden = false;
     set_background_inert(true);

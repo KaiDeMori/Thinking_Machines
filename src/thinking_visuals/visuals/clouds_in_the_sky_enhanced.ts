@@ -124,7 +124,12 @@ const sky_bottom_fraction = 0.4;
 const grace_pixels = 280;
 const max_frame_seconds = 0.05;
 
-type Spawn_placement = "edge" | "anywhere" | "initial";
+// Durations of the population ramps between an empty sky and a full one; global and fixed,
+// deliberately not per-mode knobs.
+const start_ramp_seconds = 2;
+const finish_ramp_seconds = 2;
+
+type Spawn_placement = "edge" | "anywhere";
 
 interface Cloud {
   element: HTMLDivElement;
@@ -254,21 +259,31 @@ function cloud_fade_alpha(cloud: Cloud, mode: Cloud_mode): number {
   return Math.max(0, Math.min(fade_in, fade_out));
 }
 
+type Sim_phase = "idle" | "ramp_up" | "running" | "ramp_down" | "stopped";
+
 interface Cloud_simulation {
-  start(): void;
-  stop(): void;
+  begin_ramp_up(): void;
+  begin_ramp_down(): void;
+  dispose(): void;
 }
 
-function create_cloud_simulation(container: HTMLElement, seed: number, mode: Cloud_mode): Cloud_simulation {
+function create_cloud_simulation(
+  container: HTMLElement,
+  seed: number,
+  mode: Cloud_mode,
+  on_phase_change: (phase: Sim_phase) => void,
+): Cloud_simulation {
   const rng = create_rng(seed);
   let clouds: Cloud[] = [];
   let view_width = 0;
   let view_height = 0;
-  let running = false;
-  let initialized = false;
+  let rendering = false;
   let frame_handle = 0;
   let previous_time = 0;
   let has_previous_time = false;
+  let phase: Sim_phase = "idle";
+  let phase_elapsed = 0;
+  let ramp_from_count = 0;
   let applied_blur = -1;
   let applied_churn = -1;
   let applied_opacity = -1;
@@ -276,8 +291,37 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
   let applied_turbulence: boolean | null = null;
   let applied_goo: boolean | null = null;
 
-  function target_count(): number {
+  function max_cloud_count(): number {
     return Math.max(0, Math.round(mode.target_cloud_count));
+  }
+
+  function ramp_progress(duration_seconds: number): number {
+    return duration_seconds > 0 ? Math.min(phase_elapsed / duration_seconds, 1) : 1;
+  }
+
+  /** The cloud population the current phase is steering toward: full while running, zero
+   *  while idle or stopped, and a linear interpolation between the count at the phase's start
+   *  and its endpoint while a ramp is in progress. */
+  function effective_target(): number {
+    switch (phase) {
+      case "ramp_up":
+        return Math.round(ramp_from_count + (max_cloud_count() - ramp_from_count) * ramp_progress(start_ramp_seconds));
+      case "running":
+        return max_cloud_count();
+      case "ramp_down":
+        return Math.round(ramp_from_count * (1 - ramp_progress(finish_ramp_seconds)));
+      case "idle":
+      case "stopped":
+        return 0;
+    }
+  }
+
+  function set_phase(next: Sim_phase): void {
+    if (phase === next) return;
+    phase = next;
+    phase_elapsed = 0;
+    ramp_from_count = clouds.length;
+    on_phase_change(phase);
   }
 
   function place_cloud(cloud: Cloud): void {
@@ -296,21 +340,10 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
     const cloud = create_cloud(rng, view_width, view_height, mode);
     if (placement === "anywhere") {
       cloud.center_x = random_between(rng, cloud.half_width, view_width - cloud.half_width);
-    } else if (placement === "initial") {
-      cloud.center_x = random_between(rng, -cloud.half_width, view_width + cloud.half_width);
-      cloud.age_seconds = random_between(rng, 0, cloud.lifespan_seconds * 0.55);
     }
     place_cloud(cloud);
     container.append(cloud.element);
     return cloud;
-  }
-
-  function initialize(): void {
-    const count = target_count();
-    for (let index = 0; index < count; index += 1) {
-      clouds.push(spawn_cloud("initial"));
-    }
-    initialized = true;
   }
 
   function apply_layer_styles(): void {
@@ -342,6 +375,7 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
 
   function update(delta_seconds: number): void {
     apply_layer_styles();
+    phase_elapsed += delta_seconds;
 
     const survivors: Cloud[] = [];
     for (const cloud of clouds) {
@@ -359,9 +393,14 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
     }
     clouds = survivors;
 
-    const target = target_count();
-    while (clouds.length < target) {
-      clouds.push(spawn_cloud(rng() < 0.5 ? "anywhere" : "edge"));
+    const target = effective_target();
+    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so a cloud
+    // that expires mid-clearing is not immediately replaced.
+    const may_spawn = phase === "ramp_up" || phase === "running";
+    if (may_spawn) {
+      while (clouds.length < target) {
+        clouds.push(spawn_cloud(rng() < 0.5 ? "anywhere" : "edge"));
+      }
     }
     for (let index = 0; index < clouds.length - target; index += 1) {
       const cloud = clouds[clouds.length - 1 - index];
@@ -370,16 +409,19 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
         cloud.lifespan_seconds = forced_end;
       }
     }
+
+    if (phase === "ramp_up" && phase_elapsed >= start_ramp_seconds) {
+      set_phase("running");
+    } else if (phase === "ramp_down" && clouds.length === 0) {
+      set_phase("stopped");
+    }
   }
 
   function render_frame(now: number): void {
-    if (!running) {
+    if (!rendering) {
       return;
     }
     if (view_width > 0 && view_height > 0) {
-      if (!initialized) {
-        initialize();
-      }
       const delta_seconds = has_previous_time ? Math.min((now - previous_time) / 1000, max_frame_seconds) : 0;
       update(delta_seconds);
     }
@@ -396,17 +438,19 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
   });
   observer.observe(container);
 
+  rendering = true;
+  has_previous_time = false;
+  frame_handle = requestAnimationFrame(render_frame);
+
   return {
-    start() {
-      if (running) {
-        return;
-      }
-      running = true;
-      has_previous_time = false;
-      frame_handle = requestAnimationFrame(render_frame);
+    begin_ramp_up() {
+      set_phase("ramp_up");
     },
-    stop() {
-      running = false;
+    begin_ramp_down() {
+      set_phase("ramp_down");
+    },
+    dispose() {
+      rendering = false;
       if (frame_handle) {
         cancelAnimationFrame(frame_handle);
       }
@@ -451,24 +495,21 @@ export function create_clouds_in_the_sky_enhanced(
     element.append(filters);
   }
 
-  const simulation = create_cloud_simulation(sky_clouds, seed, mode);
-  simulation.start();
+  element.dataset.phase = "idle";
+  const simulation = create_cloud_simulation(sky_clouds, seed, mode, (phase) => {
+    element.dataset.phase = phase;
+  });
 
   return {
     element,
     start() {
-      element.dataset.phase = "drifting";
-      simulation.start();
-    },
-    run() {
-      element.dataset.phase = "drifting";
-      simulation.start();
+      simulation.begin_ramp_up();
     },
     finish() {
-      element.dataset.phase = "cleared";
+      simulation.begin_ramp_down();
     },
-    stop() {
-      simulation.stop();
+    dispose() {
+      simulation.dispose();
       element.remove();
     },
   };

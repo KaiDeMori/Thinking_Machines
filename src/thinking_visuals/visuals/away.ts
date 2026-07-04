@@ -8,24 +8,22 @@ export function create_away(context: Thinking_visual_context): Active_thinking_v
   invitation.className = "thinking-visual-away-invitation";
   element.append(invitation);
 
-  let is_stopped = false;
+  let is_disposed = false;
 
   return {
     element,
     start() {
       element.dataset.phase = "resting";
-    },
-    run() {
       void context.request_away_hint().then((hint) => {
-        if (is_stopped) return;
+        if (is_disposed) return;
         invitation.textContent = hint;
       });
     },
     finish() {
       element.dataset.phase = "cleared";
     },
-    stop() {
-      is_stopped = true;
+    dispose() {
+      is_disposed = true;
       element.remove();
     },
   };

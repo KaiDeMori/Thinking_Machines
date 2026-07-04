@@ -23,14 +23,13 @@ describe("thinking_visual_catalog — thinking_visuals", () => {
     }
   });
 
-  it("every visual creates an instance with an element and the three phases", () => {
+  it("every visual creates an instance with an element and the trigger functions", () => {
     for (const visual of thinking_visuals) {
       const instance = visual.create(empty_visual_context);
       expect(instance.element).toBeInstanceOf(HTMLElement);
       expect(typeof instance.start).toBe("function");
-      expect(typeof instance.run).toBe("function");
       expect(typeof instance.finish).toBe("function");
-      expect(typeof instance.stop).toBe("function");
+      expect(typeof instance.dispose).toBe("function");
     }
   });
 });

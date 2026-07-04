@@ -41,14 +41,14 @@ Look
 
 This is not a throwaway sketch — the lab imports the real app asset, so experiments land directly in the shipped files.
 
-- Lab page: `src/dev/lab/clouds_in_the_sky_enhanced.html` mounts the visual full-screen and gives Start / Run / Finish / Stop / Reset buttons.
-- Lab driver: `src/dev/lab/clouds_in_the_sky_enhanced_lab.ts` calls the factory and wires the buttons to the lifecycle.
+- Lab page: `src/dev/lab/clouds_in_the_sky_enhanced.html` mounts the visual full-screen; the lab driver adds Start / Finish / Dispose / Reset / Export buttons.
+- Lab driver: `src/dev/lab/clouds_in_the_sky_enhanced_lab.ts` calls the factory and wires the buttons to the trigger functions; mounting auto-starts the ramp, so the lab is never a dead empty sky.
 - Visual factory: `src/thinking_visuals/visuals/clouds_in_the_sky_enhanced.ts` — `create_clouds_in_the_sky_enhanced()` returns an `Active_thinking_visual`.
-- Shared CSS: `src/styles/clouds_in_the_sky_enhanced.css` — currently just a flat blue box.
+- Shared CSS: `src/styles/clouds_in_the_sky_enhanced.css` — the sky gradient, hills, and cloud/puff styling.
 
-Lifecycle contract (`Active_thinking_visual`): `element`, `start()`, `run()`, `finish()`, `stop()`. The factory today sets `element.dataset.phase` to `drifting` on `start()` and `cleared` on `finish()`; `stop()` removes the element. So motion intensity can be driven from CSS `[data-phase]` selectors — a natural place to make the sky respond to the thinking lifecycle later (idle → drifting → cleared).
+Lifecycle contract (`Active_thinking_visual`): `element`, `start()`, `finish()`, `dispose()`. Two vocabularies that share no words. The trigger functions above are commands the caller invokes. The internal states — `idle`, `ramp_up`, `running`, `ramp_down`, `stopped` — are what the scene currently is, set only by the simulation and mirrored onto `element.dataset.phase`. `start()` drives `idle → ramp_up`, and the simulation auto-advances `ramp_up → running` once the ramp completes. `finish()` drives any active state into `ramp_down`, which auto-advances to `stopped` once the last cloud is gone; `finish()` is valid from any active state, since a fast response can arrive mid-`ramp_up`. `dispose()` removes the element and is independent of phase — the "Show me" reveal disposes the visual whatever state it is in. No CSS depends on the enhanced visual's `data-phase`; the cloud population is driven entirely by the JS simulation.
 
-We build the sustained `run` state first — the settled, drifting Bliss sky — and treat it as the thing to get beautiful. The `start`, `finish`, and `stop` transitions (appearing, clearing, leaving) are fine-tuned afterwards, in M9.
+The sustained `running` state — the settled, drifting Bliss sky — was built first and treated as the thing to get beautiful; the ramp transitions were added afterwards, in M9 below.
 
 Architecture decision for the layered scene: the factory builds a small DOM subtree inside its root div (sky layer, hill layers, cloud layers) rather than stacking everything into one element's background, because parallax and per-cloud fades need independently animated elements. CSS in the shared stylesheet drives all of it. Class names follow the existing kebab BEM style already in that file (`thinking-visual--clouds-in-the-sky-enhanced`); TS identifiers stay loose_snake_case.
 
@@ -114,7 +114,7 @@ Ordered milestones. Each one should look good and be committable on its own befo
 7. M6 — Density and rhythm tuning. Tune spawn cadence, count, fade timings, and the mix of dissolve-in-place versus drift-off-edge until the scene feels right.
 8. M7 — Photoreal upgrade (branch/optional). Swap the cheap blobs for feTurbulence + feDisplacementMap clouds, keeping drift on the element with a static filter.
 9. M8 — Morph flourish (optional). Animate `baseFrequency` in a small area behind a toggle; measure paint cost and decide whether it stays.
-10. M9 — Lifecycle wiring. Drive the simulation from `[data-phase]` (idle → drifting → cleared) so the sky responds to the thinking lifecycle.
+10. M9 — Phase machine (done). The simulation ramps its cloud population between an empty sky and a full one, driven by the trigger functions rather than by CSS `[data-phase]`. See Progress.
 
 ## Progress
 
@@ -150,6 +150,10 @@ M7 prototype (feTurbulence): the visual injects a hidden SVG `<filter>` (feGauss
 The built-in modes are: cartoon (symmetric silhouette, no blur, no turbulence — crisp puff-circles, playful), fluffy (varied silhouette, blur up — soft cotton, calm/ambient), turbulent (varied silhouette, feTurbulence — irregular wispy edges, the most naturalistic and closest to real Bliss cumulus), and gooey (varied silhouette, goo merge — overlapping clouds fuse into silly metaball blobs). Each is independently tunable and exportable.
 
 The simulation caps its per-frame time step, so when the frame rate drops the clouds simply move in slow motion; the motion can never jump or break, only slow — an acceptable, on-theme degradation for this visual.
+
+Phase machine (M9): the visual starts as an empty blue sky (`idle`) and populates only on demand. `start()` begins `ramp_up`, where an effective target grows linearly from the count at the ramp's start up to the mode's cloud count over `start_ramp_seconds`; the existing spawn loop fills toward it, and because clouds now always spawn at age zero they fade in gradually. When the ramp completes the simulation auto-advances to `running`, the former steady state that spawns and recycles at full count. `finish()` begins `ramp_down`, where the effective target shrinks from the count at that moment down to zero over `finish_ramp_seconds`; the existing excess-cull shortens the lifespans of the surplus clouds, so progressively more of them are tagged to fade out as the target falls, giving a staggered clearing rather than a single synchronized fade. When the last cloud is gone the simulation auto-advances to `stopped`, an empty static sky. Only `ramp_up` and `running` ever spawn, so a cloud that expires mid-clearing is not replaced. The two ramp durations are fixed module constants, deliberately not per-mode knobs. The earlier pre-fill that seeded the sky with mid-life clouds at random ages was removed, since it is incompatible with a clean ramp from empty; its `"initial"` spawn placement is gone.
+
+Interface cleanup done alongside M9: the shared `Active_thinking_visual` contract now separates trigger functions from internal states so no word means both. `run()` was removed — the `ramp_up → running` transition is internal and never called from outside — and `stop()` was renamed `dispose()`, teardown that is distinct from the `stopped` state. The overlay's `activate()` now calls only `start()` (it previously called `start()` then `run()` back-to-back as a placeholder). The other visuals (`clouds_in_the_sky`, `animated_typography`, `away`) fold their former `run()` work into `start()`, which is behaviour-preserving because the two were always called together in the same tick.
 
 Next: tune each mode to taste in the lab and Export the values back into `default_cloud_modes()`; then remaining options include per-cloud turbulence seeds, M5 (value-noise organic bob), a "gooeyness" knob for the goo filter, and a convenience helper to copy a knob across all modes.
 

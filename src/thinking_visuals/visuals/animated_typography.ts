@@ -8,7 +8,7 @@ export function create_animated_typography(context: Thinking_visual_context): Ac
   word_layer.className = "thinking-visual-word-layer";
   element.append(word_layer);
 
-  let is_stopped = false;
+  let is_disposed = false;
 
   function render_words(words: string[]): void {
     words.forEach((word, word_index) => {
@@ -23,20 +23,17 @@ export function create_animated_typography(context: Thinking_visual_context): Ac
   return {
     element,
     start() {
-      element.dataset.phase = "resting";
-    },
-    run() {
       element.dataset.phase = "drifting";
       void context.request_salient_words().then((words) => {
-        if (is_stopped || words.length === 0) return;
+        if (is_disposed || words.length === 0) return;
         render_words(words);
       });
     },
     finish() {
       element.dataset.phase = "cleared";
     },
-    stop() {
-      is_stopped = true;
+    dispose() {
+      is_disposed = true;
       element.remove();
     },
   };
