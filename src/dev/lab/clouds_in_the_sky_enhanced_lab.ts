@@ -179,6 +179,7 @@ const slider_specs: Slider_spec[] = [
   { label: "Count", key: "target_cloud_count", min: 1, max: 30, step: 1 },
   { label: "Size min", key: "scale_min", min: 0.2, max: 1.5, step: 0.05 },
   { label: "Size max", key: "scale_max", min: 0.5, max: 3, step: 0.05 },
+  { label: "Birth size", key: "lifetime_size_floor", min: 0.1, max: 1, step: 0.05 },
   { label: "Speed", key: "speed_scale", min: 0.0, max: 8, step: 0.1 },
   { label: "Blur", key: "blur_pixels", min: 0, max: 24, step: 0.5 },
   { label: "Opacity", key: "layer_opacity", min: 0.2, max: 1, step: 0.05 },

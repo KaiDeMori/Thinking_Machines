@@ -30,6 +30,7 @@ export interface Cloud_mode {
   target_cloud_count: number;
   scale_min: number;
   scale_max: number;
+  lifetime_size_floor: number;
   speed_scale: number;
   blur_pixels: number;
   layer_opacity: number;
@@ -45,6 +46,7 @@ export function default_cloud_modes(): Cloud_mode[] {
     target_cloud_count: 9,
     scale_min: 0.55,
     scale_max: 1.45,
+    lifetime_size_floor: 0.5,
     speed_scale: 0.4,
     layer_opacity: 0.9,
     bob_scale: 1,
@@ -268,9 +270,12 @@ function create_cloud_simulation(container: HTMLElement, seed: number, mode: Clo
   function place_cloud(cloud: Cloud): void {
     const bob =
       cloud.bob_amplitude * mode.bob_scale * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
+    const life_fraction = cloud.lifespan_seconds > 0 ? cloud.age_seconds / cloud.lifespan_seconds : 0;
+    const swell = Math.sin(Math.PI * Math.min(Math.max(life_fraction, 0), 1));
+    const size_factor = mode.lifetime_size_floor + (1 - mode.lifetime_size_floor) * swell;
     const left = cloud.center_x - cloud.half_width;
     const top = cloud.base_center_y + bob - cloud.half_height;
-    cloud.element.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scaleX(${cloud.flip})`;
+    cloud.element.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scale(${size_factor.toFixed(3)}) scaleX(${cloud.flip})`;
     cloud.element.style.opacity = cloud_fade_alpha(cloud, mode).toFixed(3);
   }
 
