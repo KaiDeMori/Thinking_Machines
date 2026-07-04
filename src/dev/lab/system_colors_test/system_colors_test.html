@@ -1,79 +1,191 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<title>System colors test</title>
-<style>
-  body {
-    background: white;
-    color: black;
-    font-family: sans-serif;
-    padding: 2rem;
-  }
+  <head>
+    <meta charset="UTF-8" />
+    <title>System colors test</title>
+    <style>
+      body {
+        background: white;
+        color: black;
+        font-family: sans-serif;
+      }
 
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 1rem;
-  }
+      h1 {
+         margin: 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 1rem;
+      }
 
-  .item {
-    text-align: center;
-  }
+      .item {
+        text-align: center;
+      }
 
-  .box {
-    border: 1px solid black;
-    height: 100px;
-  }
+      .box {
+        border: 1px solid black;
+        height: 100px;
+      }
 
-  .label {
-    margin-top: 0.25rem;
-    color: black;
-  }
+      .label {
+        margin-top: 0.25rem;
+        color: black;
+      }
 
-  .canvas          { background-color: Canvas; }
-  .canvas-text      { background-color: CanvasText; }
-  .field            { background-color: Field; }
-  .field-text       { background-color: FieldText; }
-  .button-face      { background-color: ButtonFace; }
-  .button-text      { background-color: ButtonText; }
-  .button-border    { background-color: ButtonBorder; }
-  .highlight        { background-color: Highlight; }
-  .highlight-text   { background-color: HighlightText; }
-  .gray-text        { background-color: GrayText; }
-  .accent-color     { background-color: AccentColor; }
-  .accent-color-text{ background-color: AccentColorText; }
-  .mark             { background-color: Mark; }
-  .mark-text        { background-color: MarkText; }
-  .link-text        { background-color: LinkText; }
-  .visited-text     { background-color: VisitedText; }
-  .active-text      { background-color: ActiveText; }
-  .selected-item        { background-color: SelectedItem; }
-  .selected-item-text   { background-color: SelectedItemText; }
-</style>
-</head>
-<body>
-  <h1>CSS system colors</h1>
-  <div class="grid">
-    <div class="item"><div class="box canvas"></div><div class="label">Canvas</div></div>
-    <div class="item"><div class="box canvas-text"></div><div class="label">CanvasText</div></div>
-    <div class="item"><div class="box field"></div><div class="label">Field</div></div>
-    <div class="item"><div class="box field-text"></div><div class="label">FieldText</div></div>
-    <div class="item"><div class="box button-face"></div><div class="label">ButtonFace</div></div>
-    <div class="item"><div class="box button-text"></div><div class="label">ButtonText</div></div>
-    <div class="item"><div class="box button-border"></div><div class="label">ButtonBorder</div></div>
-    <div class="item"><div class="box highlight"></div><div class="label">Highlight</div></div>
-    <div class="item"><div class="box highlight-text"></div><div class="label">HighlightText</div></div>
-    <div class="item"><div class="box gray-text"></div><div class="label">GrayText</div></div>
-    <div class="item"><div class="box accent-color"></div><div class="label">AccentColor</div></div>
-    <div class="item"><div class="box accent-color-text"></div><div class="label">AccentColorText</div></div>
-    <div class="item"><div class="box mark"></div><div class="label">Mark</div></div>
-    <div class="item"><div class="box mark-text"></div><div class="label">MarkText</div></div>
-    <div class="item"><div class="box link-text"></div><div class="label">LinkText</div></div>
-    <div class="item"><div class="box visited-text"></div><div class="label">VisitedText</div></div>
-    <div class="item"><div class="box active-text"></div><div class="label">ActiveText</div></div>
-    <div class="item"><div class="box selected-item"></div><div class="label">SelectedItem</div></div>
-    <div class="item"><div class="box selected-item-text"></div><div class="label">SelectedItemText</div></div>
-  </div>
-</body>
+      .canvas {
+        background-color: Canvas;
+      }
+      .canvas-text {
+        background-color: CanvasText;
+      }
+      .field {
+        background-color: Field;
+      }
+      .field-text {
+        background-color: FieldText;
+      }
+      .button-face {
+        background-color: ButtonFace;
+      }
+      .button-text {
+        background-color: ButtonText;
+      }
+      .button-border {
+        background-color: ButtonBorder;
+      }
+      .highlight {
+        background-color: Highlight;
+      }
+      .highlight-text {
+        background-color: HighlightText;
+      }
+      .gray-text {
+        background-color: GrayText;
+      }
+      .accent-color {
+        background-color: AccentColor;
+      }
+      .accent-color-text {
+        background-color: AccentColorText;
+      }
+      .mark {
+        background-color: Mark;
+      }
+      .mark-text {
+        background-color: MarkText;
+      }
+      .link-text {
+        background-color: LinkText;
+      }
+      .visited-text {
+        background-color: VisitedText;
+      }
+      .active-text {
+        background-color: ActiveText;
+      }
+      .selected-item {
+        background-color: SelectedItem;
+      }
+      .selected-item-text {
+        background-color: SelectedItemText;
+      }
+      
+      .slidecontainer {
+         position: fixed;
+         bottom: 20px;
+         right: 30px;
+         width: 20em;
+      }
+
+      #some_range {
+         width: 100%;
+      }
+
+    </style>
+  </head>
+  <body>
+    <div class="slidecontainer">
+      <input type="range" min="1" max="100" value="50" class="slider" id="some_range" />
+    </div>
+    <h1>CSS system colors</h1>
+    <div class="grid">
+      <div class="item">
+        <div class="box canvas"></div>
+        <div class="label">Canvas</div>
+      </div>
+      <div class="item">
+        <div class="box canvas-text"></div>
+        <div class="label">CanvasText</div>
+      </div>
+      <div class="item">
+        <div class="box field"></div>
+        <div class="label">Field</div>
+      </div>
+      <div class="item">
+        <div class="box field-text"></div>
+        <div class="label">FieldText</div>
+      </div>
+      <div class="item">
+        <div class="box button-face"></div>
+        <div class="label">ButtonFace</div>
+      </div>
+      <div class="item">
+        <div class="box button-text"></div>
+        <div class="label">ButtonText</div>
+      </div>
+      <div class="item">
+        <div class="box button-border"></div>
+        <div class="label">ButtonBorder</div>
+      </div>
+      <div class="item">
+        <div class="box highlight"></div>
+        <div class="label">Highlight</div>
+      </div>
+      <div class="item">
+        <div class="box highlight-text"></div>
+        <div class="label">HighlightText</div>
+      </div>
+      <div class="item">
+        <div class="box gray-text"></div>
+        <div class="label">GrayText</div>
+      </div>
+      <div class="item">
+        <div class="box accent-color"></div>
+        <div class="label">AccentColor</div>
+      </div>
+      <div class="item">
+        <div class="box accent-color-text"></div>
+        <div class="label">AccentColorText</div>
+      </div>
+      <div class="item">
+        <div class="box mark"></div>
+        <div class="label">Mark</div>
+      </div>
+      <div class="item">
+        <div class="box mark-text"></div>
+        <div class="label">MarkText</div>
+      </div>
+      <div class="item">
+        <div class="box link-text"></div>
+        <div class="label">LinkText</div>
+      </div>
+      <div class="item">
+        <div class="box visited-text"></div>
+        <div class="label">VisitedText</div>
+      </div>
+      <div class="item">
+        <div class="box active-text"></div>
+        <div class="label">ActiveText</div>
+      </div>
+      <div class="item">
+        <div class="box selected-item"></div>
+        <div class="label">SelectedItem</div>
+      </div>
+      <div class="item">
+        <div class="box selected-item-text"></div>
+        <div class="label">SelectedItemText</div>
+      </div>
+    </div>
+  </body>
 </html>
