@@ -182,6 +182,9 @@
           count: 100,
           // Global multiplier on flower size, driven by the panel's flower Size slider.
           size_scale: 0.3,
+          // Flowers may spawn this fraction of the width beyond each edge, so some peek in
+          // from just off-screen instead of leaving a bare margin.
+          spawn_overflow_fraction: 0.06,
           stem_height_min_fraction: 0.04,
           stem_height_max_fraction: 0.085,
           foreground_bias: 1.5,
@@ -278,43 +281,57 @@
         return (crest_height_at(far_crest, (x_pixels / view_width) * 100) / 100) * view_height;
       }
 
-      function grass_colors(rng, depth, far) {
-        const hue = Math.round(96 + random_between(rng, -8, 14));
+      const blade_gradient_cache = new Map();
+
+      function quantize(value, step) {
+        return Math.round(value / step) * step;
+      }
+
+      /** A base → tip colour gradient for one blade. Colours are quantized to coarse steps and
+       *  the gradient is cached per resulting colour, so a field of thousands of blades reuses a
+       *  few dozen gradient objects instead of allocating one each. The gradient lives in a
+       *  normalized 0..-1 space; draw_blade scales it onto each blade's real height. */
+      function blade_gradient(rng, depth, far) {
+        const hue = quantize(96 + random_between(rng, -8, 14), 3);
         const saturation = far
-          ? Math.round(32 + random_between(rng, -6, 8))
-          : Math.round(52 + random_between(rng, -10, 14));
-        const base_light = far ? 47 : Math.round(27 - depth * 3 + random_between(rng, -4, 5));
-        let tip_light = base_light + (far ? 10 : Math.round(15 + random_between(rng, 0, 10)));
+          ? quantize(32 + random_between(rng, -6, 8), 3)
+          : quantize(52 + random_between(rng, -10, 14), 3);
+        const base_light = far ? 47 : quantize(27 - depth * 3 + random_between(rng, -4, 5), 2);
+        let tip_light = base_light + (far ? 10 : quantize(15 + random_between(rng, 0, 10), 2));
         if (!far && rng() < 0.12) {
           tip_light += 12;
         }
-        return {
-          base: `hsl(${hue}, ${saturation}%, ${base_light}%)`,
-          tip: `hsl(${hue}, ${saturation}%, ${tip_light}%)`,
-        };
+        const key = `${hue}|${saturation}|${base_light}|${tip_light}`;
+        let gradient = blade_gradient_cache.get(key);
+        if (!gradient) {
+          gradient = context.createLinearGradient(0, 0, 0, -1);
+          gradient.addColorStop(0, `hsl(${hue}, ${saturation}%, ${base_light}%)`);
+          gradient.addColorStop(1, `hsl(${hue}, ${saturation}%, ${tip_light}%)`);
+          blade_gradient_cache.set(key, gradient);
+        }
+        return gradient;
       }
 
       /** A single tapered blade: two quadratic curves from the base corners to the tip, bent
-       *  sideways by `bend` and leaning its tip by `lean`. */
+       *  sideways by `bend` and leaning its tip by `lean`. Drawn in a local space whose y runs
+       *  0 → -1 and is then scaled to the blade's height, so every blade of a colour can share
+       *  one cached gradient rather than allocating its own. */
       function draw_blade(blade) {
-        const { root_x, root_y, height, base_width, lean, bend, colors } = blade;
-        const tip_x = root_x + lean;
-        const tip_y = root_y - height;
-        const control_x = root_x + lean * 0.5 + bend;
-        const control_y = root_y - height * 0.55;
+        const { root_x, root_y, height, base_width, lean, bend, gradient } = blade;
+        const control_x = lean * 0.5 + bend;
         const half = base_width / 2;
 
-        const gradient = context.createLinearGradient(root_x, root_y, tip_x, tip_y);
-        gradient.addColorStop(0, colors.base);
-        gradient.addColorStop(1, colors.tip);
+        context.save();
+        context.translate(root_x, root_y);
+        context.scale(1, height);
         context.fillStyle = gradient;
-
         context.beginPath();
-        context.moveTo(root_x - half, root_y);
-        context.quadraticCurveTo(control_x - half * 0.5, control_y, tip_x, tip_y);
-        context.quadraticCurveTo(control_x + half * 0.5, control_y, root_x + half, root_y);
+        context.moveTo(-half, 0);
+        context.quadraticCurveTo(control_x - half * 0.5, -0.55, lean, -1);
+        context.quadraticCurveTo(control_x + half * 0.5, -0.55, half, 0);
         context.closePath();
         context.fill();
+        context.restore();
       }
 
       function make_blade(rng, root_x, root_y, spec, depth, far) {
@@ -327,7 +344,7 @@
           base_width: spec.base_width_fraction * view_height,
           lean: random_between(rng, -0.35, 0.35) * height,
           bend: random_between(rng, -0.18, 0.18) * height,
-          colors: grass_colors(rng, depth, far),
+          gradient: blade_gradient(rng, depth, far),
         };
       }
 
