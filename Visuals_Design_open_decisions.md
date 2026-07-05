@@ -30,7 +30,7 @@ Options: (a) keep the glitch — honest behind-the-scenes behavior, a discovery 
 
 Recommendation: (c). A control that visibly fights back reads as "broken" to a kid faster than it reads as "deep"; the honest lesson about the driver is better delivered by Otis in the earned topic. (a) is defensible if the glitch is judged charming by eye.
 
-Decision:
+Decision: (a) — I follow your reasoning completely.
 
 ## D2 — Shape of the earned invitation
 
@@ -41,6 +41,11 @@ Options: (a) each world earns its own button, buttons persist — could accumula
 Recommendation: (b) with threshold 3. Invitations arrive one at a time, topic start stays calm, and every world still gets its moment eventually.
 
 Decision:
+Hold on. what do you mean? i thought we already established:
+UI is categorized by "World" (eg: animated typography) and each World has multiple buttons (Settings).
+We would accumulate over Worlds. So select cartoon clouds once and later gooey clouds would count be counted as +2 for the "Clouds in the Sky World".
+But i actually want to pivot completely 🙈
+more about that later.
 
 ## D3 — Classic clouds
 
@@ -51,6 +56,9 @@ Options: (a) its own tiny world — zero work, no settings, no panel; (b) re-exp
 Recommendation: (b), with (a) as the free interim state. No urgency; parity is judged by eye in the lab.
 
 Decision:
+There is no "classic".
+Sorry. I should have clarified earlier.
+That was a placeholder we can gladly remove.
 
 ## D4 — Meadow scope
 
@@ -60,7 +68,13 @@ Options: (a) puff world only; (b) both cloud worlds — the meadow is canvas and
 
 Recommendation: decide (b) vs (a) by eye in the lab once Fractal Clouds has a scene to look at; record no preference now.
 
+Note: there is no "puff world". please be more precise in the words you choose to describe semantically settled things. thx.
+
 Decision:
+One Meadow to rule them all! Once you had a look at our new and moste awesomest [sic] `src/dev/lab/enhanced_hills.html` you will know what i meant.
+We will have to find a way to use the same "hills" (incl grass & flowers) in both Worlds:
+* clouds_in_the_sky
+* fractal_clouds
 
 ## D5 — Realm granularity
 
@@ -71,6 +85,9 @@ Options: (a) one shared thinking-visuals realm with per-world sections; (b) one 
 Recommendation: (b). Manuals differ per world, per-world files keep each realm small, and the registry makes a realm one authored file either way.
 
 Decision:
+One Realm per World.
+All World-Realms are made available when any future "What about <World>?" topic button is clicked, and only the corresponding Realm is fully pre-attached.
+Makes sense? 🤔
 
 ## D6 — Custom style storage
 
@@ -79,6 +96,12 @@ Context: the engine's settings object (`Cloud_mode`) currently carries `id` and 
 Proposal (confirm or edit): identity moves to a wrapper and the engine object stays pure settings. User styles live in a per-user store (IndexedDB, alongside notebooks); the captured image is stored as a blob in the same namespace, referenced by key — localStorage is wrong for images. See the JSON shapes below.
 
 Decision:
+yes. of course you are right: images go to IndexedDB.
+And that wrapper is necessary.
+I think it is necessary for a good architecture to have only one shape, as you suggest and the real difference is only where they are stored / come from.
+Modes -> "pre-everything"; hard-coded
+Custom Style -> IndexDB
+
 
 ## D7 — Milestone placement and slicing
 
@@ -89,6 +112,10 @@ Proposal: land after M5, as two slices — first worlds/shelf/panel/Save/meadow 
 Recommendation: as proposed, but the ordering is yours.
 
 Decision:
+Lab work is **over ripe** 😁
+Our scientists worked day and night and all experiments are done. jk. no scientists were harmed during the production of this app. 🤣
+There is still a massive "Integration Hell" step ahead, but that got a lot less scary since we know now that we split the two cloudy Worlds (ha, now i did it too, invented "invalid" wording 🙈).
+I would prefer to postpone "Music" since it comes from a different direction, conceptually and would built on infrastructure from before.
 
 ## D8 — Friendly panel contents
 
@@ -97,6 +124,7 @@ Context: which few sliders the first `G` panel shows (per world) before the expe
 Proposal: this is lab taste, not a design decision — pick by feel per world and record the outcome in the planning doc, the way mode values are tuned and exported today.
 
 Decision:
+idk. you are right. We'll have to see. I guess that means it would be opportune to get an architecture that allows us to easily "switch level" for individual controls. Or maybe not and i am overthinking this.
 
 ## Example JSON shapes (illustrative values)
 
@@ -125,6 +153,8 @@ The settings object — exactly today's `Cloud_mode` minus identity (see D6). No
 }
 ```
 
+It looks good, but to be honest: I have no idea anymore what `"silhouette": "symmetric"` means. I don't want to look it up to keep in the spirit of this document, but i remember we had a horizontal "flip" at some point but I thought we got rid of that. not sure. ignore.
+
 A saved custom style — the wrapper owns identity and provenance; `settings` is the object above; `image_key` points at the blob in the per-user store:
 
 ```json
@@ -137,14 +167,26 @@ A saved custom style — the wrapper owns identity and provenance; `settings` is
   "settings": { "…": "the settings object above" }
 }
 ```
+Looks perfect! 👍
 
 The selection counter — one per-user record:
 
+*where is it gone?!*
+
+…
+
+## The Big Pivot
+
+Forget the integer counter. What we really want is "watch time".
+Simple timestamp when the Scene is shown and when it is dipsosed.
+We take the diff and add it to the "watch_time" in seconds.
+
 ```json
 {
-  "clouds_in_the_sky": 4,
-  "fractal_clouds": 1,
-  "animated_typography": 0,
-  "away": 2
+  "clouds_in_the_sky": 234,
+  "fractal_clouds": 5486553,
+  "animated_typography": 2451,
+  "away": 58
 }
 ```
+(yes, fractal_clouds really is **that** good 🤣, jk, fictional values, obviously)
