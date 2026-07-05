@@ -147,6 +147,10 @@ Cloud shapes are gently dynamic: each puff runs a small, staggered CSS orbit (a 
 
 The bi-stable silhouette-snap glitch (definition, root cause, fix, and the lab evidence behind it) is documented separately in `turbulence_churn_flipping_glitch.md`.
 
+### Counter-drifting noise
+
+The method for translating the noise field opposite to a cloud's drift, endlessly and seam-free (the noise-frame sandwich), plus the failure analysis of the raster-scroll attempts, is documented separately in `counter_drift_noise_frame.md`; the standalone proof is `counter_drift_noise_frame_lab.html`.
+
 M7 prototype (feTurbulence): the visual injects a hidden SVG `<filter>` (feGaussianBlur → feTurbulence fractalNoise → feDisplacementMap) and toggles turbulence via `data-clouds` on the cloud container (`puffs` or `turbulence`). When a mode has `turbulence` on, the container carries `data-clouds="turbulence"` and the CSS swaps each `.clouds-scene__cloud`'s filter to `url(#clouds-scene-turbulence)`, which displaces the puff-blob into an irregular fractal edge; the simulation is untouched, so the static filter just rides along as the element drifts (the recommended cheap pattern). Known first-cut limits: a single shared filter and seed, so every cloud is displaced by the same noise pattern; and a fixed displacement scale, so smaller (far) clouds are displaced proportionally harder than large near ones. Blur has no effect while turbulence is on (its softening is baked into the filter).
 
 The built-in modes are: cartoon (symmetric silhouette, no blur, no turbulence — crisp puff-circles, playful), fluffy (varied silhouette, blur up — soft cotton, calm/ambient), turbulent (varied silhouette, feTurbulence — irregular wispy edges, the most naturalistic and closest to real Bliss cumulus), and gooey (varied silhouette, goo merge — overlapping clouds fuse into silly metaball blobs). Each is independently tunable and exportable.
