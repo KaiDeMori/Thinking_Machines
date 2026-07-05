@@ -216,7 +216,7 @@
              stays pinned to the frame. -->
         <filter id="turb_svg" filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
-          <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="noStitch" result="noise" />
+          <feTurbulence id="turb_svg_noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="noStitch" result="noise" />
           <feDisplacementMap id="disp_svg" in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
@@ -235,7 +235,7 @@
         <!-- HTML twin of the chain above, likewise applied once and windowed per frame. -->
         <filter id="turb_html" filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
-          <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="noStitch" result="noise" />
+          <feTurbulence id="turb_html_noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="noStitch" result="noise" />
           <feDisplacementMap id="disp_html" in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
@@ -266,6 +266,11 @@
         <span>Displace scale</span>
         <input type="range" id="disp_scale" min="0" max="200" step="1" value="150" />
         <output id="disp_scale_out"></output>
+      </div>
+      <div class="row">
+        <span>Octaves</span>
+        <input type="range" id="octaves" min="1" max="6" step="1" value="4" />
+        <output id="octaves_out"></output>
       </div>
       <div class="checks">
         <label><input type="checkbox" id="paused" /> Pause</label>
@@ -306,6 +311,8 @@
       const region_outline = document.getElementById("region_outline");
       const disp_svg = document.getElementById("disp_svg");
       const disp_html = document.getElementById("disp_html");
+      const turb_svg_noise = document.getElementById("turb_svg_noise");
+      const turb_html_noise = document.getElementById("turb_html_noise");
 
       const cloud_count = document.getElementById("cloud_count");
       const cloud_count_out = document.getElementById("cloud_count_out");
@@ -315,6 +322,8 @@
       const noise_speed_out = document.getElementById("noise_speed_out");
       const disp_scale = document.getElementById("disp_scale");
       const disp_scale_out = document.getElementById("disp_scale_out");
+      const octaves = document.getElementById("octaves");
+      const octaves_out = document.getElementById("octaves_out");
       const paused = document.getElementById("paused");
       const show_region = document.getElementById("show_region");
       const churn = document.getElementById("churn");
@@ -451,6 +460,12 @@
         disp_scale_out.textContent = disp_scale.value;
       }
 
+      function apply_octaves() {
+        turb_svg_noise.setAttribute("numOctaves", octaves.value);
+        turb_html_noise.setAttribute("numOctaves", octaves.value);
+        octaves_out.textContent = octaves.value;
+      }
+
       function apply_speed_readouts() {
         cloud_speed_out.textContent = cloud_speed.value + "px/s";
         noise_speed_out.textContent = noise_speed.value + "px/s";
@@ -473,6 +488,7 @@
       cloud_speed.addEventListener("input", apply_speed_readouts);
       noise_speed.addEventListener("input", apply_speed_readouts);
       disp_scale.addEventListener("input", apply_disp_scale);
+      octaves.addEventListener("input", apply_octaves);
       churn.addEventListener("change", apply_churn);
       document.getElementById("reroll").addEventListener("click", () => {
         for (const cloud of clouds) {
@@ -488,15 +504,16 @@
 
       apply_cloud_count();
       apply_disp_scale();
+      apply_octaves();
       apply_speed_readouts();
       apply_stage();
       apply_churn();
 
       function place_scene() {
-        // The region covers the viewport plus margins in the frame's local space, restricted
-        // vertically to the sky band the clouds can occupy, so the single filter pass never
-        // pays for empty sky below the clouds.
-        const band_height = view_h * SKY_BAND.bottom + BASE_CLOUD.height * SCALE_RANGE.max + 2 * REGION_MARGIN;
+        // The region covers the viewport plus margins in the frame's local space, capped
+        // vertically at the upper two-thirds of the viewport, so the single filter pass never
+        // pays for the empty sky below the clouds.
+        const band_height = (view_h * 2) / 3 + REGION_MARGIN;
         const region_x = -noise_screen_x - REGION_MARGIN;
         const region_y = -REGION_MARGIN;
         const region_width = view_w + 2 * REGION_MARGIN;
