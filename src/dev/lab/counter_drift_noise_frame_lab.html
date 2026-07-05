@@ -249,28 +249,28 @@
       </div>
       <div class="row">
         <span>Cloud count</span>
-        <input type="range" id="cloud_count" min="1" max="12" step="1" value="6" />
+        <input type="range" id="cloud_count" min="1" max="9" step="1" value="1" />
         <output id="cloud_count_out"></output>
       </div>
       <div class="row">
         <span>Cloud drift ←</span>
-        <input type="range" id="cloud_speed" min="0" max="60" step="1" value="20" />
+        <input type="range" id="cloud_speed" min="0" max="40" step="1" value="5" />
         <output id="cloud_speed_out"></output>
       </div>
       <div class="row">
         <span>Noise drift →</span>
-        <input type="range" id="noise_speed" min="-40" max="80" step="1" value="12" />
+        <input type="range" id="noise_speed" min="0" max="20" step="0.1" value="4" />
         <output id="noise_speed_out"></output>
       </div>
       <div class="row">
         <span>Displace scale</span>
-        <input type="range" id="disp_scale" min="0" max="200" step="1" value="42" />
+        <input type="range" id="disp_scale" min="0" max="200" step="1" value="150" />
         <output id="disp_scale_out"></output>
       </div>
       <div class="checks">
         <label><input type="checkbox" id="paused" /> Pause</label>
         <label><input type="checkbox" id="show_region" /> Region outline</label>
-        <label><input type="checkbox" id="churn" checked /> Churn</label>
+        <label><input type="checkbox" id="churn" /> Churn</label>
       </div>
       <div class="actions">
         <button type="button" id="jump_period">Jump one noise period</button>
