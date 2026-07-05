@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lab — SVG noise anchor probe</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        font: 12px system-ui, sans-serif;
+      }
+
+      #stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        background:
+          radial-gradient(120% 75% at 40% 74%, rgba(255, 253, 244, 0.55), rgba(255, 253, 244, 0) 55%),
+          linear-gradient(to bottom, #2f74cf 0%, #4189d8 26%, #66a7e6 50%, #a2ccef 74%, #d6e9f6 100%);
+      }
+
+      .panel {
+        position: absolute;
+        z-index: 10;
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 8px;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+        padding: 10px 12px;
+      }
+      .panel--controls {
+        top: 12px;
+        left: 12px;
+        display: grid;
+        gap: 8px;
+      }
+      .panel--fps {
+        bottom: 12px;
+        left: 12px;
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 13px;
+      }
+      .panel--legend {
+        bottom: 12px;
+        right: 12px;
+        max-width: 380px;
+        line-height: 1.5;
+        opacity: 0.92;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 110px 1fr 52px;
+        align-items: center;
+        gap: 8px;
+      }
+      .row output {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .checks {
+        display: grid;
+        gap: 4px;
+      }
+      .checks label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      h1 {
+        font-size: 13px;
+        margin: 0 0 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg id="stage" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Screen-anchored: filterUnits=userSpaceOnUse with the region fixed to the whole viewport,
+             so the feTurbulence noise is a function of fixed SVG user space. A shape drifting under
+             this filter should sample a page-pinned noise field and change shape as it crosses it. -->
+        <filter id="turb_screen" filterUnits="userSpaceOnUse" x="0" y="0" width="800" height="400" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="soft" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" result="noise" />
+          <feDisplacementMap id="disp_screen" in="soft" in2="noise" scale="40" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+
+        <!-- Element-anchored control: the default objectBoundingBox region tracks the shape's own
+             box, so the noise rides along with it and the shape should drift rigidly. -->
+        <filter id="turb_element" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="soft" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" result="noise" />
+          <feDisplacementMap id="disp_element" in="soft" in2="noise" scale="40" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+
+      <!-- The filter is carried by whichever element the current anchor mode chooses: the fixed
+           outer group (screen-anchored) or the drifting inner group (element-anchored). -->
+      <g id="outer">
+        <g id="drifter">
+          <circle cx="95" cy="70" r="70" fill="#bed0e2" fill-opacity="0.5" />
+          <circle cx="90" cy="52" r="52" fill="#ffffff" />
+          <circle cx="45" cy="58" r="40" fill="#ffffff" />
+          <circle cx="140" cy="58" r="40" fill="#ffffff" />
+          <circle cx="72" cy="32" r="30" fill="#ffffff" />
+          <circle cx="112" cy="36" r="28" fill="#ffffff" />
+        </g>
+      </g>
+    </svg>
+
+    <div class="panel panel--controls">
+      <h1>SVG noise anchor probe</h1>
+      <div class="checks">
+        <label><input type="checkbox" id="screen_anchored" checked /> Screen-anchored noise (else element-anchored)</label>
+        <label><input type="checkbox" id="paused" /> Pause drift</label>
+      </div>
+      <div class="row">
+        <span>Drift speed</span>
+        <input type="range" id="speed" min="0" max="30" step="1" value="20" />
+        <output id="speed_out"></output>
+      </div>
+      <div class="row">
+        <span>Displace scale</span>
+        <input type="range" id="disp_scale" min="0" max="200" step="1" value="120" />
+        <output id="disp_scale_out"></output>
+      </div>
+    </div>
+
+    <div class="panel panel--fps" id="fps">-- fps</div>
+
+    <div class="panel panel--legend">
+      <strong>Verdict criteria.</strong> Watch one bump on the cloud as it drifts. Element-anchored:
+      the fluff is frozen to the shape — it drifts rigidly, same silhouette throughout. Screen-anchored:
+      the silhouette should re-form continuously as the cloud crosses the fixed noise — a directional
+      morph, endless and seam-free, coming for free from the drift. Toggle the checkbox to compare.
+    </div>
+
+    <script>
+      const outer = document.getElementById("outer");
+      const drifter = document.getElementById("drifter");
+      const screen_anchored = document.getElementById("screen_anchored");
+      const paused = document.getElementById("paused");
+      const speed = document.getElementById("speed");
+      const speed_out = document.getElementById("speed_out");
+      const disp_scale = document.getElementById("disp_scale");
+      const disp_scale_out = document.getElementById("disp_scale_out");
+      const disp_screen = document.getElementById("disp_screen");
+      const disp_element = document.getElementById("disp_element");
+      const fps_display = document.getElementById("fps");
+
+      const DRIFT_TOP = 130;
+      const CLOUD_MARGIN = 220;
+
+      function apply_anchor() {
+        if (screen_anchored.checked) {
+          outer.setAttribute("filter", "url(#turb_screen)");
+          drifter.removeAttribute("filter");
+        } else {
+          drifter.setAttribute("filter", "url(#turb_element)");
+          outer.removeAttribute("filter");
+        }
+      }
+
+      function apply_disp_scale() {
+        disp_screen.setAttribute("scale", disp_scale.value);
+        disp_element.setAttribute("scale", disp_scale.value);
+        disp_scale_out.textContent = disp_scale.value;
+      }
+
+      screen_anchored.addEventListener("change", apply_anchor);
+      speed.addEventListener("input", () => {
+        speed_out.textContent = speed.value + "px/s";
+      });
+      disp_scale.addEventListener("input", apply_disp_scale);
+
+      apply_anchor();
+      apply_disp_scale();
+
+      // The cloud drifts right-to-left across the fixed viewport and wraps, so it repeatedly crosses
+      // the (page-pinned, in screen mode) noise field.
+      let drift_x = 800;
+      let last_time = null;
+      let fps_frames = 0;
+      let fps_window_start = 0;
+      let fps_started = false;
+
+      function frame(now) {
+        if (!fps_started) {
+          fps_window_start = now;
+          fps_started = true;
+        }
+        fps_frames += 1;
+        if (now - fps_window_start >= 500) {
+          fps_display.textContent = String(Math.round((fps_frames * 1000) / (now - fps_window_start))).padStart(3, " ") + " fps";
+          fps_frames = 0;
+          fps_window_start = now;
+        }
+
+        if (last_time !== null && !paused.checked) {
+          drift_x -= Number(speed.value) * ((now - last_time) / 1000);
+          if (drift_x < -CLOUD_MARGIN) {
+            drift_x = 800 + CLOUD_MARGIN;
+          }
+        }
+        last_time = now;
+        drifter.setAttribute("transform", "translate(" + drift_x.toFixed(1) + ", " + DRIFT_TOP + ")");
+
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>
