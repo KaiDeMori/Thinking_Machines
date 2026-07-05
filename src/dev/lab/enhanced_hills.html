@@ -130,7 +130,7 @@
         <label class="panel-row panel-check"><input type="checkbox" id="near_fringe_enabled" /> Near Fringe</label>
         <label class="panel-row panel-check"><input type="checkbox" id="far_fringe_enabled" /> Far Fringe</label>
         <label class="panel-row"><span>Tuft Count</span><input type="range" id="field_tuft_count" min="0" max="600" step="5" /><span class="panel-value" id="field_tuft_count_value"></span></label>
-        <label class="panel-row"><span>Grass Height Scale</span><input type="range" id="grass_height_scale" min="0.3" max="2" step="0.05" /><span class="panel-value" id="grass_height_scale_value"></span></label>
+        <label class="panel-row"><span>Grass Height Scale</span><input type="range" id="grass_height_scale" min="0" max="2" step="0.01" /><span class="panel-value" id="grass_height_scale_value"></span></label>
         <div class="panel-group">Flowers</div>
         <label class="panel-row"><span>Count</span><input type="range" id="flowers_count" min="0" max="1000" step="1" /><span class="panel-value" id="flowers_count_value"></span></label>
         <label class="panel-row"><span>Size Scale</span><input type="range" id="flowers_size_scale" min="0" max="1.6" step="0.01" /><span class="panel-value" id="flowers_size_scale_value"></span></label>
@@ -437,7 +437,8 @@
         const spec = config.flowers;
         const flowers = [];
         for (let index = 0; index < spec.count; index += 1) {
-          const root_x = random_between(rng, view_width * 0.04, view_width * 0.96);
+          const overflow = view_width * spec.spawn_overflow_fraction;
+          const root_x = random_between(rng, -overflow, view_width + overflow);
           const crest = near_crest_y(root_x);
           const depth = Math.pow(rng(), 1 / spec.foreground_bias);
           const root_y = crest + depth * (view_height - crest);
