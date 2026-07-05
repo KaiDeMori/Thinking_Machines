@@ -667,6 +667,9 @@ bind_slider("footprint_roundness", () => config.field.footprint_roundness, (valu
 bind_checkbox("depth_scales_whole_blade", () => config.field.depth_scales_whole_blade, (value) => (config.field.depth_scales_whole_blade = value));
 bind_slider("flowers_count", () => config.flowers.count, (value) => (config.flowers.count = value), (value) => String(Math.round(value)));
 bind_slider("flowers_size_scale", () => config.flowers.size_scale, (value) => (config.flowers.size_scale = value), (value) => `${value.toFixed(2)}×`);
+bind_slider("color_jitter_hue", () => config.flowers.color_jitter.hue_degrees, (value) => (config.flowers.color_jitter.hue_degrees = value), (value) => `±${Math.round(value)}°`);
+bind_slider("color_jitter_saturation", () => config.flowers.color_jitter.saturation_percent, (value) => (config.flowers.color_jitter.saturation_percent = value), (value) => `±${Math.round(value)}%`);
+bind_slider("color_jitter_lightness", () => config.flowers.color_jitter.lightness_percent, (value) => (config.flowers.color_jitter.lightness_percent = value), (value) => `±${Math.round(value)}%`);
 
 require_element<HTMLButtonElement>("#reroll").addEventListener("click", () => {
   seed = Math.floor(Math.random() * 0xffffffff);
