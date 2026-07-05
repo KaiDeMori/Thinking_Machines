@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lab — bistable turbulence glitch (stitch-tile-size hypothesis)</title>
+    <style>
+      :root {
+        --danger: #ff3b30;
+        --danger-ink: #c81e14;
+        --safe: #1a9e46;
+        --safe-ink: #0f6e30;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        font: 13px system-ui, sans-serif;
+        color: #10233b;
+        background:
+          radial-gradient(120% 75% at 40% 74%, rgba(255, 253, 244, 0.5), rgba(255, 253, 244, 0) 55%),
+          linear-gradient(to bottom, #2f74cf 0%, #4189d8 26%, #66a7e6 50%, #a2ccef 74%, #d6e9f6 100%);
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 16px 18px 40px;
+      }
+      header h1 {
+        margin: 0 0 6px;
+        font-size: 18px;
+        color: #0c1c30;
+      }
+      header p {
+        margin: 0 0 4px;
+        max-width: 80ch;
+        line-height: 1.5;
+        background: rgba(255, 255, 255, 0.72);
+        border-radius: 6px;
+        padding: 8px 10px;
+      }
+      code {
+        background: rgba(0, 0, 0, 0.08);
+        padding: 0 4px;
+        border-radius: 3px;
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      }
+
+      .panel-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px 22px;
+        align-items: end;
+        background: rgba(255, 255, 255, 0.85);
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin: 12px 0;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+      }
+      .control {
+        display: grid;
+        gap: 3px;
+      }
+      .control span {
+        font-size: 12px;
+        color: #35526f;
+      }
+      .control output {
+        font-variant-numeric: tabular-nums;
+        color: #0c1c30;
+      }
+      .control input[type="range"] {
+        width: 150px;
+      }
+      .toggle {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .panels {
+        display: flex;
+        gap: 16px;
+      }
+      .panel {
+        flex: 1 1 0;
+        background: rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+        padding: 8px 8px 4px;
+        border: 2px solid transparent;
+      }
+      .panel.boundary {
+        border-color: var(--danger);
+      }
+      .panel.plateau {
+        border-color: var(--safe);
+      }
+      .panel-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin: 2px 4px 6px;
+        font-weight: 600;
+      }
+      .panel.boundary .panel-title {
+        color: #fff;
+      }
+      .panel.plateau .panel-title {
+        color: #eaffef;
+      }
+      .panel svg.blob {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: linear-gradient(to bottom, #3f86d6, #cfe6f7);
+        border-radius: 8px;
+      }
+
+      .gauge-block {
+        margin-top: 16px;
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 8px;
+        padding: 10px 14px 14px;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+      }
+      .gauge-legend {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-bottom: 6px;
+        font-size: 12px;
+        color: #35526f;
+      }
+      .swatch {
+        display: inline-block;
+        width: 22px;
+        height: 3px;
+        vertical-align: middle;
+        margin-right: 5px;
+      }
+      svg.gauge {
+        display: block;
+        width: 100%;
+        height: 92px;
+      }
+      .readouts {
+        display: flex;
+        gap: 12px;
+        margin-top: 10px;
+      }
+      .readout {
+        flex: 1 1 0;
+        border-radius: 6px;
+        padding: 8px 10px;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.5;
+        transition: box-shadow 0.05s linear, background 0.05s linear;
+      }
+      .readout.boundary {
+        background: #ffe9e7;
+        border: 1px solid var(--danger);
+      }
+      .readout.plateau {
+        background: #e6f7ec;
+        border: 1px solid var(--safe);
+      }
+      .readout .n {
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .readout.snap {
+        box-shadow: 0 0 0 4px rgba(255, 59, 48, 0.55);
+        background: #fff2a8;
+      }
+      .tag {
+        display: inline-block;
+        min-width: 42px;
+        text-align: center;
+        border-radius: 4px;
+        padding: 0 6px;
+        margin-left: 6px;
+        font-weight: 700;
+        color: #fff;
+      }
+      .tag.snap {
+        background: var(--danger);
+      }
+      .tag.calm {
+        background: var(--safe);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Bistable turbulence glitch — the tile-size / stitch hypothesis</h1>
+        <p>
+          Both blobs are <strong>stationary</strong> and share one <code>feTurbulence</code> +
+          <code>feDisplacementMap</code> filter (<code>fractalNoise</code>, <code>stitchTiles="stitch"</code>). The only
+          animated quantity is each filter's <strong>tile width</strong>, driven by a sine. With stitching on, the noise
+          is snapped to <code>round(tileWidth × baseFrequency)</code> whole periods across the tile — a step function of
+          size. The <span style="color: var(--danger-ink)">left</span> tile rides a step boundary (where the period
+          count flips), so its noise reshuffles and the silhouette snaps between two states. The
+          <span style="color: var(--safe-ink)">right</span> tile stays inside one plateau, far from any boundary, so its
+          noise only drifts and the silhouette stays smooth. Nothing moves or resizes on screen — position is
+          irrelevant (Skia ignores the tile offset); only tile <em>size</em> matters. Turn stitching off to freeze both
+          fields; raise the amplitude until the right tile's swing also reaches a boundary and it starts snapping too.
+        </p>
+      </header>
+
+      <div class="panel-controls">
+        <label class="control">
+          <span>Amplitude (tile-width px)</span>
+          <input type="range" id="amplitude" min="2" max="70" step="1" value="30" />
+          <output id="amplitude_out"></output>
+        </label>
+        <label class="control">
+          <span>Speed (sine)</span>
+          <input type="range" id="speed" min="0.1" max="4" step="0.1" value="1.2" />
+          <output id="speed_out"></output>
+        </label>
+        <label class="control">
+          <span>Base frequency</span>
+          <input type="range" id="base_frequency" min="0.005" max="0.03" step="0.001" value="0.01" />
+          <output id="base_frequency_out"></output>
+        </label>
+        <label class="control">
+          <span>Displace scale</span>
+          <input type="range" id="scale" min="0" max="80" step="1" value="40" />
+          <output id="scale_out"></output>
+        </label>
+        <label class="toggle"><input type="checkbox" id="stitch_on" checked /> stitchTiles="stitch"</label>
+        <label class="toggle"><input type="checkbox" id="paused" /> pause</label>
+      </div>
+
+      <div class="panels">
+        <div class="panel boundary">
+          <div class="panel-title">
+            <span>Rides the period-count border</span><span>→ snaps</span>
+          </div>
+          <svg class="blob" viewBox="0 0 520 300" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="200" cy="150" rx="110" ry="75" fill="#ffffff" filter="url(#turb_boundary)" />
+          </svg>
+        </div>
+        <div class="panel plateau">
+          <div class="panel-title">
+            <span>Sits inside a plateau</span><span>→ smooth</span>
+          </div>
+          <svg class="blob" viewBox="0 0 520 300" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="200" cy="150" rx="110" ry="75" fill="#ffffff" filter="url(#turb_plateau)" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="gauge-block">
+        <div class="gauge-legend">
+          <span><i class="swatch" style="background: var(--danger)"></i>period-count step boundary (<code>k|k+1</code>) — noise reshuffles here</span>
+          <span><i class="swatch" style="background: var(--safe)"></i>plateau centre (<code>k</code> whole periods) — safest size</span>
+          <span>▲ current tile width</span>
+        </div>
+        <svg class="gauge" id="gauge" viewBox="0 0 1000 92" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="readouts">
+          <div class="readout boundary" id="readout_boundary"></div>
+          <div class="readout plateau" id="readout_plateau"></div>
+        </div>
+      </div>
+    </div>
+
+    <svg width="0" height="0" style="position: absolute" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Two copies of the same chain. Only the filter's width attribute is animated (its tile size);
+             x, y and height are held fixed so the size of the noise tile is the single independent variable. -->
+        <filter id="turb_boundary" filterUnits="userSpaceOnUse" x="0" y="40" width="447" height="220" color-interpolation-filters="sRGB">
+          <feTurbulence id="noise_boundary" type="fractalNoise" baseFrequency="0.01 0.01" numOctaves="2" seed="3" stitchTiles="stitch" result="noise" />
+          <feDisplacementMap id="disp_boundary" in="SourceGraphic" in2="noise" scale="40" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="turb_plateau" filterUnits="userSpaceOnUse" x="0" y="40" width="400" height="220" color-interpolation-filters="sRGB">
+          <feTurbulence id="noise_plateau" type="fractalNoise" baseFrequency="0.01 0.01" numOctaves="2" seed="3" stitchTiles="stitch" result="noise" />
+          <feDisplacementMap id="disp_plateau" in="SourceGraphic" in2="noise" scale="40" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
+
+    <script>
+      // The shape is stationary at cx=200 rx=110 -> its ink spans x in [90, 310]; every animated tile width
+      // stays above that so the filter region always covers the shape and never clips it.
+      const TARGET_WIDTH = 420;
+
+      const filter_boundary = document.getElementById("turb_boundary");
+      const filter_plateau = document.getElementById("turb_plateau");
+      const noise_boundary = document.getElementById("noise_boundary");
+      const noise_plateau = document.getElementById("noise_plateau");
+      const disp_boundary = document.getElementById("disp_boundary");
+      const disp_plateau = document.getElementById("disp_plateau");
+      const gauge = document.getElementById("gauge");
+      const readout_boundary = document.getElementById("readout_boundary");
+      const readout_plateau = document.getElementById("readout_plateau");
+
+      const amplitude_input = document.getElementById("amplitude");
+      const speed_input = document.getElementById("speed");
+      const base_frequency_input = document.getElementById("base_frequency");
+      const scale_input = document.getElementById("scale");
+      const stitch_on = document.getElementById("stitch_on");
+      const paused = document.getElementById("paused");
+      const amplitude_out = document.getElementById("amplitude_out");
+      const speed_out = document.getElementById("speed_out");
+      const base_frequency_out = document.getElementById("base_frequency_out");
+      const scale_out = document.getElementById("scale_out");
+
+      let base_frequency = Number(base_frequency_input.value);
+      let amplitude = Number(amplitude_input.value);
+      let plateau_index = 1;
+      let boundary_center = 447;
+      let plateau_center = 400;
+      let display_min = 300;
+      let display_max = 520;
+
+      // The stitch algorithm snaps the first-octave frequency to a whole number of periods across the tile.
+      // It chooses the integer count with the smaller *relative* change, whose crossover sits at the geometric
+      // mean sqrt(lower*upper) rather than at lower+0.5. This returns that snapped count for a given tile size.
+      function stitch_period_count(tile_size, frequency) {
+        const periods = tile_size * frequency;
+        const lower = Math.floor(periods);
+        const upper = Math.ceil(periods);
+        if (lower === upper) {
+          return lower;
+        }
+        if (lower === 0) {
+          return upper;
+        }
+        return periods * periods < lower * upper ? lower : upper;
+      }
+
+      function boundary_width(count, frequency) {
+        return Math.sqrt(count * (count + 1)) / frequency;
+      }
+
+      function plateau_width(count, frequency) {
+        return count / frequency;
+      }
+
+      function recompute_layout() {
+        plateau_index = Math.max(1, Math.round(TARGET_WIDTH * base_frequency));
+        plateau_center = plateau_width(plateau_index, base_frequency);
+        boundary_center = boundary_width(plateau_index, base_frequency);
+        const low = Math.min(plateau_center, boundary_center) - amplitude - 30;
+        const high = Math.max(plateau_center, boundary_center) + amplitude + 30;
+        display_min = low;
+        display_max = high;
+      }
+
+      function gauge_x(width_value) {
+        const span = display_max - display_min;
+        const fraction = (width_value - display_min) / span;
+        return Math.max(0, Math.min(1000, fraction * 1000));
+      }
+
+      function draw_gauge(width_boundary_value, width_plateau_value) {
+        const parts = ['<line x1="0" y1="46" x2="1000" y2="46" stroke="rgba(0,0,0,0.25)" stroke-width="1" />'];
+        for (let count = 1; count < 60; count += 1) {
+          const safe = plateau_width(count, base_frequency);
+          if (safe >= display_min && safe <= display_max) {
+            const x = gauge_x(safe);
+            parts.push('<line x1="' + x + '" y1="38" x2="' + x + '" y2="54" stroke="rgba(26,158,70,0.75)" stroke-width="2" />');
+          }
+          const step = boundary_width(count, base_frequency);
+          if (step >= display_min && step <= display_max) {
+            const x = gauge_x(step);
+            parts.push('<line x1="' + x + '" y1="16" x2="' + x + '" y2="70" stroke="#ff3b30" stroke-width="2" />');
+            parts.push('<text x="' + x + '" y="12" text-anchor="middle" font-size="11" fill="#c81e14">' + count + "|" + (count + 1) + "</text>");
+          }
+        }
+        const xb = gauge_x(width_boundary_value);
+        const xp = gauge_x(width_plateau_value);
+        parts.push('<polygon points="' + (xp - 8) + ',90 ' + (xp + 8) + ',90 ' + xp + ',72" fill="#127a2e" />');
+        parts.push('<polygon points="' + (xb - 8) + ',90 ' + (xb + 8) + ',90 ' + xb + ',72" fill="#ff3b30" />');
+        gauge.innerHTML = parts.join("");
+      }
+
+      let previous_boundary_count = null;
+      let previous_plateau_count = null;
+
+      function update_readout(node, label, width_value, count, changed) {
+        const periods = (width_value * base_frequency).toFixed(3);
+        const tag = changed ? '<span class="tag snap">SNAP</span>' : '<span class="tag calm">calm</span>';
+        node.innerHTML =
+          label +
+          "<br>tile width " +
+          width_value.toFixed(1) +
+          " px &nbsp;·&nbsp; periods = width×freq = " +
+          periods +
+          '<br>snapped count <span class="n">N = ' +
+          count +
+          "</span>" +
+          tag;
+        if (changed) {
+          node.classList.add("snap");
+          window.clearTimeout(node._snap_timer);
+          node._snap_timer = window.setTimeout(function () {
+            node.classList.remove("snap");
+          }, 220);
+        }
+      }
+
+      function apply_static_settings() {
+        const mode = stitch_on.checked ? "stitch" : "noStitch";
+        noise_boundary.setAttribute("stitchTiles", mode);
+        noise_plateau.setAttribute("stitchTiles", mode);
+        const frequency_pair = base_frequency + " " + base_frequency;
+        noise_boundary.setAttribute("baseFrequency", frequency_pair);
+        noise_plateau.setAttribute("baseFrequency", frequency_pair);
+        disp_boundary.setAttribute("scale", scale_input.value);
+        disp_plateau.setAttribute("scale", scale_input.value);
+        amplitude_out.textContent = amplitude.toFixed(0) + " px";
+        speed_out.textContent = Number(speed_input.value).toFixed(1);
+        base_frequency_out.textContent = base_frequency.toFixed(3);
+        scale_out.textContent = scale_input.value;
+      }
+
+      function on_parameter_change() {
+        base_frequency = Number(base_frequency_input.value);
+        amplitude = Number(amplitude_input.value);
+        recompute_layout();
+        apply_static_settings();
+      }
+
+      for (const input of [amplitude_input, speed_input, base_frequency_input, scale_input]) {
+        input.addEventListener("input", on_parameter_change);
+      }
+      stitch_on.addEventListener("change", apply_static_settings);
+
+      let clock = 0;
+      let last_timestamp = null;
+
+      function frame(timestamp) {
+        if (last_timestamp === null) {
+          last_timestamp = timestamp;
+        }
+        const delta = timestamp - last_timestamp;
+        last_timestamp = timestamp;
+        if (!paused.checked) {
+          clock += delta;
+        }
+
+        const speed = Number(speed_input.value);
+        const sine = Math.sin((clock / 1000) * speed);
+        const width_boundary_value = boundary_center + amplitude * sine;
+        const width_plateau_value = plateau_center + amplitude * sine;
+
+        filter_boundary.setAttribute("width", width_boundary_value.toFixed(2));
+        filter_plateau.setAttribute("width", width_plateau_value.toFixed(2));
+
+        const count_boundary = stitch_period_count(width_boundary_value, base_frequency);
+        const count_plateau = stitch_period_count(width_plateau_value, base_frequency);
+        const boundary_changed = previous_boundary_count !== null && count_boundary !== previous_boundary_count;
+        const plateau_changed = previous_plateau_count !== null && count_plateau !== previous_plateau_count;
+        previous_boundary_count = count_boundary;
+        previous_plateau_count = count_plateau;
+
+        draw_gauge(width_boundary_value, width_plateau_value);
+        update_readout(readout_boundary, "Border-riding tile", width_boundary_value, count_boundary, boundary_changed);
+        update_readout(readout_plateau, "Plateau-centred tile", width_plateau_value, count_plateau, plateau_changed);
+
+        requestAnimationFrame(frame);
+      }
+
+      recompute_layout();
+      apply_static_settings();
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>
