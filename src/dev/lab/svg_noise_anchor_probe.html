@@ -78,12 +78,12 @@
     </style>
   </head>
   <body>
-    <svg id="stage" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <svg id="stage" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <!-- Screen-anchored: filterUnits=userSpaceOnUse with the region fixed to the whole viewport,
              so the feTurbulence noise is a function of fixed SVG user space. A shape drifting under
              this filter should sample a page-pinned noise field and change shape as it crosses it. -->
-        <filter id="turb_screen" filterUnits="userSpaceOnUse" x="0" y="0" width="800" height="400" color-interpolation-filters="sRGB">
+        <filter id="turb_screen" filterUnits="userSpaceOnUse" x="-200" y="-60" width="1200" height="520" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="soft" />
           <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" result="noise" />
           <feDisplacementMap id="disp_screen" in="soft" in2="noise" scale="40" xChannelSelector="R" yChannelSelector="G" />
@@ -150,10 +150,34 @@
       const disp_scale_out = document.getElementById("disp_scale_out");
       const disp_screen = document.getElementById("disp_screen");
       const disp_element = document.getElementById("disp_element");
+      const turb_screen = document.getElementById("turb_screen");
       const fps_display = document.getElementById("fps");
 
-      const DRIFT_TOP = 130;
-      const CLOUD_MARGIN = 220;
+      // Everything is in CSS pixels (the SVG has no viewBox), and the screen-anchored region, the
+      // cloud's vertical position, and the drift bounds are all derived from the live window size,
+      // so the probe adapts to any resolution. The region margin must exceed the max displacement
+      // reach (scale/2) so its clipped boundary stays off-screen.
+      const REGION_MARGIN = 160;
+      const CLOUD_SPAN = 190;
+      const CLOUD_CLEAR = CLOUD_SPAN + 150;
+
+      let view_w = window.innerWidth;
+      let view_h = window.innerHeight;
+      let drift_top = 0;
+
+      function configure() {
+        view_w = window.innerWidth;
+        view_h = window.innerHeight;
+        turb_screen.setAttribute("x", -REGION_MARGIN);
+        turb_screen.setAttribute("y", -REGION_MARGIN);
+        turb_screen.setAttribute("width", view_w + 2 * REGION_MARGIN);
+        turb_screen.setAttribute("height", view_h + 2 * REGION_MARGIN);
+        drift_top = Math.round(view_h * 0.42 - 70);
+      }
+      window.addEventListener("resize", configure);
+      configure();
+
+      let drift_x = view_w * 0.5;
 
       function apply_anchor() {
         if (screen_anchored.checked) {
@@ -182,7 +206,6 @@
 
       // The cloud drifts right-to-left across the fixed viewport and wraps, so it repeatedly crosses
       // the (page-pinned, in screen mode) noise field.
-      let drift_x = 800;
       let last_time = null;
       let fps_frames = 0;
       let fps_window_start = 0;
@@ -202,12 +225,12 @@
 
         if (last_time !== null && !paused.checked) {
           drift_x -= Number(speed.value) * ((now - last_time) / 1000);
-          if (drift_x < -CLOUD_MARGIN) {
-            drift_x = 800 + CLOUD_MARGIN;
+          if (drift_x < -CLOUD_CLEAR) {
+            drift_x = view_w + CLOUD_CLEAR;
           }
         }
         last_time = now;
-        drifter.setAttribute("transform", "translate(" + drift_x.toFixed(1) + ", " + DRIFT_TOP + ")");
+        drifter.setAttribute("transform", "translate(" + drift_x.toFixed(1) + ", " + drift_top + ")");
 
         requestAnimationFrame(frame);
       }
