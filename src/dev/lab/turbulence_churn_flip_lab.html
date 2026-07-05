@@ -210,8 +210,9 @@
              element (objectBoundingBox default), which is the behaviour under test. -->
         <filter id="turb" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
-          <feTurbulence id="turb_noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise_raw" />
-          <feOffset id="turb_offset" in="noise_raw" dx="0" dy="0" result="noise" />
+          <feTurbulence id="turb_noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" x="0" y="0" width="128" height="128" result="tile" />
+          <feTile in="tile" result="tiled" />
+          <feOffset id="turb_offset" in="tiled" dx="0" dy="0" result="noise" />
           <feDisplacementMap id="disp" in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
         </filter>
 
@@ -219,8 +220,9 @@
              of tracking content, so a breathing ink box cannot move the noise anchor. -->
         <filter id="turb_fixed" filterUnits="userSpaceOnUse" x="-150" y="-150" width="620" height="430" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
-          <feTurbulence id="turb_fixed_noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise_raw" />
-          <feOffset id="turb_fixed_offset" in="noise_raw" dx="0" dy="0" result="noise" />
+          <feTurbulence id="turb_fixed_noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" x="0" y="0" width="128" height="128" result="tile" />
+          <feTile in="tile" result="tiled" />
+          <feOffset id="turb_fixed_offset" in="tiled" dx="0" dy="0" result="noise" />
           <feDisplacementMap id="disp_fixed" in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
@@ -265,6 +267,11 @@
         <span>Morph direction</span>
         <input type="range" id="morph_direction" min="-20" max="20" step="0.1" value="0" />
         <output id="morph_direction_out"></output>
+      </div>
+      <div class="row">
+        <span>Tile size</span>
+        <input type="range" id="tile_size" min="64" max="256" step="2" value="128" />
+        <output id="tile_size_out"></output>
       </div>
       <div class="conditions" id="conditions">
         <strong>Anchor condition</strong>
@@ -381,6 +388,8 @@
       const morph_speed_out = document.getElementById("morph_speed_out");
       const morph_direction = document.getElementById("morph_direction");
       const morph_direction_out = document.getElementById("morph_direction_out");
+      const tile_size = document.getElementById("tile_size");
+      const tile_size_out = document.getElementById("tile_size_out");
 
       function selected_condition() {
         return document.querySelector('input[name="cond"]:checked').value;
@@ -435,11 +444,22 @@
         octaves_out.textContent = octaves.value;
       }
 
+      // The feTurbulence tile the noise repeats: also the wrap period the drift resets on. Smaller
+      // repeats more visibly across the cloud; larger repeats less but needs a wider region margin
+      // or its padding creeps onto the cloud.
+      function apply_tile_size() {
+        for (const noise of [turb_noise, turb_fixed_noise]) {
+          noise.setAttribute("width", tile_size.value);
+          noise.setAttribute("height", tile_size.value);
+        }
+        tile_size_out.textContent = tile_size.value + "px";
+      }
+
       // Static source + animated noise: the source shape is frozen, so its bounding box never
       // breathes (no glitch, region stays tight). The shape change comes from drifting the noise
-      // field one way under the still cloud, at a chosen rate and direction. The drift accumulates
-      // unbounded — the feOffset eventually slides the noise past the region and the edge artifact
-      // grows — so this is a look-finding tool, not the final seamless-scroll mechanism.
+      // field one way under the still cloud. The feTile chain makes the noise periodic with the tile
+      // size, so wrapping the offset by one tile keeps the drift endless and seamless — what leaves
+      // one side re-enters the other, and the padding stays a tile-width off the cloud.
       let morph_distance = 0;
       let morph_last_time = null;
       function update_noise_morph(now) {
@@ -455,8 +475,10 @@
         morph_distance += rate * ((now - morph_last_time) / 1000);
         morph_last_time = now;
         const direction = (Number(morph_direction.value) * Math.PI) / 180;
-        const dx = (morph_distance * Math.cos(direction)).toFixed(2);
-        const dy = (morph_distance * Math.sin(direction)).toFixed(2);
+        const tile = Number(tile_size.value);
+        const wrap = (value) => (((value % tile) + tile) % tile).toFixed(2);
+        const dx = wrap(morph_distance * Math.cos(direction));
+        const dy = wrap(morph_distance * Math.sin(direction));
         for (const offset of [turb_offset, turb_fixed_offset]) {
           offset.setAttribute("dx", dx);
           offset.setAttribute("dy", dy);
@@ -477,6 +499,7 @@
       morph_direction.addEventListener("input", () => {
         morph_direction_out.textContent = morph_direction.value + "°";
       });
+      tile_size.addEventListener("input", apply_tile_size);
       document.getElementById("reset").addEventListener("click", reroll_all);
 
       reroll_all();
@@ -484,6 +507,7 @@
       apply_churn_amp();
       apply_disp_scale();
       apply_octaves();
+      apply_tile_size();
       morph_speed_out.textContent = morph_speed.value + "px/s";
       morph_direction_out.textContent = morph_direction.value + "°";
 
