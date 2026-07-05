@@ -28,6 +28,29 @@
         width: 100%;
         height: 100%;
       }
+
+      .hills-scene__flora {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .hills-scene__hint {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        z-index: 4;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.72);
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+        font: 12px system-ui, sans-serif;
+        color: #234;
+        user-select: none;
+      }
     </style>
   </head>
   <body>
@@ -46,6 +69,412 @@
         <path d="M0,76 C22,70 44,67 64,68 C82,69 92,70 100,67 L100,100 L0,100 Z" fill="url(#hills-scene-hill-far)" />
         <path d="M0,73 C14,60 30,55 46,58 C64,62 82,73 100,71 L100,100 L0,100 Z" fill="url(#hills-scene-hill-near)" />
       </svg>
+      <canvas class="hills-scene__flora" id="flora"></canvas>
+      <div class="hills-scene__hint" id="hint">click: new seed · G: hide</div>
     </div>
+
+    <script>
+      // Tuning surface. Lengths are fractions of viewport height so the scene keeps its
+      // proportions across window sizes; counts are per full width.
+      const config = {
+        seed: 0x5eed,
+        near_fringe: {
+          spacing_pixels: 7,
+          jitter_pixels: 4,
+          height_min_fraction: 0.014,
+          height_max_fraction: 0.032,
+          base_width_fraction: 0.004,
+        },
+        far_fringe: {
+          spacing_pixels: 9,
+          jitter_pixels: 4,
+          height_min_fraction: 0.008,
+          height_max_fraction: 0.018,
+          base_width_fraction: 0.0035,
+          // Only sprout where the far crest clears the near crest by this margin, so far
+          // blades live in the open sky band and never float over the nearer hill.
+          clearance_fraction: 0.012,
+        },
+        field: {
+          tuft_count: 120,
+          blades_per_tuft_min: 3,
+          blades_per_tuft_max: 7,
+          height_min_fraction: 0.02,
+          height_max_fraction: 0.055,
+          base_width_fraction: 0.0045,
+          // Higher values crowd tufts toward the foreground (the bottom of the field).
+          foreground_bias: 2.2,
+          // Depth 0 (at the crest) to depth 1 (screen bottom) scales a tuft between these.
+          near_scale: 0.6,
+          far_scale: 1.7,
+        },
+        flowers: {
+          count: 16,
+          stem_height_min_fraction: 0.04,
+          stem_height_max_fraction: 0.085,
+          foreground_bias: 1.5,
+          near_scale: 0.7,
+          far_scale: 1.35,
+          leaf_probability: 0.55,
+        },
+      };
+
+      // Near and far hill silhouettes as cubic bezier segments in the SVG's 0..100 space,
+      // mirroring the two <path> crests above so grass can root exactly on the edge.
+      const near_hill_segments = [
+        [[0, 73], [14, 60], [30, 55], [46, 58]],
+        [[46, 58], [64, 62], [82, 73], [100, 71]],
+      ];
+      const far_hill_segments = [
+        [[0, 76], [22, 70], [44, 67], [64, 68]],
+        [[64, 68], [82, 69], [92, 70], [100, 67]],
+      ];
+
+      const flower_palette = [
+        { petal: "#ffffff", center: "#ffce3d", petals: 8 },
+        { petal: "#ffffff", center: "#ffce3d", petals: 8 },
+        { petal: "#ffd23f", center: "#e8892b", petals: 6 },
+        { petal: "#ff8fb3", center: "#ffe66d", petals: 6 },
+        { petal: "#e8503a", center: "#3a2b1a", petals: 5 },
+        { petal: "#6f93e6", center: "#33407a", petals: 6 },
+        { petal: "#b98ce0", center: "#ffce3d", petals: 6 },
+      ];
+
+      const canvas = document.getElementById("flora");
+      const context = canvas.getContext("2d");
+      const hint = document.getElementById("hint");
+
+      let view_width = 0;
+      let view_height = 0;
+      let seed = config.seed;
+      let sprites = [];
+
+      /** Seeded mulberry32 generator; same routine the project's visuals use, so a seed
+       *  reproduces a scene exactly. */
+      function create_rng(seed_value) {
+        let state = seed_value >>> 0;
+        return function next() {
+          state = (state + 0x6d2b79f5) | 0;
+          let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+          mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+          return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function random_between(rng, minimum, maximum) {
+        return minimum + (maximum - minimum) * rng();
+      }
+
+      function random_int(rng, minimum, maximum) {
+        return minimum + Math.floor(rng() * (maximum - minimum + 1));
+      }
+
+      function pick(rng, items) {
+        return items[Math.floor(rng() * items.length)];
+      }
+
+      function evaluate_cubic(segment, t) {
+        const [p0, c1, c2, p1] = segment;
+        const u = 1 - t;
+        const a = u * u * u;
+        const b = 3 * u * u * t;
+        const c = 3 * u * t * t;
+        const d = t * t * t;
+        return [
+          a * p0[0] + b * c1[0] + c * c2[0] + d * p1[0],
+          a * p0[1] + b * c1[1] + c * c2[1] + d * p1[1],
+        ];
+      }
+
+      /** Flattens the bezier crest into a monotonic x-sorted polyline in 0..100 space. */
+      function build_crest_polyline(segments, samples_per_segment) {
+        const points = [];
+        segments.forEach((segment, index) => {
+          const first = index === 0 ? 0 : 1;
+          for (let step = first; step <= samples_per_segment; step += 1) {
+            points.push(evaluate_cubic(segment, step / samples_per_segment));
+          }
+        });
+        return points;
+      }
+
+      const near_crest = build_crest_polyline(near_hill_segments, 48);
+      const far_crest = build_crest_polyline(far_hill_segments, 48);
+
+      /** Height of a crest at a given horizontal position, both in the SVG's 0..100 space. */
+      function crest_height_at(polyline, x_unit) {
+        const clamped = Math.min(100, Math.max(0, x_unit));
+        for (let index = 0; index < polyline.length - 1; index += 1) {
+          const current = polyline[index];
+          const following = polyline[index + 1];
+          if (clamped >= current[0] && clamped <= following[0]) {
+            const span = following[0] - current[0];
+            const ratio = span > 0 ? (clamped - current[0]) / span : 0;
+            return current[1] + (following[1] - current[1]) * ratio;
+          }
+        }
+        return polyline[polyline.length - 1][1];
+      }
+
+      function near_crest_y(x_pixels) {
+        return (crest_height_at(near_crest, (x_pixels / view_width) * 100) / 100) * view_height;
+      }
+
+      function far_crest_y(x_pixels) {
+        return (crest_height_at(far_crest, (x_pixels / view_width) * 100) / 100) * view_height;
+      }
+
+      function grass_colors(rng, depth, far) {
+        const hue = Math.round(96 + random_between(rng, -8, 14));
+        const saturation = far
+          ? Math.round(32 + random_between(rng, -6, 8))
+          : Math.round(52 + random_between(rng, -10, 14));
+        const base_light = far ? 47 : Math.round(27 - depth * 3 + random_between(rng, -4, 5));
+        let tip_light = base_light + (far ? 10 : Math.round(15 + random_between(rng, 0, 10)));
+        if (!far && rng() < 0.12) {
+          tip_light += 12;
+        }
+        return {
+          base: `hsl(${hue}, ${saturation}%, ${base_light}%)`,
+          tip: `hsl(${hue}, ${saturation}%, ${tip_light}%)`,
+        };
+      }
+
+      /** A single tapered blade: two quadratic curves from the base corners to the tip, bent
+       *  sideways by `bend` and leaning its tip by `lean`. */
+      function draw_blade(blade) {
+        const { root_x, root_y, height, base_width, lean, bend, colors } = blade;
+        const tip_x = root_x + lean;
+        const tip_y = root_y - height;
+        const control_x = root_x + lean * 0.5 + bend;
+        const control_y = root_y - height * 0.55;
+        const half = base_width / 2;
+
+        const gradient = context.createLinearGradient(root_x, root_y, tip_x, tip_y);
+        gradient.addColorStop(0, colors.base);
+        gradient.addColorStop(1, colors.tip);
+        context.fillStyle = gradient;
+
+        context.beginPath();
+        context.moveTo(root_x - half, root_y);
+        context.quadraticCurveTo(control_x - half * 0.5, control_y, tip_x, tip_y);
+        context.quadraticCurveTo(control_x + half * 0.5, control_y, root_x + half, root_y);
+        context.closePath();
+        context.fill();
+      }
+
+      function make_blade(rng, root_x, root_y, spec, depth, far) {
+        const height = random_between(rng, spec.height_min_fraction, spec.height_max_fraction) * view_height;
+        return {
+          root_x,
+          root_y,
+          height,
+          base_width: spec.base_width_fraction * view_height,
+          lean: random_between(rng, -0.35, 0.35) * height,
+          bend: random_between(rng, -0.18, 0.18) * height,
+          colors: grass_colors(rng, depth, far),
+        };
+      }
+
+      function make_fringe(rng, spec, crest_y_at, far) {
+        const blades = [];
+        for (let x = -spec.jitter_pixels; x <= view_width + spec.jitter_pixels; x += spec.spacing_pixels) {
+          const root_x = x + random_between(rng, -spec.jitter_pixels, spec.jitter_pixels);
+          const root_y = crest_y_at(root_x);
+          if (far) {
+            const clearance = spec.clearance_fraction * view_height;
+            if (root_y > near_crest_y(root_x) - clearance) {
+              continue;
+            }
+          }
+          const blade = make_blade(rng, root_x, root_y, spec, 0, far);
+          blades.push({ root_y, draw: () => draw_blade(blade) });
+        }
+        return blades;
+      }
+
+      function make_field_tufts(rng) {
+        const spec = config.field;
+        const tufts = [];
+        for (let index = 0; index < spec.tuft_count; index += 1) {
+          const root_x = random_between(rng, 0, view_width);
+          const crest = near_crest_y(root_x);
+          const depth = Math.pow(rng(), 1 / spec.foreground_bias);
+          const root_y = crest + depth * (view_height - crest);
+          const scale = spec.near_scale + depth * (spec.far_scale - spec.near_scale);
+          const blade_spread = spec.base_width_fraction * view_height * 5 * scale;
+
+          const blades = [];
+          const count = random_int(rng, spec.blades_per_tuft_min, spec.blades_per_tuft_max);
+          for (let step = 0; step < count; step += 1) {
+            const offset = random_between(rng, -blade_spread, blade_spread);
+            const blade = make_blade(rng, root_x + offset, root_y + random_between(rng, -2, 2), spec, depth, false);
+            blade.height *= scale;
+            blades.push(blade);
+          }
+          tufts.push({
+            root_y,
+            draw: () => {
+              for (const blade of blades) {
+                draw_blade(blade);
+              }
+            },
+          });
+        }
+        return tufts;
+      }
+
+      function draw_flower(flower) {
+        context.strokeStyle = flower.stem_color;
+        context.lineWidth = flower.stem_width;
+        context.lineCap = "round";
+        context.beginPath();
+        context.moveTo(flower.root_x, flower.root_y);
+        context.quadraticCurveTo(flower.stem_control_x, flower.stem_control_y, flower.bloom_x, flower.bloom_y);
+        context.stroke();
+
+        if (flower.leaf) {
+          context.save();
+          context.translate(flower.leaf_x, flower.leaf_y);
+          context.rotate(flower.leaf_angle);
+          context.fillStyle = flower.leaf_color;
+          context.beginPath();
+          context.ellipse(flower.leaf_length, 0, flower.leaf_length, flower.leaf_width, 0, 0, Math.PI * 2);
+          context.fill();
+          context.restore();
+        }
+
+        context.fillStyle = flower.petal_color;
+        for (let index = 0; index < flower.petals; index += 1) {
+          context.save();
+          context.translate(flower.bloom_x, flower.bloom_y);
+          context.rotate(flower.phase + (index * Math.PI * 2) / flower.petals);
+          context.beginPath();
+          context.ellipse(flower.petal_length * 0.95, 0, flower.petal_length, flower.petal_width, 0, 0, Math.PI * 2);
+          context.fill();
+          context.restore();
+        }
+
+        context.fillStyle = flower.center_color;
+        context.beginPath();
+        context.arc(flower.bloom_x, flower.bloom_y, flower.center_radius, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      function make_flowers(rng) {
+        const spec = config.flowers;
+        const flowers = [];
+        for (let index = 0; index < spec.count; index += 1) {
+          const root_x = random_between(rng, view_width * 0.04, view_width * 0.96);
+          const crest = near_crest_y(root_x);
+          const depth = Math.pow(rng(), 1 / spec.foreground_bias);
+          const root_y = crest + depth * (view_height - crest);
+          const scale = spec.near_scale + depth * (spec.far_scale - spec.near_scale);
+
+          const stem_height =
+            random_between(rng, spec.stem_height_min_fraction, spec.stem_height_max_fraction) * view_height * scale;
+          const lean = random_between(rng, -0.18, 0.18) * stem_height;
+          const bloom_x = root_x + lean;
+          const bloom_y = root_y - stem_height;
+          const swatch = pick(rng, flower_palette);
+          const petal_length = stem_height * random_between(rng, 0.24, 0.32);
+
+          const has_leaf = rng() < spec.leaf_probability;
+          const leaf_along = random_between(rng, 0.35, 0.6);
+
+          flowers.push({
+            root_y,
+            draw: () =>
+              draw_flower({
+                root_x,
+                root_y,
+                bloom_x,
+                bloom_y,
+                stem_control_x: root_x + lean * 0.4,
+                stem_control_y: root_y - stem_height * 0.55,
+                stem_color: "#3f7d2a",
+                stem_width: Math.max(1, stem_height * 0.03),
+                phase: random_between(rng, 0, Math.PI * 2),
+                petals: swatch.petals,
+                petal_color: swatch.petal,
+                center_color: swatch.center,
+                petal_length,
+                petal_width: petal_length * random_between(rng, 0.42, 0.56),
+                center_radius: petal_length * random_between(rng, 0.5, 0.66),
+                leaf: has_leaf,
+                leaf_x: root_x + lean * leaf_along,
+                leaf_y: root_y - stem_height * leaf_along,
+                leaf_angle: (rng() < 0.5 ? -1 : 1) * random_between(rng, 0.4, 0.9),
+                leaf_length: stem_height * 0.16,
+                leaf_width: stem_height * 0.06,
+                leaf_color: "#4c8a26",
+              }),
+          });
+        }
+        return flowers;
+      }
+
+      /** Builds every sprite for the current viewport and orders them back-to-front, so
+       *  foreground grass and flowers correctly overlap the ones behind them. */
+      function build_sprites(rng) {
+        const all = [
+          ...make_fringe(rng, config.far_fringe, far_crest_y, true),
+          ...make_fringe(rng, config.near_fringe, near_crest_y, false),
+          ...make_field_tufts(rng),
+          ...make_flowers(rng),
+        ];
+        all.sort((first, second) => first.root_y - second.root_y);
+        return all;
+      }
+
+      function resize_canvas() {
+        const device_pixel_ratio = window.devicePixelRatio || 1;
+        view_width = window.innerWidth;
+        view_height = window.innerHeight;
+        canvas.width = Math.round(view_width * device_pixel_ratio);
+        canvas.height = Math.round(view_height * device_pixel_ratio);
+        canvas.style.width = `${view_width}px`;
+        canvas.style.height = `${view_height}px`;
+        context.setTransform(device_pixel_ratio, 0, 0, device_pixel_ratio, 0, 0);
+      }
+
+      function render() {
+        context.clearRect(0, 0, view_width, view_height);
+        for (const sprite of sprites) {
+          sprite.draw();
+        }
+      }
+
+      function regenerate() {
+        resize_canvas();
+        sprites = build_sprites(create_rng(seed));
+        render();
+      }
+
+      let resize_scheduled = false;
+      window.addEventListener("resize", () => {
+        if (resize_scheduled) {
+          return;
+        }
+        resize_scheduled = true;
+        requestAnimationFrame(() => {
+          resize_scheduled = false;
+          regenerate();
+        });
+      });
+
+      canvas.addEventListener("click", () => {
+        seed = Math.floor(Math.random() * 0xffffffff);
+        regenerate();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if ((event.key === "g" || event.key === "G") && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          hint.style.display = hint.style.display === "none" ? "" : "none";
+        }
+      });
+
+      regenerate();
+    </script>
   </body>
 </html>
