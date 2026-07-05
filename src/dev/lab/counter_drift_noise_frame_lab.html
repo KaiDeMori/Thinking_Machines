@@ -296,7 +296,7 @@
 
     <div class="panel panel--readout" id="readout">—</div>
 
-    <div class="panel panel--fps" id="fps">-- fps</div>
+    <div class="panel panel--fps" id="fps">-- ms</div>
 
     <script>
       // The spec's Perlin lattice repeats every 256 lattice cells, so the noise field is exactly
@@ -561,20 +561,13 @@
       }
 
       let last_time = null;
-      let fps_frames = 0;
-      let fps_window_start = 0;
-      let fps_started = false;
 
       function frame(now) {
-        if (!fps_started) {
-          fps_window_start = now;
-          fps_started = true;
-        }
-        fps_frames += 1;
-        if (now - fps_window_start >= 500) {
-          fps_display.textContent = String(Math.round((fps_frames * 1000) / (now - fps_window_start))).padStart(3, " ") + " fps";
-          fps_frames = 0;
-          fps_window_start = now;
+        if (last_time !== null) {
+          // Raw, unclamped time since the previous frame, shown every frame — the spacing the
+          // 500 ms mean hid. Steady ~31 ms reads as smooth; alternating or spiking values are
+          // the stutter.
+          fps_display.textContent = (now - last_time).toFixed(1).padStart(6, " ") + " ms";
         }
 
         if (last_time !== null && !paused.checked) {
