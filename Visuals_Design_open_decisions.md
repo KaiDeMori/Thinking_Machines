@@ -4,131 +4,47 @@ A temporary working file. The locked-decision list keeps the context in one plac
 
 ## Locked so far
 
-Terminology: a **world** is an engine/scene with one settings vocabulary (Clouds in the sky, Fractal Clouds, Animated typography, Away, later Starfield). A **style** is a named settings object of a world, shipped or user-saved. A **mode** is a style we shipped (cartoon, fluffy, turbulent, gooey). Every mode is a style; not every style is a mode.
+Terminology: a **world** is an engine/scene with one settings vocabulary. The worlds: `clouds_in_the_sky` (the modes engine), `fractal_clouds` (the counter-drift engine), `animated_typography`, `away`, later `starfield`. A **style** is a named settings object of a world, shipped or user-saved. A **mode** is a style we shipped (cartoon, fluffy, turbulent, gooey). Every mode is a style; not every style is a mode.
+
+The current simple clouds visual (`src/thinking_visuals/visuals/clouds_in_the_sky.ts`) is a placeholder, removed when the `clouds_in_the_sky` world lands. There is no "classic" mode.
 
 The shelf is the picker. Every selectable visual is one button — image plus caption beneath — on the waiting screen. Buttons cluster by world; built-ins keep a fixed order; custom styles append in creation order; custom styles are per-user.
 
-Visuals are UI-less by default. `G` toggles the friendly panel; the expert controls open through a door nested inside the panel, not a second hotkey. Time control is a Play/Pause button only: pause halts all automatic animation for tuning, play resumes where it left off.
+Visuals are UI-less by default. `G` toggles the friendly panel; the expert controls open through a door nested inside the panel, not a second hotkey. Time control is a Play/Pause button only: pause halts all automatic animation for tuning, play resumes where it left off. Driver-owned sliders keep the live glitch while playing (option a): moving one shows the value for a moment before the driver overwrites it — honest behind-the-scenes behavior, explainable by Otis in the earned topic.
+
+Panel architecture: every control declares its level (friendly or expert), so moving a control between levels is a one-field change. Which controls sit at which level is lab taste, tuned by feel per world and recorded once settled.
 
 The pace invariant: ramp-up, ramp-down, and growth timing are module constants and never fields of the style object. Save cannot capture them; no custom style can change how a world breathes.
 
 Save mints a shelf button: the user names the style, the app captures an image from the live scene at save time (downscale + crop), and the button appears in the world's cluster.
 
-The meadow: the scene starts at an empty hill; grass grows almost imperceptibly; flowers start later and grow slower; both cap into a stable, complete scene that outlasts the clearing sky. Integrated with the cloud styles, not a separate visual.
+One meadow, shared: the hills with grass and flowers (`src/dev/lab/enhanced_hills.html`) become one component that grounds both `clouds_in_the_sky` and `fractal_clouds`. The scene starts at an empty hill; grass grows almost imperceptibly; flowers start later and grow slower; both cap into a stable, complete scene that outlasts the clearing sky.
 
-The earned topic: a per-user, per-world `world_selection_counter` counts visual selections. Crossing the threshold makes a topic button appear at the next topic start — a deterministic offer, never in-conversation behavior. Otis is transparent about the counter when asked.
+Watch time replaces the selection counter: a per-user `world_watch_time` record accumulates seconds per world — timestamp when the scene is shown, timestamp when it is disposed, the difference added on dispose. Crossing a threshold makes a topic button appear at the next topic start — a deterministic offer, never in-conversation behavior. Otis is transparent about the measurement when asked.
 
-Realm gating: the world manuals live in realm files listed only in the earned topic's tool bundle (via `compose_tool_bundles`); regular conversations never see them in the roster. The Fractal Clouds manual carries the fractal doorway (self-similarity, why `fractalNoise` is named that), not just sliders.
+Realms: one realm per world. When a "What about <World>?" topic button is clicked, all world-realms are listed in that turn's bundle (via `compose_tool_bundles`), and the earned world's realm is pre-attached — its body in context from the first turn, no tool round-trip. Regular conversations never see the world-realms in the roster. Note: pre-attaching is a small new mechanism (realms are tool-only today); how the body is injected is settled at build time. The Fractal Clouds manual carries the fractal doorway (self-similarity, why `fractalNoise` is named that), not just sliders.
+
+Custom style storage: one wrapper shape for shipped and saved styles — the wrapper owns identity and provenance, the settings object stays pure engine values. The only difference is origin: modes are hard-coded, custom styles live in the per-user IndexedDB store, captured images as blobs in the same namespace.
+
+Milestones: the visuals milestone lands **before** M5 (music is postponed — it comes from a different direction and builds on infrastructure from before). Two slices: first worlds/shelf/panel/Save/meadow (pure experience layer), then earned topics + realms. The Fractal Clouds lab experiments are complete; the remaining work is integration.
 
 "Fractal Clouds" is the enhanced cloud world's name. "Share a sky" (style JSON export/import between users) goes to `future_ideas.md`.
 
-## D1 — Driver-owned sliders while playing
+## D2 — Shape of the earned invitation, and the thresholds
 
-Context: with the scene playing, a slider whose value the animation driver also writes (growth height, ramp-driven counts) glitches — the user's value flashes and is overwritten. Purely look-driven sliders apply live and are unaffected.
+Context: `world_watch_time` accumulates per world (locked). Open is what crossing a threshold produces at topic start, given several worlds can cross it over time, and what the threshold values are.
 
-Options: (a) keep the glitch — honest behind-the-scenes behavior, a discovery in itself; (b) gate writes on pause — moving such a slider while playing silently does nothing; (c) disable driver-owned sliders while playing, with a hint ("pause to change"), so the relationship is visible without glitch or silent failure.
+Options: (a) each world earns its own button, buttons persist — could accumulate several extra buttons over time; (b) one invitation slot, serial: it shows the world with the highest watch time past its threshold that has not yet had its conversation; after that conversation happens, the slot may later offer the next world.
 
-Recommendation: (c). A control that visibly fights back reads as "broken" to a kid faster than it reads as "deep"; the honest lesson about the driver is better delivered by Otis in the earned topic. (a) is defensible if the glitch is judged charming by eye.
+Threshold note: thresholds are probably per-world values, not one global number — `away` is designed to be left open while the user is gone, so its watch time accumulates on a different scale than an actively-watched sky.
 
-Decision: (a) — I follow your reasoning completely.
-
-## D2 — Shape of the earned invitation
-
-Context: `world_selection_counter` is per-world (locked). Open is what crossing the threshold produces at topic start, given several worlds can cross it over time, and what the threshold is.
-
-Options: (a) each world earns its own button, buttons persist — could accumulate several extra buttons over weeks; (b) one invitation slot, serial: it shows the top not-yet-visited world past threshold; after that conversation happens, the slot may later offer the next world. Threshold suggestion in both: 3 selections.
-
-Recommendation: (b) with threshold 3. Invitations arrive one at a time, topic start stays calm, and every world still gets its moment eventually.
+Recommendation: (b), with per-world thresholds picked by feel (a first guess: tens of minutes for the skies, and either a much higher value for `away` or no earned topic for it at all).
 
 Decision:
-Hold on. what do you mean? i thought we already established:
-UI is categorized by "World" (eg: animated typography) and each World has multiple buttons (Settings).
-We would accumulate over Worlds. So select cartoon clouds once and later gooey clouds would count be counted as +2 for the "Clouds in the Sky World".
-But i actually want to pivot completely 🙈
-more about that later.
-
-## D3 — Classic clouds
-
-Context: the current simple `clouds_in_the_sky` (five CSS clouds) stays alive. Open is where it lives long-term.
-
-Options: (a) its own tiny world — zero work, no settings, no panel; (b) re-expressed as a shipped mode ("classic") of the puff-engine world once the look matches by eye, retiring the 27-line implementation only after that parity — it then inherits the meadow, the panel, and Save.
-
-Recommendation: (b), with (a) as the free interim state. No urgency; parity is judged by eye in the lab.
-
-Decision:
-There is no "classic".
-Sorry. I should have clarified earlier.
-That was a placeholder we can gladly remove.
-
-## D4 — Meadow scope
-
-Context: the meadow is locked into the puff-engine cloud world. Open is whether it also grounds Fractal Clouds.
-
-Options: (a) puff world only; (b) both cloud worlds — the meadow is canvas and engine-agnostic, but a photoreal sky over a stylized meadow may clash.
-
-Recommendation: decide (b) vs (a) by eye in the lab once Fractal Clouds has a scene to look at; record no preference now.
-
-Note: there is no "puff world". please be more precise in the words you choose to describe semantically settled things. thx.
-
-Decision:
-One Meadow to rule them all! Once you had a look at our new and moste awesomest [sic] `src/dev/lab/enhanced_hills.html` you will know what i meant.
-We will have to find a way to use the same "hills" (incl grass & flowers) in both Worlds:
-* clouds_in_the_sky
-* fractal_clouds
-
-## D5 — Realm granularity
-
-Context: the manuals are bundle-gated (locked). Open is one realm or several.
-
-Options: (a) one shared thinking-visuals realm with per-world sections; (b) one realm per world, the earned topic's bundle carrying the earned world's realm (or all of them, since the bundle is per-turn anyway).
-
-Recommendation: (b). Manuals differ per world, per-world files keep each realm small, and the registry makes a realm one authored file either way.
-
-Decision:
-One Realm per World.
-All World-Realms are made available when any future "What about <World>?" topic button is clicked, and only the corresponding Realm is fully pre-attached.
-Makes sense? 🤔
-
-## D6 — Custom style storage
-
-Context: the engine's settings object (`Cloud_mode`) currently carries `id` and `label` inside it. Custom styles need identity, ownership, and an image. Shipped modes live in code; only user styles live in a store.
-
-Proposal (confirm or edit): identity moves to a wrapper and the engine object stays pure settings. User styles live in a per-user store (IndexedDB, alongside notebooks); the captured image is stored as a blob in the same namespace, referenced by key — localStorage is wrong for images. See the JSON shapes below.
-
-Decision:
-yes. of course you are right: images go to IndexedDB.
-And that wrapper is necessary.
-I think it is necessary for a good architecture to have only one shape, as you suggest and the real difference is only where they are stored / come from.
-Modes -> "pre-everything"; hard-coded
-Custom Style -> IndexDB
-
-
-## D7 — Milestone placement and slicing
-
-Context: none of this blocks M5 (music), which is planned next and already touches topic start with the fifth button.
-
-Proposal: land after M5, as two slices — first worlds/shelf/panel/Save/meadow (pure experience layer, no new Otis machinery), then earned topic + realms (rides on M5's settled topic-start surface). Fractal Clouds ships as its own world whenever the lab work ripens, independent of both.
-
-Recommendation: as proposed, but the ordering is yours.
-
-Decision:
-Lab work is **over ripe** 😁
-Our scientists worked day and night and all experiments are done. jk. no scientists were harmed during the production of this app. 🤣
-There is still a massive "Integration Hell" step ahead, but that got a lot less scary since we know now that we split the two cloudy Worlds (ha, now i did it too, invented "invalid" wording 🙈).
-I would prefer to postpone "Music" since it comes from a different direction, conceptually and would built on infrastructure from before.
-
-## D8 — Friendly panel contents
-
-Context: which few sliders the first `G` panel shows (per world) before the expert door.
-
-Proposal: this is lab taste, not a design decision — pick by feel per world and record the outcome in the planning doc, the way mode values are tuned and exported today.
-
-Decision:
-idk. you are right. We'll have to see. I guess that means it would be opportune to get an architecture that allows us to easily "switch level" for individual controls. Or maybe not and i am overthinking this.
 
 ## Example JSON shapes (illustrative values)
 
-The settings object — exactly today's `Cloud_mode` minus identity (see D6). Note what is absent: no ramp or growth fields anywhere — the pace invariant, visible:
+The settings object — exactly today's `Cloud_mode` minus identity (see the storage decision). `silhouette` picks the cloud shape generator: `symmetric` is the fixed identical-puff layout (the cartoon look), `varied` generates a unique layout per cloud. Note what is absent: no ramp or growth fields anywhere — the pace invariant, visible:
 
 ```json
 {
@@ -153,8 +69,6 @@ The settings object — exactly today's `Cloud_mode` minus identity (see D6). No
 }
 ```
 
-It looks good, but to be honest: I have no idea anymore what `"silhouette": "symmetric"` means. I don't want to look it up to keep in the spirit of this document, but i remember we had a horizontal "flip" at some point but I thought we got rid of that. not sure. ignore.
-
 A saved custom style — the wrapper owns identity and provenance; `settings` is the object above; `image_key` points at the blob in the per-user store:
 
 ```json
@@ -167,19 +81,8 @@ A saved custom style — the wrapper owns identity and provenance; `settings` is
   "settings": { "…": "the settings object above" }
 }
 ```
-Looks perfect! 👍
 
-The selection counter — one per-user record:
-
-*where is it gone?!*
-
-…
-
-## The Big Pivot
-
-Forget the integer counter. What we really want is "watch time".
-Simple timestamp when the Scene is shown and when it is dipsosed.
-We take the diff and add it to the "watch_time" in seconds.
+The watch-time record — one per user, seconds per world:
 
 ```json
 {
@@ -189,4 +92,3 @@ We take the diff and add it to the "watch_time" in seconds.
   "away": 58
 }
 ```
-(yes, fractal_clouds really is **that** good 🤣, jk, fictional values, obviously)
