@@ -1,6 +1,6 @@
 # Thinking visuals — open design decisions
 
-A temporary working file. The locked-decision list keeps the context in one place; each open decision below ends with a `Decision:` line to edit directly. Once every decision is locked, this file dissolves into `planning/experience/thinking_visuals.md` plus the satellite edits (`thinking_time.md`, `AGENTS.md`, `roadmap_and_milestones.md`, `future_ideas.md`) and is deleted.
+A temporary working file. All decisions are locked. Next this file dissolves into `planning/experience/thinking_visuals.md` plus the satellite edits (`thinking_time.md`, `AGENTS.md`, `roadmap_and_milestones.md`, `future_ideas.md`) and is deleted.
 
 ## Locked so far
 
@@ -20,7 +20,7 @@ Save mints a shelf button: the user names the style, the app captures an image f
 
 One meadow, shared: the hills with grass and flowers (`src/dev/lab/enhanced_hills.html`) become one component that grounds both `clouds_in_the_sky` and `fractal_clouds`. The scene starts at an empty hill; grass grows almost imperceptibly; flowers start later and grow slower; both cap into a stable, complete scene that outlasts the clearing sky.
 
-Watch time replaces the selection counter: a per-user `world_watch_time` record accumulates seconds per world — timestamp when the scene is shown, timestamp when it is disposed, the difference added on dispose. Crossing a threshold makes a topic button appear at the next topic start — a deterministic offer, never in-conversation behavior. Otis is transparent about the measurement when asked. Thresholds are per-world values, picked by feel and recorded per world; a world may have no earned topic at all (`away` is the likely case — it is designed to accumulate time while nobody watches).
+Watch time replaces the selection counter: a per-user `world_watch_time` record accumulates seconds per world — timestamp when the scene is shown, timestamp when it is disposed, the difference added on dispose. Each world earns its own topic-button: crossing the world's threshold makes its topic-button appear at the next topic start — a deterministic offer, never in-conversation behavior — and once earned it is shown forever. The maximum number of earned topic-buttons is the number of worlds, fewer in practice since not every world has one. Otis is transparent about the measurement when asked. Thresholds are per-world values, picked by feel and recorded per world; a world may have no earned topic at all (`away` is the likely case — it is designed to accumulate time while nobody watches).
 
 Realms: at most one realm per world — realm existence, like thresholds and panel levels, is up to the world. The realm mechanism stays untouched: realms remain tool-only, pulled through `read_realm`. When a "What about <World>?" topic button is clicked, all world-realms are listed in that turn's bundle (via `compose_tool_bundles`), and the topic's authored intent markdown directs Otis: first find out which is meant (the real thing or the visual), and if the visual, read that world's realm before going further. The pull's round-trip folds into the thinking-time beat like every realm pull. Regular conversations never see the world-realms in the roster. The Fractal Clouds manual carries the fractal doorway (self-similarity, why `fractalNoise` is named that), not just sliders.
 
@@ -29,16 +29,6 @@ Custom style storage: one wrapper shape for shipped and saved styles — the wra
 Milestones: the visuals milestone lands **before** M5 (music is postponed — it comes from a different direction and builds on infrastructure from before). Two slices: first worlds/shelf/panel/Save/meadow (pure experience layer), then earned topics + realms. The Fractal Clouds lab experiments are complete; the remaining work is integration.
 
 "Fractal Clouds" is the enhanced cloud world's name. "Share a sky" (style JSON export/import between users) goes to `future_ideas.md`.
-
-## D2 — Shape of the earned invitation
-
-Context: `world_watch_time` accumulates per world, thresholds are per-world, and a world may have no earned topic (all locked). The one remaining question: what does crossing a threshold produce at topic start, given several worlds can cross theirs over time?
-
-Options: (a) each world earns its own button, buttons persist — could accumulate several extra buttons over time; (b) one invitation slot, serial: it shows the world with the highest watch time past its threshold that has not yet had its conversation; after that conversation happens, the slot may later offer the next world.
-
-Recommendation: (b) — invitations arrive one at a time, topic start stays calm, and every world still gets its moment eventually.
-
-Decision:
 
 ## Example JSON shapes (illustrative values)
 
