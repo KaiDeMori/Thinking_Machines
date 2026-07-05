@@ -10,9 +10,9 @@ The current simple clouds visual (`src/thinking_visuals/visuals/clouds_in_the_sk
 
 The shelf is the picker. Every selectable visual is one button — image plus caption beneath — on the waiting screen. Buttons cluster by world; built-ins keep a fixed order; custom styles append in creation order; custom styles are per-user.
 
-Visuals are UI-less by default. `G` toggles the friendly panel; the expert controls open through a door nested inside the panel, not a second hotkey. Time control is a Play/Pause button only: pause halts all automatic animation for tuning, play resumes where it left off. Driver-owned sliders keep the live glitch while playing (option a): moving one shows the value for a moment before the driver overwrites it — honest behind-the-scenes behavior, explainable by Otis in the earned topic.
+Visuals are UI-less by default. `G` toggles the friendly panel; the expert controls open through a door nested inside the panel, not a second hotkey. Time control is a Play/Pause button only: pause halts all automatic animation for tuning, play resumes where it left off. Driver-owned sliders are disabled while playing, with a hint ("pause to change"), so the relationship to the driver is visible without glitch or silent failure (option c); look-driven sliders stay live.
 
-Panel architecture: every control declares its level (friendly or expert), so moving a control between levels is a one-field change. Which controls sit at which level is lab taste, tuned by feel per world and recorded once settled.
+Panel architecture: every control declares its level (friendly or expert), so moving a control between levels is a one-field change. Which controls sit at which level is lab taste, tuned by feel per world and recorded once settled. The level structure itself is world-owned: not every world has the two-level panel — a world may have one level, or no panel at all.
 
 The pace invariant: ramp-up, ramp-down, and growth timing are module constants and never fields of the style object. Save cannot capture them; no custom style can change how a world breathes.
 
@@ -20,9 +20,9 @@ Save mints a shelf button: the user names the style, the app captures an image f
 
 One meadow, shared: the hills with grass and flowers (`src/dev/lab/enhanced_hills.html`) become one component that grounds both `clouds_in_the_sky` and `fractal_clouds`. The scene starts at an empty hill; grass grows almost imperceptibly; flowers start later and grow slower; both cap into a stable, complete scene that outlasts the clearing sky.
 
-Watch time replaces the selection counter: a per-user `world_watch_time` record accumulates seconds per world — timestamp when the scene is shown, timestamp when it is disposed, the difference added on dispose. Crossing a threshold makes a topic button appear at the next topic start — a deterministic offer, never in-conversation behavior. Otis is transparent about the measurement when asked.
+Watch time replaces the selection counter: a per-user `world_watch_time` record accumulates seconds per world — timestamp when the scene is shown, timestamp when it is disposed, the difference added on dispose. Crossing a threshold makes a topic button appear at the next topic start — a deterministic offer, never in-conversation behavior. Otis is transparent about the measurement when asked. Thresholds are per-world values, picked by feel and recorded per world; a world may have no earned topic at all (`away` is the likely case — it is designed to accumulate time while nobody watches).
 
-Realms: one realm per world. When a "What about <World>?" topic button is clicked, all world-realms are listed in that turn's bundle (via `compose_tool_bundles`), and the earned world's realm is pre-attached — its body in context from the first turn, no tool round-trip. Regular conversations never see the world-realms in the roster. Note: pre-attaching is a small new mechanism (realms are tool-only today); how the body is injected is settled at build time. The Fractal Clouds manual carries the fractal doorway (self-similarity, why `fractalNoise` is named that), not just sliders.
+Realms: at most one realm per world — realm existence, like thresholds and panel levels, is up to the world. The realm mechanism stays untouched: realms remain tool-only, pulled through `read_realm`. When a "What about <World>?" topic button is clicked, all world-realms are listed in that turn's bundle (via `compose_tool_bundles`), and the topic's authored intent markdown directs Otis: first find out which is meant (the real thing or the visual), and if the visual, read that world's realm before going further. The pull's round-trip folds into the thinking-time beat like every realm pull. Regular conversations never see the world-realms in the roster. The Fractal Clouds manual carries the fractal doorway (self-similarity, why `fractalNoise` is named that), not just sliders.
 
 Custom style storage: one wrapper shape for shipped and saved styles — the wrapper owns identity and provenance, the settings object stays pure engine values. The only difference is origin: modes are hard-coded, custom styles live in the per-user IndexedDB store, captured images as blobs in the same namespace.
 
@@ -30,15 +30,13 @@ Milestones: the visuals milestone lands **before** M5 (music is postponed — it
 
 "Fractal Clouds" is the enhanced cloud world's name. "Share a sky" (style JSON export/import between users) goes to `future_ideas.md`.
 
-## D2 — Shape of the earned invitation, and the thresholds
+## D2 — Shape of the earned invitation
 
-Context: `world_watch_time` accumulates per world (locked). Open is what crossing a threshold produces at topic start, given several worlds can cross it over time, and what the threshold values are.
+Context: `world_watch_time` accumulates per world, thresholds are per-world, and a world may have no earned topic (all locked). The one remaining question: what does crossing a threshold produce at topic start, given several worlds can cross theirs over time?
 
 Options: (a) each world earns its own button, buttons persist — could accumulate several extra buttons over time; (b) one invitation slot, serial: it shows the world with the highest watch time past its threshold that has not yet had its conversation; after that conversation happens, the slot may later offer the next world.
 
-Threshold note: thresholds are probably per-world values, not one global number — `away` is designed to be left open while the user is gone, so its watch time accumulates on a different scale than an actively-watched sky.
-
-Recommendation: (b), with per-world thresholds picked by feel (a first guess: tens of minutes for the skies, and either a much higher value for `away` or no earned topic for it at all).
+Recommendation: (b) — invitations arrive one at a time, topic start stays calm, and every world still gets its moment eventually.
 
 Decision:
 
