@@ -45,6 +45,17 @@
         display: block;
       }
 
+      /* The visible cut to the upper two-thirds. It lives on the stage roots, which never
+         translate, so the cut is a fixed screen line and cannot drift with the noise. Per the
+         filter compositing model the filter is applied first and clipping second, so this slices
+         an already-finished, fully-computed raster — a clean edge, not the filter region's
+         eroded boundary. The region itself (below) stays generous so no pixel above this line is
+         ever computed from off-region data. */
+      #svg_stage,
+      #html_stage {
+        clip-path: inset(0 0 calc(100% / 3) 0);
+      }
+
       /* The whole-sky sandwich: one noise frame carries the filter plus the wind's screen
          motion, and every cloud inside is placed at its screen position minus the frame's
          translate, so the clouds stay put on screen while the one noise field slides past
@@ -510,10 +521,13 @@
       apply_churn();
 
       function place_scene() {
-        // The region covers the viewport plus margins in the frame's local space, capped
-        // vertically at the upper two-thirds of the viewport, so the single filter pass never
-        // pays for the empty sky below the clouds.
-        const band_height = (view_h * 2) / 3 + REGION_MARGIN;
+        // The region is the filter's DATA window, kept deliberately generous: it hangs
+        // REGION_MARGIN past the viewport on top/left/right, and REGION_MARGIN below the visible
+        // two-thirds cut, so no primitive ever samples off the region edge and every pixel above
+        // the cut is computed from whole clouds. The cut itself is the stage clip-path, applied
+        // after the filter, so its edge is a clean slice rather than the region's eroded boundary.
+        // The eroded band within REGION_MARGIN of the region bottom lands below the cut, hidden.
+        const band_height = (view_h * 2) / 3 + 2 * REGION_MARGIN;
         const region_x = -noise_screen_x - REGION_MARGIN;
         const region_y = -REGION_MARGIN;
         const region_width = view_w + 2 * REGION_MARGIN;
