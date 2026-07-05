@@ -210,7 +210,8 @@
              element (objectBoundingBox default), which is the behaviour under test. -->
         <filter id="turb" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
-          <feTurbulence id="turb_noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise" />
+          <feTurbulence id="turb_noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise_raw" />
+          <feOffset id="turb_offset" in="noise_raw" dx="0" dy="0" result="noise" />
           <feDisplacementMap id="disp" in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
         </filter>
 
@@ -218,7 +219,8 @@
              of tracking content, so a breathing ink box cannot move the noise anchor. -->
         <filter id="turb_fixed" filterUnits="userSpaceOnUse" x="-150" y="-150" width="620" height="430" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
-          <feTurbulence id="turb_fixed_noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise" />
+          <feTurbulence id="turb_fixed_noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="stitch" result="noise_raw" />
+          <feOffset id="turb_fixed_offset" in="noise_raw" dx="0" dy="0" result="noise" />
           <feDisplacementMap id="disp_fixed" in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
@@ -250,6 +252,19 @@
         <span>Octaves</span>
         <input type="range" id="octaves" min="1" max="6" step="1" value="4" />
         <output id="octaves_out"></output>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="noise_morph" /> Noise morph (static source)</label>
+      </div>
+      <div class="row">
+        <span>Morph speed</span>
+        <input type="range" id="morph_speed" min="0" max="20" step="0.5" value="5" />
+        <output id="morph_speed_out"></output>
+      </div>
+      <div class="row">
+        <span>Morph direction</span>
+        <input type="range" id="morph_direction" min="-20" max="20" step="0.1" value="0" />
+        <output id="morph_direction_out"></output>
       </div>
       <div class="conditions" id="conditions">
         <strong>Anchor condition</strong>
@@ -359,6 +374,13 @@
       const octaves_out = document.getElementById("octaves_out");
       const turb_noise = document.getElementById("turb_noise");
       const turb_fixed_noise = document.getElementById("turb_fixed_noise");
+      const turb_offset = document.getElementById("turb_offset");
+      const turb_fixed_offset = document.getElementById("turb_fixed_offset");
+      const noise_morph = document.getElementById("noise_morph");
+      const morph_speed = document.getElementById("morph_speed");
+      const morph_speed_out = document.getElementById("morph_speed_out");
+      const morph_direction = document.getElementById("morph_direction");
+      const morph_direction_out = document.getElementById("morph_direction_out");
 
       function selected_condition() {
         return document.querySelector('input[name="cond"]:checked').value;
@@ -372,9 +394,16 @@
           cloud.classList.toggle("fixed-region", turbulence_on.checked && condition === "fixed");
           cloud.classList.toggle("contain", condition === "contain");
           cloud.classList.toggle("anchor-on", condition === "anchor");
-          cloud.classList.toggle("paused", !churn_play.checked);
+          // Noise-morph freezes the source so the shape change comes only from the animated noise.
+          cloud.classList.toggle("paused", !churn_play.checked || noise_morph.checked);
         }
         overlay.classList.toggle("show-box", box_on.checked);
+        if (!noise_morph.checked) {
+          for (const offset of [turb_offset, turb_fixed_offset]) {
+            offset.setAttribute("dx", "0");
+            offset.setAttribute("dy", "0");
+          }
+        }
       }
 
       function apply_churn_amp() {
@@ -406,7 +435,35 @@
         octaves_out.textContent = octaves.value;
       }
 
-      for (const control of [turbulence_on, churn_play, box_on]) {
+      // Static source + animated noise: the source shape is frozen, so its bounding box never
+      // breathes (no glitch, region stays tight). The shape change comes from drifting the noise
+      // field one way under the still cloud, at a chosen rate and direction. The drift accumulates
+      // unbounded — the feOffset eventually slides the noise past the region and the edge artifact
+      // grows — so this is a look-finding tool, not the final seamless-scroll mechanism.
+      let morph_distance = 0;
+      let morph_last_time = null;
+      function update_noise_morph(now) {
+        if (!noise_morph.checked) {
+          morph_last_time = null;
+          morph_distance = 0;
+          return;
+        }
+        if (morph_last_time === null) {
+          morph_last_time = now;
+        }
+        const rate = Number(morph_speed.value);
+        morph_distance += rate * ((now - morph_last_time) / 1000);
+        morph_last_time = now;
+        const direction = (Number(morph_direction.value) * Math.PI) / 180;
+        const dx = (morph_distance * Math.cos(direction)).toFixed(2);
+        const dy = (morph_distance * Math.sin(direction)).toFixed(2);
+        for (const offset of [turb_offset, turb_fixed_offset]) {
+          offset.setAttribute("dx", dx);
+          offset.setAttribute("dy", dy);
+        }
+      }
+
+      for (const control of [turbulence_on, churn_play, box_on, noise_morph]) {
         control.addEventListener("change", apply_state);
       }
       document.getElementById("conditions").addEventListener("change", apply_state);
@@ -414,6 +471,12 @@
       churn_speed.addEventListener("input", apply_churn_speed);
       disp_scale.addEventListener("input", apply_disp_scale);
       octaves.addEventListener("input", apply_octaves);
+      morph_speed.addEventListener("input", () => {
+        morph_speed_out.textContent = morph_speed.value + "px/s";
+      });
+      morph_direction.addEventListener("input", () => {
+        morph_direction_out.textContent = morph_direction.value + "°";
+      });
       document.getElementById("reset").addEventListener("click", reroll_all);
 
       reroll_all();
@@ -421,6 +484,8 @@
       apply_churn_amp();
       apply_disp_scale();
       apply_octaves();
+      morph_speed_out.textContent = morph_speed.value + "px/s";
+      morph_direction_out.textContent = morph_direction.value + "°";
 
       // Per-frame instrumentation: each cloud's union of pre-filter puff paint boxes is exactly
       // the ink-overflow box the hypothesis implicates. Drawing it and printing its top-left lets
@@ -443,6 +508,8 @@
           fps_frames = 0;
           fps_window_start = now;
         }
+
+        update_noise_morph(now);
 
         const show_region = box_on.checked && turbulence_on.checked && selected_condition() === "fixed";
         const lines = ["puff-union origin (cloud-relative)"];
