@@ -107,6 +107,11 @@
         opacity: 0.6;
       }
 
+      .hills-scene__panel .panel-select {
+        width: 100%;
+        font: inherit;
+      }
+
       /* Two native range inputs combined into one dual-thumb region slider. --thumb-width must
          equal DUAL_RANGE_THUMB_WIDTH_PIXELS in the lab script: the resize math adds one
          thumb-width to each input's flex-basis, and the padding reserves the two that overflow
@@ -204,6 +209,8 @@
       </svg>
       <canvas class="hills-scene__flora" id="flora"></canvas>
       <div class="hills-scene__panel" id="panel">
+        <div class="panel-group">Style</div>
+        <select class="panel-select" id="flora_style"></select>
         <div class="panel-group">Grass</div>
         <label class="panel-row panel-check"><input type="checkbox" id="near_fringe_enabled" /> Near Fringe</label>
         <label class="panel-row panel-check"><input type="checkbox" id="far_fringe_enabled" /> Far Fringe</label>

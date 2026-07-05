@@ -289,6 +289,10 @@ let view_height = 0;
 let seed = config.seed;
 let sprites: Sprite[] = [];
 
+// Every bound control registers a function here that re-reads its value from config; applying a
+// style calls them all so the panel snaps to the new preset.
+const control_reloaders: Array<() => void> = [];
+
 /** Seeded mulberry32 generator; same routine the project's visuals use, so a seed
  *  reproduces a scene exactly. */
 function create_rng(seed_value: number): Rng {
@@ -699,8 +703,12 @@ function schedule_regenerate(): void {
 function bind_slider(id: string, read: () => number, write: (value: number) => void, format: (value: number) => string): void {
   const input = require_element<HTMLInputElement>(`#${id}`);
   const value_label = require_element<HTMLElement>(`#${id}_value`);
-  input.value = String(read());
-  value_label.textContent = format(read());
+  const sync = (): void => {
+    input.value = String(read());
+    value_label.textContent = format(read());
+  };
+  sync();
+  control_reloaders.push(sync);
   input.addEventListener("input", () => {
     const value = Number(input.value);
     write(value);
@@ -721,8 +729,12 @@ function bind_dual_range(
   const max_input = require_element<HTMLInputElement>(`#${id}_max`);
   const value_label = require_element<HTMLElement>(`#${id}_value`);
   const dual_range = combine_into_dual_range_input(min_input, max_input, DUAL_RANGE_THUMB_WIDTH_PIXELS);
-  dual_range.set_values(read_min(), read_max());
-  value_label.textContent = format(read_min(), read_max());
+  const sync = (): void => {
+    dual_range.set_values(read_min(), read_max());
+    value_label.textContent = format(read_min(), read_max());
+  };
+  sync();
+  control_reloaders.push(sync);
 
   const on_input = (): void => {
     const min_value = Number(min_input.value);
@@ -738,7 +750,11 @@ function bind_dual_range(
 
 function bind_checkbox(id: string, read: () => boolean, write: (value: boolean) => void): void {
   const input = require_element<HTMLInputElement>(`#${id}`);
-  input.checked = read();
+  const sync = (): void => {
+    input.checked = read();
+  };
+  sync();
+  control_reloaders.push(sync);
   input.addEventListener("change", () => {
     write(input.checked);
     schedule_regenerate();
@@ -772,6 +788,34 @@ bind_slider("flowers_size_scale", () => config.flowers.size_scale, (value) => (c
 bind_slider("color_jitter_hue", () => config.flowers.color_jitter.hue_degrees, (value) => (config.flowers.color_jitter.hue_degrees = value), (value) => `±${Math.round(value)}°`);
 bind_slider("color_jitter_saturation", () => config.flowers.color_jitter.saturation_percent, (value) => (config.flowers.color_jitter.saturation_percent = value), (value) => `±${Math.round(value)}%`);
 bind_slider("color_jitter_lightness", () => config.flowers.color_jitter.lightness_percent, (value) => (config.flowers.color_jitter.lightness_percent = value), (value) => `±${Math.round(value)}%`);
+
+/** Swaps the whole look to a preset: clones it into the live config, re-syncs every control from
+ *  the new values, and rebuilds. The seed is left untouched, so the same hill re-lays under the
+ *  new style rather than rerolling to a fresh scene. */
+function apply_style(style: Flora_style): void {
+  const fresh = clone_style(style);
+  config.grass_height_scale = fresh.grass_height_scale;
+  config.near_fringe = fresh.near_fringe;
+  config.far_fringe = fresh.far_fringe;
+  config.field = fresh.field;
+  config.flowers = fresh.flowers;
+  for (const reload of control_reloaders) {
+    reload();
+  }
+  rebuild();
+}
+
+const style_select = require_element<HTMLSelectElement>("#flora_style");
+flora_styles.forEach((style, index) => {
+  const option = document.createElement("option");
+  option.value = String(index);
+  option.textContent = style.name;
+  style_select.append(option);
+});
+style_select.value = "0";
+style_select.addEventListener("change", () => {
+  apply_style(flora_styles[Number(style_select.value)]);
+});
 
 require_element<HTMLButtonElement>("#reroll").addEventListener("click", () => {
   seed = Math.floor(Math.random() * 0xffffffff);
