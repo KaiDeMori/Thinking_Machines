@@ -361,7 +361,11 @@ function make_field_tufts(rng: Rng): Sprite[] {
         unit_x /= unit_radius;
         unit_y /= unit_radius;
       }
-      const blade = make_blade(rng, root_x + unit_x * horizontal_radius, root_y + unit_y * vertical_radius, spec, depth, false);
+      const base_x = root_x + unit_x * horizontal_radius;
+      // Grass roots on the ground, so tuck any blade whose offset lifted its base above the near
+      // crest back down onto the crest at that blade's own x — no blades left hanging over the horizon.
+      const base_y = Math.max(root_y + unit_y * vertical_radius, near_crest_y(base_x));
+      const blade = make_blade(rng, base_x, base_y, spec, depth, false);
       blade.height *= scale;
       if (spec.depth_scales_whole_blade) {
         blade.base_width *= scale;
