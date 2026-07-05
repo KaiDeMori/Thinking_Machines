@@ -134,6 +134,9 @@
         <div class="panel-group">Flowers</div>
         <label class="panel-row"><span>Count</span><input type="range" id="flowers_count" min="0" max="1000" step="1" /><span class="panel-value" id="flowers_count_value"></span></label>
         <label class="panel-row"><span>Size Scale</span><input type="range" id="flowers_size_scale" min="0" max="1.6" step="0.01" /><span class="panel-value" id="flowers_size_scale_value"></span></label>
+        <div class="panel-group">Growth</div>
+        <div class="panel-actions"><button type="button" id="grow_toggle">Grow</button><button type="button" id="grow_reset">Reset</button></div>
+        <div class="panel-group">Scene</div>
         <div class="panel-actions"><button type="button" id="reroll">New seed</button></div>
         <div class="panel-note">G: hide panel · click scene: new seed</div>
       </div>
@@ -191,6 +194,25 @@
           near_scale: 0.7,
           far_scale: 1.35,
           leaf_probability: 0.55,
+        },
+        // Optional slow-growth animation. Grass rises from 0 at a constant rate; once it reaches
+        // flowers.start_at_grass_scale the flowers begin to open, slower. Everything stays static
+        // between updates — only these two scale factors change over real time.
+        animation: {
+          update_interval_seconds: 0.15,
+          grass: {
+            // Reach ramp_scale in ramp_seconds, then keep that same rate up to max_scale.
+            ramp_scale: 0.5,
+            ramp_seconds: 120,
+            max_scale: 2,
+          },
+          flowers: {
+            // Flowers only start once the grass reaches this height scale.
+            start_at_grass_scale: 0.5,
+            // From that moment, reach max_scale over this many seconds (slower than the grass).
+            grow_seconds: 360,
+            max_scale: 0.1,
+          },
         },
       };
 
@@ -524,10 +546,14 @@
         }
       }
 
-      function regenerate() {
-        resize_canvas();
+      function rebuild() {
         sprites = build_sprites(create_rng(seed));
         render();
+      }
+
+      function regenerate() {
+        resize_canvas();
+        rebuild();
       }
 
       // Slider drags fire many events per second; a rAF gate collapses each burst into one
@@ -576,6 +602,81 @@
       document.getElementById("reroll").addEventListener("click", () => {
         seed = Math.floor(Math.random() * 0xffffffff);
         regenerate();
+      });
+
+      const growth = config.animation;
+      const grow_toggle = document.getElementById("grow_toggle");
+      let growth_running = false;
+      let growth_elapsed_seconds = 0;
+      let growth_last_timestamp = 0;
+      let growth_since_update = 0;
+
+      function reflect_slider(id, value) {
+        document.getElementById(id).value = String(value);
+        document.getElementById(`${id}_value`).textContent = `${value.toFixed(2)}×`;
+      }
+
+      /** Derives the grass and flower scales from the elapsed growth time and redraws. Grass
+       *  rises at a constant rate; flowers stay closed until the grass passes its start
+       *  threshold, then open more slowly. Returns true once both have reached their maximum. */
+      function apply_growth() {
+        const grass_rate = growth.grass.ramp_scale / growth.grass.ramp_seconds;
+        const grass_scale = Math.min(growth.grass.max_scale, grass_rate * growth_elapsed_seconds);
+
+        const flower_start_seconds = growth.flowers.start_at_grass_scale / grass_rate;
+        const flower_rate = growth.flowers.max_scale / growth.flowers.grow_seconds;
+        const flower_scale =
+          growth_elapsed_seconds <= flower_start_seconds
+            ? 0
+            : Math.min(growth.flowers.max_scale, flower_rate * (growth_elapsed_seconds - flower_start_seconds));
+
+        config.grass_height_scale = grass_scale;
+        config.flowers.size_scale = flower_scale;
+        reflect_slider("grass_height_scale", grass_scale);
+        reflect_slider("flowers_size_scale", flower_scale);
+        rebuild();
+
+        return grass_scale >= growth.grass.max_scale && flower_scale >= growth.flowers.max_scale;
+      }
+
+      function growth_frame(timestamp) {
+        if (!growth_running) {
+          return;
+        }
+        const delta = growth_last_timestamp ? (timestamp - growth_last_timestamp) / 1000 : 0;
+        growth_last_timestamp = timestamp;
+        growth_elapsed_seconds += delta;
+        growth_since_update += delta;
+
+        if (growth_since_update >= growth.update_interval_seconds) {
+          growth_since_update = 0;
+          if (apply_growth()) {
+            growth_running = false;
+            grow_toggle.textContent = "Grow";
+            return;
+          }
+        }
+        requestAnimationFrame(growth_frame);
+      }
+
+      grow_toggle.addEventListener("click", () => {
+        growth_running = !growth_running;
+        grow_toggle.textContent = growth_running ? "Pause" : "Grow";
+        if (growth_running) {
+          // A fresh timestamp baseline (delta 0) so a long pause never jumps the timeline,
+          // and a full interval so the first frame applies growth immediately.
+          growth_last_timestamp = 0;
+          growth_since_update = growth.update_interval_seconds;
+          requestAnimationFrame(growth_frame);
+        }
+      });
+
+      document.getElementById("grow_reset").addEventListener("click", () => {
+        growth_running = false;
+        growth_elapsed_seconds = 0;
+        growth_since_update = 0;
+        grow_toggle.textContent = "Grow";
+        apply_growth();
       });
 
       let resize_scheduled = false;
