@@ -99,6 +99,9 @@ const config = {
     footprint_min_fraction: 0.012,
     footprint_max_fraction: 0.032,
     footprint_flatten: 0.42,
+    // When true, a tuft's depth scale shrinks blade width and sideways curve as well as height,
+    // so distant blades recede uniformly instead of only getting shorter.
+    width_scales_with_depth: true,
   },
   flowers: {
     count: 100,
@@ -359,6 +362,11 @@ function make_field_tufts(rng: Rng): Sprite[] {
       }
       const blade = make_blade(rng, root_x + unit_x * horizontal_radius, root_y + unit_y * vertical_radius, spec, depth, false);
       blade.height *= scale;
+      if (spec.width_scales_with_depth) {
+        blade.base_width *= scale;
+        blade.lean *= scale;
+        blade.bend *= scale;
+      }
       blades.push(blade);
     }
     // Draw back-to-front within the tuft so a nearer (lower-rooted) blade overlaps those behind it.
@@ -597,6 +605,7 @@ bind_dual_range(
   (min_value, max_value) => `${(min_value * 100).toFixed(1)}–${(max_value * 100).toFixed(1)}%`,
 );
 bind_slider("footprint_flatten", () => config.field.footprint_flatten, (value) => (config.field.footprint_flatten = value), (value) => value.toFixed(2));
+bind_checkbox("width_scales_with_depth", () => config.field.width_scales_with_depth, (value) => (config.field.width_scales_with_depth = value));
 bind_slider("flowers_count", () => config.flowers.count, (value) => (config.flowers.count = value), (value) => String(Math.round(value)));
 bind_slider("flowers_size_scale", () => config.flowers.size_scale, (value) => (config.flowers.size_scale = value), (value) => `${value.toFixed(2)}×`);
 
