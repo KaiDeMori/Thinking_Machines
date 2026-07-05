@@ -38,18 +38,73 @@
         height: 100%;
       }
 
-      .hills-scene__hint {
+      .hills-scene__panel {
         position: absolute;
+        top: 12px;
         left: 12px;
-        bottom: 12px;
         z-index: 4;
-        padding: 6px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 10px 12px;
         border-radius: 8px;
-        background: rgba(255, 255, 255, 0.72);
+        background: rgba(255, 255, 255, 0.82);
         box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
         font: 12px system-ui, sans-serif;
         color: #234;
         user-select: none;
+      }
+
+      .hills-scene__panel .panel-group {
+        margin-top: 6px;
+        font-weight: 600;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        opacity: 0.55;
+      }
+
+      .hills-scene__panel .panel-group:first-child {
+        margin-top: 0;
+      }
+
+      .hills-scene__panel .panel-row {
+        display: grid;
+        grid-template-columns: 84px 116px 44px;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .hills-scene__panel .panel-row input[type="range"] {
+        width: 100%;
+      }
+
+      .hills-scene__panel .panel-value {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hills-scene__panel .panel-check {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .hills-scene__panel .panel-actions {
+        margin-top: 8px;
+        display: flex;
+        gap: 6px;
+      }
+
+      .hills-scene__panel button {
+        font: inherit;
+        padding: 4px 9px;
+        cursor: pointer;
+      }
+
+      .hills-scene__panel .panel-note {
+        margin-top: 6px;
+        opacity: 0.6;
       }
     </style>
   </head>
@@ -70,7 +125,18 @@
         <path d="M0,73 C14,60 30,55 46,58 C64,62 82,73 100,71 L100,100 L0,100 Z" fill="url(#hills-scene-hill-near)" />
       </svg>
       <canvas class="hills-scene__flora" id="flora"></canvas>
-      <div class="hills-scene__hint" id="hint">click: new seed · G: hide</div>
+      <div class="hills-scene__panel" id="panel">
+        <div class="panel-group">Grass</div>
+        <label class="panel-row panel-check"><input type="checkbox" id="near_fringe_on" /> Crest grass</label>
+        <label class="panel-row panel-check"><input type="checkbox" id="far_fringe_on" /> Distant grass</label>
+        <label class="panel-row"><span>Density</span><input type="range" id="field_count" min="0" max="600" step="5" /><span class="panel-value" id="field_count_value"></span></label>
+        <label class="panel-row"><span>Height</span><input type="range" id="grass_height" min="0.3" max="2" step="0.05" /><span class="panel-value" id="grass_height_value"></span></label>
+        <div class="panel-group">Flowers</div>
+        <label class="panel-row"><span>Count</span><input type="range" id="flower_count" min="0" max="200" step="1" /><span class="panel-value" id="flower_count_value"></span></label>
+        <label class="panel-row"><span>Size</span><input type="range" id="flower_size" min="0" max="1.6" step="0.01" /><span class="panel-value" id="flower_size_value"></span></label>
+        <div class="panel-actions"><button type="button" id="reroll">New seed</button></div>
+        <div class="panel-note">G: hide panel · click scene: new seed</div>
+      </div>
     </div>
 
     <script>
@@ -78,7 +144,10 @@
       // proportions across window sizes; counts are per full width.
       const config = {
         seed: 0x5eed,
+        // Global multiplier on every blade's height, driven by the panel's grass Height slider.
+        grass_height_scale: 1,
         near_fringe: {
+          enabled: false,
           spacing_pixels: 7,
           jitter_pixels: 4,
           height_min_fraction: 0.014,
@@ -86,6 +155,7 @@
           base_width_fraction: 0.004,
         },
         far_fringe: {
+          enabled: true,
           spacing_pixels: 9,
           jitter_pixels: 4,
           height_min_fraction: 0.008,
@@ -96,20 +166,22 @@
           clearance_fraction: 0.012,
         },
         field: {
-          tuft_count: 120,
-          blades_per_tuft_min: 3,
-          blades_per_tuft_max: 7,
+          tuft_count: 350,
+          blades_per_tuft_min: 5,
+          blades_per_tuft_max: 10,
           height_min_fraction: 0.02,
           height_max_fraction: 0.055,
           base_width_fraction: 0.0045,
           // Higher values crowd tufts toward the foreground (the bottom of the field).
-          foreground_bias: 2.2,
+          foreground_bias: 1.2,
           // Depth 0 (at the crest) to depth 1 (screen bottom) scales a tuft between these.
           near_scale: 0.6,
           far_scale: 1.7,
         },
         flowers: {
-          count: 16,
+          count: 24,
+          // Global multiplier on flower size, driven by the panel's flower Size slider.
+          size_scale: 0.7,
           stem_height_min_fraction: 0.04,
           stem_height_max_fraction: 0.085,
           foreground_bias: 1.5,
@@ -142,7 +214,7 @@
 
       const canvas = document.getElementById("flora");
       const context = canvas.getContext("2d");
-      const hint = document.getElementById("hint");
+      const panel = document.getElementById("panel");
 
       let view_width = 0;
       let view_height = 0;
@@ -264,7 +336,8 @@
       }
 
       function make_blade(rng, root_x, root_y, spec, depth, far) {
-        const height = random_between(rng, spec.height_min_fraction, spec.height_max_fraction) * view_height;
+        const height =
+          random_between(rng, spec.height_min_fraction, spec.height_max_fraction) * view_height * config.grass_height_scale;
         return {
           root_x,
           root_y,
@@ -372,7 +445,10 @@
           const scale = spec.near_scale + depth * (spec.far_scale - spec.near_scale);
 
           const stem_height =
-            random_between(rng, spec.stem_height_min_fraction, spec.stem_height_max_fraction) * view_height * scale;
+            random_between(rng, spec.stem_height_min_fraction, spec.stem_height_max_fraction) *
+            view_height *
+            scale *
+            spec.size_scale;
           const lean = random_between(rng, -0.18, 0.18) * stem_height;
           const bloom_x = root_x + lean;
           const bloom_y = root_y - stem_height;
@@ -417,12 +493,15 @@
       /** Builds every sprite for the current viewport and orders them back-to-front, so
        *  foreground grass and flowers correctly overlap the ones behind them. */
       function build_sprites(rng) {
-        const all = [
-          ...make_fringe(rng, config.far_fringe, far_crest_y, true),
-          ...make_fringe(rng, config.near_fringe, near_crest_y, false),
-          ...make_field_tufts(rng),
-          ...make_flowers(rng),
-        ];
+        const all = [];
+        if (config.far_fringe.enabled) {
+          all.push(...make_fringe(rng, config.far_fringe, far_crest_y, true));
+        }
+        if (config.near_fringe.enabled) {
+          all.push(...make_fringe(rng, config.near_fringe, near_crest_y, false));
+        }
+        all.push(...make_field_tufts(rng));
+        all.push(...make_flowers(rng));
         all.sort((first, second) => first.root_y - second.root_y);
         return all;
       }
@@ -451,6 +530,54 @@
         render();
       }
 
+      // Slider drags fire many events per second; a rAF gate collapses each burst into one
+      // rebuild so tuning stays smooth even at high tuft counts.
+      let regenerate_scheduled = false;
+      function schedule_regenerate() {
+        if (regenerate_scheduled) {
+          return;
+        }
+        regenerate_scheduled = true;
+        requestAnimationFrame(() => {
+          regenerate_scheduled = false;
+          regenerate();
+        });
+      }
+
+      function bind_slider(id, read, write, format) {
+        const input = document.getElementById(id);
+        const value_label = document.getElementById(`${id}_value`);
+        input.value = String(read());
+        value_label.textContent = format(read());
+        input.addEventListener("input", () => {
+          const value = Number(input.value);
+          write(value);
+          value_label.textContent = format(value);
+          schedule_regenerate();
+        });
+      }
+
+      function bind_checkbox(id, read, write) {
+        const input = document.getElementById(id);
+        input.checked = read();
+        input.addEventListener("change", () => {
+          write(input.checked);
+          schedule_regenerate();
+        });
+      }
+
+      bind_checkbox("near_fringe_on", () => config.near_fringe.enabled, (value) => (config.near_fringe.enabled = value));
+      bind_checkbox("far_fringe_on", () => config.far_fringe.enabled, (value) => (config.far_fringe.enabled = value));
+      bind_slider("field_count", () => config.field.tuft_count, (value) => (config.field.tuft_count = value), (value) => String(Math.round(value)));
+      bind_slider("grass_height", () => config.grass_height_scale, (value) => (config.grass_height_scale = value), (value) => `${value.toFixed(2)}×`);
+      bind_slider("flower_count", () => config.flowers.count, (value) => (config.flowers.count = value), (value) => String(Math.round(value)));
+      bind_slider("flower_size", () => config.flowers.size_scale, (value) => (config.flowers.size_scale = value), (value) => `${value.toFixed(2)}×`);
+
+      document.getElementById("reroll").addEventListener("click", () => {
+        seed = Math.floor(Math.random() * 0xffffffff);
+        regenerate();
+      });
+
       let resize_scheduled = false;
       window.addEventListener("resize", () => {
         if (resize_scheduled) {
@@ -470,7 +597,7 @@
 
       document.addEventListener("keydown", (event) => {
         if ((event.key === "g" || event.key === "G") && !event.ctrlKey && !event.metaKey && !event.altKey) {
-          hint.style.display = hint.style.display === "none" ? "" : "none";
+          panel.style.display = panel.style.display === "none" ? "" : "none";
         }
       });
 
