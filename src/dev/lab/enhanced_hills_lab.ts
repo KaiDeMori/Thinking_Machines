@@ -579,6 +579,14 @@ function bind_checkbox(id: string, read: () => boolean, write: (value: boolean) 
 bind_checkbox("near_fringe_enabled", () => config.near_fringe.enabled, (value) => (config.near_fringe.enabled = value));
 bind_checkbox("far_fringe_enabled", () => config.far_fringe.enabled, (value) => (config.far_fringe.enabled = value));
 bind_slider("field_tuft_count", () => config.field.tuft_count, (value) => (config.field.tuft_count = value), (value) => String(Math.round(value)));
+bind_dual_range(
+  "blades_per_tuft",
+  () => config.field.blades_per_tuft_min,
+  () => config.field.blades_per_tuft_max,
+  (value) => (config.field.blades_per_tuft_min = value),
+  (value) => (config.field.blades_per_tuft_max = value),
+  (min_value, max_value) => `${min_value}–${max_value}`,
+);
 bind_slider("grass_height_scale", () => config.grass_height_scale, (value) => (config.grass_height_scale = value), (value) => `${value.toFixed(2)}×`);
 bind_dual_range(
   "tuft_footprint",
