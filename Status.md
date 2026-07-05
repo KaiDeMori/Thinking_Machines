@@ -12,11 +12,12 @@ The realm seam landed with one refinement over the plan: the realm listing folde
 
 **The first/second-person sweep (brief)** — verify the *whole assembled prompt* holds the single frame (I = Otis, you = the person): the user-context heading, `notebook_stance.md`, the realm bodies, and the meet-Otis script (`otis/onboarding/meet_otis.script.md`), watching live for I/you attribution slips. Test reconciliation is already green (new tests for the realm registry + bundle composition). Then the **architecture-check** at the M4→M5 boundary closes M4 and opens the milestone ahead.
 
-After that, **M5 — Music & Soundscapes** (the next milestone). Persona authoring (`otis/`) and translation are continuous craft, never gates.
+After that, the two **Visual worlds** slices (worlds/shelf/custom styles/meadow, then watch time/earned topic-buttons/world realms) — design locked in `planning/experience/thinking_visuals.md`; **M5 — Music & Soundscapes** is deliberately reordered behind them. Persona authoring (`otis/`) and translation are continuous craft, never gates.
 
 ## Pointers
 
 - Roadmap & milestones (build status + the `[OPEN]` items) — `planning/roadmap_and_milestones.md`
+- Thinking visuals design (worlds, the shelf, custom styles, earned topics) — `planning/experience/thinking_visuals.md`
 - Prompt composition (the assembler, the prose layers, the tool bundles, the side-calls) — `planning/otis/prompt_composition.md`
 - Realms (the `read_realm` seam and the roster) — `planning/otis/realms/realms.md`
 - Notebook (subject pages) + person information — `planning/otis/notebook.md`
