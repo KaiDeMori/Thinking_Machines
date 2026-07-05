@@ -21,6 +21,44 @@ interface Fringe_spec extends Blade_spec {
   clearance_fraction?: number;
 }
 
+interface Field_spec extends Blade_spec {
+  tuft_count: number;
+  blades_per_tuft_min: number;
+  blades_per_tuft_max: number;
+  foreground_bias: number;
+  near_scale: number;
+  far_scale: number;
+  footprint_min_fraction: number;
+  footprint_max_fraction: number;
+  footprint_roundness: number;
+  depth_scales_whole_blade: boolean;
+}
+
+interface Flowers_spec {
+  count: number;
+  size_scale: number;
+  spawn_overflow_fraction: number;
+  stem_height_min_fraction: number;
+  stem_height_max_fraction: number;
+  foreground_bias: number;
+  near_scale: number;
+  far_scale: number;
+  leaf_probability: number;
+  color_jitter: Color_jitter;
+}
+
+/** A complete, self-contained "look" package: grass height, both fringes, the tuft field and the
+ *  flowers (including their per-flower colour jitter). Seed and the growth animation are scene and
+ *  runtime concerns, so they deliberately live outside a style. */
+interface Flora_style {
+  name: string;
+  grass_height_scale: number;
+  near_fringe: Fringe_spec;
+  far_fringe: Fringe_spec;
+  field: Field_spec;
+  flowers: Flowers_spec;
+}
+
 interface Blade {
   root_x: number;
   root_y: number;
@@ -61,79 +99,143 @@ interface Flower_render {
   leaf_color: string;
 }
 
-// Tuning surface. Lengths are fractions of viewport height so the scene keeps its
-// proportions across window sizes; counts are per full width.
-const config = {
-  seed: 0x5eed,
-  // Global multiplier on every blade's height, driven by the panel's grass Height slider.
-  grass_height_scale: 1,
-  near_fringe: {
-    enabled: false,
-    spacing_pixels: 7,
-    jitter_pixels: 4,
-    height_min_fraction: 0.014,
-    height_max_fraction: 0.032,
-    base_width_fraction: 0.004,
-  } as Fringe_spec,
-  far_fringe: {
-    enabled: true,
-    spacing_pixels: 9,
-    jitter_pixels: 4,
-    height_min_fraction: 0.008,
-    height_max_fraction: 0.018,
-    base_width_fraction: 0.0035,
-    // Only sprout where the far crest clears the near crest by this margin, so far
-    // blades live in the open sky band and never float over the nearer hill.
-    clearance_fraction: 0.012,
-  } as Fringe_spec,
-  field: {
-    tuft_count: 500,
-    blades_per_tuft_min: 5,
-    blades_per_tuft_max: 10,
-    height_min_fraction: 0.02,
-    height_max_fraction: 0.055,
-    base_width_fraction: 0.0045,
-    // Higher values crowd tufts toward the foreground (the bottom of the field).
-    foreground_bias: 1.2,
-    // Depth 0 (at the crest) to depth 1 (screen bottom) scales a tuft between these.
-    near_scale: 0.6,
-    far_scale: 1.7,
-    // Each tuft roots its blades inside an ellipse (its ground footprint). The horizontal
-    // semi-axis is a bounded random between these two fractions of viewport height; the
-    // vertical semi-axis is that value times footprint_roundness, faking a ground plane seen at
-    // a shallow angle. Both axes are then scaled by the tuft's depth.
-    footprint_min_fraction: 0.012,
-    footprint_max_fraction: 0.032,
-    // Vertical-to-horizontal axis ratio of the footprint ellipse: 1 is a circle, lower is flatter.
-    footprint_roundness: 0.42,
-    // When true, a tuft's depth scale shrinks blade width and sideways curve as well as height,
-    // so distant blades recede uniformly instead of only getting shorter.
-    depth_scales_whole_blade: true,
-  },
-  flowers: {
-    count: 100,
-    // Global multiplier on flower size, driven by the panel's flower Size slider.
-    size_scale: 0.3,
-    // Flowers may spawn this fraction of the width beyond each edge, so some peek in
-    // from just off-screen instead of leaving a bare margin.
-    spawn_overflow_fraction: 0.06,
-    stem_height_min_fraction: 0.04,
-    stem_height_max_fraction: 0.085,
-    foreground_bias: 1.5,
-    near_scale: 0.7,
-    far_scale: 1.35,
-    leaf_probability: 0.55,
-    // Per-flower jitter applied to each bloom's palette colour in HSL, so blooms sharing a
-    // swatch vary a little instead of reading as one flat fill.
-    color_jitter: {
-      hue_degrees: 8,
-      saturation_percent: 10,
-      lightness_percent: 8,
+// The grass baseline shared by every built-in style. Lengths are fractions of viewport height so
+// the scene keeps its proportions across window sizes; counts are per full width. Styles differ
+// only in their flowers; clone_style deep-copies before the sliders mutate anything, so these
+// stay pristine.
+const base_near_fringe: Fringe_spec = {
+  enabled: false,
+  spacing_pixels: 7,
+  jitter_pixels: 4,
+  height_min_fraction: 0.014,
+  height_max_fraction: 0.032,
+  base_width_fraction: 0.004,
+};
+
+const base_far_fringe: Fringe_spec = {
+  enabled: true,
+  spacing_pixels: 9,
+  jitter_pixels: 4,
+  height_min_fraction: 0.008,
+  height_max_fraction: 0.018,
+  base_width_fraction: 0.0035,
+  // Only sprout where the far crest clears the near crest by this margin, so far blades live in
+  // the open sky band and never float over the nearer hill.
+  clearance_fraction: 0.012,
+};
+
+const base_field: Field_spec = {
+  tuft_count: 500,
+  blades_per_tuft_min: 5,
+  blades_per_tuft_max: 10,
+  height_min_fraction: 0.02,
+  height_max_fraction: 0.055,
+  base_width_fraction: 0.0045,
+  // Higher values crowd tufts toward the foreground (the bottom of the field).
+  foreground_bias: 1.2,
+  // Depth 0 (at the crest) to depth 1 (screen bottom) scales a tuft between these.
+  near_scale: 0.6,
+  far_scale: 1.7,
+  // Each tuft roots its blades inside an ellipse (its ground footprint). The horizontal
+  // semi-axis is a bounded random between these two fractions of viewport height; the vertical
+  // semi-axis is that value times footprint_roundness, faking a ground plane seen at a shallow
+  // angle. Both axes are then scaled by the tuft's depth.
+  footprint_min_fraction: 0.012,
+  footprint_max_fraction: 0.032,
+  // Vertical-to-horizontal axis ratio of the footprint ellipse: 1 is a circle, lower is flatter.
+  footprint_roundness: 0.42,
+  // When true, a tuft's depth scale shrinks blade width and sideways curve as well as height,
+  // so distant blades recede uniformly instead of only getting shorter.
+  depth_scales_whole_blade: true,
+};
+
+// Named look packages. The grass is shared; each sets its own flower density, size and — the
+// reason these exist — its per-flower colour jitter (hue°, saturation%, lightness%).
+const flora_styles: Flora_style[] = [
+  {
+    name: "Natural",
+    grass_height_scale: 1,
+    near_fringe: base_near_fringe,
+    far_fringe: base_far_fringe,
+    field: base_field,
+    flowers: {
+      count: 120,
+      size_scale: 0.3,
+      // Flowers may spawn this fraction of the width beyond each edge, so some peek in from just
+      // off-screen instead of leaving a bare margin.
+      spawn_overflow_fraction: 0.06,
+      stem_height_min_fraction: 0.04,
+      stem_height_max_fraction: 0.085,
+      foreground_bias: 1.5,
+      near_scale: 0.7,
+      far_scale: 1.35,
+      leaf_probability: 0.55,
+      // Lightness-only jitter: each bloom catches the light a little differently, whites stay white.
+      color_jitter: { hue_degrees: 3, saturation_percent: 3, lightness_percent: 12 },
     },
   },
-  // Optional slow-growth animation. Grass rises from 0 at a constant rate; once it reaches
-  // flowers.start_at_grass_scale the flowers begin to open, slower. Everything stays static
-  // between updates — only these two scale factors change over real time.
+  {
+    name: "Meadow",
+    grass_height_scale: 1,
+    near_fringe: base_near_fringe,
+    far_fringe: base_far_fringe,
+    field: base_field,
+    flowers: {
+      count: 260,
+      size_scale: 0.34,
+      spawn_overflow_fraction: 0.06,
+      stem_height_min_fraction: 0.04,
+      stem_height_max_fraction: 0.085,
+      foreground_bias: 1.5,
+      near_scale: 0.7,
+      far_scale: 1.35,
+      leaf_probability: 0.5,
+      // Wide hue spread, saturation and lightness held low: clean colour variation per species.
+      color_jitter: { hue_degrees: 30, saturation_percent: 3, lightness_percent: 3 },
+    },
+  },
+  {
+    name: "Shycadelic",
+    grass_height_scale: 1,
+    near_fringe: base_near_fringe,
+    far_fringe: base_far_fringe,
+    field: base_field,
+    flowers: {
+      count: 320,
+      size_scale: 0.42,
+      spawn_overflow_fraction: 0.06,
+      stem_height_min_fraction: 0.04,
+      stem_height_max_fraction: 0.085,
+      foreground_bias: 1.5,
+      near_scale: 0.7,
+      far_scale: 1.35,
+      leaf_probability: 0.45,
+      // Everything up: blooms wander far enough to invent colours the palette never held.
+      color_jitter: { hue_degrees: 45, saturation_percent: 40, lightness_percent: 20 },
+    },
+  },
+];
+
+/** Deep-copies a style so the live, slider-mutated config never writes back into the pristine
+ *  preset data above. */
+function clone_style(style: Flora_style): Flora_style {
+  return structuredClone(style);
+}
+
+// The live, mutable scene settings the sliders drive. Its style half starts as a clone of the
+// default style; seed and the growth animation are scene and runtime concerns, so they sit
+// outside the styles. Growth rises grass from 0 at a constant rate; once it reaches
+// flowers.start_at_grass_scale the flowers begin to open, slower. Everything stays static between
+// updates — only the two scale factors change over real time.
+const default_style = clone_style(flora_styles[0]);
+
+const config = {
+  seed: 0x5eed,
+  grass_height_scale: default_style.grass_height_scale,
+  near_fringe: default_style.near_fringe,
+  far_fringe: default_style.far_fringe,
+  field: default_style.field,
+  flowers: default_style.flowers,
   animation: {
     update_interval_seconds: 0.15,
     grass: {
