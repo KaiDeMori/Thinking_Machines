@@ -51,13 +51,24 @@ Also confirmed in passing: Blink divides baseFrequency by the filter scale, so t
 2. "Jump one noise period" is invisible in motion and on pause.
 3. HTML stage: same behavior with divs + CSS filter, churn on — this is the direct blueprint for the shipped visual, and it doubles as the empirical answer to the region-basis gap in fact 5.
 
+## Per-cloud versus whole-sky, and what the fps said
+
+Two multi-cloud shapes of the same technique:
+
+- Per-cloud sandwiches: every cloud gets its own frame/carrier trio referencing one shared filter def (percentage regions, since explicit region values live on the def and cannot differ per cloud). Each cloud carries its own `D`, so per-cloud noise windows and even per-cloud wind are possible.
+- Whole-sky (the unified turbulence layer): one noise frame wraps the entire cloud layer and carries the filter plus the wind translate `N`; each cloud sits inside at local `S − N`. Per-cloud `D` disappears; one explicit `userSpaceOnUse` region follows the viewport in frame space (`x = −N − margin`, sky-band height), and `N` wraps by the period. Cross-cloud pattern variety comes from position in the one field.
+
+Measured in the lab (one machine, display caps at 32 fps): a single per-cloud sandwich runs at the cap, but the per-cloud variant collapses immediately — 2 clouds ≈ 20 fps, 3 clouds ≈ 12 fps, worse from there — because every sandwich re-runs blur, turbulence, and displacement over its own mostly-overlapping region and the filtered surfaces then composite on top of each other. Churn costs about another 10 fps on top. The whole-sky variant pays one filter pass regardless of cloud count and is the architecture of record for multiple clouds; the per-cloud variant remains valid for a single hero cloud or for a future per-cloud-wind experiment. Look difference to keep in mind: whole-sky filters the flattened union, so overlapping clouds feather as one shape, and per-cloud blend/goo interplay changes.
+
 ## Integration sketch for the shipped visual
 
-The cloud element splits into the sandwich: `.cloud` keeps the simulation's screen placement, a new noise-frame child carries `filter: url(#clouds-scene-turbulence)` and `translate3d(−D)`, a body child carries `translate3d(+D)` and the puffs. `D` integrates `−(v + w)` per cloud per frame and wraps by the period.
+Whole-sky: the cloud container gains one noise-frame child that carries `filter: url(#clouds-scene-turbulence)` and `translate3d(N)`, all cloud elements move inside it, and the simulation places each cloud at `left − N` instead of `left` (one subtraction — per-cloud code is otherwise untouched). `Ṅ = +w`, wrapped by the period; the filter's explicit region follows the viewport in frame space each frame.
 
-- The size envelope and flip must move inside, below the filter (innermost node): if `scaleX(flip)` stayed above the filter it would mirror the noise drift direction per cloud, and the envelope scale would modulate the noise's screen speed. Keeping the outer node a pure translate keeps the math exact and the wind direction global.
-- Per-cloud pattern variety comes free: spawn each cloud with a random initial `D` and it samples a different window of the same seed's field — addressing the known "every cloud shares the same noise pattern" limit without per-cloud seeds.
-- Churn is compatible: under noStitch, breathing ink boxes cannot reshuffle the field (the churn-flip fix stands).
+The per-cloud variant for reference: `.cloud` keeps the simulation's screen placement, a noise-frame child carries the filter and `translate3d(−D)`, a body child carries `translate3d(+D)` and the puffs, with `D` integrating `−(v + w)` per cloud and wrapping by the period.
+
+- Whole-sky puts every per-cloud transform below the filter, so the existing flip, size envelope, and bob need no changes — none of them can touch the noise. (In the per-cloud variant, flip and envelope would have to move to the innermost node, or they would mirror the wind and modulate its speed.)
+- Pattern variety: whole-sky gets it from position — each cloud sits elsewhere in the one field, so the known "every cloud shares the same noise pattern" limit dissolves. (The per-cloud variant achieves the same with a random initial `D`.)
+- Churn is compatible: under noStitch, breathing ink boxes cannot reshuffle the field (the churn-flip fix stands). Measured cost on the lab machine is about 10 fps, so churn under turbulence may become a per-mode taste decision.
 - The noise wind speed `w` is a candidate mode knob; 0 must reproduce today's look exactly.
 
 ## Files

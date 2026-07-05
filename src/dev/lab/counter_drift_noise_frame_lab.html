@@ -45,25 +45,29 @@
         display: block;
       }
 
-      /* The three-layer sandwich: the outer div carries the cloud's screen drift, the middle
-         div carries the filter plus the noise counter-motion, and the inner div cancels the
-         middle exactly so the puffs stay put on screen while the noise field slides past them. */
+      /* The whole-sky sandwich: one noise frame carries the filter plus the wind's screen
+         motion, and every cloud inside is placed at its screen position minus the frame's
+         translate, so the clouds stay put on screen while the one noise field slides past
+         them all. */
+      #html_noise_frame {
+        position: absolute;
+        inset: 0;
+        filter: url(#turb_html);
+        will-change: transform;
+      }
       .html_cloud {
         position: absolute;
         left: 0;
         top: 0;
         will-change: transform;
       }
-      .html_noise_frame {
-        position: absolute;
-        inset: 0;
-        filter: url(#turb_html);
-        will-change: transform;
-      }
-      .html_body {
-        position: absolute;
-        inset: 0;
-        will-change: transform;
+
+      .region_outline {
+        position: fixed;
+        z-index: 5;
+        border: 1px dashed #2d7dff;
+        pointer-events: none;
+        display: none;
       }
 
       .puff {
@@ -135,8 +139,8 @@
         padding: 10px 12px;
       }
       .panel--controls {
-        top: 12px;
-        left: 12px;
+        bottom: 12px;
+        right: 12px;
         display: grid;
         gap: 8px;
       }
@@ -154,13 +158,6 @@
         font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
         font-variant-numeric: tabular-nums;
         font-size: 13px;
-      }
-      .panel--legend {
-        bottom: 12px;
-        right: 12px;
-        max-width: 420px;
-        line-height: 1.5;
-        opacity: 0.92;
       }
       .row {
         display: grid;
@@ -211,30 +208,32 @@
 
     <svg id="svg_stage" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <!-- The shipped cloud chain, shared by every cloud. noStitch keeps the noise a pure
-             function of each noise frame's local user space, so region geometry can never
-             reshuffle it. The region is the percentage kind: it re-resolves against each
-             referencing sandwich's bounding box every frame, so one def serves any number of
-             clouds and the raster window rides each cloud wherever its carrier goes. -->
-        <filter id="turb_svg" x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB">
+        <!-- The shipped cloud chain, applied once to the whole cloud layer. noStitch keeps the
+             noise a pure function of the frame's local user space, so the per-frame region
+             updates below can never reshuffle it. The explicit region follows the viewport in
+             the frame's local space (which slides as the frame translates), so the finite
+             raster window always covers the visible sky while the infinite noise function
+             stays pinned to the frame. -->
+        <filter id="turb_svg" filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
           <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="noStitch" result="noise" />
           <feDisplacementMap id="disp_svg" in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
 
-      <g id="svg_clouds"></g>
-      <g id="svg_outlines"></g>
+      <g id="svg_noise_frame" filter="url(#turb_svg)"></g>
     </svg>
 
-    <div id="html_stage"></div>
+    <div id="html_stage">
+      <div id="html_noise_frame"></div>
+    </div>
+
+    <div class="region_outline" id="region_outline"></div>
 
     <svg width="0" height="0" style="position: absolute" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <!-- HTML twin of the chain above, likewise shared. Blink resolves the region from the
-             ink overflow of each filtered element's contents, which follows the counter-translated
-             body wherever it goes, so coverage is automatic. -->
-        <filter id="turb_html" x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB">
+        <!-- HTML twin of the chain above, likewise applied once and windowed per frame. -->
+        <filter id="turb_html" filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
           <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="noStitch" result="noise" />
           <feDisplacementMap id="disp_html" in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
@@ -243,35 +242,35 @@
     </svg>
 
     <div class="panel panel--controls">
-      <h1>Counter-drifting noise frame</h1>
+      <h1>Counter-drifting noise frame — single layer</h1>
       <div class="stage-pick">
         <label><input type="radio" name="stage" value="svg" checked /> SVG stage</label>
         <label><input type="radio" name="stage" value="html" /> HTML stage</label>
       </div>
       <div class="row">
         <span>Cloud count</span>
-        <input type="range" id="cloud_count" min="1" max="9" step="1" value="1" />
+        <input type="range" id="cloud_count" min="1" max="12" step="1" value="6" />
         <output id="cloud_count_out"></output>
       </div>
       <div class="row">
         <span>Cloud drift ←</span>
-        <input type="range" id="cloud_speed" min="0" max="40" step="1" value="5" />
+        <input type="range" id="cloud_speed" min="0" max="60" step="1" value="20" />
         <output id="cloud_speed_out"></output>
       </div>
       <div class="row">
         <span>Noise drift →</span>
-        <input type="range" id="noise_speed" min="0" max="20" step="0.1" value="4" />
+        <input type="range" id="noise_speed" min="-40" max="80" step="1" value="12" />
         <output id="noise_speed_out"></output>
       </div>
       <div class="row">
         <span>Displace scale</span>
-        <input type="range" id="disp_scale" min="0" max="200" step="1" value="150" />
+        <input type="range" id="disp_scale" min="0" max="200" step="1" value="42" />
         <output id="disp_scale_out"></output>
       </div>
       <div class="checks">
         <label><input type="checkbox" id="paused" /> Pause</label>
-        <label><input type="checkbox" id="show_region" checked /> Region outlines (SVG)</label>
-        <label><input type="checkbox" id="churn" /> Churn</label>
+        <label><input type="checkbox" id="show_region" /> Region outline</label>
+        <label><input type="checkbox" id="churn" checked /> Churn</label>
       </div>
       <div class="actions">
         <button type="button" id="jump_period">Jump one noise period</button>
@@ -283,35 +282,28 @@
 
     <div class="panel panel--fps" id="fps">-- fps</div>
 
-    <div class="panel panel--legend">
-      <strong>Verdict criteria.</strong> Every cloud drifts left at its own pace while one shared
-      wind streams the wisps rightward through every silhouette — same wind, but each cloud reads
-      its own window of the noise field, so no two clouds wear the same pattern. The feathering
-      must never degrade into the plain soft blob, no matter how long it runs. Noise drift 0 pins
-      the wind; negative values give tailwind. Dashed outlines are the per-cloud filter regions,
-      resolved from each sandwich's bounding box — glued to their clouds by construction. "Jump
-      one noise period" teleports the whole wind by its exact lattice period: if the renderer
-      honors the spec's Perlin wrap, nothing visibly changes.
-    </div>
-
     <script>
       // The spec's Perlin lattice repeats every 256 lattice cells, so the noise field is exactly
-      // periodic every 256 / baseFrequency_x horizontal user units. Keeping each cloud's
-      // cloud-in-noise-space offset wrapped to one period keeps every coordinate bounded (and far
-      // away from any precision limits) on endless runs.
+      // periodic every 256 / baseFrequency_x horizontal user units. Wrapping the frame's
+      // accumulated translate by whole periods keeps every coordinate bounded on endless runs,
+      // and each wrap teleports the field by exactly one lattice period — invisible when the
+      // renderer honors the spec's Perlin wrap, which is what the Jump button tests.
       const NOISE_PERIOD_X = 256 / 0.01;
 
-      // Un-scaled cloud box the puff generator populates; per-cloud size is baked into the
-      // generated geometry so no transform scale sits between the filter and the puffs.
+      // Margin around the visible sky for the filter region: it must exceed the blur reach plus
+      // half the largest displacement scale, so the region's hard clip stays off-screen.
+      const REGION_MARGIN = 160;
       const BASE_CLOUD = { width: 320, height: 130 };
       const CLOUD_CLEAR = 500;
       const SCALE_RANGE = { min: 0.55, max: 1.45 };
       const SPEED_FACTOR_RANGE = { min: 0.6, max: 1.4 };
       const SKY_BAND = { top: 0.06, bottom: 0.4 };
 
-      const svg_clouds = document.getElementById("svg_clouds");
-      const svg_outlines = document.getElementById("svg_outlines");
-      const html_stage = document.getElementById("html_stage");
+      const svg_noise_frame = document.getElementById("svg_noise_frame");
+      const svg_filter = document.getElementById("turb_svg");
+      const html_noise_frame = document.getElementById("html_noise_frame");
+      const html_filter = document.getElementById("turb_html");
+      const region_outline = document.getElementById("region_outline");
       const disp_svg = document.getElementById("disp_svg");
       const disp_html = document.getElementById("disp_html");
 
@@ -341,6 +333,10 @@
       window.addEventListener("resize", configure);
       configure();
 
+      // The wind's screen phase: the one noise frame translates by this, per stage. Every cloud
+      // sits inside the frame at its screen position minus this value, so cloud placement and
+      // noise motion stay independent while sharing a single filter pass.
+      let noise_screen_x = 0;
       let period_wraps = 0;
       let passes = 0;
       let elapsed_seconds = 0;
@@ -364,11 +360,6 @@
         return puffs;
       }
 
-      // Each cloud is one sandwich per stage, driven by the same state:
-      //   s — where the cloud is on screen (the outer node's translate).
-      //   d — the cloud's position inside the noise field; the frame translates by -d, the
-      //       carrier/body by +d, so the shared wind's screen phase for this cloud is s - d.
-      // A fresh random d per (re)spawn gives every cloud its own window of the one noise field.
       const clouds = [];
 
       function build_cloud_shape(cloud) {
@@ -376,19 +367,12 @@
         const height = BASE_CLOUD.height * cloud.scale;
         const specs = generate_varied_puffs();
 
-        cloud.svg_carrier.replaceChildren();
-        let min_x = Infinity;
-        let min_y = Infinity;
-        let max_x = -Infinity;
-        let max_y = -Infinity;
+        cloud.svg_node.replaceChildren();
         for (const spec of specs) {
           const circle = document.createElementNS(SVG_NS, "circle");
-          const center_x = (spec.left / 100) * width;
-          const center_y = (spec.top / 100) * height;
-          const radius = ((spec.width / 200) * width);
-          circle.setAttribute("cx", center_x.toFixed(1));
-          circle.setAttribute("cy", center_y.toFixed(1));
-          circle.setAttribute("r", radius.toFixed(1));
+          circle.setAttribute("cx", ((spec.left / 100) * width).toFixed(1));
+          circle.setAttribute("cy", ((spec.top / 100) * height).toFixed(1));
+          circle.setAttribute("r", ((spec.width / 200) * width).toFixed(1));
           if (spec.shade) {
             circle.setAttribute("fill", "#bed0e2");
             circle.setAttribute("fill-opacity", "0.5");
@@ -398,17 +382,12 @@
           circle.classList.add("churn_circle");
           circle.style.animationDuration = random_between(4, 9).toFixed(2) + "s";
           circle.style.animationDelay = "-" + random_between(0, 9).toFixed(2) + "s";
-          cloud.svg_carrier.append(circle);
-          min_x = Math.min(min_x, center_x - radius);
-          min_y = Math.min(min_y, center_y - radius);
-          max_x = Math.max(max_x, center_x + radius);
-          max_y = Math.max(max_y, center_y + radius);
+          cloud.svg_node.append(circle);
         }
-        cloud.bbox = { x: min_x, y: min_y, width: max_x - min_x, height: max_y - min_y };
 
-        cloud.html_root.style.width = width.toFixed(1) + "px";
-        cloud.html_root.style.height = height.toFixed(1) + "px";
-        cloud.html_body.replaceChildren();
+        cloud.html_node.style.width = width.toFixed(1) + "px";
+        cloud.html_node.style.height = height.toFixed(1) + "px";
+        cloud.html_node.replaceChildren();
         for (const spec of specs) {
           const puff = document.createElement("div");
           puff.className = spec.shade ? "puff puff--shade" : "puff";
@@ -417,7 +396,7 @@
           puff.style.width = spec.width + "%";
           puff.style.animationDuration = random_between(4, 9).toFixed(2) + "s";
           puff.style.animationDelay = "-" + random_between(0, 9).toFixed(2) + "s";
-          cloud.html_body.append(puff);
+          cloud.html_node.append(puff);
         }
       }
 
@@ -425,35 +404,17 @@
         cloud.scale = random_between(SCALE_RANGE.min, SCALE_RANGE.max);
         cloud.speed_factor = random_between(SPEED_FACTOR_RANGE.min, SPEED_FACTOR_RANGE.max);
         cloud.top = Math.round(view_h * random_between(SKY_BAND.top, SKY_BAND.bottom));
-        cloud.d = random_between(-NOISE_PERIOD_X / 2, NOISE_PERIOD_X / 2);
         build_cloud_shape(cloud);
       }
 
       function spawn_cloud(placement) {
         const cloud = {
-          svg_group: document.createElementNS(SVG_NS, "g"),
-          svg_frame: document.createElementNS(SVG_NS, "g"),
-          svg_carrier: document.createElementNS(SVG_NS, "g"),
-          svg_outline: document.createElementNS(SVG_NS, "rect"),
-          html_root: document.createElement("div"),
-          html_frame: document.createElement("div"),
-          html_body: document.createElement("div"),
+          svg_node: document.createElementNS(SVG_NS, "g"),
+          html_node: document.createElement("div"),
         };
-        cloud.svg_frame.setAttribute("filter", "url(#turb_svg)");
-        cloud.svg_frame.append(cloud.svg_carrier);
-        cloud.svg_group.append(cloud.svg_frame);
-        svg_clouds.append(cloud.svg_group);
-        cloud.svg_outline.setAttribute("fill", "none");
-        cloud.svg_outline.setAttribute("stroke", "#2d7dff");
-        cloud.svg_outline.setAttribute("stroke-dasharray", "6 4");
-        svg_outlines.append(cloud.svg_outline);
-
-        cloud.html_root.className = "html_cloud";
-        cloud.html_frame.className = "html_noise_frame";
-        cloud.html_body.className = "html_body";
-        cloud.html_frame.append(cloud.html_body);
-        cloud.html_root.append(cloud.html_frame);
-        html_stage.append(cloud.html_root);
+        cloud.html_node.className = "html_cloud";
+        svg_noise_frame.append(cloud.svg_node);
+        html_noise_frame.append(cloud.html_node);
 
         roll_cloud_traits(cloud);
         cloud.s = placement === "anywhere"
@@ -463,9 +424,8 @@
       }
 
       function remove_cloud(cloud) {
-        cloud.svg_group.remove();
-        cloud.svg_outline.remove();
-        cloud.html_root.remove();
+        cloud.svg_node.remove();
+        cloud.html_node.remove();
       }
 
       function respawn_at_right(cloud) {
@@ -522,9 +482,7 @@
         }
       });
       document.getElementById("jump_period").addEventListener("click", () => {
-        for (const cloud of clouds) {
-          cloud.d -= NOISE_PERIOD_X;
-        }
+        noise_screen_x -= NOISE_PERIOD_X;
         period_wraps += 1;
       });
 
@@ -534,24 +492,41 @@
       apply_stage();
       apply_churn();
 
-      function place_cloud(cloud, outline_on) {
-        cloud.svg_group.setAttribute("transform", "translate(" + cloud.s.toFixed(2) + ", " + cloud.top + ")");
-        cloud.svg_frame.setAttribute("transform", "translate(" + (-cloud.d).toFixed(2) + ", 0)");
-        cloud.svg_carrier.setAttribute("transform", "translate(" + cloud.d.toFixed(2) + ", 0)");
+      function place_scene() {
+        // The region covers the viewport plus margins in the frame's local space, restricted
+        // vertically to the sky band the clouds can occupy, so the single filter pass never
+        // pays for empty sky below the clouds.
+        const band_height = view_h * SKY_BAND.bottom + BASE_CLOUD.height * SCALE_RANGE.max + 2 * REGION_MARGIN;
+        const region_x = -noise_screen_x - REGION_MARGIN;
+        const region_y = -REGION_MARGIN;
+        const region_width = view_w + 2 * REGION_MARGIN;
 
-        cloud.svg_outline.setAttribute("display", outline_on ? "inline" : "none");
-        if (outline_on) {
-          // The shared def's percentage region resolved by hand: the sandwich's bounding box
-          // expanded by one box size on every side, drawn in screen space.
-          cloud.svg_outline.setAttribute("x", (cloud.s + cloud.bbox.x - cloud.bbox.width).toFixed(1));
-          cloud.svg_outline.setAttribute("y", (cloud.top + cloud.bbox.y - cloud.bbox.height).toFixed(1));
-          cloud.svg_outline.setAttribute("width", (3 * cloud.bbox.width).toFixed(1));
-          cloud.svg_outline.setAttribute("height", (3 * cloud.bbox.height).toFixed(1));
+        svg_noise_frame.setAttribute("transform", "translate(" + noise_screen_x.toFixed(2) + ", 0)");
+        svg_filter.setAttribute("x", region_x.toFixed(2));
+        svg_filter.setAttribute("y", region_y.toFixed(2));
+        svg_filter.setAttribute("width", region_width.toFixed(2));
+        svg_filter.setAttribute("height", band_height.toFixed(2));
+
+        html_noise_frame.style.transform = "translate3d(" + noise_screen_x.toFixed(2) + "px, 0, 0)";
+        html_filter.setAttribute("x", region_x.toFixed(2));
+        html_filter.setAttribute("y", region_y.toFixed(2));
+        html_filter.setAttribute("width", region_width.toFixed(2));
+        html_filter.setAttribute("height", band_height.toFixed(2));
+
+        for (const cloud of clouds) {
+          const local_x = cloud.s - noise_screen_x;
+          cloud.svg_node.setAttribute("transform", "translate(" + local_x.toFixed(2) + ", " + cloud.top + ")");
+          cloud.html_node.style.transform = "translate3d(" + local_x.toFixed(2) + "px, " + cloud.top + "px, 0)";
         }
 
-        cloud.html_root.style.transform = "translate3d(" + cloud.s.toFixed(2) + "px, " + cloud.top + "px, 0)";
-        cloud.html_frame.style.transform = "translate3d(" + (-cloud.d).toFixed(2) + "px, 0, 0)";
-        cloud.html_body.style.transform = "translate3d(" + cloud.d.toFixed(2) + "px, 0, 0)";
+        const outline_on = show_region.checked;
+        region_outline.style.display = outline_on ? "block" : "none";
+        if (outline_on) {
+          region_outline.style.left = -REGION_MARGIN + "px";
+          region_outline.style.top = -REGION_MARGIN + "px";
+          region_outline.style.width = region_width + "px";
+          region_outline.style.height = band_height + "px";
+        }
       }
 
       let last_time = null;
@@ -571,46 +546,34 @@
           fps_window_start = now;
         }
 
-        const outline_on = show_region.checked && active_stage() === "svg";
-        let min_d = Infinity;
-        let max_d = -Infinity;
+        if (last_time !== null && !paused.checked) {
+          const delta_seconds = Math.min((now - last_time) / 1000, 0.05);
+          elapsed_seconds += delta_seconds;
+          noise_screen_x += Number(noise_speed.value) * delta_seconds;
 
-        for (const cloud of clouds) {
-          if (last_time !== null && !paused.checked) {
-            const delta_seconds = Math.min((now - last_time) / 1000, 0.05);
+          while (noise_screen_x <= -NOISE_PERIOD_X / 2) {
+            noise_screen_x += NOISE_PERIOD_X;
+            period_wraps += 1;
+          }
+          while (noise_screen_x > NOISE_PERIOD_X / 2) {
+            noise_screen_x -= NOISE_PERIOD_X;
+            period_wraps += 1;
+          }
+
+          for (const cloud of clouds) {
             cloud.s -= Number(cloud_speed.value) * cloud.speed_factor * delta_seconds;
-            cloud.d -= (Number(cloud_speed.value) * cloud.speed_factor + Number(noise_speed.value)) * delta_seconds;
-
             if (cloud.s < -CLOUD_CLEAR) {
               respawn_at_right(cloud);
             }
-
-            // Wrap by whole noise periods so an endless run never accumulates coordinates. The
-            // wrap teleports this cloud's window by exactly one lattice period, which is invisible
-            // when the renderer honors the spec's Perlin wrap — the Jump button tests just that.
-            while (cloud.d <= -NOISE_PERIOD_X / 2) {
-              cloud.d += NOISE_PERIOD_X;
-              period_wraps += 1;
-            }
-            while (cloud.d > NOISE_PERIOD_X / 2) {
-              cloud.d -= NOISE_PERIOD_X;
-              period_wraps += 1;
-            }
           }
-          place_cloud(cloud, outline_on);
-          min_d = Math.min(min_d, cloud.d);
-          max_d = Math.max(max_d, cloud.d);
-        }
-
-        if (last_time !== null && !paused.checked) {
-          elapsed_seconds += Math.min((now - last_time) / 1000, 0.05);
         }
         last_time = now;
 
+        place_scene();
+
         readout.textContent =
           "clouds              " + String(clouds.length).padStart(9) +
-          "\ncloud in noise  min " + min_d.toFixed(1).padStart(9) +
-          "\ncloud in noise  max " + max_d.toFixed(1).padStart(9) +
+          "\nnoise phase         " + noise_screen_x.toFixed(1).padStart(9) +
           "\nperiod wraps        " + String(period_wraps).padStart(9) +
           "\npasses              " + String(passes).padStart(9) +
           "\nelapsed             " + elapsed_seconds.toFixed(0).padStart(8) + "s";
