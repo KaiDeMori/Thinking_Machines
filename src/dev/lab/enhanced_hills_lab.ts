@@ -94,14 +94,15 @@ const config = {
     far_scale: 1.7,
     // Each tuft roots its blades inside an ellipse (its ground footprint). The horizontal
     // semi-axis is a bounded random between these two fractions of viewport height; the
-    // vertical semi-axis is that value times footprint_flatten, faking a ground plane seen at
+    // vertical semi-axis is that value times footprint_roundness, faking a ground plane seen at
     // a shallow angle. Both axes are then scaled by the tuft's depth.
     footprint_min_fraction: 0.012,
     footprint_max_fraction: 0.032,
-    footprint_flatten: 0.42,
+    // Vertical-to-horizontal axis ratio of the footprint ellipse: 1 is a circle, lower is flatter.
+    footprint_roundness: 0.42,
     // When true, a tuft's depth scale shrinks blade width and sideways curve as well as height,
     // so distant blades recede uniformly instead of only getting shorter.
-    width_scales_with_depth: true,
+    depth_scales_whole_blade: true,
   },
   flowers: {
     count: 100,
@@ -346,7 +347,7 @@ function make_field_tufts(rng: Rng): Sprite[] {
 
     const horizontal_radius =
       random_between(rng, spec.footprint_min_fraction, spec.footprint_max_fraction) * view_height * scale;
-    const vertical_radius = horizontal_radius * spec.footprint_flatten;
+    const vertical_radius = horizontal_radius * spec.footprint_roundness;
 
     const blades: Blade[] = [];
     const count = random_int(rng, spec.blades_per_tuft_min, spec.blades_per_tuft_max);
@@ -362,7 +363,7 @@ function make_field_tufts(rng: Rng): Sprite[] {
       }
       const blade = make_blade(rng, root_x + unit_x * horizontal_radius, root_y + unit_y * vertical_radius, spec, depth, false);
       blade.height *= scale;
-      if (spec.width_scales_with_depth) {
+      if (spec.depth_scales_whole_blade) {
         blade.base_width *= scale;
         blade.lean *= scale;
         blade.bend *= scale;
@@ -604,8 +605,8 @@ bind_dual_range(
   (value) => (config.field.footprint_max_fraction = value),
   (min_value, max_value) => `${(min_value * 100).toFixed(1)}–${(max_value * 100).toFixed(1)}%`,
 );
-bind_slider("footprint_flatten", () => config.field.footprint_flatten, (value) => (config.field.footprint_flatten = value), (value) => value.toFixed(2));
-bind_checkbox("width_scales_with_depth", () => config.field.width_scales_with_depth, (value) => (config.field.width_scales_with_depth = value));
+bind_slider("footprint_roundness", () => config.field.footprint_roundness, (value) => (config.field.footprint_roundness = value), (value) => value.toFixed(2));
+bind_checkbox("depth_scales_whole_blade", () => config.field.depth_scales_whole_blade, (value) => (config.field.depth_scales_whole_blade = value));
 bind_slider("flowers_count", () => config.flowers.count, (value) => (config.flowers.count = value), (value) => String(Math.round(value)));
 bind_slider("flowers_size_scale", () => config.flowers.size_scale, (value) => (config.flowers.size_scale = value), (value) => `${value.toFixed(2)}×`);
 
