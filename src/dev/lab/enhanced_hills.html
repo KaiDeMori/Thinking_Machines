@@ -234,33 +234,26 @@
         return items[Math.floor(rng() * items.length)];
       }
 
-      function evaluate_cubic(segment, t) {
-        const [p0, c1, c2, p1] = segment;
-        const u = 1 - t;
-        const a = u * u * u;
-        const b = 3 * u * u * t;
-        const c = 3 * u * t * t;
-        const d = t * t * t;
-        return [
-          a * p0[0] + b * c1[0] + c * c2[0] + d * p1[0],
-          a * p0[1] + b * c1[1] + c * c2[1] + d * p1[1],
-        ];
-      }
-
-      /** Flattens the bezier crest into a monotonic x-sorted polyline in 0..100 space. */
-      function build_crest_polyline(segments, samples_per_segment) {
+      /** Walks a closed hill <path> from its start and collects the crest (the top edge) as an
+       *  x-sorted polyline in the SVG's 0..100 space, stopping once the outline reaches the
+       *  right edge and turns downward. This makes each hill's <path> the single source of
+       *  truth for both its drawn shape and the line the grass roots on. */
+      function sample_crest_polyline(path_element) {
+        const total_length = path_element.getTotalLength();
+        const step = total_length / 500;
         const points = [];
-        segments.forEach((segment, index) => {
-          const first = index === 0 ? 0 : 1;
-          for (let step = first; step <= samples_per_segment; step += 1) {
-            points.push(evaluate_cubic(segment, step / samples_per_segment));
+        for (let length = 0; length <= total_length; length += step) {
+          const point = path_element.getPointAtLength(length);
+          points.push([point.x, point.y]);
+          if (point.x >= 100) {
+            break;
           }
-        });
+        }
         return points;
       }
 
-      const near_crest = build_crest_polyline(near_hill_segments, 48);
-      const far_crest = build_crest_polyline(far_hill_segments, 48);
+      const near_crest = sample_crest_polyline(document.getElementById("hill_near"));
+      const far_crest = sample_crest_polyline(document.getElementById("hill_far"));
 
       /** Height of a crest at a given horizontal position, both in the SVG's 0..100 space. */
       function crest_height_at(polyline, x_unit) {
