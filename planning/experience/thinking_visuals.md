@@ -9,7 +9,8 @@ Status: design ahead of code except where marked built. Build order lives in `ro
 The single vocabulary, used verbatim across code labels, this doc, and the world realms.
 
 - World — an engine/scene with one settings vocabulary. A world owns its panel levels, its watch-time threshold, and whether it has a realm and an earned topic at all.
-- Style — a named settings object of a world, shipped or user-saved.
+- Settings — the flat object of a world's engine values (today `Cloud_mode`). Pure look/motion knobs; carries no identity and no pace fields.
+- Style — a world's Settings, named (and, when saved, with an image): World + Settings, named = Style. Shipped or user-saved.
 - Mode — a style we shipped (cartoon, fluffy, turbulent, gooey). Every mode is a style; not every style is a mode.
 - Shelf — the selection UI on the waiting screen: every style is one button, image plus caption, clustered by world.
 - Friendly panel / expert door — the two levels of the in-visual tuning UI: the `G` hotkey toggles the friendly panel, and the expert controls expand through a door nested inside it, not a second hotkey.
