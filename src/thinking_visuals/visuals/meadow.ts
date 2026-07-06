@@ -151,8 +151,10 @@ export interface Meadow {
 // Pace: growth speeds and cadence are module constants, never style fields. Rates are fixed,
 // so bigger targets take proportionally longer. Growth state advances with simulation time;
 // canvas redraws are gated by wall clock at this interval, so accelerated time scales cannot
-// force a repaint per frame.
-const growth_update_interval_seconds = 0.15;
+// force a repaint per frame. The interval is a whole second because the repaint (draw plus
+// browser raster) is the meadow's entire frame-rate cost, and one second of growth is still an
+// invisible increment.
+const growth_update_interval_seconds = 1;
 const grass_growth_scale_per_second = 0.5 / 120;
 const flower_growth_scale_per_second = 0.1 / 360;
 const flowers_start_at_grass_scale = 0.5;
