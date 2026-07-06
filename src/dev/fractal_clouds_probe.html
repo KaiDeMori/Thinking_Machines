@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dev — fractal clouds probe</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+
+      #probe_host {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      #probe_readout {
+        position: fixed;
+        bottom: 12px;
+        left: 12px;
+        z-index: 10;
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.9);
+        font: 13px ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="probe_host"></div>
+    <div id="probe_readout">—</div>
+    <script type="module" src="./fractal_clouds_probe.ts"></script>
+  </body>
+</html>

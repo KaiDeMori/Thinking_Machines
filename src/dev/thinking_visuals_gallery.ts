@@ -4,6 +4,7 @@ import { thinking_visuals } from "../thinking_visuals/thinking_visual_catalog";
 import type { Active_thinking_visual, Thinking_visual, Thinking_visual_context } from "../thinking_visuals/thinking_visual";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
 import { create_clouds_in_the_sky, shipped_cloud_modes, type Active_clouds_in_the_sky } from "../thinking_visuals/visuals/clouds_in_the_sky";
+import { create_fractal_clouds, default_fractal_clouds_settings } from "../thinking_visuals/visuals/fractal_clouds";
 import type { Motion_timing } from "../thinking_visuals/visuals/capped_frame_loop";
 
 function require_element<T extends Element>(selector: string): T {
@@ -53,6 +54,13 @@ const overlay = create_thinking_visual_overlay({
 });
 overlay_host.append(overlay.element);
 
+let last_activated_visual: Thinking_visual | null = null;
+
+function activate_visual(visual: Thinking_visual): void {
+  last_activated_visual = visual;
+  overlay.activate(with_dev_controls(visual));
+}
+
 function add_group(label: string): void {
   const group = document.createElement("span");
   group.className = "gallery-group";
@@ -99,26 +107,41 @@ function add_choice_group<T>(
 add_group("Visuals");
 for (const visual of thinking_visuals) {
   add_button(`${visual.hint_icon} ${visual.accessible_name}`, () => {
-    overlay.activate(with_dev_controls(visual));
+    activate_visual(visual);
   });
 }
 
 add_group("Cloud modes");
 for (const preset of shipped_cloud_modes()) {
   add_button(`☁ ${preset.label}`, () => {
-    overlay.activate(
-      with_dev_controls({
-        id: `clouds_in_the_sky_${preset.id}`,
-        hint_icon: "☁",
-        accessible_name: `Clouds in the sky — ${preset.label}`,
-        create: () => create_clouds_in_the_sky(preset.settings),
-      }),
-    );
+    activate_visual({
+      id: `clouds_in_the_sky_${preset.id}`,
+      hint_icon: "☁",
+      accessible_name: `Clouds in the sky — ${preset.label}`,
+      create: () => create_clouds_in_the_sky(preset.settings),
+    });
+  });
+}
+
+add_group("Fractal count");
+for (const count of [1, 2, 3, 4, 6]) {
+  add_button(`⛅ ×${count}`, () => {
+    activate_visual({
+      id: `fractal_clouds_x${count}`,
+      hint_icon: "⛅",
+      accessible_name: `Fractal clouds — ${count} clouds`,
+      create: () => create_fractal_clouds({ ...default_fractal_clouds_settings(), target_cloud_count: count }),
+    });
   });
 }
 
 add_group("Lifecycle");
 add_button("Finish", () => overlay.finish());
+add_button("Reset", () => {
+  if (last_activated_visual) {
+    activate_visual(last_activated_visual);
+  }
+});
 
 add_break();
 

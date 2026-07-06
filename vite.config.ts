@@ -25,6 +25,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, "index.html"),
         thinking_visuals_gallery: resolve(__dirname, "src/dev/thinking_visuals_gallery.html"),
+        fractal_clouds_probe: resolve(__dirname, "src/dev/fractal_clouds_probe.html"),
         ...lab_inputs,
       },
     },

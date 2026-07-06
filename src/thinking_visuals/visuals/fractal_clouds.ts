@@ -63,11 +63,13 @@ interface Puff_spec {
 
 // The sky renders on the lab's SVG stage: native SVG content under a native SVG filter. The
 // lab's HTML stage existed only for visual comparison; a viewport-sized CSS reference filter is
-// far slower than this path.
+// far slower than this path. The filter ships with a zero-sized region, which disables
+// rendering entirely until the first simulation step writes the real window — otherwise the
+// placeholder region can paint a small box of raw dark noise at the origin.
 const stage_svg_markup = `
 <svg class="fractal-clouds__sky-svg" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <filter id="fractal-clouds-turbulence" filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" color-interpolation-filters="sRGB">
+    <filter id="fractal-clouds-turbulence" filterUnits="userSpaceOnUse" x="0" y="0" width="0" height="0" color-interpolation-filters="sRGB">
       <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
       <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="noStitch" result="noise" />
       <feDisplacementMap in="softened" in2="noise" scale="150" xChannelSelector="R" yChannelSelector="G" />
