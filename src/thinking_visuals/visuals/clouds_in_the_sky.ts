@@ -441,6 +441,8 @@ function create_cloud_simulation(
 
 export interface Active_clouds_in_the_sky extends Active_thinking_visual {
   set_settings(next: Clouds_in_the_sky_settings): void;
+  /** The settings the world currently runs with, panel edits included. */
+  read_settings(): Clouds_in_the_sky_settings;
   set_motion_timing(next: Motion_timing): void;
   /** Compresses wall-clock time for the whole world (simulation and meadow alike) without
    *  touching the pace constants or their relationships. */
@@ -488,11 +490,13 @@ export function create_clouds_in_the_sky(
     meadow.step(scaled_step_seconds);
   });
 
+  let current_settings = settings;
   const panels = create_world_panels(element, {
     world_id: "clouds_in_the_sky",
     controls: clouds_in_the_sky_panel_controls({ base_cloud_width, fastest_cloud_drift_pixels_per_second }),
     initial_settings: settings,
     apply_settings(next) {
+      current_settings = next;
       simulation.set_settings(next);
       meadow.apply_settings(next);
     },
@@ -513,8 +517,12 @@ export function create_clouds_in_the_sky(
       simulation.begin_ramp_down();
     },
     set_settings(next) {
+      current_settings = next;
       simulation.set_settings(next);
       meadow.apply_settings(next);
+    },
+    read_settings() {
+      return current_settings;
     },
     set_motion_timing(next) {
       loop.set_motion_timing(next);

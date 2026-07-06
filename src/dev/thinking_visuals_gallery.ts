@@ -3,9 +3,30 @@ import "../styles/thinking_visuals.css";
 import { thinking_visuals } from "../thinking_visuals/thinking_visual_catalog";
 import type { Active_thinking_visual, Thinking_visual, Thinking_visual_context } from "../thinking_visuals/thinking_visual";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
-import { create_clouds_in_the_sky, shipped_cloud_modes, type Active_clouds_in_the_sky } from "../thinking_visuals/visuals/clouds_in_the_sky";
+import { create_clouds_in_the_sky, default_clouds_in_the_sky_settings, shipped_cloud_modes, type Active_clouds_in_the_sky } from "../thinking_visuals/visuals/clouds_in_the_sky";
 import { create_fractal_clouds, default_fractal_clouds_settings } from "../thinking_visuals/visuals/fractal_clouds";
 import type { Motion_timing } from "../thinking_visuals/visuals/capped_frame_loop";
+
+// Tuned settings survive resets and reloads: the gallery continuously snapshots the active
+// world's settings into localStorage, and every world mount restores them merged over the
+// world's defaults (so removed or added fields never break a stored snapshot).
+const settings_storage_prefix = "thinking_visuals_gallery/settings/";
+
+function load_stored_settings<T extends object>(world_id: string, defaults: T): T {
+  const raw = localStorage.getItem(settings_storage_prefix + world_id);
+  if (!raw) {
+    return defaults;
+  }
+  return { ...defaults, ...(JSON.parse(raw) as Partial<T>) };
+}
+
+function store_settings(world_id: string, settings: object): void {
+  const key = settings_storage_prefix + world_id;
+  const serialized = JSON.stringify(settings);
+  if (localStorage.getItem(key) !== serialized) {
+    localStorage.setItem(key, serialized);
+  }
+}
 
 function require_element<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -54,11 +75,31 @@ const overlay = create_thinking_visual_overlay({
 });
 overlay_host.append(overlay.element);
 
-let last_activated_visual: Thinking_visual | null = null;
+let last_activation: { visual: Thinking_visual; world_id: string | null } | null = null;
+let active_world_id: string | null = null;
 
-function activate_visual(visual: Thinking_visual): void {
-  last_activated_visual = visual;
+function activate_visual(visual: Thinking_visual, world_id: string | null = null): void {
+  last_activation = { visual, world_id };
+  active_world_id = world_id;
   overlay.activate(with_dev_controls(visual));
+}
+
+function clouds_world_visual(): Thinking_visual {
+  return {
+    id: "clouds_in_the_sky",
+    hint_icon: "☁",
+    accessible_name: "Clouds in the sky",
+    create: () => create_clouds_in_the_sky(load_stored_settings("clouds_in_the_sky", default_clouds_in_the_sky_settings())),
+  };
+}
+
+function fractal_world_visual(): Thinking_visual {
+  return {
+    id: "fractal_clouds",
+    hint_icon: "⛅",
+    accessible_name: "Fractal clouds",
+    create: () => create_fractal_clouds(load_stored_settings("fractal_clouds", default_fractal_clouds_settings())),
+  };
 }
 
 function add_group(label: string): void {
@@ -107,40 +148,35 @@ function add_choice_group<T>(
 add_group("Visuals");
 for (const visual of thinking_visuals) {
   add_button(`${visual.hint_icon} ${visual.accessible_name}`, () => {
-    activate_visual(visual);
+    if (visual.id === "clouds_in_the_sky") {
+      activate_visual(clouds_world_visual(), "clouds_in_the_sky");
+    } else if (visual.id === "fractal_clouds") {
+      activate_visual(fractal_world_visual(), "fractal_clouds");
+    } else {
+      activate_visual(visual);
+    }
   });
 }
 
 add_group("Cloud modes");
 for (const preset of shipped_cloud_modes()) {
   add_button(`☁ ${preset.label}`, () => {
-    activate_visual({
-      id: `clouds_in_the_sky_${preset.id}`,
-      hint_icon: "☁",
-      accessible_name: `Clouds in the sky — ${preset.label}`,
-      create: () => create_clouds_in_the_sky(preset.settings),
-    });
-  });
-}
-
-add_group("Fractal count");
-for (const count of [1, 2, 3, 4, 6]) {
-  add_button(`⛅ ×${count}`, () => {
-    activate_visual({
-      id: `fractal_clouds_x${count}`,
-      hint_icon: "⛅",
-      accessible_name: `Fractal clouds — ${count} clouds`,
-      create: () => create_fractal_clouds({ ...default_fractal_clouds_settings(), target_cloud_count: count }),
-    });
+    // Choosing a mode deliberately replaces the stored tuning with the preset.
+    store_settings("clouds_in_the_sky", preset.settings);
+    activate_visual(clouds_world_visual(), "clouds_in_the_sky");
   });
 }
 
 add_group("Lifecycle");
 add_button("Finish", () => overlay.finish());
 add_button("Reset", () => {
-  if (last_activated_visual) {
-    activate_visual(last_activated_visual);
+  if (last_activation) {
+    activate_visual(last_activation.visual, last_activation.world_id);
   }
+});
+add_button("Respawn clouds", () => {
+  const respawner = last_active as { respawn_clouds?: () => void } | null;
+  respawner?.respawn_clouds?.();
 });
 
 add_break();
@@ -189,6 +225,13 @@ function sample_fps(now: number): void {
   fps_frames_since_sample += 1;
   if (fps_frames_since_sample >= fps_sample_frame_count) {
     const elapsed_seconds = (now - fps_sample_start_time) / 1000;
+    if (active_world_id) {
+      const settings_reader = last_active as { read_settings?: () => object } | null;
+      const current_settings = settings_reader?.read_settings?.();
+      if (current_settings) {
+        store_settings(active_world_id, current_settings);
+      }
+    }
     const step_reader = last_active as { read_step_milliseconds?: () => number } | null;
     const step_milliseconds = step_reader?.read_step_milliseconds?.();
     const step_readout = step_milliseconds === undefined ? "" : ` · step: ${step_milliseconds.toFixed(1)} ms`;

@@ -221,6 +221,7 @@ interface Fractal_cloud_simulation {
   begin_ramp_up(): void;
   begin_ramp_down(): void;
   set_settings(next: Fractal_sky_settings): void;
+  respawn_clouds(): void;
   step(delta_seconds: number): void;
   dispose(): void;
 }
@@ -405,6 +406,29 @@ function create_fractal_cloud_simulation(
       // motion fields take effect from the next step.
       apply_layer_styles();
     },
+    /** Replaces the whole population with fresh clouds from the current settings, placed
+     *  visibly across the sky, without touching the loop — paused tuning gets instant
+     *  feedback for the fields that otherwise only show on newly entering clouds. */
+    respawn_clouds() {
+      if (view_width <= 0 || view_height <= 0) {
+        return;
+      }
+      for (const cloud of clouds) {
+        cloud.element.remove();
+      }
+      clouds = [];
+      set_phase("running");
+      apply_layer_styles();
+      const target = max_cloud_count();
+      while (clouds.length < target) {
+        const cloud = create_cloud(rng, view_width, view_height, settings);
+        cloud.center_x = random_between(rng, cloud.half_width, view_width - cloud.half_width);
+        place_cloud(cloud);
+        noise_frame.append(cloud.element);
+        clouds.push(cloud);
+      }
+      place_noise_frame();
+    },
     step(delta_seconds) {
       if (view_width > 0 && view_height > 0) {
         update(delta_seconds);
@@ -422,6 +446,8 @@ function create_fractal_cloud_simulation(
 
 export interface Active_fractal_clouds extends Active_thinking_visual {
   set_settings(next: Fractal_clouds_settings): void;
+  /** The settings the world currently runs with, panel edits included. */
+  read_settings(): Fractal_clouds_settings;
   set_motion_timing(next: Motion_timing): void;
   /** Compresses wall-clock time for the whole world (simulation and meadow alike) without
    *  touching the pace constants or their relationships. */
@@ -429,6 +455,8 @@ export interface Active_fractal_clouds extends Active_thinking_visual {
   set_running(running: boolean): void;
   /** JS duration of the most recent simulation step, for the dev gallery's readout. */
   read_step_milliseconds(): number;
+  /** Rebuilds the cloud population from the current settings without touching the loop. */
+  respawn_clouds(): void;
 }
 
 export function create_fractal_clouds(
@@ -470,11 +498,13 @@ export function create_fractal_clouds(
     meadow?.step(scaled_step_seconds);
   });
 
+  let current_settings = settings;
   const panels = create_world_panels(element, {
     world_id: "fractal_clouds",
     controls: fractal_clouds_panel_controls({ base_cloud_width }),
     initial_settings: settings,
     apply_settings(next) {
+      current_settings = next;
       simulation.set_settings(next);
       meadow?.apply_settings(next);
     },
@@ -495,8 +525,12 @@ export function create_fractal_clouds(
       simulation.begin_ramp_down();
     },
     set_settings(next) {
+      current_settings = next;
       simulation.set_settings(next);
       meadow?.apply_settings(next);
+    },
+    read_settings() {
+      return current_settings;
     },
     set_motion_timing(next) {
       loop.set_motion_timing(next);
@@ -509,6 +543,9 @@ export function create_fractal_clouds(
     },
     read_step_milliseconds() {
       return loop.last_step_milliseconds();
+    },
+    respawn_clouds() {
+      simulation.respawn_clouds();
     },
     dispose() {
       panels.dispose();
