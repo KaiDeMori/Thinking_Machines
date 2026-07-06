@@ -1,26 +1,502 @@
+import "../../styles/clouds_in_the_sky.css";
 import type { Active_thinking_visual } from "../thinking_visual";
+import { create_capped_frame_loop, type Motion_timing } from "./capped_frame_loop";
+import { create_meadow, default_meadow_settings, type Meadow_settings } from "./meadow";
+import { create_rng, random_between, type Rng } from "./seeded_random";
 
-const cloud_count = 5;
+export type Cloud_silhouette = "symmetric" | "varied";
 
-export function create_clouds_in_the_sky(): Active_thinking_visual {
+export type Cloud_blend =
+  | "normal"
+  | "multiply"
+  | "screen"
+  | "overlay"
+  | "darken"
+  | "lighten"
+  | "color-dodge"
+  | "color-burn"
+  | "hard-light"
+  | "soft-light"
+  | "difference"
+  | "exclusion"
+  | "hue"
+  | "saturation"
+  | "color"
+  | "luminosity";
+
+/** The cloud half of the world's settings; `silhouette` picks the shape generator. */
+export interface Cloud_settings {
+  silhouette: Cloud_silhouette;
+  turbulence: boolean;
+  goo: boolean;
+  blend: Cloud_blend;
+  target_cloud_count: number;
+  scale_min: number;
+  scale_max: number;
+  birth_scale_percent: number;
+  speed_scale: number;
+  blur_pixels: number;
+  layer_opacity: number;
+  bob_min_pixels: number;
+  bob_max_pixels: number;
+  churn_pixels: number;
+  fade_in_seconds: number;
+  fade_out_seconds: number;
+  lifespan_min_seconds: number;
+  lifespan_max_seconds: number;
+}
+
+export interface Clouds_in_the_sky_settings extends Cloud_settings, Meadow_settings {}
+
+export interface Cloud_mode_preset {
+  id: string;
+  label: string;
+  settings: Clouds_in_the_sky_settings;
+}
+
+export function shipped_cloud_modes(): Cloud_mode_preset[] {
+  const motion = {
+    target_cloud_count: 9,
+    scale_min: 0.55,
+    scale_max: 1.45,
+    birth_scale_percent: 50,
+    speed_scale: 0.4,
+    layer_opacity: 0.9,
+    bob_min_pixels: 4,
+    bob_max_pixels: 14,
+    churn_pixels: 3,
+    fade_in_seconds: 6,
+    fade_out_seconds: 6,
+    lifespan_min_seconds: 30,
+    lifespan_max_seconds: 120,
+  };
+  const meadow = default_meadow_settings();
+
+  return [
+    { id: "cartoon", label: "Cartoon", settings: { silhouette: "symmetric", turbulence: false, goo: false, blend: "normal", blur_pixels: 0, ...motion, churn_pixels: 2, ...meadow } },
+    { id: "fluffy", label: "Fluffy", settings: { silhouette: "varied", turbulence: false, goo: false, blend: "normal", blur_pixels: 8, ...motion, ...meadow } },
+    { id: "turbulent", label: "Turbulent", settings: { silhouette: "varied", turbulence: true, goo: false, blend: "normal", blur_pixels: 0, ...motion, ...meadow } },
+    { id: "gooey", label: "Gooey", settings: { silhouette: "varied", turbulence: false, goo: true, blend: "normal", blur_pixels: 0, ...motion, target_cloud_count: 7, scale_min: 0.8, scale_max: 1.9, ...meadow } },
+  ];
+}
+
+export function default_clouds_in_the_sky_settings(): Clouds_in_the_sky_settings {
+  return shipped_cloud_modes()[0].settings;
+}
+
+interface Puff_spec {
+  left_percent: number;
+  top_percent: number;
+  width_percent: number;
+  is_shade?: boolean;
+}
+
+const symmetric_puffs: Puff_spec[] = [
+  { left_percent: 52, top_percent: 70, width_percent: 80, is_shade: true },
+  { left_percent: 26, top_percent: 64, width_percent: 46 },
+  { left_percent: 74, top_percent: 64, width_percent: 46 },
+  { left_percent: 50, top_percent: 66, width_percent: 64 },
+  { left_percent: 40, top_percent: 48, width_percent: 42 },
+  { left_percent: 63, top_percent: 50, width_percent: 40 },
+];
+
+const filters_markup = `
+<svg class="clouds-scene__filters" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="clouds-scene-turbulence" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="4" seed="7" stitchTiles="noStitch" result="noise" />
+      <feDisplacementMap in="softened" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <filter id="clouds-scene-goo" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="blurred" />
+      <feColorMatrix in="blurred" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -10" />
+    </filter>
+  </defs>
+</svg>`;
+
+const base_cloud_width = 210;
+const base_cloud_height = 84;
+const slowest_cloud_drift_pixels_per_second = 7;
+const fastest_cloud_drift_pixels_per_second = 25;
+const sky_top_fraction = 0.06;
+const sky_bottom_fraction = 0.4;
+const grace_pixels = 280;
+
+// Pace: the population ramps between an empty sky and a full one are global and fixed,
+// deliberately not settings.
+const start_ramp_seconds = 2;
+const finish_ramp_seconds = 2;
+
+type Spawn_placement = "edge" | "anywhere";
+
+interface Cloud {
+  element: HTMLDivElement;
+  center_x: number;
+  base_center_y: number;
+  half_width: number;
+  half_height: number;
+  flip: 1 | -1;
+  drift_speed: number;
+  age_seconds: number;
+  lifespan_seconds: number;
+  bob_amplitude: number;
+  bob_angular_speed: number;
+  bob_phase: number;
+}
+
+function generate_varied_puffs(rng: Rng): Puff_spec[] {
+  const puffs: Puff_spec[] = [
+    {
+      left_percent: random_between(rng, 48, 56),
+      top_percent: random_between(rng, 68, 73),
+      width_percent: random_between(rng, 74, 86),
+      is_shade: true,
+    },
+    {
+      left_percent: random_between(rng, 46, 54),
+      top_percent: random_between(rng, 63, 68),
+      width_percent: random_between(rng, 58, 70),
+    },
+    {
+      left_percent: random_between(rng, 20, 32),
+      top_percent: random_between(rng, 62, 70),
+      width_percent: random_between(rng, 40, 52),
+    },
+    {
+      left_percent: random_between(rng, 68, 80),
+      top_percent: random_between(rng, 62, 70),
+      width_percent: random_between(rng, 40, 52),
+    },
+  ];
+
+  const top_bump_count = 1 + Math.floor(rng() * 3);
+  for (let index = 0; index < top_bump_count; index += 1) {
+    puffs.push({
+      left_percent: random_between(rng, 34, 66),
+      top_percent: random_between(rng, 44, 56),
+      width_percent: random_between(rng, 30, 46),
+    });
+  }
+
+  return puffs;
+}
+
+function build_cloud_element(scale: number, puffs: Puff_spec[], rng: Rng): HTMLDivElement {
+  const cloud = document.createElement("div");
+  cloud.className = "clouds-scene__cloud";
+  cloud.style.setProperty("--cloud-scale", String(scale));
+  cloud.style.opacity = "0";
+
+  for (const puff_spec of puffs) {
+    const puff = document.createElement("div");
+    puff.className = puff_spec.is_shade
+      ? "clouds-scene__puff clouds-scene__puff--shade"
+      : "clouds-scene__puff";
+    puff.style.left = `${puff_spec.left_percent}%`;
+    puff.style.top = `${puff_spec.top_percent}%`;
+    puff.style.width = `${puff_spec.width_percent}%`;
+    puff.style.setProperty("--puff-churn-duration", `${random_between(rng, 4, 9).toFixed(2)}s`);
+    puff.style.setProperty("--puff-churn-delay", `-${random_between(rng, 0, 9).toFixed(2)}s`);
+    cloud.append(puff);
+  }
+
+  return cloud;
+}
+
+function create_cloud(rng: Rng, view_width: number, view_height: number, settings: Cloud_settings): Cloud {
+  const depth = rng();
+  const scale = (settings.scale_min + depth * (settings.scale_max - settings.scale_min)) * random_between(rng, 0.9, 1.1);
+  const drift_speed =
+    (slowest_cloud_drift_pixels_per_second +
+      depth * (fastest_cloud_drift_pixels_per_second - slowest_cloud_drift_pixels_per_second)) *
+    random_between(rng, 0.85, 1.15);
+  const vertical_fraction =
+    sky_top_fraction + depth * (sky_bottom_fraction - sky_top_fraction) + random_between(rng, -0.03, 0.03);
+  const half_width = (base_cloud_width * scale) / 2;
+  const half_height = (base_cloud_height * scale) / 2;
+  const flip: 1 | -1 = rng() < 0.5 ? -1 : 1;
+  const shape_seed = Math.floor(rng() * 0xffffffff);
+  const shape_rng = create_rng(shape_seed);
+  const puffs = settings.silhouette === "varied" ? generate_varied_puffs(shape_rng) : symmetric_puffs;
+  const element = build_cloud_element(scale, puffs, shape_rng);
+
+  return {
+    element,
+    center_x: view_width + half_width + grace_pixels,
+    base_center_y: view_height * vertical_fraction,
+    half_width,
+    half_height,
+    flip,
+    drift_speed,
+    age_seconds: 0,
+    lifespan_seconds: random_between(rng, settings.lifespan_min_seconds, settings.lifespan_max_seconds),
+    bob_amplitude: random_between(rng, settings.bob_min_pixels, settings.bob_max_pixels),
+    bob_angular_speed: random_between(rng, 0.08, 0.22),
+    bob_phase: rng() * Math.PI * 2,
+  };
+}
+
+function cloud_fade_alpha(cloud: Cloud, settings: Cloud_settings): number {
+  const fade_in = Math.min(cloud.age_seconds / settings.fade_in_seconds, 1);
+  const remaining = cloud.lifespan_seconds - cloud.age_seconds;
+  const fade_out = Math.min(remaining / settings.fade_out_seconds, 1);
+  return Math.max(0, Math.min(fade_in, fade_out));
+}
+
+type Sim_phase = "idle" | "ramp_up" | "running" | "ramp_down" | "stopped";
+
+interface Cloud_simulation {
+  begin_ramp_up(): void;
+  begin_ramp_down(): void;
+  set_settings(next: Cloud_settings): void;
+  step(delta_seconds: number): void;
+  dispose(): void;
+}
+
+function create_cloud_simulation(
+  container: HTMLElement,
+  seed: number,
+  initial_settings: Cloud_settings,
+  on_phase_change: (phase: Sim_phase) => void,
+): Cloud_simulation {
+  const rng = create_rng(seed);
+  let settings = initial_settings;
+  let clouds: Cloud[] = [];
+  let view_width = 0;
+  let view_height = 0;
+  let phase: Sim_phase = "idle";
+  let phase_elapsed = 0;
+  let ramp_from_count = 0;
+  let applied_blur = -1;
+  let applied_churn = -1;
+  let applied_opacity = -1;
+  let applied_blend = "";
+  let applied_turbulence: boolean | null = null;
+  let applied_goo: boolean | null = null;
+
+  function max_cloud_count(): number {
+    return Math.max(0, Math.round(settings.target_cloud_count));
+  }
+
+  function ramp_progress(duration_seconds: number): number {
+    return duration_seconds > 0 ? Math.min(phase_elapsed / duration_seconds, 1) : 1;
+  }
+
+  /** The cloud population the current phase is steering toward: full while running, zero
+   *  while idle or stopped, and a linear interpolation between the count at the phase's start
+   *  and its endpoint while a ramp is in progress. */
+  function effective_target(): number {
+    switch (phase) {
+      case "ramp_up":
+        return Math.round(ramp_from_count + (max_cloud_count() - ramp_from_count) * ramp_progress(start_ramp_seconds));
+      case "running":
+        return max_cloud_count();
+      case "ramp_down":
+        return Math.round(ramp_from_count * (1 - ramp_progress(finish_ramp_seconds)));
+      case "idle":
+      case "stopped":
+        return 0;
+    }
+  }
+
+  function set_phase(next: Sim_phase): void {
+    if (phase === next) return;
+    phase = next;
+    phase_elapsed = 0;
+    ramp_from_count = clouds.length;
+    on_phase_change(phase);
+  }
+
+  function place_cloud(cloud: Cloud): void {
+    const bob = cloud.bob_amplitude * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
+    const life_fraction = cloud.lifespan_seconds > 0 ? cloud.age_seconds / cloud.lifespan_seconds : 0;
+    const swell = Math.sin(Math.PI * Math.min(Math.max(life_fraction, 0), 1));
+    const birth_scale = settings.birth_scale_percent / 100;
+    const size_factor = birth_scale + (1 - birth_scale) * swell;
+    const left = cloud.center_x - cloud.half_width;
+    const top = cloud.base_center_y + bob - cloud.half_height;
+    cloud.element.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scale(${size_factor.toFixed(3)}) scaleX(${cloud.flip})`;
+    cloud.element.style.opacity = cloud_fade_alpha(cloud, settings).toFixed(3);
+  }
+
+  function spawn_cloud(placement: Spawn_placement): Cloud {
+    const cloud = create_cloud(rng, view_width, view_height, settings);
+    if (placement === "anywhere") {
+      cloud.center_x = random_between(rng, cloud.half_width, view_width - cloud.half_width);
+    }
+    place_cloud(cloud);
+    container.append(cloud.element);
+    return cloud;
+  }
+
+  function apply_layer_styles(): void {
+    if (settings.blur_pixels !== applied_blur) {
+      container.style.setProperty("--cloud-blur", `${settings.blur_pixels}px`);
+      applied_blur = settings.blur_pixels;
+    }
+    if (settings.churn_pixels !== applied_churn) {
+      container.style.setProperty("--cloud-churn", `${settings.churn_pixels}px`);
+      applied_churn = settings.churn_pixels;
+    }
+    if (settings.layer_opacity !== applied_opacity) {
+      container.style.opacity = String(settings.layer_opacity);
+      applied_opacity = settings.layer_opacity;
+    }
+    if (settings.blend !== applied_blend) {
+      container.style.setProperty("--cloud-blend", settings.blend);
+      applied_blend = settings.blend;
+    }
+    if (settings.turbulence !== applied_turbulence) {
+      container.dataset.clouds = settings.turbulence ? "turbulence" : "puffs";
+      applied_turbulence = settings.turbulence;
+    }
+    if (settings.goo !== applied_goo) {
+      container.dataset.goo = settings.goo ? "on" : "off";
+      applied_goo = settings.goo;
+    }
+  }
+
+  function update(delta_seconds: number): void {
+    apply_layer_styles();
+    phase_elapsed += delta_seconds;
+
+    const survivors: Cloud[] = [];
+    for (const cloud of clouds) {
+      cloud.age_seconds += delta_seconds;
+      cloud.center_x -= cloud.drift_speed * settings.speed_scale * delta_seconds;
+      place_cloud(cloud);
+
+      const drifted_off = cloud.center_x < -cloud.half_width - grace_pixels;
+      const expired = cloud.age_seconds >= cloud.lifespan_seconds;
+      if (drifted_off || expired) {
+        cloud.element.remove();
+      } else {
+        survivors.push(cloud);
+      }
+    }
+    clouds = survivors;
+
+    const target = effective_target();
+    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so a cloud
+    // that expires mid-clearing is not immediately replaced.
+    const may_spawn = phase === "ramp_up" || phase === "running";
+    if (may_spawn) {
+      while (clouds.length < target) {
+        clouds.push(spawn_cloud(rng() < 0.5 ? "anywhere" : "edge"));
+      }
+    }
+    for (let index = 0; index < clouds.length - target; index += 1) {
+      const cloud = clouds[clouds.length - 1 - index];
+      const forced_end = cloud.age_seconds + settings.fade_out_seconds;
+      if (cloud.lifespan_seconds > forced_end) {
+        cloud.lifespan_seconds = forced_end;
+      }
+    }
+
+    if (phase === "ramp_up" && phase_elapsed >= start_ramp_seconds) {
+      set_phase("running");
+    } else if (phase === "ramp_down" && clouds.length === 0) {
+      set_phase("stopped");
+    }
+  }
+
+  const observer = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      view_width = entry.contentRect.width;
+      view_height = entry.contentRect.height;
+    }
+  });
+  observer.observe(container);
+
+  return {
+    begin_ramp_up() {
+      set_phase("ramp_up");
+    },
+    begin_ramp_down() {
+      set_phase("ramp_down");
+    },
+    set_settings(next) {
+      settings = next;
+    },
+    step(delta_seconds) {
+      if (view_width > 0 && view_height > 0) {
+        update(delta_seconds);
+      }
+    },
+    dispose() {
+      observer.disconnect();
+      for (const cloud of clouds) {
+        cloud.element.remove();
+      }
+      clouds = [];
+    },
+  };
+}
+
+export interface Active_clouds_in_the_sky extends Active_thinking_visual {
+  set_settings(next: Clouds_in_the_sky_settings): void;
+  set_motion_timing(next: Motion_timing): void;
+}
+
+export function create_clouds_in_the_sky(
+  settings: Clouds_in_the_sky_settings = default_clouds_in_the_sky_settings(),
+  seed: number = Math.floor(Math.random() * 0xffffffff),
+): Active_clouds_in_the_sky {
   const element = document.createElement("div");
   element.className = "thinking-visual thinking-visual--clouds-in-the-sky";
+  element.dataset.sceneSeed = String(seed);
 
-  for (let cloud_index = 0; cloud_index < cloud_count; cloud_index += 1) {
-    const cloud = document.createElement("div");
-    cloud.className = "thinking-visual-cloud";
-    element.append(cloud);
+  const sky_clouds = document.createElement("div");
+  sky_clouds.className = "clouds-scene__sky-clouds";
+  sky_clouds.style.opacity = String(settings.layer_opacity);
+  sky_clouds.style.setProperty("--cloud-blur", `${settings.blur_pixels}px`);
+  sky_clouds.style.setProperty("--cloud-churn", `${settings.churn_pixels}px`);
+  sky_clouds.style.setProperty("--cloud-blend", settings.blend);
+  sky_clouds.dataset.clouds = settings.turbulence ? "turbulence" : "puffs";
+  sky_clouds.dataset.goo = settings.goo ? "on" : "off";
+  element.append(sky_clouds);
+
+  const meadow = create_meadow(settings, seed);
+  element.append(meadow.element);
+
+  const filters_wrapper = document.createElement("div");
+  filters_wrapper.innerHTML = filters_markup;
+  const filters = filters_wrapper.firstElementChild;
+  if (filters) {
+    element.append(filters);
   }
+
+  element.dataset.phase = "idle";
+  const simulation = create_cloud_simulation(sky_clouds, seed, settings, (phase) => {
+    element.dataset.phase = phase;
+  });
+
+  const loop = create_capped_frame_loop((step_seconds) => {
+    simulation.step(step_seconds);
+    meadow.step(step_seconds);
+  });
 
   return {
     element,
     start() {
-      element.dataset.phase = "drifting";
+      simulation.begin_ramp_up();
+      meadow.start();
     },
     finish() {
-      element.dataset.phase = "cleared";
+      simulation.begin_ramp_down();
+    },
+    set_settings(next) {
+      simulation.set_settings(next);
+      meadow.apply_settings(next);
+    },
+    set_motion_timing(next) {
+      loop.set_motion_timing(next);
     },
     dispose() {
+      loop.dispose();
+      simulation.dispose();
+      meadow.dispose();
       element.remove();
     },
   };

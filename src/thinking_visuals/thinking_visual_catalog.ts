@@ -8,7 +8,7 @@ export const thinking_visuals: readonly Thinking_visual[] = [
     id: "clouds_in_the_sky",
     hint_icon: "☁",
     accessible_name: "Clouds in the sky",
-    create: create_clouds_in_the_sky,
+    create: () => create_clouds_in_the_sky(),
   },
   {
     id: "animated_typography",

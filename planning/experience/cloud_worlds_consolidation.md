@@ -8,7 +8,8 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 
 ### Scope and strategy
 
-- Everything lands in new files. The placeholder `clouds_in_the_sky.ts`, the enhanced engine, and the lab pages stay untouched until the new world is complete and verified; then the catalog re-points, the placeholder is removed, and the disposition of `clouds_in_the_sky_enhanced.ts` and the lab that imports it is decided.
+- Infrastructure and the meadow landed in new files. The world replaced the placeholder in place at `visuals/clouds_in_the_sky.ts` (same path and export name; the catalog wraps the factory so the app-facing contract is unchanged). The enhanced engine, its stylesheet, and its lab page stay for lab use until the consolidation ends; then they are deleted.
+- The placeholder's rule block in `thinking_visuals.css` (theme-variant skies, reduced-motion pause) was outdated and was removed with the placeholder. The world has no theme skies and no reduced-motion behavior; the lab is ground truth.
 - Build order: shared infrastructure (seeded RNG, capped frame loop) → meadow module → `clouds_in_the_sky` world → `fractal_clouds` world.
 - `dual_range_input.ts` is promoted out of the lab to `src/ui/` as a general UI component. The two lab drivers still import it from the old path and are knowingly broken (`tsc` reports exactly those two module errors); a separate cleanup pass handles the lab.
 - The phase buttons of the enhanced-clouds lab driver (Start/Finish/Dispose/Reset/Export) are conceptually superseded and are not carried into the world design.
@@ -47,6 +48,15 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 - Pausing activates the controls. "New" mints a custom style from the current settings; "Update" additionally exists when the world was loaded with a user style. In both cases the current settings become the new targets. The naming dialog for "New" is designed later.
 - Unpausing resets the growth driver to zero — the simple first pass, kept if it feels right.
 
+### The `clouds_in_the_sky` world
+
+- Composition, back to front: the root element carries the fixed daylight sky gradient; `clouds-scene__sky-clouds` (z-index 1, `isolation: isolate`); the meadow (z-index 2, assigned by the world's stylesheet — the stacking slot the engine's own hills used to hold); the SVG filter definitions.
+- Settings types: `Cloud_settings` is `Cloud_mode` without `id` and `label` (identity leaves the settings, per the glossary); `Clouds_in_the_sky_settings extends Cloud_settings, Meadow_settings` — one flat object. Identity lives on the shipped presets: `shipped_cloud_modes()` returns `{ id, label, settings }`, each preset carrying the meadow defaults.
+- The app default is the cartoon mode; nothing switches modes in-app until the panel/shelf slice.
+- The simulation is lifted verbatim from the enhanced engine with three changes: it is stepped by the world's loop instead of owning a rAF (the loop's step clamp replaces `max_frame_seconds`, same value), `set_mode` became `set_settings`, and the hills markup is gone (the meadow's job).
+- The world passes its full settings object to the meadow, which structurally reads only its own fields.
+- Test harness: `tests/setup.ts` (registered via `setupFiles` in `vite.config.ts`) stubs `ResizeObserver`, which jsdom lacks and the visuals need for construction.
+
 ### CSS
 
 - Each world (and the meadow) has its own stylesheet in `src/styles/`, imported by its own module — never by `main.ts`. The scene/filter CSS is intricate and stays encapsulated with its owner.
@@ -55,10 +65,9 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 
 - Meadow module API — the next design discussion: factory shape, settings application, growth driver interface.
 - The shipped styles for `clouds_in_the_sky`: how the four cloud modes combine with the flora looks (Natural / Meadow / Shycadelic).
-- The settings type name for the world once the meadow fields fold in (today `Cloud_mode`).
 - `fractal_clouds` settings vocabulary — defined during its integration, per the design doc.
 
 ## State
 
-- Done: the decisions above; `src/thinking_visuals/visuals/seeded_random.ts`; `src/thinking_visuals/visuals/capped_frame_loop.ts`; `src/thinking_visuals/visuals/meadow.ts` with `src/styles/meadow.css` (unconsumed until the world lands); `src/ui/dual_range_input.ts` (promoted from the lab).
-- Next: the `clouds_in_the_sky` world — compose meadow + cloud simulation under one capped frame loop.
+- Done: the decisions above; `src/thinking_visuals/visuals/seeded_random.ts`; `src/thinking_visuals/visuals/capped_frame_loop.ts`; `src/thinking_visuals/visuals/meadow.ts` with `src/styles/meadow.css`; `src/ui/dual_range_input.ts` (promoted from the lab); the `clouds_in_the_sky` world at `visuals/clouds_in_the_sky.ts` with `src/styles/clouds_in_the_sky.css`, live in the catalog (cartoon default).
+- Next: in-app verification of the world by eye, then the `fractal_clouds` design.

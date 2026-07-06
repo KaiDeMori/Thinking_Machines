@@ -1,0 +1,73 @@
+.thinking-visual--clouds-in-the-sky {
+  background:
+    radial-gradient(120% 75% at 40% 74%, rgba(255, 253, 244, 0.55), rgba(255, 253, 244, 0) 55%),
+    linear-gradient(to bottom, #2f74cf 0%, #4189d8 26%, #66a7e6 50%, #a2ccef 74%, #d6e9f6 100%);
+}
+
+.clouds-scene__sky-clouds {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  isolation: isolate;
+}
+
+.thinking-visual--clouds-in-the-sky .meadow {
+  z-index: 2;
+}
+
+.clouds-scene__cloud {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(210px * var(--cloud-scale, 1));
+  height: calc(84px * var(--cloud-scale, 1));
+  filter: blur(var(--cloud-blur, 5px));
+  mix-blend-mode: var(--cloud-blend, normal);
+  will-change: transform, opacity;
+}
+
+.clouds-scene__puff {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translate(-50%, -50%);
+  animation: clouds-scene-churn var(--puff-churn-duration, 6s) linear infinite;
+  animation-delay: var(--puff-churn-delay, 0s);
+}
+
+.clouds-scene__puff--shade {
+  background: rgba(190, 208, 226, 0.5);
+}
+
+.clouds-scene__filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.clouds-scene__sky-clouds[data-clouds="turbulence"] .clouds-scene__cloud {
+  filter: url(#clouds-scene-turbulence);
+}
+
+.clouds-scene__sky-clouds[data-goo="on"] {
+  filter: url(#clouds-scene-goo);
+}
+
+@keyframes clouds-scene-churn {
+  0% {
+    transform: translate(-50%, -50%) translate(var(--cloud-churn, 0px), 0);
+  }
+  25% {
+    transform: translate(-50%, -50%) translate(0, var(--cloud-churn, 0px));
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(calc(-1 * var(--cloud-churn, 0px)), 0);
+  }
+  75% {
+    transform: translate(-50%, -50%) translate(0, calc(-1 * var(--cloud-churn, 0px)));
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(var(--cloud-churn, 0px), 0);
+  }
+}
