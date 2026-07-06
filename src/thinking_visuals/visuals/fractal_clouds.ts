@@ -88,9 +88,9 @@ const drift_speed_factor_min = 0.6;
 const drift_speed_factor_max = 1.4;
 const sky_top_fraction = 0.06;
 const sky_bottom_fraction = 0.4;
-// Diagnostic switch: rules the meadow in or out of the frame budget while the low frame rate
-// is investigated.
-const fractal_meadow_enabled = false;
+// Diagnostic switch: rules the meadow in or out of the frame budget when bisecting rendering
+// cost.
+const fractal_meadow_enabled = true;
 // Clouds enter just beyond the right edge and are removed only once fully past the left edge
 // plus the displacement's wisp reach.
 const enter_grace_pixels = 40;
