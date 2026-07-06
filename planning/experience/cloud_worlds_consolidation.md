@@ -18,6 +18,11 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 - Ground truth: `src/dev/lab/enhanced_hills_lab.ts` and `enhanced_hills.html`. The hill paths there are authoritative: the near hill's raised left edge (path start `0,66`) exists so the costly cloud calculations can use a tighter cutoff; the enhanced engine's older path start (`0,73`) is superseded.
 - Sizing is container-based (ResizeObserver on the host), not window-based. Consolidation change over the lab, agreed.
 - Growth restarts from scratch every time a visual is started. Growth ramp timings are pace — module constants, never style fields.
+- The world owns the loop; the meadow is stepped. A world runs one capped frame loop and calls `step(step_seconds)` on the cloud simulation and the meadow alike, so `motion_timing` applies uniformly and Play/Pause is just the loop stopping — nothing per-subsystem. The meadow's growth-update interval is an internal accumulator inside `step` (pace constant, mirroring the lab's gated loop).
+- The meadow API: `create_meadow(initial_settings, seed)` → `{ element, start(), step(), apply_settings(), dispose() }`. `start()` begins growth from zero and doubles as the reset; there is no `finish()` — the completed meadow outlasts the clearing sky.
+- `apply_settings` previews the finished look: it snaps the growth scales to the new targets and rebuilds, so paused tuning shows exactly what the style will grow into; growth runs again only via `start()`.
+- Growth state lives beside the settings, never inside them (the lab overwrote its config in place); rendering reads the growth scales, targets come from the settings.
+- Flowers start at a fixed time after growth begins — the lab's literal formula (`start_at_grass_scale` over the grass rate), independent of the actual grass target.
 
 ### Settings
 
@@ -53,5 +58,5 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 
 ## State
 
-- Done: the decisions above; `src/thinking_visuals/visuals/seeded_random.ts`; `src/thinking_visuals/visuals/capped_frame_loop.ts`.
-- Next: meadow module API design.
+- Done: the decisions above; `src/thinking_visuals/visuals/seeded_random.ts`; `src/thinking_visuals/visuals/capped_frame_loop.ts`; `src/thinking_visuals/visuals/meadow.ts` with `src/styles/meadow.css` (unconsumed until the world lands).
+- Next: the `clouds_in_the_sky` world — compose meadow + cloud simulation under one capped frame loop.
