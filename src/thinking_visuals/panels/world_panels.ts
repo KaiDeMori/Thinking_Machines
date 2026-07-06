@@ -324,7 +324,7 @@ export function create_world_panels<T extends object>(
 
   function apply_control_gating(): void {
     for (const input of settings_inputs) {
-      input.disabled = running;
+      input.disabled = false;
     }
     for (const note of pause_notes) {
       note.hidden = !running;
