@@ -1,6 +1,7 @@
 import "../../styles/fractal_clouds.css";
 import type { Active_thinking_visual } from "../thinking_visual";
 import { fractal_clouds_panel_controls } from "../panels/fractal_clouds_controls";
+import { create_performance_hint } from "../performance_hint";
 import { create_world_panels, type Panel_id } from "../panels/world_panels";
 import { create_capped_frame_loop, type Motion_timing } from "./capped_frame_loop";
 import { create_meadow, default_meadow_settings, type Meadow_settings } from "./meadow";
@@ -504,6 +505,11 @@ export function create_fractal_clouds(
     meadow?.step(scaled_step_seconds);
   });
 
+  const performance_hint = create_performance_hint({
+    read_step_milliseconds: () => loop.last_step_milliseconds(),
+  });
+  element.append(performance_hint.element);
+
   let current_settings = settings;
   const panels = create_world_panels(element, {
     world_id: "fractal_clouds",
@@ -566,6 +572,7 @@ export function create_fractal_clouds(
     },
     dispose() {
       panels.dispose();
+      performance_hint.dispose();
       loop.dispose();
       simulation.dispose();
       meadow?.dispose();
