@@ -376,9 +376,14 @@ function create_cloud_simulation(
       cloud.center_x -= cloud.drift_speed * settings.speed_scale * delta_seconds;
       place_cloud(cloud);
 
-      const drifted_off = cloud.center_x < -cloud.half_width - grace_pixels;
+      const outside_left = cloud.center_x < -cloud.half_width - grace_pixels;
+      // Clouds only drift left and spawn no further out than the grace line, so a cloud fully
+      // beyond it on the right exists only after a viewport shrink — remove it regardless of
+      // remaining lifetime instead of letting it linger invisibly while counting toward the
+      // population.
+      const outside_right = cloud.center_x - cloud.half_width > view_width + grace_pixels;
       const expired = cloud.age_seconds >= cloud.lifespan_seconds;
-      if (drifted_off || expired) {
+      if (outside_left || outside_right || expired) {
         cloud.element.remove();
       } else {
         survivors.push(cloud);

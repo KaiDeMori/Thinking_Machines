@@ -3,28 +3,63 @@ import "../styles/thinking_visuals.css";
 import { thinking_visuals } from "../thinking_visuals/thinking_visual_catalog";
 import type { Active_thinking_visual, Thinking_visual, Thinking_visual_context } from "../thinking_visuals/thinking_visual";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
-import { create_clouds_in_the_sky, default_clouds_in_the_sky_settings, shipped_cloud_modes, type Active_clouds_in_the_sky } from "../thinking_visuals/visuals/clouds_in_the_sky";
-import { create_fractal_clouds, default_fractal_clouds_settings } from "../thinking_visuals/visuals/fractal_clouds";
+import { create_clouds_in_the_sky, shipped_cloud_modes, type Active_clouds_in_the_sky, type Clouds_in_the_sky_settings } from "../thinking_visuals/visuals/clouds_in_the_sky";
+import { create_fractal_clouds, shipped_fractal_styles, type Fractal_clouds_settings } from "../thinking_visuals/visuals/fractal_clouds";
 import type { Motion_timing } from "../thinking_visuals/visuals/capped_frame_loop";
 
-// Tuned settings survive resets and reloads: the gallery continuously snapshots the active
-// world's settings into localStorage, and every world mount restores them merged over the
-// world's defaults (so removed or added fields never break a stored snapshot).
+// A world is a category, never a scene by itself: it needs one of its settings — a shipped
+// style, tuned or pristine — to start. Tuned values persist per settings button, keyed
+// world/style, and every mount restores them merged over the style's shipped values (so
+// removed or added fields never break a stored snapshot).
 const settings_storage_prefix = "thinking_visuals_gallery/settings/";
 
-function load_stored_settings<T extends object>(world_id: string, defaults: T): T {
-  const raw = localStorage.getItem(settings_storage_prefix + world_id);
-  if (!raw) {
-    return defaults;
-  }
-  return { ...defaults, ...(JSON.parse(raw) as Partial<T>) };
+interface Gallery_style {
+  id: string;
+  label: string;
+  settings: object;
 }
 
-function store_settings(world_id: string, settings: object): void {
-  const key = settings_storage_prefix + world_id;
+interface Gallery_world {
+  world_id: string;
+  label: string;
+  hint_icon: string;
+  styles: Gallery_style[];
+  create_with_settings(settings: object): Active_thinking_visual;
+}
+
+const gallery_worlds: Gallery_world[] = [
+  {
+    world_id: "clouds_in_the_sky",
+    label: "Clouds in the sky",
+    hint_icon: "☁",
+    styles: shipped_cloud_modes(),
+    create_with_settings: (settings) => create_clouds_in_the_sky(settings as Clouds_in_the_sky_settings),
+  },
+  {
+    world_id: "fractal_clouds",
+    label: "Fractal clouds",
+    hint_icon: "⛅",
+    styles: shipped_fractal_styles(),
+    create_with_settings: (settings) => create_fractal_clouds(settings as Fractal_clouds_settings),
+  },
+];
+
+function settings_storage_key(world_id: string, style_id: string): string {
+  return `${settings_storage_prefix}${world_id}/${style_id}`;
+}
+
+function load_stored_settings<T extends object>(storage_key: string, shipped: T): T {
+  const raw = localStorage.getItem(storage_key);
+  if (!raw) {
+    return shipped;
+  }
+  return { ...shipped, ...(JSON.parse(raw) as Partial<T>) };
+}
+
+function store_settings(storage_key: string, settings: object): void {
   const serialized = JSON.stringify(settings);
-  if (localStorage.getItem(key) !== serialized) {
-    localStorage.setItem(key, serialized);
+  if (localStorage.getItem(storage_key) !== serialized) {
+    localStorage.setItem(storage_key, serialized);
   }
 }
 
@@ -75,30 +110,24 @@ const overlay = create_thinking_visual_overlay({
 });
 overlay_host.append(overlay.element);
 
-let last_activation: { visual: Thinking_visual; world_id: string | null } | null = null;
-let active_world_id: string | null = null;
+let last_activation: { visual: Thinking_visual; settings_key: string | null } | null = null;
+let active_settings_key: string | null = null;
 
-function activate_visual(visual: Thinking_visual, world_id: string | null = null): void {
-  last_activation = { visual, world_id };
-  active_world_id = world_id;
+function activate_visual(visual: Thinking_visual, settings_key: string | null = null): void {
+  last_activation = { visual, settings_key };
+  active_settings_key = settings_key;
   overlay.activate(with_dev_controls(visual));
 }
 
-function clouds_world_visual(): Thinking_visual {
+/** A scene: the world mounted with one of its settings. The button's latest tuned state is
+ *  loaded at every (re)creation, so Reset keeps the tuning. */
+function scene_visual(world: Gallery_world, style: Gallery_style): Thinking_visual {
+  const storage_key = settings_storage_key(world.world_id, style.id);
   return {
-    id: "clouds_in_the_sky",
-    hint_icon: "☁",
-    accessible_name: "Clouds in the sky",
-    create: () => create_clouds_in_the_sky(load_stored_settings("clouds_in_the_sky", default_clouds_in_the_sky_settings())),
-  };
-}
-
-function fractal_world_visual(): Thinking_visual {
-  return {
-    id: "fractal_clouds",
-    hint_icon: "⛅",
-    accessible_name: "Fractal clouds",
-    create: () => create_fractal_clouds(load_stored_settings("fractal_clouds", default_fractal_clouds_settings())),
+    id: `${world.world_id}/${style.id}`,
+    hint_icon: world.hint_icon,
+    accessible_name: `${world.label} — ${style.label}`,
+    create: () => world.create_with_settings(load_stored_settings(storage_key, style.settings)),
   };
 }
 
@@ -145,26 +174,53 @@ function add_choice_group<T>(
   }
 }
 
-add_group("Visuals");
-for (const visual of thinking_visuals) {
-  add_button(`${visual.hint_icon} ${visual.accessible_name}`, () => {
-    if (visual.id === "clouds_in_the_sky") {
-      activate_visual(clouds_world_visual(), "clouds_in_the_sky");
-    } else if (visual.id === "fractal_clouds") {
-      activate_visual(fractal_world_visual(), "fractal_clouds");
-    } else {
-      activate_visual(visual);
+const world_buttons: HTMLButtonElement[] = [];
+const style_buttons: HTMLButtonElement[] = [];
+
+add_group("Worlds");
+for (const world of gallery_worlds) {
+  const button = add_button(`${world.hint_icon} ${world.label}`, () => {
+    for (const other of world_buttons) {
+      other.dataset.selected = "false";
     }
+    button.dataset.selected = "true";
+    show_world_settings(world);
   });
+  world_buttons.push(button);
 }
 
-add_group("Cloud modes");
-for (const preset of shipped_cloud_modes()) {
-  add_button(`☁ ${preset.label}`, () => {
-    // Choosing a mode deliberately replaces the stored tuning with the preset.
-    store_settings("clouds_in_the_sky", preset.settings);
-    activate_visual(clouds_world_visual(), "clouds_in_the_sky");
-  });
+add_group("Settings");
+const settings_buttons_host = document.createElement("span");
+settings_buttons_host.className = "gallery-settings";
+controls.append(settings_buttons_host);
+
+function show_world_settings(world: Gallery_world): void {
+  settings_buttons_host.replaceChildren();
+  style_buttons.length = 0;
+  for (const style of world.styles) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = style.label;
+    button.addEventListener("click", () => {
+      for (const other of style_buttons) {
+        other.dataset.selected = "false";
+      }
+      button.dataset.selected = "true";
+      activate_visual(scene_visual(world, style), settings_storage_key(world.world_id, style.id));
+    });
+    style_buttons.push(button);
+    settings_buttons_host.append(button);
+  }
+}
+
+// The first world starts out selected, so its settings buttons are one click away.
+world_buttons[0].dataset.selected = "true";
+show_world_settings(gallery_worlds[0]);
+
+add_group("Visuals");
+for (const visual of thinking_visuals) {
+  if (gallery_worlds.some((world) => world.world_id === visual.id)) continue;
+  add_button(`${visual.hint_icon} ${visual.accessible_name}`, () => activate_visual(visual));
 }
 
 add_group("Lifecycle");
@@ -177,22 +233,24 @@ add_button("Reset", () => {
   // outgoing world and reopen them on the fresh one.
   const outgoing = last_active as Partial<Active_clouds_in_the_sky> | null;
   const open_panels = outgoing?.read_open_panels?.() ?? [];
-  activate_visual(last_activation.visual, last_activation.world_id);
+  activate_visual(last_activation.visual, last_activation.settings_key);
   if (open_panels.length > 0) {
     const incoming = last_active as Partial<Active_clouds_in_the_sky> | null;
     incoming?.open_panels?.(open_panels);
   }
 });
 
-add_group("Settings");
+add_group("Export");
 const copy_settings_button = add_button("Copy JSON", async () => {
-  // One object holding every stored world tuning, keyed by world id — the raw material for
-  // baking dialed-in settings back into the shipped modes.
-  const collected: Record<string, unknown> = {};
-  for (let index = 0; index < localStorage.length; index += 1) {
-    const key = localStorage.key(index);
-    if (!key?.startsWith(settings_storage_prefix)) continue;
-    collected[key.slice(settings_storage_prefix.length)] = JSON.parse(localStorage.getItem(key)!);
+  // Every predefined setting of every world — current tuned values where they exist, the
+  // shipped values where they don't. The shape a future settings file would carry.
+  const collected: Record<string, Record<string, object>> = {};
+  for (const world of gallery_worlds) {
+    const world_settings: Record<string, object> = {};
+    for (const style of world.styles) {
+      world_settings[style.id] = load_stored_settings(settings_storage_key(world.world_id, style.id), style.settings);
+    }
+    collected[world.world_id] = world_settings;
   }
   await navigator.clipboard.writeText(JSON.stringify(collected, null, 2));
   copy_settings_button.textContent = "Copied ✓";
@@ -247,11 +305,11 @@ function sample_fps(now: number): void {
   fps_frames_since_sample += 1;
   if (fps_frames_since_sample >= fps_sample_frame_count) {
     const elapsed_seconds = (now - fps_sample_start_time) / 1000;
-    if (active_world_id) {
+    if (active_settings_key) {
       const settings_reader = last_active as { read_settings?: () => object } | null;
       const current_settings = settings_reader?.read_settings?.();
       if (current_settings) {
-        store_settings(active_world_id, current_settings);
+        store_settings(active_settings_key, current_settings);
       }
     }
     const step_reader = last_active as { read_step_milliseconds?: () => number } | null;

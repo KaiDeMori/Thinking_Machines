@@ -358,8 +358,12 @@ function create_fractal_cloud_simulation(
       cloud.center_x -= settings.drift_pixels_per_second * cloud.speed_factor * delta_seconds;
       place_cloud(cloud);
 
-      const drifted_off = cloud.center_x < -cloud.half_width - exit_grace_pixels;
-      if (drifted_off) {
+      const outside_left = cloud.center_x < -cloud.half_width - exit_grace_pixels;
+      // Ramp-up spawns spread up to half a view beyond the entry line, so only a viewport
+      // shrink can put a cloud past this line — remove it instead of letting it linger
+      // invisibly while counting toward the population.
+      const outside_right = cloud.center_x - cloud.half_width > view_width * 1.5 + enter_grace_pixels;
+      if (outside_left || outside_right) {
         cloud.element.remove();
       } else {
         survivors.push(cloud);
