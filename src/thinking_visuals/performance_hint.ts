@@ -20,9 +20,14 @@ const clear_above_frames_per_second = 26;
 const warn_above_step_milliseconds = 24;
 const clear_below_step_milliseconds = 18;
 
+// A gap this long between frames is a suspension (hidden tab, sleeping machine), not strain;
+// even a badly struggling scene renders far more often than this.
+const suspension_gap_milliseconds = 1000;
+
 /** A quiet 🥵 in the scene's top corner while the machine is visibly struggling, with the
  *  explanation on mouseover. The frame cadence is measured from requestAnimationFrame itself —
- *  the one signal that includes the browser's rendering share, which step timings cannot see. */
+ *  the one signal that includes the browser's rendering share, which step timings cannot see.
+ *  The per-frame work is two counter updates; the verdict runs once per window. */
 export function create_performance_hint(config: Performance_hint_config): Performance_hint {
   const element = document.createElement("span");
   element.className = "performance-hint";
@@ -30,28 +35,36 @@ export function create_performance_hint(config: Performance_hint_config): Perfor
   element.title = "That might have been a bit too much for this machine.";
   element.dataset.active = "false";
 
-  const samples: Array<{ time: number; step_milliseconds: number }> = [];
   let frame_handle = 0;
+  let last_frame_time = 0;
+  let window_start_time = 0;
+  let frames_in_window = 0;
+  let step_milliseconds_sum = 0;
+
+  function restart_window(now: number): void {
+    window_start_time = now;
+    frames_in_window = 0;
+    step_milliseconds_sum = 0;
+  }
 
   function evaluate(now: number): void {
     frame_handle = requestAnimationFrame(evaluate);
-    samples.push({ time: now, step_milliseconds: config.read_step_milliseconds() });
-    const cutoff = now - sample_window_seconds * 1000;
-    while (samples.length > 0 && samples[0].time < cutoff) {
-      samples.shift();
-    }
-    // A hidden tab stops the sampler and empties the window on return; judging only a filled
-    // window means re-entry can never fire a false warning.
-    const elapsed_seconds = samples.length > 1 ? (now - samples[0].time) / 1000 : 0;
-    if (elapsed_seconds < sample_window_seconds / 2) {
+    const frame_gap = now - last_frame_time;
+    last_frame_time = now;
+    if (frame_gap > suspension_gap_milliseconds) {
+      restart_window(now);
       return;
     }
-    const frames_per_second = (samples.length - 1) / elapsed_seconds;
-    let step_sum = 0;
-    for (const sample of samples) {
-      step_sum += sample.step_milliseconds;
+    frames_in_window += 1;
+    step_milliseconds_sum += config.read_step_milliseconds();
+    const elapsed_seconds = (now - window_start_time) / 1000;
+    if (elapsed_seconds < sample_window_seconds) {
+      return;
     }
-    const average_step_milliseconds = step_sum / samples.length;
+
+    const frames_per_second = frames_in_window / elapsed_seconds;
+    const average_step_milliseconds = step_milliseconds_sum / frames_in_window;
+    restart_window(now);
 
     const active = element.dataset.active === "true";
     const strained =

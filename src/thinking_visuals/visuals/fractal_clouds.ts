@@ -297,11 +297,20 @@ function create_fractal_cloud_simulation(
     cloud.element.setAttribute("transform", `translate(${left.toFixed(1)}, ${top.toFixed(1)})`);
   }
 
-  /** Every cloud enters from beyond the right edge; there are no fades. Ramp-up spawns get a
-   *  random extra offset so the arriving parade is spaced rather than stacked. */
-  function spawn_cloud(entrance_spread_pixels: number): Cloud {
+  /** Steady-state replacements enter from just beyond the right edge; there are no fades. */
+  function spawn_cloud_entering(): Cloud {
     const cloud = create_cloud(rng, view_width, view_height, settings);
-    cloud.center_x += random_between(rng, 0, entrance_spread_pixels);
+    place_cloud(cloud);
+    noise_frame.append(cloud.element);
+    return cloud;
+  }
+
+  /** Ramp-up and respawn place clouds across the visible sky — the lab's initial placement. A
+   *  fresh scene reads as already inhabited; at the shipped drift speeds an entering parade
+   *  would leave the sky empty for minutes. */
+  function spawn_cloud_across_sky(): Cloud {
+    const cloud = create_cloud(rng, view_width, view_height, settings);
+    cloud.center_x = random_between(rng, cloud.half_width, view_width - cloud.half_width);
     place_cloud(cloud);
     noise_frame.append(cloud.element);
     return cloud;
@@ -359,10 +368,10 @@ function create_fractal_cloud_simulation(
       place_cloud(cloud);
 
       const outside_left = cloud.center_x < -cloud.half_width - exit_grace_pixels;
-      // Ramp-up spawns spread up to half a view beyond the entry line, so only a viewport
-      // shrink can put a cloud past this line — remove it instead of letting it linger
-      // invisibly while counting toward the population.
-      const outside_right = cloud.center_x - cloud.half_width > view_width * 1.5 + enter_grace_pixels;
+      // Clouds spawn no further out than the entry line, so only a viewport shrink can put a
+      // cloud past it — remove it instead of letting it linger invisibly while counting
+      // toward the population.
+      const outside_right = cloud.center_x - cloud.half_width > view_width + enter_grace_pixels;
       if (outside_left || outside_right) {
         cloud.element.remove();
       } else {
@@ -377,7 +386,7 @@ function create_fractal_cloud_simulation(
     const may_spawn = phase === "ramp_up" || phase === "running";
     if (may_spawn) {
       while (clouds.length < target) {
-        clouds.push(spawn_cloud(phase === "ramp_up" ? view_width / 2 : 0));
+        clouds.push(phase === "ramp_up" ? spawn_cloud_across_sky() : spawn_cloud_entering());
       }
     }
 
@@ -426,11 +435,7 @@ function create_fractal_cloud_simulation(
       apply_layer_styles();
       const target = max_cloud_count();
       while (clouds.length < target) {
-        const cloud = create_cloud(rng, view_width, view_height, settings);
-        cloud.center_x = random_between(rng, cloud.half_width, view_width - cloud.half_width);
-        place_cloud(cloud);
-        noise_frame.append(cloud.element);
-        clouds.push(cloud);
+        clouds.push(spawn_cloud_across_sky());
       }
       place_noise_frame();
     },
