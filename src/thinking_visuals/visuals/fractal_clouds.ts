@@ -1,5 +1,7 @@
 import "../../styles/fractal_clouds.css";
 import type { Active_thinking_visual } from "../thinking_visual";
+import { fractal_clouds_panel_controls } from "../panels/fractal_clouds_controls";
+import { create_world_panels } from "../panels/world_panels";
 import { create_capped_frame_loop, type Motion_timing } from "./capped_frame_loop";
 import { create_meadow, default_meadow_settings, type Meadow_settings } from "./meadow";
 import { create_rng, random_between, type Rng } from "./seeded_random";
@@ -421,6 +423,9 @@ function create_fractal_cloud_simulation(
     },
     set_settings(next) {
       settings = next;
+      // The layer looks apply immediately, so tuning shows them while the loop is paused;
+      // motion fields take effect from the next step.
+      apply_layer_styles();
     },
     step(delta_seconds) {
       if (view_width > 0 && view_height > 0) {
@@ -443,6 +448,7 @@ export interface Active_fractal_clouds extends Active_thinking_visual {
   /** Compresses wall-clock time for the whole world (simulation and meadow alike) without
    *  touching the pace constants or their relationships. */
   set_time_scale(factor: number): void;
+  set_running(running: boolean): void;
 }
 
 export function create_fractal_clouds(
@@ -486,6 +492,21 @@ export function create_fractal_clouds(
     meadow.step(scaled_step_seconds);
   });
 
+  const panels = create_world_panels(element, {
+    world_id: "fractal_clouds",
+    controls: fractal_clouds_panel_controls({ base_cloud_width, fastest_cloud_drift_pixels_per_second }),
+    initial_settings: settings,
+    apply_settings(next) {
+      simulation.set_settings(next);
+      meadow.apply_settings(next);
+    },
+    on_set_running(next_running) {
+      loop.set_running(next_running);
+      // Unpausing restarts growth from zero, so retuned targets grow in rather than snap.
+      if (next_running) meadow.start();
+    },
+  });
+
   return {
     element,
     start() {
@@ -505,7 +526,11 @@ export function create_fractal_clouds(
     set_time_scale(factor) {
       time_scale = factor;
     },
+    set_running(running) {
+      panels.set_running(running);
+    },
     dispose() {
+      panels.dispose();
       loop.dispose();
       simulation.dispose();
       meadow.dispose();

@@ -1,5 +1,7 @@
 import "../../styles/clouds_in_the_sky.css";
 import type { Active_thinking_visual } from "../thinking_visual";
+import { clouds_in_the_sky_panel_controls } from "../panels/clouds_in_the_sky_controls";
+import { create_world_panels } from "../panels/world_panels";
 import { create_capped_frame_loop, type Motion_timing } from "./capped_frame_loop";
 import { create_meadow, flora_look_settings, type Meadow_settings } from "./meadow";
 import { create_rng, random_between, type Rng } from "./seeded_random";
@@ -418,6 +420,9 @@ function create_cloud_simulation(
     },
     set_settings(next) {
       settings = next;
+      // The layer looks apply immediately, so tuning shows them while the loop is paused;
+      // motion fields take effect from the next step.
+      apply_layer_styles();
     },
     step(delta_seconds) {
       if (view_width > 0 && view_height > 0) {
@@ -440,6 +445,7 @@ export interface Active_clouds_in_the_sky extends Active_thinking_visual {
   /** Compresses wall-clock time for the whole world (simulation and meadow alike) without
    *  touching the pace constants or their relationships. */
   set_time_scale(factor: number): void;
+  set_running(running: boolean): void;
 }
 
 export function create_clouds_in_the_sky(
@@ -482,6 +488,21 @@ export function create_clouds_in_the_sky(
     meadow.step(scaled_step_seconds);
   });
 
+  const panels = create_world_panels(element, {
+    world_id: "clouds_in_the_sky",
+    controls: clouds_in_the_sky_panel_controls({ base_cloud_width, fastest_cloud_drift_pixels_per_second }),
+    initial_settings: settings,
+    apply_settings(next) {
+      simulation.set_settings(next);
+      meadow.apply_settings(next);
+    },
+    on_set_running(next_running) {
+      loop.set_running(next_running);
+      // Unpausing restarts growth from zero, so retuned targets grow in rather than snap.
+      if (next_running) meadow.start();
+    },
+  });
+
   return {
     element,
     start() {
@@ -501,7 +522,11 @@ export function create_clouds_in_the_sky(
     set_time_scale(factor) {
       time_scale = factor;
     },
+    set_running(running) {
+      panels.set_running(running);
+    },
     dispose() {
+      panels.dispose();
       loop.dispose();
       simulation.dispose();
       meadow.dispose();

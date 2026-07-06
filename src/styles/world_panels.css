@@ -1,0 +1,179 @@
+.world-panel {
+  position: absolute;
+  z-index: 10;
+  box-sizing: border-box;
+  max-width: 22rem;
+  max-height: calc(100% - 7rem);
+  overflow-y: auto;
+  padding: var(--space-sm);
+  font-size: 12px;
+  line-height: 1.3;
+  color: #24301f;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: var(--radius);
+}
+
+.world-panel[hidden] {
+  display: none;
+}
+
+.world-panel--meadow {
+  top: var(--space-md);
+  left: var(--space-md);
+}
+
+.world-panel--clouds {
+  bottom: var(--space-md);
+  right: var(--space-md);
+}
+
+.world-panel--actions {
+  top: var(--space-md);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  overflow-y: visible;
+}
+
+.world-panel--actions[hidden] {
+  display: none;
+}
+
+.world-panel--actions button {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: 12px;
+  color: #24301f;
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(0, 0, 0, 0.25);
+}
+
+.world-panel__title {
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.55;
+}
+
+.world-panel__note {
+  margin: 0 0 4px;
+  font-style: italic;
+  opacity: 0.6;
+}
+
+.world-panel__row {
+  display: grid;
+  grid-template-columns: 8rem 8.5rem 4rem;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0;
+}
+
+.world-panel__row--check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.world-panel__row input[type="range"] {
+  width: 100%;
+  margin: 0;
+}
+
+.world-panel__row input:disabled,
+.world-panel__row select:disabled {
+  opacity: 0.45;
+}
+
+.world-panel__row select {
+  font: inherit;
+  width: 100%;
+}
+
+.world-panel__value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two native range inputs combined into one dual-thumb region slider, lifted from the hills
+   lab. --thumb-width must equal the thumb-width constant in world_panels.ts: the resize math
+   adds one thumb-width to each input's flex-basis, and the padding reserves the two that
+   overflow so the pair tiles its grid cell edge-to-edge without spilling. */
+.world-panel__dual-range {
+  --thumb-width: 14px;
+  --track-height: 4px;
+  --track-color: #c3c9c1;
+  --fill-color: #4c8a26;
+  --thumb-color: #ffffff;
+  --thumb-border-color: rgba(0, 0, 0, 0.3);
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  width: 100%;
+  padding-right: calc(var(--thumb-width) * 2);
+}
+
+.world-panel__dual-range input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex-shrink: 0;
+  min-width: var(--thumb-width);
+  height: var(--thumb-width);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+/* Each track fills its input's full width so the two edge-to-edge inputs meet at the midpoint
+   with no gap; only the outer ends are rounded. Every track paints the neutral colour up to its
+   --fill-pos and the accent beyond it, so the two together colour only the span between the
+   thumbs. --fill-pos is published per input by dual_range_input.ts and already accounts for the
+   thumb width, so the boundary sits under the thumb centre. */
+.world-panel__dual-range input[type="range"]::-webkit-slider-runnable-track {
+  height: var(--track-height);
+}
+.world-panel__dual-range input[type="range"]:first-child::-webkit-slider-runnable-track {
+  border-radius: var(--track-height) 0 0 var(--track-height);
+  background: linear-gradient(to right, var(--track-color) var(--fill-pos, 0%), var(--fill-color) var(--fill-pos, 0%));
+}
+.world-panel__dual-range input[type="range"]:last-child::-webkit-slider-runnable-track {
+  border-radius: 0 var(--track-height) var(--track-height) 0;
+  background: linear-gradient(to right, var(--fill-color) var(--fill-pos, 0%), var(--track-color) var(--fill-pos, 0%));
+}
+.world-panel__dual-range input[type="range"]::-moz-range-track {
+  height: var(--track-height);
+}
+.world-panel__dual-range input[type="range"]:first-child::-moz-range-track {
+  border-radius: var(--track-height) 0 0 var(--track-height);
+  background: linear-gradient(to right, var(--track-color) var(--fill-pos, 0%), var(--fill-color) var(--fill-pos, 0%));
+}
+.world-panel__dual-range input[type="range"]:last-child::-moz-range-track {
+  border-radius: 0 var(--track-height) var(--track-height) 0;
+  background: linear-gradient(to right, var(--fill-color) var(--fill-pos, 0%), var(--track-color) var(--fill-pos, 0%));
+}
+
+.world-panel__dual-range input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb-width);
+  height: var(--thumb-width);
+  border-radius: 50%;
+  background: var(--thumb-color);
+  border: 1px solid var(--thumb-border-color);
+  box-sizing: border-box;
+  margin-top: calc(var(--track-height) / 2);
+  transform: translateY(-50%);
+}
+.world-panel__dual-range input[type="range"]::-moz-range-thumb {
+  width: var(--thumb-width);
+  height: var(--thumb-width);
+  border-radius: 50%;
+  background: var(--thumb-color);
+  border: 1px solid var(--thumb-border-color);
+  box-sizing: border-box;
+}

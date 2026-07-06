@@ -11,6 +11,7 @@ export interface Stored_user {
   reading_font: string | null;
   code_font: string | null;
   font_size: string | null;
+  expert_world_ids: string[];
 }
 
 export function read_all_users(): Stored_user[] {
@@ -113,9 +114,24 @@ function append_new_user(username: string): Stored_user {
     reading_font: null,
     code_font: null,
     font_size: null,
+    expert_world_ids: [],
   };
   write_all_users([...read_all_users(), user]);
   return user;
+}
+
+export function read_expert_world_ids(): string[] {
+  return read_effective_current_user()?.expert_world_ids ?? [];
+}
+
+export function write_expert_world_membership(world_id: string, is_member: boolean): void {
+  const current = read_expert_world_ids();
+  const next = is_member
+    ? current.includes(world_id)
+      ? current
+      : [...current, world_id]
+    : current.filter((id) => id !== world_id);
+  update_effective_current_user({ expert_world_ids: next });
 }
 
 function update_user_by_id(user_id: string, changes: Partial<Omit<Stored_user, "user_id">>): void {

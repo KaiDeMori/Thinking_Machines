@@ -14,6 +14,7 @@ const max_step_seconds = 0.05;
 
 export interface Capped_frame_loop {
   set_motion_timing(next: Motion_timing): void;
+  set_running(next: boolean): void;
   dispose(): void;
 }
 
@@ -57,6 +58,18 @@ export function create_capped_frame_loop(
   return {
     set_motion_timing(next: Motion_timing): void {
       motion_timing = next;
+    },
+    set_running(next: boolean): void {
+      if (running === next) return;
+      running = next;
+      if (next) {
+        // Resuming re-enters through the first-render path, so the pause gap never becomes
+        // a simulation step.
+        has_rendered = false;
+        frame_handle = requestAnimationFrame(frame);
+      } else {
+        cancelAnimationFrame(frame_handle);
+      }
     },
     dispose(): void {
       running = false;
