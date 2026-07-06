@@ -280,12 +280,10 @@ export function create_world_panels<T extends object>(
     heading.textContent = title;
     const pause_note = document.createElement("span");
     pause_note.className = "world-panel__note";
-    pause_note.textContent = "Pause to edit";
+    pause_note.textContent = " | Pause to edit";
     pause_notes.push(pause_note);
-    const header_row = document.createElement("div");
-    header_row.className = "world-panel__header";
-    header_row.append(heading, pause_note);
-    panel.append(header_row);
+    heading.append(pause_note);
+    panel.append(heading);
     for (const definition of config.controls) {
       if (definition.panel !== panel_id) continue;
       const row = build_row(definition);
