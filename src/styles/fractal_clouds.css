@@ -1,0 +1,77 @@
+.thinking-visual--fractal-clouds {
+  background:
+    radial-gradient(120% 75% at 40% 74%, rgba(255, 253, 244, 0.55), rgba(255, 253, 244, 0) 55%),
+    linear-gradient(to bottom, #2f74cf 0%, #4189d8 26%, #66a7e6 50%, #a2ccef 74%, #d6e9f6 100%);
+}
+
+/* The visible cut to the upper two-thirds. It lives on the sky stage, which never translates,
+   so the cut is a fixed screen line and cannot drift with the noise. The filter is applied
+   before the clip, so this slices an already-finished raster — a clean edge, not the filter
+   region's eroded boundary. The hills cover the band below the cut. */
+.fractal-clouds__sky {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  clip-path: inset(0 0 calc(100% / 3) 0);
+}
+
+.thinking-visual--fractal-clouds .meadow {
+  z-index: 2;
+}
+
+/* The whole-sky sandwich: one noise frame carries the filter plus the wind's screen motion,
+   and every cloud inside is placed at its screen position minus the frame's translate, so the
+   clouds stay put on screen while the one noise field slides past them all. */
+.fractal-clouds__noise-frame {
+  position: absolute;
+  inset: 0;
+  filter: url(#fractal-clouds-turbulence);
+  will-change: transform;
+}
+
+.fractal-clouds__cloud {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(320px * var(--cloud-scale, 1));
+  height: calc(130px * var(--cloud-scale, 1));
+  will-change: transform, opacity;
+}
+
+.fractal-clouds__puff {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translate(-50%, -50%);
+  animation: fractal-clouds-churn var(--puff-churn-duration, 6s) linear infinite;
+  animation-delay: var(--puff-churn-delay, 0s);
+}
+
+.fractal-clouds__puff--shade {
+  background: rgba(190, 208, 226, 0.5);
+}
+
+.fractal-clouds__filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+@keyframes fractal-clouds-churn {
+  0% {
+    transform: translate(-50%, -50%) translate(var(--cloud-churn, 0px), 0);
+  }
+  25% {
+    transform: translate(-50%, -50%) translate(0, var(--cloud-churn, 0px));
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(calc(-1 * var(--cloud-churn, 0px)), 0);
+  }
+  75% {
+    transform: translate(-50%, -50%) translate(0, calc(-1 * var(--cloud-churn, 0px)));
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(var(--cloud-churn, 0px), 0);
+  }
+}

@@ -65,6 +65,17 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 - Motion timing (`time_based`/`frame_based`) and time scale (1×/10×/60×) are selectable; choices apply to the running visual and to every visual activated afterwards.
 - The controls strip sits above the overlay's z-index and outside the overlay's parent, so it stays clickable while a visual runs and the overlay's inert mechanism never touches it.
 
+### The `fractal_clouds` world
+
+- The world is a synthesis of two sources: the whole-sky counter-drifting noise sandwich from `counter_drift_noise_frame_lab.html` (per its md doc, the architecture of record for multiple clouds), and the full entity simulation from the `clouds_in_the_sky` world (spawn/despawn, lifespans, fades, size envelope, bob, flip, phase machine). The lab proof has no entity model; the shipped world needs one, and the whole-sky shape leaves all per-cloud transforms below the filter, so they ride along unchanged.
+- The simulation is a copy inside `visuals/fractal_clouds.ts`, not a shared module: each world stays a self-contained engine. Extraction can be revisited once both worlds are final.
+- Structure, back to front: root with the same daylight sky; `fractal-clouds__sky` (z-index 1, clipped to the upper two-thirds — the cut the raised near-hill slope enables); the noise frame inside it carrying `filter` and the wind translate; clouds inside the frame at screen position minus the wind phase; the meadow (z-index 2); the filter defs.
+- Settings: `Fractal_sky_settings` keeps the entity-sim fields, drops `silhouette`/`turbulence`/`goo`/`blend`/`blur_pixels` (the world is always varied-silhouette turbulence; softening is baked into the filter chain), and adds `noise_drift_pixels_per_second`, `displacement_scale`, `noise_octaves`. `Fractal_clouds_settings` extends it with `Meadow_settings`. Base frequency (`0.01 0.014`) and the noise seed (7) are module constants; the period wrap (`256 / 0.01` px) derives from the base frequency.
+- Defaults: displacement scale 150 on 320×130 px base clouds (the lab's operating values), cloud count 6, wind 4 px/s, octaves 4; motion baseline (speed scale, bob, churn, fades, lifespans, layer opacity) from the shipped mode baseline.
+- The filter region is explicit `userSpaceOnUse`, re-windowed every frame to follow the viewport in the frame's sliding space (margin 160 px past the viewport and past the two-thirds cut).
+- Entry/exit margins follow the lab's asymmetry: clouds enter 40 px past the right edge (the fades cover arrival) and are removed only once fully past the left edge plus 500 px (the removal test is the copied sim's fully-cleared formula with the lab's margin, slightly more conservative than the lab's left-edge test).
+- In the catalog as `fractal_clouds` (hint icon `⛅`), created with defaults; the gallery picks it up automatically, and its active interface carries the same `set_settings` / `set_motion_timing` / `set_time_scale` as the other world.
+
 ### CSS
 
 - Each world (and the meadow) has its own stylesheet in `src/styles/`, imported by its own module — never by `main.ts`. The scene/filter CSS is intricate and stays encapsulated with its owner.
@@ -73,9 +84,8 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 
 - Meadow module API — the next design discussion: factory shape, settings application, growth driver interface.
 - The shipped styles for `clouds_in_the_sky`: how the four cloud modes combine with the flora looks (Natural / Meadow / Shycadelic).
-- `fractal_clouds` settings vocabulary — defined during its integration, per the design doc.
 
 ## State
 
-- Done: the decisions above; `src/thinking_visuals/visuals/seeded_random.ts`; `src/thinking_visuals/visuals/capped_frame_loop.ts`; `src/thinking_visuals/visuals/meadow.ts` with `src/styles/meadow.css`; `src/ui/dual_range_input.ts` (promoted from the lab); the `clouds_in_the_sky` world at `visuals/clouds_in_the_sky.ts` with `src/styles/clouds_in_the_sky.css`, live in the catalog (cartoon default) and verified in-app; the dev gallery.
-- Next: the `fractal_clouds` design.
+- Done: the decisions above; `src/thinking_visuals/visuals/seeded_random.ts`; `src/thinking_visuals/visuals/capped_frame_loop.ts`; `src/thinking_visuals/visuals/meadow.ts` with `src/styles/meadow.css`; `src/ui/dual_range_input.ts` (promoted from the lab); the `clouds_in_the_sky` world at `visuals/clouds_in_the_sky.ts` with `src/styles/clouds_in_the_sky.css`, live in the catalog (cartoon default) and verified in-app; the dev gallery; the `fractal_clouds` world at `visuals/fractal_clouds.ts` with `src/styles/fractal_clouds.css`, live in the catalog.
+- Next: in-app/gallery verification of `fractal_clouds` by eye; then decide the disposition of the enhanced engine files (`clouds_in_the_sky_enhanced.ts`, its stylesheet, its lab page).
