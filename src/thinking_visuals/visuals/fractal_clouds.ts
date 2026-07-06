@@ -12,7 +12,6 @@ export interface Fractal_sky_settings {
   target_cloud_count: number;
   scale_min: number;
   scale_max: number;
-  birth_scale_percent: number;
   speed_scale: number;
   layer_opacity: number;
   bob_min_pixels: number;
@@ -47,7 +46,6 @@ export function default_fractal_clouds_settings(): Fractal_clouds_settings {
     target_cloud_count: 6,
     scale_min: 0.55,
     scale_max: 1.45,
-    birth_scale_percent: 100,
     speed_scale: 0.4,
     layer_opacity: 1,
     bob_min_pixels: 0,
@@ -71,8 +69,11 @@ interface Puff_spec {
   is_shade?: boolean;
 }
 
-const filters_markup = `
-<svg class="fractal-clouds__filters" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+// The sky renders on the lab's SVG stage: native SVG content under a native SVG filter. The
+// lab's HTML stage existed only for visual comparison; a viewport-sized CSS reference filter is
+// far slower than this path.
+const stage_svg_markup = `
+<svg class="fractal-clouds__sky-svg" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <filter id="fractal-clouds-turbulence" filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" color-interpolation-filters="sRGB">
       <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
@@ -80,7 +81,10 @@ const filters_markup = `
       <feDisplacementMap in="softened" in2="noise" scale="150" xChannelSelector="R" yChannelSelector="G" />
     </filter>
   </defs>
+  <g class="fractal-clouds__noise-frame" filter="url(#fractal-clouds-turbulence)"></g>
 </svg>`;
+
+const SVG_NS = "http://www.w3.org/2000/svg";
 
 const base_cloud_width = 320;
 const base_cloud_height = 130;
@@ -115,12 +119,11 @@ const finish_ramp_seconds = 2;
 type Spawn_placement = "edge" | "anywhere";
 
 interface Cloud {
-  element: HTMLDivElement;
+  element: SVGGElement;
   center_x: number;
   base_center_y: number;
   half_width: number;
   half_height: number;
-  flip: 1 | -1;
   drift_speed: number;
   age_seconds: number;
   lifespan_seconds: number;
@@ -166,23 +169,27 @@ function generate_varied_puffs(rng: Rng): Puff_spec[] {
   return puffs;
 }
 
-function build_cloud_element(scale: number, puffs: Puff_spec[], rng: Rng): HTMLDivElement {
-  const cloud = document.createElement("div");
-  cloud.className = "fractal-clouds__cloud";
-  cloud.style.setProperty("--cloud-scale", String(scale));
+function build_cloud_node(scale: number, puffs: Puff_spec[], rng: Rng): SVGGElement {
+  const cloud = document.createElementNS(SVG_NS, "g");
+  const width = base_cloud_width * scale;
+  const height = base_cloud_height * scale;
   cloud.style.opacity = "0";
 
   for (const puff_spec of puffs) {
-    const puff = document.createElement("div");
-    puff.className = puff_spec.is_shade
-      ? "fractal-clouds__puff fractal-clouds__puff--shade"
-      : "fractal-clouds__puff";
-    puff.style.left = `${puff_spec.left_percent}%`;
-    puff.style.top = `${puff_spec.top_percent}%`;
-    puff.style.width = `${puff_spec.width_percent}%`;
-    puff.style.setProperty("--puff-churn-duration", `${random_between(rng, 4, 9).toFixed(2)}s`);
-    puff.style.setProperty("--puff-churn-delay", `-${random_between(rng, 0, 9).toFixed(2)}s`);
-    cloud.append(puff);
+    const circle = document.createElementNS(SVG_NS, "circle");
+    circle.setAttribute("cx", ((puff_spec.left_percent / 100) * width).toFixed(1));
+    circle.setAttribute("cy", ((puff_spec.top_percent / 100) * height).toFixed(1));
+    circle.setAttribute("r", ((puff_spec.width_percent / 200) * width).toFixed(1));
+    if (puff_spec.is_shade) {
+      circle.setAttribute("fill", "#bed0e2");
+      circle.setAttribute("fill-opacity", "0.5");
+    } else {
+      circle.setAttribute("fill", "#ffffff");
+    }
+    circle.classList.add("fractal-clouds__puff");
+    circle.style.animationDuration = `${random_between(rng, 4, 9).toFixed(2)}s`;
+    circle.style.animationDelay = `-${random_between(rng, 0, 9).toFixed(2)}s`;
+    cloud.append(circle);
   }
 
   return cloud;
@@ -199,11 +206,10 @@ function create_cloud(rng: Rng, view_width: number, view_height: number, setting
     sky_top_fraction + depth * (sky_bottom_fraction - sky_top_fraction) + random_between(rng, -0.03, 0.03);
   const half_width = (base_cloud_width * scale) / 2;
   const half_height = (base_cloud_height * scale) / 2;
-  const flip: 1 | -1 = rng() < 0.5 ? -1 : 1;
   const shape_seed = Math.floor(rng() * 0xffffffff);
   const shape_rng = create_rng(shape_seed);
   const puffs = generate_varied_puffs(shape_rng);
-  const element = build_cloud_element(scale, puffs, shape_rng);
+  const element = build_cloud_node(scale, puffs, shape_rng);
 
   return {
     element,
@@ -211,7 +217,6 @@ function create_cloud(rng: Rng, view_width: number, view_height: number, setting
     base_center_y: view_height * vertical_fraction,
     half_width,
     half_height,
-    flip,
     drift_speed,
     age_seconds: 0,
     lifespan_seconds: random_between(rng, settings.lifespan_min_seconds, settings.lifespan_max_seconds),
@@ -240,7 +245,7 @@ interface Fractal_cloud_simulation {
 
 function create_fractal_cloud_simulation(
   stage: HTMLElement,
-  noise_frame: HTMLElement,
+  noise_frame: SVGGElement,
   filter_element: SVGFilterElement,
   seed: number,
   initial_settings: Fractal_sky_settings,
@@ -301,15 +306,11 @@ function create_fractal_cloud_simulation(
 
   function place_cloud(cloud: Cloud): void {
     const bob = cloud.bob_amplitude * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
-    const life_fraction = cloud.lifespan_seconds > 0 ? cloud.age_seconds / cloud.lifespan_seconds : 0;
-    const swell = Math.sin(Math.PI * Math.min(Math.max(life_fraction, 0), 1));
-    const birth_scale = settings.birth_scale_percent / 100;
-    const size_factor = birth_scale + (1 - birth_scale) * swell;
     // The sandwich subtraction: screen position minus the noise frame's translate, so the
     // frame's wind motion never moves the cloud on screen.
     const left = cloud.center_x - cloud.half_width - noise_screen_x;
     const top = cloud.base_center_y + bob - cloud.half_height;
-    cloud.element.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scale(${size_factor.toFixed(3)}) scaleX(${cloud.flip})`;
+    cloud.element.setAttribute("transform", `translate(${left.toFixed(1)}, ${top.toFixed(1)})`);
     cloud.element.style.opacity = cloud_fade_alpha(cloud, settings).toFixed(3);
   }
 
@@ -348,7 +349,7 @@ function create_fractal_cloud_simulation(
    *  window, kept deliberately generous so no primitive ever samples off the region edge and
    *  the eroded band lands below the stage's clip. */
   function place_noise_frame(): void {
-    noise_frame.style.transform = `translate3d(${noise_screen_x.toFixed(2)}px, 0, 0)`;
+    noise_frame.setAttribute("transform", `translate(${noise_screen_x.toFixed(2)}, 0)`);
     const band_height = view_height * sky_band_visible_fraction + 2 * region_margin_pixels;
     filter_element.setAttribute("x", (-noise_screen_x - region_margin_pixels).toFixed(2));
     filter_element.setAttribute("y", String(-region_margin_pixels));
@@ -470,20 +471,15 @@ export function create_fractal_clouds(
   stage.dataset.churn = settings.churn_pixels > 0 ? "on" : "off";
   element.append(stage);
 
-  const noise_frame = document.createElement("div");
-  noise_frame.className = "fractal-clouds__noise-frame";
-  stage.append(noise_frame);
+  const svg_wrapper = document.createElement("div");
+  svg_wrapper.innerHTML = stage_svg_markup;
+  const sky_svg = svg_wrapper.firstElementChild as SVGSVGElement;
+  stage.append(sky_svg);
+  const noise_frame = sky_svg.querySelector<SVGGElement>(".fractal-clouds__noise-frame")!;
+  const filter_element = sky_svg.querySelector<SVGFilterElement>("#fractal-clouds-turbulence")!;
 
   const meadow = create_meadow(settings, seed);
   element.append(meadow.element);
-
-  const filters_wrapper = document.createElement("div");
-  filters_wrapper.innerHTML = filters_markup;
-  const filters = filters_wrapper.firstElementChild;
-  if (filters) {
-    element.append(filters);
-  }
-  const filter_element = element.querySelector<SVGFilterElement>("#fractal-clouds-turbulence")!;
 
   element.dataset.phase = "idle";
   const simulation = create_fractal_cloud_simulation(stage, noise_frame, filter_element, seed, settings, (phase) => {

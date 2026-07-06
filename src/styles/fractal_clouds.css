@@ -19,65 +19,42 @@
   z-index: 2;
 }
 
-/* The whole-sky sandwich: one noise frame carries the filter plus the wind's screen motion,
-   and every cloud inside is placed at its screen position minus the frame's translate, so the
-   clouds stay put on screen while the one noise field slides past them all. */
-.fractal-clouds__noise-frame {
-  position: absolute;
-  inset: 0;
-  filter: url(#fractal-clouds-turbulence);
-  will-change: transform;
-}
-
-.fractal-clouds__cloud {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: calc(320px * var(--cloud-scale, 1));
-  height: calc(130px * var(--cloud-scale, 1));
-  will-change: transform;
-}
-
-.fractal-clouds__puff {
-  position: absolute;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #ffffff;
-  transform: translate(-50%, -50%);
+/* The whole-sky sandwich renders as native SVG (the lab's benchmarked stage): the <g> noise
+   frame carries the filter attribute plus the wind's transform, and every cloud <g> inside is
+   placed at its screen position minus the frame's translate, so the clouds stay put on screen
+   while the one noise field slides past them all. */
+.fractal-clouds__sky-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* Churn is gated structurally, not by amplitude alone: an active transform animation inside the
    filtered subtree forces the filter to re-rasterize at the display's full rate, so at zero
-   churn the puffs must carry no animation at all. */
+   churn the puffs must carry no animation at all. Duration and delay are per-puff inline
+   styles. */
 .fractal-clouds__sky[data-churn="on"] .fractal-clouds__puff {
-  animation: fractal-clouds-churn var(--puff-churn-duration, 6s) linear infinite;
-  animation-delay: var(--puff-churn-delay, 0s);
+  animation-name: fractal-clouds-churn;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
 }
 
-.fractal-clouds__puff--shade {
-  background: rgba(190, 208, 226, 0.5);
-}
-
-.fractal-clouds__filters {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-
+/* SVG circles are positioned by their own cx/cy, so the churn offsets need no centering
+   translate. */
 @keyframes fractal-clouds-churn {
   0% {
-    transform: translate(-50%, -50%) translate(var(--cloud-churn, 0px), 0);
+    transform: translate(var(--cloud-churn, 0px), 0);
   }
   25% {
-    transform: translate(-50%, -50%) translate(0, var(--cloud-churn, 0px));
+    transform: translate(0, var(--cloud-churn, 0px));
   }
   50% {
-    transform: translate(-50%, -50%) translate(calc(-1 * var(--cloud-churn, 0px)), 0);
+    transform: translate(calc(-1 * var(--cloud-churn, 0px)), 0);
   }
   75% {
-    transform: translate(-50%, -50%) translate(0, calc(-1 * var(--cloud-churn, 0px)));
+    transform: translate(0, calc(-1 * var(--cloud-churn, 0px)));
   }
   100% {
-    transform: translate(-50%, -50%) translate(var(--cloud-churn, 0px), 0);
+    transform: translate(var(--cloud-churn, 0px), 0);
   }
 }
