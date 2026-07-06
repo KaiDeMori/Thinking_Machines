@@ -24,6 +24,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, "index.html"),
+        thinking_visuals_gallery: resolve(__dirname, "src/dev/thinking_visuals_gallery.html"),
         ...lab_inputs,
       },
     },

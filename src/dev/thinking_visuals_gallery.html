@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dev — thinking visuals gallery</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+
+      /* Sits above the visual overlay (z-index 50), so the controls stay reachable while a
+         visual is running. */
+      .gallery-controls {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 60;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        padding: 8px 12px;
+        background: rgba(20, 30, 38, 0.92);
+        color: #dfe7ec;
+        font: 13px system-ui, sans-serif;
+      }
+
+      .gallery-controls .gallery-group {
+        margin-left: 12px;
+        font-weight: 600;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        opacity: 0.6;
+      }
+
+      .gallery-controls .gallery-group:first-child {
+        margin-left: 0;
+      }
+
+      .gallery-controls button {
+        font: inherit;
+        padding: 3px 10px;
+        cursor: pointer;
+      }
+
+      .gallery-controls button[data-selected="true"] {
+        outline: 2px solid #7fd0ff;
+      }
+
+      .gallery-hint {
+        margin-left: 12px;
+        opacity: 0.55;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="gallery-controls" id="gallery_controls"></div>
+    <div id="overlay_host"></div>
+    <script type="module" src="./thinking_visuals_gallery.ts"></script>
+  </body>
+</html>

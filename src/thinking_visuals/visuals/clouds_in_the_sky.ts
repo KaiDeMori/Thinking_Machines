@@ -437,6 +437,9 @@ function create_cloud_simulation(
 export interface Active_clouds_in_the_sky extends Active_thinking_visual {
   set_settings(next: Clouds_in_the_sky_settings): void;
   set_motion_timing(next: Motion_timing): void;
+  /** Compresses wall-clock time for the whole world (simulation and meadow alike) without
+   *  touching the pace constants or their relationships. */
+  set_time_scale(factor: number): void;
 }
 
 export function create_clouds_in_the_sky(
@@ -472,9 +475,11 @@ export function create_clouds_in_the_sky(
     element.dataset.phase = phase;
   });
 
+  let time_scale = 1;
   const loop = create_capped_frame_loop((step_seconds) => {
-    simulation.step(step_seconds);
-    meadow.step(step_seconds);
+    const scaled_step_seconds = step_seconds * time_scale;
+    simulation.step(scaled_step_seconds);
+    meadow.step(scaled_step_seconds);
   });
 
   return {
@@ -492,6 +497,9 @@ export function create_clouds_in_the_sky(
     },
     set_motion_timing(next) {
       loop.set_motion_timing(next);
+    },
+    set_time_scale(factor) {
+      time_scale = factor;
     },
     dispose() {
       loop.dispose();
