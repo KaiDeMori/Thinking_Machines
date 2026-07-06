@@ -1,17 +1,19 @@
+/* The panel look is the enhanced-clouds lab's, ported to the dot (the lab is the authoritative
+   styling); only the selectors and the corner positions are ours. */
+
 .world-panel {
   position: absolute;
   z-index: 10;
-  box-sizing: border-box;
-  max-width: 22rem;
-  max-height: calc(100% - 7rem);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+  font: 12px system-ui, sans-serif;
+  max-height: calc(100% - 24px);
   overflow-y: auto;
-  padding: var(--space-sm);
-  font-size: 12px;
-  line-height: 1.3;
-  color: #24301f;
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: var(--radius);
 }
 
 .world-panel[hidden] {
@@ -19,65 +21,52 @@
 }
 
 .world-panel--meadow {
-  top: var(--space-md);
-  left: var(--space-md);
+  top: 12px;
+  left: 12px;
 }
 
 .world-panel--clouds {
-  bottom: var(--space-md);
-  right: var(--space-md);
+  bottom: 12px;
+  right: 12px;
 }
 
 .world-panel--actions {
-  top: var(--space-md);
+  top: 12px;
   left: 50%;
   transform: translateX(-50%);
-  display: flex;
-  gap: var(--space-xs);
-  padding: var(--space-xs);
+  flex-direction: row;
+  align-items: center;
+  padding: 8px;
+  font-size: 13px;
   overflow-y: visible;
 }
 
-.world-panel--actions[hidden] {
-  display: none;
-}
-
 .world-panel--actions button {
+  font: inherit;
   margin: 0;
-  padding: var(--space-xs) var(--space-sm);
-  font-size: 12px;
-  color: #24301f;
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(0, 0, 0, 0.25);
+  padding: 4px 9px;
+  cursor: pointer;
 }
 
 .world-panel__title {
-  margin: 0 0 4px;
-  font-size: 10px;
+  margin: 0;
   font-weight: 600;
+  font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   opacity: 0.55;
 }
 
 .world-panel__note {
-  margin: 0 0 4px;
-  font-style: italic;
+  margin: 0;
   opacity: 0.6;
 }
 
 .world-panel__row {
   display: grid;
-  grid-template-columns: 8rem 8.5rem 4rem;
+  grid-template-columns: 96px 120px 52px;
   align-items: center;
   gap: 8px;
-  margin: 2px 0;
-}
-
-.world-panel__row--check {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .world-panel__row input[type="range"] {
@@ -85,14 +74,8 @@
   margin: 0;
 }
 
-.world-panel__row input:disabled,
-.world-panel__row select:disabled {
-  opacity: 0.45;
-}
-
-.world-panel__row select {
-  font: inherit;
-  width: 100%;
+.world-panel__row--region {
+  grid-template-columns: 96px 120px 100px;
 }
 
 .world-panel__value {
@@ -100,25 +83,59 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Two native range inputs combined into one dual-thumb region slider, lifted from the hills
-   lab. --thumb-width must equal the thumb-width constant in world_panels.ts: the resize math
-   adds one thumb-width to each input's flex-basis, and the padding reserves the two that
-   overflow so the pair tiles its grid cell edge-to-edge without spilling. */
+/* The min/dash/max cells sit in fixed grid tracks rather than one right-aligned text run, so a
+   digit-count change in either number can never shift the dash — every row's dash lands on the
+   same track boundary, lining them up down the whole panel. */
+.world-panel__value--range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.world-panel__value-min {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.world-panel__value-dash {
+  padding: 0 4px;
+}
+
+.world-panel__value-max {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.world-panel__check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.world-panel__select {
+  flex: 1;
+  font: inherit;
+}
+
 .world-panel__dual-range {
-  --thumb-width: 14px;
+  /* --thumb-width must equal the thumb-width constant in world_panels.ts: the resize math adds
+     one thumb-width to each input's flex-basis, and the padding reserves the two that overflow
+     so the pair tiles the row edge-to-edge without spilling. */
+  --thumb-width: 16px;
   --track-height: 4px;
   --track-color: #c3c9c1;
-  --fill-color: #4c8a26;
+  --fill-color: #1f7a34;
   --thumb-color: #ffffff;
   --thumb-border-color: rgba(0, 0, 0, 0.3);
   display: flex;
   box-sizing: border-box;
   align-items: center;
-  width: 100%;
   padding-right: calc(var(--thumb-width) * 2);
 }
 
 .world-panel__dual-range input[type="range"] {
+  /* Required for the custom thumb: without it Chromium keeps drawing the native thumb in the
+     OS accent colour and ignores the thumb styling below (the track styles apply either way). */
   -webkit-appearance: none;
   appearance: none;
   flex-shrink: 0;
@@ -130,11 +147,12 @@
   font-size: inherit;
 }
 
-/* Each track fills its input's full width so the two edge-to-edge inputs meet at the midpoint
-   with no gap; only the outer ends are rounded. Every track paints the neutral colour up to its
-   --fill-pos and the accent beyond it, so the two together colour only the span between the
-   thumbs. --fill-pos is published per input by dual_range_input.ts and already accounts for the
-   thumb width, so the boundary sits under the thumb centre. */
+/* Each track fills its input's full width (not the native inset groove), so the two edge-to-edge
+   inputs meet at the midpoint with no gap; only the outer ends are rounded so the join stays
+   seamless. Every track paints the neutral colour up to its --fill-pos and the accent beyond it,
+   so the two together colour only the span between the thumbs. --fill-pos is published per input
+   by dual_range_input.ts and already accounts for the thumb width, so the colour boundary sits
+   under the thumb centre. */
 .world-panel__dual-range input[type="range"]::-webkit-slider-runnable-track {
   height: var(--track-height);
 }
@@ -158,6 +176,8 @@
   background: linear-gradient(to right, var(--fill-color) var(--fill-pos, 0%), var(--track-color) var(--fill-pos, 0%));
 }
 
+/* Neutral thumbs so they read as handles against the coloured fill — the fill lives on the
+   track, never on the thumb. */
 .world-panel__dual-range input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: var(--thumb-width);

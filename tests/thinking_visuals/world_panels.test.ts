@@ -78,7 +78,7 @@ describe("world_panels — create_world_panels", () => {
   });
 
   it("hides expert-only rows until E toggles expert mode", () => {
-    const glow_row = panel_of("meadow").querySelectorAll<HTMLElement>(".world-panel__row")[1];
+    const glow_row = panel_of("meadow").querySelector<HTMLElement>(".world-panel__check");
     expect(glow_row?.hidden).toBe(true);
     press("e");
     expect(glow_row?.hidden).toBe(false);

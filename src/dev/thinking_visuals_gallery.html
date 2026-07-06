@@ -11,22 +11,35 @@
         height: 100%;
       }
 
-      /* Sits above the visual overlay (z-index 50), so the controls stay reachable while a
-         visual is running. */
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* In page flow above the visual area, never over it: the strip takes its own space and
+         costs no compositing over the animated scene; the scene below is simply less tall. */
       .gallery-controls {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        z-index: 60;
+        flex-shrink: 0;
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
         align-items: center;
         padding: 8px 12px;
-        background: rgba(20, 30, 38, 0.92);
+        background: rgb(20, 30, 38);
         color: #dfe7ec;
         font: 13px system-ui, sans-serif;
+      }
+
+      /* The visual area fills the rest of the page; the overlay is re-anchored from the viewport
+         to this box so the running visual (and its panels) stay below the controls. */
+      #overlay_host {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+      }
+
+      #overlay_host .thinking-visual-overlay {
+        position: absolute;
       }
 
       .gallery-controls .gallery-group {

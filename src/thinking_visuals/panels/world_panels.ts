@@ -23,6 +23,8 @@ export interface Number_control_definition<T> extends Control_definition_base {
   /** Multiplies the raw value for the readout only, so a stored factor reads as a real-world unit;
    *  the control still drives the raw value. */
   display_scale?: number;
+  /** Overrides the readout text for the raw value (the unit is still appended). */
+  format?: (value: number) => string;
 }
 
 export interface Checkbox_control_definition<T> extends Control_definition_base {
@@ -47,6 +49,8 @@ export interface Dual_range_control_definition<T> extends Control_definition_bas
   /** Multiplies the raw values for the readout only, so stored factors read as real-world units;
    *  the controls still drive the raw values. */
   display_scale?: number;
+  /** Overrides the readout text per raw value (the unit is still appended to the max side). */
+  format?: (value: number) => string;
 }
 
 export type Panel_control_definition<T> =
@@ -79,7 +83,7 @@ export interface World_panels {
 
 // Must equal --thumb-width on .world-panel__dual-range in the stylesheet; the resize math and
 // the CSS that reserves thumb space both depend on this being the same value.
-const dual_range_thumb_width_pixels = 14;
+const dual_range_thumb_width_pixels = 16;
 
 const text_entry_input_types = new Set(["text", "number", "search", "email", "url", "password", "tel"]);
 
@@ -91,10 +95,14 @@ function is_text_entry_target(target: EventTarget | null): boolean {
   return tag === "INPUT" && text_entry_input_types.has((target as HTMLInputElement).type);
 }
 
-function decimal_places(value: number): number {
-  const text = String(value);
-  const point_index = text.indexOf(".");
-  return point_index === -1 ? 0 : Math.min(text.length - point_index - 1, 2);
+/** The lab's readout rule: raw values read as they are, scaled values round to whole
+ *  real-world units. */
+function readout_text(
+  raw: number,
+  definition: { display_scale?: number; format?: (value: number) => string },
+): string {
+  if (definition.format) return definition.format(raw);
+  return definition.display_scale === undefined ? String(raw) : String(Math.round(raw * definition.display_scale));
 }
 
 /** The world's tuning UI: the Meadow and Clouds settings panels, the actions panel, and the
@@ -121,15 +129,9 @@ export function create_world_panels<T extends object>(
     apply();
   }
 
-  function format_value(raw: number, definition: { step: number; unit?: string; display_scale?: number }): string {
-    const scale = definition.display_scale ?? 1;
-    const decimals = decimal_places(definition.step * scale);
-    return (raw * scale).toFixed(decimals);
-  }
-
-  function labelled_row(definition: Control_definition_base): { row: HTMLLabelElement; name: HTMLSpanElement } {
+  function labelled_row(definition: Control_definition_base, row_class: string): { row: HTMLLabelElement; name: HTMLSpanElement } {
     const row = document.createElement("label");
-    row.className = "world-panel__row";
+    row.className = row_class;
     if (definition.hint) row.title = definition.hint;
     const name = document.createElement("span");
     name.className = "world-panel__label";
@@ -138,7 +140,7 @@ export function create_world_panels<T extends object>(
   }
 
   function number_row(definition: Number_control_definition<T>): HTMLElement {
-    const { row, name } = labelled_row(definition);
+    const { row, name } = labelled_row(definition, "world-panel__row");
     const input = document.createElement("input");
     input.type = "range";
     input.min = String(definition.min);
@@ -148,7 +150,7 @@ export function create_world_panels<T extends object>(
     const readout = document.createElement("span");
     readout.className = "world-panel__value";
     const update_readout = (): void => {
-      readout.textContent = `${format_value(parseFloat(input.value), definition)}${definition.unit ?? ""}`;
+      readout.textContent = `${readout_text(parseFloat(input.value), definition)}${definition.unit ?? ""}`;
     };
     update_readout();
     input.addEventListener("input", () => {
@@ -161,8 +163,7 @@ export function create_world_panels<T extends object>(
   }
 
   function checkbox_row(definition: Checkbox_control_definition<T>): HTMLElement {
-    const { row, name } = labelled_row(definition);
-    row.classList.add("world-panel__row--check");
+    const { row, name } = labelled_row(definition, "world-panel__check");
     const input = document.createElement("input");
     input.type = "checkbox";
     input.checked = Boolean(working_settings[definition.field]);
@@ -175,8 +176,9 @@ export function create_world_panels<T extends object>(
   }
 
   function select_row(definition: Select_control_definition<T>): HTMLElement {
-    const { row, name } = labelled_row(definition);
+    const { row, name } = labelled_row(definition, "world-panel__check");
     const select = document.createElement("select");
+    select.className = "world-panel__select";
     for (const option_value of definition.options) {
       const option = document.createElement("option");
       option.value = option_value;
@@ -193,9 +195,7 @@ export function create_world_panels<T extends object>(
   }
 
   function dual_range_row(definition: Dual_range_control_definition<T>): HTMLElement {
-    const { row, name } = labelled_row(definition);
-    const pair = document.createElement("span");
-    pair.className = "world-panel__dual-range";
+    const { row, name } = labelled_row(definition, "world-panel__row world-panel__row--region");
     const build_half = (value: unknown): HTMLInputElement => {
       const input = document.createElement("input");
       input.type = "range";
@@ -208,14 +208,28 @@ export function create_world_panels<T extends object>(
     };
     const min_input = build_half(working_settings[definition.min_field]);
     const max_input = build_half(working_settings[definition.max_field]);
-    pair.append(min_input, max_input);
+    const region = document.createElement("div");
+    region.className = "world-panel__dual-range";
+    region.append(min_input, max_input);
     combine_into_dual_range_input(min_input, max_input, dual_range_thumb_width_pixels);
+
+    // The min/dash/max cells sit in fixed grid tracks rather than one right-aligned text run,
+    // so a digit-count change in either number can never shift the dash — every row's dash
+    // lands on the same track boundary, lining them up down the whole panel.
     const readout = document.createElement("span");
-    readout.className = "world-panel__value";
+    readout.className = "world-panel__value world-panel__value--range";
+    const min_display = document.createElement("span");
+    min_display.className = "world-panel__value-min";
+    const dash_display = document.createElement("span");
+    dash_display.className = "world-panel__value-dash";
+    dash_display.textContent = "–";
+    const max_display = document.createElement("span");
+    max_display.className = "world-panel__value-max";
+    readout.append(min_display, dash_display, max_display);
+
     const update_readout = (): void => {
-      const min_text = format_value(parseFloat(min_input.value), definition);
-      const max_text = format_value(parseFloat(max_input.value), definition);
-      readout.textContent = `${min_text}–${max_text}${definition.unit ?? ""}`;
+      min_display.textContent = readout_text(parseFloat(min_input.value), definition);
+      max_display.textContent = `${readout_text(parseFloat(max_input.value), definition)}${definition.unit ?? ""}`;
     };
     update_readout();
     const on_input = (): void => {
@@ -226,7 +240,7 @@ export function create_world_panels<T extends object>(
     };
     min_input.addEventListener("input", on_input);
     max_input.addEventListener("input", on_input);
-    row.append(name, pair, readout);
+    row.append(name, region, readout);
     return row;
   }
 
