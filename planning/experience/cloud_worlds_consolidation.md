@@ -10,6 +10,8 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 
 - Everything lands in new files. The placeholder `clouds_in_the_sky.ts`, the enhanced engine, and the lab pages stay untouched until the new world is complete and verified; then the catalog re-points, the placeholder is removed, and the disposition of `clouds_in_the_sky_enhanced.ts` and the lab that imports it is decided.
 - Build order: shared infrastructure (seeded RNG, capped frame loop) → meadow module → `clouds_in_the_sky` world → `fractal_clouds` world.
+- `dual_range_input.ts` is promoted out of the lab to `src/ui/` as a general UI component. The two lab drivers still import it from the old path and are knowingly broken (`tsc` reports exactly those two module errors); a separate cleanup pass handles the lab.
+- The phase buttons of the enhanced-clouds lab driver (Start/Finish/Dispose/Reset/Export) are conceptually superseded and are not carried into the world design.
 
 ### The meadow
 
@@ -58,5 +60,5 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 
 ## State
 
-- Done: the decisions above; `src/thinking_visuals/visuals/seeded_random.ts`; `src/thinking_visuals/visuals/capped_frame_loop.ts`; `src/thinking_visuals/visuals/meadow.ts` with `src/styles/meadow.css` (unconsumed until the world lands).
+- Done: the decisions above; `src/thinking_visuals/visuals/seeded_random.ts`; `src/thinking_visuals/visuals/capped_frame_loop.ts`; `src/thinking_visuals/visuals/meadow.ts` with `src/styles/meadow.css` (unconsumed until the world lands); `src/ui/dual_range_input.ts` (promoted from the lab).
 - Next: the `clouds_in_the_sky` world — compose meadow + cloud simulation under one capped frame loop.
