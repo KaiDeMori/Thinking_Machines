@@ -8,12 +8,13 @@ Status: design ahead of code except where marked built. Build order lives in `ro
 
 The single vocabulary, used verbatim across code labels, this doc, and the world realms.
 
-- World — an engine/scene with one settings vocabulary. A world owns its panel levels, its watch-time threshold, and whether it has a realm and an earned topic at all.
+- World — an engine/scene with one settings vocabulary. A world owns its panels and their hotkeys, its watch-time threshold, and whether it has a realm and an earned topic at all.
 - Settings — the flat object of a world's engine values (today `Cloud_mode`). Pure look/motion knobs; carries no identity and no pace fields.
 - Style — a world's Settings, named (and, when saved, with an image): World + Settings, named = Style. Shipped or user-saved.
 - Mode — a style we shipped (cartoon, fluffy, turbulent, gooey). Every mode is a style; not every style is a mode.
 - Shelf — the selection UI on the waiting screen: every style is one button, image plus caption, clustered by world.
-- Friendly panel / expert door — the two levels of the in-visual tuning UI: the `G` hotkey toggles the friendly panel, and the expert controls expand through a door nested inside it, not a second hotkey.
+- Panel — one surface of the in-visual tuning UI, owned by a world. The cloud worlds have three: the Meadow panel (top-left corner), the Clouds panel (bottom-right corner), and the actions panel (top edge, centered).
+- Friendly mode / Expert mode — the two levels of a settings panel's controls: friendly is a small hand-picked subset, expert is the full set of the panel's group. One world-level expert flag, toggled by `E`, switches all panels at once and persists per user.
 - Driver — a world's animation simulation; the thing Play/Pause suspends.
 - Pace — ramp-up, ramp-down, and growth timing. Module constants, never style fields.
 
@@ -35,9 +36,11 @@ Built for the shipped styles (the four modes, Fractal's Natural, and one button 
 
 ## In-visual tuning
 
-Visuals are UI-less by default. `G` toggles the friendly panel; the expert door expands inside it. Which controls sit at which level is tuned by feel per world and recorded once settled; every control declares its level, so moving one between levels is a one-field change. The level structure itself is world-owned — a world may have one level, or no panel at all.
+Visuals are UI-less by default. The tuning UI is a set of world-owned panels; for the cloud worlds: the Meadow panel in the top-left corner, the Clouds panel in the bottom-right corner, and the actions panel centered on the top edge (there is more sky than hill to spare). `M` toggles the Meadow panel, `C` toggles the Clouds panel; the actions panel is visible whenever at least one settings panel is open. Panels and hotkeys are world-owned — a world may have other panels, or none at all.
 
-Time control is a Play/Pause button only: pause halts the driver for tuning, play resumes where it left off. Driver-owned values (growth height, ramp-driven counts) have their sliders disabled while playing, with a hint ("pause to change"), so the relationship to the driver is visible without glitch or silent failure; look-driven sliders apply live.
+The settings panels show their controls in friendly or expert mode. Friendly mode is a small hand-picked subset per panel: three to five simple value controls (the counts and their like), one or two checkboxes, and one dual range. Expert mode is the full control set of the panel's group, in group order — the friendly controls take their places within the groups, so control positions change between modes; accepted. `E` toggles a single world-level expert flag for all panels at once; the flag starts off (friendly) and persists per user, shared across worlds. Which controls are friendly is tuned by feel per world and recorded once settled; every control declares its panel and whether it is friendly, so moving one is a one-field change.
+
+The actions panel carries the world-level actions as buttons: Play/Pause (one toggle button), New, and Update. Pause halts the driver; play resumes where it left off. While the driver runs the world is read-only — no control applies live; pausing activates the controls. New mints a custom style from the current settings; Update exists when the world was loaded with a user style (decisions: `cloud_worlds_consolidation.md`, Growth targets and the pause model).
 
 The pace invariant: pace is module constants and never fields of the style object. Save cannot capture it; no custom style can change how a world breathes.
 
@@ -96,9 +99,9 @@ Each world earns its own topic-button: crossing the world's threshold makes its 
 
 ## The world realms
 
-At most one realm per world — realm existence, like thresholds and panel levels, is up to the world. The realm mechanism stays untouched: realms remain tool-only, pulled through `read_realm`. When an earned topic-button is clicked, all world-realms are listed in that turn's bundle (via `compose_tool_bundles`), and the topic's authored intent markdown directs Otis: first find out which is meant (the real thing or the visual), and if the visual, read that world's realm before going further. The pull's round-trip folds into the thinking-time beat like every realm pull. Regular conversations never see the world-realms in the roster, so no meta-topic about the app leaks into them.
+At most one realm per world — realm existence, like thresholds and panels, is up to the world. The realm mechanism stays untouched: realms remain tool-only, pulled through `read_realm`. When an earned topic-button is clicked, all world-realms are listed in that turn's bundle (via `compose_tool_bundles`), and the topic's authored intent markdown directs Otis: first find out which is meant (the real thing or the visual), and if the visual, read that world's realm before going further. The pull's round-trip folds into the thinking-time beat like every realm pull. Regular conversations never see the world-realms in the roster, so no meta-topic about the app leaks into them.
 
-A world realm is the world's manual: the hotkey ladder (`G`, the expert door, Play/Pause), the settings glossary in the shelf's own vocabulary, the performance playground (which knobs tank the frame rate and why that is a doorway into what fps means), and the internals at surface depth (SVG, filters, seeds). The Fractal Clouds manual carries the fractal doorway — self-similarity, why `fractalNoise` is named that — not just sliders. Manuals are distilled from the lab docs (`src/dev/lab/clouds_in_the_sky_enhanced_experimentation.md` and its satellites) and are Otis-facing, so they need no translation.
+A world realm is the world's manual: the hotkeys and panels (`M`, `C`, `E`, the actions panel), the settings glossary in the shelf's own vocabulary, the performance playground (which knobs tank the frame rate and why that is a doorway into what fps means), and the internals at surface depth (SVG, filters, seeds). The Fractal Clouds manual carries the fractal doorway — self-similarity, why `fractalNoise` is named that — not just sliders. Manuals are distilled from the lab docs (`src/dev/lab/clouds_in_the_sky_enhanced_experimentation.md` and its satellites) and are Otis-facing, so they need no translation.
 
 ## Build order
 

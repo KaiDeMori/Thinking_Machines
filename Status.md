@@ -12,7 +12,7 @@ The realm seam landed with one refinement over the plan: the realm listing folde
 
 ## Next step
 
-**The friendly panel / expert door** — the in-visual tuning UI: `G` toggles the friendly panel, the expert door expands inside it; Play/Pause, New/Update, the expert knobs grouped Sky | Meadow. This completes the first visual-worlds slice; with the controls in place, capture the real per-style button images and replace the shelf's placeholder. Design: `planning/experience/thinking_visuals.md` (In-visual tuning) with the pause/growth decisions in `planning/experience/cloud_worlds_consolidation.md`. After that: watch time / earned topic-buttons / world realms as the second slice. **M5 — Music & Soundscapes** stays reordered behind both.
+**The panels** — the in-visual tuning UI, per the pivoted design: the Meadow panel (top-left, `M`), the Clouds panel (bottom-right, `C`), the actions panel (top edge, centered: Play/Pause, New, Update), and one persisted expert flag (`E`) switching the settings panels between friendly and expert modes. This completes the first visual-worlds slice; with the controls in place, capture the real per-style button images and replace the shelf's placeholder. Design: `planning/experience/thinking_visuals.md` (In-visual tuning) with the pause/growth decisions in `planning/experience/cloud_worlds_consolidation.md`. After that: watch time / earned topic-buttons / world realms as the second slice. **M5 — Music & Soundscapes** stays reordered behind both.
 
 ## Pointers
 

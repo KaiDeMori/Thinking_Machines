@@ -35,7 +35,7 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 ### Motion timing
 
 - `motion_timing` and the frame-rate cap (design: `src/dev/lab/animation_timing_considerations.md`) are implemented directly in the new world, not prototyped in the lab first — supersedes that doc's lab-first sequencing.
-- The default is `frame_based` — a deliberate divergence from that doc's "`time_based` is the natural default"; slower-not-stuttering is the shipping priority, and the friendly panel can carry the A/B toggle.
+- The default is `frame_based` — a deliberate divergence from that doc's "`time_based` is the natural default"; slower-not-stuttering is the shipping priority, and a panel can carry the A/B toggle.
 - `motion_timing` is not a settings field (it is a rendering-cadence property of the simulation, orthogonal to looks); it is passed into the driver factory and has a live setter.
 - The first rendered frame steps by zero under both models, so a delay between mount and the first frame never jumps the simulation.
 
@@ -44,7 +44,7 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 - The style fields are the growth targets: growth raises the scene from zero toward exactly the values the style holds (`grass_height_scale`, `flowers_size_scale`). The lab's separate growth end values (`animation.grass.max_scale`, `animation.flowers.max_scale`) do not carry over — the style value is the one target.
 - Growth speeds (the grass climb rate, the grass scale at which flowers start, the flower opening speed) are pace — module constants.
 - Both growths are fixed-rate, lifted from the lab: the grass rate is its ramp scale over its ramp seconds, the flower rate is its end value over its grow seconds. Bigger targets take proportionally longer; no style changes how fast the world breathes.
-- While the driver runs, the world is read-only: no control applies live. This supersedes the "look-driven sliders apply live" line in `experience/thinking_visuals.md` for the cloud worlds; that doc is reconciled when the panel work lands.
+- While the driver runs, the world is read-only: no control applies live (`experience/thinking_visuals.md` records the same model).
 - Pausing activates the controls. "New" mints a custom style from the current settings; "Update" additionally exists when the world was loaded with a user style. In both cases the current settings become the new targets. The naming dialog for "New" is designed later.
 - Unpausing resets the growth driver to zero — the simple first pass, kept if it feels right.
 
@@ -56,7 +56,7 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 - The simulation is lifted verbatim from the enhanced engine with three changes: it is stepped by the world's loop instead of owning a rAF (the loop's step clamp replaces `max_frame_seconds`, same value), `set_mode` became `set_settings`, and the hills markup is gone (the meadow's job).
 - The world passes its full settings object to the meadow, which structurally reads only its own fields.
 - Test harness: `tests/setup.ts` (registered via `setupFiles` in `vite.config.ts`) stubs `ResizeObserver`, which jsdom lacks and the visuals need for construction.
-- The world has a `set_time_scale(factor)` control: it multiplies the step fed to simulation and meadow, compressing wall-clock time without touching the pace constants or their relationships. Dev tool today, expert-door candidate later.
+- The world has a `set_time_scale(factor)` control: it multiplies the step fed to simulation and meadow, compressing wall-clock time without touching the pace constants or their relationships. Dev tool today, expert-control candidate later.
 
 ### The dev gallery
 
@@ -82,7 +82,7 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 
 ### Shipped styles
 
-- The shelf ships a small curated list of complete styles per world — no meadow-versus-sky picker. The engine's meadow/sky orthogonality is communicated only in the expert door (knob groups), and arbitrary combinations are what custom styles are for.
+- The shelf ships a small curated list of complete styles per world — no meadow-versus-sky picker. The engine's meadow/sky orthogonality is communicated only in the panels (the Meadow/Clouds split and the expert knob groups), and arbitrary combinations are what custom styles are for.
 - The flora looks from the hills lab (Natural / Meadow / Shycadelic) live in `meadow.ts` as `flora_look_settings(id)`; they share the grass and differ in their flowers.
 - The locked pairings for `clouds_in_the_sky`: Cartoon|Meadow, Fluffy|Natural, Turbulent|Natural, Gooey|Shycadelic. `fractal_clouds` ships one style (Natural), named after its fine-tuning.
 
@@ -103,4 +103,4 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 - Done: the decisions above; `src/thinking_visuals/visuals/seeded_random.ts`; `src/thinking_visuals/visuals/capped_frame_loop.ts`; `src/thinking_visuals/visuals/meadow.ts` with `src/styles/meadow.css`; `src/ui/dual_range_input.ts` (promoted from the lab); the `clouds_in_the_sky` world at `visuals/clouds_in_the_sky.ts` with `src/styles/clouds_in_the_sky.css`, live in the catalog (cartoon default) and verified in-app; the dev gallery; the `fractal_clouds` world at `visuals/fractal_clouds.ts` with `src/styles/fractal_clouds.css`, live in the catalog.
 - `fractal_clouds` is verified in the gallery: lifecycle, drift, wind, and meadow work; look fine-tuning is deliberately deferred to a later stage.
 - Done: the shelf at `src/thinking_visuals/thinking_visual_shelf.ts` with `src/styles/thinking_visual_shelf.css`, live on the waiting screen (placeholder button images), with the generalized asset-tree converter; `tsc`, suite, and build green.
-- Next: the friendly panel / expert door with Play/Pause and New/Update — completing the first visual-worlds slice. Once the controls exist, capture the per-style button images and replace the shelf's placeholder.
+- Next: the panels — the Meadow panel (top-left, `M`), the Clouds panel (bottom-right, `C`), the actions panel (top edge, centered: Play/Pause, New, Update), and the persisted expert flag (`E`) switching the settings panels between friendly and expert modes — completing the first visual-worlds slice. Once the controls exist, capture the per-style button images and replace the shelf's placeholder.
