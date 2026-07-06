@@ -153,7 +153,23 @@ add_choice_group<number>(
   },
 );
 
-const hint = document.createElement("span");
-hint.className = "gallery-hint";
-hint.textContent = "Esc: leave the visual · Finish: play the ramp-down + reveal";
-controls.append(hint);
+const fps_counter = document.createElement("span");
+fps_counter.className = "gallery-hint";
+fps_counter.textContent = "FPS: —";
+controls.append(fps_counter);
+
+const fps_sample_frame_count = 10;
+let fps_frames_since_sample = 0;
+let fps_sample_start_time = performance.now();
+
+function sample_fps(now: number): void {
+  fps_frames_since_sample += 1;
+  if (fps_frames_since_sample >= fps_sample_frame_count) {
+    const elapsed_seconds = (now - fps_sample_start_time) / 1000;
+    fps_counter.textContent = `FPS: ${(fps_frames_since_sample / elapsed_seconds).toFixed(1)}`;
+    fps_frames_since_sample = 0;
+    fps_sample_start_time = now;
+  }
+  requestAnimationFrame(sample_fps);
+}
+requestAnimationFrame(sample_fps);
