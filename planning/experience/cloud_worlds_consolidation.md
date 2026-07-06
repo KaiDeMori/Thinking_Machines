@@ -8,7 +8,7 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 
 ### Scope and strategy
 
-- Infrastructure and the meadow landed in new files. The world replaced the placeholder in place at `visuals/clouds_in_the_sky.ts` (same path and export name; the catalog wraps the factory so the app-facing contract is unchanged). The enhanced engine, its stylesheet, and its lab page stay for lab use until the consolidation ends; then they are deleted.
+- Infrastructure and the meadow landed in new files. The world replaced the placeholder in place at `visuals/clouds_in_the_sky.ts` (same path and export name; the catalog wraps the factory so the app-facing contract is unchanged). The enhanced engine, its stylesheet, and the whole lab stay untouched — nothing is deleted.
 - The placeholder's rule block in `thinking_visuals.css` (theme-variant skies, reduced-motion pause) was outdated and was removed with the placeholder. The world has no theme skies and no reduced-motion behavior; the lab is ground truth.
 - Build order: shared infrastructure (seeded RNG, capped frame loop) → meadow module → `clouds_in_the_sky` world → `fractal_clouds` world.
 - `dual_range_input.ts` is promoted out of the lab to `src/ui/` as a general UI component. The two lab drivers still import it from the old path and are knowingly broken (`tsc` reports exactly those two module errors); a separate cleanup pass handles the lab.
@@ -88,4 +88,5 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 ## State
 
 - Done: the decisions above; `src/thinking_visuals/visuals/seeded_random.ts`; `src/thinking_visuals/visuals/capped_frame_loop.ts`; `src/thinking_visuals/visuals/meadow.ts` with `src/styles/meadow.css`; `src/ui/dual_range_input.ts` (promoted from the lab); the `clouds_in_the_sky` world at `visuals/clouds_in_the_sky.ts` with `src/styles/clouds_in_the_sky.css`, live in the catalog (cartoon default) and verified in-app; the dev gallery; the `fractal_clouds` world at `visuals/fractal_clouds.ts` with `src/styles/fractal_clouds.css`, live in the catalog.
-- Next: in-app/gallery verification of `fractal_clouds` by eye; then decide the disposition of the enhanced engine files (`clouds_in_the_sky_enhanced.ts`, its stylesheet, its lab page).
+- `fractal_clouds` is verified in the gallery: lifecycle, drift, wind, and meadow work; look fine-tuning is deliberately deferred to a later stage.
+- Next: settle the shipped-styles question (which mode and flora combinations ship per world), then the shelf, then the friendly panel / expert door with Play/Pause and New/Update — completing the first visual-worlds slice.
