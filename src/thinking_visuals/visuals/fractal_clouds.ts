@@ -513,6 +513,13 @@ export function create_fractal_clouds(
       // Unpausing restarts growth from zero, so retuned targets grow in rather than snap.
       if (next_running) meadow?.start();
     },
+    actions: [
+      {
+        label: "Respawn clouds",
+        hint: "Replaces the sky's clouds from the current settings, without unpausing.",
+        on_activate: () => simulation.respawn_clouds(),
+      },
+    ],
   });
 
   return {

@@ -448,6 +448,8 @@ export interface Active_clouds_in_the_sky extends Active_thinking_visual {
    *  touching the pace constants or their relationships. */
   set_time_scale(factor: number): void;
   set_running(running: boolean): void;
+  /** JS duration of the most recent simulation step, for the dev gallery's readout. */
+  read_step_milliseconds(): number;
 }
 
 export function create_clouds_in_the_sky(
@@ -532,6 +534,9 @@ export function create_clouds_in_the_sky(
     },
     set_running(running) {
       panels.set_running(running);
+    },
+    read_step_milliseconds() {
+      return loop.last_step_milliseconds();
     },
     dispose() {
       panels.dispose();

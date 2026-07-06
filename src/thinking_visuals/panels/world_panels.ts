@@ -68,12 +68,21 @@ export function widen_controls<Subset extends object, Full extends Subset>(
   return controls as unknown as Panel_control_definition<Full>[];
 }
 
+/** A world-provided button in the actions panel, next to Play/Pause. Actions stay enabled
+ *  while the driver runs — gating, if any, is the action's own concern. */
+export interface World_panel_action {
+  label: string;
+  hint?: string;
+  on_activate(): void;
+}
+
 export interface World_panels_config<T extends object> {
   world_id: string;
   controls: readonly Panel_control_definition<T>[];
   initial_settings: T;
   apply_settings(next: T): void;
   on_set_running(running: boolean): void;
+  actions?: readonly World_panel_action[];
 }
 
 export interface World_panels {
@@ -292,6 +301,14 @@ export function create_world_panels<T extends object>(
   actions_panel.className = "world-panel world-panel--actions";
   actions_panel.hidden = true;
   actions_panel.append(play_pause_button);
+  for (const action of config.actions ?? []) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = action.label;
+    if (action.hint) button.title = action.hint;
+    button.addEventListener("click", () => action.on_activate());
+    actions_panel.append(button);
+  }
 
   function apply_mode(): void {
     for (const row of expert_only_rows) {
