@@ -27,6 +27,16 @@ export interface Fractal_sky_settings {
 
 export interface Fractal_clouds_settings extends Fractal_sky_settings, Meadow_settings {}
 
+export interface Fractal_style_preset {
+  id: string;
+  label: string;
+  settings: Fractal_clouds_settings;
+}
+
+export function shipped_fractal_styles(): Fractal_style_preset[] {
+  return [{ id: "natural", label: "Natural", settings: default_fractal_clouds_settings() }];
+}
+
 export function default_fractal_clouds_settings(): Fractal_clouds_settings {
   return {
     target_cloud_count: 6,

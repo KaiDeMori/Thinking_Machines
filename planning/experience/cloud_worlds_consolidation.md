@@ -11,7 +11,7 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 - Infrastructure and the meadow landed in new files. The world replaced the placeholder in place at `visuals/clouds_in_the_sky.ts` (same path and export name; the catalog wraps the factory so the app-facing contract is unchanged). The enhanced engine, its stylesheet, and the whole lab stay untouched — nothing is deleted.
 - The placeholder's rule block in `thinking_visuals.css` (theme-variant skies, reduced-motion pause) was outdated and was removed with the placeholder. The world has no theme skies and no reduced-motion behavior; the lab is ground truth.
 - Build order: shared infrastructure (seeded RNG, capped frame loop) → meadow module → `clouds_in_the_sky` world → `fractal_clouds` world.
-- `dual_range_input.ts` is promoted out of the lab to `src/ui/` as a general UI component. The two lab drivers still import it from the old path and are knowingly broken (`tsc` reports exactly those two module errors); a separate cleanup pass handles the lab.
+- `dual_range_input.ts` is promoted out of the lab to `src/ui/` as a general UI component; the two lab drivers import it from there.
 - The phase buttons of the enhanced-clouds lab driver (Start/Finish/Dispose/Reset/Export) are conceptually superseded and are not carried into the world design.
 
 ### The meadow
@@ -86,6 +86,14 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 - The flora looks from the hills lab (Natural / Meadow / Shycadelic) live in `meadow.ts` as `flora_look_settings(id)`; they share the grass and differ in their flowers.
 - The locked pairings for `clouds_in_the_sky`: Cartoon|Meadow, Fluffy|Natural, Turbulent|Natural, Gooey|Shycadelic. `fractal_clouds` ships one style (Natural), named after its fine-tuning.
 
+### The shelf
+
+- The shelf lives in `src/thinking_visuals/thinking_visual_shelf.ts` with its own stylesheet, replacing the icon-only row in the conversation page's waiting area — same slot, same visibility (shown while thinking).
+- The roster is one cluster per catalog world, in catalog order. The cloud worlds contribute one button per shipped style — `shipped_cloud_modes()`, and the new `shipped_fractal_styles()` in the fractal world, whose Natural style is exactly the world's defaults. A world without styles (`animated_typography`, `away`) is itself a single button, captioned with its accessible name.
+- A style button wraps its world factory, bound to the style's settings, into a regular `Thinking_visual`, so the overlay and the catalog are untouched.
+- Button images ride the existing PNG→AVIF pipeline, generalized from the single `visual_representations` tree to a list of asset trees: `assets/thinking_visuals/*.png` → `public/thinking_visuals/*.avif` (gitignored), referenced by direct URL. The shelf's image slot is square.
+- Every button currently shows the shared `assets/thinking_visuals/Mode_placeholder.png` — clean per-style captures need the in-world controls, so the real images arrive with or after the panel work.
+
 ## Open questions
 
 - None currently.
@@ -94,4 +102,5 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 
 - Done: the decisions above; `src/thinking_visuals/visuals/seeded_random.ts`; `src/thinking_visuals/visuals/capped_frame_loop.ts`; `src/thinking_visuals/visuals/meadow.ts` with `src/styles/meadow.css`; `src/ui/dual_range_input.ts` (promoted from the lab); the `clouds_in_the_sky` world at `visuals/clouds_in_the_sky.ts` with `src/styles/clouds_in_the_sky.css`, live in the catalog (cartoon default) and verified in-app; the dev gallery; the `fractal_clouds` world at `visuals/fractal_clouds.ts` with `src/styles/fractal_clouds.css`, live in the catalog.
 - `fractal_clouds` is verified in the gallery: lifecycle, drift, wind, and meadow work; look fine-tuning is deliberately deferred to a later stage.
-- Next: the shelf (one button per shipped style, image plus caption, clustered by world; needs prepared button images), then the friendly panel / expert door with Play/Pause and New/Update — completing the first visual-worlds slice.
+- Done: the shelf at `src/thinking_visuals/thinking_visual_shelf.ts` with `src/styles/thinking_visual_shelf.css`, live on the waiting screen (placeholder button images), with the generalized asset-tree converter; `tsc`, suite, and build green.
+- Next: the friendly panel / expert door with Play/Pause and New/Update — completing the first visual-worlds slice. Once the controls exist, capture the per-style button images and replace the shelf's placeholder.

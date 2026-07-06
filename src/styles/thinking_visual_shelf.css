@@ -1,0 +1,50 @@
+.thinking-visual-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+  justify-content: center;
+  margin: 0 0 var(--space-sm);
+}
+
+.thinking-visual-shelf[hidden] {
+  display: none;
+}
+
+.thinking-visual-shelf__cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.thinking-visual-shelf .thinking-visual-shelf__button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: var(--space-xs);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+.waiting-area .thinking-visual-shelf__button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border);
+  opacity: 1;
+}
+
+.thinking-visual-shelf__image {
+  display: block;
+  width: 6.5rem;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.thinking-visual-shelf__caption {
+  font-size: 0.9rem;
+  line-height: 1;
+}

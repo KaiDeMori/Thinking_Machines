@@ -31,6 +31,8 @@ The meadow: the hills with growing grass and flowers (lab: `src/dev/lab/enhanced
 
 The shelf replaces the icon-only row on the waiting screen. Every selectable visual is one button — an image with a caption beneath — so selection happens on the waiting screen and the visual itself needs no selection UI. Buttons cluster by world; built-ins keep a fixed order; custom styles append in creation order within their world's cluster. Custom styles are per-user. Built-in button images are prepared assets; a custom style's image is captured from the live scene when it is saved (downscaled and cropped — recognition matters more than fidelity).
 
+Built for the shipped styles (the four modes, Fractal's Natural, and one button each for `animated_typography` and `away`); the button images are a shared placeholder until the in-world controls allow clean per-style captures. Custom styles join with the panel work. Build details: `cloud_worlds_consolidation.md` (The shelf).
+
 ## In-visual tuning
 
 Visuals are UI-less by default. `G` toggles the friendly panel; the expert door expands inside it. Which controls sit at which level is tuned by feel per world and recorded once settled; every control declares its level, so moving one between levels is a one-field change. The level structure itself is world-owned — a world may have one level, or no panel at all.

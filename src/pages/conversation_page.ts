@@ -17,7 +17,7 @@ import { create_prompt_box, execute_pending_turn } from "./prompt_box";
 import { resume_topic_session } from "./topic_session";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
 import { build_thinking_visual_context } from "../thinking_visuals/thinking_visual_content";
-import { thinking_visuals } from "../thinking_visuals/thinking_visual_catalog";
+import { build_thinking_visual_shelf } from "../thinking_visuals/thinking_visual_shelf";
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 
 type Waiting_state =
@@ -77,7 +77,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   const waiting_area = document.createElement("section");
   waiting_area.className = "waiting-area";
   const waiting_state_line = document.createElement("p");
-  const thinking_visual_buttons = build_thinking_visual_buttons(
+  const thinking_visual_shelf = build_thinking_visual_shelf(
     (visual) => activate_thinking_visual(visual),
   );
   const reveal_button = document.createElement("button");
@@ -86,7 +86,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   reveal_button.addEventListener("click", () => {
     void handle_reveal();
   });
-  waiting_area.append(waiting_state_line, thinking_visual_buttons, reveal_button);
+  waiting_area.append(waiting_state_line, thinking_visual_shelf, reveal_button);
 
   const thinking_visual_overlay = create_thinking_visual_overlay({
     reveal_label: text.conversation.reveal_button,
@@ -155,7 +155,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     const ready = show_area && state.kind === "ready";
     const replace_conversation_view = state.kind === "thinking" || state.kind === "ready";
     waiting_area.hidden = !show_area;
-    thinking_visual_buttons.hidden = !thinking;
+    thinking_visual_shelf.hidden = !thinking;
     reveal_button.hidden = !ready;
     reply_container.hidden = replace_conversation_view;
     flip_controls.hidden = replace_conversation_view || complete_turns.length === 0;
@@ -280,22 +280,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
   render_current_view();
   await resume_unfinished_turn();
-}
-
-function build_thinking_visual_buttons(
-  on_choose: (visual: Thinking_visual) => void,
-): HTMLDivElement {
-  const buttons = document.createElement("div");
-  buttons.className = "thinking-visual-buttons";
-  for (const visual of thinking_visuals) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "thinking-visual-button";
-    button.textContent = visual.hint_icon;
-    button.addEventListener("click", () => on_choose(visual));
-    buttons.append(button);
-  }
-  return buttons;
 }
 
 function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
