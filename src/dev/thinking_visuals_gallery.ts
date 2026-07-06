@@ -141,8 +141,8 @@ add_choice_group<number>(
   "Time scale",
   [
     { label: "1×", value: 1 },
-    { label: "10×", value: 10 },
     { label: "60×", value: 60 },
+    { label: "2000×", value: 2000 },
   ],
   selected_time_scale,
   (value) => {
