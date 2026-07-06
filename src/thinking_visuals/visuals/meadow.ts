@@ -106,6 +106,40 @@ export function default_meadow_settings(): Meadow_settings {
   };
 }
 
+export type Flora_look_id = "natural" | "meadow" | "shycadelic";
+
+/** The named flora looks from the hills lab. They share the grass and differ only in their
+ *  flowers — density, size, and above all the per-flower colour jitter. */
+export function flora_look_settings(look: Flora_look_id): Meadow_settings {
+  const natural = default_meadow_settings();
+  switch (look) {
+    case "natural":
+      return natural;
+    case "meadow":
+      // Wide hue spread, saturation and lightness held low: clean colour variation per species.
+      return {
+        ...natural,
+        flowers_count: 260,
+        flowers_size_scale: 0.34,
+        flowers_leaf_probability: 0.5,
+        flowers_color_jitter_hue_degrees: 30,
+        flowers_color_jitter_saturation_percent: 3,
+        flowers_color_jitter_lightness_percent: 3,
+      };
+    case "shycadelic":
+      // Everything up: blooms wander far enough to invent colours the palette never held.
+      return {
+        ...natural,
+        flowers_count: 320,
+        flowers_size_scale: 0.42,
+        flowers_leaf_probability: 0.45,
+        flowers_color_jitter_hue_degrees: 45,
+        flowers_color_jitter_saturation_percent: 40,
+        flowers_color_jitter_lightness_percent: 20,
+      };
+  }
+}
+
 export interface Meadow {
   readonly element: HTMLElement;
   start(): void;

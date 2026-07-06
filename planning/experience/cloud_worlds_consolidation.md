@@ -80,13 +80,18 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 
 - Each world (and the meadow) has its own stylesheet in `src/styles/`, imported by its own module — never by `main.ts`. The scene/filter CSS is intricate and stays encapsulated with its owner.
 
+### Shipped styles
+
+- The shelf ships a small curated list of complete styles per world — no meadow-versus-sky picker. The engine's meadow/sky orthogonality is communicated only in the expert door (knob groups), and arbitrary combinations are what custom styles are for.
+- The flora looks from the hills lab (Natural / Meadow / Shycadelic) live in `meadow.ts` as `flora_look_settings(id)`; they share the grass and differ in their flowers.
+- The locked pairings for `clouds_in_the_sky`: Cartoon|Meadow, Fluffy|Natural, Turbulent|Natural, Gooey|Shycadelic. `fractal_clouds` ships one style (Natural), named after its fine-tuning.
+
 ## Open questions
 
-- Meadow module API — the next design discussion: factory shape, settings application, growth driver interface.
-- The shipped styles for `clouds_in_the_sky`: how the four cloud modes combine with the flora looks (Natural / Meadow / Shycadelic).
+- None currently.
 
 ## State
 
 - Done: the decisions above; `src/thinking_visuals/visuals/seeded_random.ts`; `src/thinking_visuals/visuals/capped_frame_loop.ts`; `src/thinking_visuals/visuals/meadow.ts` with `src/styles/meadow.css`; `src/ui/dual_range_input.ts` (promoted from the lab); the `clouds_in_the_sky` world at `visuals/clouds_in_the_sky.ts` with `src/styles/clouds_in_the_sky.css`, live in the catalog (cartoon default) and verified in-app; the dev gallery; the `fractal_clouds` world at `visuals/fractal_clouds.ts` with `src/styles/fractal_clouds.css`, live in the catalog.
 - `fractal_clouds` is verified in the gallery: lifecycle, drift, wind, and meadow work; look fine-tuning is deliberately deferred to a later stage.
-- Next: settle the shipped-styles question (which mode and flora combinations ship per world), then the shelf, then the friendly panel / expert door with Play/Pause and New/Update — completing the first visual-worlds slice.
+- Next: the shelf (one button per shipped style, image plus caption, clustered by world; needs prepared button images), then the friendly panel / expert door with Play/Pause and New/Update — completing the first visual-worlds slice.
