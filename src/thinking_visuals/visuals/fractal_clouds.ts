@@ -41,15 +41,18 @@ export function shipped_fractal_styles(): Fractal_style_preset[] {
 
 export function default_fractal_clouds_settings(): Fractal_clouds_settings {
   return {
+    // The look values follow the lab's operating point exactly: no bob, no churn, no size
+    // envelope, opaque layer. The one whole-sky filter pass is the entire frame budget, and
+    // every extra animated input inside it costs real frame rate.
     target_cloud_count: 6,
     scale_min: 0.55,
     scale_max: 1.45,
-    birth_scale_percent: 50,
+    birth_scale_percent: 100,
     speed_scale: 0.4,
-    layer_opacity: 0.9,
-    bob_min_pixels: 4,
-    bob_max_pixels: 14,
-    churn_pixels: 3,
+    layer_opacity: 1,
+    bob_min_pixels: 0,
+    bob_max_pixels: 0,
+    churn_pixels: 0,
     fade_in_seconds: 6,
     fade_out_seconds: 6,
     lifespan_min_seconds: 30,
@@ -323,6 +326,7 @@ function create_fractal_cloud_simulation(
   function apply_layer_styles(): void {
     if (settings.churn_pixels !== applied_churn) {
       stage.style.setProperty("--cloud-churn", `${settings.churn_pixels}px`);
+      stage.dataset.churn = settings.churn_pixels > 0 ? "on" : "off";
       applied_churn = settings.churn_pixels;
     }
     if (settings.layer_opacity !== applied_opacity) {
@@ -463,6 +467,7 @@ export function create_fractal_clouds(
   stage.className = "fractal-clouds__sky";
   stage.style.opacity = String(settings.layer_opacity);
   stage.style.setProperty("--cloud-churn", `${settings.churn_pixels}px`);
+  stage.dataset.churn = settings.churn_pixels > 0 ? "on" : "off";
   element.append(stage);
 
   const noise_frame = document.createElement("div");

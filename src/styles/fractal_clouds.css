@@ -35,7 +35,7 @@
   top: 0;
   width: calc(320px * var(--cloud-scale, 1));
   height: calc(130px * var(--cloud-scale, 1));
-  will-change: transform, opacity;
+  will-change: transform;
 }
 
 .fractal-clouds__puff {
@@ -44,6 +44,12 @@
   border-radius: 50%;
   background: #ffffff;
   transform: translate(-50%, -50%);
+}
+
+/* Churn is gated structurally, not by amplitude alone: an active transform animation inside the
+   filtered subtree forces the filter to re-rasterize at the display's full rate, so at zero
+   churn the puffs must carry no animation at all. */
+.fractal-clouds__sky[data-churn="on"] .fractal-clouds__puff {
   animation: fractal-clouds-churn var(--puff-churn-duration, 6s) linear infinite;
   animation-delay: var(--puff-churn-delay, 0s);
 }
