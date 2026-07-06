@@ -46,6 +46,10 @@ Vitest covers everything with a single correct answer: fast, offline, no API key
 
 Whether Otis *behaves* well is not testable — not by unit tests, an eval harness, or reading transcripts. That is judged only by a real human using the app. Do not record test counts in docs; a milestone advances only when the whole suite is green ("suite green", never "N tests").
 
+### Resource limits and spurious failures
+
+A full run can take up to a minute and is memory-heavy. When many tests fail at once with OOM or crash messages and no real assertion behind them, it is the environment, not the code — yield per the Out-of-memory (OOM) rule in `CLAUDE.md`.
+
 ## Naming conventions
 
 `loose_snake_case` for variables, properties, methods, and non-class filenames; `Loose_snake_head_case` for classes and files containing them. Keep standard abbreviations normally cased (`DB`, `SQL`, `JSON`, `UI`, `API`); prefer full English words otherwise. Never start or end a name with an underscore. Treat filenames as case-sensitive even on Windows. Prefer the longer, semantically stronger name — a good name usually has three or more words (a strong preference, not a hard rule).

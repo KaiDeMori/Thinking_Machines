@@ -47,7 +47,7 @@ The user starts all servers manually. Never launch a dev, preview, or any long-r
 
 ## Out-of-memory (OOM): yield
 
-On an out-of-memory error (e.g. `tsc` → `Fatal process out of memory`): **stop and hand back to the user.** Don't retry — it's usually the machine, not the code, and retrying makes it worse.
+Under memory pressure the machine fails work that has nothing wrong with it — `tsc` with `Fatal process out of memory`, or the test suite with many tests failing at once, crash/OOM messages, and no real assertion behind them. That is the environment, not the code. **Stop and hand back to the user**; don't debug, "fix", or retry — retrying makes it worse.
 
 ## No global config changes
 
