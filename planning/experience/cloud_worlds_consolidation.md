@@ -35,6 +35,7 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 
 - The style fields are the growth targets: growth raises the scene from zero toward exactly the values the style holds (`grass_height_scale`, `flowers_size_scale`). The lab's separate growth end values (`animation.grass.max_scale`, `animation.flowers.max_scale`) do not carry over — the style value is the one target.
 - Growth speeds (the grass climb rate, the grass scale at which flowers start, the flower opening speed) are pace — module constants.
+- Both growths are fixed-rate, lifted from the lab: the grass rate is its ramp scale over its ramp seconds, the flower rate is its end value over its grow seconds. Bigger targets take proportionally longer; no style changes how fast the world breathes.
 - While the driver runs, the world is read-only: no control applies live. This supersedes the "look-driven sliders apply live" line in `experience/thinking_visuals.md` for the cloud worlds; that doc is reconciled when the panel work lands.
 - Pausing activates the controls. "New" mints a custom style from the current settings; "Update" additionally exists when the world was loaded with a user style. In both cases the current settings become the new targets. The naming dialog for "New" is designed later.
 - Unpausing resets the growth driver to zero — the simple first pass, kept if it feels right.
@@ -46,7 +47,6 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 ## Open questions
 
 - Meadow module API — the next design discussion: factory shape, settings application, growth driver interface.
-- Flower growth speed once the style value is the target: fixed duration (the lab formula with the target substituted — every style reaches full bloom in the same time) versus fixed rate (the lab's effective speed — bigger targets take proportionally longer). Grass is fixed-rate in the lab.
 - The shipped styles for `clouds_in_the_sky`: how the four cloud modes combine with the flora looks (Natural / Meadow / Shycadelic).
 - The settings type name for the world once the meadow fields fold in (today `Cloud_mode`).
 - `fractal_clouds` settings vocabulary — defined during its integration, per the design doc.
