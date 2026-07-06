@@ -239,6 +239,8 @@ add_button("Reset", () => {
   }
 });
 
+add_break();
+
 add_group("Export");
 const copy_settings_button = add_button("Copy JSON", async () => {
   // Every predefined setting of every world — current tuned values where they exist, the
@@ -258,7 +260,6 @@ const copy_settings_button = add_button("Copy JSON", async () => {
   }, 1200);
 });
 
-add_break();
 
 add_choice_group<Motion_timing>(
   "Motion timing",
