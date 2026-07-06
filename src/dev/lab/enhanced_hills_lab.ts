@@ -1,4 +1,4 @@
-import { combine_into_dual_range_input } from "./dual_range_input";
+import { combine_into_dual_range_input } from "../../ui/dual_range_input";
 
 type Rng = () => number;
 

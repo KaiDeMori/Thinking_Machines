@@ -9,7 +9,7 @@ import {
   type Cloud_blend,
 } from "../../thinking_visuals/visuals/clouds_in_the_sky_enhanced";
 import { create_logger, set_logging_enabled } from "../../diagnostics/otis_log";
-import { combine_into_dual_range_input } from "./dual_range_input";
+import { combine_into_dual_range_input } from "../../ui/dual_range_input";
 
 declare global {
   interface Window {
