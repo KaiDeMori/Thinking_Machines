@@ -1,7 +1,7 @@
 import "../../styles/fractal_clouds.css";
 import type { Active_thinking_visual } from "../thinking_visual";
 import { fractal_clouds_panel_controls } from "../panels/fractal_clouds_controls";
-import { create_world_panels } from "../panels/world_panels";
+import { create_world_panels, type Panel_id } from "../panels/world_panels";
 import { create_capped_frame_loop, type Motion_timing } from "./capped_frame_loop";
 import { create_meadow, default_meadow_settings, type Meadow_settings } from "./meadow";
 import { create_rng, random_between, type Rng } from "./seeded_random";
@@ -457,6 +457,9 @@ export interface Active_fractal_clouds extends Active_thinking_visual {
   read_step_milliseconds(): number;
   /** Rebuilds the cloud population from the current settings without touching the loop. */
   respawn_clouds(): void;
+  /** The tuning panels currently open, for hosts that keep the UI in place across a remount. */
+  read_open_panels(): Panel_id[];
+  open_panels(open: readonly Panel_id[]): void;
 }
 
 export function create_fractal_clouds(
@@ -492,8 +495,11 @@ export function create_fractal_clouds(
   });
 
   let time_scale = 1;
+  let paused = false;
+  // Pause is a zero step, not a stopped loop: the world stays rendered live, so paused tuning
+  // and respawns show immediately, and nothing resets on resume.
   const loop = create_capped_frame_loop((step_seconds) => {
-    const scaled_step_seconds = step_seconds * time_scale;
+    const scaled_step_seconds = paused ? 0 : step_seconds * time_scale;
     simulation.step(scaled_step_seconds);
     meadow?.step(scaled_step_seconds);
   });
@@ -509,9 +515,7 @@ export function create_fractal_clouds(
       meadow?.apply_settings(next);
     },
     on_set_running(next_running) {
-      loop.set_running(next_running);
-      // Unpausing restarts growth from zero, so retuned targets grow in rather than snap.
-      if (next_running) meadow?.start();
+      paused = !next_running;
     },
     actions: [
       {
@@ -553,6 +557,12 @@ export function create_fractal_clouds(
     },
     respawn_clouds() {
       simulation.respawn_clouds();
+    },
+    read_open_panels() {
+      return panels.read_open_panels();
+    },
+    open_panels(open) {
+      panels.open_panels(open);
     },
     dispose() {
       panels.dispose();

@@ -644,7 +644,9 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
       post_growth();
     },
     step(step_seconds: number) {
-      if (!growth_running) {
+      // A zero step (a paused world) cannot advance growth, and skipping it keeps the
+      // wall-clock gate from re-posting unchanged scalars to the paint worker.
+      if (!growth_running || step_seconds <= 0) {
         return;
       }
       growth_elapsed_seconds += step_seconds;

@@ -87,6 +87,9 @@ export interface World_panels_config<T extends object> {
 
 export interface World_panels {
   set_running(running: boolean): void;
+  /** The panels currently visible, so a host can keep the tuning UI in place across a remount. */
+  read_open_panels(): Panel_id[];
+  open_panels(open: readonly Panel_id[]): void;
   dispose(): void;
 }
 
@@ -364,6 +367,17 @@ export function create_world_panels<T extends object>(
 
   return {
     set_running,
+    read_open_panels() {
+      const open: Panel_id[] = [];
+      if (!meadow_panel.hidden) open.push("meadow");
+      if (!clouds_panel.hidden) open.push("clouds");
+      return open;
+    },
+    open_panels(open) {
+      meadow_panel.hidden = !open.includes("meadow");
+      clouds_panel.hidden = !open.includes("clouds");
+      update_actions_visibility();
+    },
     dispose() {
       document.removeEventListener("keydown", handle_keydown);
       meadow_panel.remove();

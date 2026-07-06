@@ -1,7 +1,7 @@
 import "../../styles/clouds_in_the_sky.css";
 import type { Active_thinking_visual } from "../thinking_visual";
 import { clouds_in_the_sky_panel_controls } from "../panels/clouds_in_the_sky_controls";
-import { create_world_panels } from "../panels/world_panels";
+import { create_world_panels, type Panel_id } from "../panels/world_panels";
 import { create_capped_frame_loop, type Motion_timing } from "./capped_frame_loop";
 import { create_meadow, flora_look_settings, type Meadow_settings } from "./meadow";
 import { create_rng, random_between, type Rng } from "./seeded_random";
@@ -142,6 +142,9 @@ interface Cloud {
   drift_speed: number;
   age_seconds: number;
   lifespan_seconds: number;
+  // The lifespan the cloud was born with, driving the size envelope. Forced fade-outs truncate
+  // only `lifespan_seconds`; sizing along the original envelope keeps the size continuous.
+  envelope_lifespan_seconds: number;
   bob_amplitude: number;
   bob_angular_speed: number;
   bob_phase: number;
@@ -222,6 +225,7 @@ function create_cloud(rng: Rng, view_width: number, view_height: number, setting
   const shape_rng = create_rng(shape_seed);
   const puffs = settings.silhouette === "varied" ? generate_varied_puffs(shape_rng) : symmetric_puffs;
   const element = build_cloud_element(scale, puffs, shape_rng);
+  const lifespan_seconds = random_between(rng, settings.lifespan_min_seconds, settings.lifespan_max_seconds);
 
   return {
     element,
@@ -232,7 +236,8 @@ function create_cloud(rng: Rng, view_width: number, view_height: number, setting
     flip,
     drift_speed,
     age_seconds: 0,
-    lifespan_seconds: random_between(rng, settings.lifespan_min_seconds, settings.lifespan_max_seconds),
+    lifespan_seconds,
+    envelope_lifespan_seconds: lifespan_seconds,
     bob_amplitude: random_between(rng, settings.bob_min_pixels, settings.bob_max_pixels),
     bob_angular_speed: random_between(rng, 0.08, 0.22),
     bob_phase: rng() * Math.PI * 2,
@@ -252,6 +257,7 @@ interface Cloud_simulation {
   begin_ramp_up(): void;
   begin_ramp_down(): void;
   set_settings(next: Cloud_settings): void;
+  respawn_clouds(): void;
   step(delta_seconds: number): void;
   dispose(): void;
 }
@@ -312,7 +318,7 @@ function create_cloud_simulation(
 
   function place_cloud(cloud: Cloud): void {
     const bob = cloud.bob_amplitude * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
-    const life_fraction = cloud.lifespan_seconds > 0 ? cloud.age_seconds / cloud.lifespan_seconds : 0;
+    const life_fraction = cloud.envelope_lifespan_seconds > 0 ? cloud.age_seconds / cloud.envelope_lifespan_seconds : 0;
     const swell = Math.sin(Math.PI * Math.min(Math.max(life_fraction, 0), 1));
     const birth_scale = settings.birth_scale_percent / 100;
     const size_factor = birth_scale + (1 - birth_scale) * swell;
@@ -424,6 +430,24 @@ function create_cloud_simulation(
       // motion fields take effect from the next step.
       apply_layer_styles();
     },
+    /** Replaces the whole population with fresh clouds from the current settings, placed
+     *  visibly across the sky, without touching the loop — paused tuning gets instant
+     *  feedback for the fields that otherwise only show on newly entering clouds. */
+    respawn_clouds() {
+      if (view_width <= 0 || view_height <= 0) {
+        return;
+      }
+      for (const cloud of clouds) {
+        cloud.element.remove();
+      }
+      clouds = [];
+      set_phase("running");
+      apply_layer_styles();
+      const target = max_cloud_count();
+      while (clouds.length < target) {
+        clouds.push(spawn_cloud("anywhere"));
+      }
+    },
     step(delta_seconds) {
       if (view_width > 0 && view_height > 0) {
         update(delta_seconds);
@@ -450,6 +474,11 @@ export interface Active_clouds_in_the_sky extends Active_thinking_visual {
   set_running(running: boolean): void;
   /** JS duration of the most recent simulation step, for the dev gallery's readout. */
   read_step_milliseconds(): number;
+  /** Rebuilds the cloud population from the current settings without touching the loop. */
+  respawn_clouds(): void;
+  /** The tuning panels currently open, for hosts that keep the UI in place across a remount. */
+  read_open_panels(): Panel_id[];
+  open_panels(open: readonly Panel_id[]): void;
 }
 
 export function create_clouds_in_the_sky(
@@ -486,8 +515,11 @@ export function create_clouds_in_the_sky(
   });
 
   let time_scale = 1;
+  let paused = false;
+  // Pause is a zero step, not a stopped loop: the world stays rendered live, so paused tuning
+  // and respawns show immediately, and nothing resets on resume.
   const loop = create_capped_frame_loop((step_seconds) => {
-    const scaled_step_seconds = step_seconds * time_scale;
+    const scaled_step_seconds = paused ? 0 : step_seconds * time_scale;
     simulation.step(scaled_step_seconds);
     meadow.step(scaled_step_seconds);
   });
@@ -503,10 +535,15 @@ export function create_clouds_in_the_sky(
       meadow.apply_settings(next);
     },
     on_set_running(next_running) {
-      loop.set_running(next_running);
-      // Unpausing restarts growth from zero, so retuned targets grow in rather than snap.
-      if (next_running) meadow.start();
+      paused = !next_running;
     },
+    actions: [
+      {
+        label: "Respawn clouds",
+        hint: "Replaces the sky's clouds from the current settings, without unpausing.",
+        on_activate: () => simulation.respawn_clouds(),
+      },
+    ],
   });
 
   return {
@@ -537,6 +574,15 @@ export function create_clouds_in_the_sky(
     },
     read_step_milliseconds() {
       return loop.last_step_milliseconds();
+    },
+    respawn_clouds() {
+      simulation.respawn_clouds();
+    },
+    read_open_panels() {
+      return panels.read_open_panels();
+    },
+    open_panels(open) {
+      panels.open_panels(open);
     },
     dispose() {
       panels.dispose();

@@ -170,13 +170,35 @@ for (const preset of shipped_cloud_modes()) {
 add_group("Lifecycle");
 add_button("Finish", () => overlay.finish());
 add_button("Reset", () => {
-  if (last_activation) {
-    activate_visual(last_activation.visual, last_activation.world_id);
+  if (!last_activation) {
+    return;
+  }
+  // The tuning UI stays in place across a reset: capture which panels are open on the
+  // outgoing world and reopen them on the fresh one.
+  const outgoing = last_active as Partial<Active_clouds_in_the_sky> | null;
+  const open_panels = outgoing?.read_open_panels?.() ?? [];
+  activate_visual(last_activation.visual, last_activation.world_id);
+  if (open_panels.length > 0) {
+    const incoming = last_active as Partial<Active_clouds_in_the_sky> | null;
+    incoming?.open_panels?.(open_panels);
   }
 });
-add_button("Respawn clouds", () => {
-  const respawner = last_active as { respawn_clouds?: () => void } | null;
-  respawner?.respawn_clouds?.();
+
+add_group("Settings");
+const copy_settings_button = add_button("Copy JSON", async () => {
+  // One object holding every stored world tuning, keyed by world id — the raw material for
+  // baking dialed-in settings back into the shipped modes.
+  const collected: Record<string, unknown> = {};
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (!key?.startsWith(settings_storage_prefix)) continue;
+    collected[key.slice(settings_storage_prefix.length)] = JSON.parse(localStorage.getItem(key)!);
+  }
+  await navigator.clipboard.writeText(JSON.stringify(collected, null, 2));
+  copy_settings_button.textContent = "Copied ✓";
+  setTimeout(() => {
+    copy_settings_button.textContent = "Copy JSON";
+  }, 1200);
 });
 
 add_break();
