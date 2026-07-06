@@ -278,11 +278,14 @@ export function create_world_panels<T extends object>(
     const heading = document.createElement("h2");
     heading.className = "world-panel__title";
     heading.textContent = title;
-    const pause_note = document.createElement("p");
+    const pause_note = document.createElement("span");
     pause_note.className = "world-panel__note";
     pause_note.textContent = "Pause to edit";
     pause_notes.push(pause_note);
-    panel.append(heading, pause_note);
+    const header_row = document.createElement("div");
+    header_row.className = "world-panel__header";
+    header_row.append(heading, pause_note);
+    panel.append(header_row);
     for (const definition of config.controls) {
       if (definition.panel !== panel_id) continue;
       const row = build_row(definition);

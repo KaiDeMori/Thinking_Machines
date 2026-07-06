@@ -48,6 +48,13 @@
   cursor: pointer;
 }
 
+.world-panel__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .world-panel__title {
   margin: 0;
   font-weight: 600;
