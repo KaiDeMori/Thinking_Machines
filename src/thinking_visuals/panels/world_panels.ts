@@ -1,6 +1,8 @@
-import "../../styles/world_panels.css";
 import { combine_into_dual_range_input } from "../../ui/dual_range_input";
 import { read_expert_world_ids, write_expert_world_membership } from "../../storage/user_store";
+
+/** The panels' stylesheet, exported for the worlds to carry into their shadow roots. */
+export { default as world_panels_styles } from "../../styles/world_panels.css?inline";
 
 export type Panel_id = "meadow" | "clouds";
 
@@ -121,7 +123,7 @@ function readout_text(
  *  `M`/`C`/`E` hotkeys. While the driver runs every settings control is disabled; the expert
  *  flag is read from and persisted to the current user per world. */
 export function create_world_panels<T extends object>(
-  host: HTMLElement,
+  host: HTMLElement | ShadowRoot,
   config: World_panels_config<T>,
 ): World_panels {
   const working_settings = { ...config.initial_settings } as unknown as Record<string, unknown>;
@@ -353,7 +355,9 @@ export function create_world_panels<T extends object>(
 
   function handle_keydown(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
-    if (is_text_entry_target(event.target)) return;
+    // Events crossing a shadow boundary are retargeted, so `event.target` would be the world's
+    // host element; the composed path still starts at the real element the key landed on.
+    if (is_text_entry_target(event.composedPath()[0] ?? event.target)) return;
     const key = event.key.toLowerCase();
     if (key === "m") toggle_panel(meadow_panel);
     else if (key === "c") toggle_panel(clouds_panel);

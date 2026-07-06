@@ -1,10 +1,10 @@
-import "../../styles/fractal_clouds.css";
+import fractal_clouds_styles from "../../styles/fractal_clouds.css?inline";
 import type { Active_thinking_visual } from "../thinking_visual";
 import { fractal_clouds_panel_controls } from "../panels/fractal_clouds_controls";
-import { create_performance_hint } from "../performance_hint";
-import { create_world_panels, type Panel_id } from "../panels/world_panels";
+import { create_performance_hint, performance_hint_styles } from "../performance_hint";
+import { create_world_panels, world_panels_styles, type Panel_id } from "../panels/world_panels";
 import { create_capped_frame_loop, type Motion_timing } from "./capped_frame_loop";
-import { create_meadow, default_meadow_settings, type Meadow_settings } from "./meadow";
+import { create_meadow, default_meadow_settings, meadow_styles, type Meadow_settings } from "./meadow";
 import { create_rng, random_between, type Rng } from "./seeded_random";
 
 /** The sky half of the world's settings. Every cloud is displaced by the one whole-sky noise
@@ -480,12 +480,22 @@ export function create_fractal_clouds(
   element.className = "thinking-visual thinking-visual--fractal-clouds";
   element.dataset.sceneSeed = String(seed);
 
+  // The whole scene lives in a shadow root: document stylesheets cannot match inside it, so the
+  // world renders identically wherever it is mounted, styled by exactly the sheets it carries —
+  // its own plus those of the components it mounts.
+  const shadow_root = element.attachShadow({ mode: "open" });
+  for (const sheet_text of [fractal_clouds_styles, meadow_styles, world_panels_styles, performance_hint_styles]) {
+    const sheet = document.createElement("style");
+    sheet.textContent = sheet_text;
+    shadow_root.append(sheet);
+  }
+
   const stage = document.createElement("div");
   stage.className = "fractal-clouds__sky";
   stage.style.opacity = String(settings.layer_opacity);
   stage.style.setProperty("--cloud-churn", `${settings.churn_pixels}px`);
   stage.dataset.churn = settings.churn_pixels > 0 ? "on" : "off";
-  element.append(stage);
+  shadow_root.append(stage);
 
   const svg_wrapper = document.createElement("div");
   svg_wrapper.innerHTML = stage_svg_markup;
@@ -496,7 +506,7 @@ export function create_fractal_clouds(
 
   const meadow = fractal_meadow_enabled ? create_meadow(settings, seed) : null;
   if (meadow) {
-    element.append(meadow.element);
+    shadow_root.append(meadow.element);
   }
 
   element.dataset.phase = "idle";
@@ -517,10 +527,10 @@ export function create_fractal_clouds(
   const performance_hint = create_performance_hint({
     read_step_milliseconds: () => loop.last_step_milliseconds(),
   });
-  element.append(performance_hint.element);
+  shadow_root.append(performance_hint.element);
 
   let current_settings = settings;
-  const panels = create_world_panels(element, {
+  const panels = create_world_panels(shadow_root, {
     world_id: "fractal_clouds",
     controls: fractal_clouds_panel_controls({ base_cloud_width }),
     initial_settings: settings,

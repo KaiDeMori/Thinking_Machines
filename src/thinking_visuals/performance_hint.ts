@@ -1,4 +1,5 @@
-import "../styles/performance_hint.css";
+/** The hint's stylesheet, exported for the worlds to carry into their shadow roots. */
+export { default as performance_hint_styles } from "../styles/performance_hint.css?inline";
 
 /** The world's second strain signal: the loop's step readout, complementing the frame cadence
  *  the hint samples itself. */

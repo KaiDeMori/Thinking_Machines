@@ -1,6 +1,8 @@
-import "../../styles/meadow.css";
 import type { Blade_colors, Blade_record, Canvas_message, Growth_message, Scene_message, Sprite_record } from "./meadow_paint_protocol";
 import { create_rng, pick, random_between, random_int, standard_normal, type Rng } from "./seeded_random";
+
+/** The meadow's stylesheet, exported for the worlds to carry into their shadow roots. */
+export { default as meadow_styles } from "../../styles/meadow.css?inline";
 
 /** The flat meadow half of a world's settings. Lengths are fractions of the host height so the
  *  scene keeps its proportions across sizes; counts are per full width. */

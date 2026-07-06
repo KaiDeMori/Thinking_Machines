@@ -1,10 +1,10 @@
-import "../../styles/clouds_in_the_sky.css";
+import clouds_in_the_sky_styles from "../../styles/clouds_in_the_sky.css?inline";
 import type { Active_thinking_visual } from "../thinking_visual";
 import { clouds_in_the_sky_panel_controls } from "../panels/clouds_in_the_sky_controls";
-import { create_performance_hint } from "../performance_hint";
-import { create_world_panels, type Panel_id } from "../panels/world_panels";
+import { create_performance_hint, performance_hint_styles } from "../performance_hint";
+import { create_world_panels, world_panels_styles, type Panel_id } from "../panels/world_panels";
 import { create_capped_frame_loop, type Motion_timing } from "./capped_frame_loop";
-import { create_meadow, flora_look_settings, type Meadow_settings } from "./meadow";
+import { create_meadow, flora_look_settings, meadow_styles, type Meadow_settings } from "./meadow";
 import { create_rng, random_between, type Rng } from "./seeded_random";
 
 export type Cloud_silhouette = "symmetric" | "varied";
@@ -495,6 +495,16 @@ export function create_clouds_in_the_sky(
   element.className = "thinking-visual thinking-visual--clouds-in-the-sky";
   element.dataset.sceneSeed = String(seed);
 
+  // The whole scene lives in a shadow root: document stylesheets cannot match inside it, so the
+  // world renders identically wherever it is mounted, styled by exactly the sheets it carries —
+  // its own plus those of the components it mounts.
+  const shadow_root = element.attachShadow({ mode: "open" });
+  for (const sheet_text of [clouds_in_the_sky_styles, meadow_styles, world_panels_styles, performance_hint_styles]) {
+    const sheet = document.createElement("style");
+    sheet.textContent = sheet_text;
+    shadow_root.append(sheet);
+  }
+
   const sky_clouds = document.createElement("div");
   sky_clouds.className = "clouds-scene__sky-clouds";
   sky_clouds.style.opacity = String(settings.layer_opacity);
@@ -503,16 +513,16 @@ export function create_clouds_in_the_sky(
   sky_clouds.style.setProperty("--cloud-blend", settings.blend);
   sky_clouds.dataset.clouds = settings.turbulence ? "turbulence" : "puffs";
   sky_clouds.dataset.goo = settings.goo ? "on" : "off";
-  element.append(sky_clouds);
+  shadow_root.append(sky_clouds);
 
   const meadow = create_meadow(settings, seed);
-  element.append(meadow.element);
+  shadow_root.append(meadow.element);
 
   const filters_wrapper = document.createElement("div");
   filters_wrapper.innerHTML = filters_markup;
   const filters = filters_wrapper.firstElementChild;
   if (filters) {
-    element.append(filters);
+    shadow_root.append(filters);
   }
 
   element.dataset.phase = "idle";
@@ -533,10 +543,10 @@ export function create_clouds_in_the_sky(
   const performance_hint = create_performance_hint({
     read_step_milliseconds: () => loop.last_step_milliseconds(),
   });
-  element.append(performance_hint.element);
+  shadow_root.append(performance_hint.element);
 
   let current_settings = settings;
-  const panels = create_world_panels(element, {
+  const panels = create_world_panels(shadow_root, {
     world_id: "clouds_in_the_sky",
     controls: clouds_in_the_sky_panel_controls({ base_cloud_width, fastest_cloud_drift_pixels_per_second }),
     initial_settings: settings,

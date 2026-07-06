@@ -1,4 +1,14 @@
-.thinking-visual--fractal-clouds {
+/* The world's root element is the shadow host; the scene fills it. Inherited properties cross
+   the shadow boundary, so the ones the scene and its panels depend on are pinned here — the
+   world keeps its own daylight baseline under any app theme or document text styling. */
+:host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color-scheme: light;
+  color: #000000;
+  -webkit-font-smoothing: auto;
+  text-rendering: auto;
   background:
     radial-gradient(120% 75% at 40% 74%, rgba(255, 253, 244, 0.55), rgba(255, 253, 244, 0) 55%),
     linear-gradient(to bottom, #2f74cf 0%, #4189d8 26%, #66a7e6 50%, #a2ccef 74%, #d6e9f6 100%);
@@ -15,7 +25,7 @@
   clip-path: inset(0 0 calc(100% / 3) 0);
 }
 
-.thinking-visual--fractal-clouds .meadow {
+.meadow {
   z-index: 2;
 }
 
