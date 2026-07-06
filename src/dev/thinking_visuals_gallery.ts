@@ -69,6 +69,12 @@ function add_button(label: string, on_click: () => void): HTMLButtonElement {
   return button;
 }
 
+function add_break(): void {
+  const break_element = document.createElement("div");
+  break_element.className = "gallery-break";
+  controls.append(break_element);
+}
+
 function add_choice_group<T>(
   label: string,
   choices: Array<{ label: string; value: T }>,
@@ -113,6 +119,8 @@ for (const preset of shipped_cloud_modes()) {
 
 add_group("Lifecycle");
 add_button("Finish", () => overlay.finish());
+
+add_break();
 
 add_choice_group<Motion_timing>(
   "Motion timing",
