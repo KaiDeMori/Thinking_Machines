@@ -8,16 +8,17 @@
 
 The realm seam landed with one refinement over the plan: the realm listing folded **into the `read_realm` tool** (stance + registry-derived listing + `strict` enum), so **the assembler and system prompt are untouched** — realms are a pure tools concern. The registry is built from **YAML frontmatter** in each `otis/realms/*.md`. A generic **tool-bundle** seam (`compose_tool_bundles`) lets the topic-conversation turn and onboarding each declare their own tool sets independently, so neither can break the other; `end_meeting` is now onboarding-only. Both turns carry realms.
 
+**The first visual-worlds slice is well underway** (taken up ahead of the M4-closing checks): the lab experiments are consolidated into the shipped worlds — `clouds_in_the_sky` (four modes with locked flora pairings) and `fractal_clouds` (whole-sky counter-drift turbulence) — both live in the catalog and verified by eye, grounded by the shared meadow, stepped by one capped frame loop, and testable via the dev gallery (`src/dev/thinking_visuals_gallery.html`, with time-scale and motion-timing controls). Every decision and the build state live in `planning/experience/cloud_worlds_consolidation.md`. Still open from before: the **first/second-person sweep** and the **M4→M5 architecture-check** that close M4 — deferred when the visuals work started, not dropped. `fractal_clouds` look fine-tuning is deliberately deferred to the panel work.
+
 ## Next step
 
-**The first/second-person sweep (brief)** — verify the *whole assembled prompt* holds the single frame (I = Otis, you = the person): the user-context heading, `notebook_stance.md`, the realm bodies, and the meet-Otis script (`otis/onboarding/meet_otis.script.md`), watching live for I/you attribution slips. Test reconciliation is already green (new tests for the realm registry + bundle composition). Then the **architecture-check** at the M4→M5 boundary closes M4 and opens the milestone ahead.
-
-After that, the two **Visual worlds** slices (worlds/shelf/custom styles/meadow, then watch time/earned topic-buttons/world realms) — design locked in `planning/experience/thinking_visuals.md`; **M5 — Music & Soundscapes** is deliberately reordered behind them. Persona authoring (`otis/`) and translation are continuous craft, never gates.
+**The shelf** — the waiting screen's style selection: one button per shipped style (image plus caption), clustered by world, built-ins in fixed order. It needs prepared button images for the five shipped styles, so the step starts with that asset question. Design: `planning/experience/thinking_visuals.md` (The shelf); working doc: `planning/experience/cloud_worlds_consolidation.md`. After the shelf: the friendly panel / expert door (Play/Pause, New/Update, the expert knobs grouped Sky | Meadow), completing the slice; then watch time / earned topic-buttons / world realms as the second slice. **M5 — Music & Soundscapes** stays reordered behind both.
 
 ## Pointers
 
 - Roadmap & milestones (build status + the `[OPEN]` items) — `planning/roadmap_and_milestones.md`
 - Thinking visuals design (worlds, the shelf, custom styles, earned topics) — `planning/experience/thinking_visuals.md`
+- Cloud worlds consolidation (the working doc for the visual-worlds build) — `planning/experience/cloud_worlds_consolidation.md`
 - Prompt composition (the assembler, the prose layers, the tool bundles, the side-calls) — `planning/otis/prompt_composition.md`
 - Realms (the `read_realm` seam and the roster) — `planning/otis/realms/realms.md`
 - Notebook (subject pages) + person information — `planning/otis/notebook.md`
