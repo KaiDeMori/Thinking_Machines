@@ -14,6 +14,7 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 - [experience/interaction_loop.md](experience/interaction_loop.md) — the four questions, the human-initiates rule, and the escape hatches.
 - [experience/thinking_time.md](experience/thinking_time.md) — the deferred reveal and the three thinking visuals.
 - [experience/thinking_visuals.md](experience/thinking_visuals.md) — the visual worlds, the shelf of styles, custom styles, and the earned topics (design ahead of code).
+- [experience/cloud_worlds_consolidation.md](experience/cloud_worlds_consolidation.md) — the working plan and decisions for consolidating the lab experiments into the two cloud worlds and the shared meadow.
 
 ## otis/ — how Otis is assembled
 
