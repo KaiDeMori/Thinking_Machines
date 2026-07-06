@@ -149,7 +149,9 @@ export interface Meadow {
 }
 
 // Pace: growth speeds and cadence are module constants, never style fields. Rates are fixed,
-// so bigger targets take proportionally longer.
+// so bigger targets take proportionally longer. Growth state advances with simulation time;
+// canvas redraws are gated by wall clock at this interval, so accelerated time scales cannot
+// force a repaint per frame.
 const growth_update_interval_seconds = 0.15;
 const grass_growth_scale_per_second = 0.5 / 120;
 const flower_growth_scale_per_second = 0.1 / 360;
@@ -219,7 +221,6 @@ interface Field_spec extends Blade_spec {
 
 interface Flowers_spec {
   count: number;
-  size_scale: number;
   spawn_overflow_fraction: number;
   stem_height_min_fraction: number;
   stem_height_max_fraction: number;
@@ -230,6 +231,9 @@ interface Flowers_spec {
   color_jitter: Color_jitter;
 }
 
+/** Sprites are baked once with the growth factors excluded — all grown geometry is linear in
+ *  the two growth scalars, so a growth tick is a redraw with two multipliers, never a rebuild.
+ *  A blade's vertical geometry is stored at grass scale 1; the factor applies at draw time. */
 interface Blade {
   root_x: number;
   root_y: number;
@@ -245,29 +249,22 @@ interface Sprite {
   draw: () => void;
 }
 
-interface Flower_render {
+/** A flower's lengths are stored at flower scale 1; the factor applies at draw time. */
+interface Flower {
   root_x: number;
   root_y: number;
-  bloom_x: number;
-  bloom_y: number;
-  stem_control_x: number;
-  stem_control_y: number;
-  stem_color: string;
-  stem_width: number;
+  stem_height: number;
+  lean: number;
   phase: number;
   petals: number;
   petal_color: string;
   center_color: string;
-  petal_length: number;
-  petal_width: number;
-  center_radius: number;
+  petal_length_ratio: number;
+  petal_width_ratio: number;
+  center_radius_ratio: number;
   leaf: boolean;
-  leaf_x: number;
-  leaf_y: number;
+  leaf_along: number;
   leaf_angle: number;
-  leaf_length: number;
-  leaf_width: number;
-  leaf_color: string;
 }
 
 /** Walks a closed hill <path> from its start and collects the crest (the top edge) as an
@@ -373,7 +370,7 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
   let current_flower_scale = 0;
   let growth_running = false;
   let growth_elapsed_seconds = 0;
-  let growth_since_update = 0;
+  let last_growth_render_time = 0;
 
   const blade_gradient_cache = new Map<string, CanvasGradient>();
 
@@ -419,7 +416,6 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
   function flowers_spec(): Flowers_spec {
     return {
       count: settings.flowers_count,
-      size_scale: current_flower_scale,
       spawn_overflow_fraction: settings.flowers_spawn_overflow_fraction,
       stem_height_min_fraction: settings.flowers_stem_height_min_fraction,
       stem_height_max_fraction: settings.flowers_stem_height_max_fraction,
@@ -469,7 +465,10 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
   }
 
   function draw_blade(blade: Blade): void {
-    const { root_x, root_y, height, base_width, lean, bend, gradient } = blade;
+    const { root_x, root_y, base_width, gradient } = blade;
+    const height = blade.height * current_grass_scale;
+    const lean = blade.lean * current_grass_scale;
+    const bend = blade.bend * current_grass_scale;
     const control_x = lean * 0.5 + bend;
     const half = base_width / 2;
 
@@ -487,8 +486,7 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
   }
 
   function make_blade(rng: Rng, root_x: number, root_y: number, spec: Blade_spec, depth: number, far: boolean): Blade {
-    const height =
-      random_between(rng, spec.height_min_fraction, spec.height_max_fraction) * view_height * current_grass_scale;
+    const height = random_between(rng, spec.height_min_fraction, spec.height_max_fraction) * view_height;
     return {
       root_x,
       root_y,
@@ -570,22 +568,33 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
     return tufts;
   }
 
-  function draw_flower(flower: Flower_render): void {
-    context.strokeStyle = flower.stem_color;
-    context.lineWidth = flower.stem_width;
+  function draw_flower(flower: Flower): void {
+    const stem_height = flower.stem_height * current_flower_scale;
+    const lean = flower.lean * current_flower_scale;
+    const { root_x, root_y } = flower;
+    const bloom_x = root_x + lean;
+    const bloom_y = root_y - stem_height;
+    const petal_length = stem_height * flower.petal_length_ratio;
+    const petal_width = petal_length * flower.petal_width_ratio;
+    const center_radius = petal_length * flower.center_radius_ratio;
+
+    context.strokeStyle = "#3f7d2a";
+    context.lineWidth = Math.max(1, stem_height * 0.03);
     context.lineCap = "round";
     context.beginPath();
-    context.moveTo(flower.root_x, flower.root_y);
-    context.quadraticCurveTo(flower.stem_control_x, flower.stem_control_y, flower.bloom_x, flower.bloom_y);
+    context.moveTo(root_x, root_y);
+    context.quadraticCurveTo(root_x + lean * 0.4, root_y - stem_height * 0.55, bloom_x, bloom_y);
     context.stroke();
 
     if (flower.leaf) {
+      const leaf_length = stem_height * 0.16;
+      const leaf_width = stem_height * 0.06;
       context.save();
-      context.translate(flower.leaf_x, flower.leaf_y);
+      context.translate(root_x + lean * flower.leaf_along, root_y - stem_height * flower.leaf_along);
       context.rotate(flower.leaf_angle);
-      context.fillStyle = flower.leaf_color;
+      context.fillStyle = "#4c8a26";
       context.beginPath();
-      context.ellipse(flower.leaf_length, 0, flower.leaf_length, flower.leaf_width, 0, 0, Math.PI * 2);
+      context.ellipse(leaf_length, 0, leaf_length, leaf_width, 0, 0, Math.PI * 2);
       context.fill();
       context.restore();
     }
@@ -593,17 +602,17 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
     context.fillStyle = flower.petal_color;
     for (let index = 0; index < flower.petals; index += 1) {
       context.save();
-      context.translate(flower.bloom_x, flower.bloom_y);
+      context.translate(bloom_x, bloom_y);
       context.rotate(flower.phase + (index * Math.PI * 2) / flower.petals);
       context.beginPath();
-      context.ellipse(flower.petal_length * 0.95, 0, flower.petal_length, flower.petal_width, 0, 0, Math.PI * 2);
+      context.ellipse(petal_length * 0.95, 0, petal_length, petal_width, 0, 0, Math.PI * 2);
       context.fill();
       context.restore();
     }
 
     context.fillStyle = flower.center_color;
     context.beginPath();
-    context.arc(flower.bloom_x, flower.bloom_y, flower.center_radius, 0, Math.PI * 2);
+    context.arc(bloom_x, bloom_y, center_radius, 0, Math.PI * 2);
     context.fill();
   }
 
@@ -619,49 +628,36 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
       const scale = spec.near_scale + depth * (spec.far_scale - spec.near_scale);
 
       const stem_height =
-        random_between(rng, spec.stem_height_min_fraction, spec.stem_height_max_fraction) *
-        view_height *
-        scale *
-        spec.size_scale;
+        random_between(rng, spec.stem_height_min_fraction, spec.stem_height_max_fraction) * view_height * scale;
       const lean = random_between(rng, -0.18, 0.18) * stem_height;
-      const bloom_x = root_x + lean;
-      const bloom_y = root_y - stem_height;
       const swatch = pick(rng, flower_palette);
       const petal_color = nudge_flower_color(rng, swatch.petal, spec.color_jitter);
       const center_color = nudge_flower_color(rng, swatch.center, spec.color_jitter);
-      const petal_length = stem_height * random_between(rng, 0.24, 0.32);
-
+      const petal_length_ratio = random_between(rng, 0.24, 0.32);
       const has_leaf = rng() < spec.leaf_probability;
       const leaf_along = random_between(rng, 0.35, 0.6);
+      const phase = random_between(rng, 0, Math.PI * 2);
+      const petal_width_ratio = random_between(rng, 0.42, 0.56);
+      const center_radius_ratio = random_between(rng, 0.5, 0.66);
+      const leaf_angle = (rng() < 0.5 ? -1 : 1) * random_between(rng, 0.4, 0.9);
 
-      flowers.push({
+      const flower: Flower = {
+        root_x,
         root_y,
-        draw: () =>
-          draw_flower({
-            root_x,
-            root_y,
-            bloom_x,
-            bloom_y,
-            stem_control_x: root_x + lean * 0.4,
-            stem_control_y: root_y - stem_height * 0.55,
-            stem_color: "#3f7d2a",
-            stem_width: Math.max(1, stem_height * 0.03),
-            phase: random_between(rng, 0, Math.PI * 2),
-            petals: swatch.petals,
-            petal_color,
-            center_color,
-            petal_length,
-            petal_width: petal_length * random_between(rng, 0.42, 0.56),
-            center_radius: petal_length * random_between(rng, 0.5, 0.66),
-            leaf: has_leaf,
-            leaf_x: root_x + lean * leaf_along,
-            leaf_y: root_y - stem_height * leaf_along,
-            leaf_angle: (rng() < 0.5 ? -1 : 1) * random_between(rng, 0.4, 0.9),
-            leaf_length: stem_height * 0.16,
-            leaf_width: stem_height * 0.06,
-            leaf_color: "#4c8a26",
-          }),
-      });
+        stem_height,
+        lean,
+        phase,
+        petals: swatch.petals,
+        petal_color,
+        center_color,
+        petal_length_ratio,
+        petal_width_ratio,
+        center_radius_ratio,
+        leaf: has_leaf,
+        leaf_along,
+        leaf_angle,
+      };
+      flowers.push({ root_y, draw: () => draw_flower(flower) });
     }
     return flowers;
   }
@@ -716,7 +712,7 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
       growth_elapsed_seconds <= flower_start_seconds
         ? 0
         : Math.min(settings.flowers_size_scale, flower_growth_scale_per_second * (growth_elapsed_seconds - flower_start_seconds));
-    rebuild();
+    render();
     if (current_grass_scale >= settings.grass_height_scale && current_flower_scale >= settings.flowers_size_scale) {
       growth_running = false;
     }
@@ -737,20 +733,20 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
     start() {
       growth_running = true;
       growth_elapsed_seconds = 0;
-      // A full interval pending, so the first step applies growth immediately.
-      growth_since_update = growth_update_interval_seconds;
+      // A zero baseline, so the first step renders immediately.
+      last_growth_render_time = 0;
       current_grass_scale = 0;
       current_flower_scale = 0;
-      rebuild();
+      render();
     },
     step(step_seconds: number) {
       if (!growth_running) {
         return;
       }
       growth_elapsed_seconds += step_seconds;
-      growth_since_update += step_seconds;
-      if (growth_since_update >= growth_update_interval_seconds) {
-        growth_since_update = 0;
+      const now = performance.now();
+      if (now - last_growth_render_time >= growth_update_interval_seconds * 1000) {
+        last_growth_render_time = now;
         apply_growth();
       }
     },
