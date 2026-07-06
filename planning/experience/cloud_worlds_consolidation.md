@@ -29,6 +29,15 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 - `motion_timing` and the frame-rate cap (design: `src/dev/lab/animation_timing_considerations.md`) are implemented directly in the new world, not prototyped in the lab first — supersedes that doc's lab-first sequencing.
 - The default is `frame_based` — a deliberate divergence from that doc's "`time_based` is the natural default"; slower-not-stuttering is the shipping priority, and the friendly panel can carry the A/B toggle.
 - `motion_timing` is not a settings field (it is a rendering-cadence property of the simulation, orthogonal to looks); it is passed into the driver factory and has a live setter.
+- The first rendered frame steps by zero under both models, so a delay between mount and the first frame never jumps the simulation.
+
+### Growth targets and the pause model
+
+- The style fields are the growth targets: growth raises the scene from zero toward exactly the values the style holds (`grass_height_scale`, `flowers_size_scale`). The lab's separate growth end values (`animation.grass.max_scale`, `animation.flowers.max_scale`) do not carry over — the style value is the one target.
+- Growth speeds (the grass climb rate, the grass scale at which flowers start, the flower opening speed) are pace — module constants.
+- While the driver runs, the world is read-only: no control applies live. This supersedes the "look-driven sliders apply live" line in `experience/thinking_visuals.md` for the cloud worlds; that doc is reconciled when the panel work lands.
+- Pausing activates the controls. "New" mints a custom style from the current settings; "Update" additionally exists when the world was loaded with a user style. In both cases the current settings become the new targets. The naming dialog for "New" is designed later.
+- Unpausing resets the growth driver to zero — the simple first pass, kept if it feels right.
 
 ### CSS
 
@@ -37,7 +46,7 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 ## Open questions
 
 - Meadow module API — the next design discussion: factory shape, settings application, growth driver interface.
-- The style-versus-driver split of the meadow values: in the lab, the growth animation overwrites the style's own `grass_height_scale` and `flowers.size_scale` and caps at its own maxima; which values are settings fields and which belong to the growth driver needs a decision.
+- Flower growth speed once the style value is the target: fixed duration (the lab formula with the target substituted — every style reaches full bloom in the same time) versus fixed rate (the lab's effective speed — bigger targets take proportionally longer). Grass is fixed-rate in the lab.
 - The shipped styles for `clouds_in_the_sky`: how the four cloud modes combine with the flora looks (Natural / Meadow / Shycadelic).
 - The settings type name for the world once the meadow fields fold in (today `Cloud_mode`).
 - `fractal_clouds` settings vocabulary — defined during its integration, per the design doc.

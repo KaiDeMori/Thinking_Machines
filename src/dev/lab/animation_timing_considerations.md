@@ -34,3 +34,5 @@ The clouds' shape churn is a CSS animation driven by the compositor, so it is un
 A small tolerance in the throttle lets a frame that arrives just short of the target interval still render, so a display whose refresh does not divide evenly into the cap lands just under it (for example 144 Hz reaching about 29 fps) rather than overshooting. One consequence: under `frame_based`, world-speed on such displays runs a touch slow (around 0.96×). That is expected, and is part of what the A/B makes visible.
 
 `motion_timing` is passed into the simulation factory (`create_cloud_simulation` / `create_clouds_in_the_sky_enhanced`), defaulted to `time_based` so existing callers stay valid, alongside a live `set_motion_timing` setter. That lets the toggle switch models mid-scene with no remount, and with no visible jump, because both models step by the same amount at the moment of the switch.
+
+The first rendered frame steps by zero under both models, so a delay between construction and the first frame never jumps the simulation.

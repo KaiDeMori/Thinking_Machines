@@ -1,18 +1,15 @@
-/** How a rendered frame advances the simulation. `time_based` steps by the real time elapsed
- *  since the last rendered frame, so on-screen speed is independent of frame rate. `frame_based`
- *  steps by a fixed nominal amount per rendered frame, so a machine that cannot hold the target
- *  rate runs the world slower but never stutters. */
+/** How a rendered frame advances the simulation: by real elapsed time (screen speed independent
+ *  of frame rate) or by a fixed nominal step (a slow machine runs the world slower, never
+ *  stuttering). */
 export type Motion_timing = "time_based" | "frame_based";
 
 export const capped_frames_per_second = 30;
 
-// Lets a frame arriving just short of the target interval still render, so a display whose
-// refresh rate does not divide evenly into the cap lands just under the cap instead of
-// overshooting it.
+// Lets a frame arriving just short of the target interval render, so refresh rates that do not
+// divide evenly into the cap land just under it instead of overshooting.
 const throttle_tolerance_milliseconds = 4;
 
-// Bounds the time_based step across a hitch or a suspended tab, so a long gap never
-// teleports the simulation.
+// Bounds the time_based step across a hitch or a suspended tab.
 const max_step_seconds = 0.05;
 
 export interface Capped_frame_loop {
@@ -20,11 +17,8 @@ export interface Capped_frame_loop {
   dispose(): void;
 }
 
-/** A requestAnimationFrame loop throttled to `capped_frames_per_second`, calling `on_step`
- *  once per rendered frame with the simulation step in seconds. The cap roughly halves render
- *  cost, which itself reduces the dropped frames that cause stutter. Switching the motion
- *  timing mid-scene causes no visible jump, because both models step by the same amount at
- *  the moment of the switch. */
+/** A requestAnimationFrame loop throttled to `capped_frames_per_second`, calling `on_step` once
+ *  per rendered frame with the simulation step in seconds. */
 export function create_capped_frame_loop(
   on_step: (step_seconds: number) => void,
   initial_motion_timing: Motion_timing = "frame_based",
@@ -45,8 +39,8 @@ export function create_capped_frame_loop(
     if (has_rendered && since_last_render < target_interval_milliseconds - throttle_tolerance_milliseconds) {
       return;
     }
-    // The first rendered frame steps by zero under both models, so a delay between
-    // construction and the first frame never jumps the simulation.
+    // A zero first step, so the delay between construction and the first frame never jumps
+    // the simulation.
     const is_first_render = !has_rendered;
     last_rendered_time = now;
     has_rendered = true;
