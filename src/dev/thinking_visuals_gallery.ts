@@ -166,7 +166,10 @@ function sample_fps(now: number): void {
   fps_frames_since_sample += 1;
   if (fps_frames_since_sample >= fps_sample_frame_count) {
     const elapsed_seconds = (now - fps_sample_start_time) / 1000;
-    fps_counter.textContent = `FPS: ${(fps_frames_since_sample / elapsed_seconds).toFixed(1)}`;
+    const step_reader = last_active as { read_step_milliseconds?: () => number } | null;
+    const step_milliseconds = step_reader?.read_step_milliseconds?.();
+    const step_readout = step_milliseconds === undefined ? "" : ` · step: ${step_milliseconds.toFixed(1)} ms`;
+    fps_counter.textContent = `FPS: ${(fps_frames_since_sample / elapsed_seconds).toFixed(1)}${step_readout}`;
     fps_frames_since_sample = 0;
     fps_sample_start_time = now;
   }

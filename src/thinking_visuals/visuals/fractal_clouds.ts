@@ -12,15 +12,11 @@ export interface Fractal_sky_settings {
   target_cloud_count: number;
   scale_min: number;
   scale_max: number;
-  speed_scale: number;
+  drift_pixels_per_second: number;
   layer_opacity: number;
   bob_min_pixels: number;
   bob_max_pixels: number;
   churn_pixels: number;
-  fade_in_seconds: number;
-  fade_out_seconds: number;
-  lifespan_min_seconds: number;
-  lifespan_max_seconds: number;
   noise_drift_pixels_per_second: number;
   displacement_scale: number;
   noise_octaves: number;
@@ -40,21 +36,17 @@ export function shipped_fractal_styles(): Fractal_style_preset[] {
 
 export function default_fractal_clouds_settings(): Fractal_clouds_settings {
   return {
-    // The look values follow the lab's operating point exactly: no bob, no churn, no size
-    // envelope, opaque layer. The one whole-sky filter pass is the entire frame budget, and
-    // every extra animated input inside it costs real frame rate.
-    target_cloud_count: 6,
+    // The look and motion values follow the lab's operating point exactly: no bob, no churn,
+    // no fades, opaque layer, flat drift. The one whole-sky filter pass is the entire frame
+    // budget, and every extra animated input inside it costs real frame rate.
+    target_cloud_count: 4,
     scale_min: 0.55,
     scale_max: 1.45,
-    speed_scale: 0.4,
+    drift_pixels_per_second: 5,
     layer_opacity: 1,
     bob_min_pixels: 0,
     bob_max_pixels: 0,
     churn_pixels: 0,
-    fade_in_seconds: 6,
-    fade_out_seconds: 6,
-    lifespan_min_seconds: 30,
-    lifespan_max_seconds: 120,
     noise_drift_pixels_per_second: 4,
     displacement_scale: 150,
     noise_octaves: 4,
@@ -88,12 +80,17 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 
 const base_cloud_width = 320;
 const base_cloud_height = 130;
-const slowest_cloud_drift_pixels_per_second = 7;
-const fastest_cloud_drift_pixels_per_second = 25;
+// Each cloud draws its own drift multiplier from this range, so a shared drift speed still
+// gives every cloud its own pace.
+const drift_speed_factor_min = 0.6;
+const drift_speed_factor_max = 1.4;
 const sky_top_fraction = 0.06;
 const sky_bottom_fraction = 0.4;
-// Clouds enter close to the right edge (the fades cover their arrival) but must be fully clear
-// of the left edge plus the displacement's wisp reach before they are removed.
+// Diagnostic switch: rules the meadow in or out of the frame budget while the low frame rate
+// is investigated.
+const fractal_meadow_enabled = false;
+// Clouds enter just beyond the right edge and are removed only once fully past the left edge
+// plus the displacement's wisp reach.
 const enter_grace_pixels = 40;
 const exit_grace_pixels = 500;
 
@@ -116,17 +113,14 @@ const sky_band_visible_fraction = 2 / 3;
 const start_ramp_seconds = 2;
 const finish_ramp_seconds = 2;
 
-type Spawn_placement = "edge" | "anywhere";
-
 interface Cloud {
   element: SVGGElement;
   center_x: number;
   base_center_y: number;
   half_width: number;
   half_height: number;
-  drift_speed: number;
+  speed_factor: number;
   age_seconds: number;
-  lifespan_seconds: number;
   bob_amplitude: number;
   bob_angular_speed: number;
   bob_phase: number;
@@ -173,7 +167,6 @@ function build_cloud_node(scale: number, puffs: Puff_spec[], rng: Rng): SVGGElem
   const cloud = document.createElementNS(SVG_NS, "g");
   const width = base_cloud_width * scale;
   const height = base_cloud_height * scale;
-  cloud.style.opacity = "0";
 
   for (const puff_spec of puffs) {
     const circle = document.createElementNS(SVG_NS, "circle");
@@ -196,14 +189,9 @@ function build_cloud_node(scale: number, puffs: Puff_spec[], rng: Rng): SVGGElem
 }
 
 function create_cloud(rng: Rng, view_width: number, view_height: number, settings: Fractal_sky_settings): Cloud {
-  const depth = rng();
-  const scale = (settings.scale_min + depth * (settings.scale_max - settings.scale_min)) * random_between(rng, 0.9, 1.1);
-  const drift_speed =
-    (slowest_cloud_drift_pixels_per_second +
-      depth * (fastest_cloud_drift_pixels_per_second - slowest_cloud_drift_pixels_per_second)) *
-    random_between(rng, 0.85, 1.15);
-  const vertical_fraction =
-    sky_top_fraction + depth * (sky_bottom_fraction - sky_top_fraction) + random_between(rng, -0.03, 0.03);
+  const scale = random_between(rng, settings.scale_min, settings.scale_max);
+  const speed_factor = random_between(rng, drift_speed_factor_min, drift_speed_factor_max);
+  const vertical_fraction = random_between(rng, sky_top_fraction, sky_bottom_fraction);
   const half_width = (base_cloud_width * scale) / 2;
   const half_height = (base_cloud_height * scale) / 2;
   const shape_seed = Math.floor(rng() * 0xffffffff);
@@ -217,20 +205,12 @@ function create_cloud(rng: Rng, view_width: number, view_height: number, setting
     base_center_y: view_height * vertical_fraction,
     half_width,
     half_height,
-    drift_speed,
+    speed_factor,
     age_seconds: 0,
-    lifespan_seconds: random_between(rng, settings.lifespan_min_seconds, settings.lifespan_max_seconds),
     bob_amplitude: random_between(rng, settings.bob_min_pixels, settings.bob_max_pixels),
     bob_angular_speed: random_between(rng, 0.08, 0.22),
     bob_phase: rng() * Math.PI * 2,
   };
-}
-
-function cloud_fade_alpha(cloud: Cloud, settings: Fractal_sky_settings): number {
-  const fade_in = Math.min(cloud.age_seconds / settings.fade_in_seconds, 1);
-  const remaining = cloud.lifespan_seconds - cloud.age_seconds;
-  const fade_out = Math.min(remaining / settings.fade_out_seconds, 1);
-  return Math.max(0, Math.min(fade_in, fade_out));
 }
 
 type Sim_phase = "idle" | "ramp_up" | "running" | "ramp_down" | "stopped";
@@ -311,14 +291,13 @@ function create_fractal_cloud_simulation(
     const left = cloud.center_x - cloud.half_width - noise_screen_x;
     const top = cloud.base_center_y + bob - cloud.half_height;
     cloud.element.setAttribute("transform", `translate(${left.toFixed(1)}, ${top.toFixed(1)})`);
-    cloud.element.style.opacity = cloud_fade_alpha(cloud, settings).toFixed(3);
   }
 
-  function spawn_cloud(placement: Spawn_placement): Cloud {
+  /** Every cloud enters from beyond the right edge; there are no fades. Ramp-up spawns get a
+   *  random extra offset so the arriving parade is spaced rather than stacked. */
+  function spawn_cloud(entrance_spread_pixels: number): Cloud {
     const cloud = create_cloud(rng, view_width, view_height, settings);
-    if (placement === "anywhere") {
-      cloud.center_x = random_between(rng, cloud.half_width, view_width - cloud.half_width);
-    }
+    cloud.center_x += random_between(rng, 0, entrance_spread_pixels);
     place_cloud(cloud);
     noise_frame.append(cloud.element);
     return cloud;
@@ -372,12 +351,11 @@ function create_fractal_cloud_simulation(
     const survivors: Cloud[] = [];
     for (const cloud of clouds) {
       cloud.age_seconds += delta_seconds;
-      cloud.center_x -= cloud.drift_speed * settings.speed_scale * delta_seconds;
+      cloud.center_x -= settings.drift_pixels_per_second * cloud.speed_factor * delta_seconds;
       place_cloud(cloud);
 
       const drifted_off = cloud.center_x < -cloud.half_width - exit_grace_pixels;
-      const expired = cloud.age_seconds >= cloud.lifespan_seconds;
-      if (drifted_off || expired) {
+      if (drifted_off) {
         cloud.element.remove();
       } else {
         survivors.push(cloud);
@@ -386,19 +364,12 @@ function create_fractal_cloud_simulation(
     clouds = survivors;
 
     const target = effective_target();
-    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so a cloud
-    // that expires mid-clearing is not immediately replaced.
+    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so the sky
+    // drains by drift alone — clouds float out to the left and are not replaced.
     const may_spawn = phase === "ramp_up" || phase === "running";
     if (may_spawn) {
       while (clouds.length < target) {
-        clouds.push(spawn_cloud(rng() < 0.5 ? "anywhere" : "edge"));
-      }
-    }
-    for (let index = 0; index < clouds.length - target; index += 1) {
-      const cloud = clouds[clouds.length - 1 - index];
-      const forced_end = cloud.age_seconds + settings.fade_out_seconds;
-      if (cloud.lifespan_seconds > forced_end) {
-        cloud.lifespan_seconds = forced_end;
+        clouds.push(spawn_cloud(phase === "ramp_up" ? view_width / 2 : 0));
       }
     }
 
@@ -454,6 +425,8 @@ export interface Active_fractal_clouds extends Active_thinking_visual {
    *  touching the pace constants or their relationships. */
   set_time_scale(factor: number): void;
   set_running(running: boolean): void;
+  /** JS duration of the most recent simulation step, for the dev gallery's readout. */
+  read_step_milliseconds(): number;
 }
 
 export function create_fractal_clouds(
@@ -478,8 +451,10 @@ export function create_fractal_clouds(
   const noise_frame = sky_svg.querySelector<SVGGElement>(".fractal-clouds__noise-frame")!;
   const filter_element = sky_svg.querySelector<SVGFilterElement>("#fractal-clouds-turbulence")!;
 
-  const meadow = create_meadow(settings, seed);
-  element.append(meadow.element);
+  const meadow = fractal_meadow_enabled ? create_meadow(settings, seed) : null;
+  if (meadow) {
+    element.append(meadow.element);
+  }
 
   element.dataset.phase = "idle";
   const simulation = create_fractal_cloud_simulation(stage, noise_frame, filter_element, seed, settings, (phase) => {
@@ -490,21 +465,21 @@ export function create_fractal_clouds(
   const loop = create_capped_frame_loop((step_seconds) => {
     const scaled_step_seconds = step_seconds * time_scale;
     simulation.step(scaled_step_seconds);
-    meadow.step(scaled_step_seconds);
+    meadow?.step(scaled_step_seconds);
   });
 
   const panels = create_world_panels(element, {
     world_id: "fractal_clouds",
-    controls: fractal_clouds_panel_controls({ base_cloud_width, fastest_cloud_drift_pixels_per_second }),
+    controls: fractal_clouds_panel_controls({ base_cloud_width }),
     initial_settings: settings,
     apply_settings(next) {
       simulation.set_settings(next);
-      meadow.apply_settings(next);
+      meadow?.apply_settings(next);
     },
     on_set_running(next_running) {
       loop.set_running(next_running);
       // Unpausing restarts growth from zero, so retuned targets grow in rather than snap.
-      if (next_running) meadow.start();
+      if (next_running) meadow?.start();
     },
   });
 
@@ -512,14 +487,14 @@ export function create_fractal_clouds(
     element,
     start() {
       simulation.begin_ramp_up();
-      meadow.start();
+      meadow?.start();
     },
     finish() {
       simulation.begin_ramp_down();
     },
     set_settings(next) {
       simulation.set_settings(next);
-      meadow.apply_settings(next);
+      meadow?.apply_settings(next);
     },
     set_motion_timing(next) {
       loop.set_motion_timing(next);
@@ -530,11 +505,14 @@ export function create_fractal_clouds(
     set_running(running) {
       panels.set_running(running);
     },
+    read_step_milliseconds() {
+      return loop.last_step_milliseconds();
+    },
     dispose() {
       panels.dispose();
       loop.dispose();
       simulation.dispose();
-      meadow.dispose();
+      meadow?.dispose();
       element.remove();
     },
   };

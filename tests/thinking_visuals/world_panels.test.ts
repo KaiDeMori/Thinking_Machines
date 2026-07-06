@@ -147,12 +147,12 @@ describe("world_panels — the shipped rosters", () => {
     ...shipped_fractal_styles().map((style) => ({
       name: `fractal_clouds/${style.id}`,
       settings: style.settings as unknown as Record<string, unknown>,
-      controls: fractal_clouds_panel_controls({ base_cloud_width: 320, fastest_cloud_drift_pixels_per_second: 25 }),
+      controls: fractal_clouds_panel_controls({ base_cloud_width: 320 }),
     })),
     {
       name: "fractal_clouds/defaults",
       settings: default_fractal_clouds_settings() as unknown as Record<string, unknown>,
-      controls: fractal_clouds_panel_controls({ base_cloud_width: 320, fastest_cloud_drift_pixels_per_second: 25 }),
+      controls: fractal_clouds_panel_controls({ base_cloud_width: 320 }),
     },
   ];
 

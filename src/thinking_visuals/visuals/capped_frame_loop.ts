@@ -15,6 +15,9 @@ const max_step_seconds = 0.05;
 export interface Capped_frame_loop {
   set_motion_timing(next: Motion_timing): void;
   set_running(next: boolean): void;
+  /** Duration of the most recent `on_step` call — the JS share of a frame, as opposed to the
+   *  browser's rendering share, which this loop cannot see. */
+  last_step_milliseconds(): number;
   dispose(): void;
 }
 
@@ -30,6 +33,7 @@ export function create_capped_frame_loop(
   let frame_handle = 0;
   let last_rendered_time = 0;
   let has_rendered = false;
+  let last_step_duration_milliseconds = 0;
 
   function frame(now: number): void {
     if (!running) {
@@ -50,7 +54,9 @@ export function create_capped_frame_loop(
       : motion_timing === "time_based"
         ? Math.min(since_last_render / 1000, max_step_seconds)
         : 1 / capped_frames_per_second;
+    const step_started = performance.now();
     on_step(step_seconds);
+    last_step_duration_milliseconds = performance.now() - step_started;
   }
 
   frame_handle = requestAnimationFrame(frame);
@@ -58,6 +64,9 @@ export function create_capped_frame_loop(
   return {
     set_motion_timing(next: Motion_timing): void {
       motion_timing = next;
+    },
+    last_step_milliseconds(): number {
+      return last_step_duration_milliseconds;
     },
     set_running(next: boolean): void {
       if (running === next) return;
