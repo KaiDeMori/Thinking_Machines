@@ -1,3 +1,4 @@
+import "../styles/appearance_controls.css";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
 import { read_effective_current_user, update_effective_current_user } from "../storage/user_store";
 import { apply_current_user_theme, resolve_theme_id } from "../theme/theme_application";

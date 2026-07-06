@@ -1,3 +1,4 @@
+import "../../styles/away.css";
 import type { Active_thinking_visual, Thinking_visual_context } from "../thinking_visual";
 
 export function create_away(context: Thinking_visual_context): Active_thinking_visual {

@@ -1,3 +1,4 @@
+import "../../styles/animated_typography.css";
 import type { Active_thinking_visual, Thinking_visual_context } from "../thinking_visual";
 
 export function create_animated_typography(context: Thinking_visual_context): Active_thinking_visual {

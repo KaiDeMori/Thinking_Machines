@@ -1,3 +1,4 @@
+import "../styles/conversation_page.css";
 import { render_markdown_to_safe_html } from "../markdown/render_markdown";
 
 import type { Navigate } from "../app_router";

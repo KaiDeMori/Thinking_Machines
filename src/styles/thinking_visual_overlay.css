@@ -1,0 +1,35 @@
+.thinking-visual-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+.thinking-visual-overlay-host {
+  position: absolute;
+  inset: 0;
+}
+
+.thinking-visual-overlay-reveal {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-xl);
+  transform: translateX(-50%);
+  z-index: 2;
+  margin: 0;
+  color: var(--color-accent-ink);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.thinking-visual-overlay-reveal:hover:not(:disabled) {
+  background: var(--color-accent);
+  opacity: 0.9;
+}
+
+/* Every visual's root element fills the overlay host. The cloud worlds pin the same layout on
+   their shadow hosts, so they stand alone in the probe as well. */
+.thinking-visual {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}

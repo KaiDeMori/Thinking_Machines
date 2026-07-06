@@ -1,3 +1,4 @@
+import "../styles/preload_page.css";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 
 export function render_preload_page(mount_point: HTMLElement): void {

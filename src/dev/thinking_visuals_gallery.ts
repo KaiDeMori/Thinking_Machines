@@ -1,5 +1,4 @@
 import "../styles/theme_tokens.css";
-import "../styles/thinking_visuals.css";
 import { thinking_visuals } from "../thinking_visuals/thinking_visual_catalog";
 import type { Active_thinking_visual, Thinking_visual, Thinking_visual_context } from "../thinking_visuals/thinking_visual";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";

@@ -1,0 +1,30 @@
+.waiting-area {
+  margin: var(--space-lg) 0;
+  padding: var(--space-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.waiting-area p {
+  margin: 0 auto var(--space-sm);
+  max-width: 32rem;
+  color: var(--color-ink-soft);
+}
+
+.waiting-area p:last-child {
+  margin-bottom: 0;
+}
+
+.waiting-area button {
+  margin: var(--space-sm) 0 0;
+  color: var(--color-accent-ink);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.waiting-area button:hover:not(:disabled) {
+  background: var(--color-accent);
+  opacity: 0.9;
+}

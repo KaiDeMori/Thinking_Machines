@@ -1,3 +1,4 @@
+import "../styles/otis_reply.css";
 import MarkdownIt from "markdown-it";
 import DOMPurify from "dompurify";
 

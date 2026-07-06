@@ -1,37 +1,3 @@
-.thinking-visual-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-}
-
-.thinking-visual-overlay-host {
-  position: absolute;
-  inset: 0;
-}
-
-.thinking-visual-overlay-reveal {
-  position: absolute;
-  left: 50%;
-  bottom: var(--space-xl);
-  transform: translateX(-50%);
-  z-index: 2;
-  margin: 0;
-  color: var(--color-accent-ink);
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.thinking-visual-overlay-reveal:hover:not(:disabled) {
-  background: var(--color-accent);
-  opacity: 0.9;
-}
-
-.thinking-visual {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
 .thinking-visual--animated-typography {
   background: var(--color-canvas);
   display: flex;
@@ -87,40 +53,5 @@
   .thinking-visual--animated-typography .thinking-visual-word {
     animation: none;
     opacity: 0.92;
-  }
-}
-
-.thinking-visual--away {
-  background: var(--color-canvas);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-xl);
-}
-
-.thinking-visual-away-invitation {
-  margin: 0;
-  max-width: 30rem;
-  text-align: center;
-  font-family: var(--font-body);
-  font-size: clamp(1.2rem, 3.5vw, 2rem);
-  line-height: 1.5;
-  color: var(--color-ink-soft);
-
-  opacity: 0;
-  transition: opacity 2.6s ease;
-}
-
-.thinking-visual--away[data-phase="resting"] .thinking-visual-away-invitation {
-  opacity: 0.9;
-}
-
-.thinking-visual--away[data-phase="cleared"] .thinking-visual-away-invitation {
-  opacity: 0.5;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .thinking-visual-away-invitation {
-    transition: none;
   }
 }

@@ -1,0 +1,30 @@
+.preload-screen {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preload-message {
+  margin: 0;
+  text-align: center;
+  color: var(--color-ink-soft);
+  animation: preload-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes preload-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preload-message {
+    animation: none;
+    opacity: 0.8;
+  }
+}

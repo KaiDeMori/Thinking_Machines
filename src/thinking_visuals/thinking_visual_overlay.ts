@@ -1,3 +1,4 @@
+import "../styles/thinking_visual_overlay.css";
 import type {
   Active_thinking_visual,
   Thinking_visual,

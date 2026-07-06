@@ -32,7 +32,16 @@ Dev and diagnostic browser helpers are unified under one `window.otis` namespace
 
 ## Theming
 
-Themes switch via a `data-theme` attribute on the root plus scoped CSS custom properties, hand-rolled (`src/styles/theme_tokens.css`, applied by `src/theme/theme_application.ts`). Built themes: light, dark, pastel. `src/app_router.ts` re-applies the current user's theme on every navigation.
+Themes switch via a `data-theme` attribute on the root plus scoped CSS custom properties, hand-rolled (`src/styles/theme_tokens.css`, applied by `src/theme/theme_application.ts`). Built themes: light, dark, pastel. `src/app_router.ts` re-applies the current user's theme on every navigation. Themes apply to the app only — never to the cloud worlds (see CSS domains).
+
+## CSS domains
+
+Stylesheets belong to exactly one of four domains:
+
+1. **Base** — `theme_tokens.css`: custom properties only, imported by every document (app, gallery, probe). The only sheet all domains may rely on.
+2. **App UI** — `app.css` holds only what is app-wide: the shell (`body`, `#app`) and the element design system (`button`, `input`, `label`, headings, focus ring, box-sizing reset). Feature styling lives in feature sheets imported by their owning modules: `conversation_page.css`, `otis_reply.css` (owned by the markdown renderer — every reply surface imports it transitively), `appearance_controls.css`, `preload_page.css`, `thinking_visual_overlay.css`, `animated_typography.css`, `away.css`, `thinking_visual_shelf.css`, `visual_representation.css`. The app-side visuals (`animated_typography`, `away`) and the overlay with its reveal button are theme-integrated app UI.
+3. **Cloud worlds** — the two worlds with their own distinct look, unrelated to the rest of the app: `clouds_in_the_sky` and `fractal_clouds`. Each mounts its whole scene in an open shadow root, so document CSS cannot match inside; the domain's five sheets (`clouds_in_the_sky.css`, `fractal_clouds.css`, `meadow.css`, `world_panels.css`, `performance_hint.css`) travel as `?inline` exports of their owning modules and are injected into the shadow root. They reference no theme tokens and pin the inherited properties (`color-scheme`, `color`, text rendering) on `:host`. Details and decisions: `experience/cloud_worlds_consolidation.md` (CSS — the shadow boundary).
+4. **Dev pages** — the gallery and probe style their own chrome inline in their HTML.
 
 ## Fonts and preloading
 
