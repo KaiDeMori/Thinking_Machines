@@ -1,0 +1,89 @@
+/* The custom-style dialog is world chrome: it renders inside a cloud world's shadow root and
+   wears the world-panel look (the translucent card, the green accent), never the app theme. */
+
+.custom-style-dialog {
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  max-width: 90vw;
+  max-height: 90vh;
+}
+
+.custom-style-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.custom-style-dialog__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
+  font: 13px system-ui, sans-serif;
+  color: #1a1a1a;
+}
+
+.custom-style-dialog__preview {
+  width: 128px;
+  height: 128px;
+  border-radius: 8px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+}
+
+.custom-style-dialog__reroll {
+  font: inherit;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.custom-style-dialog__name {
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+.custom-style-dialog__actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.custom-style-dialog__actions button {
+  font: inherit;
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  background: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+}
+
+.custom-style-dialog__delete {
+  margin-right: auto;
+}
+
+.custom-style-dialog__delete[data-confirming="true"] {
+  background: #b3261e;
+  color: #ffffff;
+  border-color: #8f1e18;
+}
+
+.custom-style-dialog__save {
+  background: #1f7a34;
+  color: #ffffff;
+  border-color: #1a6a2c;
+}
+
+.custom-style-dialog__save:disabled {
+  background: #a9c8b0;
+  border-color: #a9c8b0;
+  cursor: default;
+}

@@ -6,6 +6,7 @@ import { create_clouds_in_the_sky, shipped_cloud_modes, type Active_clouds_in_th
 import { create_fractal_clouds, shipped_fractal_styles, type Fractal_clouds_settings } from "../thinking_visuals/visuals/fractal_clouds";
 import type { Motion_timing } from "../thinking_visuals/visuals/capped_frame_loop";
 import { paint_thumbnail, thumbnail_size } from "../thinking_visuals/thumbnail/thumbnail";
+import { open_custom_style_dialog, type Custom_style_dialog_mode } from "../thinking_visuals/custom_style_dialog";
 
 // A world is a category, never a scene by itself: it needs one of its settings — a shipped
 // style, tuned or pristine — to start. Tuned values persist per settings button, keyed
@@ -273,6 +274,34 @@ const copy_settings_button = add_button("Copy JSON", async () => {
     copy_settings_button.textContent = "Copy JSON";
   }, 1200);
 });
+
+// Temporary step-4 hook: open the world-hosted dialog against the mounted cloud world's shadow
+// root, in create or edit mode, and log the outcome. No persistence yet — that is step 5.
+add_break();
+add_group("Custom style (dialog)");
+
+function open_style_dialog(mode: Custom_style_dialog_mode): void {
+  const active = last_active;
+  const host = active?.element.shadowRoot;
+  const world_id = last_activation?.visual.id.split("/")[0];
+  const read_settings = (active as { read_settings?: () => object } | null)?.read_settings;
+  if (!active || !host || !world_id || !read_settings) {
+    console.warn("Custom-style dialog: mount a cloud world first.");
+    return;
+  }
+  void open_custom_style_dialog({
+    host,
+    world_id,
+    settings: read_settings.call(active),
+    mode,
+    initial_name: mode === "edit" ? "Existing style" : undefined,
+  }).then((result) => {
+    console.log("custom_style_dialog result:", result);
+  });
+}
+
+add_button("New style…", () => open_style_dialog("create"));
+add_button("Edit style…", () => open_style_dialog("edit"));
 
 // Throwaway floating panel (bottom-centre, dev only) for tuning the style emblems: pick a shipped
 // style to paint its emblem from the button's current (tuned) settings, and reroll the seed.

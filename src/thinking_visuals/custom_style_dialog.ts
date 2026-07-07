@@ -1,0 +1,168 @@
+import { canvas_to_blob, paint_thumbnail, thumbnail_size } from "./thumbnail/thumbnail";
+
+export type Custom_style_dialog_mode = "create" | "edit";
+
+export interface Custom_style_dialog_options {
+  /** Where the modal mounts — a cloud world's shadow root, so it wears the world look. */
+  host: HTMLElement | ShadowRoot;
+  world_id: string;
+  /** The live authored settings the emblem is painted from. */
+  settings: object;
+  mode: Custom_style_dialog_mode;
+  /** The starting name, pre-filled in edit mode. */
+  initial_name?: string;
+}
+
+export type Custom_style_dialog_result =
+  | { action: "save"; name: string; image_blob: Blob }
+  | { action: "delete" }
+  | { action: "cancel" };
+
+const name_placeholder = "<Title>";
+
+function random_seed(): number {
+  return Math.floor(Math.random() * 0xffffffff);
+}
+
+/** Opens the create/edit/delete modal and resolves when the user commits, deletes, or dismisses.
+ *  The dialog only reports its outcome — persistence is the caller's. The emblem is painted on a
+ *  document-level scratch canvas, where the capture path's SVG filters (injected into
+ *  `document.body`) resolve, and shown in the preview via `drawImage`, so nothing depends on
+ *  filter references resolving inside the shadow root the dialog lives in. */
+export function open_custom_style_dialog(
+  options: Custom_style_dialog_options,
+): Promise<Custom_style_dialog_result> {
+  return new Promise((resolve) => {
+    const scratch = document.createElement("canvas");
+    scratch.width = thumbnail_size;
+    scratch.height = thumbnail_size;
+    scratch.style.position = "absolute";
+    scratch.style.left = "-9999px";
+    scratch.style.top = "0";
+    document.body.append(scratch);
+    const scratch_context = scratch.getContext("2d");
+
+    const dialog = document.createElement("dialog");
+    dialog.className = "custom-style-dialog";
+
+    const card = document.createElement("div");
+    card.className = "custom-style-dialog__card";
+
+    const preview = document.createElement("canvas");
+    preview.className = "custom-style-dialog__preview";
+    preview.width = thumbnail_size;
+    preview.height = thumbnail_size;
+    const preview_context = preview.getContext("2d");
+
+    const reroll_button = document.createElement("button");
+    reroll_button.type = "button";
+    reroll_button.className = "custom-style-dialog__reroll";
+    reroll_button.textContent = "Reroll 🎲";
+
+    const name_input = document.createElement("input");
+    name_input.type = "text";
+    name_input.className = "custom-style-dialog__name";
+    name_input.placeholder = name_placeholder;
+    name_input.value = options.initial_name ?? "";
+
+    const actions = document.createElement("div");
+    actions.className = "custom-style-dialog__actions";
+
+    const cancel_button = document.createElement("button");
+    cancel_button.type = "button";
+    cancel_button.className = "custom-style-dialog__cancel";
+    cancel_button.textContent = "Cancel";
+
+    const save_button = document.createElement("button");
+    save_button.type = "button";
+    save_button.className = "custom-style-dialog__save";
+    save_button.textContent = "Save";
+
+    const delete_button = options.mode === "edit" ? document.createElement("button") : null;
+    if (delete_button) {
+      delete_button.type = "button";
+      delete_button.className = "custom-style-dialog__delete";
+      delete_button.dataset.confirming = "false";
+      delete_button.textContent = "Delete";
+    }
+
+    let seed = random_seed();
+    let settled = false;
+    let delete_confirming = false;
+
+    function repaint(): void {
+      if (!scratch_context || !preview_context) return;
+      paint_thumbnail(scratch_context, options.world_id, options.settings, seed);
+      preview_context.clearRect(0, 0, thumbnail_size, thumbnail_size);
+      preview_context.drawImage(scratch, 0, 0);
+    }
+
+    function refresh_save_enabled(): void {
+      save_button.disabled = name_input.value.trim() === "";
+    }
+
+    function reset_delete_confirm(): void {
+      if (!delete_button || !delete_confirming) return;
+      delete_confirming = false;
+      delete_button.dataset.confirming = "false";
+      delete_button.textContent = "Delete";
+    }
+
+    function settle(result: Custom_style_dialog_result): void {
+      if (settled) return;
+      settled = true;
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      scratch.remove();
+      resolve(result);
+    }
+
+    reroll_button.addEventListener("click", () => {
+      seed = random_seed();
+      repaint();
+      reset_delete_confirm();
+    });
+    name_input.addEventListener("input", () => {
+      refresh_save_enabled();
+      reset_delete_confirm();
+    });
+    cancel_button.addEventListener("click", () => settle({ action: "cancel" }));
+    save_button.addEventListener("click", async () => {
+      if (save_button.disabled) return;
+      const image_blob = await canvas_to_blob(scratch);
+      settle({ action: "save", name: name_input.value.trim(), image_blob });
+    });
+    delete_button?.addEventListener("click", () => {
+      if (!delete_confirming) {
+        delete_confirming = true;
+        delete_button.dataset.confirming = "true";
+        delete_button.textContent = "Confirm delete";
+        return;
+      }
+      settle({ action: "delete" });
+    });
+
+    // ESC fires the dialog's own cancel event; take it over so the single teardown path runs.
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      settle({ action: "cancel" });
+    });
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) settle({ action: "cancel" });
+    });
+    // The modal owns the keyboard while open: keep the world's M/C/E hotkeys from firing behind it.
+    dialog.addEventListener("keydown", (event) => event.stopPropagation());
+
+    if (delete_button) actions.append(delete_button);
+    actions.append(cancel_button, save_button);
+    card.append(preview, reroll_button, name_input, actions);
+    dialog.append(card);
+    options.host.append(dialog);
+
+    repaint();
+    refresh_save_enabled();
+    dialog.showModal();
+    name_input.focus();
+    if (options.mode === "edit") name_input.select();
+  });
+}

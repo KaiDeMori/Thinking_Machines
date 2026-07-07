@@ -1,4 +1,5 @@
 import fractal_clouds_styles from "../../styles/fractal_clouds.css?inline";
+import custom_style_dialog_styles from "../../styles/custom_style_dialog.css?inline";
 import type { Active_thinking_visual } from "../thinking_visual";
 import { fractal_clouds_panel_controls } from "../panels/fractal_clouds_controls";
 import { create_performance_hint, performance_hint_styles } from "../performance_hint";
@@ -528,7 +529,7 @@ export function create_fractal_clouds(
   // world renders identically wherever it is mounted, styled by exactly the sheets it carries —
   // its own plus those of the components it mounts.
   const shadow_root = element.attachShadow({ mode: "open" });
-  for (const sheet_text of [fractal_clouds_styles, meadow_styles, world_panels_styles, performance_hint_styles]) {
+  for (const sheet_text of [fractal_clouds_styles, meadow_styles, world_panels_styles, performance_hint_styles, custom_style_dialog_styles]) {
     const sheet = document.createElement("style");
     sheet.textContent = sheet_text;
     shadow_root.append(sheet);
