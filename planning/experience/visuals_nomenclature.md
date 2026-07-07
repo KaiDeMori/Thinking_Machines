@@ -26,7 +26,7 @@ The Driver's clock; starts at zero on Reset Scene.
 
 ## Reset Scene
 
-Everything to the initial state, Scene Time to zero.
+Everything to the initial state, Scene Time to zero. The seed is kept.
 
 ## Completed Scene
 
