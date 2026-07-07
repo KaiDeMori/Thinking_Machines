@@ -59,6 +59,8 @@ Whether Otis *behaves* well is not testable — not by unit tests, an eval harne
 
 A full run can take up to a minute and is memory-heavy. When many tests fail at once with OOM or crash messages and no real assertion behind them, it is the environment, not the code — yield per the Out-of-memory (OOM) rule in `CLAUDE.md`.
 
+Running `tsc` and `vitest` in the same shell invocation — chained with `&&` or launched in parallel — intermittently makes Vitest fail at worker start with `TypeError: Cannot read properties of undefined (reading 'config')` across every suite at once. That is a worker-init race, not a code fault; run `npm test` as its own invocation and it passes.
+
 ## Naming conventions
 
 `loose_snake_case` for variables, properties, methods, and non-class filenames; `Loose_snake_head_case` for classes and files containing them. Keep standard abbreviations normally cased (`DB`, `SQL`, `JSON`, `UI`, `API`); prefer full English words otherwise. Never start or end a name with an underscore. Treat filenames as case-sensitive even on Windows. Prefer the longer, semantically stronger name — a good name usually has three or more words (a strong preference, not a hard rule).

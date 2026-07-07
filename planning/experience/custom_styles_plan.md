@@ -61,7 +61,7 @@ The world factories gain it as a trailing optional argument after `seed`, defaul
 
 ## Build order
 
-Each step ends at a green gate (`tsc` / suite / build) and, where it has a runtime surface, a gallery or in-app check. Steps are sequenced so a working scene is never broken for long.
+Each step ends at a green gate (`tsc` / suite / build) and, where it has a runtime surface, a gallery or in-app check. Steps are sequenced so a working scene is never broken for long. Steps 1–3 are built and the emblems already honour the panel settings; steps 4–7 remain (see Progress, below).
 
 1. The store and the cache, headless. Add the object store and version bump; write `custom_style_store.ts` and `custom_styles.ts` with the subscribe seam and Object-URL lifecycle. No UI yet. Verify: unit tests for the pure helpers (id minting, record building, the world-grouping and creation-order of `custom_styles_for_world`) by seeding the cache directly; `tsc`/suite/build green.
 
@@ -83,11 +83,11 @@ Each step ends at a green gate (`tsc` / suite / build) and, where it has a runti
 - The IndexedDB version bump to 2 happens now; no migration, per the tabula-rasa rule.
 - One dialog does create, edit (rename + re-capture), and delete; Delete lives there rather than on the shelf for v1.
 - The thumbnail is a per-world emblem painter driven by Settings and a rerollable seed, sharing the meadow's flora primitives; recognition over fidelity.
+- The emblem honours settings through an intermediate params layer (`thumbnail_params.ts`): a per-world Settings→thumbnail mapping with every scaling constant in one tunable block. Counts compress-and-clamp, sizes/opacity/filters scale to emblem size, churn shows as a static deformation, and the cloud effects reuse the worlds' SVG filters via `context.filter` (`thumbnail_filters.ts`, configured per capture); motion-only fields stay out.
 - Identity threads as `Style_context` on the world factory; the world owns its New/Update actions and calls the controller directly (matching how the panels already call the user store directly).
 
 ## Deliberately underspecified, to refine during build
 
-- The emblem composition per world — resolved in step 3 (Route 2): the cloud draws through the worlds' own SVG filters via `context.filter = url(#id)` (turbulence, goo) or a plain blur, over the shared sky-and-meadow strip; the filter parameters and flora counts are tuned by eye. See Progress.
 - The dialog's visual design and where its styling sits relative to the app's element design system (it is app-chrome at document level, outside any world shadow root).
 - Whether the shelf later grows a per-button delete affordance; held out of v1.
 - The controller's behaviour when no current user exists (the dev gallery); make Save a no-op or gate the action there, decided in step 5.
