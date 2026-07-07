@@ -14,6 +14,19 @@ import { pick, random_between, type Rng } from "../visuals/seeded_random";
 /** The scaffolding both cloud emblems share: the worlds' daylight sky and a strip of meadow. The
  *  cloud between them is what each world paints for itself. */
 
+/** Adds one circle as its own subpath, so several circles fill in a single operation — a canvas
+ *  filter then applies to the merged shape rather than to each circle separately, which is what
+ *  lets goo melt the puffs and turbulence displace them coherently. */
+export function add_circle_subpath(
+  context: Flora_canvas_context,
+  x: number,
+  y: number,
+  radius: number,
+): void {
+  context.moveTo(x + radius, y);
+  context.arc(x, y, radius, 0, Math.PI * 2);
+}
+
 /** The daylight sky the cloud worlds carry on their host background, matched here so the emblem
  *  reads as the same scene. */
 export function paint_sky(context: Flora_canvas_context, size: number): void {
