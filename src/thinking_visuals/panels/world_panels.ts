@@ -70,12 +70,23 @@ export function widen_controls<Subset extends object, Full extends Subset>(
   return controls as unknown as Panel_control_definition<Full>[];
 }
 
-/** A world-provided button in the actions panel, next to Play/Pause. Actions stay enabled
- *  while the driver runs — gating, if any, is the action's own concern. */
+/** A world-provided button, rendered in the actions panel unless it names a settings panel to
+ *  live in. */
 export interface World_panel_action {
   label: string;
   hint?: string;
+  panel?: Panel_id;
   on_activate(): void;
+}
+
+/** A world-state switch rendered in a settings panel, independent of the settings object. Every
+ *  toggle reads off when Author Mode is entered; the world resets its matching state itself in
+ *  the on_author_mode_change handler. */
+export interface World_panel_toggle {
+  label: string;
+  hint?: string;
+  panel: Panel_id;
+  on_change(active: boolean): void;
 }
 
 export interface World_panels_config<T extends object> {
@@ -83,12 +94,13 @@ export interface World_panels_config<T extends object> {
   controls: readonly Panel_control_definition<T>[];
   initial_settings: T;
   apply_settings(next: T): void;
-  on_set_running(running: boolean): void;
+  /** Fired when panel UI visibility crosses between none and some — the Author Mode boundary. */
+  on_author_mode_change(active: boolean): void;
   actions?: readonly World_panel_action[];
+  toggles?: readonly World_panel_toggle[];
 }
 
 export interface World_panels {
-  set_running(running: boolean): void;
   /** The panels currently visible, so a host can keep the tuning UI in place across a remount. */
   read_open_panels(): Panel_id[];
   open_panels(open: readonly Panel_id[]): void;
@@ -119,20 +131,21 @@ function readout_text(
   return definition.display_scale === undefined ? String(raw) : String(Math.round(raw * definition.display_scale));
 }
 
-/** The world's tuning UI: the Meadow and Clouds settings panels, the actions panel, and the
- *  `M`/`C`/`E` hotkeys. While the driver runs every settings control is disabled; the expert
- *  flag is read from and persisted to the current user per world. */
+/** The world's tuning UI: the Meadow and Clouds settings panels, the actions panel (only when
+ *  an action lives there), and the `M`/`C`/`E` hotkeys. Panel visibility crossing between none
+ *  and some is the Author Mode boundary, reported via `on_author_mode_change`; every control
+ *  applies live. The expert flag is read from and persisted to the current user per world. */
 export function create_world_panels<T extends object>(
   host: HTMLElement | ShadowRoot,
   config: World_panels_config<T>,
 ): World_panels {
   const working_settings = { ...config.initial_settings } as unknown as Record<string, unknown>;
-  let running = true;
+  let author_mode_active = false;
   let expert = read_expert_world_ids().includes(config.world_id);
 
   const expert_only_rows: HTMLElement[] = [];
   const settings_inputs: (HTMLInputElement | HTMLSelectElement)[] = [];
-  const pause_notes: HTMLElement[] = [];
+  const toggle_inputs: HTMLInputElement[] = [];
 
   function apply(): void {
     config.apply_settings({ ...working_settings } as unknown as T);
@@ -271,6 +284,30 @@ export function create_world_panels<T extends object>(
     }
   }
 
+  function action_button(action: World_panel_action): HTMLButtonElement {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = action.label;
+    if (action.hint) button.title = action.hint;
+    button.addEventListener("click", () => action.on_activate());
+    return button;
+  }
+
+  function toggle_row(toggle: World_panel_toggle): HTMLElement {
+    const row = document.createElement("label");
+    row.className = "world-panel__check";
+    if (toggle.hint) row.title = toggle.hint;
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.addEventListener("change", () => toggle.on_change(input.checked));
+    const name = document.createElement("span");
+    name.className = "world-panel__label";
+    name.textContent = toggle.label;
+    row.append(input, name);
+    toggle_inputs.push(input);
+    return row;
+  }
+
   function build_settings_panel(title: string, panel_id: Panel_id): HTMLElement {
     const panel = document.createElement("section");
     panel.className = `world-panel world-panel--${panel_id}`;
@@ -278,11 +315,6 @@ export function create_world_panels<T extends object>(
     const heading = document.createElement("h2");
     heading.className = "world-panel__title";
     heading.textContent = title;
-    const pause_note = document.createElement("span");
-    pause_note.className = "world-panel__note";
-    pause_note.textContent = " | Pause to edit";
-    pause_notes.push(pause_note);
-    heading.append(pause_note);
     panel.append(heading);
     for (const definition of config.controls) {
       if (definition.panel !== panel_id) continue;
@@ -290,30 +322,36 @@ export function create_world_panels<T extends object>(
       if (!definition.friendly) expert_only_rows.push(row);
       panel.append(row);
     }
+    for (const toggle of config.toggles ?? []) {
+      if (toggle.panel !== panel_id) continue;
+      panel.append(toggle_row(toggle));
+    }
+    const panel_actions = (config.actions ?? []).filter((action) => action.panel === panel_id);
+    if (panel_actions.length > 0) {
+      const actions_row = document.createElement("div");
+      actions_row.className = "world-panel__actions-row";
+      for (const action of panel_actions) {
+        actions_row.append(action_button(action));
+      }
+      panel.append(actions_row);
+    }
     return panel;
   }
 
   const meadow_panel = build_settings_panel("Meadow", "meadow");
   const clouds_panel = build_settings_panel("Clouds", "clouds");
 
-  const play_pause_button = document.createElement("button");
-  play_pause_button.type = "button";
-  play_pause_button.textContent = "Pause";
-  play_pause_button.addEventListener("click", () => {
-    set_running(!running);
-  });
+  const actions_panel_actions = (config.actions ?? []).filter((action) => action.panel === undefined);
+  const actions_panel = actions_panel_actions.length > 0 ? build_actions_panel() : null;
 
-  const actions_panel = document.createElement("section");
-  actions_panel.className = "world-panel world-panel--actions";
-  actions_panel.hidden = true;
-  actions_panel.append(play_pause_button);
-  for (const action of config.actions ?? []) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = action.label;
-    if (action.hint) button.title = action.hint;
-    button.addEventListener("click", () => action.on_activate());
-    actions_panel.append(button);
+  function build_actions_panel(): HTMLElement {
+    const panel = document.createElement("section");
+    panel.className = "world-panel world-panel--actions";
+    panel.hidden = true;
+    for (const action of actions_panel_actions) {
+      panel.append(action_button(action));
+    }
+    return panel;
   }
 
   function apply_mode(): void {
@@ -322,30 +360,29 @@ export function create_world_panels<T extends object>(
     }
   }
 
-  function apply_control_gating(): void {
-    for (const input of settings_inputs) {
-      input.disabled = false;
-    }
-    for (const note of pause_notes) {
-      note.hidden = !running;
-    }
-  }
-
   function update_actions_visibility(): void {
-    actions_panel.hidden = meadow_panel.hidden && clouds_panel.hidden;
+    if (actions_panel) {
+      actions_panel.hidden = meadow_panel.hidden && clouds_panel.hidden;
+    }
   }
 
-  function set_running(next: boolean): void {
-    if (running === next) return;
-    running = next;
-    play_pause_button.textContent = running ? "Pause" : "Play";
-    apply_control_gating();
-    config.on_set_running(next);
+  function update_author_mode(): void {
+    const active = !meadow_panel.hidden || !clouds_panel.hidden;
+    if (active === author_mode_active) return;
+    author_mode_active = active;
+    // Entry starts from the held posture: every world-state toggle reads off.
+    if (active) {
+      for (const input of toggle_inputs) {
+        input.checked = false;
+      }
+    }
+    config.on_author_mode_change(active);
   }
 
   function toggle_panel(panel: HTMLElement): void {
     panel.hidden = !panel.hidden;
     update_actions_visibility();
+    update_author_mode();
   }
 
   function toggle_expert(): void {
@@ -366,12 +403,13 @@ export function create_world_panels<T extends object>(
   }
 
   apply_mode();
-  apply_control_gating();
-  host.append(meadow_panel, clouds_panel, actions_panel);
+  host.append(meadow_panel, clouds_panel);
+  if (actions_panel) {
+    host.append(actions_panel);
+  }
   document.addEventListener("keydown", handle_keydown);
 
   return {
-    set_running,
     read_open_panels() {
       const open: Panel_id[] = [];
       if (!meadow_panel.hidden) open.push("meadow");
@@ -382,12 +420,13 @@ export function create_world_panels<T extends object>(
       meadow_panel.hidden = !open.includes("meadow");
       clouds_panel.hidden = !open.includes("clouds");
       update_actions_visibility();
+      update_author_mode();
     },
     dispose() {
       document.removeEventListener("keydown", handle_keydown);
       meadow_panel.remove();
       clouds_panel.remove();
-      actions_panel.remove();
+      actions_panel?.remove();
     },
   };
 }

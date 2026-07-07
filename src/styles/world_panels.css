@@ -41,11 +41,17 @@
   overflow-y: visible;
 }
 
-.world-panel--actions button {
+.world-panel button {
   font: inherit;
   margin: 0;
   padding: 4px 9px;
   cursor: pointer;
+}
+
+.world-panel__actions-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .world-panel__title {
@@ -55,12 +61,6 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   opacity: 0.55;
-}
-
-.world-panel__note {
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: normal;
 }
 
 .world-panel__row {

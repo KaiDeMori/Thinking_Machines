@@ -30,20 +30,30 @@ describe("world_panels — create_world_panels", () => {
   let host: HTMLElement;
   let panels: World_panels;
   let apply_settings: Mock<(next: Test_settings) => void>;
-  let on_set_running: Mock<(running: boolean) => void>;
+  let on_author_mode_change: Mock<(active: boolean) => void>;
+  let on_toggle: Mock<(active: boolean) => void>;
+  let on_respawn: Mock<() => void>;
+
+  function build_panels(): World_panels {
+    return create_world_panels<Test_settings>(host, {
+      world_id: "test_world",
+      controls: test_controls,
+      initial_settings: { count: 3, glow: false, size_min: 1, size_max: 2, flavor: "plain" },
+      apply_settings,
+      on_author_mode_change,
+      toggles: [{ label: "Animate clouds", panel: "clouds", on_change: on_toggle }],
+      actions: [{ label: "Respawn clouds", panel: "clouds", on_activate: on_respawn }],
+    });
+  }
 
   beforeEach(() => {
     host = document.createElement("div");
     document.body.append(host);
     apply_settings = vi.fn<(next: Test_settings) => void>();
-    on_set_running = vi.fn<(running: boolean) => void>();
-    panels = create_world_panels<Test_settings>(host, {
-      world_id: "test_world",
-      controls: test_controls,
-      initial_settings: { count: 3, glow: false, size_min: 1, size_max: 2, flavor: "plain" },
-      apply_settings,
-      on_set_running,
-    });
+    on_author_mode_change = vi.fn<(active: boolean) => void>();
+    on_toggle = vi.fn<(active: boolean) => void>();
+    on_respawn = vi.fn<() => void>();
+    panels = build_panels();
   });
 
   afterEach(() => {
@@ -57,24 +67,42 @@ describe("world_panels — create_world_panels", () => {
     return panel;
   }
 
-  it("starts with all three panels hidden", () => {
+  it("starts with both settings panels hidden and no actions panel when no action lives there", () => {
     expect(panel_of("meadow").hidden).toBe(true);
     expect(panel_of("clouds").hidden).toBe(true);
-    expect(panel_of("actions").hidden).toBe(true);
+    expect(host.querySelector(".world-panel--actions")).toBeNull();
   });
 
-  it("M and C toggle their panels; the actions panel shows while at least one is open", () => {
+  it("M and C toggle their panels", () => {
     press("m");
     expect(panel_of("meadow").hidden).toBe(false);
-    expect(panel_of("actions").hidden).toBe(false);
     press("c");
     expect(panel_of("clouds").hidden).toBe(false);
     press("m");
     expect(panel_of("meadow").hidden).toBe(true);
-    expect(panel_of("actions").hidden).toBe(false);
     press("C");
     expect(panel_of("clouds").hidden).toBe(true);
-    expect(panel_of("actions").hidden).toBe(true);
+  });
+
+  it("reports the Author Mode boundary once per crossing, not per panel", () => {
+    press("m");
+    expect(on_author_mode_change).toHaveBeenCalledTimes(1);
+    expect(on_author_mode_change).toHaveBeenLastCalledWith(true);
+    press("c");
+    press("m");
+    expect(on_author_mode_change).toHaveBeenCalledTimes(1);
+    press("c");
+    expect(on_author_mode_change).toHaveBeenCalledTimes(2);
+    expect(on_author_mode_change).toHaveBeenLastCalledWith(false);
+  });
+
+  it("open_panels crosses the Author Mode boundary like the hotkeys", () => {
+    panels.open_panels(["meadow", "clouds"]);
+    expect(on_author_mode_change).toHaveBeenCalledTimes(1);
+    expect(on_author_mode_change).toHaveBeenLastCalledWith(true);
+    panels.open_panels([]);
+    expect(on_author_mode_change).toHaveBeenCalledTimes(2);
+    expect(on_author_mode_change).toHaveBeenLastCalledWith(false);
   });
 
   it("hides expert-only rows until E toggles expert mode", () => {
@@ -86,25 +114,52 @@ describe("world_panels — create_world_panels", () => {
     expect(glow_row?.hidden).toBe(true);
   });
 
-  it("disables every control while running and enables on pause", () => {
+  it("never disables the settings controls", () => {
     const inputs = Array.from(host.querySelectorAll<HTMLInputElement>(".world-panel input, .world-panel select"));
     expect(inputs.length).toBeGreaterThan(0);
-    expect(inputs.every((input) => input.disabled)).toBe(true);
-
-    press("m");
-    const play_pause = panel_of("actions").querySelector("button");
-    play_pause?.click();
-    expect(on_set_running).toHaveBeenCalledWith(false);
     expect(inputs.every((input) => !input.disabled)).toBe(true);
-    expect(play_pause?.textContent).toBe("Play");
+  });
 
-    play_pause?.click();
-    expect(on_set_running).toHaveBeenCalledWith(true);
-    expect(inputs.every((input) => input.disabled)).toBe(true);
+  it("renders the world toggle in its panel, forwards changes, and resets it on Author Mode entry", () => {
+    const toggle = panel_of("clouds").querySelector<HTMLInputElement>("input[type=checkbox]");
+    if (!toggle) throw new Error("missing toggle input");
+    press("c");
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event("change"));
+    expect(on_toggle).toHaveBeenCalledWith(true);
+    press("c");
+    press("c");
+    expect(toggle.checked).toBe(false);
+    expect(on_toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders panel-assigned actions in their panel and activates them", () => {
+    const respawn = panel_of("clouds").querySelector<HTMLButtonElement>(".world-panel__actions-row button");
+    if (!respawn) throw new Error("missing respawn button");
+    expect(respawn.textContent).toBe("Respawn clouds");
+    respawn.click();
+    expect(on_respawn).toHaveBeenCalledTimes(1);
+  });
+
+  it("builds the actions panel only for actions without a panel, visible while any settings panel is open", () => {
+    panels.dispose();
+    panels = create_world_panels<Test_settings>(host, {
+      world_id: "test_world",
+      controls: test_controls,
+      initial_settings: { count: 3, glow: false, size_min: 1, size_max: 2, flavor: "plain" },
+      apply_settings,
+      on_author_mode_change,
+      actions: [{ label: "New", on_activate: vi.fn() }],
+    });
+    const actions_panel = panel_of("actions");
+    expect(actions_panel.hidden).toBe(true);
+    press("m");
+    expect(actions_panel.hidden).toBe(false);
+    press("m");
+    expect(actions_panel.hidden).toBe(true);
   });
 
   it("applies edits through apply_settings with the changed field", () => {
-    panels.set_running(false);
     const count_input = panel_of("meadow").querySelector<HTMLInputElement>("input[type=range]");
     if (!count_input) throw new Error("missing count input");
     count_input.value = "7";
@@ -127,13 +182,7 @@ describe("world_panels — create_world_panels", () => {
     panels.dispose();
     press("m");
     expect(meadow_panel.hidden).toBe(true);
-    panels = create_world_panels<Test_settings>(host, {
-      world_id: "test_world",
-      controls: test_controls,
-      initial_settings: { count: 3, glow: false, size_min: 1, size_max: 2, flavor: "plain" },
-      apply_settings,
-      on_set_running,
-    });
+    panels = build_panels();
   });
 });
 

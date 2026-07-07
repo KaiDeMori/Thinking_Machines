@@ -148,6 +148,14 @@ export interface Meadow {
   start(): void;
   step(step_seconds: number): void;
   apply_settings(next: Meadow_settings): void;
+  /** The growth clock, for a host that holds the timeline and later restores it. */
+  read_growth_elapsed_seconds(): number;
+  /** Presents the finished growth without touching the growth clock. */
+  complete_growth(): void;
+  /** Rewinds the growth clock and re-derives the scales, clamped to the current targets;
+   *  growth resumes if it is below them. */
+  restore_growth(elapsed_seconds: number): void;
+  read_growth_complete(): boolean;
   dispose(): void;
 }
 
@@ -661,11 +669,29 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
     apply_settings(next: Meadow_settings) {
       settings = structuredClone(next);
       // Previews the finished look: the growth scales snap to the new targets, and growth
-      // runs again only via start().
+      // runs again only via start() or restore_growth().
       growth_running = false;
       current_grass_scale = settings.grass_height_scale;
       current_flower_scale = settings.flowers_size_scale;
       rebuild();
+    },
+    read_growth_elapsed_seconds() {
+      return growth_elapsed_seconds;
+    },
+    complete_growth() {
+      growth_running = false;
+      current_grass_scale = settings.grass_height_scale;
+      current_flower_scale = settings.flowers_size_scale;
+      post_growth();
+    },
+    restore_growth(elapsed_seconds: number) {
+      growth_elapsed_seconds = elapsed_seconds;
+      growth_running = true;
+      last_growth_post_time = 0;
+      apply_growth();
+    },
+    read_growth_complete() {
+      return current_grass_scale >= settings.grass_height_scale && current_flower_scale >= settings.flowers_size_scale;
     },
     dispose() {
       paint_worker?.terminate();

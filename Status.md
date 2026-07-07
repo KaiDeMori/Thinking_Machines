@@ -14,7 +14,7 @@ The realm seam landed with one refinement over the plan: the realm listing folde
 
 ## Next step
 
-**Verify the CSS untangling** (suite, build, side-by-side), then **custom styles**: the per-user store, the naming dialog, and scene image capture, plus the real per-style shelf images — completing the visual-worlds slice. Then watch time / earned topic-buttons / world realms. **M5 — Music & Soundscapes** stays reordered behind both. The after-growth fps regression is tracked as `[OPEN]` in the roadmap. Side-quest SQ08 is decided and documented, build pending: the driver/author split for the visual worlds — vocabulary in `planning/experience/visuals_nomenclature.md`, decisions in the consolidation doc (The driver/author split).
+**Verify the CSS untangling** (suite, build, side-by-side), then **custom styles**: the per-user store, the naming dialog, and scene image capture, plus the real per-style shelf images — completing the visual-worlds slice. Then watch time / earned topic-buttons / world realms. **M5 — Music & Soundscapes** stays reordered behind both. The after-growth fps regression is tracked as `[OPEN]` in the roadmap. Side-quest SQ08 is built (`tsc`/suite/build green), hand verification in the gallery pending: the driver/author split for the visual worlds — vocabulary in `planning/experience/visuals_nomenclature.md`, decisions and build state in the consolidation doc (The driver/author split).
 
 ## Pointers
 

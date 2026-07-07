@@ -223,6 +223,8 @@ interface Fractal_cloud_simulation {
   begin_ramp_down(): void;
   set_settings(next: Fractal_sky_settings): void;
   respawn_clouds(): void;
+  reconcile_population(): void;
+  reset(): void;
   step(delta_seconds: number): void;
   dispose(): void;
 }
@@ -238,7 +240,7 @@ function create_fractal_cloud_simulation(
   const displacement_node = filter_element.querySelector("feDisplacementMap")!;
   const turbulence_node = filter_element.querySelector("feTurbulence")!;
 
-  const rng = create_rng(seed);
+  let rng = create_rng(seed);
   let settings = initial_settings;
   let clouds: Cloud[] = [];
   let view_width = 0;
@@ -416,12 +418,12 @@ function create_fractal_cloud_simulation(
     },
     set_settings(next) {
       settings = next;
-      // The layer looks apply immediately, so tuning shows them while the loop is paused;
-      // motion fields take effect from the next step.
+      // The layer looks apply immediately, so a held scene shows them at once; motion fields
+      // take effect from the next step.
       apply_layer_styles();
     },
     /** Replaces the whole population with fresh clouds from the current settings, placed
-     *  visibly across the sky, without touching the loop — paused tuning gets instant
+     *  visibly across the sky, without touching the loop — held tuning gets instant
      *  feedback for the fields that otherwise only show on newly entering clouds. */
     respawn_clouds() {
       if (view_width <= 0 || view_height <= 0) {
@@ -438,6 +440,31 @@ function create_fractal_cloud_simulation(
         clouds.push(spawn_cloud_across_sky());
       }
       place_noise_frame();
+    },
+    /** Brings the population to the current target by delta: new clouds appear across the sky,
+     *  excess clouds leave instantly, the rest stay untouched. */
+    reconcile_population() {
+      if (view_width <= 0 || view_height <= 0) {
+        return;
+      }
+      set_phase("running");
+      const target = max_cloud_count();
+      while (clouds.length < target) {
+        clouds.push(spawn_cloud_across_sky());
+      }
+      while (clouds.length > target) {
+        clouds.pop()!.element.remove();
+      }
+      place_noise_frame();
+    },
+    reset() {
+      for (const cloud of clouds) {
+        cloud.element.remove();
+      }
+      clouds = [];
+      rng = create_rng(seed);
+      noise_screen_x = 0;
+      set_phase("idle");
     },
     step(delta_seconds) {
       if (view_width > 0 && view_height > 0) {
@@ -462,7 +489,11 @@ export interface Active_fractal_clouds extends Active_thinking_visual {
   /** Compresses wall-clock time for the whole world (simulation and meadow alike) without
    *  touching the pace constants or their relationships. */
   set_time_scale(factor: number): void;
-  set_running(running: boolean): void;
+  /** Everything to the initial state: the population cleared, the simulation RNG recreated
+   *  from the seed, growth from zero — a pure function of seed and settings. */
+  reset_scene(): void;
+  /** The scene's current state, in the code's own names, for the dev gallery's readout. */
+  read_scene_state(): string;
   /** JS duration of the most recent simulation step, for the dev gallery's readout. */
   read_step_milliseconds(): number;
   /** Rebuilds the cloud population from the current settings without touching the loop. */
@@ -510,18 +541,24 @@ export function create_fractal_clouds(
   }
 
   element.dataset.phase = "idle";
+  let current_phase: Sim_phase = "idle";
   const simulation = create_fractal_cloud_simulation(stage, noise_frame, filter_element, seed, settings, (phase) => {
+    current_phase = phase;
     element.dataset.phase = phase;
   });
 
   let time_scale = 1;
-  let paused = false;
-  // Pause is a zero step, not a stopped loop: the world stays rendered live, so paused tuning
-  // and respawns show immediately, and nothing resets on resume.
+  let author_mode_active = false;
+  let clouds_animating = false;
+  let stored_growth_elapsed_seconds = 0;
+  // A hold is a zero step, not a stopped loop: the world stays rendered live, so held tuning
+  // and respawns show immediately, and nothing resets on resume. Author Mode holds the whole
+  // timeline; the meadow's growth is managed by entry, edits, and exit, and the clouds step
+  // only while the author lets them animate.
   const loop = create_capped_frame_loop((step_seconds) => {
-    const scaled_step_seconds = paused ? 0 : step_seconds * time_scale;
-    simulation.step(scaled_step_seconds);
-    meadow?.step(scaled_step_seconds);
+    const scaled_step_seconds = step_seconds * time_scale;
+    simulation.step(author_mode_active && !clouds_animating ? 0 : scaled_step_seconds);
+    meadow?.step(author_mode_active ? 0 : scaled_step_seconds);
   });
 
   const performance_hint = create_performance_hint({
@@ -535,17 +572,42 @@ export function create_fractal_clouds(
     controls: fractal_clouds_panel_controls({ base_cloud_width }),
     initial_settings: settings,
     apply_settings(next) {
+      const previous_cloud_count = current_settings.target_cloud_count;
       current_settings = next;
       simulation.set_settings(next);
       meadow?.apply_settings(next);
+      if (author_mode_active && next.target_cloud_count !== previous_cloud_count) {
+        simulation.reconcile_population();
+      }
     },
-    on_set_running(next_running) {
-      paused = !next_running;
+    on_author_mode_change(active) {
+      author_mode_active = active;
+      clouds_animating = false;
+      if (active) {
+        stored_growth_elapsed_seconds = meadow?.read_growth_elapsed_seconds() ?? 0;
+        meadow?.complete_growth();
+        if (current_phase !== "running") {
+          simulation.respawn_clouds();
+        }
+      } else {
+        meadow?.restore_growth(stored_growth_elapsed_seconds);
+      }
     },
+    toggles: [
+      {
+        label: "Animate clouds",
+        hint: "Runs the cloud simulation while authoring; the meadow stays held.",
+        panel: "clouds",
+        on_change: (active) => {
+          clouds_animating = active;
+        },
+      },
+    ],
     actions: [
       {
         label: "Respawn clouds",
-        hint: "Replaces the sky's clouds from the current settings, without unpausing.",
+        hint: "Replaces the sky's clouds from the current settings.",
+        panel: "clouds",
         on_activate: () => simulation.respawn_clouds(),
       },
     ],
@@ -574,8 +636,16 @@ export function create_fractal_clouds(
     set_time_scale(factor) {
       time_scale = factor;
     },
-    set_running(running) {
-      panels.set_running(running);
+    reset_scene() {
+      simulation.reset();
+      simulation.begin_ramp_up();
+      meadow?.start();
+      stored_growth_elapsed_seconds = 0;
+    },
+    read_scene_state() {
+      const growth = (meadow?.read_growth_complete() ?? true) ? "grown" : "growing";
+      const author = author_mode_active ? (clouds_animating ? " · author_mode · clouds_animating" : " · author_mode") : "";
+      return `${current_phase} · ${growth}${author}`;
     },
     read_step_milliseconds() {
       return loop.last_step_milliseconds();

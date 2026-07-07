@@ -116,10 +116,15 @@ function activate_visual(visual: Thinking_visual, settings_key: string | null = 
   last_activation = { visual, settings_key };
   active_settings_key = settings_key;
   overlay.activate(with_dev_controls(visual));
+  // A scene opens in the authoring posture: both settings panels visible, the scene completed
+  // and held by Author Mode entry.
+  if (settings_key) {
+    (last_active as Partial<Active_clouds_in_the_sky> | null)?.open_panels?.(["meadow", "clouds"]);
+  }
 }
 
 /** A scene: the world mounted with one of its settings. The button's latest tuned state is
- *  loaded at every (re)creation, so Reset keeps the tuning. */
+ *  loaded at every (re)creation. */
 function scene_visual(world: Gallery_world, style: Gallery_style): Thinking_visual {
   const storage_key = settings_storage_key(world.world_id, style.id);
   return {
@@ -212,9 +217,11 @@ function show_world_settings(world: Gallery_world): void {
   }
 }
 
-// The first world starts out selected, so its settings buttons are one click away.
+// The first world starts out selected and its first style starts immediately, so the page
+// opens straight into a scene in the authoring posture.
 world_buttons[0].dataset.selected = "true";
 show_world_settings(gallery_worlds[0]);
+style_buttons[0]?.click();
 
 add_group("Visuals");
 for (const visual of thinking_visuals) {
@@ -223,19 +230,21 @@ for (const visual of thinking_visuals) {
 }
 
 add_group("Lifecycle");
-add_button("Finish", () => overlay.finish());
-add_button("Reset", () => {
-  if (!last_activation) {
+add_button("Finish", () => {
+  // The dev presses Finish to watch the reply-arrived moment, so leave Author Mode first —
+  // through the normal path — or the held driver would let nothing drain.
+  (last_active as Partial<Active_clouds_in_the_sky> | null)?.open_panels?.([]);
+  overlay.finish();
+});
+add_button("Reset Scene", () => {
+  const active = last_active as Partial<Active_clouds_in_the_sky> | null;
+  if (active?.reset_scene) {
+    active.reset_scene();
     return;
   }
-  // The tuning UI stays in place across a reset: capture which panels are open on the
-  // outgoing world and reopen them on the fresh one.
-  const outgoing = last_active as Partial<Active_clouds_in_the_sky> | null;
-  const open_panels = outgoing?.read_open_panels?.() ?? [];
-  activate_visual(last_activation.visual, last_activation.settings_key);
-  if (open_panels.length > 0) {
-    const incoming = last_active as Partial<Active_clouds_in_the_sky> | null;
-    incoming?.open_panels?.(open_panels);
+  // Visuals without the transport (animated_typography, away) restart by recreation.
+  if (last_activation) {
+    activate_visual(last_activation.visual, last_activation.settings_key);
   }
 });
 
@@ -315,7 +324,10 @@ function sample_fps(now: number): void {
     const step_reader = last_active as { read_step_milliseconds?: () => number } | null;
     const step_milliseconds = step_reader?.read_step_milliseconds?.();
     const step_readout = step_milliseconds === undefined ? "" : ` · step: ${step_milliseconds.toFixed(1)} ms`;
-    fps_counter.textContent = `FPS: ${(fps_frames_since_sample / elapsed_seconds).toFixed(1)}${step_readout}`;
+    const state_reader = last_active as { read_scene_state?: () => string } | null;
+    const scene_state = state_reader?.read_scene_state?.();
+    const state_readout = scene_state === undefined ? "" : ` · ${scene_state}`;
+    fps_counter.textContent = `FPS: ${(fps_frames_since_sample / elapsed_seconds).toFixed(1)}${step_readout}${state_readout}`;
     fps_frames_since_sample = 0;
     fps_sample_start_time = now;
   }
