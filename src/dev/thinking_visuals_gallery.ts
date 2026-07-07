@@ -274,7 +274,7 @@ const copy_settings_button = add_button("Copy JSON", async () => {
   }, 1200);
 });
 
-// Throwaway floating panel (lower-left, dev only) for tuning the style emblems: pick a shipped
+// Throwaway floating panel (bottom-centre, dev only) for tuning the style emblems: pick a shipped
 // style to paint its emblem from the button's current (tuned) settings, and reroll the seed.
 // Independent of any running scene, and out of the controls strip so it never breaks the layout.
 const thumbnail_panel = document.createElement("div");
