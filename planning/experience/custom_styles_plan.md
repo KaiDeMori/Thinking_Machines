@@ -65,7 +65,7 @@ The world factories gain it as a trailing optional argument after `seed`, defaul
 
 ## Build order
 
-Each step ends at a green gate (`tsc` / suite / build) and, where it has a runtime surface, a gallery or in-app check. Steps are sequenced so a working scene is never broken for long. Steps 1–3 are built and the emblems already honour the panel settings; steps 4–7 remain (see Progress, below).
+Each step ends at a green gate (`tsc` / suite / build) and, where it has a runtime surface, a gallery or in-app check. Steps are sequenced so a working scene is never broken for long. Steps 1–4 are built and the emblems already honour the panel settings; steps 5–7 remain (see Progress, below).
 
 1. The store and the cache, headless. Add the object store and version bump; write `custom_style_store.ts` and `custom_styles.ts` with the subscribe seam and Object-URL lifecycle. No UI yet. Verify: unit tests for the pure helpers (id minting, record building, the world-grouping and creation-order of `custom_styles_for_world`) by seeding the cache directly; `tsc`/suite/build green.
 
@@ -96,11 +96,12 @@ Each step ends at a green gate (`tsc` / suite / build) and, where it has a runti
 - The emblem is painted on a document-level scratch canvas (the proven capture path, filters in `document.body`) and shown in the dialog as pixels, decoupling where the emblem is painted from where the dialog is styled.
 - Shipped shelf images are emblems too — emblems for all, not scene captures.
 - Names may collide; the name field is empty with a `<Title>` placeholder and Save is disabled until non-empty.
+- The modal is a `<dialog>`/`showModal()` mounted in the world's shadow root; it promotes to the top layer and its `::backdrop` styles from the shadow-root sheet (verified in the gallery). The dialog specifies every control's own colours (`color-scheme: light`, explicit background/text/border) so none follow the browser or OS theme.
 
 ## Deliberately underspecified, to refine during build
 
-- The dialog's internal layout and exact look within the world style — refined by feel during the build.
-- Whether the modal is a `<dialog>`/`showModal()` or a plain positioned overlay in the shadow root — settled during the build by what behaves (the top-layer-in-shadow-root and `::backdrop` handling is the unknown to check).
+- The dialog's internal layout and exact look within the world style — refined by feel as the slice fills in.
+- Specifying the cloud-worlds chrome explicitly rather than leaning on UA/OS-theme control defaults: the dialog now does (step 4), but `world_panels.css` (panels, buttons, inputs) still falls back to them. Worth a focused pass across the whole cloud-worlds domain, broader than this slice.
 
 ## Out of scope
 
@@ -110,7 +111,7 @@ Each step ends at a green gate (`tsc` / suite / build) and, where it has a runti
 
 ## Progress
 
-Steps 1–3 are built and gated green (`tsc` / suite / build); steps 4–7 remain.
+Steps 1–4 are built and gated green (`tsc` / suite / build); steps 5–7 remain.
 
 1. Store and cache — done. `src/storage/custom_style_store.ts` holds the per-call open/transact/close CRUD and the pure `mint_style_id` / `build_custom_style_record` seams; `src/thinking_visuals/custom_styles.ts` is the in-memory cache (`custom_styles_for_world`, `subscribe`, the Object-URL lifecycle, and `save_new` / `update` / `delete` / `load_for_user` driving the store). IndexedDB is at version 2 with the `custom_styles` store (`style_id` key, `by_user` index). Deviations from the design shape, all agreed: a `created_at` (ISO string) carries creation-order; `style_id` is a bare `crypto.randomUUID()`, consistent with every other id, rather than the illustrative `style_7f3a`; the image Blob is embedded and `origin` is implicit in the store, re-added in the cache view. Unit tests cover the pure seams; the IndexedDB plumbing is untested, matching the other stores.
 
@@ -119,3 +120,5 @@ Steps 1–3 are built and gated green (`tsc` / suite / build); steps 4–7 remai
 3. Thumbnail capture — done, gallery-verified, usable as-is with tuning ongoing. `src/thinking_visuals/thumbnail/thumbnail.ts` is the capture surface (painter registry, `paint_thumbnail`, `canvas_to_blob` at WebP 0.92, `thumbnail_size` 128, `world_has_thumbnail`); `thumbnail_scene.ts` is the shared sky, cloud layout, and meadow strip reusing the flora primitives; the two emblem painters live beside them. The cloud effects use Route 2 — the cloud draws through the worlds' own SVG filter kinds via `context.filter = url(#id)`, the filter elements configured per capture by `thumbnail_filters.ts` from a spec. All puffs of a cloud fill in one operation, so the filter merges (goo) and displaces (turbulence) the whole cloud rather than each circle.
 
    An intermediate params layer, `thumbnail_params.ts`, maps the scene Settings to the quantities the painters consume, with every scaling constant named in one block — the tuning home. Counts compress and clamp (`target_cloud_count` → a few scattered clouds, `field_tuft_count`, `flowers_count`); sizes scale from the style's own targets (`grass_height_scale`, `flowers_size_scale`, `scale_min/max`); `layer_opacity` is honoured; churn becomes a static per-puff jitter — its frozen deformation; the near/far fringe, leaf chance, and colour jitter are honoured; and the cloud filters scale with the cloud-size ratio — the clouds turbulence/goo track cloud size, the fractal filter takes `displacement_scale` + `noise_octaves` from the panel. Motion-only fields (speed, bob, drift, fades, lifespan) stay out by nature. The dev tuning preview is a floating panel at the gallery's bottom centre, above the overlay's z-index; the tuning loop is to change a setting in the scene panels (persists per style), re-select the style in the Thumbnails panel, and reroll. Verified in the gallery: every scene filter reads in the emblem, the four cloud modes are distinct, and the honoured settings visibly move the emblem.
+
+4. The dialog, world-hosted — done, gallery-verified. `src/thinking_visuals/custom_style_dialog.ts` is `open_custom_style_dialog(options)`, resolving `{ action: "save"; name; image_blob } | { action: "delete" } | { action: "cancel" }` and persisting nothing (the caller does that in step 5). `src/styles/custom_style_dialog.css` is a world-domain sheet both cloud worlds now carry into their shadow roots. The emblem is painted on an off-screen document-level scratch canvas (so the capture path's `document.body` filters resolve) and shown in the preview via `drawImage`; Save captures that canvas to a Blob. Reroll re-seeds; the name field placeholders `<Title>` and gates Save until non-empty; edit mode pre-fills the name and offers a two-step Delete; ESC, Cancel, and a backdrop click all dismiss without writing; the modal stops its keydowns so the world's `M`/`C`/`E` do not fire behind it. The `<dialog>`/`showModal()` question is settled for `<dialog>`: it promotes to the top layer and its `::backdrop` styles from the shadow-root sheet, verified in the gallery — the plain-overlay fallback is not needed. The gallery carries a temporary hook (the "Custom style (dialog)" group) that opens the dialog against the mounted world and logs the outcome; it is removed when step 5 wires the real New/Update actions. A chrome fix landed with it: the dialog names every control's own background, text, and border (and `color-scheme: light`) so none fall back to the browser or OS theme.
