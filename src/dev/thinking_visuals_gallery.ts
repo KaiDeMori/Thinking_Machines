@@ -115,11 +115,13 @@ let active_settings_key: string | null = null;
 function activate_visual(visual: Thinking_visual, settings_key: string | null = null): void {
   last_activation = { visual, settings_key };
   active_settings_key = settings_key;
+  // Read the outgoing scene's panel visibility before it is torn down, so a mode switch carries
+  // it forward instead of resetting it — only the very first scene opens in the authoring
+  // posture; every later switch leaves visibility exactly where the user last put it.
+  const carried_open_panels = (last_active as Partial<Active_clouds_in_the_sky> | null)?.read_open_panels?.() ?? ["meadow", "clouds"];
   overlay.activate(with_dev_controls(visual));
-  // A scene opens in the authoring posture: both settings panels visible, the scene completed
-  // and held by Author Mode entry.
   if (settings_key) {
-    (last_active as Partial<Active_clouds_in_the_sky> | null)?.open_panels?.(["meadow", "clouds"]);
+    (last_active as Partial<Active_clouds_in_the_sky> | null)?.open_panels?.(carried_open_panels);
   }
 }
 
