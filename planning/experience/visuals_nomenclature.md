@@ -12,6 +12,14 @@ Owns Scene Time and the transport events. Operated by the app and the gallery, n
 
 Active while any panel UI is visible; edits Settings, applied live against the Completed Scene. The scene state is stored when the first UI opens and restored when the last UI closes.
 
+## Run-time field
+
+A Settings field the engine reads continuously; edits show immediately by nature.
+
+## Spawn-time field
+
+A Settings field baked into an entity at spawn. In Author Mode, an edit reconciles the population immediately — for cloud count, an increase spawns the new clouds across the sky, a decrease removes the excess. RNG re-rolls making the scene jump are expected.
+
 ## Scene Time
 
 The Driver's clock; starts at zero on Reset Scene.
