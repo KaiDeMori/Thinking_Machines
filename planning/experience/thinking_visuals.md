@@ -12,7 +12,7 @@ The single vocabulary, used verbatim across code labels, this doc, and the world
 - Settings — the flat object of a world's engine values (today `Cloud_mode`). Pure look/motion knobs; carries no identity and no pace fields.
 - Style — a world's Settings, named (and, when saved, with an image): World + Settings, named = Style. Shipped or user-saved.
 - Mode — a style we shipped (cartoon, fluffy, turbulent, gooey). Every mode is a style; not every style is a mode.
-- Shelf — the selection UI on the waiting screen: every style is one button, image plus caption, clustered by world.
+- Shelf — the selection UI on the waiting screen: every style is one button, image plus caption; shipped styles clustered by world in a fixed top band, the user's saved styles intermixed in a bottom band.
 - Panel — one surface of the in-visual tuning UI, owned by a world. The cloud worlds have three: the Meadow panel (top-left corner), the Clouds panel (bottom-right corner), and the actions panel (top edge, centered).
 - Friendly mode / Expert mode — the two levels of a settings panel's controls: friendly is a small hand-picked subset, expert is the full set of the panel's group. One expert flag per world, toggled by `E`, switches all of the world's panels at once and persists per user and world.
 - Driver — a world's animation simulation; owns Scene Time and the transport events.
@@ -32,9 +32,9 @@ The meadow: the hills with growing grass and flowers (lab: `src/dev/lab/enhanced
 
 ## The shelf
 
-The shelf replaces the icon-only row on the waiting screen. Every selectable visual is one button — an image with a caption beneath — so selection happens on the waiting screen and the visual itself needs no selection UI. Buttons cluster by world; built-ins keep a fixed order; custom styles append in creation order within their world's cluster. Custom styles are per-user. Built-in button images are prepared assets; a custom style's image is captured from the live scene when it is saved (downscaled and cropped — recognition matters more than fidelity).
+The shelf replaces the icon-only row on the waiting screen. Every selectable visual is one button — an image with a caption beneath — so selection happens on the waiting screen and the visual itself needs no selection UI. It has two bands: a top band of the shipped styles, clustered by world in fixed order, and a bottom band of the user's saved styles, all worlds intermixed in creation order, with a thin seam between them that appears only once the user has styles. The split freezes the shipped buttons' positions — saving a style only grows the bottom band, never reflows the top — and mixing worlds costs nothing, since each style's world is carried by its emblem. Custom styles are per-user; a saved style's image is its emblem (a 128px thumbnail painted offline from the settings, recognition over fidelity), while shipped buttons use a prepared image.
 
-Built for the shipped styles (the four modes, Fractal's Natural, and one button each for `animated_typography` and `away`); the button images are a shared placeholder until the in-world controls allow clean per-style captures. Custom styles join with the panel work. Build details: `cloud_worlds_consolidation.md` (The shelf).
+Built. The shipped styles are the four cloud modes, Fractal's Natural, and one button each for `animated_typography` and `away`; their images are a shared placeholder until per-style emblems replace them (the last thread of the custom-styles slice). Build details: `custom_styles_plan.md` and `cloud_worlds_consolidation.md` (The shelf).
 
 ## In-visual tuning
 
