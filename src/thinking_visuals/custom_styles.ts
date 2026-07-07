@@ -79,6 +79,13 @@ export function custom_styles_for_world(world_id: string): Custom_style_entry[] 
   return select_world_styles(items.map(project), world_id);
 }
 
+/** Every saved style across all worlds, in creation order — the shelf's user band reads this. */
+export function all_custom_styles(): Custom_style_entry[] {
+  return items
+    .map(project)
+    .sort((first, second) => first.created_at.localeCompare(second.created_at));
+}
+
 /** Loads a user's saved styles into the cache, replacing whatever was held and revoking its
  *  image URLs. The one asynchronous entry point; every reader afterwards is synchronous. */
 export async function load_custom_styles_for_user(user_id: string): Promise<void> {
