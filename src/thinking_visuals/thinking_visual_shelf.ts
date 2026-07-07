@@ -9,6 +9,7 @@ export interface Shelf_button_definition {
   button_id: string;
   caption: string;
   image_url: string;
+  origin: "shipped" | "user";
   visual: Thinking_visual;
 }
 
@@ -72,6 +73,7 @@ function buttons_for_world(world: Thinking_visual): Shelf_button_definition[] {
           button_id: world.id,
           caption: world.accessible_name,
           image_url: shelf_image_url(placeholder_image_name),
+          origin: "shipped",
           visual: world,
         },
       ];
@@ -89,6 +91,7 @@ function style_button(
     button_id,
     caption: label,
     image_url: shelf_image_url(placeholder_image_name),
+    origin: "shipped",
     visual: {
       id: button_id,
       hint_icon: world.hint_icon,
@@ -110,6 +113,7 @@ function custom_style_button(
     button_id,
     caption: entry.name,
     image_url: entry.image_url,
+    origin: "user",
     visual: {
       id: button_id,
       hint_icon: world.hint_icon,
@@ -130,7 +134,15 @@ export function build_thinking_visual_shelf(
     for (const cluster of shelf_clusters()) {
       const cluster_element = document.createElement("div");
       cluster_element.className = "thinking-visual-shelf__cluster";
+      let previous_origin: Shelf_button_definition["origin"] | null = null;
       for (const definition of cluster.buttons) {
+        // A divider marks the seam where a world's shipped styles give way to the user's saved
+        // ones, so the two groups read as distinct within the cluster.
+        if (previous_origin === "shipped" && definition.origin === "user") {
+          const divider = document.createElement("div");
+          divider.className = "thinking-visual-shelf__divider";
+          cluster_element.append(divider);
+        }
         const button = document.createElement("button");
         button.type = "button";
         button.className = "thinking-visual-shelf__button";
@@ -144,6 +156,7 @@ export function build_thinking_visual_shelf(
         button.append(image, caption);
         button.addEventListener("click", () => on_choose(definition.visual));
         cluster_element.append(button);
+        previous_origin = definition.origin;
       }
       shelf.append(cluster_element);
     }

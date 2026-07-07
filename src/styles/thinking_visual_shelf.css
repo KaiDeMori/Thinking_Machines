@@ -18,6 +18,13 @@
   align-items: flex-start;
 }
 
+.thinking-visual-shelf__divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 0 var(--space-xs);
+  background: var(--color-border);
+}
+
 .thinking-visual-shelf .thinking-visual-shelf__button {
   display: flex;
   flex-direction: column;
