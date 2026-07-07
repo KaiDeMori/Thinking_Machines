@@ -290,6 +290,24 @@ thumbnail_buttons.className = "thumbnail-panel__buttons";
 thumbnail_panel.append(thumbnail_title, thumbnail_preview, thumbnail_buttons);
 document.body.append(thumbnail_panel);
 
+// The panel floats over the scene, so it starts hidden and the dev reveals it only while tuning
+// emblems; otherwise it sits in the way of fine-tuning the running scene.
+add_group("Thumbnails");
+let thumbnail_panel_visible = false;
+const thumbnail_toggle_button = add_button("Show", () => {
+  thumbnail_panel_visible = !thumbnail_panel_visible;
+  apply_thumbnail_panel_visibility();
+});
+
+/** Reflects the current toggle state onto both the floating panel and its strip button.
+ *  Inline display beats the panel class's own `display: flex`, so an empty string restores it. */
+function apply_thumbnail_panel_visibility(): void {
+  thumbnail_panel.style.display = thumbnail_panel_visible ? "" : "none";
+  thumbnail_toggle_button.dataset.selected = thumbnail_panel_visible ? "true" : "false";
+  thumbnail_toggle_button.textContent = thumbnail_panel_visible ? "Hide" : "Show";
+}
+apply_thumbnail_panel_visibility();
+
 const thumbnail_context = thumbnail_preview.getContext("2d");
 let thumbnail_choice: { world_id: string; settings: object } | null = null;
 
