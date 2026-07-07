@@ -52,7 +52,9 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 - A Style describes exactly one state — the Completed Scene: pace is invariant and the t=0 state is fully derived from the settings, so nothing time-shaped is authorable and authoring needs no time controls. The vocabulary (Scene Time, the transport events, Author Mode, the field categories) lives in `experience/visuals_nomenclature.md`.
 - Author Mode is active while any panel UI is visible. Entry completes the scene — Complete Growth always, Complete Clouds only when the population is not already in the steady regime — and halts the driver. Every control applies live; the read-only-while-running rule and the "Pause to edit" note are removed. The growth state is stored when the first panel opens and restored when the last closes, clamped to targets lowered below it; clouds are not rewound.
 - The actions panel carries the style actions only — "New" mints a custom style from the current settings, "Update" additionally exists when the world was loaded with a user style, the current settings becoming the new targets in both cases; the naming dialog for "New" is designed later. Play/Pause is removed. Image capture happens at the Completed Scene by construction.
-- The Clouds panel gains the cloud-authoring aids: the Animate-clouds toggle (flips the driver between halted and running; default frozen on entry; at the Completed Scene the clouds are the only visible motion) and Respawn Clouds, moved from the actions panel.
+- The Clouds panel gains the cloud-authoring aids: the Animate-clouds toggle (steps the cloud simulation only; default frozen on entry) and Respawn Clouds, moved from the actions panel. The meadow never steps while Author Mode is active — its growth is fully managed by entry (complete), edits (snap), and exit (restore) — so the toggle is structurally clouds-only.
+- Reset Scene is a pure function of seed and settings: the simulation RNG is recreated from the seed, growth and the stored author memory go to zero, the population is cleared and ramps up anew. Under an active Author Mode the scene then sits at its initial state, held; the state readout says so.
+- `finish()` needs no Author Mode handling: the overlay's reveal is independent of the world's phase, the ramp_down simply does not progress while held, and dispose ends the scene regardless.
 - Settings fields fall into two categories: run-time fields the engine reads continuously (live by nature) and spawn-time fields baked into an entity at spawn. In Author Mode a spawn-time edit reconciles the population immediately; cloud count reconciles by delta — an increase spawns the new clouds across the sky, a decrease removes the excess. The mechanism for the other spawn-time fields is decided per field at build time; RNG re-rolls that make the scene jump are expected behavior.
 - The halt keeps the zero-step semantics: the world stays rendered live (tuning and respawns show immediately, the readouts keep reporting), nothing resets on resume, and the meadow skips zero steps so the wall-clock gate cannot re-post unchanged growth to the paint worker.
 - To verify at build time: whether `respawn_clouds` in `clouds_in_the_sky` varies the clouds' ages (Complete Clouds needs varied ages), and whether bob is a wall-clock CSS animation like churn (keeps moving while halted) or stepped (halts).
@@ -141,7 +143,7 @@ Rule of the work: experiment code is authoritative. Algorithms and values are li
 
 ## Open questions
 
-- Reset Scene while Author Mode is active (the gallery's panels stay open across it): how the completion rule and the stored/restored state interact — decided when we can see it running.
+- None currently.
 
 ## State
 
