@@ -10,7 +10,7 @@ Owns Scene Time and the transport events. Operated by the app and the gallery, n
 
 ## Author Mode
 
-Active while any panel UI is visible; edits Settings, applied live against the Completed Scene. The scene state is stored when the first UI opens and restored when the last UI closes.
+Active while any panel UI is visible. Entry completes the scene and halts the Driver; edits Settings, applied live against the Completed Scene. The Clouds panel carries a toggle that lets the clouds animate (default frozen). The scene state is stored when the first UI opens and restored when the last UI closes.
 
 ## Run-time field
 
