@@ -1,6 +1,6 @@
 # Custom styles — build plan
 
-The build plan for the custom-styles step that closes visual-worlds slice 1: Save mints a per-user style (naming dialog + scene image capture), the shelf picks up user styles, and rename/delete exist for user-owned styles. Standalone for now; folds into `cloud_worlds_consolidation.md` once the design settles.
+The build plan for the custom-styles step that closes visual-worlds slice 1: Save mints a per-user style (naming dialog + offline emblem capture), the shelf picks up user styles, and rename/delete exist for user-owned styles. Standalone for now; folds into `cloud_worlds_consolidation.md` once the design settles.
 
 Design source: `thinking_visuals.md` (Custom styles, The shelf) and `visuals_nomenclature.md`. This doc records the architecture and the sequenced build; the code is ground truth where they disagree.
 
@@ -9,28 +9,32 @@ Design source: `thinking_visuals.md` (Custom styles, The shelf) and `visuals_nom
 - The thumbnail is a hand-authored emblem of a style, not a screengrab of the live scene. The live clouds are DOM/CSS (`clouds_in_the_sky`) and SVG (`fractal_clouds`), not canvas, so there is nothing to grab; the emblem is a separate offline canvas driven only by Settings, tuned per world, starting simple.
 - A Style is `World + Settings, named`. Identity is a generated `style_id`, never the user's name; names may collide, ids do not.
 - Cleanest over fastest. Custom styles and their images load fully at startup; the only runtime mutations are add / update / delete, always one style at a time, never a mass operation.
-- The store, the dialog, and the capture are app-level machinery shared by both cloud worlds; the per-world specifics (the emblem painter, the settings shape) stay owned by the world.
+- The store, the dialog, and the capture are shared machinery used by both cloud worlds; the dialog is world-hosted for its look — mounted into the active world's shadow root and styled by the world's sheets, never the app theme — and the per-world specifics (the emblem painter, the settings shape) stay owned by the world.
 
 ## Architecture at a glance
 
-Data flow for Save: the world's New action reads the live authored settings and calls the custom-style controller; the controller opens the dialog; the dialog paints the emblem live from the settings and a seed and lets the user reroll and name; on commit the controller mints a `style_id`, turns the preview into a Blob, writes one record to the per-user IndexedDB store, and updates the in-memory cache; the cache notifies the shelf, which re-renders its custom clusters. Update follows the same path against an existing `style_id`; Delete removes the record and the cache entry.
+Data flow for Save. The world holds the current `Style_context` as mutable state, not just a mount-time argument. Opening a panel enters Author Mode and shows the actions panel; New is always present, Update only while the binding's origin is `user`. New reads the live authored settings and calls the controller with the world's shadow host, the world id, and the settings; the controller resolves the user id, opens the dialog in that host, and paints the preview from the settings and a rerollable seed. On commit the controller captures the emblem to a Blob and calls the cache's `save_new_custom_style`, which mints the `style_id`, writes one record to the per-user store, and notifies; the controller returns the new `style_id`, and the world adopts it into its binding so Update now targets it. Update runs the same dialog in edit mode against an existing `style_id` — name pre-filled, emblem re-painted from the current settings — and calls `update_custom_style`. Delete, behind a two-step confirm in edit mode, calls `delete_custom_style`, and the world releases its binding back to New-only. Every notify re-renders the shelf's custom clusters.
+
+Two seams keep this robust against the environment. The emblem is painted on a document-level scratch canvas via the proven capture path (`paint_thumbnail` + `canvas_to_blob`), whose SVG filter elements live in `document.body`; the dialog's preview is drawn from that canvas's pixels rather than painting inside the shadow root, so the filter references resolve exactly as they do in the gallery no matter where the dialog is mounted. And the user id is `read_current_user_id()` with a fixed synthetic fallback for the dev gallery, resolved in one helper so a save always targets the same id the shelf loaded.
 
 New modules:
 
 - `src/storage/custom_style_store.ts` — the IndexedDB CRUD for `Stored_custom_style`, plus pure helpers (`mint_style_id`, record building) that are the unit-tested surface. Follows the existing store pattern (open, transact, close per call).
 - `src/thinking_visuals/custom_styles.ts` — the in-memory cache: loads a user's styles at startup, owns the image Object URLs, exposes synchronous readers (`custom_styles_for_world`) and a subscribe/notify seam, and drives the store writes on add / update / delete.
 - `src/thinking_visuals/visuals/meadow_flora.ts` — the flora primitives extracted for reuse: the flower palette and colour helpers (`hex_to_hsl`, `nudge_flower_color`) and the two draw functions (`draw_blade`, `draw_flower`) made pure. Imported by the paint worker, by `meadow.ts` for its colour construction, and by the thumbnail painters.
-- `src/thinking_visuals/thumbnail/thumbnail.ts` — the capture surface: the per-world emblem-painter registry keyed by `world_id`, `paint_thumbnail(canvas, world_id, settings, seed)`, `canvas_to_blob(canvas)`, and the `thumbnail_size` constant (128).
+- `src/thinking_visuals/thumbnail/thumbnail.ts` — the capture surface: the per-world emblem-painter registry keyed by `world_id`, `paint_thumbnail(context, world_id, settings, seed)`, `canvas_to_blob(canvas)`, and the `thumbnail_size` constant (128).
 - `src/thinking_visuals/thumbnail/clouds_in_the_sky_thumbnail.ts` and `fractal_clouds_thumbnail.ts` — the two emblem painters (a puff-cluster silhouette and a soft displaced blob over a meadow strip).
-- `src/thinking_visuals/custom_style_dialog.ts` + `src/styles/custom_style_dialog.css` — the create/edit/delete modal: preview canvas, reroll, name field, Save/Cancel, and Delete in edit mode.
-- `src/thinking_visuals/custom_style_controller.ts` — `begin_save_new(world_id, settings)` and `begin_edit(style_id, world_id, settings)`; ties dialog, capture, store, and cache together.
+- `src/thinking_visuals/custom_style_dialog.ts` + `src/styles/custom_style_dialog.css` — the create/edit/delete modal, mounted into the active world's shadow host and styled by its own sheet carried into that shadow root beside the world's other sheets, so it wears the world look. Preview canvas (drawn from the scratch capture), reroll, name field (placeholder `<Title>`, Save disabled until non-empty), Save/Cancel, and a two-step Delete in edit mode. World-agnostic: it takes the host, the world id, the mode, the initial name, and the settings, and returns name-plus-Blob on commit.
+- `src/thinking_visuals/custom_style_controller.ts` — `begin_save_new(host, world_id, settings)` and `begin_edit(host, style_id, world_id, settings)`, each resolving the user id, running the scratch-canvas capture, driving the store-backed cache, and returning the outcome so the world can rebind: a saved `style_id`, an update, a delete, or a cancel. Ties dialog, capture, and cache together. The user-id resolution (`read_current_user_id()` with the synthetic gallery fallback) lives here in one helper, shared with the boot load.
 
 Modified modules:
 
 - `src/storage/indexed_db.ts` — bump `database_version` to 2, add `custom_styles_store_name` keyed by `style_id` with a `by_user` index, create it in `onupgradeneeded`.
 - `src/thinking_visuals/visuals/meadow_paint_worker.ts` and `meadow.ts` — import the extracted flora primitives instead of holding them.
-- `src/thinking_visuals/visuals/clouds_in_the_sky.ts` and `fractal_clouds.ts` — accept an optional `style_context` and add the New (always) and Update (user-origin only) actions to the panels.
+- `src/thinking_visuals/visuals/clouds_in_the_sky.ts` and `fractal_clouds.ts` — accept an optional `style_context` (trailing, after `seed`, defaulting to `{ origin: "shipped" }`) and hold it as mutable state. They carry the dialog's sheet into their shadow root, register New (always) and Update (shown only while origin is `user`) on the actions panel via `panel: undefined`, and pass their shadow host to the controller. New adopts the returned `style_id`; Delete releases the binding; the actions panel's Update visibility follows the binding.
 - `src/thinking_visuals/thinking_visual_shelf.ts` — append the cache's custom styles per world after the shipped ones, wire the custom button's `create()` with its `style_context`, and re-render on cache change.
+- `src/thinking_visuals/panels/world_panels.ts` — a small addition so a world can toggle an action's visibility at runtime: `World_panel_action` gains a stable key and `World_panels` exposes a setter. Update registers hidden and appears when the binding becomes user-origin.
+- `src/main.ts` (and the onboarding-promotion path) — kick off `load_custom_styles_for_user` for the resolved user once the current user is known, so the shelf has the cache when it renders; the dev gallery loads the synthetic user itself.
 
 ## Data shapes
 
@@ -57,7 +61,7 @@ type Style_context =
   | { origin: "user"; style_id: string };
 ```
 
-The world factories gain it as a trailing optional argument after `seed`, defaulting to `{ origin: "shipped" }`. New is offered unconditionally; Update only when `origin === "user"`, targeting that `style_id`.
+The world factories gain it as a trailing optional argument after `seed`, defaulting to `{ origin: "shipped" }`, and hold it as mutable state: New adopts the minted `style_id` and Delete releases it, so a session started from a shipped style can become a user style, and back, without a remount. New is offered unconditionally; Update only while `origin === "user"`, targeting that `style_id`.
 
 ## Build order
 
@@ -69,13 +73,13 @@ Each step ends at a green gate (`tsc` / suite / build) and, where it has a runti
 
 3. The thumbnail capture. The registry and `paint_thumbnail` / `canvas_to_blob`, then the two emblem painters, starting simple — a recognizable cloud silhouette per world over a few flowers and tufts, honouring the settings that read at a glance (flora look colours, cloud count/size feel, and the coarse cloud character). Verify: a throwaway gallery button that paints an emblem into a visible canvas and rerolls, eyeballed for both worlds; iterate the hyper-parameters here.
 
-4. The dialog. The `<dialog>` at document level with the live preview, reroll, name field, and Save/Cancel; Delete appears in edit mode. It is world-agnostic, taking `world_id`, mode, initial name, and settings, and returning name-plus-Blob on commit. Verify: opened from a temporary gallery hook, create and edit both round-trip; ESC and Cancel dismiss without writing.
+4. The dialog, world-hosted. `custom_style_dialog.ts` builds the modal and `custom_style_dialog.css` becomes a world-domain sheet the cloud worlds carry into their shadow roots. The dialog mounts into a passed host, paints its preview from a document-level scratch capture, rerolls the seed, edits the name (placeholder `<Title>`, Save disabled until non-empty), and in edit mode offers a two-step Delete. Verify from a temporary gallery hook inside a mounted world: create and edit round-trip, the modal wears the world look, ESC and Cancel dismiss without writing. Settle here whether the modal is a `<dialog>`/`showModal()` or a plain positioned overlay in the shadow root, by what behaves — the top-layer-in-shadow-root and `::backdrop` handling is the thing to check.
 
-5. The controller and the world wiring. `custom_style_controller` composes dialog + capture + store + cache. Add `style_context` to both world factories and the New/Update actions to their panels (actions panel, top-centre, via `panel: undefined`). Verify in the gallery: New opens the dialog, saving writes a record and the cache gains it; the actions panel shows New (and Update is absent for shipped styles, as expected there).
+5. The controller, the live binding, and the world wiring. `custom_style_controller` composes dialog + scratch capture + cache and returns the outcome. Add `style_context` to both world factories as mutable state, register New/Update on the actions panel (top-centre, via `panel: undefined`), thread the shadow host to the controller, and wire adopt-on-new / release-on-delete through the panels' new action-visibility setter. Resolve the user id in one helper (`read_current_user_id()` with the synthetic gallery fallback). Verify in the gallery: New opens the dialog and saves; the cache gains the style and the actions panel now shows Update targeting it; Update re-saves; Delete removes it and Update disappears; a shipped-style mount shows New only.
 
-6. The shelf. `shelf_clusters()` appends the cache's custom styles per world in creation order; the custom button's `create()` passes `{ origin: "user", style_id }` and its image comes from the cache's Object URL; the shelf subscribes and re-renders on change. Kick off the cache load for the current user at app boot. Verify in-app end to end: author a style, Save, watch the button appear on the waiting-screen shelf, select it, confirm the world mounts with Update available, Update it, then Delete it and watch the button leave.
+6. The shelf. `shelf_clusters()` appends the cache's custom styles per world in creation order; each custom button's `create()` binds `{ origin: "user", style_id }` (the world casts the stored settings on load) and its image is the cache's Object URL; the shelf subscribes and re-renders on change. Kick off the cache load for the resolved user at app boot and after onboarding promotion. Verify in-app end to end: author a style, Save, leave the world and see the button on the waiting-screen shelf, select it, confirm the world mounts with Update available, Update it, then Delete it and watch the button leave.
 
-7. The real per-style shelf images for the shipped styles. With capture in hand, replace the shared `Mode_placeholder` with per-style emblems (or captures) for the shipped modes and Natural. This is the last thread of the slice; it can trail the rest.
+7. Emblems for the shipped styles. With capture in hand, replace the shared `Mode_placeholder` on the shelf with a per-style emblem for every shipped style — the four cloud modes and Fractal's Natural — painted through the same painter, so shipped and custom read as one system; the styleless worlds (`animated_typography`, `away`) keep their own images. Emblems for all, not scene captures. The last thread of the slice; it can trail the rest.
 
 ## Decisions locked
 
@@ -85,13 +89,18 @@ Each step ends at a green gate (`tsc` / suite / build) and, where it has a runti
 - The thumbnail is a per-world emblem painter driven by Settings and a rerollable seed, sharing the meadow's flora primitives; recognition over fidelity.
 - The emblem honours settings through an intermediate params layer (`thumbnail_params.ts`): a per-world Settings→thumbnail mapping with every scaling constant in one tunable block. Counts compress-and-clamp, sizes/opacity/filters scale to emblem size, churn shows as a static deformation, and the cloud effects reuse the worlds' SVG filters via `context.filter` (`thumbnail_filters.ts`, configured per capture); motion-only fields stay out.
 - Identity threads as `Style_context` on the world factory; the world owns its New/Update actions and calls the controller directly (matching how the panels already call the user store directly).
+- The dialog is world-owned chrome: mounted into the active world's shadow host and styled by its own sheet carried into the shadow root, so it wears the world look, not the app theme. Consequence: naming, re-emblem, and delete are reachable only from the in-scene expert UI — there is no app-level or shelf-level style-management surface, and the once-considered per-button shelf delete is a principled no.
+- The world's `Style_context` is live, not mount-time only: New adopts the minted `style_id` (Update then targets it), Delete releases it back to New-only, and the actions panel reflects the binding.
+- Update opens the dialog in edit mode (name pre-filled, emblem re-painted from the current settings) rather than a silent one-click overwrite; one dialog is the single home for name, emblem, save-over, and delete. Delete sits behind a two-step confirm.
+- The user id is `read_current_user_id()` with a fixed synthetic fallback for the dev gallery, resolved in one helper and shared by the boot load and the controller so a save targets the id the shelf loaded.
+- The emblem is painted on a document-level scratch canvas (the proven capture path, filters in `document.body`) and shown in the dialog as pixels, decoupling where the emblem is painted from where the dialog is styled.
+- Shipped shelf images are emblems too — emblems for all, not scene captures.
+- Names may collide; the name field is empty with a `<Title>` placeholder and Save is disabled until non-empty.
 
 ## Deliberately underspecified, to refine during build
 
-- The dialog's visual design and where its styling sits relative to the app's element design system (it is app-chrome at document level, outside any world shadow root).
-- Whether the shelf later grows a per-button delete affordance; held out of v1.
-- The controller's behaviour when no current user exists (the dev gallery); make Save a no-op or gate the action there, decided in step 5.
-- Rename ergonomics (the name field in edit mode is the rename; no separate rename surface planned).
+- The dialog's internal layout and exact look within the world style — refined by feel during the build.
+- Whether the modal is a `<dialog>`/`showModal()` or a plain positioned overlay in the shadow root — settled during the build by what behaves (the top-layer-in-shadow-root and `::backdrop` handling is the unknown to check).
 
 ## Out of scope
 
