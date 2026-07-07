@@ -6,6 +6,7 @@ import {
   read_custom_styles_for_user,
   type Stored_custom_style,
 } from "../storage/custom_style_store";
+import { resolve_custom_style_user_id } from "./custom_style_user";
 
 /** A cache view of one saved style: the persisted fields plus a live image URL for the shelf.
  *  `origin` marks it user-owned, which the shelf uses to separate it from the shipped styles. */
@@ -85,6 +86,12 @@ export async function load_custom_styles_for_user(user_id: string): Promise<void
   for (const item of items) revoke_object_url(item.image_url);
   items = records.map((record) => ({ record, image_url: make_object_url(record.image_blob) }));
   notify();
+}
+
+/** Loads the cache for whoever is current now — the app's convenience entry point, called at boot
+ *  and whenever the current user changes (onboarding promotion, user switch). */
+export function load_custom_styles_for_current_user(): Promise<void> {
+  return load_custom_styles_for_user(resolve_custom_style_user_id());
 }
 
 export async function save_new_custom_style(parts: {

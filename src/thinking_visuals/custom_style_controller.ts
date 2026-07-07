@@ -1,4 +1,4 @@
-import { read_current_user_id } from "../storage/user_store";
+import { resolve_custom_style_user_id } from "./custom_style_user";
 import { open_custom_style_dialog } from "./custom_style_dialog";
 import {
   custom_styles_for_world,
@@ -19,16 +19,6 @@ export type Custom_style_outcome =
   | { kind: "updated" }
   | { kind: "deleted" }
   | { kind: "cancelled" };
-
-// A stable id for the dev gallery, where no onboarded user exists — it keeps the whole
-// save/update/delete loop testable there without writing against a real user.
-const gallery_user_id = "custom-styles-gallery-user";
-
-/** The user a save targets: the onboarded current user, or the gallery stand-in when there is
- *  none. Shared with the startup cache load so both agree on whose styles are in play. */
-export function resolve_custom_style_user_id(): string {
-  return read_current_user_id() ?? gallery_user_id;
-}
 
 export async function begin_save_new(
   host: HTMLElement | ShadowRoot,

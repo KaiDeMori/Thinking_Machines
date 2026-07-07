@@ -1,6 +1,7 @@
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { promote_onboarding_user_to_current, update_onboarding_user } from "../../storage/user_store";
+import { load_custom_styles_for_current_user } from "../../thinking_visuals/custom_styles";
 
 export function render_name_step(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
@@ -32,6 +33,7 @@ export function render_name_step(mount_point: HTMLElement, navigate: Navigate): 
     }
     update_onboarding_user({ username });
     promote_onboarding_user_to_current();
+    void load_custom_styles_for_current_user();
     navigate({ name: "onboarding", step: "visual_representation" });
   });
 

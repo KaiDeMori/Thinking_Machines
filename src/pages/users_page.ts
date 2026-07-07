@@ -1,6 +1,7 @@
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { read_current_user, read_named_users, set_current_user, type Stored_user } from "../storage/user_store";
+import { load_custom_styles_for_current_user } from "../thinking_visuals/custom_styles";
 
 export function render_users_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
@@ -40,6 +41,7 @@ function build_user_entry(
   entry_button.classList.toggle("selected", user.user_id === current_user?.user_id);
   entry_button.addEventListener("click", () => {
     set_current_user(user.user_id);
+    void load_custom_styles_for_current_user();
     navigate({ name: "home" });
   });
   return entry_button;

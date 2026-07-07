@@ -8,6 +8,7 @@ import { install_otis_log_console_control } from "./diagnostics/otis_log";
 import { install_submit_shortcuts } from "./input_shortcuts";
 import { register_bundled_fonts } from "./fonts/bundled_fonts";
 import { clear_onboarding_user_id } from "./storage/user_store";
+import { load_custom_styles_for_current_user } from "./thinking_visuals/custom_styles";
 import { install_conversation_dump_console_helper } from "./dev/conversation_dump_console_helper";
 import { install_model_listing_console_helper } from "./dev/model_listing_console_helper";
 import { install_notebook_dump_console_helper } from "./dev/notebook_dump_console_helper";
@@ -22,6 +23,8 @@ install_submit_shortcuts();
 register_bundled_fonts();
 
 clear_onboarding_user_id();
+
+void load_custom_styles_for_current_user();
 
 const application_root = document.getElementById("app");
 if (application_root) {
