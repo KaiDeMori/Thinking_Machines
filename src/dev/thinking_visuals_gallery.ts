@@ -239,6 +239,8 @@ add_button("Finish", () => {
 add_button("Reset Scene", () => {
   const active = last_active as Partial<Active_clouds_in_the_sky> | null;
   if (active?.reset_scene) {
+    // A restart in place begins a new wait, so a reveal button left from Finish disarms.
+    overlay.hide_reveal();
     active.reset_scene();
     return;
   }

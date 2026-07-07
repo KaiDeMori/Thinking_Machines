@@ -120,21 +120,22 @@ describe("world_panels — create_world_panels", () => {
     expect(inputs.every((input) => !input.disabled)).toBe(true);
   });
 
-  it("renders the world toggle in its panel, forwards changes, and resets it on Author Mode entry", () => {
-    const toggle = panel_of("clouds").querySelector<HTMLInputElement>("input[type=checkbox]");
-    if (!toggle) throw new Error("missing toggle input");
+  it("renders the world toggle as a button in its panel, forwards changes, and resets it on Author Mode entry", () => {
+    const toggle = panel_of("clouds").querySelectorAll<HTMLButtonElement>(".world-panel__actions-row button")[0];
+    if (!toggle) throw new Error("missing toggle button");
+    expect(toggle.textContent).toBe("Animate clouds");
     press("c");
-    toggle.checked = true;
-    toggle.dispatchEvent(new Event("change"));
+    toggle.click();
+    expect(toggle.dataset.active).toBe("true");
     expect(on_toggle).toHaveBeenCalledWith(true);
     press("c");
     press("c");
-    expect(toggle.checked).toBe(false);
+    expect(toggle.dataset.active).toBe("false");
     expect(on_toggle).toHaveBeenCalledTimes(1);
   });
 
-  it("renders panel-assigned actions in their panel and activates them", () => {
-    const respawn = panel_of("clouds").querySelector<HTMLButtonElement>(".world-panel__actions-row button");
+  it("renders panel-assigned actions beside the toggles and activates them", () => {
+    const respawn = panel_of("clouds").querySelectorAll<HTMLButtonElement>(".world-panel__actions-row button")[1];
     if (!respawn) throw new Error("missing respawn button");
     expect(respawn.textContent).toBe("Respawn clouds");
     respawn.click();

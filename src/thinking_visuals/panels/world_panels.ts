@@ -79,9 +79,9 @@ export interface World_panel_action {
   on_activate(): void;
 }
 
-/** A world-state switch rendered in a settings panel, independent of the settings object. Every
- *  toggle reads off when Author Mode is entered; the world resets its matching state itself in
- *  the on_author_mode_change handler. */
+/** A world-state switch rendered as a toggle button in a settings panel's actions row,
+ *  independent of the settings object. Every toggle reads off when Author Mode is entered; the
+ *  world resets its matching state itself in the on_author_mode_change handler. */
 export interface World_panel_toggle {
   label: string;
   hint?: string;
@@ -145,7 +145,7 @@ export function create_world_panels<T extends object>(
 
   const expert_only_rows: HTMLElement[] = [];
   const settings_inputs: (HTMLInputElement | HTMLSelectElement)[] = [];
-  const toggle_inputs: HTMLInputElement[] = [];
+  const toggle_buttons: HTMLButtonElement[] = [];
 
   function apply(): void {
     config.apply_settings({ ...working_settings } as unknown as T);
@@ -293,19 +293,19 @@ export function create_world_panels<T extends object>(
     return button;
   }
 
-  function toggle_row(toggle: World_panel_toggle): HTMLElement {
-    const row = document.createElement("label");
-    row.className = "world-panel__check";
-    if (toggle.hint) row.title = toggle.hint;
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.addEventListener("change", () => toggle.on_change(input.checked));
-    const name = document.createElement("span");
-    name.className = "world-panel__label";
-    name.textContent = toggle.label;
-    row.append(input, name);
-    toggle_inputs.push(input);
-    return row;
+  function toggle_button(toggle: World_panel_toggle): HTMLButtonElement {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = toggle.label;
+    if (toggle.hint) button.title = toggle.hint;
+    button.dataset.active = "false";
+    button.addEventListener("click", () => {
+      const next = button.dataset.active !== "true";
+      button.dataset.active = String(next);
+      toggle.on_change(next);
+    });
+    toggle_buttons.push(button);
+    return button;
   }
 
   function build_settings_panel(title: string, panel_id: Panel_id): HTMLElement {
@@ -322,14 +322,14 @@ export function create_world_panels<T extends object>(
       if (!definition.friendly) expert_only_rows.push(row);
       panel.append(row);
     }
-    for (const toggle of config.toggles ?? []) {
-      if (toggle.panel !== panel_id) continue;
-      panel.append(toggle_row(toggle));
-    }
+    const panel_toggles = (config.toggles ?? []).filter((toggle) => toggle.panel === panel_id);
     const panel_actions = (config.actions ?? []).filter((action) => action.panel === panel_id);
-    if (panel_actions.length > 0) {
+    if (panel_toggles.length + panel_actions.length > 0) {
       const actions_row = document.createElement("div");
       actions_row.className = "world-panel__actions-row";
+      for (const toggle of panel_toggles) {
+        actions_row.append(toggle_button(toggle));
+      }
       for (const action of panel_actions) {
         actions_row.append(action_button(action));
       }
@@ -372,8 +372,8 @@ export function create_world_panels<T extends object>(
     author_mode_active = active;
     // Entry starts from the held posture: every world-state toggle reads off.
     if (active) {
-      for (const input of toggle_inputs) {
-        input.checked = false;
+      for (const button of toggle_buttons) {
+        button.dataset.active = "false";
       }
     }
     config.on_author_mode_change(active);

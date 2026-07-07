@@ -15,6 +15,9 @@ export interface Thinking_visual_overlay {
   readonly element: HTMLElement;
   activate(visual: Thinking_visual): void;
   finish(): void;
+  /** Returns the overlay to the waiting look after finish — for hosts that restart a scene
+   *  in place instead of activating a fresh one. */
+  hide_reveal(): void;
   deactivate(): void;
   is_active(): boolean;
 }
@@ -96,6 +99,9 @@ export function create_thinking_visual_overlay(
     element,
     activate,
     finish,
+    hide_reveal() {
+      reveal_button.hidden = true;
+    },
     deactivate,
     is_active: () => active_visual !== null,
   };

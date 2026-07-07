@@ -252,6 +252,7 @@ function create_fractal_cloud_simulation(
   let phase: Sim_phase = "idle";
   let phase_elapsed = 0;
   let ramp_from_count = 0;
+  let respawn_pending = false;
   let applied_churn = -1;
   let applied_opacity = -1;
   let applied_displacement = -1;
@@ -401,10 +402,28 @@ function create_fractal_cloud_simulation(
     }
   }
 
+  function respawn_now(): void {
+    for (const cloud of clouds) {
+      cloud.element.remove();
+    }
+    clouds = [];
+    set_phase("running");
+    apply_layer_styles();
+    const target = max_cloud_count();
+    while (clouds.length < target) {
+      clouds.push(spawn_cloud_across_sky());
+    }
+    place_noise_frame();
+  }
+
   const observer = new ResizeObserver((entries) => {
     for (const entry of entries) {
       view_width = entry.contentRect.width;
       view_height = entry.contentRect.height;
+    }
+    if (respawn_pending && view_width > 0 && view_height > 0) {
+      respawn_pending = false;
+      respawn_now();
     }
   });
   observer.observe(stage);
@@ -424,22 +443,15 @@ function create_fractal_cloud_simulation(
     },
     /** Replaces the whole population with fresh clouds from the current settings, placed
      *  visibly across the sky, without touching the loop — held tuning gets instant
-     *  feedback for the fields that otherwise only show on newly entering clouds. */
+     *  feedback for the fields that otherwise only show on newly entering clouds. Before the
+     *  first measurement (a respawn can precede the observer's first delivery) it runs as
+     *  soon as real dimensions arrive. */
     respawn_clouds() {
       if (view_width <= 0 || view_height <= 0) {
+        respawn_pending = true;
         return;
       }
-      for (const cloud of clouds) {
-        cloud.element.remove();
-      }
-      clouds = [];
-      set_phase("running");
-      apply_layer_styles();
-      const target = max_cloud_count();
-      while (clouds.length < target) {
-        clouds.push(spawn_cloud_across_sky());
-      }
-      place_noise_frame();
+      respawn_now();
     },
     /** Brings the population to the current target by delta: new clouds appear across the sky,
      *  excess clouds leave instantly, the rest stay untouched. */
@@ -464,6 +476,7 @@ function create_fractal_cloud_simulation(
       clouds = [];
       rng = create_rng(seed);
       noise_screen_x = 0;
+      respawn_pending = false;
       set_phase("idle");
     },
     step(delta_seconds) {
@@ -595,7 +608,7 @@ export function create_fractal_clouds(
     },
     toggles: [
       {
-        label: "Animate clouds",
+        label: "Animate 🎬",
         hint: "Runs the cloud simulation while authoring; the meadow stays held.",
         panel: "clouds",
         on_change: (active) => {
@@ -605,7 +618,7 @@ export function create_fractal_clouds(
     ],
     actions: [
       {
-        label: "Respawn clouds",
+        label: "Respawn 🎲",
         hint: "Replaces the sky's clouds from the current settings.",
         panel: "clouds",
         on_activate: () => simulation.respawn_clouds(),

@@ -48,6 +48,11 @@
   cursor: pointer;
 }
 
+.world-panel button[data-active="true"] {
+  background: #1f7a34;
+  color: #ffffff;
+}
+
 .world-panel__actions-row {
   display: flex;
   align-items: center;
