@@ -1,11 +1,13 @@
 const database_name = "thinking_machines";
-const database_version = 1; //do NOT change for now
+const database_version = 2;
 
 export const topics_store_name = "topics";
 export const topics_created_at_index_name = "by_created_at";
 export const notebooks_store_name = "notebooks";
 export const person_information_store_name = "person_information";
 export const conversations_store_name = "conversations";
+export const custom_styles_store_name = "custom_styles";
+export const custom_styles_by_user_index_name = "by_user";
 
 export function open_thinking_machines_database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -26,6 +28,12 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
         database.createObjectStore(conversations_store_name, {
           keyPath: ["user_id", "conversation_kind"],
         });
+      }
+      if (!database.objectStoreNames.contains(custom_styles_store_name)) {
+        const custom_styles = database.createObjectStore(custom_styles_store_name, {
+          keyPath: "style_id",
+        });
+        custom_styles.createIndex(custom_styles_by_user_index_name, "user_id");
       }
     };
     open_request.onsuccess = () => resolve(open_request.result);
