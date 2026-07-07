@@ -8,11 +8,11 @@ import {
   type Color_jitter,
   type Flora_canvas_context,
 } from "../visuals/meadow_flora";
-import type { Meadow_settings } from "../visuals/meadow";
 import { pick, random_between, type Rng } from "../visuals/seeded_random";
+import type { Thumbnail_cloud_params, Thumbnail_meadow_params } from "./thumbnail_params";
 
-/** The scaffolding both cloud emblems share: the worlds' daylight sky and a strip of meadow. The
- *  cloud between them is what each world paints for itself. */
+/** The scaffolding both cloud emblems share: the worlds' daylight sky, the cloud layout, and a
+ *  strip of meadow. The cloud drawing itself is what each world does for itself. */
 
 /** Adds one circle as its own subpath, so several circles fill in a single operation — a canvas
  *  filter then applies to the merged shape rather than to each circle separately, which is what
@@ -46,6 +46,36 @@ export function paint_sky(context: Flora_canvas_context, size: number): void {
   context.fillRect(0, 0, size, size);
 }
 
+/** One drawn cloud's centre and per-cloud scale, so the count and scale range read at a glance. */
+export interface Cloud_placement {
+  center_x: number;
+  center_y: number;
+  scale: number;
+}
+
+const cloud_band_top_fraction = 0.1;
+const cloud_band_bottom_fraction = 0.42;
+const cloud_horizontal_margin_fraction = 0.18;
+
+/** Scatters the style's cloud count across the sky band, each cloud taking a scale from the
+ *  range, ordered back-to-front so lower clouds overlap the ones behind. */
+export function place_clouds(rng: Rng, cloud: Thumbnail_cloud_params, size: number): Cloud_placement[] {
+  const margin = size * cloud_horizontal_margin_fraction;
+  const band_top = size * cloud_band_top_fraction;
+  const band_bottom = size * cloud_band_bottom_fraction;
+  const placements: Cloud_placement[] = [];
+  for (let index = 0; index < cloud.count; index += 1) {
+    const along = cloud.count === 1 ? 0.5 : index / (cloud.count - 1);
+    placements.push({
+      center_x: margin + along * (size - 2 * margin) + random_between(rng, -size * 0.05, size * 0.05),
+      center_y: random_between(rng, band_top, band_bottom),
+      scale: random_between(rng, cloud.scale_min, cloud.scale_max),
+    });
+  }
+  placements.sort((first, second) => first.center_y - second.center_y);
+  return placements;
+}
+
 function paint_hill(
   context: Flora_canvas_context,
   size: number,
@@ -67,15 +97,53 @@ function paint_hill(
   context.fill();
 }
 
-/** A few blades clustered into one tuft, coloured with the meadow's own blade palette. */
-function make_thumbnail_tuft(rng: Rng, root_x: number, root_y: number, size: number): Blade_record[] {
+/** A sparse row of short blades along a crest, standing in for the meadow's fringe. */
+function paint_fringe(
+  context: Flora_canvas_context,
+  crest_y: number,
+  far: boolean,
+  size: number,
+  rng: Rng,
+  gradient_cache: Map<string, CanvasGradient>,
+): void {
+  const spacing = size * 0.075;
+  for (let x = spacing * 0.5; x < size; x += spacing) {
+    const root_x = x + random_between(rng, -spacing * 0.4, spacing * 0.4);
+    const height = random_between(rng, size * 0.02, size * 0.04);
+    draw_blade(
+      context,
+      {
+        root_x,
+        root_y: crest_y,
+        height,
+        base_width: size * 0.008,
+        lean: random_between(rng, -0.3, 0.3) * height,
+        bend: random_between(rng, -0.15, 0.15) * height,
+        ...blade_colors(rng, 0, far),
+      },
+      1,
+      gradient_cache,
+    );
+  }
+}
+
+/** A few blades clustered into one tuft, coloured with the meadow's own blade palette and sized
+ *  by the style's grass height. */
+function make_thumbnail_tuft(
+  rng: Rng,
+  root_x: number,
+  root_y: number,
+  height_min: number,
+  height_max: number,
+  size: number,
+): Blade_record[] {
   const blades: Blade_record[] = [];
   const count = 5;
   const spread = size * 0.03;
   for (let index = 0; index < count; index += 1) {
     const blade_x = root_x + random_between(rng, -spread, spread);
     const blade_y = root_y + random_between(rng, -spread * 0.4, spread * 0.4);
-    const height = random_between(rng, size * 0.06, size * 0.12);
+    const height = random_between(rng, height_min, height_max);
     blades.push({
       root_x: blade_x,
       root_y: blade_y,
@@ -90,16 +158,18 @@ function make_thumbnail_tuft(rng: Rng, root_x: number, root_y: number, size: num
   return blades;
 }
 
-/** One flower, built from the same ratios and palette the meadow uses, so the emblem's blooms
- *  read as the real ones; the style's colour jitter carries the look's character. */
+/** One flower, built from the meadow's ratios and palette so the emblem's blooms read as the real
+ *  ones; the style's jitter, stem size, and leaf chance carry its character. */
 function make_thumbnail_flower(
   rng: Rng,
   root_x: number,
   root_y: number,
   jitter: Color_jitter,
-  size: number,
+  leaf_probability: number,
+  stem_min: number,
+  stem_max: number,
 ): Flower_record {
-  const stem_height = random_between(rng, size * 0.09, size * 0.16);
+  const stem_height = random_between(rng, stem_min, stem_max);
   const swatch = pick(rng, flower_palette);
   return {
     root_x,
@@ -113,45 +183,44 @@ function make_thumbnail_flower(
     petal_length_ratio: random_between(rng, 0.24, 0.32),
     petal_width_ratio: random_between(rng, 0.42, 0.56),
     center_radius_ratio: random_between(rng, 0.5, 0.66),
-    leaf: rng() < 0.5,
+    leaf: rng() < leaf_probability,
     leaf_along: random_between(rng, 0.35, 0.6),
     leaf_angle: (rng() < 0.5 ? -1 : 1) * random_between(rng, 0.4, 0.9),
   };
 }
 
-/** The far and near hills with a few tufts and a handful of flowers. The flowers draw the style's
- *  colour jitter, which is what separates the flora looks at a glance. */
+/** The far and near hills with the style's fringes, tufts, and flowers — densities, sizes, and
+ *  colour spread all taken from the thumbnail meadow params. */
 export function paint_meadow_strip(
   context: Flora_canvas_context,
-  settings: Meadow_settings,
+  meadow: Thumbnail_meadow_params,
   rng: Rng,
   size: number,
 ): void {
   const near_crest = size * 0.7;
-  paint_hill(context, size, near_crest - size * 0.06, size * 0.03, "#9cbb72", "#6f9a4e");
+  const far_crest = near_crest - size * 0.06;
+  paint_hill(context, size, far_crest, size * 0.03, "#9cbb72", "#6f9a4e");
   paint_hill(context, size, near_crest, size * 0.04, "#86c23a", "#4c8a26");
 
   const gradient_cache = new Map<string, CanvasGradient>();
-  const tuft_count = 4;
-  for (let index = 0; index < tuft_count; index += 1) {
-    const root_x = ((index + 0.5) / tuft_count) * size + random_between(rng, -size * 0.06, size * 0.06);
+  if (meadow.far_fringe) paint_fringe(context, far_crest, true, size, rng, gradient_cache);
+  if (meadow.near_fringe) paint_fringe(context, near_crest, false, size, rng, gradient_cache);
+
+  for (let index = 0; index < meadow.tuft_count; index += 1) {
+    const root_x = ((index + 0.5) / meadow.tuft_count) * size + random_between(rng, -size * 0.06, size * 0.06);
     const root_y = near_crest + random_between(rng, 0, size * 0.12);
-    for (const blade of make_thumbnail_tuft(rng, root_x, root_y, size)) {
+    for (const blade of make_thumbnail_tuft(rng, root_x, root_y, meadow.blade_height_min, meadow.blade_height_max, size)) {
       draw_blade(context, blade, 1, gradient_cache);
     }
   }
 
-  const jitter: Color_jitter = {
-    hue_degrees: settings.flowers_color_jitter_hue_degrees,
-    saturation_percent: settings.flowers_color_jitter_saturation_percent,
-    lightness_percent: settings.flowers_color_jitter_lightness_percent,
-  };
-  const flower_count = 6;
   const flowers: Flower_record[] = [];
-  for (let index = 0; index < flower_count; index += 1) {
-    const root_x = ((index + 0.5) / flower_count) * size + random_between(rng, -size * 0.06, size * 0.06);
+  for (let index = 0; index < meadow.flower_count; index += 1) {
+    const root_x = ((index + 0.5) / meadow.flower_count) * size + random_between(rng, -size * 0.06, size * 0.06);
     const root_y = near_crest + size * 0.04 + random_between(rng, 0, size * 0.2);
-    flowers.push(make_thumbnail_flower(rng, root_x, root_y, jitter, size));
+    flowers.push(
+      make_thumbnail_flower(rng, root_x, root_y, meadow.color_jitter, meadow.leaf_probability, meadow.flower_stem_min, meadow.flower_stem_max),
+    );
   }
   // Back-to-front, so a nearer (lower) bloom overlaps those behind it.
   flowers.sort((first, second) => first.root_y - second.root_y);

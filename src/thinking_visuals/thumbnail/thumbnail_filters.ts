@@ -1,86 +1,98 @@
-/** The emblems draw their cloud through the same SVG filter kinds the worlds use — feTurbulence +
+/** The emblems draw their cloud through the worlds' own SVG filter kinds — feTurbulence +
  *  feDisplacementMap for turbulence, feGaussianBlur + feColorMatrix for goo — applied to the
- *  canvas via `context.filter = url(#id)`. The parameters are thumbnail-scaled: the emblem cloud
- *  is a fraction of a scene cloud, so the noise wavelength shortens (higher base frequency) and
- *  the displacement drops to keep the same edge character at 128 px. These are the knobs to tune
- *  by eye in the gallery. */
+ *  canvas via `context.filter = url(#id)`. The filter parameters now come from the thumbnail
+ *  params layer (they vary per style), so the DOM filter elements are configured per capture
+ *  rather than fixed. */
 
-interface Turbulence_spec {
+export interface Turbulence_filter_spec {
   blur: number;
   base_frequency: string;
   octaves: number;
   displacement: number;
 }
 
-interface Goo_spec {
+export interface Goo_filter_spec {
   blur: number;
   alpha_scale: number;
   alpha_offset: number;
 }
 
-// Scene uses baseFrequency 0.01 0.014 and displacement 42 on a ~210 px cloud; shortened and
-// shrunk here for the smaller emblem cloud.
-const clouds_turbulence: Turbulence_spec = {
-  blur: 2,
-  base_frequency: "0.03 0.04",
-  octaves: 4,
-  displacement: 12,
-};
+/** The cloud's effect for one style, resolved to a concrete canvas filter. */
+export type Thumbnail_cloud_filter =
+  | { kind: "none" }
+  | { kind: "blur"; std_deviation: number }
+  | { kind: "turbulence"; spec: Turbulence_filter_spec }
+  | { kind: "goo"; spec: Goo_filter_spec };
 
-// Scene blurs by 12 then ramps alpha 20×−10 to melt the puffs into one blob; less blur here for
-// the smaller puffs, the steep alpha ramp kept.
-const clouds_goo: Goo_spec = {
-  blur: 4,
-  alpha_scale: 18,
-  alpha_offset: -7,
-};
+const turbulence_filter_id = "thumb-turbulence";
+const goo_filter_id = "thumb-goo";
 
-// Scene uses displacement 150 on a ~320 px cloud; the emblem keeps the dramatic displaced edge at
-// a fraction of the size.
-const fractal_turbulence: Turbulence_spec = {
-  blur: 3,
-  base_frequency: "0.04 0.055",
-  octaves: 4,
-  displacement: 30,
-};
-
-export const clouds_turbulence_filter_id = "thumb-clouds-turbulence";
-export const clouds_goo_filter_id = "thumb-clouds-goo";
-export const fractal_turbulence_filter_id = "thumb-fractal-turbulence";
-
-function turbulence_filter_markup(id: string, spec: Turbulence_spec): string {
-  return `
-    <filter id="${id}" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="${spec.blur}" result="softened" />
-      <feTurbulence type="fractalNoise" baseFrequency="${spec.base_frequency}" numOctaves="${spec.octaves}" seed="7" stitchTiles="noStitch" result="noise" />
-      <feDisplacementMap in="softened" in2="noise" scale="${spec.displacement}" xChannelSelector="R" yChannelSelector="G" />
-    </filter>`;
+interface Filter_elements {
+  turbulence_blur: Element;
+  turbulence_noise: Element;
+  turbulence_displacement: Element;
+  goo_blur: Element;
+  goo_matrix: Element;
 }
 
-function goo_filter_markup(id: string, spec: Goo_spec): string {
-  return `
-    <filter id="${id}" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="${spec.blur}" result="blurred" />
-      <feColorMatrix in="blurred" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${spec.alpha_scale} ${spec.alpha_offset}" />
-    </filter>`;
-}
+let elements: Filter_elements | null = null;
 
-let injected = false;
-
-/** Injects the emblem filter defs into the document once, so a canvas can reference them by id.
- *  A no-op without a document. */
-export function ensure_thumbnail_filters(): void {
-  if (injected || typeof document === "undefined") return;
+/** Injects the two filter skeletons once and keeps references to the primitives that carry the
+ *  tunable parameters. A no-op without a document. */
+function ensure_filter_elements(): Filter_elements | null {
+  if (elements || typeof document === "undefined") return elements;
   const markup = `<svg width="0" height="0" style="position: absolute" xmlns="http://www.w3.org/2000/svg"><defs>
-    ${turbulence_filter_markup(clouds_turbulence_filter_id, clouds_turbulence)}
-    ${goo_filter_markup(clouds_goo_filter_id, clouds_goo)}
-    ${turbulence_filter_markup(fractal_turbulence_filter_id, fractal_turbulence)}
+    <filter id="${turbulence_filter_id}" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+      <feGaussianBlur id="thumb-turbulence-blur" in="SourceGraphic" stdDeviation="2" result="softened" />
+      <feTurbulence id="thumb-turbulence-noise" type="fractalNoise" baseFrequency="0.03 0.04" numOctaves="4" seed="7" stitchTiles="noStitch" result="noise" />
+      <feDisplacementMap id="thumb-turbulence-displacement" in="softened" in2="noise" scale="12" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <filter id="${goo_filter_id}" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+      <feGaussianBlur id="thumb-goo-blur" in="SourceGraphic" stdDeviation="4" result="blurred" />
+      <feColorMatrix id="thumb-goo-matrix" in="blurred" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" />
+    </filter>
   </defs></svg>`;
   const wrapper = document.createElement("div");
   wrapper.innerHTML = markup;
   const svg = wrapper.firstElementChild;
-  if (svg) {
-    document.body.append(svg);
-    injected = true;
+  if (!svg) return null;
+  document.body.append(svg);
+  elements = {
+    turbulence_blur: svg.querySelector("#thumb-turbulence-blur")!,
+    turbulence_noise: svg.querySelector("#thumb-turbulence-noise")!,
+    turbulence_displacement: svg.querySelector("#thumb-turbulence-displacement")!,
+    goo_blur: svg.querySelector("#thumb-goo-blur")!,
+    goo_matrix: svg.querySelector("#thumb-goo-matrix")!,
+  };
+  return elements;
+}
+
+/** Resolves a cloud filter to the string for `context.filter`, configuring the DOM filter with
+ *  this style's parameters where the effect is an SVG filter. */
+export function filter_css(filter: Thumbnail_cloud_filter): string {
+  switch (filter.kind) {
+    case "none":
+      return "none";
+    case "blur":
+      return `blur(${filter.std_deviation.toFixed(2)}px)`;
+    case "turbulence": {
+      const configured = ensure_filter_elements();
+      if (!configured) return "none";
+      configured.turbulence_blur.setAttribute("stdDeviation", String(filter.spec.blur));
+      configured.turbulence_noise.setAttribute("baseFrequency", filter.spec.base_frequency);
+      configured.turbulence_noise.setAttribute("numOctaves", String(filter.spec.octaves));
+      configured.turbulence_displacement.setAttribute("scale", String(filter.spec.displacement));
+      return `url(#${turbulence_filter_id})`;
+    }
+    case "goo": {
+      const configured = ensure_filter_elements();
+      if (!configured) return "none";
+      configured.goo_blur.setAttribute("stdDeviation", String(filter.spec.blur));
+      configured.goo_matrix.setAttribute(
+        "values",
+        `1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${filter.spec.alpha_scale} ${filter.spec.alpha_offset}`,
+      );
+      return `url(#${goo_filter_id})`;
+    }
   }
 }

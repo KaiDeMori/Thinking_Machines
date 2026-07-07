@@ -1,12 +1,19 @@
 import type { Clouds_in_the_sky_settings } from "../visuals/clouds_in_the_sky";
 import type { Flora_canvas_context } from "../visuals/meadow_flora";
 import { random_between, type Rng } from "../visuals/seeded_random";
-import { add_circle_subpath, paint_meadow_strip, paint_sky } from "./thumbnail_scene";
 import {
-  clouds_goo_filter_id,
-  clouds_turbulence_filter_id,
-  ensure_thumbnail_filters,
-} from "./thumbnail_filters";
+  add_circle_subpath,
+  paint_meadow_strip,
+  paint_sky,
+  place_clouds,
+  type Cloud_placement,
+} from "./thumbnail_scene";
+import { filter_css } from "./thumbnail_filters";
+import {
+  clouds_cloud_box_width_fraction,
+  clouds_thumbnail_params,
+  type Clouds_thumbnail_params,
+} from "./thumbnail_params";
 
 interface Puff {
   left: number;
@@ -37,16 +44,8 @@ function varied_puffs(rng: Rng): Puff[] {
   ];
 }
 
-/** The style's effect, mapped to a canvas filter: the real turbulence and goo SVG filters where
- *  they apply, otherwise the plain blur (crisp for cartoon at blur 0). */
-function cloud_filter_value(settings: Clouds_in_the_sky_settings): string {
-  if (settings.goo) return `url(#${clouds_goo_filter_id})`;
-  if (settings.turbulence) return `url(#${clouds_turbulence_filter_id})`;
-  const softness = Math.min(settings.blur_pixels, 12) * 0.22;
-  return softness > 0 ? `blur(${softness.toFixed(2)}px)` : "none";
-}
-
-/** Fills the given puffs in one operation, so the active filter treats them as a single cloud. */
+/** Fills the given puffs in one operation, so the active filter treats them as a single cloud;
+ *  each puff is nudged by the churn jitter, standing in for the scene's churn deformation. */
 function fill_puffs(
   context: Flora_canvas_context,
   box_x: number,
@@ -55,36 +54,51 @@ function fill_puffs(
   box_height: number,
   puffs: Puff[],
   color: string,
+  churn_jitter: number,
+  rng: Rng,
 ): void {
   if (puffs.length === 0) return;
   context.fillStyle = color;
   context.beginPath();
   for (const puff of puffs) {
-    const center_x = box_x + (puff.left / 100) * box_width;
-    const center_y = box_y + (puff.top / 100) * box_height;
+    const center_x = box_x + (puff.left / 100) * box_width + random_between(rng, -churn_jitter, churn_jitter);
+    const center_y = box_y + (puff.top / 100) * box_height + random_between(rng, -churn_jitter, churn_jitter);
     const radius = ((puff.width / 100) * box_width) / 2;
     add_circle_subpath(context, center_x, center_y, radius);
   }
   context.fill();
 }
 
-function paint_puff_cloud(
+function paint_one_cloud(
   context: Flora_canvas_context,
-  settings: Clouds_in_the_sky_settings,
+  puffs: Puff[],
+  placement: Cloud_placement,
+  churn_jitter: number,
+  size: number,
+  rng: Rng,
+): void {
+  const box_width = size * clouds_cloud_box_width_fraction * placement.scale;
+  const box_height = box_width * (84 / 210);
+  const box_x = placement.center_x - box_width / 2;
+  const box_y = placement.center_y - box_height / 2;
+  fill_puffs(context, box_x, box_y, box_width, box_height, puffs.filter((puff) => puff.shade), "rgba(190, 208, 226, 0.5)", churn_jitter, rng);
+  fill_puffs(context, box_x, box_y, box_width, box_height, puffs.filter((puff) => !puff.shade), "#ffffff", churn_jitter, rng);
+}
+
+function paint_clouds(
+  context: Flora_canvas_context,
+  params: Clouds_thumbnail_params,
   rng: Rng,
   size: number,
 ): void {
-  ensure_thumbnail_filters();
-  const puffs = settings.silhouette === "varied" ? varied_puffs(rng) : symmetric_puffs;
-  const box_width = size * 0.62;
-  const box_height = box_width * (84 / 210);
-  const box_x = size * 0.5 - box_width / 2;
-  const box_y = size * 0.16;
-
+  const placements = place_clouds(rng, params.cloud, size);
   context.save();
-  context.filter = cloud_filter_value(settings);
-  fill_puffs(context, box_x, box_y, box_width, box_height, puffs.filter((puff) => puff.shade), "rgba(190, 208, 226, 0.5)");
-  fill_puffs(context, box_x, box_y, box_width, box_height, puffs.filter((puff) => !puff.shade), "#ffffff");
+  context.filter = filter_css(params.cloud.filter);
+  context.globalAlpha = params.cloud.opacity;
+  for (const placement of placements) {
+    const puffs = params.silhouette === "varied" ? varied_puffs(rng) : symmetric_puffs;
+    paint_one_cloud(context, puffs, placement, params.cloud.churn_jitter, size, rng);
+  }
   context.restore();
 }
 
@@ -94,8 +108,8 @@ export function paint_clouds_in_the_sky_thumbnail(
   rng: Rng,
   size: number,
 ): void {
-  const cloud_settings = settings as Clouds_in_the_sky_settings;
+  const params = clouds_thumbnail_params(settings as Clouds_in_the_sky_settings, size);
   paint_sky(context, size);
-  paint_puff_cloud(context, cloud_settings, rng, size);
-  paint_meadow_strip(context, cloud_settings, rng, size);
+  paint_clouds(context, params, rng, size);
+  paint_meadow_strip(context, params.meadow, rng, size);
 }
