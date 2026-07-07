@@ -5,6 +5,7 @@ import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_vis
 import { create_clouds_in_the_sky, shipped_cloud_modes, type Active_clouds_in_the_sky, type Clouds_in_the_sky_settings } from "../thinking_visuals/visuals/clouds_in_the_sky";
 import { create_fractal_clouds, shipped_fractal_styles, type Fractal_clouds_settings } from "../thinking_visuals/visuals/fractal_clouds";
 import type { Motion_timing } from "../thinking_visuals/visuals/capped_frame_loop";
+import { paint_thumbnail, thumbnail_size } from "../thinking_visuals/thumbnail/thumbnail";
 
 // A world is a category, never a scene by itself: it needs one of its settings — a shipped
 // style, tuned or pristine — to start. Tuned values persist per settings button, keyed
@@ -273,6 +274,46 @@ const copy_settings_button = add_button("Copy JSON", async () => {
   }, 1200);
 });
 
+// Throwaway preview for tuning the style emblems: pick a shipped style to paint its emblem from
+// the button's current (tuned) settings, and reroll the seed. Independent of any running scene.
+add_break();
+add_group("Thumbnails");
+const thumbnail_preview = document.createElement("canvas");
+thumbnail_preview.width = thumbnail_size;
+thumbnail_preview.height = thumbnail_size;
+thumbnail_preview.style.width = "160px";
+thumbnail_preview.style.height = "160px";
+thumbnail_preview.style.border = "1px solid #888";
+thumbnail_preview.style.borderRadius = "6px";
+controls.append(thumbnail_preview);
+const thumbnail_context = thumbnail_preview.getContext("2d");
+let thumbnail_choice: { world_id: string; settings: object } | null = null;
+
+function repaint_thumbnail(): void {
+  if (!thumbnail_context || !thumbnail_choice) return;
+  paint_thumbnail(
+    thumbnail_context,
+    thumbnail_choice.world_id,
+    thumbnail_choice.settings,
+    Math.floor(Math.random() * 0xffffffff),
+  );
+}
+
+for (const thumbnail_world of gallery_worlds) {
+  for (const style of thumbnail_world.styles) {
+    add_button(`▣ ${thumbnail_world.hint_icon} ${style.label}`, () => {
+      thumbnail_choice = {
+        world_id: thumbnail_world.world_id,
+        settings: load_stored_settings(
+          settings_storage_key(thumbnail_world.world_id, style.id),
+          style.settings,
+        ),
+      };
+      repaint_thumbnail();
+    });
+  }
+}
+add_button("Reroll 🎲", () => repaint_thumbnail());
 
 add_choice_group<Motion_timing>(
   "Motion timing",

@@ -1,6 +1,6 @@
-import type { Blade_colors, Blade_record, Canvas_message, Growth_message, Scene_message, Sprite_record } from "./meadow_paint_protocol";
+import type { Blade_record, Canvas_message, Growth_message, Scene_message, Sprite_record } from "./meadow_paint_protocol";
 import { create_rng, pick, random_between, random_int, standard_normal, type Rng } from "./seeded_random";
-import { flower_palette, nudge_flower_color, type Color_jitter } from "./meadow_flora";
+import { blade_colors, flower_palette, nudge_flower_color, type Color_jitter } from "./meadow_flora";
 
 /** The meadow's stylesheet, exported for the worlds to carry into their shadow roots. */
 export { default as meadow_styles } from "../../styles/meadow.css?inline";
@@ -260,10 +260,6 @@ function crest_height_at(polyline: Array<[number, number]>, x_unit: number): num
   return polyline[polyline.length - 1][1];
 }
 
-function quantize(value: number, step: number): number {
-  return Math.round(value / step) * step;
-}
-
 /** Painting is delegated to a worker that owns the flora canvas via transferControlToOffscreen,
  *  so the growth repaint (draw calls plus raster) can never block the world's frame loop.
  *  Without Worker or OffscreenCanvas support (jsdom), the meadow paints nothing and crashes
@@ -374,22 +370,6 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
 
   function far_crest_y(x_pixels: number): number {
     return (crest_height_at(far_crest!, (x_pixels / view_width) * 100) / 100) * view_height;
-  }
-
-  /** The base → tip colours for one blade, quantized to coarse steps so a field of thousands
-   *  of blades resolves to a few dozen distinct colour keys — the paint worker caches one
-   *  gradient per key. */
-  function blade_colors(rng: Rng, depth: number, far: boolean): Blade_colors {
-    const hue = quantize(96 + random_between(rng, -8, 14), 3);
-    const saturation = far
-      ? quantize(32 + random_between(rng, -6, 8), 3)
-      : quantize(52 + random_between(rng, -10, 14), 3);
-    const base_light = far ? 47 : quantize(27 - depth * 3 + random_between(rng, -4, 5), 2);
-    let tip_light = base_light + (far ? 10 : quantize(15 + random_between(rng, 0, 10), 2));
-    if (!far && rng() < 0.12) {
-      tip_light += 12;
-    }
-    return { hue, saturation, base_light, tip_light };
   }
 
   function make_blade(rng: Rng, root_x: number, root_y: number, spec: Blade_spec, depth: number, far: boolean): Blade_record {

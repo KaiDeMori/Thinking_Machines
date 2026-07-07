@@ -1,4 +1,4 @@
-import type { Blade_record, Flower_record } from "./meadow_paint_protocol";
+import type { Blade_colors, Blade_record, Flower_record } from "./meadow_paint_protocol";
 import { random_between, type Rng } from "./seeded_random";
 
 /** A 2D context from either a document canvas or an OffscreenCanvas: the same flora draws onto
@@ -56,6 +56,26 @@ export function nudge_flower_color(rng: Rng, hex: string, jitter: Color_jitter):
   const saturation = Math.min(100, Math.max(0, base.saturation + random_between(rng, -jitter.saturation_percent, jitter.saturation_percent)));
   const lightness = Math.min(100, Math.max(0, base.lightness + random_between(rng, -jitter.lightness_percent, jitter.lightness_percent)));
   return `hsl(${hue.toFixed(1)}, ${saturation.toFixed(1)}%, ${lightness.toFixed(1)}%)`;
+}
+
+function quantize(value: number, step: number): number {
+  return Math.round(value / step) * step;
+}
+
+/** The base → tip colours for one blade, quantized to coarse steps so a field of thousands of
+ *  blades resolves to a few dozen distinct colour keys — the paint worker caches one gradient
+ *  per key. */
+export function blade_colors(rng: Rng, depth: number, far: boolean): Blade_colors {
+  const hue = quantize(96 + random_between(rng, -8, 14), 3);
+  const saturation = far
+    ? quantize(32 + random_between(rng, -6, 8), 3)
+    : quantize(52 + random_between(rng, -10, 14), 3);
+  const base_light = far ? 47 : quantize(27 - depth * 3 + random_between(rng, -4, 5), 2);
+  let tip_light = base_light + (far ? 10 : quantize(15 + random_between(rng, 0, 10), 2));
+  if (!far && rng() < 0.12) {
+    tip_light += 12;
+  }
+  return { hue, saturation, base_light, tip_light };
 }
 
 /** Resolves a blade's base → tip gradient from the caller's cache, keyed by its quantized colour
