@@ -14,13 +14,14 @@ The realm seam landed with one refinement over the plan: the realm listing folde
 
 ## Next step
 
-**Verify the CSS untangling** (suite, build, side-by-side), then **custom styles**: the per-user store, the naming dialog, and scene image capture, plus the real per-style shelf images — completing the visual-worlds slice. Then watch time / earned topic-buttons / world realms. **M5 — Music & Soundscapes** stays reordered behind both. The after-growth fps regression is tracked as `[OPEN]` in the roadmap.
+**Verify the CSS untangling** (suite, build, side-by-side), then **custom styles**: the per-user store, the naming dialog, and scene image capture, plus the real per-style shelf images — completing the visual-worlds slice. Then watch time / earned topic-buttons / world realms. **M5 — Music & Soundscapes** stays reordered behind both. The after-growth fps regression is tracked as `[OPEN]` in the roadmap. Side-quest SQ08 is decided and documented, build pending: the driver/author split for the visual worlds — vocabulary in `planning/experience/visuals_nomenclature.md`, decisions in the consolidation doc (The driver/author split).
 
 ## Pointers
 
 - Roadmap & milestones (build status + the `[OPEN]` items) — `planning/roadmap_and_milestones.md`
 - Thinking visuals design (worlds, the shelf, custom styles, earned topics) — `planning/experience/thinking_visuals.md`
 - Cloud worlds consolidation (the working doc for the visual-worlds build) — `planning/experience/cloud_worlds_consolidation.md`
+- Visuals nomenclature (the driver/author vocabulary) — `planning/experience/visuals_nomenclature.md`
 - Prompt composition (the assembler, the prose layers, the tool bundles, the side-calls) — `planning/otis/prompt_composition.md`
 - Realms (the `read_realm` seam and the roster) — `planning/otis/realms/realms.md`
 - Notebook (subject pages) + person information — `planning/otis/notebook.md`

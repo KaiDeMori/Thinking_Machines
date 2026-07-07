@@ -15,8 +15,10 @@ The single vocabulary, used verbatim across code labels, this doc, and the world
 - Shelf — the selection UI on the waiting screen: every style is one button, image plus caption, clustered by world.
 - Panel — one surface of the in-visual tuning UI, owned by a world. The cloud worlds have three: the Meadow panel (top-left corner), the Clouds panel (bottom-right corner), and the actions panel (top edge, centered).
 - Friendly mode / Expert mode — the two levels of a settings panel's controls: friendly is a small hand-picked subset, expert is the full set of the panel's group. One expert flag per world, toggled by `E`, switches all of the world's panels at once and persists per user and world.
-- Driver — a world's animation simulation; the thing Play/Pause suspends.
+- Driver — a world's animation simulation; owns Scene Time and the transport events.
 - Pace — ramp-up, ramp-down, and growth timing. Module constants, never style fields.
+
+The driver/author vocabulary — Scene Time, the transport events, Author Mode, and the run-time/spawn-time field categories — lives in `visuals_nomenclature.md`, extending this glossary.
 
 ## The worlds
 
@@ -40,13 +42,13 @@ Visuals are UI-less by default. The tuning UI is a set of world-owned panels; fo
 
 The settings panels show their controls in friendly or expert mode. Friendly mode is a small hand-picked subset per panel: three to five simple value controls (the counts and their like), one or two checkboxes, and one dual range. Expert mode is the full control set of the panel's group, in group order — the friendly controls take their places within the groups, so control positions change between modes; accepted. `E` toggles the world's expert flag for all panels at once; the flag starts off (friendly) and persists per user and per world — `expert_world_ids` on the stored user holds the world ids the user is expert in. Which controls are friendly is tuned by feel per world and recorded once settled; every control declares its panel and whether it is friendly, so moving one is a one-field change.
 
-The actions panel carries the world-level actions as buttons: Play/Pause (one toggle button), New, and Update. Pause halts the driver; play resumes where it left off. While the driver runs the world is read-only — no control applies live; pausing activates the controls. New mints a custom style from the current settings; Update exists when the world was loaded with a user style (decisions: `cloud_worlds_consolidation.md`, Growth targets and the pause model).
+The actions panel carries the style actions as buttons: New and Update. New mints a custom style from the current settings; Update exists when the world was loaded with a user style. Opening any panel enters Author Mode: the scene completes and the driver halts, and every control applies live — spawn-time edits reconcile the population immediately. The scene state is stored when the first panel opens and restored when the last one closes. The Clouds panel carries the cloud-authoring aids: the Animate-clouds toggle (default frozen; at the Completed Scene the clouds are the only visible motion) and Respawn Clouds (decisions: `cloud_worlds_consolidation.md`, The driver/author split; vocabulary: `visuals_nomenclature.md`).
 
 The pace invariant: pace is module constants and never fields of the style object. Save cannot capture it; no custom style can change how a world breathes.
 
 ## Custom styles
 
-Save mints a shelf button: the user names the style, the app captures the image, and the button appears in the world's cluster. Rename and delete exist for user-owned styles only.
+Save mints a shelf button: the user names the style, the app captures the image — at the Completed Scene by construction, since saving happens in Author Mode — and the button appears in the world's cluster. Rename and delete exist for user-owned styles only.
 
 One wrapper shape for shipped and saved styles — the wrapper owns identity and provenance, the settings object stays pure engine values. Modes are hard-coded; custom styles live in the per-user IndexedDB store, captured images as blobs in the same namespace. The settings object is exactly the engine's flat mode shape (today `Cloud_mode`), which keeps adding or removing a knob a single change and makes a style one self-contained JSON object.
 
