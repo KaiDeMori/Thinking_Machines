@@ -87,7 +87,7 @@ Each step ends at a green gate (`tsc` / suite / build) and, where it has a runti
 
 ## Deliberately underspecified, to refine during build
 
-- The emblem composition per world — how much of goo / turbulence / blur / silhouette to suggest in canvas, the meadow strip's framing, and the exact flora counts at thumbnail scale. Tuned by eye in step 3.
+- The emblem composition per world — resolved in step 3 (Route 2): the cloud draws through the worlds' own SVG filters via `context.filter = url(#id)` (turbulence, goo) or a plain blur, over the shared sky-and-meadow strip; the filter parameters and flora counts are tuned by eye. See Progress.
 - The dialog's visual design and where its styling sits relative to the app's element design system (it is app-chrome at document level, outside any world shadow root).
 - Whether the shelf later grows a per-button delete affordance; held out of v1.
 - The controller's behaviour when no current user exists (the dev gallery); make Save a no-op or gate the action there, decided in step 5.
@@ -98,3 +98,13 @@ Each step ends at a green gate (`tsc` / suite / build) and, where it has a runti
 - Style export/import between users ("Share a sky") — parked in `misc/future_ideas.md`.
 - Watch time, earned topic-buttons, and world realms — visual-worlds slice 2.
 - Localisation of the dialog and shelf strings — a later lift, with the rest of the hardcoded English.
+
+## Progress
+
+Steps 1–3 are built and gated green (`tsc` / suite / build); steps 4–7 remain.
+
+1. Store and cache — done. `src/storage/custom_style_store.ts` holds the per-call open/transact/close CRUD and the pure `mint_style_id` / `build_custom_style_record` seams; `src/thinking_visuals/custom_styles.ts` is the in-memory cache (`custom_styles_for_world`, `subscribe`, the Object-URL lifecycle, and `save_new` / `update` / `delete` / `load_for_user` driving the store). IndexedDB is at version 2 with the `custom_styles` store (`style_id` key, `by_user` index). Deviations from the design shape, all agreed: a `created_at` (ISO string) carries creation-order; `style_id` is a bare `crypto.randomUUID()`, consistent with every other id, rather than the illustrative `style_7f3a`; the image Blob is embedded and `origin` is implicit in the store, re-added in the cache view. Unit tests cover the pure seams; the IndexedDB plumbing is untested, matching the other stores.
+
+2. Flora extraction — done. `src/thinking_visuals/visuals/meadow_flora.ts` now holds the colour helpers (`flower_palette`, `nudge_flower_color`, `hex_to_hsl`), `blade_colors` with its `quantize` (extracted too, so the emblem grass matches the meadow), the `Color_jitter` type, and the pure `draw_blade` / `draw_flower` with the growth scale and gradient cache passed in. The paint worker and `meadow.ts` import from it; the move was verbatim, so the meadow paints identically.
+
+3. Thumbnail capture — done, gallery-verified. `src/thinking_visuals/thumbnail/thumbnail.ts` is the capture surface (painter registry, `paint_thumbnail`, `canvas_to_blob` at WebP 0.92, `thumbnail_size` 128, `world_has_thumbnail`); `thumbnail_scene.ts` is the shared sky-and-meadow strip reusing the flora primitives; the two emblem painters live beside them. The effects use Route 2: the cloud is drawn through the worlds' own SVG filter kinds applied to the canvas via `context.filter = url(#id)`, with thumbnail-scaled parameters injected once by `thumbnail_filters.ts`. Mapping — Cartoon → crisp, Fluffy → blur, Turbulent → the turbulence filter, Gooey → the goo filter, Fractal → the fractal turbulence filter. All puffs fill in one operation, so the filter merges (goo) and displaces (turbulence) the whole cloud rather than each circle. The dev tuning preview is a floating panel in the gallery's lower-left, above the overlay's z-index. Verified in the gallery: every scene filter reads in the emblem and the four cloud modes are distinct.

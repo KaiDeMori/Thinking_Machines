@@ -82,12 +82,16 @@
       }
 
       /* Dev-only floating panel for tuning the style emblems. Fixed in the lower-left corner and
-         outside the controls strip, so it never disturbs the strip's layout. */
+         outside the controls strip, so it never disturbs the strip's layout. Above the overlay's
+         own z-index (50) so it clears the whole scene: the world encapsulates its scene and its
+         panels in one shadow host inside that overlay, so a document-level panel sits in front of
+         the world entirely or behind it entirely — it cannot slot between the two. Bottom-left
+         keeps it clear of the top-left Meadow panel regardless. */
       .thumbnail-panel {
         position: fixed;
         left: 12px;
         bottom: 12px;
-        z-index: 20;
+        z-index: 60;
         display: flex;
         flex-direction: column;
         gap: 6px;

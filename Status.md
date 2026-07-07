@@ -12,15 +12,18 @@ The realm seam landed with one refinement over the plan: the realm listing folde
 
 **The CSS domains are untangled** (the panels rendered broken in-app because app-level CSS leaked into the worlds — gallery and app now share one rendering by construction): each cloud world encapsulates its whole scene in an open **shadow root** carrying the five domain sheets (`?inline` exports injected as `<style>`, inherited-property pins on `:host` — themes are app-only and never reach a world); `app.css` holds only the shell and the element design system, its page blocks moved to feature sheets imported by their owners; `thinking_visuals.css` split into overlay/typography/away sheets. Contract: `planning/platform/technology.md` (CSS domains); decisions: the consolidation doc (CSS — the shadow boundary). Built; suite and build are green.
 
+**The custom-styles foundation is built and gallery-verified** (build plan and detail: `planning/experience/custom_styles_plan.md`): the per-user style store and its in-memory cache (IndexedDB v2, one `custom_styles` record per style with the image Blob embedded), the flora primitives extracted into `meadow_flora.ts` (the meadow paints identically), and **thumbnail capture** — per-world emblem painters that draw a style's cloud over a shared sky-and-meadow strip and run it through the worlds' own SVG filters on the canvas (`context.filter = url(#id)`, thumbnail-scaled), so turbulence, goo, and blur all read in the 128×128 emblem. `tsc` / suite / build green.
+
 ## Next step
 
-**Custom styles**: the per-user store, the naming dialog, and scene image capture, plus the real per-style shelf images — completing the visual-worlds slice. Then watch time / earned topic-buttons / world realms. **M5 — Music & Soundscapes** stays reordered behind both. The after-growth fps regression is tracked as `[OPEN]` in the roadmap. Side-quest SQ08 is built and gallery-verified: the driver/author split for the visual worlds — vocabulary in `planning/experience/visuals_nomenclature.md`, decisions and build state in the consolidation doc (The driver/author split).
+**Custom styles — the remaining steps** (the foundation is done, above): the naming/edit/delete dialog, the controller and world wiring (`Style_context`, New/Update on the actions panel), and the shelf picking up user styles end to end, then the real per-style shelf images — completing the visual-worlds slice. Sequencing and detail: `planning/experience/custom_styles_plan.md`. Then watch time / earned topic-buttons / world realms. **M5 — Music & Soundscapes** stays reordered behind both. The after-growth fps regression is tracked as `[OPEN]` in the roadmap. Side-quest SQ08 is built and gallery-verified: the driver/author split for the visual worlds — vocabulary in `planning/experience/visuals_nomenclature.md`, decisions and build state in the consolidation doc (The driver/author split).
 
 ## Pointers
 
 - Roadmap & milestones (build status + the `[OPEN]` items) — `planning/roadmap_and_milestones.md`
 - Thinking visuals design (worlds, the shelf, custom styles, earned topics) — `planning/experience/thinking_visuals.md`
 - Cloud worlds consolidation (the working doc for the visual-worlds build) — `planning/experience/cloud_worlds_consolidation.md`
+- Custom styles (the build plan and progress for the custom-styles step) — `planning/experience/custom_styles_plan.md`
 - Visuals nomenclature (the driver/author vocabulary) — `planning/experience/visuals_nomenclature.md`
 - Prompt composition (the assembler, the prose layers, the tool bundles, the side-calls) — `planning/otis/prompt_composition.md`
 - Realms (the `read_realm` seam and the roster) — `planning/otis/realms/realms.md`
