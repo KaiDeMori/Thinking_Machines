@@ -48,6 +48,7 @@ The user starts all servers manually. Never launch a dev, preview, or any long-r
 ## Out-of-memory (OOM): yield
 
 Under memory pressure the machine fails work that has nothing wrong with it — `tsc` with `Fatal process out of memory`, or the test suite with many tests failing at once, crash/OOM messages, and no real assertion behind them. That is the environment, not the code. **Stop and hand back to the user**; don't debug, "fix", or retry — retrying makes it worse.
+It is generally a good idea to run vitest and tsc **not** concurrently in the same directory.
 
 ## No global config changes
 
