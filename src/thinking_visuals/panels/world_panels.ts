@@ -76,6 +76,10 @@ export interface World_panel_action {
   label: string;
   hint?: string;
   panel?: Panel_id;
+  /** Stable id for toggling this button's visibility at runtime via `set_action_hidden`. */
+  key?: string;
+  /** Whether the button starts hidden. */
+  hidden?: boolean;
   on_activate(): void;
 }
 
@@ -104,6 +108,9 @@ export interface World_panels {
   /** The panels currently visible, so a host can keep the tuning UI in place across a remount. */
   read_open_panels(): Panel_id[];
   open_panels(open: readonly Panel_id[]): void;
+  /** Shows or hides a keyed action's button — a world reveals Update once a style is saved and
+   *  hides it again on delete. */
+  set_action_hidden(key: string, hidden: boolean): void;
   dispose(): void;
 }
 
@@ -146,6 +153,7 @@ export function create_world_panels<T extends object>(
   const expert_only_rows: HTMLElement[] = [];
   const settings_inputs: (HTMLInputElement | HTMLSelectElement)[] = [];
   const toggle_buttons: HTMLButtonElement[] = [];
+  const keyed_action_buttons = new Map<string, HTMLButtonElement>();
 
   function apply(): void {
     config.apply_settings({ ...working_settings } as unknown as T);
@@ -289,6 +297,8 @@ export function create_world_panels<T extends object>(
     button.type = "button";
     button.textContent = action.label;
     if (action.hint) button.title = action.hint;
+    if (action.hidden) button.hidden = true;
+    if (action.key) keyed_action_buttons.set(action.key, button);
     button.addEventListener("click", () => action.on_activate());
     return button;
   }
@@ -421,6 +431,10 @@ export function create_world_panels<T extends object>(
       clouds_panel.hidden = !open.includes("clouds");
       update_actions_visibility();
       update_author_mode();
+    },
+    set_action_hidden(key, hidden) {
+      const button = keyed_action_buttons.get(key);
+      if (button) button.hidden = hidden;
     },
     dispose() {
       document.removeEventListener("keydown", handle_keydown);

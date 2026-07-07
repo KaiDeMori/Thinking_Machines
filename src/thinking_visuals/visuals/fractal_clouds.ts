@@ -4,6 +4,7 @@ import type { Active_thinking_visual } from "../thinking_visual";
 import { fractal_clouds_panel_controls } from "../panels/fractal_clouds_controls";
 import { create_performance_hint, performance_hint_styles } from "../performance_hint";
 import { create_world_panels, world_panels_styles, type Panel_id } from "../panels/world_panels";
+import { begin_edit, begin_save_new, type Style_context } from "../custom_style_controller";
 import { create_capped_frame_loop, type Motion_timing } from "./capped_frame_loop";
 import { create_meadow, default_meadow_settings, meadow_styles, type Meadow_settings } from "./meadow";
 import { create_rng, random_between, type Rng } from "./seeded_random";
@@ -520,6 +521,7 @@ export interface Active_fractal_clouds extends Active_thinking_visual {
 export function create_fractal_clouds(
   settings: Fractal_clouds_settings = default_fractal_clouds_settings(),
   seed: number = Math.floor(Math.random() * 0xffffffff),
+  style_context: Style_context = { origin: "shipped" },
 ): Active_fractal_clouds {
   const element = document.createElement("div");
   element.className = "thinking-visual thinking-visual--fractal-clouds";
@@ -581,6 +583,8 @@ export function create_fractal_clouds(
   shadow_root.append(performance_hint.element);
 
   let current_settings = settings;
+  let current_style_context: Style_context = style_context;
+  const update_action_key = "update";
   const panels = create_world_panels(shadow_root, {
     world_id: "fractal_clouds",
     controls: fractal_clouds_panel_controls({ base_cloud_width }),
@@ -619,6 +623,19 @@ export function create_fractal_clouds(
     ],
     actions: [
       {
+        label: "New 🌟",
+        hint: "Saves the current settings as a new style.",
+        key: "new",
+        on_activate: () => void handle_new_style(),
+      },
+      {
+        label: "Update 💾",
+        hint: "Saves your changes to this style.",
+        key: update_action_key,
+        hidden: current_style_context.origin !== "user",
+        on_activate: () => void handle_update_style(),
+      },
+      {
         label: "Respawn 🎲",
         hint: "Replaces the sky's clouds from the current settings.",
         panel: "clouds",
@@ -626,6 +643,28 @@ export function create_fractal_clouds(
       },
     ],
   });
+
+  async function handle_new_style(): Promise<void> {
+    const outcome = await begin_save_new(shadow_root, "fractal_clouds", current_settings);
+    if (outcome.kind === "saved") {
+      current_style_context = { origin: "user", style_id: outcome.style_id };
+      panels.set_action_hidden(update_action_key, false);
+    }
+  }
+
+  async function handle_update_style(): Promise<void> {
+    if (current_style_context.origin !== "user") return;
+    const outcome = await begin_edit(
+      shadow_root,
+      current_style_context.style_id,
+      "fractal_clouds",
+      current_settings,
+    );
+    if (outcome.kind === "deleted") {
+      current_style_context = { origin: "shipped" };
+      panels.set_action_hidden(update_action_key, true);
+    }
+  }
 
   return {
     element,

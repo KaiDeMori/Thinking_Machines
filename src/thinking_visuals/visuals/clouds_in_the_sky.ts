@@ -4,6 +4,7 @@ import type { Active_thinking_visual } from "../thinking_visual";
 import { clouds_in_the_sky_panel_controls } from "../panels/clouds_in_the_sky_controls";
 import { create_performance_hint, performance_hint_styles } from "../performance_hint";
 import { create_world_panels, world_panels_styles, type Panel_id } from "../panels/world_panels";
+import { begin_edit, begin_save_new, type Style_context } from "../custom_style_controller";
 import { create_capped_frame_loop, type Motion_timing } from "./capped_frame_loop";
 import { create_meadow, flora_look_settings, meadow_styles, type Meadow_settings } from "./meadow";
 import { create_rng, random_between, type Rng } from "./seeded_random";
@@ -545,6 +546,7 @@ export interface Active_clouds_in_the_sky extends Active_thinking_visual {
 export function create_clouds_in_the_sky(
   settings: Clouds_in_the_sky_settings = default_clouds_in_the_sky_settings(),
   seed: number = Math.floor(Math.random() * 0xffffffff),
+  style_context: Style_context = { origin: "shipped" },
 ): Active_clouds_in_the_sky {
   const element = document.createElement("div");
   element.className = "thinking-visual thinking-visual--clouds-in-the-sky";
@@ -607,6 +609,8 @@ export function create_clouds_in_the_sky(
   shadow_root.append(performance_hint.element);
 
   let current_settings = settings;
+  let current_style_context: Style_context = style_context;
+  const update_action_key = "update";
   const panels = create_world_panels(shadow_root, {
     world_id: "clouds_in_the_sky",
     controls: clouds_in_the_sky_panel_controls({ base_cloud_width, fastest_cloud_drift_pixels_per_second }),
@@ -645,6 +649,19 @@ export function create_clouds_in_the_sky(
     ],
     actions: [
       {
+        label: "New 🌟",
+        hint: "Saves the current settings as a new style.",
+        key: "new",
+        on_activate: () => void handle_new_style(),
+      },
+      {
+        label: "Update 💾",
+        hint: "Saves your changes to this style.",
+        key: update_action_key,
+        hidden: current_style_context.origin !== "user",
+        on_activate: () => void handle_update_style(),
+      },
+      {
         label: "Respawn 🎲",
         hint: "Replaces the sky's clouds from the current settings.",
         panel: "clouds",
@@ -652,6 +669,28 @@ export function create_clouds_in_the_sky(
       },
     ],
   });
+
+  async function handle_new_style(): Promise<void> {
+    const outcome = await begin_save_new(shadow_root, "clouds_in_the_sky", current_settings);
+    if (outcome.kind === "saved") {
+      current_style_context = { origin: "user", style_id: outcome.style_id };
+      panels.set_action_hidden(update_action_key, false);
+    }
+  }
+
+  async function handle_update_style(): Promise<void> {
+    if (current_style_context.origin !== "user") return;
+    const outcome = await begin_edit(
+      shadow_root,
+      current_style_context.style_id,
+      "clouds_in_the_sky",
+      current_settings,
+    );
+    if (outcome.kind === "deleted") {
+      current_style_context = { origin: "shipped" };
+      panels.set_action_hidden(update_action_key, true);
+    }
+  }
 
   return {
     element,
