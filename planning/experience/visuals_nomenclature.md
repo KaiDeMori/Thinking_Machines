@@ -36,13 +36,13 @@ The growth scalars snap to the Style's targets.
 
 The cloud population becomes the steady state the Settings describe: target count, spread across the sky, ages varied.
 
-## Finish
+## Finish Scene
 
 Ends the scene: ramp_down, then dispose. Complete means the mature regime, Finish means the end — never synonyms.
 
-## Freeze
+## Freeze Scene
 
-Presentation holds via a zero step; nothing resets, resume is seamless.
+Halts Scene Time via a zero step; nothing resets, resume is seamless. Wall-clock-driven effects (churn) keep moving. Standard equipment for cloud authoring.
 
 ## Respawn Clouds
 
