@@ -274,18 +274,22 @@ const copy_settings_button = add_button("Copy JSON", async () => {
   }, 1200);
 });
 
-// Throwaway preview for tuning the style emblems: pick a shipped style to paint its emblem from
-// the button's current (tuned) settings, and reroll the seed. Independent of any running scene.
-add_break();
-add_group("Thumbnails");
+// Throwaway floating panel (lower-left, dev only) for tuning the style emblems: pick a shipped
+// style to paint its emblem from the button's current (tuned) settings, and reroll the seed.
+// Independent of any running scene, and out of the controls strip so it never breaks the layout.
+const thumbnail_panel = document.createElement("div");
+thumbnail_panel.className = "thumbnail-panel";
+const thumbnail_title = document.createElement("div");
+thumbnail_title.className = "thumbnail-panel__title";
+thumbnail_title.textContent = "Thumbnails";
 const thumbnail_preview = document.createElement("canvas");
 thumbnail_preview.width = thumbnail_size;
 thumbnail_preview.height = thumbnail_size;
-thumbnail_preview.style.width = "160px";
-thumbnail_preview.style.height = "160px";
-thumbnail_preview.style.border = "1px solid #888";
-thumbnail_preview.style.borderRadius = "6px";
-controls.append(thumbnail_preview);
+const thumbnail_buttons = document.createElement("div");
+thumbnail_buttons.className = "thumbnail-panel__buttons";
+thumbnail_panel.append(thumbnail_title, thumbnail_preview, thumbnail_buttons);
+document.body.append(thumbnail_panel);
+
 const thumbnail_context = thumbnail_preview.getContext("2d");
 let thumbnail_choice: { world_id: string; settings: object } | null = null;
 
@@ -299,9 +303,17 @@ function repaint_thumbnail(): void {
   );
 }
 
+function add_thumbnail_button(label: string, on_click: () => void): void {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.addEventListener("click", on_click);
+  thumbnail_buttons.append(button);
+}
+
 for (const thumbnail_world of gallery_worlds) {
   for (const style of thumbnail_world.styles) {
-    add_button(`▣ ${thumbnail_world.hint_icon} ${style.label}`, () => {
+    add_thumbnail_button(`${thumbnail_world.hint_icon} ${style.label}`, () => {
       thumbnail_choice = {
         world_id: thumbnail_world.world_id,
         settings: load_stored_settings(
@@ -313,7 +325,7 @@ for (const thumbnail_world of gallery_worlds) {
     });
   }
 }
-add_button("Reroll 🎲", () => repaint_thumbnail());
+add_thumbnail_button("Reroll 🎲", () => repaint_thumbnail());
 
 add_choice_group<Motion_timing>(
   "Motion timing",
