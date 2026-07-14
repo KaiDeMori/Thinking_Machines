@@ -309,16 +309,20 @@ function apply_thumbnail_panel_visibility(): void {
 apply_thumbnail_panel_visibility();
 
 const thumbnail_context = thumbnail_preview.getContext("2d");
-let thumbnail_choice: { world_id: string; settings: object } | null = null;
+let thumbnail_choice: { world_id: string; style_id: string; settings: object } | null = null;
 
-function repaint_thumbnail(): void {
+// Every style's last-painted seed, so switching styles and Download all both show and export
+// exactly the composition last settled on here, never a fresh reroll picked independently.
+const thumbnail_seeds = new Map<string, number>();
+
+function thumbnail_seed_key(world_id: string, style_id: string): string {
+  return `${world_id}/${style_id}`;
+}
+
+function repaint_thumbnail(seed: number): void {
   if (!thumbnail_context || !thumbnail_choice) return;
-  paint_thumbnail(
-    thumbnail_context,
-    thumbnail_choice.world_id,
-    thumbnail_choice.settings,
-    Math.floor(Math.random() * 0xffffffff),
-  );
+  paint_thumbnail(thumbnail_context, thumbnail_choice.world_id, thumbnail_choice.settings, seed);
+  thumbnail_seeds.set(thumbnail_seed_key(thumbnail_choice.world_id, thumbnail_choice.style_id), seed);
 }
 
 function add_thumbnail_button(label: string, on_click: () => void): void {
@@ -334,16 +338,48 @@ for (const thumbnail_world of gallery_worlds) {
     add_thumbnail_button(`${thumbnail_world.hint_icon} ${style.label}`, () => {
       thumbnail_choice = {
         world_id: thumbnail_world.world_id,
+        style_id: style.id,
         settings: load_stored_settings(
           settings_storage_key(thumbnail_world.world_id, style.id),
           style.settings,
         ),
       };
-      repaint_thumbnail();
+      repaint_thumbnail(Math.floor(Math.random() * 0xffffffff));
     });
   }
 }
-add_thumbnail_button("Reroll 🎲", () => repaint_thumbnail());
+add_thumbnail_button("Reroll 🎲", () => repaint_thumbnail(Math.floor(Math.random() * 0xffffffff)));
+
+// Exports one PNG per shipped style, each at the seed last shown in the preview above (or a
+// freshly minted one for a style never opened this session) — so the download always matches what
+// was last eyeballed here. Filenames match the shelf's lookup (`world_id_style_id`); moving them
+// into assets/thinking_visuals/ is the only step left outside the browser.
+async function download_all_shipped_thumbnails(): Promise<void> {
+  const capture_canvas = document.createElement("canvas");
+  capture_canvas.width = thumbnail_size;
+  capture_canvas.height = thumbnail_size;
+  const capture_context = capture_canvas.getContext("2d");
+  if (!capture_context) return;
+
+  for (const world of gallery_worlds) {
+    for (const style of world.styles) {
+      const key = thumbnail_seed_key(world.world_id, style.id);
+      const seed = thumbnail_seeds.get(key) ?? Math.floor(Math.random() * 0xffffffff);
+      thumbnail_seeds.set(key, seed);
+      const settings = load_stored_settings(settings_storage_key(world.world_id, style.id), style.settings);
+      paint_thumbnail(capture_context, world.world_id, settings, seed);
+      const blob = await new Promise<Blob | null>((resolve) => capture_canvas.toBlob(resolve, "image/png"));
+      if (!blob) continue;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${world.world_id}_${style.id}.png`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+add_thumbnail_button("Download all", () => void download_all_shipped_thumbnails());
 
 add_choice_group<Motion_timing>(
   "Motion timing",
