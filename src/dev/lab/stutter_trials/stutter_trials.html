@@ -154,6 +154,9 @@
         <button type="button" id="step">Step</button>
         <button type="button" id="copy">Copy</button>
         <label><input type="checkbox" id="paused" /> Pause</label>
+        <label><input type="checkbox" id="composite" /> Composite</label>
+      </div>
+      <div class="actions">
         <span class="lamp"><span class="dot device" id="lamp_device"></span> device-px</span>
         <span class="lamp"><span class="dot css" id="lamp_css"></span> css-px</span>
       </div>
@@ -182,6 +185,7 @@
       const noise_drift_input = document.getElementById("noise_drift");
       const noise_drift_out = document.getElementById("noise_drift_out");
       const paused = document.getElementById("paused");
+      const composite = document.getElementById("composite");
       const readout = document.getElementById("readout");
       const lamp_device = document.getElementById("lamp_device");
       const lamp_css = document.getElementById("lamp_css");
@@ -280,6 +284,9 @@
         update_readout();
       });
       document.getElementById("copy").addEventListener("click", copy_diagnostics);
+      composite.addEventListener("change", () => {
+        noise_frame.style.willChange = composite.checked ? "transform" : "";
+      });
 
       noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
       configure();
@@ -296,7 +303,16 @@
 
       function place_scene() {
         const region_x = -noise_screen_x - REGION_MARGIN;
-        noise_frame.setAttribute("transform", "translate(" + noise_screen_x.toFixed(2) + ", 0)");
+        // The wind's screen translate. On the plain SVG attribute the group's paint offset is
+        // rounded to the device grid — the snap under test. Driven instead as a composited CSS
+        // transform, the layer is placed with sub-pixel precision, so the phase stays continuous.
+        if (composite.checked) {
+          noise_frame.removeAttribute("transform");
+          noise_frame.style.transform = "translate3d(" + noise_screen_x.toFixed(2) + "px, 0, 0)";
+        } else {
+          noise_frame.style.transform = "";
+          noise_frame.setAttribute("transform", "translate(" + noise_screen_x.toFixed(2) + ", 0)");
+        }
         body.setAttribute("transform", "translate(" + (-noise_screen_x).toFixed(2) + ", 0)");
         filter_element.setAttribute("x", region_x.toFixed(2));
         filter_element.setAttribute("y", (-REGION_MARGIN).toFixed(2));
