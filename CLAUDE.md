@@ -86,3 +86,6 @@ Use real structure, numbered lists **only** when the order matters and emphasis 
 
 # Migration irrelevant
 This is a pre-alpha version. I always clear with `tabula rasa` before i test. So migration is irrelevant and should not be considered in any way.
+
+# git history irrelevant
+Most git commit messages are written by a bad LLM and are either wrong or misleading. Do not rely on git history for any kind of insight. The documenation and the code are the only basis to understand the project.
