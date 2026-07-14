@@ -99,7 +99,7 @@ function style_button(
   return {
     button_id,
     caption: label,
-    image_url: shelf_image_url(placeholder_image_name),
+    image_url: shelf_image_url(`${world.id}_${style_id}`),
     visual: {
       id: button_id,
       hint_icon: world.hint_icon,
