@@ -2,6 +2,7 @@ import fractal_clouds_styles from "../../styles/fractal_clouds.css?inline";
 import custom_style_dialog_styles from "../../styles/custom_style_dialog.css?inline";
 import type { Active_thinking_visual } from "../thinking_visual";
 import { fractal_clouds_panel_controls } from "../panels/fractal_clouds_controls";
+import { create_fps_counter, fps_counter_styles } from "../fps_counter";
 import { create_performance_hint, performance_hint_styles } from "../performance_hint";
 import { create_world_panels, world_panels_styles, type Panel_id } from "../panels/world_panels";
 import { begin_edit, begin_save_new, type Style_context } from "../custom_style_controller";
@@ -531,7 +532,7 @@ export function create_fractal_clouds(
   // world renders identically wherever it is mounted, styled by exactly the sheets it carries —
   // its own plus those of the components it mounts.
   const shadow_root = element.attachShadow({ mode: "open" });
-  for (const sheet_text of [fractal_clouds_styles, meadow_styles, world_panels_styles, performance_hint_styles, custom_style_dialog_styles]) {
+  for (const sheet_text of [fractal_clouds_styles, meadow_styles, world_panels_styles, performance_hint_styles, fps_counter_styles, custom_style_dialog_styles]) {
     const sheet = document.createElement("style");
     sheet.textContent = sheet_text;
     shadow_root.append(sheet);
@@ -582,6 +583,9 @@ export function create_fractal_clouds(
   });
   shadow_root.append(performance_hint.element);
 
+  const fps_counter = create_fps_counter();
+  shadow_root.append(fps_counter.element);
+
   let current_settings = settings;
   let current_style_context: Style_context = style_context;
   const update_action_key = "update";
@@ -600,6 +604,7 @@ export function create_fractal_clouds(
     },
     on_author_mode_change(active) {
       author_mode_active = active;
+      fps_counter.set_active(active);
       clouds_animating = false;
       if (active) {
         stored_growth_elapsed_seconds = meadow?.read_growth_elapsed_seconds() ?? 0;
@@ -715,6 +720,7 @@ export function create_fractal_clouds(
     dispose() {
       panels.dispose();
       performance_hint.dispose();
+      fps_counter.dispose();
       loop.dispose();
       simulation.dispose();
       meadow?.dispose();
