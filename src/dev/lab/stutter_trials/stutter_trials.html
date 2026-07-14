@@ -25,9 +25,8 @@
           linear-gradient(to bottom, #2f74cf 0%, #4189d8 26%, #66a7e6 50%, #a2ccef 74%, #d6e9f6 100%);
       }
 
-      /* The smooth control: an ordinary compositor translate, driven by the same noise phase but
-         outside the filter. If it glides while the churn holds-then-jumps, the step is specific to
-         the filtered raster, not to the per-frame delta. */
+      /* The smooth control: an ordinary compositor translate driven by the same noise phase but
+         outside the filter, so it glides while the filtered churn steps. */
       .marker {
         position: fixed;
         top: 8px;
@@ -48,31 +47,6 @@
         will-change: transform;
       }
 
-      /* The shipped churn: a compositor transform animation on the puffs, gated on so it keeps
-         flowing every frame — the cue that stays smooth while the noise drift steps. */
-      .churn_on .puff {
-        animation-name: churn;
-        animation-timing-function: linear;
-        animation-iteration-count: infinite;
-      }
-      @keyframes churn {
-        0% {
-          transform: translate(var(--cloud-churn, 0px), 0);
-        }
-        25% {
-          transform: translate(0, var(--cloud-churn, 0px));
-        }
-        50% {
-          transform: translate(calc(-1 * var(--cloud-churn, 0px)), 0);
-        }
-        75% {
-          transform: translate(0, calc(-1 * var(--cloud-churn, 0px)));
-        }
-        100% {
-          transform: translate(var(--cloud-churn, 0px), 0);
-        }
-      }
-
       .panel {
         position: absolute;
         z-index: 10;
@@ -86,7 +60,7 @@
         left: 12px;
         display: grid;
         gap: 8px;
-        max-width: 300px;
+        max-width: 280px;
       }
       .panel--readout {
         top: 34px;
@@ -96,22 +70,13 @@
         white-space: pre;
         line-height: 1.45;
       }
-      .panel--legend {
-        bottom: 12px;
-        left: 12px;
-        right: 12px;
-        max-width: 940px;
-        margin: 0 auto;
-        line-height: 1.5;
-      }
-
       h1 {
         font-size: 13px;
         margin: 0 0 2px;
       }
       .row {
         display: grid;
-        grid-template-columns: 96px 1fr 52px;
+        grid-template-columns: 88px 1fr 46px;
         align-items: center;
         gap: 8px;
       }
@@ -119,16 +84,9 @@
         text-align: right;
         font-variant-numeric: tabular-nums;
       }
-      .pick,
-      .checks {
+      .actions {
         display: flex;
-        flex-wrap: wrap;
-        gap: 6px 14px;
-      }
-      .pick label,
-      .checks label {
-        display: flex;
-        gap: 5px;
+        gap: 12px;
         align-items: center;
       }
       .actions button {
@@ -136,17 +94,15 @@
         padding: 5px 9px;
         cursor: pointer;
       }
-      code {
-        background: rgba(0, 0, 0, 0.08);
-        padding: 0 4px;
-        border-radius: 3px;
-        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      .actions label {
+        display: flex;
+        gap: 5px;
+        align-items: center;
       }
       .lamp {
         display: inline-flex;
         gap: 6px;
         align-items: center;
-        margin-right: 8px;
       }
       .dot {
         width: 13px;
@@ -167,13 +123,13 @@
   <body>
     <svg id="stage" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <!-- The shipped fractal-clouds chain, applied once to the whole cloud layer. noStitch
-             keeps the noise a pure function of the frame's local space (the region only crops it),
-             so the motion under test is the noise frame's post-filter translate. -->
+        <!-- The shipped fractal-clouds chain, applied once to the whole cloud layer. noStitch keeps
+             the noise a pure function of the frame's local space, so the motion under test is the
+             noise frame's post-filter translate. -->
         <filter id="turb" filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
           <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="6" seed="7" stitchTiles="noStitch" result="noise" />
-          <feDisplacementMap id="disp" in="softened" in2="noise" scale="200" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="softened" in2="noise" scale="200" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
 
@@ -189,47 +145,20 @@
 
     <div class="panel panel--controls">
       <h1>Fractal-clouds stutter trials</h1>
-
       <div class="row">
         <span>Noise drift →</span>
         <input type="range" id="noise_drift" min="0" max="30" step="0.5" value="3" />
         <output id="noise_drift_out"></output>
       </div>
-      <div class="row">
-        <span>Displacement</span>
-        <input type="range" id="displacement" min="0" max="200" step="5" value="200" />
-        <output id="displacement_out"></output>
-      </div>
-
-      <div class="pick">
-        <strong>Timestep:</strong>
-        <label><input type="radio" name="timestep" value="fixed" checked /> fixed</label>
-        <label><input type="radio" name="timestep" value="real" /> real</label>
-      </div>
-
-      <div class="checks">
-        <label><input type="checkbox" id="churn" checked /> Churn</label>
-        <label><input type="checkbox" id="marker_on" checked /> Marker</label>
-        <label><input type="checkbox" id="paused" /> Pause</label>
-      </div>
       <div class="actions">
-        <button type="button" id="step">Step one frame</button>
+        <button type="button" id="step">Step</button>
+        <label><input type="checkbox" id="paused" /> Pause</label>
         <span class="lamp"><span class="dot device" id="lamp_device"></span> device-px</span>
         <span class="lamp"><span class="dot css" id="lamp_css"></span> css-px</span>
       </div>
     </div>
 
     <div class="panel panel--readout" id="readout">—</div>
-
-    <div class="panel panel--legend">
-      Only the noise churn is under test: the clouds hold still on screen and the turbulence slides
-      beneath them. <em>Fixed</em> timestep advances the noise by exactly the same amount every
-      render, so the frame-arrival <code>dt</code> below can jitter while the step stays uniform. If
-      the churn still holds for several frames then jumps — while the marker glides and the puffs
-      churn smoothly — the drift is quantised in space, not time. <em>Step one frame</em> to count
-      the hold; it should match the predicted frames and land on the red device-px lamp. Raise noise
-      drift to shrink the hold: the isolated form of the 10× case.
-    </div>
 
     <script>
       // The spec's Perlin lattice repeats every 256 cells, so the field is exactly periodic every
@@ -241,21 +170,16 @@
       const REGION_MARGIN = 160;
       const MARKER_PITCH = 40;
       const BASE_CLOUD = { width: 320, height: 130 };
+      const FIXED_STEP_SECONDS = 1 / 60;
 
       const SVG_NS = "http://www.w3.org/2000/svg";
 
       const noise_frame = document.getElementById("noise_frame");
       const body = document.getElementById("body");
       const filter_element = document.getElementById("turb");
-      const disp = document.getElementById("disp");
       const marker_comb = document.getElementById("marker_comb");
-
       const noise_drift_input = document.getElementById("noise_drift");
-      const displacement_input = document.getElementById("displacement");
       const noise_drift_out = document.getElementById("noise_drift_out");
-      const displacement_out = document.getElementById("displacement_out");
-      const churn = document.getElementById("churn");
-      const marker_on = document.getElementById("marker_on");
       const paused = document.getElementById("paused");
       const readout = document.getElementById("readout");
       const lamp_device = document.getElementById("lamp_device");
@@ -267,10 +191,6 @@
       let device_crossings = 0;
       let previous_device_cell = null;
       let previous_css_cell = null;
-
-      function selected(name) {
-        return document.querySelector('input[name="' + name + '"]:checked').value;
-      }
 
       function device_pixel_ratio() {
         return window.devicePixelRatio || 1;
@@ -314,9 +234,6 @@
           } else {
             circle.setAttribute("fill", "#ffffff");
           }
-          circle.classList.add("puff");
-          circle.style.animationDuration = random_between(4, 9).toFixed(2) + "s";
-          circle.style.animationDelay = "-" + random_between(0, 9).toFixed(2) + "s";
           group.append(circle);
         }
         return group;
@@ -336,31 +253,17 @@
       }
       window.addEventListener("resize", configure);
 
-      function apply_displacement() {
-        disp.setAttribute("scale", displacement_input.value);
-        displacement_out.textContent = displacement_input.value;
-      }
-      function apply_drift_readout() {
+      noise_drift_input.addEventListener("input", () => {
         noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
-      }
-      function apply_churn() {
-        document.body.classList.toggle("churn_on", churn.checked);
-        document.body.style.setProperty("--cloud-churn", "3px");
-      }
-
-      noise_drift_input.addEventListener("input", apply_drift_readout);
-      displacement_input.addEventListener("input", apply_displacement);
-      churn.addEventListener("change", apply_churn);
+      });
       document.getElementById("step").addEventListener("click", () => {
-        advance(1 / 60);
+        advance(FIXED_STEP_SECONDS);
         place_scene();
         update_lamps();
-        update_readout(1000 / 60, true);
+        update_readout();
       });
 
-      apply_drift_readout();
-      apply_displacement();
-      apply_churn();
+      noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
       configure();
 
       function advance(delta_seconds) {
@@ -382,8 +285,7 @@
         filter_element.setAttribute("width", (view_width + 2 * REGION_MARGIN).toFixed(2));
         filter_element.setAttribute("height", (view_height + 2 * REGION_MARGIN).toFixed(2));
 
-        const marker_offset = marker_on.checked ? ((noise_screen_x % MARKER_PITCH) + MARKER_PITCH) % MARKER_PITCH : 0;
-        marker_comb.style.visibility = marker_on.checked ? "visible" : "hidden";
+        const marker_offset = ((noise_screen_x % MARKER_PITCH) + MARKER_PITCH) % MARKER_PITCH;
         marker_comb.style.transform = "translateX(" + marker_offset.toFixed(2) + "px)";
       }
 
@@ -410,45 +312,26 @@
         lamp._timer = window.setTimeout(() => lamp.classList.remove("lit"), 90);
       }
 
-      let dt_window = [];
-      function update_readout(dt_ms, stepped) {
-        if (!stepped) {
-          dt_window.push(dt_ms);
-          if (dt_window.length > 120) {
-            dt_window.shift();
-          }
-        }
-        const dt_min = dt_window.length ? Math.min(...dt_window) : dt_ms;
-        const dt_max = dt_window.length ? Math.max(...dt_window) : dt_ms;
+      function update_readout() {
         const dpr = device_pixel_ratio();
         const drift = Number(noise_drift_input.value);
         const device_steps_per_second = drift * dpr;
         const hold_frames = device_steps_per_second > 0 ? 60 / device_steps_per_second : Infinity;
-
         readout.textContent =
           "device pixel ratio " + dpr.toFixed(2).padStart(8) +
-          "\nframe dt           " + dt_ms.toFixed(1).padStart(7) + " ms" +
-          "\ndt min/max         " + (dt_min.toFixed(1) + "/" + dt_max.toFixed(1)).padStart(10) +
           "\nnoise phase        " + noise_screen_x.toFixed(2).padStart(8) +
           "\ndevice steps/s     " + device_steps_per_second.toFixed(1).padStart(8) +
           "\npredicted hold     " + (isFinite(hold_frames) ? hold_frames.toFixed(1) + " fr" : "—").padStart(8) +
           "\ndevice crossings   " + String(device_crossings).padStart(8);
       }
 
-      let last_time = null;
-
-      function frame(now) {
-        const dt_ms = last_time === null ? 1000 / 60 : now - last_time;
-        last_time = now;
-
+      function frame() {
         if (!paused.checked) {
-          const delta_seconds = selected("timestep") === "fixed" ? 1 / 60 : Math.min(dt_ms / 1000, 0.05);
-          advance(delta_seconds);
+          advance(FIXED_STEP_SECONDS);
         }
-
         place_scene();
         update_lamps();
-        update_readout(dt_ms, false);
+        update_readout();
         requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);
