@@ -68,6 +68,9 @@ Take it slow on those. The agents often bring up non-sense that is more irritati
 They **must not be trusted**. We can use workflows and they have a place, but **every claim** an agent makes **must** be verified agains code and docs.
 Purely fictional statements from workflow agents and missed details have caused us many issues in the past.
 
+# Spawning Agents permission
+Spawning any kind of agents needs explicit user permission.
+
 # Proper markdown
 Bad markdown like
 ```
