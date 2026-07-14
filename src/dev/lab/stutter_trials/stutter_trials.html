@@ -25,17 +25,52 @@
           linear-gradient(to bottom, #2f74cf 0%, #4189d8 26%, #66a7e6 50%, #a2ccef 74%, #d6e9f6 100%);
       }
 
-      /* A fixed screen ruler the churn is read against: the bars and their frayed edges hold
-         still on screen, so any device-pixel step of the noise reads as the fray pattern
-         freezing against these lines, then jumping. */
-      .ruler {
+      /* The smooth control: an ordinary compositor translate, driven by the same noise phase but
+         outside the filter. If it glides while the churn holds-then-jumps, the step is specific to
+         the filtered raster, not to the per-frame delta. */
+      .marker {
         position: fixed;
-        top: 0;
-        bottom: 0;
-        width: 1px;
-        background: rgba(0, 0, 0, 0.22);
-        pointer-events: none;
+        top: 8px;
+        left: 0;
+        right: 0;
+        height: 14px;
+        overflow: hidden;
         z-index: 4;
+        pointer-events: none;
+      }
+      .marker_comb {
+        position: absolute;
+        top: 0;
+        left: -120px;
+        width: calc(100% + 240px);
+        height: 100%;
+        background-image: repeating-linear-gradient(90deg, #0c1c30 0 3px, transparent 3px 40px);
+        will-change: transform;
+      }
+
+      /* The shipped churn: a compositor transform animation on the puffs, gated on so it keeps
+         flowing every frame — the cue that stays smooth while the noise drift steps. */
+      .churn_on .puff {
+        animation-name: churn;
+        animation-timing-function: linear;
+        animation-iteration-count: infinite;
+      }
+      @keyframes churn {
+        0% {
+          transform: translate(var(--cloud-churn, 0px), 0);
+        }
+        25% {
+          transform: translate(0, var(--cloud-churn, 0px));
+        }
+        50% {
+          transform: translate(calc(-1 * var(--cloud-churn, 0px)), 0);
+        }
+        75% {
+          transform: translate(0, calc(-1 * var(--cloud-churn, 0px)));
+        }
+        100% {
+          transform: translate(var(--cloud-churn, 0px), 0);
+        }
       }
 
       .panel {
@@ -47,14 +82,14 @@
         padding: 10px 12px;
       }
       .panel--controls {
-        top: 12px;
+        top: 34px;
         left: 12px;
         display: grid;
         gap: 8px;
-        max-width: 320px;
+        max-width: 300px;
       }
       .panel--readout {
-        top: 12px;
+        top: 34px;
         right: 12px;
         font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
         font-variant-numeric: tabular-nums;
@@ -63,18 +98,11 @@
       }
       .panel--legend {
         bottom: 12px;
-        right: 12px;
-        max-width: 420px;
-        line-height: 1.5;
-        opacity: 0.94;
-      }
-      .panel--verdict {
-        bottom: 12px;
         left: 12px;
-        display: flex;
-        gap: 14px;
-        align-items: center;
-        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        right: 12px;
+        max-width: 940px;
+        margin: 0 auto;
+        line-height: 1.5;
       }
 
       h1 {
@@ -83,7 +111,7 @@
       }
       .row {
         display: grid;
-        grid-template-columns: 96px 1fr 58px;
+        grid-template-columns: 96px 1fr 52px;
         align-items: center;
         gap: 8px;
       }
@@ -91,25 +119,17 @@
         text-align: right;
         font-variant-numeric: tabular-nums;
       }
-      .pick {
+      .pick,
+      .checks {
         display: flex;
         flex-wrap: wrap;
-        gap: 4px 14px;
+        gap: 6px 14px;
       }
       .pick label,
       .checks label {
         display: flex;
         gap: 5px;
         align-items: center;
-      }
-      .checks {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px 14px;
-      }
-      .actions {
-        display: flex;
-        gap: 8px;
       }
       .actions button {
         font: inherit;
@@ -122,18 +142,15 @@
         border-radius: 3px;
         font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
       }
-
-      /* The two crossing lamps. Each lights when its predicted quantum is crossed, so the eye
-         can check whether the render's jump lands on the device-pixel tick or the CSS-pixel
-         tick — the two differ only when the device-pixel ratio is not one. */
       .lamp {
         display: inline-flex;
         gap: 6px;
         align-items: center;
+        margin-right: 8px;
       }
       .dot {
-        width: 14px;
-        height: 14px;
+        width: 13px;
+        height: 13px;
         border-radius: 50%;
         background: #c9d4e2;
         box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
@@ -150,87 +167,68 @@
   <body>
     <svg id="stage" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <!-- The shipped fractal-clouds chain, applied once to the whole field. noStitch keeps
-             the noise a pure function of the frame's local user space (verified: the region only
-             crops it), so the motion under test is the noise frame's post-filter translate, not
-             the region window. -->
+        <!-- The shipped fractal-clouds chain, applied once to the whole cloud layer. noStitch
+             keeps the noise a pure function of the frame's local space (the region only crops it),
+             so the motion under test is the noise frame's post-filter translate. -->
         <filter id="turb" filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
-          <feTurbulence id="noise" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="6" seed="7" stitchTiles="noStitch" result="noise" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="6" seed="7" stitchTiles="noStitch" result="noise" />
           <feDisplacementMap id="disp" in="softened" in2="noise" scale="200" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
 
-      <!-- The whole-sky sandwich: the noise frame carries the filter and the wind's screen
-           translate; the body inside carries the opposite translate, so the source holds still
-           on screen while the one noise field slides through it. -->
+      <!-- The whole-sky sandwich: the noise frame carries the filter and the wind's translate; the
+           body inside carries the opposite translate, so the clouds hold still on screen while the
+           one noise field slides through them. -->
       <g id="noise_frame" filter="url(#turb)">
         <g id="body"></g>
       </g>
     </svg>
+
+    <div class="marker"><div class="marker_comb" id="marker_comb"></div></div>
 
     <div class="panel panel--controls">
       <h1>Fractal-clouds stutter trials</h1>
 
       <div class="row">
         <span>Noise drift →</span>
-        <input type="range" id="noise_drift" min="0" max="120" step="0.1" value="3" />
+        <input type="range" id="noise_drift" min="0" max="30" step="0.5" value="3" />
         <output id="noise_drift_out"></output>
       </div>
       <div class="row">
         <span>Displacement</span>
-        <input type="range" id="displacement" min="0" max="200" step="1" value="200" />
+        <input type="range" id="displacement" min="0" max="200" step="5" value="200" />
         <output id="displacement_out"></output>
-      </div>
-      <div class="row">
-        <span>Octaves</span>
-        <input type="range" id="octaves" min="1" max="6" step="1" value="6" />
-        <output id="octaves_out"></output>
       </div>
 
       <div class="pick">
         <strong>Timestep:</strong>
-        <label><input type="radio" name="timestep" value="fixed" checked /> fixed 1/60</label>
-        <label><input type="radio" name="timestep" value="real" /> real (rAF delta)</label>
-      </div>
-      <div class="pick">
-        <strong>Frame cap:</strong>
-        <label><input type="radio" name="cap" value="none" checked /> none</label>
-        <label><input type="radio" name="cap" value="30" /> 30 fps</label>
-      </div>
-      <div class="pick">
-        <strong>Source:</strong>
-        <label><input type="radio" name="source" value="bars" checked /> bars</label>
-        <label><input type="radio" name="source" value="cloud" /> cloud</label>
+        <label><input type="radio" name="timestep" value="fixed" checked /> fixed</label>
+        <label><input type="radio" name="timestep" value="real" /> real</label>
       </div>
 
       <div class="checks">
+        <label><input type="checkbox" id="churn" checked /> Churn</label>
+        <label><input type="checkbox" id="marker_on" checked /> Marker</label>
         <label><input type="checkbox" id="paused" /> Pause</label>
-        <label><input type="checkbox" id="show_rulers" checked /> Rulers</label>
       </div>
       <div class="actions">
         <button type="button" id="step">Step one frame</button>
-        <button type="button" id="jump_period">Jump one noise period</button>
+        <span class="lamp"><span class="dot device" id="lamp_device"></span> device-px</span>
+        <span class="lamp"><span class="dot css" id="lamp_css"></span> css-px</span>
       </div>
     </div>
 
     <div class="panel panel--readout" id="readout">—</div>
 
-    <div class="panel panel--verdict">
-      <span class="lamp"><span class="dot device" id="lamp_device"></span> device-px crossing</span>
-      <span class="lamp"><span class="dot css" id="lamp_css"></span> css-px crossing</span>
-    </div>
-
     <div class="panel panel--legend">
-      <strong>How to read it.</strong> The source holds still on screen; only the turbulence
-      churns, so the fray pattern on the bar edges is the noise motion. <em>Fixed timestep</em>
-      removes all frame-timing unevenness (the <code>dt</code> readout confirms it is uniform).
-      With fixed timestep and low drift, <em>Step one frame</em> and count how many frames the fray
-      holds before it jumps. If it holds then jumps in step with the red <em>device-px</em> lamp,
-      the noise advances in whole device pixels — spatial quantization (T1). If instead it advances
-      a little every frame, the stutter is not spatial; switch to <em>real</em> timestep and watch
-      whether the judder appears only there — that is timing (T2). Raising drift shrinks the hold
-      and smooths it; that is the isolated form of the 10× observation.
+      Only the noise churn is under test: the clouds hold still on screen and the turbulence slides
+      beneath them. <em>Fixed</em> timestep advances the noise by exactly the same amount every
+      render, so the frame-arrival <code>dt</code> below can jitter while the step stays uniform. If
+      the churn still holds for several frames then jumps — while the marker glides and the puffs
+      churn smoothly — the drift is quantised in space, not time. <em>Step one frame</em> to count
+      the hold; it should match the predicted frames and land on the red device-px lamp. Raise noise
+      drift to shrink the hold: the isolated form of the 10× case.
     </div>
 
     <script>
@@ -241,31 +239,24 @@
       // Margin around the viewport for the filter region: it must exceed the blur reach plus half
       // the largest displacement, so the region's hard edge stays off-screen.
       const REGION_MARGIN = 160;
-      const BAR_PITCH = 64;
-      const BAR_WIDTH = 26;
-      const NOMINAL_FRAME_SECONDS = 1 / 60;
-      const CAP_INTERVAL_MS = 1000 / 30;
-      // A frame arriving just short of the cap interval still renders, so a display that does not
-      // divide evenly into the cap lands just under it rather than overshooting.
-      const CAP_TOLERANCE_MS = 4;
+      const MARKER_PITCH = 40;
+      const BASE_CLOUD = { width: 320, height: 130 };
 
       const SVG_NS = "http://www.w3.org/2000/svg";
 
-      const stage = document.getElementById("stage");
       const noise_frame = document.getElementById("noise_frame");
       const body = document.getElementById("body");
       const filter_element = document.getElementById("turb");
       const disp = document.getElementById("disp");
-      const noise = document.getElementById("noise");
+      const marker_comb = document.getElementById("marker_comb");
 
       const noise_drift_input = document.getElementById("noise_drift");
       const displacement_input = document.getElementById("displacement");
-      const octaves_input = document.getElementById("octaves");
       const noise_drift_out = document.getElementById("noise_drift_out");
       const displacement_out = document.getElementById("displacement_out");
-      const octaves_out = document.getElementById("octaves_out");
+      const churn = document.getElementById("churn");
+      const marker_on = document.getElementById("marker_on");
       const paused = document.getElementById("paused");
-      const show_rulers = document.getElementById("show_rulers");
       const readout = document.getElementById("readout");
       const lamp_device = document.getElementById("lamp_device");
       const lamp_css = document.getElementById("lamp_css");
@@ -273,99 +264,78 @@
       let view_width = window.innerWidth;
       let view_height = window.innerHeight;
       let noise_screen_x = 0;
-      let period_wraps = 0;
       let device_crossings = 0;
       let previous_device_cell = null;
       let previous_css_cell = null;
-      let rulers = [];
 
       function selected(name) {
         return document.querySelector('input[name="' + name + '"]:checked').value;
-      }
-
-      // The fixed step matches the render cadence so the on-screen speed is the same whether or
-      // not the cap is on, and the predicted-hold readout stays in step with it.
-      function nominal_step_seconds() {
-        return selected("cap") === "30" ? 1 / 30 : 1 / 60;
       }
 
       function device_pixel_ratio() {
         return window.devicePixelRatio || 1;
       }
 
-      // A high-contrast field of vertical bars: because the frame's +translate and the body's
-      // −translate cancel exactly, each bar's local x is also its screen x, so the bars stay put
-      // while the noise slides beneath them. The field only needs to cover the viewport.
-      function build_bars() {
-        const parts = [];
-        for (let x = -BAR_PITCH; x < view_width + BAR_PITCH; x += BAR_PITCH) {
-          parts.push(
-            '<rect x="' + x.toFixed(1) + '" y="0" width="' + BAR_WIDTH + '" height="' + view_height + '" fill="#ffffff" />',
-          );
-        }
-        body.innerHTML = parts.join("");
+      function random_between(minimum, maximum) {
+        return minimum + (maximum - minimum) * Math.random();
       }
 
-      // A single stationary cloud silhouette, the faithful look, placed across the middle band so
-      // the same test can be read on the real source rather than on bars.
-      function build_cloud() {
-        const specs = [
-          { cx: 0, cy: 44, r: 66, shade: true },
-          { cx: -4, cy: 24, r: 50 },
-          { cx: -54, cy: 30, r: 38 },
-          { cx: 50, cy: 30, r: 38 },
-          { cx: -24, cy: 4, r: 30 },
-          { cx: 20, cy: 8, r: 28 },
+      // The shipped "varied" silhouette generator: a shaded base, three body puffs, and a few top
+      // bumps, all as fractions of the base cloud box.
+      function generate_varied_puffs() {
+        const puffs = [
+          { left: random_between(48, 56), top: random_between(68, 73), width: random_between(74, 86), shade: true },
+          { left: random_between(46, 54), top: random_between(63, 68), width: random_between(58, 70) },
+          { left: random_between(20, 32), top: random_between(62, 70), width: random_between(40, 52) },
+          { left: random_between(68, 80), top: random_between(62, 70), width: random_between(40, 52) },
         ];
-        const origin_x = view_width * 0.5;
-        const origin_y = view_height * 0.32;
-        const parts = [];
-        for (const spec of specs) {
-          const fill = spec.shade ? 'fill="#bed0e2" fill-opacity="0.5"' : 'fill="#ffffff"';
-          parts.push(
-            '<circle cx="' + (origin_x + spec.cx) + '" cy="' + (origin_y + spec.cy) + '" r="' + spec.r + '" ' + fill + " />",
-          );
+        const top_bump_count = 1 + Math.floor(Math.random() * 3);
+        for (let index = 0; index < top_bump_count; index += 1) {
+          puffs.push({ left: random_between(34, 66), top: random_between(44, 56), width: random_between(30, 46) });
         }
-        body.innerHTML = parts.join("");
+        return puffs;
       }
 
-      function build_source() {
-        if (selected("source") === "cloud") {
-          build_cloud();
-        } else {
-          build_bars();
+      // Each cloud is a stationary group at a screen origin: the frame's +translate and the body's
+      // −translate cancel, so a puff placed at a screen point stays there while the noise slides.
+      function build_cloud(origin_x, origin_y, scale) {
+        const width = BASE_CLOUD.width * scale;
+        const height = BASE_CLOUD.height * scale;
+        const group = document.createElementNS(SVG_NS, "g");
+        group.setAttribute("transform", "translate(" + origin_x.toFixed(1) + ", " + origin_y.toFixed(1) + ")");
+        for (const spec of generate_varied_puffs()) {
+          const circle = document.createElementNS(SVG_NS, "circle");
+          circle.setAttribute("cx", ((spec.left / 100) * width).toFixed(1));
+          circle.setAttribute("cy", ((spec.top / 100) * height).toFixed(1));
+          circle.setAttribute("r", ((spec.width / 200) * width).toFixed(1));
+          if (spec.shade) {
+            circle.setAttribute("fill", "#bed0e2");
+            circle.setAttribute("fill-opacity", "0.5");
+          } else {
+            circle.setAttribute("fill", "#ffffff");
+          }
+          circle.classList.add("puff");
+          circle.style.animationDuration = random_between(4, 9).toFixed(2) + "s";
+          circle.style.animationDelay = "-" + random_between(0, 9).toFixed(2) + "s";
+          group.append(circle);
         }
+        return group;
       }
 
-      function build_rulers() {
-        for (const ruler of rulers) {
-          ruler.remove();
-        }
-        rulers = [];
-        if (!show_rulers.checked) {
-          return;
-        }
-        for (let x = BAR_PITCH; x < view_width; x += BAR_PITCH * 3) {
-          const ruler = document.createElement("div");
-          ruler.className = "ruler";
-          ruler.style.left = x + "px";
-          document.body.append(ruler);
-          rulers.push(ruler);
-        }
+      function build_clouds() {
+        body.replaceChildren(
+          build_cloud(view_width * 0.28, view_height * 0.12, 1.15),
+          build_cloud(view_width * 0.6, view_height * 0.2, 0.85),
+        );
       }
 
       function configure() {
         view_width = window.innerWidth;
         view_height = window.innerHeight;
-        build_source();
-        build_rulers();
+        build_clouds();
       }
       window.addEventListener("resize", configure);
 
-      function apply_octaves() {
-        noise.setAttribute("numOctaves", octaves_input.value);
-        octaves_out.textContent = octaves_input.value;
-      }
       function apply_displacement() {
         disp.setAttribute("scale", displacement_input.value);
         displacement_out.textContent = displacement_input.value;
@@ -373,38 +343,33 @@
       function apply_drift_readout() {
         noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
       }
+      function apply_churn() {
+        document.body.classList.toggle("churn_on", churn.checked);
+        document.body.style.setProperty("--cloud-churn", "3px");
+      }
 
       noise_drift_input.addEventListener("input", apply_drift_readout);
       displacement_input.addEventListener("input", apply_displacement);
-      octaves_input.addEventListener("input", apply_octaves);
-      show_rulers.addEventListener("change", build_rulers);
-      document.querySelectorAll('input[name="source"]').forEach((input) => input.addEventListener("change", build_source));
-      document.getElementById("jump_period").addEventListener("click", () => {
-        noise_screen_x -= NOISE_PERIOD_X;
-        period_wraps += 1;
-      });
+      churn.addEventListener("change", apply_churn);
       document.getElementById("step").addEventListener("click", () => {
-        const step_seconds = nominal_step_seconds();
-        advance(step_seconds);
+        advance(1 / 60);
         place_scene();
         update_lamps();
-        update_readout(step_seconds * 1000, true);
+        update_readout(1000 / 60, true);
       });
 
       apply_drift_readout();
       apply_displacement();
-      apply_octaves();
+      apply_churn();
       configure();
 
       function advance(delta_seconds) {
         noise_screen_x += Number(noise_drift_input.value) * delta_seconds;
         while (noise_screen_x <= -NOISE_PERIOD_X / 2) {
           noise_screen_x += NOISE_PERIOD_X;
-          period_wraps += 1;
         }
         while (noise_screen_x > NOISE_PERIOD_X / 2) {
           noise_screen_x -= NOISE_PERIOD_X;
-          period_wraps += 1;
         }
       }
 
@@ -416,11 +381,15 @@
         filter_element.setAttribute("y", (-REGION_MARGIN).toFixed(2));
         filter_element.setAttribute("width", (view_width + 2 * REGION_MARGIN).toFixed(2));
         filter_element.setAttribute("height", (view_height + 2 * REGION_MARGIN).toFixed(2));
+
+        const marker_offset = marker_on.checked ? ((noise_screen_x % MARKER_PITCH) + MARKER_PITCH) % MARKER_PITCH : 0;
+        marker_comb.style.visibility = marker_on.checked ? "visible" : "hidden";
+        marker_comb.style.transform = "translateX(" + marker_offset.toFixed(2) + "px)";
       }
 
-      // The two predicted quanta. A device-pixel step lands when the field's screen phase crosses
-      // an integer device pixel; a CSS-pixel step when it crosses an integer CSS pixel. They pulse
-      // the lamps so the render's actual jump can be checked against each prediction.
+      // The two predicted quanta. A device-pixel step lands when the field's screen phase crosses an
+      // integer device pixel; a CSS-pixel step when it crosses an integer CSS pixel. They differ
+      // only when the device-pixel ratio is not one, which tells the two apart.
       function update_lamps() {
         const device_cell = Math.floor(noise_screen_x * device_pixel_ratio());
         const css_cell = Math.floor(noise_screen_x);
@@ -451,50 +420,35 @@
         }
         const dt_min = dt_window.length ? Math.min(...dt_window) : dt_ms;
         const dt_max = dt_window.length ? Math.max(...dt_window) : dt_ms;
-        const dt_mean = dt_window.length ? dt_window.reduce((a, b) => a + b, 0) / dt_window.length : dt_ms;
         const dpr = device_pixel_ratio();
         const drift = Number(noise_drift_input.value);
-        const renders_per_second = selected("cap") === "30" ? 30 : 60;
         const device_steps_per_second = drift * dpr;
-        const hold_frames = device_steps_per_second > 0 ? renders_per_second / device_steps_per_second : Infinity;
+        const hold_frames = device_steps_per_second > 0 ? 60 / device_steps_per_second : Infinity;
 
         readout.textContent =
-          "device pixel ratio " + dpr.toFixed(2).padStart(9) +
-          "\ndt this frame      " + dt_ms.toFixed(1).padStart(8) + " ms" +
-          "\ndt min/max         " + (dt_min.toFixed(1) + " / " + dt_max.toFixed(1)).padStart(9) +
-          "\ndt mean            " + dt_mean.toFixed(1).padStart(8) + " ms" +
-          "\nnoise phase        " + noise_screen_x.toFixed(2).padStart(9) +
-          "\nperiod wraps       " + String(period_wraps).padStart(9) +
-          "\ndevice steps/s     " + device_steps_per_second.toFixed(1).padStart(9) +
-          "\ncss steps/s        " + drift.toFixed(1).padStart(9) +
-          "\npredicted hold     " + (isFinite(hold_frames) ? hold_frames.toFixed(1) + " frames" : "—").padStart(9) +
-          "\ndevice crossings   " + String(device_crossings).padStart(9);
+          "device pixel ratio " + dpr.toFixed(2).padStart(8) +
+          "\nframe dt           " + dt_ms.toFixed(1).padStart(7) + " ms" +
+          "\ndt min/max         " + (dt_min.toFixed(1) + "/" + dt_max.toFixed(1)).padStart(10) +
+          "\nnoise phase        " + noise_screen_x.toFixed(2).padStart(8) +
+          "\ndevice steps/s     " + device_steps_per_second.toFixed(1).padStart(8) +
+          "\npredicted hold     " + (isFinite(hold_frames) ? hold_frames.toFixed(1) + " fr" : "—").padStart(8) +
+          "\ndevice crossings   " + String(device_crossings).padStart(8);
       }
 
       let last_time = null;
-      let last_render_time = null;
 
       function frame(now) {
-        const raw_dt_ms = last_time === null ? NOMINAL_FRAME_SECONDS * 1000 : now - last_time;
+        const dt_ms = last_time === null ? 1000 / 60 : now - last_time;
         last_time = now;
 
-        const capped = selected("cap") === "30";
-        if (capped && last_render_time !== null && now - last_render_time < CAP_INTERVAL_MS - CAP_TOLERANCE_MS) {
-          requestAnimationFrame(frame);
-          return;
-        }
-        const render_dt_ms = last_render_time === null ? raw_dt_ms : now - last_render_time;
-        last_render_time = now;
-
         if (!paused.checked) {
-          const delta_seconds =
-            selected("timestep") === "fixed" ? nominal_step_seconds() : Math.min(render_dt_ms / 1000, 0.05);
+          const delta_seconds = selected("timestep") === "fixed" ? 1 / 60 : Math.min(dt_ms / 1000, 0.05);
           advance(delta_seconds);
         }
 
         place_scene();
         update_lamps();
-        update_readout(render_dt_ms, false);
+        update_readout(dt_ms, false);
         requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);
