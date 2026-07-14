@@ -2,7 +2,9 @@
 
 ## Knowledge and memory
 
-**All knowledge for this project lives in the workspace, never in agent memory.** State, decisions, plans, and session-to-session hand-overs all go into markdown files in this repo. Start by reading `planning/AGENTS.md`, which routes to the rest of `planning/`; experiment write-ups live next to their code (e.g. `anthropic_experiments/`).
+**All knowledge for this project lives in the workspace, never in agent memory.** State, decisions, plans, and session-to-session hand-overs all go into markdown files in this repo.
+
+**Start by reading `planning/AGENTS.md`**. This routes to the rest of `planning/`; experiment write-ups live next to their code (e.g. `anthropic_experiments/`).
 
 **Do not create memories.** Agent memory has been deliberately turned down for this project — it kept accumulating things that belong in the repo. Before creating *any* memory you MUST ask first with the AskUserQuestion tool and get explicit approval; never write one proactively or "just in case." When you learn something worth keeping, write it to the appropriate workspace file instead.
 
