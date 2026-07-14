@@ -152,6 +152,7 @@
       </div>
       <div class="actions">
         <button type="button" id="step">Step</button>
+        <button type="button" id="copy">Copy</button>
         <label><input type="checkbox" id="paused" /> Pause</label>
         <span class="lamp"><span class="dot device" id="lamp_device"></span> device-px</span>
         <span class="lamp"><span class="dot css" id="lamp_css"></span> css-px</span>
@@ -189,8 +190,22 @@
       let view_height = window.innerHeight;
       let noise_screen_x = 0;
       let device_crossings = 0;
+      let css_crossings = 0;
+      let frame_count = 0;
+      let run_start = performance.now();
       let previous_device_cell = null;
       let previous_css_cell = null;
+
+      // The measured counts are meaningful only over one steady operating point, so a drift change
+      // starts a fresh run.
+      function reset_run() {
+        device_crossings = 0;
+        css_crossings = 0;
+        frame_count = 0;
+        run_start = performance.now();
+        previous_device_cell = null;
+        previous_css_cell = null;
+      }
 
       function device_pixel_ratio() {
         return window.devicePixelRatio || 1;
@@ -255,13 +270,16 @@
 
       noise_drift_input.addEventListener("input", () => {
         noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
+        reset_run();
       });
       document.getElementById("step").addEventListener("click", () => {
         advance(FIXED_STEP_SECONDS);
+        frame_count += 1;
         place_scene();
         update_lamps();
         update_readout();
       });
+      document.getElementById("copy").addEventListener("click", copy_diagnostics);
 
       noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
       configure();
@@ -300,6 +318,7 @@
           flash(lamp_device);
         }
         if (previous_css_cell !== null && css_cell !== previous_css_cell) {
+          css_crossings += 1;
           flash(lamp_css);
         }
         previous_device_cell = device_cell;
@@ -325,9 +344,39 @@
           "\ndevice crossings   " + String(device_crossings).padStart(8);
       }
 
+      function copy_diagnostics() {
+        const dpr = device_pixel_ratio();
+        const drift = Number(noise_drift_input.value);
+        const seconds = (performance.now() - run_start) / 1000;
+        const measured_fps = seconds > 0 ? frame_count / seconds : 0;
+        const record = {
+          device_pixel_ratio: dpr,
+          noise_drift_px_s: drift,
+          fixed_step_fps: 60,
+          measured_render_fps: Number(measured_fps.toFixed(1)),
+          frames: frame_count,
+          seconds: Number(seconds.toFixed(1)),
+          device_crossings: device_crossings,
+          css_crossings: css_crossings,
+          measured_frames_per_device_crossing: device_crossings > 0 ? Number((frame_count / device_crossings).toFixed(2)) : null,
+          measured_frames_per_css_crossing: css_crossings > 0 ? Number((frame_count / css_crossings).toFixed(2)) : null,
+          predicted_frames_per_device_crossing: drift > 0 ? Number((60 / (drift * dpr)).toFixed(2)) : null,
+          predicted_frames_per_css_crossing: drift > 0 ? Number((60 / drift).toFixed(2)) : null,
+        };
+        navigator.clipboard.writeText(JSON.stringify(record, null, 2)).then(
+          () => {
+            const button = document.getElementById("copy");
+            button.textContent = "Copied";
+            window.setTimeout(() => (button.textContent = "Copy"), 1000);
+          },
+          () => window.prompt("Copy failed — copy manually:", JSON.stringify(record)),
+        );
+      }
+
       function frame() {
         if (!paused.checked) {
           advance(FIXED_STEP_SECONDS);
+          frame_count += 1;
         }
         place_scene();
         update_lamps();
