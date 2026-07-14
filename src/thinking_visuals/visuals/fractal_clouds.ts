@@ -43,7 +43,7 @@ export function default_fractal_clouds_settings(): Fractal_clouds_settings {
     // The look and motion values follow the lab's operating point exactly: no bob, no churn,
     // no fades, opaque layer, flat drift. The one whole-sky filter pass is the entire frame
     // budget, and every extra animated input inside it costs real frame rate.
-    target_cloud_count: 4,
+    target_cloud_count: 2,
     scale_min: 0.55,
     scale_max: 1.45,
     drift_pixels_per_second: 5,
@@ -51,10 +51,13 @@ export function default_fractal_clouds_settings(): Fractal_clouds_settings {
     bob_min_pixels: 0,
     bob_max_pixels: 0,
     churn_pixels: 0,
-    noise_drift_pixels_per_second: 4,
-    displacement_scale: 150,
-    noise_octaves: 4,
+    noise_drift_pixels_per_second: 3,
+    displacement_scale: 200,
+    noise_octaves: 6,
     ...default_meadow_settings(),
+    field_tuft_count: 140,
+    field_blades_per_tuft_max: 6,
+    field_footprint_max_fraction: 0.033,
   };
 }
 
