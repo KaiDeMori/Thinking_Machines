@@ -239,7 +239,7 @@
   },
   "fractal_clouds": {
     "natural": {
-      "target_cloud_count": 4,
+      "target_cloud_count": 2,
       "scale_min": 0.55,
       "scale_max": 1.45,
       "drift_pixels_per_second": 5,
