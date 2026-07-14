@@ -43,6 +43,19 @@ export function create_thinking_visual_overlay(
 
   let active_visual: Active_thinking_visual | null = null;
   let previously_focused_element: HTMLElement | null = null;
+  let saved_document_overflow: string | null = null;
+
+  function lock_document_scrolling(): void {
+    if (saved_document_overflow !== null) return;
+    saved_document_overflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+  }
+
+  function unlock_document_scrolling(): void {
+    if (saved_document_overflow === null) return;
+    document.documentElement.style.overflow = saved_document_overflow;
+    saved_document_overflow = null;
+  }
 
   function handle_keydown(event: KeyboardEvent): void {
     if (event.key === "Escape") {
@@ -75,6 +88,7 @@ export function create_thinking_visual_overlay(
     reveal_button.hidden = true;
     element.hidden = false;
     set_background_inert(true);
+    lock_document_scrolling();
     document.addEventListener("keydown", handle_keydown);
   }
 
@@ -91,6 +105,7 @@ export function create_thinking_visual_overlay(
     reveal_button.hidden = true;
     element.hidden = true;
     set_background_inert(false);
+    unlock_document_scrolling();
     if (previously_focused_element?.isConnected) previously_focused_element.focus();
     previously_focused_element = null;
   }
