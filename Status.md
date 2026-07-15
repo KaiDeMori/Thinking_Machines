@@ -14,7 +14,9 @@ The **first/second-person sweep** is done: a per-file check across every assembl
 
 ## Next step
 
-The **online-tools feature** — server-side `web_search` / `web_fetch` for the main Otis turn — is the next build, ahead of and decoupled from M5 (music takes no online tools). Start the next session with the feasibility spike, then the seam refactors that ready the code for M5.
+The **online-tools feature** — server-side `web_search` / `web_fetch` for the main Otis turn — is the next build, ahead of and decoupled from M5 (music takes no online tools).
+
+Step 1 (feasibility spike, `anthropic_experiments/online_tools/`) is **done**: server tools round-trip through a `drive_tool_loop`-shaped loop within a single API round-trip, the search-result replay is accepted cleanly, and the citation shape is known. `pause_turn` was not observed in the (light, single-search) run tested — not a blocker, but `drive_tool_loop` should still grow a defensive resume branch. Findings are folded into `planning/platform/model_providers.md` (§ Server-side online tools); full write-up in `anthropic_experiments/online_tools/README.md`. Start the next session with **Step 2 — typed model catalog** (`Online_model_id` / `Auxiliary_model_id` in `src/anthropic/anthropic_models.ts`), then the seam refactors that ready the code for M5.
 
 The step-by-step is in `Online_tools_implementation_plan.md` (repo root). Design of record is folded into the cascade: `platform/model_providers.md` (Server-side online tools), `otis/realms/realms.md` (the online realm), `otis/prompt_composition.md` (side-calls).
 

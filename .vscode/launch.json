@@ -50,6 +50,16 @@
          "url": "http://localhost:5500/anthropic_experiments/notebook_and_structured_output/index.html",
          "webRoot": "${workspaceFolder}",
          "userDataDir": "${workspaceFolder}/chrome_user_profile"
+      },
+      {
+         "name": "online-tools spike",
+         "type": "chrome",
+         "request": "launch",
+         "runtimeExecutable": "${userHome}\\Downloads\\chrome-win\\chrome.exe",
+         "runtimeArgs": ["--disable-spell-checking"],
+         "url": "http://localhost:5500/anthropic_experiments/online_tools/index.html",
+         "webRoot": "${workspaceFolder}",
+         "userDataDir": "${workspaceFolder}/chrome_user_profile"
       }
    ]
 }

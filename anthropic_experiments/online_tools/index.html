@@ -135,11 +135,13 @@
       }
 
       // ---- The tools: the native web_search tool, plus one dummy custom tool ----
-      // max_uses caps search calls per turn as a safety net for spike runs.
+      // max_uses: 1 caps the model to a single search — a volatile or ambiguous
+      // question invites repeated re-searching and hedging text, which is noise this
+      // spike doesn't need.
       const web_search_tool = {
         type: "web_search_20260209",
         name: "web_search",
-        max_uses: 3,
+        max_uses: 1,
       };
 
       const note_a_fact_tool = {
@@ -156,12 +158,12 @@
         },
       };
 
-      // The forcing question: ordered so the model must search, then call the custom
-      // tool, exercising both tool kinds in the same turn.
+      // The forcing question: a stable, unambiguous fact (not a fast-moving number
+      // like a package version) so one search settles it, plus an explicit brevity
+      // constraint so the model doesn't pad the answer with commentary.
       const forcing_question =
-        "What is the current version number of the Anthropic TypeScript SDK " +
-        "(@anthropic-ai/sdk) on npm? Search the web to find out. Once you have an " +
-        "answer, call note_a_fact exactly once to record the version number you found.";
+        "What is the atomic number of gold? Do exactly one web search to confirm it, " +
+        "then call note_a_fact once with the number. No other commentary.";
 
       function dispatch_note_a_fact(tool_use_block) {
         return {
@@ -170,11 +172,24 @@
         };
       }
 
+      // Opaque fields (encrypted_content and the like) are large by design and are
+      // never meant to be read — only round-tripped back to Anthropic verbatim. Elide
+      // them so the shape of a block stays readable; the length alone confirms the
+      // field is present.
+      function elide_long_strings(key, value) {
+        if (typeof value === "string" && value.length > 120) {
+          return value.slice(0, 60) + "…(elided, " + value.length + " chars total)";
+        }
+        return value;
+      }
+
       function dump_block(block) {
         if (block.type === "text") {
           write_line("  [text] " + block.text);
           if (Array.isArray(block.citations) && block.citations.length > 0) {
-            write_line("    citations: " + JSON.stringify(block.citations, null, 2));
+            write_line(
+              "    citations: " + JSON.stringify(block.citations, elide_long_strings, 2),
+            );
           }
           return;
         }
@@ -185,9 +200,9 @@
           return;
         }
         // server_tool_use (the model invoking web_search) and web_search_tool_result
-        // (the resolved results) land here — dumped in full since their shape is
-        // exactly what this spike is trying to learn.
-        write_line("  [" + block.type + "] " + JSON.stringify(block, null, 2));
+        // (the resolved results) land here — dumped in full (opaque fields elided)
+        // since their shape is exactly what this spike is trying to learn.
+        write_line("  [" + block.type + "] " + JSON.stringify(block, elide_long_strings, 2));
       }
 
       // A manual loop shaped like drive_tool_loop (anthropic_client_seam.ts): create
