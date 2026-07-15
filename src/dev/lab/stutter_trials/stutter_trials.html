@@ -150,6 +150,16 @@
         <input type="range" id="noise_drift" min="0" max="30" step="0.5" value="3" />
         <output id="noise_drift_out"></output>
       </div>
+      <div class="row">
+        <span>Supersample ×</span>
+        <select id="supersample">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="4">4</option>
+          <option value="8">8</option>
+        </select>
+        <output id="supersample_out">×1</output>
+      </div>
       <div class="actions">
         <button type="button" id="step">Step</button>
         <button type="button" id="copy">Copy</button>
@@ -157,7 +167,7 @@
         <label><input type="checkbox" id="composite" /> Composite</label>
       </div>
       <div class="actions">
-        <span class="lamp"><span class="dot device" id="lamp_device"></span> device-px</span>
+        <span class="lamp"><span class="dot device" id="lamp_device"></span> buffer-px</span>
         <span class="lamp"><span class="dot css" id="lamp_css"></span> css-px</span>
       </div>
     </div>
@@ -178,6 +188,7 @@
 
       const SVG_NS = "http://www.w3.org/2000/svg";
 
+      const stage = document.getElementById("stage");
       const noise_frame = document.getElementById("noise_frame");
       const body = document.getElementById("body");
       const filter_element = document.getElementById("turb");
@@ -186,12 +197,15 @@
       const noise_drift_out = document.getElementById("noise_drift_out");
       const paused = document.getElementById("paused");
       const composite = document.getElementById("composite");
+      const supersample_input = document.getElementById("supersample");
+      const supersample_out = document.getElementById("supersample_out");
       const readout = document.getElementById("readout");
       const lamp_device = document.getElementById("lamp_device");
       const lamp_css = document.getElementById("lamp_css");
 
       let view_width = window.innerWidth;
       let view_height = window.innerHeight;
+      let supersample_factor = 1;
       let noise_screen_x = 0;
       let device_crossings = 0;
       let css_crossings = 0;
@@ -265,10 +279,34 @@
         );
       }
 
+      // Render the whole stage into an S×-larger layout box while the inner user space is held fixed
+      // by a viewBox, then force a compositing layer and GPU-scale the result back to viewport size.
+      // The filter's backing buffer is then allocated at S× resolution, so the region-origin snap
+      // that quantizes the noise phase lands on a 1/S-of-a-device-pixel grid instead of whole pixels.
+      function apply_supersample() {
+        const factor = supersample_factor;
+        if (factor === 1) {
+          stage.removeAttribute("viewBox");
+          stage.style.width = "";
+          stage.style.height = "";
+          stage.style.transform = "";
+          stage.style.transformOrigin = "";
+          stage.style.willChange = "";
+          return;
+        }
+        stage.setAttribute("viewBox", "0 0 " + view_width + " " + view_height);
+        stage.style.width = view_width * factor + "px";
+        stage.style.height = view_height * factor + "px";
+        stage.style.transformOrigin = "0 0";
+        stage.style.transform = "scale(" + 1 / factor + ") translateZ(0)";
+        stage.style.willChange = "transform";
+      }
+
       function configure() {
         view_width = window.innerWidth;
         view_height = window.innerHeight;
         build_clouds();
+        apply_supersample();
       }
       window.addEventListener("resize", configure);
 
@@ -286,6 +324,12 @@
       document.getElementById("copy").addEventListener("click", copy_diagnostics);
       composite.addEventListener("change", () => {
         noise_frame.style.willChange = composite.checked ? "transform" : "";
+      });
+      supersample_input.addEventListener("change", () => {
+        supersample_factor = Number(supersample_input.value);
+        supersample_out.textContent = "×" + supersample_factor;
+        apply_supersample();
+        reset_run();
       });
 
       noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
@@ -327,7 +371,7 @@
       // integer device pixel; a CSS-pixel step when it crosses an integer CSS pixel. They differ
       // only when the device-pixel ratio is not one, which tells the two apart.
       function update_lamps() {
-        const device_cell = Math.floor(noise_screen_x * device_pixel_ratio());
+        const device_cell = Math.floor(noise_screen_x * device_pixel_ratio() * supersample_factor);
         const css_cell = Math.floor(noise_screen_x);
         if (previous_device_cell !== null && device_cell !== previous_device_cell) {
           device_crossings += 1;
@@ -350,14 +394,16 @@
       function update_readout() {
         const dpr = device_pixel_ratio();
         const drift = Number(noise_drift_input.value);
-        const device_steps_per_second = drift * dpr;
-        const hold_frames = device_steps_per_second > 0 ? 60 / device_steps_per_second : Infinity;
+        const buffer_ratio = dpr * supersample_factor;
+        const buffer_steps_per_second = drift * buffer_ratio;
+        const hold_frames = buffer_steps_per_second > 0 ? 60 / buffer_steps_per_second : Infinity;
         readout.textContent =
           "device pixel ratio " + dpr.toFixed(2).padStart(8) +
+          "\nsupersample        " + ("×" + supersample_factor).padStart(8) +
           "\nnoise phase        " + noise_screen_x.toFixed(2).padStart(8) +
-          "\ndevice steps/s     " + device_steps_per_second.toFixed(1).padStart(8) +
+          "\nbuffer steps/s     " + buffer_steps_per_second.toFixed(1).padStart(8) +
           "\npredicted hold     " + (isFinite(hold_frames) ? hold_frames.toFixed(1) + " fr" : "—").padStart(8) +
-          "\ndevice crossings   " + String(device_crossings).padStart(8);
+          "\nbuffer crossings   " + String(device_crossings).padStart(8);
       }
 
       function copy_diagnostics() {
@@ -367,6 +413,7 @@
         const measured_fps = seconds > 0 ? frame_count / seconds : 0;
         const record = {
           device_pixel_ratio: dpr,
+          supersample: supersample_factor,
           noise_drift_px_s: drift,
           fixed_step_fps: 60,
           measured_render_fps: Number(measured_fps.toFixed(1)),
@@ -376,7 +423,7 @@
           css_crossings: css_crossings,
           measured_frames_per_device_crossing: device_crossings > 0 ? Number((frame_count / device_crossings).toFixed(2)) : null,
           measured_frames_per_css_crossing: css_crossings > 0 ? Number((frame_count / css_crossings).toFixed(2)) : null,
-          predicted_frames_per_device_crossing: drift > 0 ? Number((60 / (drift * dpr)).toFixed(2)) : null,
+          predicted_frames_per_device_crossing: drift > 0 ? Number((60 / (drift * dpr * supersample_factor)).toFixed(2)) : null,
           predicted_frames_per_css_crossing: drift > 0 ? Number((60 / drift).toFixed(2)) : null,
         };
         navigator.clipboard.writeText(JSON.stringify(record, null, 2)).then(
