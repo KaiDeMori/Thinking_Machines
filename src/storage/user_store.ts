@@ -12,6 +12,7 @@ export interface Stored_user {
   code_font: string | null;
   font_size: string | null;
   expert_world_ids: string[];
+  watch_time_by_world: Record<string, number>;
 }
 
 export function read_all_users(): Stored_user[] {
@@ -115,6 +116,7 @@ function append_new_user(username: string): Stored_user {
     code_font: null,
     font_size: null,
     expert_world_ids: [],
+    watch_time_by_world: {},
   };
   write_all_users([...read_all_users(), user]);
   return user;
@@ -132,6 +134,32 @@ export function write_expert_world_membership(world_id: string, is_member: boole
       : [...current, world_id]
     : current.filter((id) => id !== world_id);
   update_effective_current_user({ expert_world_ids: next });
+}
+
+/** Pure add: returns totals with the given world's milliseconds increased by the duration,
+ *  or the same reference when the duration is non-positive (an interrupted or zero-length watch). */
+export function accumulate_watch_time(
+  totals: Record<string, number>,
+  world_id: string,
+  milliseconds: number,
+): Record<string, number> {
+  if (milliseconds <= 0) return totals;
+  return { ...totals, [world_id]: (totals[world_id] ?? 0) + milliseconds };
+}
+
+/** Pure group sum: the combined watched milliseconds across the given worlds. */
+export function sum_watch_time(totals: Record<string, number>, world_ids: readonly string[]): number {
+  return world_ids.reduce((sum, world_id) => sum + (totals[world_id] ?? 0), 0);
+}
+
+export function read_watch_time_by_world(): Record<string, number> {
+  return read_effective_current_user()?.watch_time_by_world ?? {};
+}
+
+export function add_watch_time(world_id: string, milliseconds: number): void {
+  const current = read_watch_time_by_world();
+  const next = accumulate_watch_time(current, world_id, milliseconds);
+  if (next !== current) update_effective_current_user({ watch_time_by_world: next });
 }
 
 function update_user_by_id(user_id: string, changes: Partial<Omit<Stored_user, "user_id">>): void {

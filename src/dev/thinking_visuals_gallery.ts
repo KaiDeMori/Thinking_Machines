@@ -140,6 +140,7 @@ function scene_visual(world: Gallery_world, style: Gallery_style): Thinking_visu
   const storage_key = settings_storage_key(world.world_id, style.id);
   return {
     id: `${world.world_id}/${style.id}`,
+    world_id: world.world_id,
     hint_icon: world.hint_icon,
     accessible_name: `${world.label} — ${style.label}`,
     create: () => world.create_with_settings(load_stored_settings(storage_key, style.settings)),

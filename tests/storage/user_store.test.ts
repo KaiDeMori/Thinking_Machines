@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest";
 
 import {
+  accumulate_watch_time,
+  add_watch_time,
   begin_or_resume_onboarding_user,
   create_user,
   promote_onboarding_user_to_current,
@@ -11,7 +13,9 @@ import {
   read_named_users,
   read_onboarding_user,
   read_onboarding_user_id,
+  read_watch_time_by_world,
   set_current_user,
+  sum_watch_time,
   update_current_user,
   update_onboarding_user,
 } from "@src/storage/user_store";
@@ -104,5 +108,73 @@ describe("user_store", () => {
     expect(read_current_user()?.username).toBe("Robin");
     expect(read_effective_current_user()?.username).toBe("Robin");
     expect(read_named_users().map((user) => user.username)).toContain("Robin");
+  });
+});
+
+describe("user_store — accumulate_watch_time", () => {
+  it("adds a new world's duration to empty totals", () => {
+    expect(accumulate_watch_time({}, "clouds_in_the_sky", 5_000)).toEqual({
+      clouds_in_the_sky: 5_000,
+    });
+  });
+
+  it("adds onto an existing world's total, leaving other worlds untouched", () => {
+    const totals = { clouds_in_the_sky: 10_000, away: 2_000 };
+    expect(accumulate_watch_time(totals, "clouds_in_the_sky", 3_000)).toEqual({
+      clouds_in_the_sky: 13_000,
+      away: 2_000,
+    });
+  });
+
+  it("discards a non-positive duration, returning the same reference", () => {
+    const totals = { clouds_in_the_sky: 10_000 };
+    expect(accumulate_watch_time(totals, "clouds_in_the_sky", 0)).toBe(totals);
+    expect(accumulate_watch_time(totals, "clouds_in_the_sky", -500)).toBe(totals);
+  });
+});
+
+describe("user_store — sum_watch_time", () => {
+  it("sums the given worlds' totals, ignoring worlds outside the group", () => {
+    const totals = { clouds_in_the_sky: 10_000, fractal_clouds: 4_000, away: 1_000 };
+    expect(sum_watch_time(totals, ["clouds_in_the_sky", "fractal_clouds", "fractal_clouds_WebGL"])).toBe(
+      14_000,
+    );
+  });
+
+  it("returns zero for an empty group or empty totals", () => {
+    expect(sum_watch_time({}, ["clouds_in_the_sky"])).toBe(0);
+    expect(sum_watch_time({ clouds_in_the_sky: 10_000 }, [])).toBe(0);
+  });
+});
+
+describe("user_store — add_watch_time", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  it("accumulates onto the current user's totals", () => {
+    create_user("Robin");
+    add_watch_time("clouds_in_the_sky", 5_000);
+    add_watch_time("clouds_in_the_sky", 2_000);
+    add_watch_time("away", 1_000);
+
+    expect(read_watch_time_by_world()).toEqual({ clouds_in_the_sky: 7_000, away: 1_000 });
+  });
+
+  it("keeps a non-positive duration a no-op", () => {
+    create_user("Robin");
+    add_watch_time("clouds_in_the_sky", 0);
+    expect(read_watch_time_by_world()).toEqual({});
+  });
+
+  it("writes to the in-progress onboarding user, not the current one", () => {
+    create_user("Robin");
+    begin_or_resume_onboarding_user();
+
+    add_watch_time("clouds_in_the_sky", 5_000);
+
+    expect(read_effective_current_user()?.watch_time_by_world).toEqual({ clouds_in_the_sky: 5_000 });
+    expect(read_current_user()?.watch_time_by_world).toEqual({});
   });
 });

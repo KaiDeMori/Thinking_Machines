@@ -5,10 +5,19 @@ import type {
   Thinking_visual_context,
 } from "./thinking_visual";
 
+export interface Visual_watched_event {
+  world_id: string;
+  shown_at: number;
+  disposed_at: number;
+}
+
 export interface Thinking_visual_overlay_config {
   reveal_label: string;
   on_reveal: () => void;
   visual_context: Thinking_visual_context;
+  /** Fires once per watched visual, at teardown — never inside dev tooling that reuses this
+   *  overlay outside a real conversation. */
+  on_visual_watched?: (event: Visual_watched_event) => void;
 }
 
 export interface Thinking_visual_overlay {
@@ -42,6 +51,8 @@ export function create_thinking_visual_overlay(
   element.append(visual_host, reveal_button);
 
   let active_visual: Active_thinking_visual | null = null;
+  let active_world_id: string | null = null;
+  let shown_at: number | null = null;
   let previously_focused_element: HTMLElement | null = null;
   let saved_document_overflow: string | null = null;
 
@@ -73,8 +84,19 @@ export function create_thinking_visual_overlay(
   }
 
   function tear_down_visual(): void {
+    const watched_world_id = active_visual !== null ? active_world_id : null;
+    const watched_shown_at = shown_at;
     active_visual?.dispose();
     active_visual = null;
+    active_world_id = null;
+    shown_at = null;
+    if (watched_world_id !== null && watched_shown_at !== null) {
+      config.on_visual_watched?.({
+        world_id: watched_world_id,
+        shown_at: watched_shown_at,
+        disposed_at: Date.now(),
+      });
+    }
   }
 
   function activate(visual: Thinking_visual): void {
@@ -83,6 +105,8 @@ export function create_thinking_visual_overlay(
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const created = visual.create(config.visual_context);
     active_visual = created;
+    active_world_id = visual.world_id;
+    shown_at = Date.now();
     visual_host.append(created.element);
     created.start();
     reveal_button.hidden = true;

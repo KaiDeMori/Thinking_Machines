@@ -117,6 +117,7 @@ function style_button(
     image_url: shelf_image_url(`${world.id}_${style_id}`),
     visual: {
       id: button_id,
+      world_id: world.id,
       hint_icon: world.hint_icon,
       accessible_name: `${world.accessible_name} — ${label}`,
       create,
@@ -138,6 +139,7 @@ function custom_style_button(
     image_url: entry.image_url,
     visual: {
       id: button_id,
+      world_id: world.id,
       hint_icon: world.hint_icon,
       accessible_name: `${world.accessible_name} — ${entry.name}`,
       create,

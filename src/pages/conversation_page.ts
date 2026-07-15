@@ -20,6 +20,7 @@ import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_vis
 import { build_thinking_visual_context } from "../thinking_visuals/thinking_visual_content";
 import { build_thinking_visual_shelf } from "../thinking_visuals/thinking_visual_shelf";
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
+import { add_watch_time } from "../storage/user_store";
 
 type Waiting_state =
   | { kind: "idle" }
@@ -95,6 +96,9 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       void handle_reveal();
     },
     visual_context: build_thinking_visual_context(),
+    on_visual_watched: ({ world_id, shown_at, disposed_at }) => {
+      add_watch_time(world_id, disposed_at - shown_at);
+    },
   });
 
   let pending_reveal_html: string | null = null;
