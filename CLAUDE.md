@@ -2,9 +2,9 @@
 
 The shared minimum every session follows. Topic-specific detail lives in linked files; read those when the task calls for them:
 
-- `Otis_and_registers.md` — judging Otis, and the persona-vs-technical writing registers.
-- `Workflows_and_reviews.md` — working with workflow agents and adversarial reviews.
-- `Project_constraints.md` — migration/pre-alpha, no aria.
+- `prompts/Otis_and_registers.md` — judging Otis, and the persona-vs-technical writing registers.
+- `prompts/Workflows_and_reviews.md` — working with workflow agents and adversarial reviews.
+- `prompts/Project_constraints.md` — migration/pre-alpha, no aria.
 
 ## Orientation (read first)
 
@@ -13,7 +13,7 @@ All project knowledge lives in the workspace, never in agent memory — state, d
 
 Do not create memories. Agent memory is deliberately turned down here; before creating any memory, ask first in chat and get explicit approval — never write one proactively or "just in case." When you learn something worth keeping, write it to the appropriate workspace file.
 
-Hand-over: this is a long-running, multi-session project. At session start read `Status.md` (repo root) for the current state and the next step, then continue. The full protocol is in `HandOver_protocol.md`.
+Hand-over: this is a long-running, multi-session project. At session start read `Status.md` (repo root) for the current state and the next step, then continue. The full protocol is in `prompts/HandOver_protocol.md`.
 
 ## Don't act without the user
 

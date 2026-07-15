@@ -1,6 +1,6 @@
 # Status — the hand-over baton
 
-> How to use and update this file: see `HandOver_protocol.md`. Keep it lean — current state and the next step only; everything else lives in the planning cascade and is reached **by reference**, never re-cited here.
+> How to use and update this file: see `prompts/HandOver_protocol.md`. Keep it lean — current state and the next step only; everything else lives in the planning cascade and is reached **by reference**, never re-cited here.
 
 ## Where we are
 
@@ -31,4 +31,4 @@ The realm seam landed with one refinement over the plan: the realm listing folde
 - Music & Soundscapes (M5) — `planning/music/music_topic.md`, `planning/music/soundscapes.md`
 - Deferred M3 polish — `planning/misc/M3_TBD.md`
 - The map of the idea — `planning/INDEX.md`
-- HandOver protocol — `HandOver_protocol.md`
+- HandOver protocol — `prompts/HandOver_protocol.md`
