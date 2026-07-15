@@ -51,5 +51,5 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 ## Conventions
 
 - Plain, precise engineering English throughout. Persona prose (the voice-y, first-person register) lives only under `otis/` — the files that become Otis's actual prompt. When a planning doc must reference persona text, it quotes it as data, never adopts it as terminology.
-- Naming follows the project standard: `loose_snake_case` for files and most identifiers, `Loose_snake_head_case` for classes; standard abbreviations (`DB`, `SQL`, `JSON`, `UI`, `API`) stay normally cased; prefer full English words. (`AGENTS.md` is a convention filename, exempt like `README`.)
+- Naming follows the project standard: `loose_snake_case` for files and most identifiers, `Loose_snake_head_case` for classes; standard abbreviations (`DB`, `SQL`, `JSON`, `UI`, `API`) stay normally cased; prefer full English words. (`INDEX.md` is a convention filename, exempt like `README`.)
 - No line numbers in any plan — refer to sections, functions, or concepts by name.

@@ -11,7 +11,7 @@ Throwaway spikes that de-risk technical unknowns before any real app code is wri
 This is the single load-bearing `[open]` risk for the whole project. The app is a **static client with no server-side** (`../planning/technology.md`) and it talks **only to Anthropic** (`../planning/model_providers.md`). If the browser cannot reach the Anthropic API directly, the entire architecture needs rethinking — so we test this *first*, in isolation, before building anything else.
 
 Before starting, skim:
-- `../planning/AGENTS.md` — the map of the whole plan.
+- `../planning/INDEX.md` — the map of the whole plan.
 - `../planning/model_providers.md` → §*SDK & static-client access* (the `[open]` item).
 - `../planning/technology.md` → §*The static-client constraint*.
 

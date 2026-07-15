@@ -30,5 +30,5 @@ The realm seam landed with one refinement over the plan: the realm listing folde
 - Notebook (subject pages) + person information — `planning/otis/notebook.md`
 - Music & Soundscapes (M5) — `planning/music/music_topic.md`, `planning/music/soundscapes.md`
 - Deferred M3 polish — `planning/misc/M3_TBD.md`
-- The map of the idea — `planning/AGENTS.md`
+- The map of the idea — `planning/INDEX.md`
 - HandOver protocol — `HandOver_protocol.md`

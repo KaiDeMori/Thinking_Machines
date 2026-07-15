@@ -8,7 +8,7 @@ How work is handed from one session to the next in this long-running, multi-sess
 
 ## What a fresh session does
 
-1. **Read** `Status.md` (after `CLAUDE.md` and `planning/AGENTS.md`).
+1. **Read** `Status.md` (after `CLAUDE.md` and `planning/INDEX.md`).
 2. **Adjust** it — fold the old "Next step" into "Where we are", then write the new next step — so the baton always reflects the present moment.
 3. **Continue** the work from there.
 
