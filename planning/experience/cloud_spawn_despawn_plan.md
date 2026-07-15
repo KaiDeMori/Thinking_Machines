@@ -35,13 +35,9 @@ Each scene begins and ends as an empty sky. Start: `start()` runs, the overlay u
 
 Author-mode commands; keep across-sky placement for instant tuning feedback. `spawn_cloud_across_sky` (`fractal_clouds`) and the across-sky spawner (`clouds_in_the_sky`) serve these.
 
-## Open — clumping
+## Clumping — random birth-x spread
 
-All clouds are born at the same off-screen x, so ramp-up and each post-exit respawn enter bunched and separate only by drift variance. Decide the fix:
-
-- Spread birth x across a band beyond the edge.
-- Minimum-spacing guard on spawn.
-- Accept it, relying on the vertical scatter.
+Spawn every cloud at `center_x = view_width + half_width + random_between(rng, min_offset, max_offset)` instead of a fixed line. `min_offset` sits at the off-screen boundary (see margin), and the band `max_offset - min_offset` is the only knob — wider band, rarer clumps. Applies to every spawn (ramp-up and post-exit respawn), both worlds. Even spread is the default; two clouds occasionally entering close together still happens.
 
 ## Open — margin definition
 
