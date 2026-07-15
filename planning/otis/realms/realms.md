@@ -28,3 +28,11 @@ Four today, authored directly in `otis/realms/` — three behavioral stances and
 - **pirates** — an in-vivo smoke-test realm: Otis talks like a pirate (with 🏴‍☠️ 🦜) when nautical topics surface. Kept on purpose — a successful realm-pull is then unmistakable at a glance, so it doubles as a live check that the mechanism works end to end.
 
 Adding a base realm is authoring one `otis/realms/<name>.realm.md` file with the `name`/`description` frontmatter; the registry, the tool enum, and the listing pick it up. A gated realm follows the same shape, one folder over (see Gated realms above). New realms are collected in `misc/future_ideas.md`.
+
+## The online realm — the one realm that carries tools (planned)
+
+Every realm above is pure prose: `read_realm` returns a stance body and the toolset is untouched. The online realm is the exception, and the only one of its kind. It exists so Otis can reach the web — verify a claim, pull a concrete citation — when a moment genuinely calls for it, while an ordinary conversation stays fully offline.
+
+It is coupled: composing it into a turn contributes both the realm entry (so `read_realm` lists it and returns its ground-rules body) and the native `web_search` / `web_fetch` tool specs into the request. The two travel together — the tools are never present without the rules, and the rules never appear without the tools. The whole coupling is gated by the `enable_online_mode` config flag (default `true`, not user-exposed; see `platform/model_providers.md`).
+
+Because the tools sit in the request whenever the coupling is composed, reading the realm is Otis's self-cue to engage online mode and re-read its rules — not a hard gate; Otis could, in principle, search without reading it first. The discipline is soft-prose in the body: go online only when the person asks or wants a citation, ask first, and stay in the conversation otherwise. There is no hard per-search gate — native server-side tools execute before the app sees the call, so one cannot exist. Online turns run on a Sonnet/Opus model (`Online_model_id`); Haiku cannot carry these tools.

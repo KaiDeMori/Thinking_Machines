@@ -14,7 +14,9 @@ The **first/second-person sweep** is done: a per-file check across every assembl
 
 ## Next step
 
-The **M4→M5 architecture-check**: the boundary review that formally closes M4 before M5 — Music & Soundscapes — opens.
+The **online-tools feature** — server-side `web_search` / `web_fetch` for the main Otis turn — is the next build, pulled ahead of and decoupled from M5 (music dropped online tools). The M4→M5 architecture-check is done; its decisions live in `Architecture_Check_important_decisions.md` and `Architecture_Check_results.md` (repo root) and are folded into the cascade (`platform/model_providers.md` — Server-side online tools; `otis/realms/realms.md` — the online realm; `otis/prompt_composition.md` — side-calls).
+
+Immediate next concrete step: a throwaway feasibility spike in `anthropic_experiments/` — server tools through the hand-rolled tool loop, the `pause_turn` resume, citation rendering — before touching app code. Then the two seams the check called for (the shared `run_otis_turn` and the one thin, options-steered side-call method), the coupled online realm, and the typed model catalog (`Online_model_id` / `Auxiliary_model_id`). Consent is soft-prose; the whole capability sits behind the `enable_online_mode` config flag (default on).
 
 ## Pointers
 
@@ -25,6 +27,7 @@ The **M4→M5 architecture-check**: the boundary review that formally closes M4 
 - Visuals nomenclature (the driver/author vocabulary) — `planning/experience/visuals_nomenclature.md`
 - Prompt composition (the assembler, the prose layers, the tool bundles, the side-calls) — `planning/otis/prompt_composition.md`
 - Realms (the `read_realm` seam and the roster) — `planning/otis/realms/realms.md`
+- Model providers (the Anthropic seam, the models, server-side online tools) — `planning/platform/model_providers.md`
 - Notebook (subject pages) + person information — `planning/otis/notebook.md`
 - Music & Soundscapes (M5) — `planning/music/music_topic.md`, `planning/music/soundscapes.md`
 - Deferred M3 polish — `planning/misc/M3_TBD.md`

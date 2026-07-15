@@ -10,14 +10,14 @@ Suggestions draw on two sources that compound over time: a curated seed list of 
 
 ## The mechanism — a thinking-time side-call
 
-The suggestion surfaces through a music thinking-visual during the wait. Because the main turn is already in flight by then, the suggestion is necessarily a separate, parallel call — the first thinking-time side-call, with its own thin prompt and its own model, never the main turn's layers. Its shape:
+The suggestion surfaces through a music thinking-visual during the wait. Because the main turn is already in flight by then, the suggestion is necessarily a separate, parallel call — a thinking-time side-call through the one thin side-call method, with its own thin prompt and its own model, never the main turn's layers. Its shape:
 
 - Read-only over the notebook: it reads taste to personalise; it never writes.
 - Topic-aware: it sees the current conversation, so the suggestion can fit the mood.
-- Web tools on: it may `web_search` for fresh inspiration beyond the curated list.
+- No online tools: it draws on a curated source of concrete recordings, stations, and URLs plus the notebook, never a live web search. This keeps it cheap and lets it stay on Haiku — the online tools would force the Sonnet/Opus tier.
 - Best-effort, never blocks: on slowness or failure it falls back to a static curated line; the main turn and its reveal proceed untouched (enriches, never rescues).
 - Links open in a new tab (`target="_blank"` + `rel="noopener noreferrer"`), handled at the markdown-render layer.
 
 ## The read/write loop, without a cache
 
-The write side is the music topic (Otis learns the listener and writes a Music page). The read side is this side-call (reads that page, spends what is known, degrades to a curated default when nothing is). The refresh is the human: a web-found station that lands is remembered because the user reacts in a later main turn and main-Otis notes it. Good finds accrete through the person and the notebook, never through the side-call — so the side-call looks every time, with no cache to invalidate. The notebook is the single bridge; there is no music-specific storage to build.
+The write side is the music topic (Otis learns the listener and writes a Music page). The read side is this side-call (reads that page, spends what is known, degrades to a curated default when nothing is). The refresh is the human: a station or piece the person mentions is remembered because they react in a later main turn and main-Otis notes it. Good finds accrete through the person and the notebook, never through the side-call — so the side-call reads the curated source and the notebook fresh every time, with no cache to invalidate. The notebook is the single bridge; there is no music-specific storage to build.

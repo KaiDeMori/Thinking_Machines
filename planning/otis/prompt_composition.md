@@ -20,17 +20,17 @@ The authored layers arrive as plain strings; the loader that reads the `otis/*.m
 
 ## Tools per turn
 
-Tools are combined by a generic tool-bundle seam (`compose_tool_bundles`, `tool_composition.ts`): each bundle carries its tool definitions and a dispatch function; two bundles defining the same tool name is an error. The topic-conversation turn composes the notebook bundle, the person-information bundle, and a realm bundle — the base one, except on the one intent gated to a wider roster, which composes the union of the base and gated registries instead (see `realms/realms.md`, Gated realms). Meet-Otis composes the notebook bundle, the person-information bundle, the base realm bundle, and its own `end_meeting` bundle. All are custom tools we write. Anthropic's native server-side tools (`web_search`, `web_fetch`) join when their milestones land.
+Tools are combined by a generic tool-bundle seam (`compose_tool_bundles`, `tool_composition.ts`): each bundle carries its tool definitions and a dispatch function; two bundles defining the same tool name is an error. The topic-conversation turn composes the notebook bundle, the person-information bundle, and a realm bundle — the base one, except on the one intent gated to a wider roster, which composes the union of the base and gated registries instead (see `realms/realms.md`, Gated realms). Meet-Otis composes the notebook bundle, the person-information bundle, the base realm bundle, and its own `end_meeting` bundle. All are custom tools we write. Anthropic's native server-side online tools (`web_search`, `web_fetch`) are different in kind — server-executed, no local dispatch — so they do not ride the custom-tool bundles; they enter the request through the online realm, coupled with its ground-rules prose and gated by the `enable_online_mode` config flag (see `platform/model_providers.md`, Server-side online tools, and Realms below).
 
 So one topic turn is `character + intent + notebook_stance + user_context` as the system prompt, the conversation as the messages, and the notebook/person-information/realm tools alongside — with `read_realm` among them, the way a realm enters.
 
 ## Realms — a tools concern
 
-A realm is not an assembler layer. Otis pulls one mid-conversation through the `read_realm` tool, whose result colours the turn and is then let go. There is no deterministic app-state realm slot. The realm mechanism is described in `realms/realms.md`.
+A realm is not an assembler layer. Otis pulls one mid-conversation through the `read_realm` tool, whose result colours the turn and is then let go. There is no deterministic app-state realm slot. Most realms are pure prose; the one exception is the online realm, which couples its ground-rules body with the native online tools so the two are present together or not at all. The realm mechanism is described in `realms/realms.md`.
 
 ## Thinking-time side-calls
 
-Beyond the main turn, a thinking-time side-call is a separate call fired while the main turn is already in flight, during the wait, with its own small composition and its own model — never the main turn's layers. The one built today is the quick Haiku call that fetches content for a thinking visual. The soundscape suggestion (M5) is the next one.
+Beyond the main turn, a thinking-time side-call is a separate call fired while the main turn is already in flight, during the wait, with its own small composition and its own model — never the main turn's layers. All side-calls run through one thin, options-steered method (a generalisation of today's quick Haiku call): the caller passes model, an optional system prompt, tools, and whether online tools are on. The salient-words call stays Haiku with no online tools; the soundscape suggestion (M5) also uses no online tools, drawing on a curated realm of concrete suggestions and URLs plus the notebook. The method still supports an online side-call — Sonnet/Opus, `Online_model_id`-typed — for callers that need it later.
 
 ## Onboarding composition
 

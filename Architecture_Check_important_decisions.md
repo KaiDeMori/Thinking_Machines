@@ -44,3 +44,5 @@ Priority: settle this first, whatever it takes. Otis has no `web_search`/`web_fe
 - **B — settle and prove the seam now, but wire the tools only into the read-only side-call.** Build the native-tool channel and the `pause_turn` fix, but keep web tools on the M5 soundscape side-call, not the main turn. Matches the docs; the "normal conversation" test was how absence was noticed, not the target surface.
 
 Pick A or B — it decides where the tools get wired once the seam exists.
+
+**Resolved — A, disciplined.** Web tools on the main turn, reached through a coupled online realm (ground-rules prose + native tools), gated by an internal `enable_online_mode` flag (default on, not user-exposed). Consent is soft-prose; no user-facing toggle — Otis is trusted to do the right thing. Sonnet/Opus only, enforced by a typed model catalog (`Online_model_id` / `Auxiliary_model_id`). Music takes no online tools (curated source). One thin, options-steered side-call method for all side-calls. Now captured in the cascade: `platform/model_providers.md`, `otis/realms/realms.md`, `otis/prompt_composition.md`, `music/soundscapes.md`, `roadmap_and_milestones.md`.

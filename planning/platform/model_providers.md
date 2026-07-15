@@ -11,6 +11,8 @@ Two constants in `src/anthropic/anthropic_models.ts` select every model, edited 
 
 Opus 4.8 gives a 1M context window, 128K max output, adaptive thinking only (`thinking: {type: "adaptive"}`, no `budget_tokens`), the `output_config.effort` control, structured outputs, and native web tools. Haiku 4.5 is 200K context, cheap and fast. The committed value of `otis_model` is the development one (Sonnet); a human changes it to Opus for production.
 
+With the online-tools feature the model ids become a typed union rather than bare strings — `Online_model_id` for the Sonnet/Opus tier that can carry online tools, `Auxiliary_model_id` for Haiku — so a call that needs online tools cannot be handed a model that does not support them (see Server-side online tools).
+
 The connection test is a `GET /v1/models` call: it confirms both `otis_model` and `auxiliary_model` are available on the account — a missing one fails the test with a browser `alert` — and keeps the fetched catalog in memory for the session. Nothing is persisted (no store holds a model catalog). The dev helper `otis.list_anthropic_models()` prints the live list to the console; the endpoint carries context windows and capabilities but not pricing.
 
 ## The call seam
@@ -30,9 +32,15 @@ Custom tools are code-first: the method plus its `strict: true` JSON schema in t
 
 Citations and structured outputs are mutually exclusive in one call (combining them returns 400). A find-the-error verification call (structured output) and a fact-gathering call (citations) must therefore be separate calls.
 
-## Native server-side tools (planned)
+## Server-side online tools (planned)
 
-Enabled per request, executed on Anthropic's side: `web_search` and `web_fetch` (current tool types `web_search_20260209` / `web_fetch_20260209`, with dynamic filtering on Opus 4.8), returning citations. The first web-tools spike rides M5 (the soundscape side-call); find-the-error reuses the finding. Not built yet.
+`web_search` and `web_fetch` — enabled per request, executed on Anthropic's side (tool types `web_search_20260209` / `web_fetch_20260209`, dynamic filtering, no beta header), returning citations. Because they run server-side the moment Otis calls them, the app never sees the call before it executes — there is no way to interpose on an individual search. Not built yet; this is the next feature, pulled ahead of and decoupled from M5 (music no longer needs online tools — see `music/soundscapes.md`). Find-the-error (M6) reuses the finding.
+
+Sonnet and Opus only. The `_20260209` variants require a Sonnet/Opus-tier model; Haiku is excluded and there is no Haiku fallback. This is enforced at compile time, not by a runtime check: the model catalog is typed as a union (`Online_model_id` = Sonnet/Opus, `Auxiliary_model_id` = Haiku, `Model_id` = either), and every path that carries online tools — the main turn and the auxiliary side-call — takes an `Online_model_id`, so a Haiku-plus-online request does not type-check.
+
+Gated by one hand-edited config flag, `enable_online_mode` (default `true`, not exposed in the UI) — the on/off for the whole capability. There is deliberately no user-facing control: Otis is trusted to reach for the web only when it fits, the same way it is trusted elsewhere.
+
+Coupled, never bare. The online tools travel with a governing realm: the ground-rules prose and the tool specs are composed as one unit, so the request can never hold the tools without the rules that discipline them (see `otis/realms/realms.md`, the online realm). Consent is soft-prose — the realm body tells Otis to go online only when the person asks it to or wants a citation, and to ask first; followed, not enforced. Per-search hard consent is impossible for server-side tools anyway (they execute before the app sees them), so the config flag is the only hard on/off.
 
 ## Documents intake (planned)
 

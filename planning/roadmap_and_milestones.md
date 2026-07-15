@@ -26,7 +26,8 @@ Verified against code — `tsc` clean, suite green, build green.
 
 ## Forward
 
-- **M5 — Music & Soundscapes.** The "How about music?" topic (the write side — a Music subject page) and the soundscape thinking-time side-call (the read side — a parallel, read-only, topic-aware call with its own thin prompt and model, web tools on, best-effort). Where-to-drive: the `web_search` shape — the first web-tools spike, which find-the-error later reuses. Deliberately reordered behind the visual-worlds slices — it comes from a different direction conceptually.
+- **Online tools — server-side `web_search` / `web_fetch`.** Otis reaching the web on the main turn to verify a claim or pull a concrete citation, through one coupled online realm (ground-rules prose plus the native tool specs), gated by the `enable_online_mode` config flag (default on, not user-exposed). Sonnet/Opus only, enforced by a typed model catalog; soft-prose consent, no user-facing control. Pulled ahead of M5 and decoupled from it (music dropped online tools). Opens with a feasibility spike — server tools through the hand-rolled tool loop, the `pause_turn` resume, citation rendering — and lands the two seams the M4→M5 check called for: the shared `run_otis_turn` and the one thin options-steered side-call method. Find-the-error (M6) reuses the finding. Design: `platform/model_providers.md`, `otis/realms/realms.md`.
+- **M5 — Music & Soundscapes.** The "How about music?" topic (the write side — a Music subject page) and the soundscape thinking-time side-call (the read side — a parallel, read-only, topic-aware Haiku call with its own thin prompt, best-effort). The read side draws on a curated source plus the notebook, no online tools — so M5 no longer depends on the web-tools work. Deliberately reordered behind the visual-worlds slices — it comes from a different direction conceptually.
 - **M6 — Find-the-error.** The ruse generator, two independent verifier calls (a citations checker and a structured-output checker, separate calls), and the transient activity layer wired into the topic turn (the assembler slot exists and is always `null` today). Where-to-drive: citations and structured outputs against the live API (web search already de-risked in M5).
 - **M7 — Backup / Restore** (deliberately last). Gather persistence → zip → parse back. It mirrors the whole persistence schema (per-user IndexedDB plus the per-install key), so it is built once the schema has stopped moving; pre-release storage is reset freely, so deferring costs nothing.
 
@@ -36,8 +37,6 @@ Verified against code — `tsc` clean, suite green, build green.
 - `[OPEN]` **Away personalisation.** The away visual is architected to draw a personal line from the notebook, but currently returns a static line. It stays static until the notebook holds enough about the person.
 - `[OPEN]` **Two English-only edge strings.** `otis_no_text_reply_notice` and the meet-Otis substitute `meet_otis_continue_line` ("Let's go on, then.") are not translated; both want translation or a better solution.
 - `[OPEN]` **Find-the-error activity semantics.** The authored activity prose is a stub; its semantics are undecided.
-- `[OPEN]` **M4→M5 architecture-check.** The boundary check that closes M4 — deferred while the visual-worlds slice runs, not dropped.
-
 ## Beyond V1 — parked
 
 Deferred polish lives in `misc/M3_TBD.md`; parked features and new realm ideas in `misc/future_ideas.md`; loose notes in `misc/Side-Quests.md`. Image input (drag-and-drop to leverage Opus's vision, co-thinker not critic) is parked there too.
