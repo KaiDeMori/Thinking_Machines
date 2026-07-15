@@ -1,0 +1,29 @@
+import { describe, it, expect } from "vitest";
+
+import { available_intents, find_intent_by_id } from "@src/otis/otis_prose_layers";
+
+describe("otis_prose_layers — known vs rendered intents", () => {
+  it("renders exactly the four static intents", () => {
+    expect(available_intents.map((intent) => intent.intent_id)).toEqual([
+      "learn_about",
+      "interests",
+      "on_your_mind",
+      "discuss",
+    ]);
+  });
+
+  it("resolves every static intent by id", () => {
+    for (const intent of available_intents) {
+      expect(find_intent_by_id(intent.intent_id)?.intent_id).toBe(intent.intent_id);
+    }
+  });
+
+  it("resolves the world-realm intent even though it has no static button", () => {
+    expect(find_intent_by_id("world_realm")?.intent_id).toBe("world_realm");
+    expect(available_intents.map((intent) => intent.intent_id)).not.toContain("world_realm");
+  });
+
+  it("returns undefined for an unknown id", () => {
+    expect(find_intent_by_id("not_a_real_intent")).toBeUndefined();
+  });
+});

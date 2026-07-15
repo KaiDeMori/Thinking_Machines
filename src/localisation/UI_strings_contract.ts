@@ -25,7 +25,13 @@ export interface UI_strings {
   };
   topic_start: {
     page_heading: string;
-    intent_questions: { learn_about: string; interests: string; on_your_mind: string; discuss: string };
+    intent_questions: {
+      learn_about: string;
+      interests: string;
+      on_your_mind: string;
+      discuss: string;
+      world_realm: string;
+    };
   };
   create_user: {
     page_heading: string;

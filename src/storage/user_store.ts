@@ -147,11 +147,6 @@ export function accumulate_watch_time(
   return { ...totals, [world_id]: (totals[world_id] ?? 0) + milliseconds };
 }
 
-/** Pure group sum: the combined watched milliseconds across the given worlds. */
-export function sum_watch_time(totals: Record<string, number>, world_ids: readonly string[]): number {
-  return world_ids.reduce((sum, world_id) => sum + (totals[world_id] ?? 0), 0);
-}
-
 export function read_watch_time_by_world(): Record<string, number> {
   return read_effective_current_user()?.watch_time_by_world ?? {};
 }

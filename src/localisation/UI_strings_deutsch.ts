@@ -34,6 +34,7 @@ export const UI_strings_deutsch = {
       interests: "Was interessiert dich?",
       on_your_mind: "Was geht dir gerade durch den Kopf?",
       discuss: "Worüber möchtest du dich unterhalten?",
+      world_realm: "",
     },
   },
   create_user: {

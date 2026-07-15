@@ -1,6 +1,7 @@
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
-import { available_intents } from "../otis/otis_prose_layers";
+import { available_intents, type Available_intent } from "../otis/otis_prose_layers";
+import { dynamic_topics } from "../otis/dynamic_topics";
 import { clear_active_topic_pointer, clear_turn_draft } from "../storage/session_state_store";
 import { read_current_user } from "../storage/user_store";
 import { create_prompt_box } from "./prompt_box";
@@ -15,6 +16,7 @@ export function render_topic_start_page(mount_point: HTMLElement, navigate: Navi
     return;
   }
 
+  const current_user_id = current_user.user_id;
   let session: Topic_session | null = null;
   const text = current_UI_strings();
 
@@ -39,12 +41,12 @@ export function render_topic_start_page(mount_point: HTMLElement, navigate: Navi
   });
   prompt_box.container.hidden = true;
 
-  for (const intent of available_intents) {
+  function build_intent_button(intent: Available_intent): HTMLButtonElement {
     const intent_button = document.createElement("button");
     intent_button.type = "button";
     intent_button.textContent = text.topic_start.intent_questions[intent.intent_id];
     intent_button.addEventListener("click", () => {
-      if (!session) session = begin_new_topic_session(current_user.user_id, intent);
+      if (!session) session = begin_new_topic_session(current_user_id, intent);
       else void session.set_intent(intent);
       for (const other of intent_buttons_container.querySelectorAll<HTMLButtonElement>("button")) {
         other.classList.remove("selected");
@@ -53,7 +55,14 @@ export function render_topic_start_page(mount_point: HTMLElement, navigate: Navi
       prompt_box.container.hidden = false;
       prompt_box.focus_input();
     });
-    intent_buttons_container.append(intent_button);
+    return intent_button;
+  }
+
+  for (const intent of available_intents) {
+    intent_buttons_container.append(build_intent_button(intent));
+  }
+  for (const topic of dynamic_topics) {
+    if (topic.should_appear()) intent_buttons_container.append(build_intent_button(topic.intent));
   }
 
   mount_point.append(

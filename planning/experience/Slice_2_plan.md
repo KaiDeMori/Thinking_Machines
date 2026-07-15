@@ -40,9 +40,9 @@ One running total of watched milliseconds per world, per user, on the user recor
 
 Watch time is added only on dispose, so an interval cut short by a page reload or tab close is simply dropped — the add never fires. Decided, not deferred: capturing such edge cases is not worth the effort, and the loss is negligible against the accumulating totals.
 
-### The evaluation group and its threshold
+### The clouds group and its threshold — inlined, not a registry
 
-One group today: the three cloud worlds — `clouds_in_the_sky`, `fractal_clouds`, `fractal_clouds_WebGL` — the set the clouds `should_appear` sums against one threshold. `animated_typography` and `away` are recorded but belong to no group. The threshold is a single easily-editable const in the evaluation-group definitions module, in milliseconds to match the `Date.now()` durations, set to `60_000` (one minute) for testing and fine-tuned directly by the user; nothing else depends on or derives it.
+The clouds `should_appear` sums the three cloud worlds' totals — `clouds_in_the_sky`, `fractal_clouds`, `fractal_clouds_WebGL` — against a threshold, both as plain consts sitting next to `should_appear` in `dynamic_topics.ts`. No separate evaluation-group module: this is expected to be the only group ever, and a registry for one entry is premature. `animated_typography` and `away` are recorded but belong to no group. The threshold is in milliseconds to match the `Date.now()` durations, set to `60_000` (one minute) for testing and fine-tuned directly by the user; nothing else depends on or derives it.
 
 ### World realms — a union registry, branched by intent
 
@@ -60,11 +60,11 @@ Mechanical and fully specified; no further design needed. After this pass, watch
 
 1. **`world_id` on `Thinking_visual`** — add the field and populate it at every construction site: the catalog, and the shelf's `style_button` / `custom_style_button` / styleless default. The composite `id` stays the button identity; `world_id` is the honest world.
 2. **The recording callback** — add `on_visual_watched?({ world_id, shown_at, disposed_at })` to the overlay config; capture the shown moment at `activate`, fire once at `tear_down_visual` when something was watched. `conversation_page.ts` wires it; the dev gallery leaves it unset.
-3. **Watch-time totals** — a `watch_time_by_world` map (world id → accumulated milliseconds) on `Stored_user`, with a read helper and an add helper; wire the callback's `disposed_at − shown_at` into the add. Cover the add and the group-sum as pure, unit-tested seams.
+3. **Watch-time totals** — a `watch_time_by_world` map (world id → accumulated milliseconds) on `Stored_user`, with a read helper and an add helper; wire the callback's `disposed_at − shown_at` into the add. Cover the add as a pure, unit-tested seam (the group-sum turned out to belong to Step 1's `should_appear`, inlined there rather than factored out here).
 
 ### Then, each planned before it is implemented
 
-**Step 1 — Dynamic topics and the clouds button.** The `dynamic_topics` registry; the clouds `should_appear` (sum the group's totals against the threshold const in the evaluation-group definitions module); `topic_start_page` rendering the dynamic buttons after the four static ones; the new world-realm intent registered as known-but-not-static and resumable via `find_intent_by_id`; the localized button label (English and Deutsch), Otis-voiced and deliberately ambiguous between the real thing and the visual. Plan the details when reached.
+**Step 1 — Dynamic topics and the clouds button.** The `dynamic_topics` registry (a general seam in `src/otis/`, not a thinking-visuals or watch-time module, even though its one entry today happens to read watch time); the clouds `should_appear` (sums the three cloud worlds' totals against an inlined threshold const, no separate group module); `topic_start_page` rendering the dynamic buttons after the four static ones; the new world-realm intent registered as known-but-not-static and resumable via `find_intent_by_id` (its `otis/intents/world_realm.intent.md` is a stub — `TBD` — until Step 2 wires the tool the real prose depends on); the localized button label, Otis-voiced and deliberately ambiguous between the real thing and the visual (English: "What about those clouds in the sky?"; Deutsch left empty for now).
 
 **Step 2 — World realms.** The world-realm files in `otis/realms/worlds/` with their own glob; `build_realm_tool_bundle(registry)` generalizing the singleton; the union registry composed only on the world-realm intent turn, branched inside `execute_pending_turn`; the intent prose directing Otis (first find out which is meant — the real thing or the visual — and read that world's realm before going further); the manuals distilled from the lab docs, Otis-facing and untranslated. Plan the details when reached.
 

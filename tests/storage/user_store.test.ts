@@ -15,7 +15,6 @@ import {
   read_onboarding_user_id,
   read_watch_time_by_world,
   set_current_user,
-  sum_watch_time,
   update_current_user,
   update_onboarding_user,
 } from "@src/storage/user_store";
@@ -130,20 +129,6 @@ describe("user_store — accumulate_watch_time", () => {
     const totals = { clouds_in_the_sky: 10_000 };
     expect(accumulate_watch_time(totals, "clouds_in_the_sky", 0)).toBe(totals);
     expect(accumulate_watch_time(totals, "clouds_in_the_sky", -500)).toBe(totals);
-  });
-});
-
-describe("user_store — sum_watch_time", () => {
-  it("sums the given worlds' totals, ignoring worlds outside the group", () => {
-    const totals = { clouds_in_the_sky: 10_000, fractal_clouds: 4_000, away: 1_000 };
-    expect(sum_watch_time(totals, ["clouds_in_the_sky", "fractal_clouds", "fractal_clouds_WebGL"])).toBe(
-      14_000,
-    );
-  });
-
-  it("returns zero for an empty group or empty totals", () => {
-    expect(sum_watch_time({}, ["clouds_in_the_sky"])).toBe(0);
-    expect(sum_watch_time({ clouds_in_the_sky: 10_000 }, [])).toBe(0);
   });
 });
 
