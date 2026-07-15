@@ -36,6 +36,10 @@ The overlay is shared with `dev/thinking_visuals_gallery.ts`, so recording insid
 
 One running total of watched milliseconds per world, per user, on the user record in localStorage (beside `expert_world_ids`). On dispose the callback's `disposed_at − shown_at` is added to that world's total; that add is the only write. No append-only log, no IndexedDB store, no in-memory cache. Totals only grow, so "earned forever" falls out of a monotonic sum with no separate flag; the topics page reads it synchronously.
 
+### Interrupted intervals are discarded
+
+Watch time is added only on dispose, so an interval cut short by a page reload or tab close is simply dropped — the add never fires. Decided, not deferred: capturing such edge cases is not worth the effort, and the loss is negligible against the accumulating totals.
+
 ### The evaluation group and its threshold
 
 One group today: the three cloud worlds — `clouds_in_the_sky`, `fractal_clouds`, `fractal_clouds_WebGL` — the set the clouds `should_appear` sums against one threshold. `animated_typography` and `away` are recorded but belong to no group. The threshold is a single easily-editable const in the evaluation-group definitions module, in milliseconds to match the `Date.now()` durations, set to `60_000` (one minute) for testing and fine-tuned directly by the user; nothing else depends on or derives it.
@@ -69,6 +73,5 @@ Mechanical and fully specified; no further design needed. After this pass, watch
 ## Deferred, forward-looking
 
 - The standing M4 boundary items — the first/second-person sweep and the M4→M5 architecture-check — stay open and are unaffected by this slice.
-- An in-progress interval's watched milliseconds are lost on hard reload or tab close (the dispose that would add them may not fire); acceptable pre-alpha, not engineered around.
 - M5 — Music & Soundscapes stays reordered behind the whole slice; its first unlock would drop into `dynamic_topics` as a second entry.
 - Migration is a non-concern (pre-alpha, tabula rasa).
