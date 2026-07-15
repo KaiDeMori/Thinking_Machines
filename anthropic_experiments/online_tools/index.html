@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Online tools spike — server-side web_search + a custom tool</title>
+  </head>
+  <body>
+    <h1>Online tools spike — server-side <code>web_search</code> alongside a custom tool</h1>
+
+    <p>
+      Step 1 of <code>Online_tools_implementation_plan.md</code>. Browser-direct through
+      the official <code>@anthropic-ai/sdk</code> (ESM from a CDN, no build step,
+      <code>dangerouslyAllowBrowser: true</code>) — the setup the prior two spikes already
+      proved. This one runs a manual loop shaped like <code>drive_tool_loop</code>
+      (<code>src/anthropic/anthropic_client_seam.ts</code>), with the native
+      <code>web_search_20260209</code> tool present alongside one dummy custom tool,
+      and answers three questions:
+    </p>
+    <ol>
+      <li>
+        Do server tools round-trip through our loop shape — does the search resolve
+        inline, does the custom tool still arrive as a plain <code>tool_use</code>, and
+        is replaying the assistant content (now carrying a
+        <code>web_search_tool_result</code> block) into the next request accepted?
+      </li>
+      <li>
+        Does <code>pause_turn</code> occur, and does the resume protocol (re-send
+        messages plus the assistant response, no extra user message) complete the turn?
+      </li>
+      <li>
+        What does a <code>web_search_tool_result</code> block contain, and what do the
+        final text blocks' <code>citations</code> arrays look like?
+      </li>
+    </ol>
+    <p>Paste a real key; nothing is stored or committed.</p>
+
+    <p>
+      <label for="API_key_input">Anthropic API key</label><br />
+      <input
+        id="API_key_input"
+        type="password"
+        size="60"
+        placeholder="sk-ant-... (paste, do not commit)"
+        autocomplete="off"
+      />
+    </p>
+    <p>
+      <label for="model_input">Model</label>
+      <input id="model_input" type="text" size="24" value="claude-sonnet-5" />
+      <span style="color: #666;">
+        (web_search_20260209 is Sonnet/Opus-tier only — Haiku does not carry it)
+      </span>
+    </p>
+
+    <p>
+      <button id="run_button" type="button">Run spike</button>
+    </p>
+
+    <p>
+      <button id="copy_output_button" type="button">Copy output</button>
+      <button id="clear_output_button" type="button">Clear</button>
+      <span style="color: #666;">(runs append; Copy grabs the whole box, Clear wipes it)</span>
+    </p>
+    <textarea
+      id="output_area"
+      readonly
+      rows="30"
+      style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 13px; background: #f6f6f6; padding: 1em; border-radius: 6px;"
+    ></textarea>
+
+    <script type="module">
+      import Anthropic from "https://esm.sh/@anthropic-ai/sdk";
+
+      const API_key_input = document.getElementById("API_key_input");
+      const model_input = document.getElementById("model_input");
+      const run_button = document.getElementById("run_button");
+      const output_area = document.getElementById("output_area");
+
+      function set_buttons_disabled(is_disabled) {
+        run_button.disabled = is_disabled;
+      }
+
+      function scroll_output_to_bottom() {
+        output_area.scrollTop = output_area.scrollHeight;
+      }
+
+      function write_line(line) {
+        output_area.value += line + "\n";
+        scroll_output_to_bottom();
+      }
+
+      // Runs append rather than replace, so repeated runs collect in one box.
+      function begin_section(title) {
+        const separator = output_area.value.trim()
+          ? "\n" + "=".repeat(72) + "\n"
+          : "";
+        write_line(separator + title);
+      }
+
+      function clear_output() {
+        output_area.value = "";
+      }
+
+      function copy_output() {
+        output_area.select();
+        if (navigator.clipboard) navigator.clipboard.writeText(output_area.value);
+      }
+
+      function get_model() {
+        return model_input.value.trim() || "claude-sonnet-5";
+      }
+
+      function make_anthropic_client() {
+        const API_key_value = API_key_input.value.trim();
+        if (!API_key_value) {
+          write_line("Paste an API key first.");
+          return null;
+        }
+        return new Anthropic({
+          apiKey: API_key_value,
+          dangerouslyAllowBrowser: true,
+        });
+      }
+
+      function describe_error(error, elapsed_milliseconds) {
+        const reached =
+          error && error.status
+            ? "HTTP " + error.status + " — the request reached Anthropic."
+            : "No HTTP status — likely a CORS / browser-access problem.";
+        return (
+          "\nFAILED after " + elapsed_milliseconds + " ms\n" + reached + "\n\n" +
+          String(error)
+        );
+      }
+
+      // ---- The tools: the native web_search tool, plus one dummy custom tool ----
+      // max_uses caps search calls per turn as a safety net for spike runs.
+      const web_search_tool = {
+        type: "web_search_20260209",
+        name: "web_search",
+        max_uses: 3,
+      };
+
+      const note_a_fact_tool = {
+        name: "note_a_fact",
+        description:
+          "Record one interesting fact you learned, in your own words. Call this once, after you have an answer.",
+        input_schema: {
+          type: "object",
+          properties: {
+            fact: { type: "string", description: "One fact, in your own words." },
+          },
+          required: ["fact"],
+          additionalProperties: false,
+        },
+      };
+
+      // The forcing question: ordered so the model must search, then call the custom
+      // tool, exercising both tool kinds in the same turn.
+      const forcing_question =
+        "What is the current version number of the Anthropic TypeScript SDK " +
+        "(@anthropic-ai/sdk) on npm? Search the web to find out. Once you have an " +
+        "answer, call note_a_fact exactly once to record the version number you found.";
+
+      function dispatch_note_a_fact(tool_use_block) {
+        return {
+          text: 'Noted: "' + tool_use_block.input.fact + '"',
+          is_error: false,
+        };
+      }
+
+      function dump_block(block) {
+        if (block.type === "text") {
+          write_line("  [text] " + block.text);
+          if (Array.isArray(block.citations) && block.citations.length > 0) {
+            write_line("    citations: " + JSON.stringify(block.citations, null, 2));
+          }
+          return;
+        }
+        if (block.type === "tool_use") {
+          write_line(
+            "  [tool_use] " + block.name + "(" + JSON.stringify(block.input) + ")",
+          );
+          return;
+        }
+        // server_tool_use (the model invoking web_search) and web_search_tool_result
+        // (the resolved results) land here — dumped in full since their shape is
+        // exactly what this spike is trying to learn.
+        write_line("  [" + block.type + "] " + JSON.stringify(block, null, 2));
+      }
+
+      // A manual loop shaped like drive_tool_loop (anthropic_client_seam.ts): create
+      // the message, and while stop_reason keeps demanding more, either dispatch a
+      // client tool_use or resume a pause_turn — both by re-calling with the same
+      // messages array plus whatever was appended.
+      async function run_spike() {
+        const anthropic_client = make_anthropic_client();
+        if (!anthropic_client) return;
+
+        set_buttons_disabled(true);
+        begin_section("Online tools spike (" + get_model() + ") ...\n");
+        write_line("Question: " + forcing_question + "\n");
+
+        const messages = [{ role: "user", content: forcing_question }];
+        const tools = [web_search_tool, note_a_fact_tool];
+        const max_rounds = 10;
+        const started_at = performance.now();
+        let last_message = null;
+        let previous_round_had_search_result = false;
+
+        try {
+          let round = 0;
+          while (round < max_rounds) {
+            round += 1;
+            write_line(
+              "--- round " + round + " — create_message (" + messages.length +
+                " message(s) so far) ---",
+            );
+            if (previous_round_had_search_result) {
+              write_line(
+                "  (this request replays a prior web_search_tool_result block back to Anthropic)",
+              );
+            }
+
+            const message = await anthropic_client.messages.create({
+              model: get_model(),
+              max_tokens: 2048,
+              tools,
+              messages,
+            });
+            last_message = message;
+            write_line("stop_reason: " + message.stop_reason);
+            message.content.forEach(dump_block);
+
+            if (previous_round_had_search_result) {
+              write_line("  → REPLAY OK: the prior web_search_tool_result round-tripped without error.\n");
+            }
+            previous_round_had_search_result = message.content.some(
+              (block) => block.type === "web_search_tool_result",
+            );
+
+            if (message.stop_reason === "pause_turn") {
+              write_line(
+                "  → pause_turn: resuming by re-sending the same messages plus the " +
+                  "assistant response, no new user message.\n",
+              );
+              messages.push({ role: "assistant", content: message.content });
+              continue;
+            }
+
+            if (message.stop_reason === "tool_use") {
+              const tool_use_blocks = message.content.filter(
+                (block) => block.type === "tool_use",
+              );
+              messages.push({ role: "assistant", content: message.content });
+              const tool_results = tool_use_blocks.map((block) => {
+                const result = dispatch_note_a_fact(block);
+                write_line("  → dispatched " + block.name + " → " + JSON.stringify(result));
+                return {
+                  type: "tool_result",
+                  tool_use_id: block.id,
+                  content: result.text,
+                  is_error: result.is_error,
+                };
+              });
+              write_line("");
+              messages.push({ role: "user", content: tool_results });
+              continue;
+            }
+
+            // end_turn / max_tokens / refusal / stop_sequence — the turn is over.
+            break;
+          }
+
+          const elapsed_milliseconds = Math.round(performance.now() - started_at);
+          write_line(
+            "\n[spike done in " + elapsed_milliseconds + " ms, " + round + " round(s)]",
+          );
+          write_line(
+            "final stop_reason: " + (last_message ? last_message.stop_reason : "(none)"),
+          );
+          if (round >= max_rounds) {
+            write_line("Hit the " + max_rounds + "-round safety cap without finishing.");
+          }
+        } catch (error) {
+          const elapsed_milliseconds = Math.round(performance.now() - started_at);
+          write_line(describe_error(error, elapsed_milliseconds));
+        } finally {
+          set_buttons_disabled(false);
+        }
+      }
+
+      document.getElementById("copy_output_button").addEventListener("click", copy_output);
+      document.getElementById("clear_output_button").addEventListener("click", clear_output);
+      run_button.addEventListener("click", run_spike);
+    </script>
+  </body>
+</html>
