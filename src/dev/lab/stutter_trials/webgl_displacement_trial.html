@@ -113,11 +113,14 @@
       </div>
       <div class="row">
         <span>Cloud count</span>
-        <input type="range" id="cloud_count" min="1" max="12" step="1" value="1" />
+        <input type="range" id="cloud_count" min="1" max="8" step="1" value="1" />
         <output id="cloud_count_out"></output>
       </div>
       <div class="actions">
+        <button type="button" id="benchmark">Benchmark → clipboard</button>
         <button type="button" id="copy">Copy</button>
+      </div>
+      <div class="actions">
         <label><input type="checkbox" id="paused" /> Pause</label>
         <label><input type="checkbox" id="churn" checked /> Churn</label>
       </div>
@@ -152,6 +155,8 @@
       const stage = document.getElementById("stage");
       const source_canvas = document.createElement("canvas");
       const source_context = source_canvas.getContext("2d");
+      const sharp_canvas = document.createElement("canvas");
+      const sharp_context = sharp_canvas.getContext("2d");
       const marker_comb = document.getElementById("marker_comb");
       const noise_drift_input = document.getElementById("noise_drift");
       const noise_drift_out = document.getElementById("noise_drift_out");
@@ -175,6 +180,9 @@
       let frame_ms_average = 0;
       let previous_frame_time = performance.now();
       let renderer_name = "unknown";
+      let last_cpu_ms = 0;
+      let sampling = null;
+      let benchmarking = false;
 
       const vertex_source =
         "attribute vec2 a_position;" +
@@ -358,6 +366,8 @@
         stage.style.height = view_height + "px";
         source_canvas.width = device_width;
         source_canvas.height = device_height;
+        sharp_canvas.width = device_width;
+        sharp_canvas.height = device_height;
         gl.viewport(0, 0, device_width, device_height);
         build_clouds();
       }
@@ -374,10 +384,11 @@
         }
       }
 
+      // Draws the sharp circles once, then blurs the whole layer a single time. One filtered draw per
+      // frame instead of one per circle, so the cost no longer scales with cloud count.
       function render_source() {
-        source_context.setTransform(1, 0, 0, 1, 0, 0);
-        source_context.clearRect(0, 0, device_width, device_height);
-        source_context.filter = "blur(" + BLUR_STD_DEVIATION * device_pixel_ratio + "px)";
+        sharp_context.setTransform(1, 0, 0, 1, 0, 0);
+        sharp_context.clearRect(0, 0, device_width, device_height);
         const churn_on = churn.checked;
         for (const cloud of clouds) {
           for (const circle of cloud.circles) {
@@ -387,12 +398,16 @@
               x += churn_amplitude_device * Math.sin(circle.churn_frequency_x * elapsed_seconds + circle.churn_phase_x);
               y += churn_amplitude_device * Math.sin(circle.churn_frequency_y * elapsed_seconds + circle.churn_phase_y);
             }
-            source_context.fillStyle = circle.shade ? "rgba(190, 208, 226, 0.5)" : "#ffffff";
-            source_context.beginPath();
-            source_context.arc(x, y, circle.radius, 0, Math.PI * 2);
-            source_context.fill();
+            sharp_context.fillStyle = circle.shade ? "rgba(190, 208, 226, 0.5)" : "#ffffff";
+            sharp_context.beginPath();
+            sharp_context.arc(x, y, circle.radius, 0, Math.PI * 2);
+            sharp_context.fill();
           }
         }
+        source_context.setTransform(1, 0, 0, 1, 0, 0);
+        source_context.clearRect(0, 0, device_width, device_height);
+        source_context.filter = "blur(" + BLUR_STD_DEVIATION * device_pixel_ratio + "px)";
+        source_context.drawImage(sharp_canvas, 0, 0);
         source_context.filter = "none";
       }
 
@@ -411,6 +426,7 @@
         gl.bindTexture(gl.TEXTURE_2D, cloud_texture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source_canvas);
         const cpu_ms = performance.now() - start;
+        last_cpu_ms = cpu_ms;
         cpu_ms_average = cpu_ms_average === 0 ? cpu_ms : cpu_ms_average * 0.9 + cpu_ms * 0.1;
 
         gl.activeTexture(gl.TEXTURE1);
@@ -464,11 +480,79 @@
         );
       }
 
+      function median(values) {
+        if (values.length === 0) return 0;
+        const sorted = [...values].sort((a, b) => a - b);
+        const middle = sorted.length >> 1;
+        return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+      }
+
+      // Collects frame samples for a fixed wall-clock window (after a warm-up), so each measurement is
+      // bounded in time regardless of how slow the frame rate is.
+      function collect_window() {
+        return new Promise((resolve) => {
+          const now = performance.now();
+          sampling = { warmup_until: now + 300, until: now + 1000, frames: [], cpus: [], resolve };
+        });
+      }
+
+      async function run_benchmark() {
+        if (benchmarking) return;
+        benchmarking = true;
+        const button = document.getElementById("benchmark");
+        const previous_count = cloud_count_input.value;
+        const max_count = Number(cloud_count_input.max);
+        cloud_count_input.disabled = true;
+        noise_drift_input.disabled = true;
+        const rows = [];
+        for (let count = 1; count <= max_count; count += 1) {
+          cloud_count_input.value = count;
+          cloud_count_out.textContent = String(count);
+          build_clouds();
+          button.textContent = "Benchmarking " + count + "/" + max_count;
+          const { frames, cpus } = await collect_window();
+          const frame_ms = median(frames);
+          const fps = frame_ms > 0 ? 1000 / frame_ms : 0;
+          rows.push(count + "\t" + frame_ms.toFixed(1) + "\t" + fps.toFixed(0) + "\t" + median(cpus).toFixed(2));
+        }
+        const text =
+          "renderer: " + renderer_name +
+          "\nresolution: " + device_width + "x" + device_height + " dpr " + device_pixel_ratio +
+          "\nnoise_drift: " + noise_drift_input.value + " px/s  churn: " + churn.checked +
+          "\nclouds\tframe_ms\tfps\tcpu_ms\n" + rows.join("\n");
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = "Copied ✓";
+        } catch (error) {
+          window.prompt("Copy failed — copy manually:", text);
+          button.textContent = "Benchmark → clipboard";
+        }
+        cloud_count_input.value = previous_count;
+        cloud_count_out.textContent = previous_count;
+        build_clouds();
+        cloud_count_input.disabled = false;
+        noise_drift_input.disabled = false;
+        benchmarking = false;
+        window.setTimeout(() => (button.textContent = "Benchmark → clipboard"), 1500);
+      }
+
       function frame() {
         const now = performance.now();
         const frame_ms = now - previous_frame_time;
         previous_frame_time = now;
         frame_ms_average = frame_ms_average === 0 ? frame_ms : frame_ms_average * 0.9 + frame_ms * 0.1;
+
+        if (sampling) {
+          if (now >= sampling.warmup_until) {
+            sampling.frames.push(frame_ms);
+            sampling.cpus.push(last_cpu_ms);
+          }
+          if (now >= sampling.until) {
+            const finished = sampling;
+            sampling = null;
+            finished.resolve({ frames: finished.frames, cpus: finished.cpus });
+          }
+        }
 
         if (!paused.checked) {
           advance(FIXED_STEP_SECONDS);
@@ -486,6 +570,7 @@
         build_clouds();
       });
       document.getElementById("copy").addEventListener("click", copy_diagnostics);
+      document.getElementById("benchmark").addEventListener("click", run_benchmark);
       window.addEventListener("resize", configure);
 
       noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
