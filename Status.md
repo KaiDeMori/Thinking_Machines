@@ -14,11 +14,11 @@ The realm seam landed with one refinement over the plan: the realm listing folde
 
 **The custom-styles loop is built end to end and verified in the gallery and in-app** (build plan and detail: `planning/experience/custom_styles_plan.md`). The foundation: the per-user store and in-memory cache (IndexedDB v2, image Blob embedded), the flora primitives extracted into `meadow_flora.ts`, and the per-world emblem capture (128×128 thumbnails driven by an intermediate params layer, run through the worlds' own SVG filters). Then the loop: the world-hosted dialog (create/rename/delete, styled by the world's shadow root, emblem painted on a document-level scratch canvas), the controller with the live `Style_context` binding and the New/Update actions on both cloud worlds (New adopts the saved id, Delete releases it), and the two-band shelf (shipped styles fixed per-world on top, the user's saved styles intermixed below, cache loaded at boot / onboarding / user-switch). The last thread — real per-style shelf emblems for every shipped style, replacing the shared `Mode_placeholder` — is also done and confirmed in-app; `Mode_placeholder` remains only for the styleless worlds (`animated_typography`, `away`). `tsc` / suite / build green throughout. **This closes visual-worlds slice 1.**
 
-**Visual-worlds slice 2 is architected**: the recording seam (a `world_id` field on `Thinking_visual`, an `on_visual_watched` callback on the overlay, wired only by the conversation page), the `watch_log` IndexedDB store and cache, evaluation (the one cloud-worlds group, a user-tuned threshold const), the intent-model split for the earned button, and the world-realm registry (its own glob, a union bundle branched by intent) are all settled. Full plan: `planning/experience/watch_time_and_world_realms_plan.md`; the decisions behind it: `prompts/Architecture_Check_results.md`, `prompts/Architecture_Check_important_decisions.md`.
+**Visual-worlds slice 2 is planned** — watch time → earned topic-button → world realms, folded into one build plan with its decisions settled: the recording seam (a `world_id` on `Thinking_visual`, an `on_visual_watched` overlay callback wired only by the conversation page), per-world watch-time totals on the user record (no log, no store), the `dynamic_topics` registry that surfaces the earned cloud button, and the world realms (their own glob, a union bundle branched by intent). Plan: `planning/experience/Slice_2_plan.md`.
 
 ## Next step
 
-**Build Slice 2, increment A — the watch-time foundation**: the `world_id` field, the overlay's recording callback, and the `watch_log` store and cache. No visible UI change yet. **M5 — Music & Soundscapes** stays reordered behind the whole slice. Still open from M4: the first/second-person sweep and the M4→M5 architecture-check.
+**Build Slice 2 — the preparation pass** (the simple, no-visible-change adjustments in `planning/experience/Slice_2_plan.md`): the `world_id` field on `Thinking_visual`, the overlay's `on_visual_watched` callback, and the per-world watch-time totals on the user record. **M5 — Music & Soundscapes** stays reordered behind the whole slice. Still open from M4: the first/second-person sweep and the M4→M5 architecture-check.
 
 ## Pointers
 
@@ -26,7 +26,7 @@ The realm seam landed with one refinement over the plan: the realm listing folde
 - Thinking visuals design (worlds, the shelf, custom styles, earned topics) — `planning/experience/thinking_visuals.md`
 - Cloud worlds consolidation (the working doc for the visual-worlds build) — `planning/experience/cloud_worlds_consolidation.md`
 - Custom styles (the build plan and progress for the custom-styles step) — `planning/experience/custom_styles_plan.md`
-- Watch time & world realms (the Slice 2 build plan) — `planning/experience/watch_time_and_world_realms_plan.md`
+- Visual worlds, slice 2 (the build plan) — `planning/experience/Slice_2_plan.md`
 - Visuals nomenclature (the driver/author vocabulary) — `planning/experience/visuals_nomenclature.md`
 - Prompt composition (the assembler, the prose layers, the tool bundles, the side-calls) — `planning/otis/prompt_composition.md`
 - Realms (the `read_realm` seam and the roster) — `planning/otis/realms/realms.md`

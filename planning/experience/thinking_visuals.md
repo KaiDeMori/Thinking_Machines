@@ -104,4 +104,4 @@ A world realm is the world's manual: the hotkeys and panels (`M`, `C`, `E`, the 
 
 ## Build order
 
-Two slices, ahead of M5 (see `roadmap_and_milestones.md`). Slice 1 — worlds, the shelf, custom styles, and the meadow — is built: the pure experience layer, no new Otis machinery. Slice 2 — watch time, earned topic-buttons, and world realms — is next; the build plan is `watch_time_and_world_realms_plan.md`. "Share a sky" (style export/import between users) is parked in `misc/future_ideas.md`.
+Two slices, ahead of M5 (see `roadmap_and_milestones.md`). Slice 1 — worlds, the shelf, custom styles, and the meadow — is built: the pure experience layer, no new Otis machinery. Slice 2 — watch time, earned topic-buttons, and world realms — is next. "Share a sky" (style export/import between users) is parked in `misc/future_ideas.md`.
