@@ -98,10 +98,19 @@ const sky_bottom_fraction = 0.4;
 // Diagnostic switch: rules the meadow in or out of the frame budget when bisecting rendering
 // cost.
 const fractal_meadow_enabled = true;
-// Clouds enter just beyond the right edge and are removed only once fully past the left edge
-// plus the displacement's wisp reach.
-const enter_grace_pixels = 40;
-const exit_grace_pixels = 500;
+
+// Off-screen reach: how far the displacement filter's wisps spread past a cloud's geometric
+// box, so it can be declared fully hidden before it spawns and fully hidden again before it
+// despawns. The filter's own blur stdDeviation is fixed by its SVG markup (not a setting);
+// only the displacement scale is user-tunable.
+const fixed_blur_reach_pixels = 3 * 6;
+// The only knob against clumping: how wide a band beyond the off-screen line new clouds are
+// born across, so simultaneous spawns don't all land at the same point.
+const birth_spread_pixels = 220;
+
+function cloud_effect_reach_pixels(settings: Fractal_sky_settings): number {
+  return settings.displacement_scale / 2 + fixed_blur_reach_pixels;
+}
 
 // The spec's Perlin lattice repeats every 256 cells, so the noise field is exactly periodic
 // every 256 / baseFrequency_x horizontal pixels. Wrapping the frame's accumulated translate by
@@ -207,10 +216,11 @@ function create_cloud(rng: Rng, view_width: number, view_height: number, setting
   const shape_rng = create_rng(shape_seed);
   const puffs = generate_varied_puffs(shape_rng);
   const element = build_cloud_node(scale, puffs, shape_rng);
+  const reach = cloud_effect_reach_pixels(settings);
 
   return {
     element,
-    center_x: view_width + half_width + enter_grace_pixels,
+    center_x: view_width + half_width + random_between(rng, reach, reach + birth_spread_pixels),
     base_center_y: view_height * vertical_fraction,
     half_width,
     half_height,
@@ -314,9 +324,9 @@ function create_fractal_cloud_simulation(
     return cloud;
   }
 
-  /** Ramp-up and respawn place clouds across the visible sky — the lab's initial placement. A
-   *  fresh scene reads as already inhabited; at the shipped drift speeds an entering parade
-   *  would leave the sky empty for minutes. */
+  /** Author-mode placement: respawn and population reconciliation drop clouds across the
+   *  visible sky for instant tuning feedback, unlike the automatic path which only ever
+   *  enters clouds off-screen. */
   function spawn_cloud_across_sky(): Cloud {
     const cloud = create_cloud(rng, view_width, view_height, settings);
     cloud.center_x = random_between(rng, cloud.half_width, view_width - cloud.half_width);
@@ -370,17 +380,17 @@ function create_fractal_cloud_simulation(
       noise_screen_x -= noise_period_pixels;
     }
 
+    const reach = cloud_effect_reach_pixels(settings);
     const survivors: Cloud[] = [];
     for (const cloud of clouds) {
       cloud.age_seconds += delta_seconds;
       cloud.center_x -= settings.drift_pixels_per_second * cloud.speed_factor * delta_seconds;
       place_cloud(cloud);
 
-      const outside_left = cloud.center_x < -cloud.half_width - exit_grace_pixels;
-      // Clouds spawn no further out than the entry line, so only a viewport shrink can put a
-      // cloud past it — remove it instead of letting it linger invisibly while counting
-      // toward the population.
-      const outside_right = cloud.center_x - cloud.half_width > view_width + enter_grace_pixels;
+      const outside_left = cloud.center_x < -cloud.half_width - reach;
+      // Clouds spawn no further out than the off-screen line, so only a viewport shrink can
+      // put a cloud past it on the right.
+      const outside_right = cloud.center_x - cloud.half_width > view_width + reach;
       if (outside_left || outside_right) {
         cloud.element.remove();
       } else {
@@ -395,7 +405,7 @@ function create_fractal_cloud_simulation(
     const may_spawn = phase === "ramp_up" || phase === "running";
     if (may_spawn) {
       while (clouds.length < target) {
-        clouds.push(phase === "ramp_up" ? spawn_cloud_across_sky() : spawn_cloud_entering());
+        clouds.push(spawn_cloud_entering());
       }
     }
 

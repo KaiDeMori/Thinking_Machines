@@ -39,17 +39,12 @@ export interface Cloud_settings {
   target_cloud_count: number;
   scale_min: number;
   scale_max: number;
-  birth_scale_percent: number;
   speed_scale: number;
   blur_pixels: number;
   layer_opacity: number;
   bob_min_pixels: number;
   bob_max_pixels: number;
   churn_pixels: number;
-  fade_in_seconds: number;
-  fade_out_seconds: number;
-  lifespan_min_seconds: number;
-  lifespan_max_seconds: number;
 }
 
 export interface Clouds_in_the_sky_settings extends Cloud_settings, Meadow_settings {}
@@ -65,16 +60,11 @@ export function shipped_cloud_modes(): Cloud_mode_preset[] {
     target_cloud_count: 9,
     scale_min: 0.55,
     scale_max: 1.45,
-    birth_scale_percent: 50,
     speed_scale: 0.4,
     layer_opacity: 0.9,
     bob_min_pixels: 4,
     bob_max_pixels: 14,
     churn_pixels: 3,
-    fade_in_seconds: 6,
-    fade_out_seconds: 6,
-    lifespan_min_seconds: 30,
-    lifespan_max_seconds: 120,
   };
   // The shipped flora pairings, chosen by mood: playful sky over colorful flowers, the calm and
   // the naturalistic modes over the natural meadow, and the silly mode over the psychedelic one.
@@ -127,7 +117,26 @@ const slowest_cloud_drift_pixels_per_second = 7;
 const fastest_cloud_drift_pixels_per_second = 25;
 const sky_top_fraction = 0.06;
 const sky_bottom_fraction = 0.4;
-const grace_pixels = 280;
+
+// Off-screen reach: how far a cloud's paint spreads past its geometric box, so it can be
+// declared fully hidden before it spawns and fully hidden again before it despawns. The
+// turbulence and goo filters carry their own fixed stdDeviation/scale (set in filters_markup
+// above, not exposed as settings), so their reach is constant; blur_pixels scales the reach
+// directly since it drives a live CSS blur.
+const gaussian_blur_reach_factor = 1.5;
+const turbulence_filter_reach_pixels = 3 * 6 + 42 / 2;
+const goo_filter_reach_pixels = 3 * 12;
+// The only knob against clumping: how wide a band beyond the off-screen line new clouds are
+// born across, so simultaneous spawns don't all land at the same point.
+const birth_spread_pixels = 220;
+
+function cloud_effect_reach_pixels(settings: Cloud_settings): number {
+  const per_cloud_reach = settings.turbulence
+    ? turbulence_filter_reach_pixels
+    : settings.blur_pixels * gaussian_blur_reach_factor;
+  const layer_reach = settings.goo ? goo_filter_reach_pixels : 0;
+  return per_cloud_reach + layer_reach + settings.churn_pixels;
+}
 
 // Pace: the population ramps between an empty sky and a full one are global and fixed,
 // deliberately not settings.
@@ -145,10 +154,6 @@ interface Cloud {
   flip: 1 | -1;
   drift_speed: number;
   age_seconds: number;
-  lifespan_seconds: number;
-  // The lifespan the cloud was born with, driving the size envelope. Forced fade-outs truncate
-  // only `lifespan_seconds`; sizing along the original envelope keeps the size continuous.
-  envelope_lifespan_seconds: number;
   bob_amplitude: number;
   bob_angular_speed: number;
   bob_phase: number;
@@ -195,7 +200,6 @@ function build_cloud_element(scale: number, puffs: Puff_spec[], rng: Rng): HTMLD
   const cloud = document.createElement("div");
   cloud.className = "clouds-scene__cloud";
   cloud.style.setProperty("--cloud-scale", String(scale));
-  cloud.style.opacity = "0";
 
   for (const puff_spec of puffs) {
     const puff = document.createElement("div");
@@ -229,30 +233,21 @@ function create_cloud(rng: Rng, view_width: number, view_height: number, setting
   const shape_rng = create_rng(shape_seed);
   const puffs = settings.silhouette === "varied" ? generate_varied_puffs(shape_rng) : symmetric_puffs;
   const element = build_cloud_element(scale, puffs, shape_rng);
-  const lifespan_seconds = random_between(rng, settings.lifespan_min_seconds, settings.lifespan_max_seconds);
+  const reach = cloud_effect_reach_pixels(settings);
 
   return {
     element,
-    center_x: view_width + half_width + grace_pixels,
+    center_x: view_width + half_width + random_between(rng, reach, reach + birth_spread_pixels),
     base_center_y: view_height * vertical_fraction,
     half_width,
     half_height,
     flip,
     drift_speed,
     age_seconds: 0,
-    lifespan_seconds,
-    envelope_lifespan_seconds: lifespan_seconds,
     bob_amplitude: random_between(rng, settings.bob_min_pixels, settings.bob_max_pixels),
     bob_angular_speed: random_between(rng, 0.08, 0.22),
     bob_phase: rng() * Math.PI * 2,
   };
-}
-
-function cloud_fade_alpha(cloud: Cloud, settings: Cloud_settings): number {
-  const fade_in = Math.min(cloud.age_seconds / settings.fade_in_seconds, 1);
-  const remaining = cloud.lifespan_seconds - cloud.age_seconds;
-  const fade_out = Math.min(remaining / settings.fade_out_seconds, 1);
-  return Math.max(0, Math.min(fade_in, fade_out));
 }
 
 type Sim_phase = "idle" | "ramp_up" | "running" | "ramp_down" | "stopped";
@@ -325,14 +320,9 @@ function create_cloud_simulation(
 
   function place_cloud(cloud: Cloud): void {
     const bob = cloud.bob_amplitude * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
-    const life_fraction = cloud.envelope_lifespan_seconds > 0 ? cloud.age_seconds / cloud.envelope_lifespan_seconds : 0;
-    const swell = Math.sin(Math.PI * Math.min(Math.max(life_fraction, 0), 1));
-    const birth_scale = settings.birth_scale_percent / 100;
-    const size_factor = birth_scale + (1 - birth_scale) * swell;
     const left = cloud.center_x - cloud.half_width;
     const top = cloud.base_center_y + bob - cloud.half_height;
-    cloud.element.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scale(${size_factor.toFixed(3)}) scaleX(${cloud.flip})`;
-    cloud.element.style.opacity = cloud_fade_alpha(cloud, settings).toFixed(3);
+    cloud.element.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scaleX(${cloud.flip})`;
   }
 
   function spawn_cloud(placement: Spawn_placement): Cloud {
@@ -342,18 +332,6 @@ function create_cloud_simulation(
     }
     place_cloud(cloud);
     container.append(cloud.element);
-    return cloud;
-  }
-
-  /** A steady-state population carries varied ages: every cloud fully faded in, none fading
-   *  out yet, expiries staggered — and a held scene shows the cloud immediately instead of an
-   *  invisible age-zero fade-in. */
-  function spawn_cloud_mid_life(): Cloud {
-    const cloud = spawn_cloud("anywhere");
-    const fade_out_start = Math.max(0, cloud.lifespan_seconds - settings.fade_out_seconds);
-    const fully_visible_from = Math.min(settings.fade_in_seconds, fade_out_start);
-    cloud.age_seconds = random_between(rng, fully_visible_from, fade_out_start);
-    place_cloud(cloud);
     return cloud;
   }
 
@@ -388,20 +366,18 @@ function create_cloud_simulation(
     apply_layer_styles();
     phase_elapsed += delta_seconds;
 
+    const reach = cloud_effect_reach_pixels(settings);
     const survivors: Cloud[] = [];
     for (const cloud of clouds) {
       cloud.age_seconds += delta_seconds;
       cloud.center_x -= cloud.drift_speed * settings.speed_scale * delta_seconds;
       place_cloud(cloud);
 
-      const outside_left = cloud.center_x < -cloud.half_width - grace_pixels;
-      // Clouds only drift left and spawn no further out than the grace line, so a cloud fully
-      // beyond it on the right exists only after a viewport shrink — remove it regardless of
-      // remaining lifetime instead of letting it linger invisibly while counting toward the
-      // population.
-      const outside_right = cloud.center_x - cloud.half_width > view_width + grace_pixels;
-      const expired = cloud.age_seconds >= cloud.lifespan_seconds;
-      if (outside_left || outside_right || expired) {
+      const outside_left = cloud.center_x < -cloud.half_width - reach;
+      // Clouds only drift left and spawn no further out than the off-screen line, so a cloud
+      // fully beyond it on the right exists only after a viewport shrink.
+      const outside_right = cloud.center_x - cloud.half_width > view_width + reach;
+      if (outside_left || outside_right) {
         cloud.element.remove();
       } else {
         survivors.push(cloud);
@@ -410,19 +386,12 @@ function create_cloud_simulation(
     clouds = survivors;
 
     const target = effective_target();
-    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so a cloud
-    // that expires mid-clearing is not immediately replaced.
+    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so the sky
+    // drains by drift alone as it approaches the target.
     const may_spawn = phase === "ramp_up" || phase === "running";
     if (may_spawn) {
       while (clouds.length < target) {
-        clouds.push(spawn_cloud(rng() < 0.5 ? "anywhere" : "edge"));
-      }
-    }
-    for (let index = 0; index < clouds.length - target; index += 1) {
-      const cloud = clouds[clouds.length - 1 - index];
-      const forced_end = cloud.age_seconds + settings.fade_out_seconds;
-      if (cloud.lifespan_seconds > forced_end) {
-        cloud.lifespan_seconds = forced_end;
+        clouds.push(spawn_cloud("edge"));
       }
     }
 
@@ -442,7 +411,7 @@ function create_cloud_simulation(
     apply_layer_styles();
     const target = max_cloud_count();
     while (clouds.length < target) {
-      clouds.push(spawn_cloud_mid_life());
+      clouds.push(spawn_cloud("anywhere"));
     }
   }
 
@@ -471,11 +440,11 @@ function create_cloud_simulation(
       // take effect from the next step.
       apply_layer_styles();
     },
-    /** Replaces the whole population with fresh mid-life clouds from the current settings,
-     *  placed visibly across the sky, without touching the loop — held tuning gets instant
-     *  feedback for the fields that otherwise only show on newly entering clouds. Before the
-     *  first measurement (a respawn can precede the observer's first delivery) it runs as
-     *  soon as real dimensions arrive. */
+    /** Replaces the whole population with fresh clouds from the current settings, placed
+     *  visibly across the sky, without touching the loop — held tuning gets instant feedback
+     *  for the fields that otherwise only show on newly entering clouds. Before the first
+     *  measurement (a respawn can precede the observer's first delivery) it runs as soon as
+     *  real dimensions arrive. */
     respawn_clouds() {
       if (view_width <= 0 || view_height <= 0) {
         respawn_pending = true;
@@ -483,8 +452,8 @@ function create_cloud_simulation(
       }
       respawn_now();
     },
-    /** Brings the population to the current target by delta: new mid-life clouds appear across
-     *  the sky, excess clouds leave instantly, the rest stay untouched. */
+    /** Brings the population to the current target by delta: new clouds appear across the sky,
+     *  excess clouds leave instantly, the rest stay untouched. */
     reconcile_population() {
       if (view_width <= 0 || view_height <= 0) {
         return;
@@ -492,7 +461,7 @@ function create_cloud_simulation(
       set_phase("running");
       const target = max_cloud_count();
       while (clouds.length < target) {
-        clouds.push(spawn_cloud_mid_life());
+        clouds.push(spawn_cloud("anywhere"));
       }
       while (clouds.length > target) {
         clouds.pop()!.element.remove();
