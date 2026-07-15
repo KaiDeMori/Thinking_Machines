@@ -18,10 +18,10 @@ Hand-over: this is a long-running, multi-session project. At session start read 
 
 The user owns these; never do them on your own initiative:
 
-- Git — the user does all commits and pushes manually. Never run `git commit` or `git push`, and don't offer to; leave changes in the working tree. Otherwise, ignore git.
-- Servers — the user starts every server. Never launch a dev, preview, or any long-running server (e.g. `npm run dev`, `vite`, `vite preview`); build, typecheck, and test as needed, then hand it over.
-- Agents — spawning any agent, of any kind, needs explicit user permission. To ask, state which agents on which model you want and why.
-- Global config — keep every change inside this repo. Never touch global or machine-level config (e.g. `~/.claude/CLAUDE.md`, global `settings.json`). If something seems to need it, surface it and let the user do it.
+- Git — no commits or pushes, and don't offer to; leave changes in the working tree. Otherwise ignore git.
+- Servers — don't launch a dev, preview, or any long-running server; build, typecheck, and test as needed, then hand over.
+- Agents — spawning any agent needs explicit permission first; to ask, name the agents, the model, and why.
+- Global config — nothing outside this repo; if something seems to need a global or machine-level change, surface it and let the user do it.
 
 ## Writing and output
 
@@ -36,6 +36,13 @@ Proper markdown — use real structure (headings, subheadings, paragraphs). Numb
 Happy path — assume the user knows what they are doing and will flag any errors, warnings, or edge cases.
 
 Collaboration — brainstorm and design as one shared pile of ideas, sorted for quality regardless of who proposed them. Don't keep score, don't narrate "you were right / I was wrong," and don't attribute credit. Engage on merit, build on ideas, and push back freely.
+
+## Commands
+
+- Test — `npm test` (`vitest run`).
+- Build — `npm run build` (`tsc && vite build`, so the typecheck is folded in). For typecheck alone, run `tsc`.
+
+The other scripts (`dev`, `preview`, `launch`) start servers — the user's to run, not yours.
 
 ## Environment
 
