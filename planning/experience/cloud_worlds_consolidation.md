@@ -42,7 +42,7 @@ Each cloud world encapsulates its whole scene in an open shadow root, so documen
 
 ## The performance hint
 
-Every cloud world carries an in-scene performance hint (`performance_hint.ts`) — a top-right 🥵 badge with mouseover text, driven by fps/step sampling with hysteresis — and an fps counter (`fps_counter.ts`) for measurement. The sampler is constant-time and allocation-free. A residual after-growth frame-rate impact is tracked as `[OPEN]` in `roadmap_and_milestones.md`.
+Every cloud world carries an in-scene performance hint (`performance_hint.ts`) — a top-right 🥵 badge with mouseover text, driven by fps/step sampling with hysteresis — and an fps counter (`fps_counter.ts`) for measurement. The sampler is constant-time and allocation-free.
 
 ## The dev gallery and probe
 

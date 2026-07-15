@@ -38,7 +38,6 @@ Verified against code — `tsc` clean, suite green, build green.
 - `[OPEN]` **Find-the-error activity semantics.** The authored activity prose is a stub; its semantics are undecided.
 - `[OPEN]` **First/second-person sweep.** Verify the whole assembled prompt holds a single frame (I = Otis, you = the person) — the user-context heading, `notebook_stance.md`, any realm body, and the meet-Otis script — with no piece reintroducing a second-person-Otis frame.
 - `[OPEN]` **M4→M5 architecture-check.** The boundary check that closes M4 — deferred while the visual-worlds slice runs, not dropped.
-- `[OPEN]` **After-growth fps impact.** On the test laptop a small frame-rate impact remains after meadow growth has fully completed, versus the stable 60 fps of the pre-worker state. The 🥵 sampler is now constant-time and allocation-free; if the impact persists, the next A/B gates the hint off entirely, and after that the remaining difference is the OffscreenCanvas compositing path itself.
 
 ## Beyond V1 — parked
 

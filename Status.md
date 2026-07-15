@@ -16,7 +16,7 @@ The realm seam landed with one refinement over the plan: the realm listing folde
 
 ## Next step
 
-**Visual-worlds slice 2** — watch time / earned topic-buttons / world realms. **M5 — Music & Soundscapes** stays reordered behind it. Still open from M4: the first/second-person sweep and the M4→M5 architecture-check. The after-growth fps regression is tracked as `[OPEN]` in the roadmap.
+**Visual-worlds slice 2** — watch time / earned topic-buttons / world realms. **M5 — Music & Soundscapes** stays reordered behind it. Still open from M4: the first/second-person sweep and the M4→M5 architecture-check.
 
 ## Pointers
 
