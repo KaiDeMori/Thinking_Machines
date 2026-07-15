@@ -2,13 +2,13 @@
 
 A **realm** is a transient stance layer — a *mode of being*, not a *body of knowing* — layered into the prompt only while it's relevant, then dropped. Realms keep the always-on core (`../Otis.md`) small. The core must stand alone and stay in character with **zero** realms loaded; a realm only *enriches*, never *rescues* (so a missed or failed load degrades to plain-good Otis, never to broken Otis).
 
-## Naming  [decided]
+## Naming
 
 A realm `X` is a single prose file `X.realm.md` living directly in this folder — realms are pure prose. Discovery is flat: the loader gathers every top-level `*.realm.md` and does not scan subfolders, so a realm is one file, not a folder of companions. The `.realm.md` suffix marks the entry and mirrors the sibling layers (`../intents/*.intent.md`, `../activities/*.activity.md`) — deliberately our own convention, distinct from Anthropic's code-bearing "skills".
 
 One exception: a realm gated behind a single dynamic topic — reachable only on that topic's intent turn, never through the base bundle and never in meet-Otis — lives in `dynamic/` instead. The base loader's non-recursion excludes it automatically; a second, equally flat glob scoped to that subfolder builds its own registry. See `../../planning/otis/realms/realms.md` (Gated realms) for the mechanism.
 
-## Frontmatter  [decided]
+## Frontmatter
 
 Each realm file opens with **YAML frontmatter** (the shape skill/agent files use) — `name` and `description` — followed by the prose body:
 
@@ -23,7 +23,7 @@ description: something painful surfaces — grief, fear, shame, a hurt that's ra
 
 This is the **single source**: the registry parsed from it drives the `read_realm` argument enum, the when-to-reach listing woven into the tool description, and the body `read_realm` returns. The registry is assembled at build by a flat glob of this folder (`import.meta.glob`, eager), so dropping a well-formed `<name>.realm.md` here is the whole registration — it appears in all three at once, with no second authoring step and no list to maintain by hand. A file with missing frontmatter simply drops out of the registry (enrich, never rescue).
 
-## Loading  [decided]
+## Loading
 
 Realms load **one way — Otis pulls them.** Otis reads the moment (a turn toward something painful, a push for the answer, a session gone ripe) and calls `read_realm` to pull the realm's **body**. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes". A realm is only ever conversation-driven (there is no deterministic, app-state realm — the only candidates for one, the active intent and a running activity, are already their own layers).
 
