@@ -51,7 +51,7 @@ export function default_fractal_clouds_settings(): Fractal_clouds_settings {
     bob_min_pixels: 0,
     bob_max_pixels: 0,
     churn_pixels: 0,
-    noise_drift_pixels_per_second: 3,
+    noise_drift_pixels_per_second: 15,
     displacement_scale: 200,
     noise_octaves: 6,
     ...default_meadow_settings(),
