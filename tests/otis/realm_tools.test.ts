@@ -5,9 +5,12 @@ import {
   parse_realm_file,
   build_realm_registry,
   build_read_realm_tool,
+  build_realm_tool_bundle,
   evaluate_read_realm,
   realm_registry,
   read_realm_tool,
+  dynamic_realm_registry,
+  clouds_realm_tool_bundle,
   type Realm_entry,
 } from "@src/otis/realm_tools";
 
@@ -110,5 +113,46 @@ describe("the authored realm registry", () => {
 
   it("offers exactly the authored realms as read_realm's argument enum", () => {
     expect(realm_name_enum(read_realm_tool).sort()).toEqual(expected_names);
+  });
+
+  it("excludes the dynamic subfolder — the base glob does not recurse", () => {
+    expect(realm_registry.map((realm) => realm.name)).not.toContain("clouds_in_the_sky");
+  });
+});
+
+describe("build_realm_tool_bundle", () => {
+  it("builds a bundle whose tool and dispatch both reflect the given registry", async () => {
+    const registry: Realm_entry[] = [{ name: "tender", description: "d", body: "the tender stance" }];
+    const bundle = build_realm_tool_bundle(registry);
+    expect(realm_name_enum(bundle.tools[0])).toEqual(["tender"]);
+    expect(await bundle.dispatch(call("read_realm", { realm_name: "tender" }))).toEqual({
+      text: "the tender stance",
+      is_error: false,
+    });
+  });
+});
+
+describe("the dynamic realm registry and the clouds-turn bundle", () => {
+  it("loads exactly the clouds_in_the_sky realm from otis/realms/dynamic/", () => {
+    expect(dynamic_realm_registry.map((realm) => realm.name)).toEqual(["clouds_in_the_sky"]);
+    for (const realm of dynamic_realm_registry) {
+      expect(realm.description.length).toBeGreaterThan(0);
+      expect(realm.body.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("unions the base and dynamic registries into the clouds-turn bundle's enum", () => {
+    expect(realm_name_enum(clouds_realm_tool_bundle.tools[0]).sort()).toEqual(
+      ["clouds_in_the_sky", "enough", "pirates", "scaffold_yield", "tender"],
+    );
+  });
+
+  it("resolves both a base realm and the clouds realm through the same dispatch", async () => {
+    const tender = await clouds_realm_tool_bundle.dispatch(call("read_realm", { realm_name: "tender" }));
+    expect(tender.is_error).toBe(false);
+    const clouds = await clouds_realm_tool_bundle.dispatch(
+      call("read_realm", { realm_name: "clouds_in_the_sky" }),
+    );
+    expect(clouds.is_error).toBe(false);
   });
 });

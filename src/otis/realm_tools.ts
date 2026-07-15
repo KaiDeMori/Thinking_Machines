@@ -97,7 +97,9 @@ function strip_wrapping_quotes(value: string): string {
 }
 
 // Every realm file directly in otis/realms/ is gathered at build time, so authoring a new
-// `<name>.realm.md` needs no registration here. Sorted by path for a stable, platform-independent order.
+// `<name>.realm.md` needs no registration here. Sorted by path for a stable, platform-independent
+// order. The glob is flat and does not recurse, so a realm kept in a subfolder is excluded
+// automatically.
 const realm_files = import.meta.glob<string>("../../otis/realms/*.realm.md", {
   query: "?raw",
   import: "default",
@@ -117,7 +119,35 @@ realm_log.log("registry built", {
 
 export const read_realm_tool: Anthropic.Tool = build_read_realm_tool(realm_registry);
 
-export const realm_tool_bundle: Tool_bundle = {
-  tools: [read_realm_tool],
-  dispatch: async (tool_use) => evaluate_read_realm(realm_registry, tool_use),
-};
+export function build_realm_tool_bundle(registry: Realm_entry[]): Tool_bundle {
+  return {
+    tools: [build_read_realm_tool(registry)],
+    dispatch: async (tool_use) => evaluate_read_realm(registry, tool_use),
+  };
+}
+
+export const realm_tool_bundle: Tool_bundle = build_realm_tool_bundle(realm_registry);
+
+// Realms reachable only on one dynamic topic's turn, never through the base bundle above. Kept in
+// their own subfolder so the base glob's non-recursion excludes them without a manual exclude list.
+const dynamic_realm_files = import.meta.glob<string>("../../otis/realms/dynamic/*.realm.md", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
+export const dynamic_realm_registry: Realm_entry[] = build_realm_registry(
+  Object.keys(dynamic_realm_files)
+    .sort()
+    .map((path) => dynamic_realm_files[path]),
+);
+
+realm_log.log("dynamic registry built", {
+  count: dynamic_realm_registry.length,
+  names: dynamic_realm_registry.map((realm) => realm.name),
+});
+
+export const clouds_realm_tool_bundle: Tool_bundle = build_realm_tool_bundle([
+  ...realm_registry,
+  ...dynamic_realm_registry,
+]);

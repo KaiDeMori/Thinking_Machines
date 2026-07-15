@@ -13,7 +13,7 @@ import { assemble_otis_prompt, type Otis_prose_layers } from "../otis/otis_promp
 import { build_user_context_for_current_user } from "../otis/otis_user_context";
 import { notebook_tool_bundle } from "../otis/notebook_tools";
 import { person_information_tool_bundle } from "../otis/person_information_tool";
-import { realm_tool_bundle } from "../otis/realm_tools";
+import { clouds_realm_tool_bundle, realm_tool_bundle } from "../otis/realm_tools";
 import { compose_tool_bundles } from "../otis/tool_composition";
 import {
   otis_character_layer,
@@ -72,10 +72,13 @@ export async function execute_pending_turn(
     return { success: false, error_detail: "No current user for this turn." };
   }
 
+  const realm_bundle_for_turn =
+    selected_intent.intent_id === "clouds_in_the_sky" ? clouds_realm_tool_bundle : realm_tool_bundle;
+
   const { tools, dispatch } = compose_tool_bundles([
     notebook_tool_bundle(current_user.user_id),
     person_information_tool_bundle(current_user.user_id),
-    realm_tool_bundle,
+    realm_bundle_for_turn,
   ]);
 
   const request = assemble_otis_prompt({
