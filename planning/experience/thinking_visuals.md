@@ -93,7 +93,7 @@ A per-user `world_watch_time` record accumulates seconds per world: timestamp wh
 }
 ```
 
-Each world earns its own topic-button: crossing the world's threshold makes its topic-button appear at the next topic start — a deterministic offer, never in-conversation behavior — and once earned it is shown forever. The maximum number of earned topic-buttons is the number of worlds, fewer in practice since not every world has one. Thresholds are per-world constants living with the world definition, picked by feel. The button labels (of the shape "What about those clouds in the sky?") are authored persona-side, deliberately ambiguous — either fork of the conversation is a good one. Otis is transparent about the measurement when asked: the app counts watch time and said so, understanding over magic.
+Each world earns its own topic-button: crossing the world's threshold makes its topic-button appear at the next topic start — a deterministic offer, never in-conversation behavior — and once earned it is shown forever. The maximum number of earned topic-buttons is the number of worlds, fewer in practice since not every world has one. Thresholds are per-world constants living with the world definition, picked by feel. The button labels (of the shape "What about those clouds in the sky?") are localized UI strings written in Otis's voice, deliberately ambiguous — either fork of the conversation is a good one. The persona-side artifact behind the button is the intent prose it opens, which stays Otis-facing and separate from the visible label. Otis is transparent about the measurement when asked: the app counts watch time and said so, understanding over magic.
 
 ## The world realms
 
