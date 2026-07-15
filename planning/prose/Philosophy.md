@@ -21,7 +21,7 @@ These follow from the thesis and shape every product decision:
 - **The value is the process, not an output.** The user walks away with whatever they walk away with; knowing when to stop is their skill.
 - **The app never competes for attention.** The calm is the point.
 - **The user initiates.** The opening topic is answered by the human — the first mental step into thinking. See `interaction_loop.md`.
-- **Trust in the user is foundational.** See `documents.md`.
+- **Trust in the user is foundational.**-
 
 ## Latency reframed as a feature
 
