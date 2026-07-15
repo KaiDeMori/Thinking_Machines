@@ -593,7 +593,7 @@
       blur_out.textContent = blur_input.value;
 
       if (!gl) {
-        readout.textContent = "WebGL unavailable here.\nTest on the laptop, or enable software WebGL\n(chrome://flags → \"Override software rendering list\").";
+        readout.textContent = "WebGL unavailable.";
       } else {
         const debug_info = gl.getExtension("WEBGL_debug_renderer_info");
         renderer_name = debug_info ? gl.getParameter(debug_info.UNMASKED_RENDERER_WEBGL) : "unknown";
