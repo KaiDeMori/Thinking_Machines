@@ -1,16 +1,15 @@
 # Architecture Check — important decisions
 
-Slice 2 is mostly a determined build. The design docs and the existing seams — the registry-parameterised `read_realm`, the `custom_styles.ts` cache pattern, the intent lookup — fix nearly every choice; those settled calls and their obvious answers live in `Architecture_Check_results.md` (Plan). What genuinely remains open:
+Slice 2 is a determined build; the chosen approaches are in `Architecture_Check_results.md` (Plan). The calls made along the way, preserved here.
 
-## The recording seam — do not bury it in the overlay
+## Decided: the recording seam is a callback, not a hook inside the overlay
 
-The design names `thinking_visual_overlay.ts` as the record-on-show/dispose seam. But that overlay is shared: `dev/thinking_visuals_gallery.ts` drives the same `activate` / `tear_down_visual`. A record hook hardcoded in the overlay would log dev-gallery scene-viewing into the current user's watch log — enough tinkering could cross a threshold on its own. So the real call is placement, not mechanism:
+The design named `thinking_visual_overlay.ts` as the record point, but that overlay is shared with `dev/thinking_visuals_gallery.ts` — recording inside it would log dev tinkering into the user's watch log. Decided: the overlay fires a single optional `on_visual_watched({ world_id, shown_at, disposed_at })` at dispose, formed from the shown moment it captures at `activate` and the dispose moment at `tear_down_visual`; `conversation_page.ts` wires it, the dev gallery leaves it unset. The overlay stays a context-free primitive with no storage or current-user knowledge, and `world_id` is the honest field added to `Thinking_visual` (not the composite `world_id/style_id` button id).
 
-- Inject the hook through the overlay config (an `on_shown(world_id)` / `on_disposed(world_id)` pair, or a single record callback), wired only by `conversation_page.ts`; the gallery passes nothing, and the overlay stays a context-free primitive.
-- Rejected: hardcoding persistence and current-user reads inside the shared overlay — it couples a UI primitive to storage and pollutes the log from dev.
+## Decided: the one evaluation group is the three cloud worlds
 
-The consequence is minor pre-alpha, but the seam is worth placing deliberately, because everything downstream keys on a clean log.
+`clouds_in_the_sky`, `fractal_clouds`, `fractal_clouds_WebGL`, summed against one threshold, unlocking one earned topic-button. `animated_typography` and `away` are recorded but belong to no group.
 
-## Thresholds and group membership — a by-feel call, yours to make
+## Decided: the threshold is a user-tuned const, one minute for now
 
-The one group today is the three cloud worlds summed against one threshold; `animated_typography` and `away` are recorded but ungrouped. Both the threshold and which worlds share a group are picked by feel (the design doc's own framing) and only judgeable once watch time is observable in-app. Not a blocker: the evaluation-group definitions module holds them as constants — decide the numbers when you can watch the thing.
+A single easily-editable const in the evaluation-group definitions module, in milliseconds to match the log's `Date.now()` durations. Set to `60_000` (one minute) for testing; the user fine-tunes it directly, so nothing else should depend on or derive it.
