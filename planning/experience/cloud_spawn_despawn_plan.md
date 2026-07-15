@@ -39,9 +39,16 @@ Author-mode commands; keep across-sky placement for instant tuning feedback. `sp
 
 Spawn every cloud at `center_x = view_width + half_width + random_between(rng, min_offset, max_offset)` instead of a fixed line. `min_offset` sits at the off-screen boundary (see margin), and the band `max_offset - min_offset` is the only knob — wider band, rarer clumps. Applies to every spawn (ramp-up and post-exit respawn), both worlds. Even spread is the default; two clouds occasionally entering close together still happens.
 
-## Open — margin definition
+## Margin — computed effect reach
 
-Define one off-screen boundary for both worlds: geometric half-width plus the world's effect reach (blur radius for `clouds_in_the_sky`, displacement scale for `fractal_clouds`), derived from settings. Spawn just past it on the right, remove just past it on the left. The extra birth distance beyond that line is the clumping spread from above.
+Each world computes an off-screen reach `R` from live settings: the horizontal distance a cloud's paint spreads past its geometric box. Spawn boundary `view_width + half_width + R`; remove boundary `-(half_width + R)`; entry and exit symmetric. Replaces `grace_pixels` (`clouds_in_the_sky`) and `enter_grace_pixels`/`exit_grace_pixels` (`fractal_clouds`).
+
+`R` from the active effects:
+
+- `clouds_in_the_sky`: blur reach (`blur_pixels` scaled for the gaussian tail) + (turbulence ? `displacement/2` = 21 : 0) + (goo ? goo-blur reach : 0) + churn.
+- `fractal_clouds`: `displacement_scale / 2` + fixed blur reach.
+
+`feDisplacementMap` reach is `scale/2` (channel is ±0.5), so `fractal_clouds`'s default scale 200 gives `R` ≈ 100 px. Compute `R` per step from current settings (a few adds). `min_offset` for the clumping band is the spawn boundary above.
 
 ## Edit surface
 
