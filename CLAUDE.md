@@ -4,7 +4,7 @@ The shared minimum every session follows. Topic-specific detail lives in linked 
 
 - `Otis_and_registers.md` — judging Otis, and the persona-vs-technical writing registers.
 - `Workflows_and_reviews.md` — working with workflow agents and adversarial reviews.
-- `Project_constraints.md` — migration/pre-alpha, git-history caveats, no aria.
+- `Project_constraints.md` — migration/pre-alpha, no aria.
 
 ## Orientation (read first)
 
@@ -18,7 +18,6 @@ Hand-over: this is a long-running, multi-session project. At session start read 
 
 The user owns these; never do them on your own initiative:
 
-- Git — no commits or pushes, and don't offer to; leave changes in the working tree. Otherwise ignore git.
 - Servers — don't launch a dev, preview, or any long-running server; build, typecheck, and test as needed, then hand over.
 - Agents — spawning any agent needs explicit permission first; to ask, name the agents, the model, and why.
 - Global config — nothing outside this repo; if something seems to need a global or machine-level change, surface it and let the user do it.
