@@ -49,3 +49,5 @@ The other scripts (`dev`, `preview`, `launch`) start servers — the user's to r
 Out-of-memory: under memory pressure the machine fails work that has nothing wrong with it — `tsc` reporting `Fatal process out of memory`, or many tests crashing at once with no real assertion behind them. That is the environment, not the code — stop and hand back to the user; don't debug, "fix", or retry, since retrying makes it worse. Prefer not to run vitest and `tsc` concurrently in the same directory.
 
 Always ignore these folders: `chrome_user_profile` (thousands of irrelevant files — enumerating it will time out and fail), `dist`, `node_modules`, and `archive` (the user handles it).
+
+**Always read `planning/INDEX.md` at least once.**
