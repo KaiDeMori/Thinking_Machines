@@ -1,98 +1,86 @@
 # Fractal clouds (WebGL) — new world implementation plan
 
-A new thinking-visual world that renders the fractal-clouds effect with a WebGL displacement pass instead of the SVG `feDisplacementMap`. The motivation and the approach are in `experience/fractal_clouds_rendering.md`; the trial that proves it is `src/dev/lab/stutter_trials/webgl_displacement_trial.html`. This doc is the build plan.
+A new thinking-visual world that renders the fractal-clouds effect with a WebGL displacement pass instead of the SVG `feDisplacementMap`. The motivation and approach are in `experience/fractal_clouds_rendering.md`; the proving trial is `src/dev/lab/stutter_trials/webgl_displacement_trial.html`. This is the build plan.
 
-The existing `fractal_clouds` world (`visuals/fractal_clouds.ts`) stays as it is. This is a separate world with its own catalog entry; it reuses the shipped settings, panel roster, meadow, loop, and container, and replaces only the cloud-rendering subsystem.
+Both fractal worlds ship as separate catalog entries: the existing SVG `fractal_clouds` stays as it is, and this new one — working id `fractal_clouds_WebGL`, name "Fractal clouds (WebGL)", icon `⛅` — is added beside it. The WebGL world is authored from scratch. It inherits no value as final; its point is to expose every parameter as an authoring knob and be tuned fresh.
 
-## What the world already gives us, reused unchanged
+## Reused unchanged
 
-The world is a container with the cloud rendering behind one seam. Everything except that seam is reused:
+Everything except the cloud-rendering seam is reused from `create_fractal_clouds`:
 
-- The container shape in `create_fractal_clouds`: a host `div` with a shadow root that holds the stylesheets, a `stage` div, the `meadow.element`, the performance hint, the fps counter, and the panels.
-- The single `create_capped_frame_loop` (30 fps cap, `frame_based` default, zero first step) stepping the cloud simulation and the meadow uniformly; author mode is a zero step.
-- The flat settings type `Fractal_clouds_settings` (`Fractal_sky_settings` + `Meadow_settings`), `default_fractal_clouds_settings`, and `fractal_clouds_panel_controls` — imported as-is.
-- The meadow (`create_meadow`), its growth lifecycle (`start`, `step`, `apply_settings`, `complete_growth`, `restore_growth`, `read_growth_elapsed_seconds`, `read_growth_complete`, `dispose`), and its layering above the clouds.
-- The panels, custom-style controller (`begin_save_new`, `begin_edit`), performance hint, and fps counter.
-- The `Active_thinking_visual` contract and the `Active_fractal_clouds` extras (`set_settings`, `read_settings`, `set_motion_timing`, `set_time_scale`, `reset_scene`, `read_scene_state`, `read_step_milliseconds`, `respawn_clouds`, `read_open_panels`, `open_panels`).
+- The container: a host `div` with a shadow root holding the stylesheets, a `stage` div, the `meadow.element`, the performance hint, the fps counter, and the panels.
+- The `create_capped_frame_loop` (30 fps cap, `frame_based` default, zero first step), stepping the cloud simulation and the meadow uniformly; author mode is a zero step.
+- The meadow (`create_meadow`), its full growth lifecycle and layering, and the meadow settings and meadow panel controls.
+- The panels harness (`create_world_panels`), the custom-style controller (`begin_save_new`, `begin_edit`), the performance hint, the fps counter.
+- The `Active_thinking_visual` contract plus the same extras the classic world exposes (`set_settings`, `read_settings`, `set_motion_timing`, `set_time_scale`, `reset_scene`, `read_scene_state`, `read_step_milliseconds`, `respawn_clouds`, `read_open_panels`, `open_panels`).
 
-The meadow is a self-contained DOM layer (hills SVG + worker-painted flora canvas) and does not know how the clouds beneath it are drawn, so it needs no change.
+## The cloud subsystem
 
-## The one new part: the WebGL cloud subsystem
+A new `create_fractal_cloud_gl_simulation` honours the same interface as the SVG one, so the container wiring is unchanged: `begin_ramp_up`, `begin_ramp_down`, `set_settings`, `respawn_clouds`, `reconcile_population`, `reset`, `step`, `dispose`. Its constructor takes the `stage`, `seed`, initial settings, and `on_phase_change`; it creates a `<canvas>` in the `stage` and a WebGL context.
 
-Replace `create_fractal_cloud_simulation` with `create_fractal_cloud_gl_simulation`, honouring the same interface so the container wiring is unchanged: `begin_ramp_up`, `begin_ramp_down`, `set_settings`, `respawn_clouds`, `reconcile_population`, `reset`, `step`, `dispose`.
+### Population and phases
 
-Its constructor takes the `stage` element, the `seed`, the initial settings, and the `on_phase_change` callback (no `noise_frame` / `filter_element` — those were SVG). It creates a `<canvas>` inside the `stage` and a WebGL context.
-
-### Cloud population and phases — reimplemented against data, not the DOM
-
-The population and phase logic is identical in behaviour but must operate on cloud data, because there is no per-cloud SVG element. Carry over exactly:
-
-- The `Sim_phase` machine (`idle` / `ramp_up` / `running` / `ramp_down` / `stopped`), `effective_target`, the ramp interpolation, and the pace constants `start_ramp_seconds` / `finish_ramp_seconds`.
-- Per-cloud motion: `center_x -= drift_pixels_per_second × speed_factor × delta` with `speed_factor` in 0.6–1.4; `age_seconds`; bob as `bob_amplitude × sin(age × bob_angular_speed + bob_phase)`.
-- Spawn/despawn: entering clouds start just past the right edge (`view_width + half_width + reach + birth spread`); despawn once fully past either edge by `cloud_effect_reach_pixels = displacement_scale / 2 + 18`. Author-mode `respawn` / `reconcile` place clouds across the visible sky.
-- `generate_varied_puffs` is reused verbatim (returns `Puff_spec[]`). The shade puff fills `#bed0e2` at 0.5 alpha, the rest `#ffffff`.
-
-The cloud record changes: instead of `element: SVGGElement`, a cloud holds its scale and its puff geometry (per-circle centre and radius, plus per-puff churn phase/duration), enough to draw it into the source canvas each frame.
+Behaviourally identical to the SVG world, but operating on cloud data rather than per-cloud SVG elements. Carry over the `Sim_phase` machine (`idle`/`ramp_up`/`running`/`ramp_down`/`stopped`), `effective_target`, the ramp interpolation and pace constants, per-cloud drift (`speed_factor` 0.6–1.4), bob, ageing, and the spawn/despawn timing (`cloud_effect_reach_pixels = displacement_scale / 2 + blur reach`). `generate_varied_puffs` is reused. A cloud holds its scale and puff geometry (per-circle centre, radius, per-puff churn phase and period) instead of an SVG node. This logic is shared with the classic world — see Files.
 
 ### The sandwich collapses
 
-The SVG version keeps clouds still while the noise slides by placing each cloud at `center_x − noise_screen_x` inside a `noise_frame` that translates by `+noise_screen_x`. In WebGL this is unnecessary: draw the clouds at their real screen positions, and sample the noise at `pixel − phase`. `phase` (= `noise_screen_x`, wrapped by the lattice period) is a float uniform. Per-cloud drift still moves `center_x` as before, so clouds drift while the field slides — the intended effect, without the counter-translate.
+The SVG world holds clouds still while the noise slides by placing each cloud at `center_x − noise_screen_x` inside a `noise_frame` translated by `+noise_screen_x`. WebGL needs none of that: draw clouds at their real screen positions and sample the noise at `pixel − phase`, where `phase` (= `noise_screen_x`, wrapped by the lattice period) is a float uniform. Per-cloud drift still moves `center_x`, so clouds drift while the field slides — the same effect, no counter-translate.
 
-### The render pipeline, per step
+### Render pipeline, per step
 
-1. Advance `phase` by `noise_drift_pixels_per_second × delta` (in device px), wrapped by the lattice period `256 / 0.01`.
-2. Advance the population (drift, bob, age, spawn, despawn) as above.
-3. Draw the source: clear the source 2D canvas, draw every cloud's circles sharp at their screen positions (with churn and bob offsets), then one full-canvas `blur(6 × dpr px)` composite (draw the sharp layer once through the blur, never per circle — this is the perf-critical rule from the trial). Upload the source canvas as a texture.
-4. Draw the quad: one full-screen fragment shader. Per pixel: sample the noise at `(pixel − phase)` for the offset `(channel − 0.5) × displacement_scale`, then gather the cloud texture at `pixel + offset`. Output straight alpha; the CSS sky shows through the transparent gaps.
+1. Advance `phase` by `noise_drift × delta` (device px), wrapped by the lattice period `256 / base_frequency_x`.
+2. Advance the population (drift, bob, age, spawn, despawn).
+3. Draw the source: clear the 2D source canvas, draw every cloud's circles sharp at their screen positions (with churn and bob offsets), then one full-canvas blur composite (`blur(blur_std_deviation × dpr px)`) — one blur pass per frame, never per circle. Upload the source canvas as a texture.
+4. Draw the quad: one full-screen fragment shader. Per pixel: sample the noise at `pixel − phase` for the offset `(channel − 0.5) × displacement_scale`, gather the cloud texture at `pixel + offset`, output straight alpha. The CSS sky shows through the gaps.
 
 ### Baked noise
 
-Bake the exact `feTurbulence` field once into a power-of-two texture (2048), `REPEAT` on S, `CLAMP` on T, `LINEAR`, one texel per device pixel: `type="fractalNoise"`, `baseFrequency` `0.01 0.014` divided by dpr, `seed="7"`, `numOctaves` = `noise_octaves`, `stitchTiles="stitch"`. The field is the same for every instance except `numOctaves`, so re-bake only when `noise_octaves` changes; `seed` and `baseFrequency` are fixed. (`REPEAT` requires a power-of-two texture in WebGL 1.)
+Bake `feTurbulence` into a power-of-two texture (e.g. 2048), `REPEAT` on S, `CLAMP` on T, `LINEAR`, one texel per device pixel: `type="fractalNoise"`, `baseFrequency = base_frequency_x base_frequency_y` (÷ dpr), `seed = noise_seed`, `numOctaves = noise_octaves`, `stitchTiles="stitch"`. Re-bake whenever any of those four change; everything else is live. Re-baking is free at authoring time, so there is no reason to avoid it.
 
-### Settings — live vs baked
+`stitchTiles="stitch"` keeps the tile seamless under `REPEAT` but snaps the effective base frequency to fit the tile, so an authored base-frequency value is approximate — fine while authoring, settled in the review pass.
 
-- Live (uniform or per-frame draw state): `displacement_scale` (shader scale, also feeds `reach`), `noise_drift_pixels_per_second` (phase rate), `drift_pixels_per_second`, `churn_pixels`, `bob_*`, `layer_opacity` (canvas opacity), `target_cloud_count`, `scale_min` / `scale_max`.
-- Baked (re-bake the noise texture on change): `noise_octaves` (panel range 1–6).
+## Settings and panel — every value is a knob
 
-`set_settings` applies the live fields immediately (so a held scene shows edits at once) and triggers a re-bake only when `noise_octaves` differs from the applied value — the analogue of the SVG version's `apply_layer_styles` guarded writes.
+This is the crux of the world. It is authored from scratch, so it exposes the whole parameter surface, including the values the SVG world hardcoded. It carries its own settings type and its own panel roster — a superset of the classic world's, not a reuse.
 
-### Churn moves into the source draw
+A new sky-settings type (working name `Fractal_WebGL_sky_settings`), then `Fractal_clouds_WebGL_settings = Fractal_WebGL_sky_settings & Meadow_settings`. The fields:
 
-Churn is currently a CSS keyframe on the puff circles (`fractal-clouds-churn`, a per-puff diamond of `--cloud-churn` offsets, duration 4–9 s, delay 0–9 s), gated `on`/`off` because an active transform inside the filtered subtree forced the SVG filter to re-rasterise. In WebGL there is no such gate: reproduce the same per-circle wall-clock offset (same amplitude and per-puff period spread) directly in the source draw. `churn_pixels = 0` simply means no offset.
+- Noise-bake knobs (a change re-bakes the noise texture): `base_frequency_x`, `base_frequency_y`, `noise_seed`, `noise_octaves`.
+- Live knobs (uniform or per-frame draw state): `displacement_scale`, `blur_std_deviation`, `noise_drift_pixels_per_second`, `drift_pixels_per_second`, `churn_pixels`, `bob_min_pixels`, `bob_max_pixels`, `layer_opacity`, `target_cloud_count`, `scale_min`, `scale_max`.
+
+A new panel roster (working name `fractal_clouds_WebGL_panel_controls`) exposes all of them on the Clouds panel, then appends the shared meadow controls. Every slider starts wide-open — generous min/max, a workable step, a provisional default — because nothing is tuned yet.
+
+Fixing some parameters to constants and tightening every slider's min/max/value is a deliberate later authoring-and-review pass, driven by the user. It is out of scope for this build; exposing everything now is what makes that pass possible.
+
+`set_settings` applies the live knobs immediately (a held scene shows edits at once) and re-bakes only when a bake knob changed.
 
 ## Layering and styles
 
-- Keep the sky exactly as it is: the `:host` CSS background (radial highlight + five-stop gradient). Make the WebGL canvas transparent so the sky shows through — no sky in the shader, least disruption.
-- Keep the upper-two-thirds cut (`clip-path: inset(0 0 calc(100%/3) 0)`) on the cloud stage and the meadow at `z-index: 2` above it. The canvas sits where the SVG stage was.
-- Drop the SVG-only rules: `.fractal-clouds__sky-svg`, the `fractal-clouds-churn` keyframes, and the `data-churn` gate. Keep `:host`, `.fractal-clouds__sky` (position/clip/opacity), and `.meadow`.
-- `layer_opacity` sets the canvas (or stage) opacity, as `apply_layer_styles` does today.
+- Keep the sky as the `:host` CSS background (radial highlight + five-stop gradient); the canvas is transparent so the sky shows through.
+- Keep the upper-two-thirds cut (`clip-path: inset(0 0 calc(100%/3) 0)`) on the cloud stage and the meadow above it at `z-index: 2`. The canvas sits where the SVG stage was.
+- Drop the SVG-only rules (`.fractal-clouds__sky-svg`, the churn keyframes, the `data-churn` gate); keep `:host`, `.fractal-clouds__sky`, `.meadow`. `layer_opacity` sets the canvas opacity.
 
-A new stylesheet trimmed from `fractal_clouds.css` is the cleanest; the reusable rules are `:host`, `.fractal-clouds__sky`, `.meadow`.
+A stylesheet trimmed to those reusable rules is the cleanest.
 
 ## Files
 
-- New: `visuals/<world>.ts` — the world factory `create_<world>` returning `Active_thinking_visual` (plus the same extras as `Active_fractal_clouds`). Structurally a copy of `create_fractal_clouds` with the SVG stage markup replaced by a canvas and `create_fractal_cloud_gl_simulation` wired in place of `create_fractal_cloud_simulation`. It imports and reuses `Fractal_clouds_settings`, `default_fractal_clouds_settings`, and `fractal_clouds_panel_controls` from `fractal_clouds.ts`; the meadow; the loop; the panels; the hint; the fps counter; and the custom-style controller.
-- New: the GL renderer — the shader program, the noise bake, the source canvas, and the draw call. Keep it in the world module or a sibling `fractal_cloud_gl_renderer.ts`; the population/phase state machine lives in the simulation alongside it.
-- New: the trimmed stylesheet (or reuse `fractal_clouds.css` and drop the SVG rules at build time by importing a new file).
-- Touch: `thinking_visual_catalog.ts` — add one entry `{ id, hint_icon, accessible_name, create: () => create_<world>() }`.
-
-The population/phase logic is deliberately reimplemented in the new simulation rather than shared with `fractal_clouds.ts`, to keep the shipped SVG world untouched and let the two diverge (WebGL can afford churn and bob that the SVG filter throttles). Extracting a shared engine is a later option if a third consumer appears, not now.
+- New `visuals/fractal_clouds_WebGL.ts` — the world factory `create_fractal_clouds_WebGL`, structurally the `create_fractal_clouds` container with a canvas stage and `create_fractal_cloud_gl_simulation` in place of the SVG simulation. It defines `Fractal_clouds_WebGL_settings`, its defaults, and its shipped style preset.
+- New panel roster `fractal_clouds_WebGL_panel_controls` (the superset above plus the shared meadow controls), in `panels/`.
+- New GL renderer (shader program, noise bake, source canvas, draw) — that module or a sibling `fractal_cloud_gl_renderer.ts`.
+- New trimmed stylesheet.
+- `thinking_visual_catalog.ts` — one added entry `{ id, hint_icon, accessible_name, create }`.
+- Shared population/phase engine. Both worlds run the identical population/phase logic and both are permanent, so extract that logic — the phase machine, ramps, target math, drift/bob/age, spawn/despawn timing, `generate_varied_puffs` — into a renderer-agnostic module. Each world supplies a thin renderer (place / add / remove / draw): the SVG world's adapter drives the DOM as today; the WebGL world's records cloud data for the source draw. This touches the classic world, but only to swap its inline logic for the shared engine behind an adapter, covered by its existing tests.
 
 ## Feature guard and tests
 
-- No WebGL in jsdom, and none on the dev machine. `create_fractal_cloud_gl_simulation` must construct and `step` with a null context: the population advances, the draw is skipped, nothing throws. This mirrors the meadow's guard of `Worker` / `transferControlToOffscreen` (a meadow without a worker paints nothing and crashes nothing).
-- Mirror the existing world tests: constructing the world, stepping it, applying settings, and disposing must all pass under jsdom with no GL context. Assert the population and phase behaviour (which is context-independent), not pixels.
+- No WebGL in jsdom, none on the dev machine. `create_fractal_cloud_gl_simulation` must construct and `step` with a null context: the population advances, the draw is skipped, nothing throws — mirroring the meadow's guard of `Worker` / `OffscreenCanvas`.
+- Mirror the classic world's tests: construct, step, apply settings, and dispose all pass under jsdom without a GL context; assert population and phase behaviour, not pixels.
 
 ## Watch-items
 
-- Re-bake on `noise_octaves` only; every other setting is live. The bake is async (an `Image` load of the serialised SVG); guard against a settings change mid-bake.
-- Context lifecycle: one context per mount, created on mount, released in `dispose` (which already disposes the meadow, loop, panels, hint, fps). Add a `webglcontextlost` handler.
-- Resize and DPR: the canvas is sized in device pixels from the `ResizeObserver` (as the SVG sim reads `contentRect`). The 2048 noise texture covers 2048 device px vertically; on taller displays the top-clamped band is off-screen under the two-thirds cut, so it is not visible — confirm on the target display, and raise the texture height if needed.
-- Perf hint reads `loop.last_step_milliseconds()` (the JS step), which does not include the GPU draw; it will under-report, as `cpu_ms` did in the trial. The rAF fps counter stays accurate.
-- Dev-machine authoring: the world renders nothing where WebGL is absent, so tuning it happens on a machine with a GPU.
-
-## Open decisions for the user
-
-- The world's `id`, `accessible_name`, and `hint_icon`.
-- Whether both fractal-cloud worlds stay in the catalog long-term, or the WebGL one eventually supersedes the SVG one.
-- Whether to raise the shipped defaults now that churn and bob are cheap (they default to zero because the SVG filter re-rasterised on any animated input inside it — a constraint the WebGL path removes). The panel also caps `noise_octaves` at 6; the tuned look wants 9, which is a one-line range change plus a re-tune.
+- Re-bake triggers on the four noise-bake knobs only; guard against a settings change landing mid-bake (the bake is an async `Image` load).
+- `stitchTiles` quantizes the effective base frequency to the tile (above).
+- Context lifecycle: one context per mount, released in `dispose`; add a `webglcontextlost` handler.
+- Resize and DPR: the canvas is sized in device pixels from the `ResizeObserver`; confirm the noise texture height covers the visible band on tall displays and raise it if not.
+- The performance hint reads the JS step only and under-reports the GPU draw; the fps counter stays accurate.
+- The world renders nothing where WebGL is absent, so its authoring happens on a machine with a GPU.
