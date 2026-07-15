@@ -93,6 +93,3 @@ There is exactly one realm behind the earned topic — the `clouds_in_the_sky` r
 
 The clouds realm is the manual: the hotkeys and panels (`M`, `C`, `E`, the actions panel), the settings glossary in the shelf's own vocabulary, the performance playground (which knobs tank the frame rate and why that is a doorway into what fps means), and the internals at surface depth (SVG, filters, seeds) — including the fractal doorway (self-similarity, why `fractalNoise` is named that), not just sliders. It is distilled from the lab docs (`src/dev/lab/clouds_in_the_sky_enhanced_experimentation.md` and its satellites) and is Otis-facing, so it needs no translation.
 
-## Build order
-
-Two slices, ahead of M5 (see `roadmap_and_milestones.md`). Slice 1 — worlds, the shelf, custom styles, and the meadow — is built: the pure experience layer, no new Otis machinery. Slice 2 — watch time, the one earned clouds topic, and the clouds realm's gating mechanism — is built too; only the realm's actual manual content remains, still blocked on the cloud worlds' settings being fine-tuned, plus a documentation/test reconciliation pass (`Slice_2_plan.md`). "Share a sky" (style export/import between users) is parked in `misc/future_ideas.md`.
