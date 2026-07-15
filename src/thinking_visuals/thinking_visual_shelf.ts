@@ -3,7 +3,11 @@ import type { Active_thinking_visual, Thinking_visual } from "./thinking_visual"
 import { thinking_visuals } from "./thinking_visual_catalog";
 import { create_clouds_in_the_sky, shipped_cloud_modes, type Clouds_in_the_sky_settings } from "./visuals/clouds_in_the_sky";
 import { create_fractal_clouds, shipped_fractal_styles, type Fractal_clouds_settings } from "./visuals/fractal_clouds";
-import { create_fractal_clouds_WebGL, type Fractal_clouds_WebGL_settings } from "./visuals/fractal_clouds_WebGL";
+import {
+  create_fractal_clouds_WebGL,
+  shipped_fractal_WebGL_styles,
+  type Fractal_clouds_WebGL_settings,
+} from "./visuals/fractal_clouds_WebGL";
 import { all_custom_styles, subscribe as subscribe_custom_styles, type Custom_style_entry } from "./custom_styles";
 
 export interface Shelf_button_definition {
@@ -47,6 +51,10 @@ function shipped_buttons_for_world(world: Thinking_visual): Shelf_button_definit
     case "fractal_clouds":
       return shipped_fractal_styles().map((style) =>
         style_button(world, style.id, style.label, () => create_fractal_clouds(style.settings)),
+      );
+    case "fractal_clouds_WebGL":
+      return shipped_fractal_WebGL_styles().map((style) =>
+        style_button(world, style.id, style.label, () => create_fractal_clouds_WebGL(style.settings)),
       );
     default:
       return [
