@@ -10,9 +10,11 @@ The visual-worlds system is built: three cloud worlds (`clouds_in_the_sky`, `fra
 
 `tsc` / suite / build green throughout.
 
+The **first/second-person sweep** is done: a per-file check across every assembled-prompt layer (character, intents, notebook_stance, the realm bodies, the meet-Otis script, and the rendered user-context headings) confirmed each holds the single I=Otis / you=person frame — no piece reintroduces a second-person-Otis frame.
+
 ## Next step
 
-Pick up the deferred **M4-closing checks**: the **first/second-person sweep** (verify the whole assembled prompt holds a single frame — no piece reintroducing a second-person-Otis frame) and the **M4→M5 architecture-check** that closes M4 before M5 — Music & Soundscapes — opens.
+The **M4→M5 architecture-check**: the boundary review that formally closes M4 before M5 — Music & Soundscapes — opens.
 
 ## Pointers
 

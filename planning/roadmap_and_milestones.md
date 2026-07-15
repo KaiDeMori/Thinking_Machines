@@ -36,7 +36,6 @@ Verified against code — `tsc` clean, suite green, build green.
 - `[OPEN]` **Away personalisation.** The away visual is architected to draw a personal line from the notebook, but currently returns a static line. It stays static until the notebook holds enough about the person.
 - `[OPEN]` **Two English-only edge strings.** `otis_no_text_reply_notice` and the meet-Otis substitute `meet_otis_continue_line` ("Let's go on, then.") are not translated; both want translation or a better solution.
 - `[OPEN]` **Find-the-error activity semantics.** The authored activity prose is a stub; its semantics are undecided.
-- `[OPEN]` **First/second-person sweep.** Verify the whole assembled prompt holds a single frame (I = Otis, you = the person) — the user-context heading, `notebook_stance.md`, any realm body, and the meet-Otis script — with no piece reintroducing a second-person-Otis frame.
 - `[OPEN]` **M4→M5 architecture-check.** The boundary check that closes M4 — deferred while the visual-worlds slice runs, not dropped.
 
 ## Beyond V1 — parked
