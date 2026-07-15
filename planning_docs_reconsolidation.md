@@ -12,7 +12,7 @@ Scope: `planning/**` + `Status.md` + `roadmap_and_milestones.md`, checked agains
 
 4. **Visual-worlds slice 1 status.** `roadmap_and_milestones.md` "Forward" still lists slice 1 as "Largely built … Remaining to close the slice: custom styles … and the real per-style shelf images." Nothing is outstanding — per `Status.md`, custom styles and per-style emblems are both done and slice 1 is closed. The roadmap is simply stale: the bullet was never moved from Forward to Done.
 
-5. **Third cloud world `fractal_clouds_WebGL`.** New world; the previous agent botched the docs update. In code: catalog `create_fractal_clouds_WebGL`, `panels/fractal_clouds_WebGL_controls.ts`, `visuals/fractal_cloud_gl_renderer.ts`, `visuals/fractal_cloud_population_engine.ts`. Only `platform/technology.md` (CSS domains) names it; `experience/thinking_visuals.md`, roadmap, and `Status.md` describe exactly two cloud worlds. Reconcile the whole set to three.
+5. **Third cloud world `fractal_clouds_WebGL`.** New world; the previous agent botched the docs update. In code it is a full production world alongside the SVG `fractal_clouds`: both sit in `thinking_visual_catalog.ts` (the single production list — no dev/shipped gating), each with its own `shipped_*_styles()`, shelf cluster (`thinking_visual_shelf.ts`), panel, thumbnail, and custom-style support. So three cloud worlds ship today, not two. Only `platform/technology.md` (CSS domains) names WebGL; `experience/thinking_visuals.md`, roadmap, and `Status.md` describe two. Reconcile the whole set to three. (Whether both fractal worlds stay long-term is a product call not visible in code.)
 
 ## 2. Missing docs — need complete rewrite
 
@@ -20,7 +20,7 @@ Scope: `planning/**` + `Status.md` + `roadmap_and_milestones.md`, checked agains
 
 2. **`experience/custom_styles_plan.md`** — same as (1): archived, stale, gone. Referenced by `Status.md` (×2) and `experience/thinking_visuals.md` (×2). Rewrite fresh and repoint.
 
-3. **`fractal_clouds_WebGL` design/status doc** — none exists. Nothing records what it is, why two fractal-cloud worlds coexist, or which is shipped. Write it. (Git history: `fractal_clouds_WebGL.md` added then removed; `fractal_clouds_gl_world_plan.md` and `fractal_clouds_rendering.md` deleted.)
+3. **`fractal_clouds_WebGL` design/status doc** — none exists. Nothing records what it is or why two fractal-cloud worlds coexist (both currently ship — §1.5). Write it. (Git history: `fractal_clouds_WebGL.md` added then removed; `fractal_clouds_gl_world_plan.md` and `fractal_clouds_rendering.md` deleted.)
 
 ## 3. Obsolete — rewrite
 
