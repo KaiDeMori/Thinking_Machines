@@ -196,10 +196,26 @@ function generate_varied_puffs(rng: Rng): Puff_spec[] {
   return puffs;
 }
 
+// Waits for a real paint before revealing, so the compositor-layer first-frame flash never
+// reaches the screen: the first callback fires before the next paint (the hidden state gets
+// painted), the second fires after it (safe to reveal).
+function reveal_after_first_paint(element: HTMLElement): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      element.style.opacity = "";
+    });
+  });
+}
+
 function build_cloud_element(scale: number, puffs: Puff_spec[], rng: Rng): HTMLDivElement {
   const cloud = document.createElement("div");
   cloud.className = "clouds-scene__cloud";
   cloud.style.setProperty("--cloud-scale", String(scale));
+  // Hidden until its first paint completes: a freshly inserted, transformed, filtered element
+  // is promoted to its own compositor layer, and that layer's first composited frame can render
+  // black before the real content is rasterized. Not a fade — reveal_after_first_paint flips
+  // this back within one or two frames, well under perceptible.
+  cloud.style.opacity = "0";
 
   for (const puff_spec of puffs) {
     const puff = document.createElement("div");
@@ -332,6 +348,7 @@ function create_cloud_simulation(
     }
     place_cloud(cloud);
     container.append(cloud.element);
+    reveal_after_first_paint(cloud.element);
     return cloud;
   }
 
