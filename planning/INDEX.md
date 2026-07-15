@@ -13,8 +13,9 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 - [experience/application_flow.md](experience/application_flow.md) — the whole journey, the pages and navigation, and the flow diagrams.
 - [experience/interaction_loop.md](experience/interaction_loop.md) — the four questions, the human-initiates rule, and the escape hatches.
 - [experience/thinking_time.md](experience/thinking_time.md) — the deferred reveal and the three thinking visuals.
-- [experience/thinking_visuals.md](experience/thinking_visuals.md) — the visual worlds, the shelf of styles, custom styles, and the earned topics (design ahead of code).
-- [experience/cloud_worlds_consolidation.md](experience/cloud_worlds_consolidation.md) — the working plan and decisions for consolidating the lab experiments into the two cloud worlds and the shared meadow.
+- [experience/thinking_visuals.md](experience/thinking_visuals.md) — the visual worlds, the shelf of styles, custom styles, and the earned topics (slice 1 built; watch time and earned topics ahead of code).
+- [experience/cloud_worlds_consolidation.md](experience/cloud_worlds_consolidation.md) — the shared architecture behind the cloud worlds: the meadow, the frame loop, the panels, the CSS shadow boundary, and the two fractal engines (SVG and WebGL).
+- [experience/custom_styles_plan.md](experience/custom_styles_plan.md) — the user-saved custom styles: the wrapper, the store and cache, the emblem, the dialog, and the controller.
 - [experience/visuals_nomenclature.md](experience/visuals_nomenclature.md) — the quick-reference card for the driver/author terminology (Scene Time, Complete Scene, author mode).
 
 ## otis/ — how Otis is assembled

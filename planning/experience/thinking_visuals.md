@@ -9,7 +9,7 @@ Status: design ahead of code except where marked built. Build order lives in `ro
 The single vocabulary, used verbatim across code labels, this doc, and the world realms.
 
 - World — an engine/scene with one settings vocabulary. A world owns its panels and their hotkeys, its watch-time threshold, and whether it has a realm and an earned topic at all.
-- Settings — the flat object of a world's engine values (today `Cloud_mode`). Pure look/motion knobs; carries no identity and no pace fields.
+- Settings — the flat object of a world's engine values, its own type per world (`Clouds_in_the_sky_settings`, `Fractal_clouds_settings`, `Fractal_clouds_WebGL_settings`; each a sky half plus the shared `Meadow_settings`). Pure look/motion knobs; carries no identity and no pace fields.
 - Style — a world's Settings, named (and, when saved, with an image): World + Settings, named = Style. Shipped or user-saved.
 - Mode — a style we shipped (cartoon, fluffy, turbulent, gooey). Every mode is a style; not every style is a mode.
 - Shelf — the selection UI on the waiting screen: every style is one button, image plus caption; shipped styles clustered by world in a fixed top band, the user's saved styles intermixed in a bottom band.
@@ -22,8 +22,9 @@ The driver/author vocabulary — Scene Time, the transport events, Author Mode, 
 
 ## The worlds
 
-- `clouds_in_the_sky` — the modes engine, today in `src/thinking_visuals/visuals/clouds_in_the_sky_enhanced.ts`: the Bliss-style scene with the four modes. The current `src/thinking_visuals/visuals/clouds_in_the_sky.ts` is a placeholder, removed when this world lands; there is no "classic" mode.
-- `fractal_clouds` — the photoreal cloud engine from the lab experiments (counter-drift noise frame, fractal cloud edges; see `src/dev/lab/`). Experiments complete; integration pending; its settings vocabulary is defined during integration.
+- `clouds_in_the_sky` — the modes engine (`src/thinking_visuals/visuals/clouds_in_the_sky.ts`): the Bliss-style scene with the shipped modes. (`clouds_in_the_sky_enhanced.ts` is a lab-only artefact, unused in production.)
+- `fractal_clouds` — the SVG photoreal cloud engine (`visuals/fractal_clouds.ts`): whole-sky noise displacement and fractal cloud edges, drawn through the world's own SVG filters. Built and in the catalog.
+- `fractal_clouds_WebGL` — the GPU sibling of `fractal_clouds` (`visuals/fractal_clouds_WebGL.ts`): the same clouds and shared population engine, drawn on a baked noise texture, with the SVG world's hardcoded values exposed as real fields. Both fractal worlds ship. The engines and their shared substrate are in `cloud_worlds_consolidation.md`.
 - `animated_typography` — built, early; gains the shelf/panel treatment later.
 - `away` — built; no panel, no styles, no earned topic — it accumulates watch time while nobody watches, by design.
 - `starfield` — finished in another workspace; parked.
@@ -34,7 +35,7 @@ The meadow: the hills with growing grass and flowers (lab: `src/dev/lab/enhanced
 
 The shelf replaces the icon-only row on the waiting screen. Every selectable visual is one button — an image with a caption beneath — so selection happens on the waiting screen and the visual itself needs no selection UI. It has two bands: a top band of the shipped styles, clustered by world in fixed order, and a bottom band of the user's saved styles, all worlds intermixed in creation order, with a thin seam between them that appears only once the user has styles. The split freezes the shipped buttons' positions — saving a style only grows the bottom band, never reflows the top — and mixing worlds costs nothing, since each style's world is carried by its emblem. Custom styles are per-user; a saved style's image is its emblem (a 128px thumbnail painted offline from the settings, recognition over fidelity), while shipped buttons use a prepared image.
 
-Built. The shipped styles are the four cloud modes, Fractal's Natural, and one button each for `animated_typography` and `away`; their images are a shared placeholder until per-style emblems replace them (the last thread of the custom-styles slice). Build details: `custom_styles_plan.md` and `cloud_worlds_consolidation.md` (The shelf).
+Built. The shipped styles are the `clouds_in_the_sky` modes, one Natural each for `fractal_clouds` and `fractal_clouds_WebGL`, and one button each for `animated_typography` and `away`. Every styled world's buttons carry their own per-style emblem image (`{world_id}_{style_id}`); the shared `Mode_placeholder` remains only for the styleless worlds (`animated_typography`, `away`). Build details: `custom_styles_plan.md` and `cloud_worlds_consolidation.md`.
 
 ## In-visual tuning
 
@@ -48,17 +49,16 @@ The pace invariant: pace is module constants and never fields of the style objec
 
 ## Custom styles
 
-Save mints a shelf button: the user names the style, the app captures the image — at the Completed Scene by construction, since saving happens in Author Mode — and the button appears in the world's cluster. Rename and delete exist for user-owned styles only.
+Save mints a shelf button: the user names the style, the app paints an emblem offline from the settings (a 128px thumbnail, never a capture of the live scene), and the button appears in the world's cluster. Rename and delete exist for user-owned styles only.
 
-One wrapper shape for shipped and saved styles — the wrapper owns identity and provenance, the settings object stays pure engine values. Modes are hard-coded; custom styles live in the per-user IndexedDB store, captured images as blobs in the same namespace. The settings object is exactly the engine's flat mode shape (today `Cloud_mode`), which keeps adding or removing a knob a single change and makes a style one self-contained JSON object.
+One wrapper shape for shipped and saved styles — the wrapper owns identity and provenance, the settings object stays pure engine values. Shipped styles are the worlds' hard-coded presets; custom styles live in the per-user IndexedDB store, their emblem a Blob embedded in the same record (no separate image namespace). The settings object is exactly the engine's flat per-world type, which keeps adding or removing a knob a single change and makes a style one self-contained JSON object.
 
 ```json
 {
-  "style_id": "style_7f3a",
+  "style_id": "b7c1f0e2-9a4d-4f83-8c21-1e5d0a6b7c9e",
   "world_id": "clouds_in_the_sky",
   "name": "Flowery hill",
   "origin": "user",
-  "image_key": "style_image_7f3a",
   "settings": {
     "silhouette": "varied",
     "turbulence": false,
@@ -67,22 +67,17 @@ One wrapper shape for shipped and saved styles — the wrapper owns identity and
     "target_cloud_count": 9,
     "scale_min": 0.55,
     "scale_max": 1.45,
-    "birth_scale_percent": 50,
     "speed_scale": 0.4,
     "blur_pixels": 6,
     "layer_opacity": 0.9,
     "bob_min_pixels": 4,
     "bob_max_pixels": 14,
-    "churn_pixels": 3,
-    "fade_in_seconds": 6,
-    "fade_out_seconds": 6,
-    "lifespan_min_seconds": 30,
-    "lifespan_max_seconds": 120
+    "churn_pixels": 3
   }
 }
 ```
 
-Note what is absent from `settings`: no pace fields — the pace invariant, visible. (`silhouette` picks the cloud shape generator: `symmetric` is the fixed identical-puff layout, the cartoon look; `varied` generates a unique layout per cloud.)
+`style_id` is a `crypto.randomUUID()`; `origin` is projected by the cache, not stored; the emblem rides the record as a Blob, not in this JSON; and `settings` shows only the sky half — the shared meadow fields (`Meadow_settings`) are omitted here. Note what is absent from `settings`: no pace fields — the pace invariant, visible. (`silhouette` picks the cloud shape generator: `symmetric` is the fixed identical-puff layout, the cartoon look; `varied` generates a unique layout per cloud.) The full data model and control flow are in `custom_styles_plan.md`.
 
 ## Watch time and the earned topic-buttons
 
@@ -92,6 +87,7 @@ A per-user `world_watch_time` record accumulates seconds per world: timestamp wh
 {
   "clouds_in_the_sky": 234,
   "fractal_clouds": 5486,
+  "fractal_clouds_WebGL": 1902,
   "animated_typography": 2451,
   "away": 58
 }
@@ -107,4 +103,4 @@ A world realm is the world's manual: the hotkeys and panels (`M`, `C`, `E`, the 
 
 ## Build order
 
-Two slices, ahead of M5 (see `roadmap_and_milestones.md`): first worlds, shelf, custom styles, and the meadow — pure experience layer, no new Otis machinery; then watch time, earned topic-buttons, and world realms. The `fractal_clouds` integration joins when ripe, independent of both. "Share a sky" (style export/import between users) is parked in `misc/future_ideas.md`.
+Two slices, ahead of M5 (see `roadmap_and_milestones.md`). Slice 1 — worlds, the shelf, custom styles, and the meadow — is built: the pure experience layer, no new Otis machinery. Slice 2 — watch time, earned topic-buttons, and world realms — is next. "Share a sky" (style export/import between users) is parked in `misc/future_ideas.md`.

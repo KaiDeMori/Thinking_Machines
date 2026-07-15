@@ -4,7 +4,7 @@ Scope: `planning/**` + `Status.md` + `roadmap_and_milestones.md`, checked agains
 
 ## 1. Contradictions
 
-1. **IndexedDB version and store count.** `platform/data_and_storage.md` states "version 1" and four stores (`topics`, `notebooks`, `person_information`, `conversations`). Code (`src/storage/indexed_db.ts`): `database_version = 2`, five stores — adds `custom_styles`. Target: only version 1 need ever exist (pre-alpha resets storage freely, no migration). Fix both sides — revert the code bump so all five stores are created at version 1, and add `custom_styles` to the doc's store list.
+1. **IndexedDB version and store count.** `platform/data_and_storage.md` states "version 1" and four stores (`topics`, `notebooks`, `person_information`, `conversations`). Code (`src/storage/indexed_db.ts`): `database_version = 1`, five stores — adds `custom_styles`. Target: only version 1 need ever exist (pre-alpha resets storage freely, no migration). Fix both sides — revert the code bump so all five stores are created at version 1, and add `custom_styles` to the doc's store list.
 
 2. **`fractal_clouds` integration status.** `experience/thinking_visuals.md` ("The worlds"): "Experiments complete; integration pending." Done. It is registered in `thinking_visual_catalog.ts` with `panels/fractal_clouds_controls.ts` and `thumbnail/fractal_clouds_thumbnail.ts`. Rewrite as built.
 
