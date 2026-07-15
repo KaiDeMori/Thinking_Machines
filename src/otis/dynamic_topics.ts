@@ -1,5 +1,5 @@
 import { read_watch_time_by_world } from "../storage/user_store";
-import { type Available_intent, world_realm_intent } from "./otis_prose_layers";
+import { type Available_intent, clouds_in_the_sky_intent } from "./otis_prose_layers";
 
 export interface Dynamic_topic {
   intent: Available_intent;
@@ -13,7 +13,7 @@ const cloud_watch_threshold_ms = 60_000;
  *  shown after the static intent buttons. */
 export const dynamic_topics: Dynamic_topic[] = [
   {
-    intent: world_realm_intent,
+    intent: clouds_in_the_sky_intent,
     should_appear: () => {
       const totals = read_watch_time_by_world();
       const watched = cloud_world_ids.reduce((sum, world_id) => sum + (totals[world_id] ?? 0), 0);

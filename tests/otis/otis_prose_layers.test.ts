@@ -18,9 +18,9 @@ describe("otis_prose_layers — known vs rendered intents", () => {
     }
   });
 
-  it("resolves the world-realm intent even though it has no static button", () => {
-    expect(find_intent_by_id("world_realm")?.intent_id).toBe("world_realm");
-    expect(available_intents.map((intent) => intent.intent_id)).not.toContain("world_realm");
+  it("resolves the clouds-in-the-sky intent even though it has no static button", () => {
+    expect(find_intent_by_id("clouds_in_the_sky")?.intent_id).toBe("clouds_in_the_sky");
+    expect(available_intents.map((intent) => intent.intent_id)).not.toContain("clouds_in_the_sky");
   });
 
   it("returns undefined for an unknown id", () => {

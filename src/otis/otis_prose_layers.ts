@@ -5,11 +5,11 @@ import learn_about_intent_layer from "../../otis/intents/learn_about.intent.md?r
 import interests_intent_layer from "../../otis/intents/interests.intent.md?raw";
 import on_your_mind_intent_layer from "../../otis/intents/on_your_mind.intent.md?raw";
 import discuss_intent_layer from "../../otis/intents/discuss.intent.md?raw";
-import world_realm_intent_layer from "../../otis/intents/world_realm.intent.md?raw";
+import clouds_in_the_sky_intent_layer from "../../otis/intents/clouds_in_the_sky.intent.md?raw";
 
 export { otis_character_layer, otis_notebook_stance_layer, otis_meet_otis_script_layer };
 
-export type Intent_id = "learn_about" | "interests" | "on_your_mind" | "discuss" | "world_realm";
+export type Intent_id = "learn_about" | "interests" | "on_your_mind" | "discuss" | "clouds_in_the_sky";
 
 export interface Available_intent {
   intent_id: Intent_id;
@@ -37,13 +37,13 @@ export const available_intents: Available_intent[] = [
 ];
 
 /** Reached only through a dynamic topic, never a static button. */
-export const world_realm_intent: Available_intent = {
-  intent_id: "world_realm",
-  intent_layer: world_realm_intent_layer,
+export const clouds_in_the_sky_intent: Available_intent = {
+  intent_id: "clouds_in_the_sky",
+  intent_layer: clouds_in_the_sky_intent_layer,
 };
 
 /** Every intent resumable via `find_intent_by_id`, whether or not it has a static button. */
-const known_intents: Available_intent[] = [...available_intents, world_realm_intent];
+const known_intents: Available_intent[] = [...available_intents, clouds_in_the_sky_intent];
 
 export function find_intent_by_id(intent_id: string): Available_intent | undefined {
   return known_intents.find((intent) => intent.intent_id === intent_id);

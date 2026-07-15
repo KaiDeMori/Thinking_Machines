@@ -30,7 +30,7 @@ export interface UI_strings {
       interests: string;
       on_your_mind: string;
       discuss: string;
-      world_realm: string;
+      clouds_in_the_sky: string;
     };
   };
   create_user: {
