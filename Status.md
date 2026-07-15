@@ -14,9 +14,9 @@ The **first/second-person sweep** is done: a per-file check across every assembl
 
 ## Next step
 
-The **online-tools feature** — server-side `web_search` / `web_fetch` for the main Otis turn — is the next build, pulled ahead of and decoupled from M5 (music dropped online tools). The M4→M5 architecture-check is done; its decisions live in `Architecture_Check_important_decisions.md` and `Architecture_Check_results.md` (repo root) and are folded into the cascade (`platform/model_providers.md` — Server-side online tools; `otis/realms/realms.md` — the online realm; `otis/prompt_composition.md` — side-calls).
+The **online-tools feature** — server-side `web_search` / `web_fetch` for the main Otis turn — is the next build, ahead of and decoupled from M5 (music takes no online tools). Start the next session with the feasibility spike, then the seam refactors that ready the code for M5.
 
-Immediate next concrete step: a throwaway feasibility spike in `anthropic_experiments/` — server tools through the hand-rolled tool loop, the `pause_turn` resume, citation rendering — before touching app code. Then the two seams the check called for (the shared `run_otis_turn` and the one thin, options-steered side-call method), the coupled online realm, and the typed model catalog (`Online_model_id` / `Auxiliary_model_id`). Consent is soft-prose; the whole capability sits behind the `enable_online_mode` config flag (default on).
+The step-by-step is in `Online_tools_implementation_plan.md` (repo root). Design of record is folded into the cascade: `platform/model_providers.md` (Server-side online tools), `otis/realms/realms.md` (the online realm), `otis/prompt_composition.md` (side-calls).
 
 ## Pointers
 
