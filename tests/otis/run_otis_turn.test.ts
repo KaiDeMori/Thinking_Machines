@@ -1,0 +1,93 @@
+import { describe, it, expect } from "vitest";
+import type Anthropic from "@anthropic-ai/sdk";
+
+import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
+import { run_otis_turn, type Run_otis_turn_options } from "@src/otis/run_otis_turn";
+import type { Tool_bundle } from "@src/otis/tool_composition";
+
+function tool(name: string): Anthropic.Tool {
+  return { name, description: name, input_schema: { type: "object", properties: {} } } as Anthropic.Tool;
+}
+
+function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_options {
+  return {
+    api_key: "test-key",
+    user_id: "user-1",
+    prose_layers: {
+      character: "CHARACTER",
+      intent: "INTENT",
+      notebook_stance: "",
+      active_activity: null,
+    },
+    conversation: [{ role: "user", content: "Tell me about tides." }],
+    extra_tool_bundles,
+    model: "claude-sonnet-5",
+    max_tokens: 512,
+    reasoning_effort: "low",
+    thinking_type: "adaptive",
+  };
+}
+
+const reply_ready: Otis_reply_outcome = { status: "reply_ready", reply_text: "hello" };
+
+describe("run_otis_turn", () => {
+  it("composes the notebook and person-information tools alongside any extras, in order", async () => {
+    const extra: Tool_bundle = {
+      tools: [tool("end_meeting")],
+      dispatch: async () => ({ text: "", is_error: false }),
+    };
+    let seen_tool_names: string[] = [];
+    await run_otis_turn(base_options([extra]), async (_api_key, request) => {
+      seen_tool_names = (request.tools ?? []).map((each) => each.name);
+      return reply_ready;
+    });
+    expect(seen_tool_names).toEqual([
+      "notebook_page_titles",
+      "notebook_read_page",
+      "notebook_create_page",
+      "notebook_write_page",
+      "notebook_delete_page",
+      "person_information_write",
+      "end_meeting",
+    ]);
+  });
+
+  it("assembles the request from the prose layers, conversation, and model options", async () => {
+    let seen_request: Anthropic.MessageCreateParamsNonStreaming | null = null;
+    await run_otis_turn(base_options(), async (_api_key, request) => {
+      seen_request = request;
+      return reply_ready;
+    });
+    expect(seen_request).not.toBeNull();
+    expect(seen_request!.model).toBe("claude-sonnet-5");
+    expect(seen_request!.max_tokens).toBe(512);
+    expect(seen_request!.system).toBe("CHARACTER\n\nINTENT");
+    expect(seen_request!.messages).toEqual([{ role: "user", content: "Tell me about tides." }]);
+  });
+
+  it("routes a dispatched tool call to the bundle that owns it", async () => {
+    const dispatched: string[] = [];
+    const extra: Tool_bundle = {
+      tools: [tool("end_meeting")],
+      dispatch: async (tool_use) => {
+        dispatched.push(tool_use.name);
+        return { text: "closed", is_error: false };
+      },
+    };
+    await run_otis_turn(base_options([extra]), async (_api_key, _request, dispatch) => {
+      await dispatch({ type: "tool_use", id: "t1", name: "end_meeting", input: {} } as Anthropic.ToolUseBlock);
+      return reply_ready;
+    });
+    expect(dispatched).toEqual(["end_meeting"]);
+  });
+
+  it("passes the api key through and returns the injected runner's outcome verbatim", async () => {
+    let seen_api_key = "";
+    const outcome = await run_otis_turn(base_options(), async (api_key) => {
+      seen_api_key = api_key;
+      return { status: "request_failed", detail: "boom" };
+    });
+    expect(seen_api_key).toBe("test-key");
+    expect(outcome).toEqual({ status: "request_failed", detail: "boom" });
+  });
+});

@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { otis_no_text_reply_notice, run_otis_tool_turn } from "../anthropic/anthropic_client_seam";
+import { otis_no_text_reply_notice } from "../anthropic/anthropic_client_seam";
 import {
   otis_model,
   otis_reasoning_effort,
@@ -9,12 +9,9 @@ import {
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { create_logger } from "../diagnostics/otis_log";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
-import { assemble_otis_prompt, type Otis_prose_layers } from "../otis/otis_prompt_assembler";
-import { build_user_context_for_current_user } from "../otis/otis_user_context";
-import { notebook_tool_bundle } from "../otis/notebook_tools";
-import { person_information_tool_bundle } from "../otis/person_information_tool";
+import type { Otis_prose_layers } from "../otis/otis_prompt_assembler";
 import { clouds_realm_tool_bundle, realm_tool_bundle } from "../otis/realm_tools";
-import { compose_tool_bundles } from "../otis/tool_composition";
+import { run_otis_turn } from "../otis/run_otis_turn";
 import {
   otis_character_layer,
   otis_notebook_stance_layer,
@@ -75,32 +72,24 @@ export async function execute_pending_turn(
   const realm_bundle_for_turn =
     selected_intent.intent_id === "clouds_in_the_sky" ? clouds_realm_tool_bundle : realm_tool_bundle;
 
-  const { tools, dispatch } = compose_tool_bundles([
-    notebook_tool_bundle(current_user.user_id),
-    person_information_tool_bundle(current_user.user_id),
-    realm_bundle_for_turn,
-  ]);
-
-  const request = assemble_otis_prompt({
-    prose_layers: build_prose_layers(selected_intent),
-    user_context: await build_user_context_for_current_user(),
-    conversation: build_conversation(prior_complete_turns, pending_turn.user_prompt),
-    model: otis_model,
-    max_tokens: otis_reply_max_tokens,
-    reasoning_effort: otis_reasoning_effort,
-    thinking_type: otis_thinking_type,
-    tools,
-  });
-
   turn_log.log("turn start", {
     intent: selected_intent.intent_id,
     model: otis_model,
     effort: otis_reasoning_effort,
     thinking: otis_thinking_type,
-    tools: tools.map((tool) => tool.name),
   });
 
-  const outcome = await run_otis_tool_turn(api_key, request, dispatch);
+  const outcome = await run_otis_turn({
+    api_key,
+    user_id: current_user.user_id,
+    prose_layers: build_prose_layers(selected_intent),
+    conversation: build_conversation(prior_complete_turns, pending_turn.user_prompt),
+    extra_tool_bundles: [realm_bundle_for_turn],
+    model: otis_model,
+    max_tokens: otis_reply_max_tokens,
+    reasoning_effort: otis_reasoning_effort,
+    thinking_type: otis_thinking_type,
+  });
   if (outcome.status !== "reply_ready") {
     turn_log.error("turn failed", { detail: outcome.detail });
     return { success: false, error_detail: outcome.detail };

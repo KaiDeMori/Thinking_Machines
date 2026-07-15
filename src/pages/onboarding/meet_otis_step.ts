@@ -1,9 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import {
-  otis_no_text_reply_notice,
-  run_otis_tool_turn,
-} from "../../anthropic/anthropic_client_seam";
+import { otis_no_text_reply_notice } from "../../anthropic/anthropic_client_seam";
 import {
   otis_model,
   otis_reasoning_effort,
@@ -12,12 +9,9 @@ import {
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
-import { notebook_tool_bundle } from "../../otis/notebook_tools";
-import { person_information_tool_bundle } from "../../otis/person_information_tool";
 import { realm_tool_bundle } from "../../otis/realm_tools";
-import { compose_tool_bundles, type Tool_bundle } from "../../otis/tool_composition";
-import { assemble_otis_prompt } from "../../otis/otis_prompt_assembler";
-import { build_user_context_for_current_user } from "../../otis/otis_user_context";
+import { run_otis_turn } from "../../otis/run_otis_turn";
+import type { Tool_bundle } from "../../otis/tool_composition";
 import {
   otis_character_layer,
   otis_meet_otis_script_layer,
@@ -206,28 +200,22 @@ async function initialize_meet_otis_step(
           };
         },
       };
-      const { tools, dispatch } = compose_tool_bundles([
-        notebook_tool_bundle(user_id),
-        person_information_tool_bundle(user_id),
-        realm_tool_bundle,
-        end_meeting_bundle,
-      ]);
-      const request = assemble_otis_prompt({
+      const outcome = await run_otis_turn({
+        api_key,
+        user_id,
         prose_layers: {
           character: otis_character_layer,
           intent: otis_meet_otis_script_layer,
           notebook_stance: otis_notebook_stance_layer,
           active_activity: null,
         },
-        user_context: await build_user_context_for_current_user(),
         conversation: conversation_turns_to_messages(turns),
+        extra_tool_bundles: [realm_tool_bundle, end_meeting_bundle],
         model: otis_model,
         max_tokens: reply_max_tokens,
         reasoning_effort: otis_reasoning_effort,
         thinking_type: otis_thinking_type,
-        tools,
       });
-      const outcome = await run_otis_tool_turn(api_key, request, dispatch);
       if (outcome.status !== "reply_ready") {
         status_line.textContent = `${text.conversation.thinking_interrupted} ${outcome.detail}`;
         return;
