@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lab — CPU-canvas displacement perf trial</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        font: 12px system-ui, sans-serif;
+        color: #10233b;
+      }
+
+      #sky {
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(120% 75% at 40% 74%, rgba(255, 253, 244, 0.55), rgba(255, 253, 244, 0) 55%),
+          linear-gradient(to bottom, #2f74cf 0%, #4189d8 26%, #66a7e6 50%, #a2ccef 74%, #d6e9f6 100%);
+        z-index: 0;
+      }
+      /* The displaced clouds are painted here as transparent-background pixels, so the CSS sky shows
+         through wherever the clouds are not. */
+      #stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        z-index: 1;
+      }
+
+      /* The smooth control: a compositor translate on the same phase, gliding for reference. */
+      .marker {
+        position: fixed;
+        top: 8px;
+        left: 0;
+        right: 0;
+        height: 14px;
+        overflow: hidden;
+        z-index: 4;
+        pointer-events: none;
+      }
+      .marker_comb {
+        position: absolute;
+        top: 0;
+        left: -120px;
+        width: calc(100% + 240px);
+        height: 100%;
+        background-image: repeating-linear-gradient(90deg, #0c1c30 0 3px, transparent 3px 40px);
+        will-change: transform;
+      }
+
+      .panel {
+        position: absolute;
+        z-index: 10;
+        background: rgba(255, 255, 255, 0.92);
+        border-radius: 8px;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+        padding: 10px 12px;
+      }
+      .panel--controls {
+        top: 34px;
+        left: 12px;
+        display: grid;
+        gap: 8px;
+        max-width: 300px;
+      }
+      .panel--readout {
+        top: 34px;
+        right: 12px;
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        white-space: pre;
+        line-height: 1.45;
+      }
+      h1 {
+        font-size: 13px;
+        margin: 0 0 2px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 88px 1fr 46px;
+        align-items: center;
+        gap: 8px;
+      }
+      .row output {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .actions button {
+        font: inherit;
+        padding: 5px 9px;
+        cursor: pointer;
+      }
+      .actions label {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="sky"></div>
+    <canvas id="stage"></canvas>
+
+    <div class="marker"><div class="marker_comb" id="marker_comb"></div></div>
+
+    <div class="panel panel--controls">
+      <h1>CPU-canvas displacement perf trial</h1>
+      <div class="row">
+        <span>Noise drift →</span>
+        <input type="range" id="noise_drift" min="0" max="30" step="0.5" value="3" />
+        <output id="noise_drift_out"></output>
+      </div>
+      <div class="actions">
+        <button type="button" id="copy">Copy</button>
+        <label><input type="checkbox" id="paused" /> Pause</label>
+        <label><input type="checkbox" id="churn" checked /> Churn</label>
+        <label><input type="checkbox" id="whole_screen" /> Whole screen</label>
+      </div>
+    </div>
+
+    <div class="panel panel--readout" id="readout">baking noise…</div>
+
+    <script>
+      const SVG_NS_URI = "http://www.w3.org/2000/svg";
+
+      // The tuned filter's operating point, in CSS pixels, mirrored here in our own gather.
+      const NOISE_BASE_FREQUENCY_X = 0.01;
+      const NOISE_BASE_FREQUENCY_Y = 0.014;
+      const NOISE_OCTAVES = 9;
+      const NOISE_SEED = 7;
+      const DISPLACEMENT_SCALE = 200;
+      const BLUR_STD_DEVIATION = 6;
+      // A fixed noise tile, wrapped horizontally, so the field scrolls without a huge backing buffer.
+      // The wrap distance is one tile; with a static field this only repeats after minutes at calm
+      // drift, which is irrelevant to what this trial measures.
+      const NOISE_TILE_WIDTH_DEVICE = 2048;
+      const CLOUD_DRIFT_PIXELS_PER_SECOND = 5;
+      const CLOUD_SPEED_FACTOR_MIN = 0.6;
+      const CLOUD_SPEED_FACTOR_MAX = 1.4;
+      const CHURN_AMPLITUDE = 4;
+      const MARKER_PITCH = 40;
+      const BASE_CLOUD = { width: 320, height: 130 };
+      const FIXED_STEP_SECONDS = 1 / 60;
+      const CLOUD_COUNT = 4;
+
+      const device_pixel_ratio = window.devicePixelRatio || 1;
+      const blur_reach_device = 3 * BLUR_STD_DEVIATION * device_pixel_ratio;
+      const displacement_scale_device = DISPLACEMENT_SCALE * device_pixel_ratio;
+      const max_offset_device = displacement_scale_device / 2;
+      const churn_amplitude_device = CHURN_AMPLITUDE * device_pixel_ratio;
+      const region_pad_device = Math.ceil(max_offset_device + blur_reach_device + churn_amplitude_device + 2);
+
+      const stage = document.getElementById("stage");
+      const stage_context = stage.getContext("2d");
+      const source_canvas = document.createElement("canvas");
+      const source_context = source_canvas.getContext("2d", { willReadFrequently: true });
+      const marker_comb = document.getElementById("marker_comb");
+      const noise_drift_input = document.getElementById("noise_drift");
+      const noise_drift_out = document.getElementById("noise_drift_out");
+      const paused = document.getElementById("paused");
+      const churn = document.getElementById("churn");
+      const whole_screen = document.getElementById("whole_screen");
+      const readout = document.getElementById("readout");
+
+      let view_width = window.innerWidth;
+      let view_height = window.innerHeight;
+      let device_width = Math.round(view_width * device_pixel_ratio);
+      let device_height = Math.round(view_height * device_pixel_ratio);
+
+      let noise_data = null;
+      let noise_height = 0;
+
+      let output_image = null;
+      let clouds = [];
+      let noise_phase_device = 0;
+      let elapsed_seconds = 0;
+      let frame_count = 0;
+      let displace_ms_average = 0;
+      let frame_ms_average = 0;
+      let pixels_processed = 0;
+      let previous_frame_time = performance.now();
+
+      function random_between(minimum, maximum) {
+        return minimum + (maximum - minimum) * Math.random();
+      }
+
+      // The exact shipped fractal field, rasterised once through the platform filter and read back as
+      // a byte buffer. Baking it keeps the tuned look while removing the per-frame turbulence cost.
+      function bake_noise() {
+        noise_height = device_height;
+        const base_frequency_x = NOISE_BASE_FREQUENCY_X / device_pixel_ratio;
+        const base_frequency_y = NOISE_BASE_FREQUENCY_Y / device_pixel_ratio;
+        const svg_markup =
+          '<svg xmlns="' + SVG_NS_URI + '" width="' + NOISE_TILE_WIDTH_DEVICE + '" height="' + noise_height + '">' +
+          '<filter id="n" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
+          '<feTurbulence type="fractalNoise" baseFrequency="' + base_frequency_x + " " + base_frequency_y +
+          '" numOctaves="' + NOISE_OCTAVES + '" seed="' + NOISE_SEED + '" stitchTiles="stitch"/>' +
+          "</filter>" +
+          '<rect width="100%" height="100%" filter="url(#n)"/>' +
+          "</svg>";
+        return new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => {
+            const bake_canvas = document.createElement("canvas");
+            bake_canvas.width = NOISE_TILE_WIDTH_DEVICE;
+            bake_canvas.height = noise_height;
+            const bake_context = bake_canvas.getContext("2d", { willReadFrequently: true });
+            bake_context.drawImage(image, 0, 0);
+            noise_data = bake_context.getImageData(0, 0, NOISE_TILE_WIDTH_DEVICE, noise_height).data;
+            resolve();
+          };
+          image.onerror = reject;
+          image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg_markup);
+        });
+      }
+
+      function generate_varied_puffs() {
+        const puffs = [
+          { left: random_between(48, 56), top: random_between(68, 73), width: random_between(74, 86), shade: true },
+          { left: random_between(46, 54), top: random_between(63, 68), width: random_between(58, 70) },
+          { left: random_between(20, 32), top: random_between(62, 70), width: random_between(40, 52) },
+          { left: random_between(68, 80), top: random_between(62, 70), width: random_between(40, 52) },
+        ];
+        const top_bump_count = 1 + Math.floor(Math.random() * 3);
+        for (let index = 0; index < top_bump_count; index += 1) {
+          puffs.push({ left: random_between(34, 66), top: random_between(44, 56), width: random_between(30, 46) });
+        }
+        return puffs;
+      }
+
+      function spawn_cloud(center_x_device) {
+        const scale = random_between(0.75, 1.25);
+        const width = BASE_CLOUD.width * scale * device_pixel_ratio;
+        const height = BASE_CLOUD.height * scale * device_pixel_ratio;
+        let min_x = Infinity;
+        let max_x = -Infinity;
+        let min_y = Infinity;
+        let max_y = -Infinity;
+        const circles = generate_varied_puffs().map((spec) => {
+          const local_x = (spec.left / 100) * width - width / 2;
+          const local_y = (spec.top / 100) * height - height / 2;
+          const radius = (spec.width / 200) * width;
+          min_x = Math.min(min_x, local_x - radius);
+          max_x = Math.max(max_x, local_x + radius);
+          min_y = Math.min(min_y, local_y - radius);
+          max_y = Math.max(max_y, local_y + radius);
+          return {
+            local_x,
+            local_y,
+            radius,
+            shade: Boolean(spec.shade),
+            churn_frequency_x: random_between(0.4, 1.1),
+            churn_frequency_y: random_between(0.4, 1.1),
+            churn_phase_x: random_between(0, Math.PI * 2),
+            churn_phase_y: random_between(0, Math.PI * 2),
+          };
+        });
+        return {
+          center_x: center_x_device,
+          center_y: random_between(view_height * 0.12, view_height * 0.4) * device_pixel_ratio,
+          speed_factor: random_between(CLOUD_SPEED_FACTOR_MIN, CLOUD_SPEED_FACTOR_MAX),
+          circles,
+          box_min_x: min_x,
+          box_max_x: max_x,
+          box_min_y: min_y,
+          box_max_y: max_y,
+        };
+      }
+
+      function build_clouds() {
+        clouds = [];
+        for (let index = 0; index < CLOUD_COUNT; index += 1) {
+          const fraction = (index + 0.5) / CLOUD_COUNT;
+          clouds.push(spawn_cloud(fraction * device_width));
+        }
+      }
+
+      function configure() {
+        view_width = window.innerWidth;
+        view_height = window.innerHeight;
+        device_width = Math.round(view_width * device_pixel_ratio);
+        device_height = Math.round(view_height * device_pixel_ratio);
+        stage.width = device_width;
+        stage.height = device_height;
+        stage.style.width = view_width + "px";
+        stage.style.height = view_height + "px";
+        source_canvas.width = device_width;
+        source_canvas.height = device_height;
+        output_image = stage_context.createImageData(device_width, device_height);
+        build_clouds();
+      }
+
+      function advance(delta_seconds) {
+        elapsed_seconds += delta_seconds;
+        noise_phase_device += Number(noise_drift_input.value) * device_pixel_ratio * delta_seconds;
+        noise_phase_device = ((noise_phase_device % NOISE_TILE_WIDTH_DEVICE) + NOISE_TILE_WIDTH_DEVICE) % NOISE_TILE_WIDTH_DEVICE;
+        for (const cloud of clouds) {
+          cloud.center_x -= CLOUD_DRIFT_PIXELS_PER_SECOND * device_pixel_ratio * cloud.speed_factor * delta_seconds;
+          const half_span = cloud.box_max_x - cloud.box_min_x;
+          if (cloud.center_x + cloud.box_max_x < 0) {
+            Object.assign(cloud, spawn_cloud(device_width + half_span));
+          }
+        }
+      }
+
+      // Redraws the blurred cloud silhouettes into the source buffer at their sub-pixel positions; the
+      // gather then samples this buffer, so the clouds' own drift stays anti-aliased and smooth.
+      function render_source() {
+        source_context.setTransform(1, 0, 0, 1, 0, 0);
+        source_context.clearRect(0, 0, device_width, device_height);
+        source_context.filter = "blur(" + BLUR_STD_DEVIATION * device_pixel_ratio + "px)";
+        const churn_on = churn.checked;
+        for (const cloud of clouds) {
+          for (const circle of cloud.circles) {
+            let x = cloud.center_x + circle.local_x;
+            let y = cloud.center_y + circle.local_y;
+            if (churn_on) {
+              x += churn_amplitude_device * Math.sin(circle.churn_frequency_x * elapsed_seconds + circle.churn_phase_x);
+              y += churn_amplitude_device * Math.sin(circle.churn_frequency_y * elapsed_seconds + circle.churn_phase_y);
+            }
+            source_context.fillStyle = circle.shade ? "rgba(190, 208, 226, 0.5)" : "#ffffff";
+            source_context.beginPath();
+            source_context.arc(x, y, circle.radius, 0, Math.PI * 2);
+            source_context.fill();
+          }
+        }
+        source_context.filter = "none";
+      }
+
+      function output_region() {
+        if (whole_screen.checked) {
+          return { x: 0, y: 0, width: device_width, height: device_height };
+        }
+        let min_x = Infinity;
+        let min_y = Infinity;
+        let max_x = -Infinity;
+        let max_y = -Infinity;
+        for (const cloud of clouds) {
+          min_x = Math.min(min_x, cloud.center_x + cloud.box_min_x);
+          max_x = Math.max(max_x, cloud.center_x + cloud.box_max_x);
+          min_y = Math.min(min_y, cloud.center_y + cloud.box_min_y);
+          max_y = Math.max(max_y, cloud.center_y + cloud.box_max_y);
+        }
+        const x = Math.max(0, Math.floor(min_x - region_pad_device));
+        const y = Math.max(0, Math.floor(min_y - region_pad_device));
+        const right = Math.min(device_width, Math.ceil(max_x + region_pad_device));
+        const bottom = Math.min(device_height, Math.ceil(max_y + region_pad_device));
+        return { x, y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) };
+      }
+
+      // The displacement itself: for every output pixel, bilinearly sample the noise for the offset
+      // vector, then bilinearly gather the source at the offset position. Both samples are bilinear so
+      // the phase and the clouds move with sub-pixel continuity.
+      function displace(region) {
+        const source_x = Math.max(0, Math.floor(region.x - max_offset_device));
+        const source_y = Math.max(0, Math.floor(region.y - max_offset_device));
+        const source_right = Math.min(device_width, Math.ceil(region.x + region.width + max_offset_device));
+        const source_bottom = Math.min(device_height, Math.ceil(region.y + region.height + max_offset_device));
+        const source_width = source_right - source_x;
+        const source_height = source_bottom - source_y;
+        const source = source_context.getImageData(source_x, source_y, source_width, source_height).data;
+
+        const output = output_image.data;
+        const noise = noise_data;
+        const tile_width = NOISE_TILE_WIDTH_DEVICE;
+        const noise_last_row = noise_height - 1;
+        const source_last_x = source_width - 1;
+        const source_last_y = source_height - 1;
+        const scale = displacement_scale_device;
+        const phase = noise_phase_device;
+
+        const region_right = region.x + region.width;
+        const region_bottom = region.y + region.height;
+
+        for (let gy = region.y; gy < region_bottom; gy += 1) {
+          let noise_y = gy;
+          if (noise_y > noise_last_row) noise_y = noise_last_row;
+          const ny0 = noise_y | 0;
+          let ny1 = ny0 + 1;
+          if (ny1 > noise_last_row) ny1 = noise_last_row;
+          const nty = noise_y - ny0;
+          const noise_row0 = ny0 * tile_width;
+          const noise_row1 = ny1 * tile_width;
+          const output_row = gy * device_width;
+
+          for (let gx = region.x; gx < region_right; gx += 1) {
+            let noise_x = gx - phase;
+            noise_x = noise_x % tile_width;
+            if (noise_x < 0) noise_x += tile_width;
+            const nx0 = noise_x | 0;
+            let nx1 = nx0 + 1;
+            if (nx1 >= tile_width) nx1 = 0;
+            const ntx = noise_x - nx0;
+
+            const i00 = (noise_row0 + nx0) * 4;
+            const i10 = (noise_row0 + nx1) * 4;
+            const i01 = (noise_row1 + nx0) * 4;
+            const i11 = (noise_row1 + nx1) * 4;
+
+            const r_top = noise[i00] + (noise[i10] - noise[i00]) * ntx;
+            const r_bottom = noise[i01] + (noise[i11] - noise[i01]) * ntx;
+            const noise_r = r_top + (r_bottom - r_top) * nty;
+            const g_top = noise[i00 + 1] + (noise[i10 + 1] - noise[i00 + 1]) * ntx;
+            const g_bottom = noise[i01 + 1] + (noise[i11 + 1] - noise[i01 + 1]) * ntx;
+            const noise_g = g_top + (g_bottom - g_top) * nty;
+
+            const sample_x = gx + (noise_r / 255 - 0.5) * scale - source_x;
+            const sample_y = gy + (noise_g / 255 - 0.5) * scale - source_y;
+
+            const output_index = (output_row + gx) * 4;
+
+            if (sample_x < 0 || sample_y < 0 || sample_x > source_last_x || sample_y > source_last_y) {
+              output[output_index + 3] = 0;
+              continue;
+            }
+
+            const sx0 = sample_x | 0;
+            let sx1 = sx0 + 1;
+            if (sx1 > source_last_x) sx1 = source_last_x;
+            const stx = sample_x - sx0;
+            const sy0 = sample_y | 0;
+            let sy1 = sy0 + 1;
+            if (sy1 > source_last_y) sy1 = source_last_y;
+            const sty = sample_y - sy0;
+
+            const s00 = (sy0 * source_width + sx0) * 4;
+            const s10 = (sy0 * source_width + sx1) * 4;
+            const s01 = (sy1 * source_width + sx0) * 4;
+            const s11 = (sy1 * source_width + sx1) * 4;
+
+            for (let channel = 0; channel < 4; channel += 1) {
+              const top = source[s00 + channel] + (source[s10 + channel] - source[s00 + channel]) * stx;
+              const bottom = source[s01 + channel] + (source[s11 + channel] - source[s01 + channel]) * stx;
+              output[output_index + channel] = top + (bottom - top) * sty;
+            }
+          }
+        }
+        return region.width * region.height;
+      }
+
+      function draw_scene() {
+        render_source();
+        const region = output_region();
+        stage_context.clearRect(0, 0, device_width, device_height);
+        if (region.width > 0 && region.height > 0) {
+          const start = performance.now();
+          pixels_processed = displace(region);
+          const displace_ms = performance.now() - start;
+          displace_ms_average = displace_ms_average === 0 ? displace_ms : displace_ms_average * 0.9 + displace_ms * 0.1;
+          stage_context.putImageData(output_image, 0, 0, region.x, region.y, region.width, region.height);
+        }
+        const marker_offset = ((noise_phase_device / device_pixel_ratio) % MARKER_PITCH + MARKER_PITCH) % MARKER_PITCH;
+        marker_comb.style.transform = "translateX(" + marker_offset.toFixed(2) + "px)";
+      }
+
+      function update_readout() {
+        const megapixels = pixels_processed / 1e6;
+        const fps = frame_ms_average > 0 ? 1000 / frame_ms_average : 0;
+        readout.textContent =
+          "mode           " + (whole_screen.checked ? "whole" : "regions").padStart(9) +
+          "\nnoise drift    " + (noise_drift_input.value + " px/s").padStart(9) +
+          "\nphase          " + (noise_phase_device / device_pixel_ratio).toFixed(1).padStart(9) +
+          "\npixels/frame   " + (megapixels.toFixed(2) + " Mpx").padStart(9) +
+          "\ndisplace       " + (displace_ms_average.toFixed(1) + " ms").padStart(9) +
+          "\nframe          " + (frame_ms_average.toFixed(1) + " ms").padStart(9) +
+          "\nrender rate    " + (fps.toFixed(0) + " fps").padStart(9);
+      }
+
+      function copy_diagnostics() {
+        const record = {
+          device_pixel_ratio: device_pixel_ratio,
+          mode: whole_screen.checked ? "whole" : "regions",
+          churn: churn.checked,
+          noise_drift_px_s: Number(noise_drift_input.value),
+          megapixels_per_frame: Number((pixels_processed / 1e6).toFixed(3)),
+          displace_ms_average: Number(displace_ms_average.toFixed(2)),
+          frame_ms_average: Number(frame_ms_average.toFixed(2)),
+          render_fps: Number((frame_ms_average > 0 ? 1000 / frame_ms_average : 0).toFixed(1)),
+          noise_tile_width_device: NOISE_TILE_WIDTH_DEVICE,
+          noise_octaves: NOISE_OCTAVES,
+        };
+        navigator.clipboard.writeText(JSON.stringify(record, null, 2)).then(
+          () => {
+            const button = document.getElementById("copy");
+            button.textContent = "Copied";
+            window.setTimeout(() => (button.textContent = "Copy"), 1000);
+          },
+          () => window.prompt("Copy failed — copy manually:", JSON.stringify(record)),
+        );
+      }
+
+      function frame() {
+        const now = performance.now();
+        const frame_ms = now - previous_frame_time;
+        previous_frame_time = now;
+        frame_ms_average = frame_ms_average === 0 ? frame_ms : frame_ms_average * 0.9 + frame_ms * 0.1;
+
+        if (!paused.checked) {
+          advance(FIXED_STEP_SECONDS);
+          frame_count += 1;
+        }
+        draw_scene();
+        update_readout();
+        requestAnimationFrame(frame);
+      }
+
+      noise_drift_input.addEventListener("input", () => {
+        noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
+      });
+      document.getElementById("copy").addEventListener("click", copy_diagnostics);
+      window.addEventListener("resize", configure);
+
+      noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
+      configure();
+      bake_noise().then(
+        () => {
+          previous_frame_time = performance.now();
+          requestAnimationFrame(frame);
+        },
+        () => {
+          readout.textContent = "noise bake failed";
+        },
+      );
+    </script>
+  </body>
+</html>
