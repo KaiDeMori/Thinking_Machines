@@ -1,5 +1,6 @@
 import { create_clouds_in_the_sky } from "./visuals/clouds_in_the_sky";
 import { create_fractal_clouds } from "./visuals/fractal_clouds";
+import { create_fractal_clouds_WebGL } from "./visuals/fractal_clouds_WebGL";
 import { create_animated_typography } from "./visuals/animated_typography";
 import { create_away } from "./visuals/away";
 import type { Thinking_visual } from "./thinking_visual";
@@ -16,6 +17,12 @@ export const thinking_visuals: readonly Thinking_visual[] = [
     hint_icon: "⛅",
     accessible_name: "Fractal clouds",
     create: () => create_fractal_clouds(),
+  },
+  {
+    id: "fractal_clouds_WebGL",
+    hint_icon: "⛅",
+    accessible_name: "Fractal clouds (WebGL)",
+    create: () => create_fractal_clouds_WebGL(),
   },
   {
     id: "animated_typography",

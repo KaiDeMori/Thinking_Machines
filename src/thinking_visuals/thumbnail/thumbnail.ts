@@ -21,6 +21,9 @@ export type Thumbnail_painter = (
 const thumbnail_painters: Record<string, Thumbnail_painter> = {
   clouds_in_the_sky: paint_clouds_in_the_sky_thumbnail,
   fractal_clouds: paint_fractal_clouds_thumbnail,
+  // The WebGL world's settings are a field-superset of the SVG world's, so the same painter
+  // (a canvas-2D approximation, fully decoupled from the real scene either way) applies as-is.
+  fractal_clouds_WebGL: paint_fractal_clouds_thumbnail,
 };
 
 /** Whether a world can produce an emblem — a world without a painter has no custom styles. */

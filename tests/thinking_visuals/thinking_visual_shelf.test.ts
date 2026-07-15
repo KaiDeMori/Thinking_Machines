@@ -14,6 +14,7 @@ describe("thinking_visual_shelf — shipped_clusters", () => {
     expect(world_ids).toEqual([
       "clouds_in_the_sky",
       "fractal_clouds",
+      "fractal_clouds_WebGL",
       "animated_typography",
       "away",
     ]);

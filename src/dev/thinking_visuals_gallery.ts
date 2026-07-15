@@ -4,6 +4,7 @@ import type { Active_thinking_visual, Thinking_visual, Thinking_visual_context }
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
 import { create_clouds_in_the_sky, shipped_cloud_modes, type Active_clouds_in_the_sky, type Clouds_in_the_sky_settings } from "../thinking_visuals/visuals/clouds_in_the_sky";
 import { create_fractal_clouds, shipped_fractal_styles, type Fractal_clouds_settings } from "../thinking_visuals/visuals/fractal_clouds";
+import { create_fractal_clouds_WebGL, shipped_fractal_WebGL_styles, type Fractal_clouds_WebGL_settings } from "../thinking_visuals/visuals/fractal_clouds_WebGL";
 import type { Motion_timing } from "../thinking_visuals/visuals/capped_frame_loop";
 import { paint_thumbnail, thumbnail_size } from "../thinking_visuals/thumbnail/thumbnail";
 
@@ -41,6 +42,13 @@ const gallery_worlds: Gallery_world[] = [
     hint_icon: "⛅",
     styles: shipped_fractal_styles(),
     create_with_settings: (settings) => create_fractal_clouds(settings as Fractal_clouds_settings),
+  },
+  {
+    world_id: "fractal_clouds_WebGL",
+    label: "Fractal clouds (WebGL)",
+    hint_icon: "⛅",
+    styles: shipped_fractal_WebGL_styles(),
+    create_with_settings: (settings) => create_fractal_clouds_WebGL(settings as Fractal_clouds_WebGL_settings),
   },
 ];
 

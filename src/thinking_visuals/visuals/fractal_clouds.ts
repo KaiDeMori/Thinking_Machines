@@ -8,7 +8,15 @@ import { create_world_panels, world_panels_styles, type Panel_id } from "../pane
 import { begin_edit, begin_save_new, type Style_context } from "../custom_style_controller";
 import { create_capped_frame_loop, type Motion_timing } from "./capped_frame_loop";
 import { create_meadow, default_meadow_settings, meadow_styles, type Meadow_settings } from "./meadow";
-import { create_rng, random_between, type Rng } from "./seeded_random";
+import {
+  base_cloud_width,
+  create_fractal_cloud_population_engine,
+  generate_varied_puffs,
+  type Cloud_core,
+  type Fractal_cloud_population_adapter,
+  type Sim_phase,
+} from "./fractal_cloud_population_engine";
+import { random_between } from "./seeded_random";
 
 /** The sky half of the world's settings. Every cloud is displaced by the one whole-sky noise
  *  field; the silhouette is always the varied generator. */
@@ -61,13 +69,6 @@ export function default_fractal_clouds_settings(): Fractal_clouds_settings {
   };
 }
 
-interface Puff_spec {
-  left_percent: number;
-  top_percent: number;
-  width_percent: number;
-  is_shade?: boolean;
-}
-
 // The sky renders on the lab's SVG stage: native SVG content under a native SVG filter. The
 // lab's HTML stage existed only for visual comparison; a viewport-sized CSS reference filter is
 // far slower than this path. The filter ships with a zero-sized region, which disables
@@ -87,14 +88,6 @@ const stage_svg_markup = `
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const base_cloud_width = 320;
-const base_cloud_height = 130;
-// Each cloud draws its own drift multiplier from this range, so a shared drift speed still
-// gives every cloud its own pace.
-const drift_speed_factor_min = 0.6;
-const drift_speed_factor_max = 1.4;
-const sky_top_fraction = 0.06;
-const sky_bottom_fraction = 0.4;
 // Diagnostic switch: rules the meadow in or out of the frame budget when bisecting rendering
 // cost.
 const fractal_meadow_enabled = true;
@@ -104,13 +97,6 @@ const fractal_meadow_enabled = true;
 // despawns. The filter's own blur stdDeviation is fixed by its SVG markup (not a setting);
 // only the displacement scale is user-tunable.
 const fixed_blur_reach_pixels = 3 * 6;
-// The only knob against clumping: how wide a band beyond the off-screen line new clouds are
-// born across, so simultaneous spawns don't all land at the same point.
-const birth_spread_pixels = 220;
-
-function cloud_effect_reach_pixels(settings: Fractal_sky_settings): number {
-  return settings.displacement_scale / 2 + fixed_blur_reach_pixels;
-}
 
 // The spec's Perlin lattice repeats every 256 cells, so the noise field is exactly periodic
 // every 256 / baseFrequency_x horizontal pixels. Wrapping the frame's accumulated translate by
@@ -126,113 +112,9 @@ const region_margin_pixels = 160;
 // filter region never has to compute the bottom third.
 const sky_band_visible_fraction = 2 / 3;
 
-// Pace: the population ramps between an empty sky and a full one are global and fixed,
-// deliberately not settings.
-const start_ramp_seconds = 2;
-const finish_ramp_seconds = 2;
-
-interface Cloud {
+interface Cloud extends Cloud_core {
   element: SVGGElement;
-  center_x: number;
-  base_center_y: number;
-  half_width: number;
-  half_height: number;
-  speed_factor: number;
-  age_seconds: number;
-  bob_amplitude: number;
-  bob_angular_speed: number;
-  bob_phase: number;
 }
-
-function generate_varied_puffs(rng: Rng): Puff_spec[] {
-  const puffs: Puff_spec[] = [
-    {
-      left_percent: random_between(rng, 48, 56),
-      top_percent: random_between(rng, 68, 73),
-      width_percent: random_between(rng, 74, 86),
-      is_shade: true,
-    },
-    {
-      left_percent: random_between(rng, 46, 54),
-      top_percent: random_between(rng, 63, 68),
-      width_percent: random_between(rng, 58, 70),
-    },
-    {
-      left_percent: random_between(rng, 20, 32),
-      top_percent: random_between(rng, 62, 70),
-      width_percent: random_between(rng, 40, 52),
-    },
-    {
-      left_percent: random_between(rng, 68, 80),
-      top_percent: random_between(rng, 62, 70),
-      width_percent: random_between(rng, 40, 52),
-    },
-  ];
-
-  const top_bump_count = 1 + Math.floor(rng() * 3);
-  for (let index = 0; index < top_bump_count; index += 1) {
-    puffs.push({
-      left_percent: random_between(rng, 34, 66),
-      top_percent: random_between(rng, 44, 56),
-      width_percent: random_between(rng, 30, 46),
-    });
-  }
-
-  return puffs;
-}
-
-function build_cloud_node(scale: number, puffs: Puff_spec[], rng: Rng): SVGGElement {
-  const cloud = document.createElementNS(SVG_NS, "g");
-  const width = base_cloud_width * scale;
-  const height = base_cloud_height * scale;
-
-  for (const puff_spec of puffs) {
-    const circle = document.createElementNS(SVG_NS, "circle");
-    circle.setAttribute("cx", ((puff_spec.left_percent / 100) * width).toFixed(1));
-    circle.setAttribute("cy", ((puff_spec.top_percent / 100) * height).toFixed(1));
-    circle.setAttribute("r", ((puff_spec.width_percent / 200) * width).toFixed(1));
-    if (puff_spec.is_shade) {
-      circle.setAttribute("fill", "#bed0e2");
-      circle.setAttribute("fill-opacity", "0.5");
-    } else {
-      circle.setAttribute("fill", "#ffffff");
-    }
-    circle.classList.add("fractal-clouds__puff");
-    circle.style.animationDuration = `${random_between(rng, 4, 9).toFixed(2)}s`;
-    circle.style.animationDelay = `-${random_between(rng, 0, 9).toFixed(2)}s`;
-    cloud.append(circle);
-  }
-
-  return cloud;
-}
-
-function create_cloud(rng: Rng, view_width: number, view_height: number, settings: Fractal_sky_settings): Cloud {
-  const scale = random_between(rng, settings.scale_min, settings.scale_max);
-  const speed_factor = random_between(rng, drift_speed_factor_min, drift_speed_factor_max);
-  const vertical_fraction = random_between(rng, sky_top_fraction, sky_bottom_fraction);
-  const half_width = (base_cloud_width * scale) / 2;
-  const half_height = (base_cloud_height * scale) / 2;
-  const shape_seed = Math.floor(rng() * 0xffffffff);
-  const shape_rng = create_rng(shape_seed);
-  const puffs = generate_varied_puffs(shape_rng);
-  const element = build_cloud_node(scale, puffs, shape_rng);
-  const reach = cloud_effect_reach_pixels(settings);
-
-  return {
-    element,
-    center_x: view_width + half_width + random_between(rng, reach, reach + birth_spread_pixels),
-    base_center_y: view_height * vertical_fraction,
-    half_width,
-    half_height,
-    speed_factor,
-    age_seconds: 0,
-    bob_amplitude: random_between(rng, settings.bob_min_pixels, settings.bob_max_pixels),
-    bob_angular_speed: random_between(rng, 0.08, 0.22),
-    bob_phase: rng() * Math.PI * 2,
-  };
-}
-
-type Sim_phase = "idle" | "ramp_up" | "running" | "ramp_down" | "stopped";
 
 interface Fractal_cloud_simulation {
   begin_ramp_up(): void;
@@ -256,84 +138,17 @@ function create_fractal_cloud_simulation(
   const displacement_node = filter_element.querySelector("feDisplacementMap")!;
   const turbulence_node = filter_element.querySelector("feTurbulence")!;
 
-  let rng = create_rng(seed);
   let settings = initial_settings;
-  let clouds: Cloud[] = [];
   let view_width = 0;
   let view_height = 0;
   // The wind's screen phase: the one noise frame translates by this, and every cloud sits
   // inside the frame at its screen position minus this value, so cloud placement and noise
   // motion stay independent while sharing a single filter pass.
   let noise_screen_x = 0;
-  let phase: Sim_phase = "idle";
-  let phase_elapsed = 0;
-  let ramp_from_count = 0;
-  let respawn_pending = false;
   let applied_churn = -1;
   let applied_opacity = -1;
   let applied_displacement = -1;
   let applied_octaves = -1;
-
-  function max_cloud_count(): number {
-    return Math.max(0, Math.round(settings.target_cloud_count));
-  }
-
-  function ramp_progress(duration_seconds: number): number {
-    return duration_seconds > 0 ? Math.min(phase_elapsed / duration_seconds, 1) : 1;
-  }
-
-  /** The cloud population the current phase is steering toward: full while running, zero
-   *  while idle or stopped, and a linear interpolation between the count at the phase's start
-   *  and its endpoint while a ramp is in progress. */
-  function effective_target(): number {
-    switch (phase) {
-      case "ramp_up":
-        return Math.round(ramp_from_count + (max_cloud_count() - ramp_from_count) * ramp_progress(start_ramp_seconds));
-      case "running":
-        return max_cloud_count();
-      case "ramp_down":
-        return Math.round(ramp_from_count * (1 - ramp_progress(finish_ramp_seconds)));
-      case "idle":
-      case "stopped":
-        return 0;
-    }
-  }
-
-  function set_phase(next: Sim_phase): void {
-    if (phase === next) return;
-    phase = next;
-    phase_elapsed = 0;
-    ramp_from_count = clouds.length;
-    on_phase_change(phase);
-  }
-
-  function place_cloud(cloud: Cloud): void {
-    const bob = cloud.bob_amplitude * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
-    // The sandwich subtraction: screen position minus the noise frame's translate, so the
-    // frame's wind motion never moves the cloud on screen.
-    const left = cloud.center_x - cloud.half_width - noise_screen_x;
-    const top = cloud.base_center_y + bob - cloud.half_height;
-    cloud.element.setAttribute("transform", `translate(${left.toFixed(1)}, ${top.toFixed(1)})`);
-  }
-
-  /** Steady-state replacements enter from just beyond the right edge; there are no fades. */
-  function spawn_cloud_entering(): Cloud {
-    const cloud = create_cloud(rng, view_width, view_height, settings);
-    place_cloud(cloud);
-    noise_frame.append(cloud.element);
-    return cloud;
-  }
-
-  /** Author-mode placement: respawn and population reconciliation drop clouds across the
-   *  visible sky for instant tuning feedback, unlike the automatic path which only ever
-   *  enters clouds off-screen. */
-  function spawn_cloud_across_sky(): Cloud {
-    const cloud = create_cloud(rng, view_width, view_height, settings);
-    cloud.center_x = random_between(rng, cloud.half_width, view_width - cloud.half_width);
-    place_cloud(cloud);
-    noise_frame.append(cloud.element);
-    return cloud;
-  }
 
   function apply_layer_styles(): void {
     if (settings.churn_pixels !== applied_churn) {
@@ -368,144 +183,102 @@ function create_fractal_cloud_simulation(
     filter_element.setAttribute("height", band_height.toFixed(2));
   }
 
-  function update(delta_seconds: number): void {
-    apply_layer_styles();
-    phase_elapsed += delta_seconds;
-
-    noise_screen_x += settings.noise_drift_pixels_per_second * delta_seconds;
-    while (noise_screen_x <= -noise_period_pixels / 2) {
-      noise_screen_x += noise_period_pixels;
-    }
-    while (noise_screen_x > noise_period_pixels / 2) {
-      noise_screen_x -= noise_period_pixels;
-    }
-
-    const reach = cloud_effect_reach_pixels(settings);
-    const survivors: Cloud[] = [];
-    for (const cloud of clouds) {
-      cloud.age_seconds += delta_seconds;
-      cloud.center_x -= settings.drift_pixels_per_second * cloud.speed_factor * delta_seconds;
-      place_cloud(cloud);
-
-      const outside_left = cloud.center_x < -cloud.half_width - reach;
-      // Clouds spawn no further out than the off-screen line, so only a viewport shrink can
-      // put a cloud past it on the right.
-      const outside_right = cloud.center_x - cloud.half_width > view_width + reach;
-      if (outside_left || outside_right) {
-        cloud.element.remove();
-      } else {
-        survivors.push(cloud);
+  const adapter: Fractal_cloud_population_adapter<Cloud, Fractal_sky_settings> = {
+    build(core, shape_rng) {
+      const element = document.createElementNS(SVG_NS, "g");
+      const width = core.half_width * 2;
+      const height = core.half_height * 2;
+      const puffs = generate_varied_puffs(shape_rng);
+      for (const puff_spec of puffs) {
+        const circle = document.createElementNS(SVG_NS, "circle");
+        circle.setAttribute("cx", ((puff_spec.left_percent / 100) * width).toFixed(1));
+        circle.setAttribute("cy", ((puff_spec.top_percent / 100) * height).toFixed(1));
+        circle.setAttribute("r", ((puff_spec.width_percent / 200) * width).toFixed(1));
+        if (puff_spec.is_shade) {
+          circle.setAttribute("fill", "#bed0e2");
+          circle.setAttribute("fill-opacity", "0.5");
+        } else {
+          circle.setAttribute("fill", "#ffffff");
+        }
+        circle.classList.add("fractal-clouds__puff");
+        circle.style.animationDuration = `${random_between(shape_rng, 4, 9).toFixed(2)}s`;
+        circle.style.animationDelay = `-${random_between(shape_rng, 0, 9).toFixed(2)}s`;
+        element.append(circle);
       }
-    }
-    clouds = survivors;
-
-    const target = effective_target();
-    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so the sky
-    // drains by drift alone — clouds float out to the left and are not replaced.
-    const may_spawn = phase === "ramp_up" || phase === "running";
-    if (may_spawn) {
-      while (clouds.length < target) {
-        clouds.push(spawn_cloud_entering());
-      }
-    }
-
-    place_noise_frame();
-
-    if (phase === "ramp_up" && phase_elapsed >= start_ramp_seconds) {
-      set_phase("running");
-    } else if (phase === "ramp_down" && clouds.length === 0) {
-      set_phase("stopped");
-    }
-  }
-
-  function respawn_now(): void {
-    for (const cloud of clouds) {
+      return { ...core, element };
+    },
+    place(cloud) {
+      const bob = cloud.bob_amplitude * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
+      // The sandwich subtraction: screen position minus the noise frame's translate, so the
+      // frame's wind motion never moves the cloud on screen.
+      const left = cloud.center_x - cloud.half_width - noise_screen_x;
+      const top = cloud.base_center_y + bob - cloud.half_height;
+      cloud.element.setAttribute("transform", `translate(${left.toFixed(1)}, ${top.toFixed(1)})`);
+    },
+    add(cloud) {
+      noise_frame.append(cloud.element);
+    },
+    remove(cloud) {
       cloud.element.remove();
-    }
-    clouds = [];
-    set_phase("running");
-    apply_layer_styles();
-    const target = max_cloud_count();
-    while (clouds.length < target) {
-      clouds.push(spawn_cloud_across_sky());
-    }
-    place_noise_frame();
-  }
+    },
+    effect_reach_pixels(effect_settings) {
+      return effect_settings.displacement_scale / 2 + fixed_blur_reach_pixels;
+    },
+  };
+
+  const engine = create_fractal_cloud_population_engine(adapter, seed, initial_settings, on_phase_change);
 
   const observer = new ResizeObserver((entries) => {
     for (const entry of entries) {
       view_width = entry.contentRect.width;
       view_height = entry.contentRect.height;
     }
-    if (respawn_pending && view_width > 0 && view_height > 0) {
-      respawn_pending = false;
-      respawn_now();
-    }
+    engine.resize(view_width, view_height);
   });
   observer.observe(stage);
 
   return {
     begin_ramp_up() {
-      set_phase("ramp_up");
+      engine.begin_ramp_up();
     },
     begin_ramp_down() {
-      set_phase("ramp_down");
+      engine.begin_ramp_down();
     },
     set_settings(next) {
       settings = next;
+      engine.set_settings(next);
       // The layer looks apply immediately, so a held scene shows them at once; motion fields
       // take effect from the next step.
       apply_layer_styles();
     },
-    /** Replaces the whole population with fresh clouds from the current settings, placed
-     *  visibly across the sky, without touching the loop — held tuning gets instant
-     *  feedback for the fields that otherwise only show on newly entering clouds. Before the
-     *  first measurement (a respawn can precede the observer's first delivery) it runs as
-     *  soon as real dimensions arrive. */
     respawn_clouds() {
-      if (view_width <= 0 || view_height <= 0) {
-        respawn_pending = true;
-        return;
-      }
-      respawn_now();
+      engine.respawn_clouds();
     },
-    /** Brings the population to the current target by delta: new clouds appear across the sky,
-     *  excess clouds leave instantly, the rest stay untouched. */
     reconcile_population() {
-      if (view_width <= 0 || view_height <= 0) {
-        return;
-      }
-      set_phase("running");
-      const target = max_cloud_count();
-      while (clouds.length < target) {
-        clouds.push(spawn_cloud_across_sky());
-      }
-      while (clouds.length > target) {
-        clouds.pop()!.element.remove();
-      }
-      place_noise_frame();
+      engine.reconcile_population();
     },
     reset() {
-      for (const cloud of clouds) {
-        cloud.element.remove();
-      }
-      clouds = [];
-      rng = create_rng(seed);
       noise_screen_x = 0;
-      respawn_pending = false;
-      set_phase("idle");
+      engine.reset();
     },
     step(delta_seconds) {
-      if (view_width > 0 && view_height > 0) {
-        update(delta_seconds);
+      if (view_width <= 0 || view_height <= 0) {
+        return;
       }
+      apply_layer_styles();
+      noise_screen_x += settings.noise_drift_pixels_per_second * delta_seconds;
+      while (noise_screen_x <= -noise_period_pixels / 2) {
+        noise_screen_x += noise_period_pixels;
+      }
+      while (noise_screen_x > noise_period_pixels / 2) {
+        noise_screen_x -= noise_period_pixels;
+      }
+      engine.step(delta_seconds);
+      place_noise_frame();
     },
     dispose() {
       observer.disconnect();
-      for (const cloud of clouds) {
-        cloud.element.remove();
-      }
-      clouds = [];
+      engine.dispose();
     },
   };
 }

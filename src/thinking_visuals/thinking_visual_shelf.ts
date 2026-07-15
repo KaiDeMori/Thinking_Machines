@@ -3,6 +3,7 @@ import type { Active_thinking_visual, Thinking_visual } from "./thinking_visual"
 import { thinking_visuals } from "./thinking_visual_catalog";
 import { create_clouds_in_the_sky, shipped_cloud_modes, type Clouds_in_the_sky_settings } from "./visuals/clouds_in_the_sky";
 import { create_fractal_clouds, shipped_fractal_styles, type Fractal_clouds_settings } from "./visuals/fractal_clouds";
+import { create_fractal_clouds_WebGL, type Fractal_clouds_WebGL_settings } from "./visuals/fractal_clouds_WebGL";
 import { all_custom_styles, subscribe as subscribe_custom_styles, type Custom_style_entry } from "./custom_styles";
 
 export interface Shelf_button_definition {
@@ -81,6 +82,12 @@ function create_from_entry(entry: Custom_style_entry): (() => Active_thinking_vi
     case "fractal_clouds":
       return () =>
         create_fractal_clouds(entry.settings as Fractal_clouds_settings, undefined, {
+          origin: "user",
+          style_id: entry.style_id,
+        });
+    case "fractal_clouds_WebGL":
+      return () =>
+        create_fractal_clouds_WebGL(entry.settings as Fractal_clouds_WebGL_settings, undefined, {
           origin: "user",
           style_id: entry.style_id,
         });
