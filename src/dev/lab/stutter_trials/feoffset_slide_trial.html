@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lab — feOffset sub-pixel slide trial</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        font: 12px system-ui, sans-serif;
+        color: #10233b;
+      }
+
+      #stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        background:
+          radial-gradient(120% 75% at 40% 74%, rgba(255, 253, 244, 0.55), rgba(255, 253, 244, 0) 55%),
+          linear-gradient(to bottom, #2f74cf 0%, #4189d8 26%, #66a7e6 50%, #a2ccef 74%, #d6e9f6 100%);
+      }
+
+      /* The smooth control: an ordinary compositor translate driven by the same phase, so it glides
+         while the filtered churn is whatever feOffset does. */
+      .marker {
+        position: fixed;
+        top: 8px;
+        left: 0;
+        right: 0;
+        height: 14px;
+        overflow: hidden;
+        z-index: 4;
+        pointer-events: none;
+      }
+      .marker_comb {
+        position: absolute;
+        top: 0;
+        left: -120px;
+        width: calc(100% + 240px);
+        height: 100%;
+        background-image: repeating-linear-gradient(90deg, #0c1c30 0 3px, transparent 3px 40px);
+        will-change: transform;
+      }
+
+      .panel {
+        position: absolute;
+        z-index: 10;
+        background: rgba(255, 255, 255, 0.92);
+        border-radius: 8px;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+        padding: 10px 12px;
+      }
+      .panel--controls {
+        top: 34px;
+        left: 12px;
+        display: grid;
+        gap: 8px;
+        max-width: 280px;
+      }
+      .panel--readout {
+        top: 34px;
+        right: 12px;
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        white-space: pre;
+        line-height: 1.45;
+      }
+      h1 {
+        font-size: 13px;
+        margin: 0 0 2px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 88px 1fr 46px;
+        align-items: center;
+        gap: 8px;
+      }
+      .row output {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .actions button {
+        font: inherit;
+        padding: 5px 9px;
+        cursor: pointer;
+      }
+      .actions label {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      .lamp {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .dot {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: #c9d4e2;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+        transition: background 0.03s linear;
+      }
+      .dot.device.lit {
+        background: #ff3b30;
+      }
+      .dot.css.lit {
+        background: #1a9e46;
+      }
+    </style>
+  </head>
+  <body>
+    <svg id="stage" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- The isolation under test: the filter region is nailed to the viewport and never moves, so
+             its snap to the device grid is constant. feTurbulence is static. The phase enters at one
+             place only, feOffset's dx, so the motion we observe is purely feOffset's placement: a
+             sub-pixel bilinear shift glides, an integer-snapped shift steps like the original. The
+             turbulence subregion is widened on the incoming side by the wrap distance so the shifted
+             field always covers the region. -->
+        <filter id="turb" filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="softened" />
+          <feTurbulence id="noise_turb" type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="6" seed="7" stitchTiles="noStitch" x="0" y="0" width="100" height="100" result="noise" />
+          <feOffset id="noise_offset" in="noise" dx="0" dy="0" result="drift_noise" />
+          <feDisplacementMap in="softened" in2="drift_noise" scale="200" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+
+      <!-- The clouds are the filter's source graphic, placed at fixed screen positions. Nothing here
+           translates; only feOffset's dx animates. -->
+      <g id="clouds" filter="url(#turb)"></g>
+    </svg>
+
+    <div class="marker"><div class="marker_comb" id="marker_comb"></div></div>
+
+    <div class="panel panel--controls">
+      <h1>feOffset sub-pixel slide trial</h1>
+      <div class="row">
+        <span>Noise drift →</span>
+        <input type="range" id="noise_drift" min="0" max="30" step="0.5" value="3" />
+        <output id="noise_drift_out"></output>
+      </div>
+      <div class="actions">
+        <button type="button" id="step">Step</button>
+        <button type="button" id="copy">Copy</button>
+        <label><input type="checkbox" id="paused" /> Pause</label>
+      </div>
+      <div class="actions">
+        <span class="lamp"><span class="dot device" id="lamp_device"></span> device-px</span>
+        <span class="lamp"><span class="dot css" id="lamp_css"></span> css-px</span>
+      </div>
+    </div>
+
+    <div class="panel panel--readout" id="readout">—</div>
+
+    <script>
+      // The filter region hugs the viewport with this much slack on every side, so the region's hard
+      // edge stays off-screen even after the blur reach and the largest displacement.
+      const REGION_MARGIN = 160;
+      // How far feOffset slides before the phase wraps back to zero. The turbulence subregion is
+      // widened by this on the incoming side so there is always field to slide in; the wrap itself is
+      // a rare, deliberate teleport (feOffset does not tile), irrelevant to the fine motion under test.
+      const NOISE_WRAP_X = 300;
+      const MARKER_PITCH = 40;
+      const BASE_CLOUD = { width: 320, height: 130 };
+      const FIXED_STEP_SECONDS = 1 / 60;
+
+      const SVG_NS = "http://www.w3.org/2000/svg";
+
+      const clouds = document.getElementById("clouds");
+      const filter_element = document.getElementById("turb");
+      const noise_turb = document.getElementById("noise_turb");
+      const noise_offset = document.getElementById("noise_offset");
+      const marker_comb = document.getElementById("marker_comb");
+      const noise_drift_input = document.getElementById("noise_drift");
+      const noise_drift_out = document.getElementById("noise_drift_out");
+      const paused = document.getElementById("paused");
+      const readout = document.getElementById("readout");
+      const lamp_device = document.getElementById("lamp_device");
+      const lamp_css = document.getElementById("lamp_css");
+
+      let view_width = window.innerWidth;
+      let view_height = window.innerHeight;
+      let noise_screen_x = 0;
+      let device_crossings = 0;
+      let css_crossings = 0;
+      let frame_count = 0;
+      let run_start = performance.now();
+      let previous_device_cell = null;
+      let previous_css_cell = null;
+
+      // The measured counts are meaningful only over one steady operating point, so a drift change
+      // starts a fresh run.
+      function reset_run() {
+        device_crossings = 0;
+        css_crossings = 0;
+        frame_count = 0;
+        run_start = performance.now();
+        previous_device_cell = null;
+        previous_css_cell = null;
+      }
+
+      function device_pixel_ratio() {
+        return window.devicePixelRatio || 1;
+      }
+
+      function random_between(minimum, maximum) {
+        return minimum + (maximum - minimum) * Math.random();
+      }
+
+      // The shipped "varied" silhouette generator: a shaded base, three body puffs, and a few top
+      // bumps, all as fractions of the base cloud box.
+      function generate_varied_puffs() {
+        const puffs = [
+          { left: random_between(48, 56), top: random_between(68, 73), width: random_between(74, 86), shade: true },
+          { left: random_between(46, 54), top: random_between(63, 68), width: random_between(58, 70) },
+          { left: random_between(20, 32), top: random_between(62, 70), width: random_between(40, 52) },
+          { left: random_between(68, 80), top: random_between(62, 70), width: random_between(40, 52) },
+        ];
+        const top_bump_count = 1 + Math.floor(Math.random() * 3);
+        for (let index = 0; index < top_bump_count; index += 1) {
+          puffs.push({ left: random_between(34, 66), top: random_between(44, 56), width: random_between(30, 46) });
+        }
+        return puffs;
+      }
+
+      function build_cloud(origin_x, origin_y, scale) {
+        const width = BASE_CLOUD.width * scale;
+        const height = BASE_CLOUD.height * scale;
+        const group = document.createElementNS(SVG_NS, "g");
+        group.setAttribute("transform", "translate(" + origin_x.toFixed(1) + ", " + origin_y.toFixed(1) + ")");
+        for (const spec of generate_varied_puffs()) {
+          const circle = document.createElementNS(SVG_NS, "circle");
+          circle.setAttribute("cx", ((spec.left / 100) * width).toFixed(1));
+          circle.setAttribute("cy", ((spec.top / 100) * height).toFixed(1));
+          circle.setAttribute("r", ((spec.width / 200) * width).toFixed(1));
+          if (spec.shade) {
+            circle.setAttribute("fill", "#bed0e2");
+            circle.setAttribute("fill-opacity", "0.5");
+          } else {
+            circle.setAttribute("fill", "#ffffff");
+          }
+          group.append(circle);
+        }
+        return group;
+      }
+
+      function build_clouds() {
+        clouds.replaceChildren(
+          build_cloud(view_width * 0.28, view_height * 0.12, 1.15),
+          build_cloud(view_width * 0.6, view_height * 0.2, 0.85),
+        );
+      }
+
+      // The region and the turbulence subregion are fixed for a given viewport: only feOffset animates.
+      function place_region() {
+        filter_element.setAttribute("x", (-REGION_MARGIN).toFixed(2));
+        filter_element.setAttribute("y", (-REGION_MARGIN).toFixed(2));
+        filter_element.setAttribute("width", (view_width + 2 * REGION_MARGIN).toFixed(2));
+        filter_element.setAttribute("height", (view_height + 2 * REGION_MARGIN).toFixed(2));
+
+        noise_turb.setAttribute("x", (-REGION_MARGIN).toFixed(2));
+        noise_turb.setAttribute("y", (-REGION_MARGIN).toFixed(2));
+        noise_turb.setAttribute("width", (view_width + 2 * REGION_MARGIN + NOISE_WRAP_X).toFixed(2));
+        noise_turb.setAttribute("height", (view_height + 2 * REGION_MARGIN).toFixed(2));
+      }
+
+      function configure() {
+        view_width = window.innerWidth;
+        view_height = window.innerHeight;
+        build_clouds();
+        place_region();
+      }
+      window.addEventListener("resize", configure);
+
+      noise_drift_input.addEventListener("input", () => {
+        noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
+        reset_run();
+      });
+      document.getElementById("step").addEventListener("click", () => {
+        advance(FIXED_STEP_SECONDS);
+        frame_count += 1;
+        place_scene();
+        update_lamps();
+        update_readout();
+      });
+      document.getElementById("copy").addEventListener("click", copy_diagnostics);
+
+      noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
+      configure();
+
+      function advance(delta_seconds) {
+        noise_screen_x += Number(noise_drift_input.value) * delta_seconds;
+        while (noise_screen_x >= NOISE_WRAP_X) {
+          noise_screen_x -= NOISE_WRAP_X;
+        }
+        while (noise_screen_x < 0) {
+          noise_screen_x += NOISE_WRAP_X;
+        }
+      }
+
+      function place_scene() {
+        noise_offset.setAttribute("dx", (-noise_screen_x).toFixed(2));
+
+        const marker_offset = ((noise_screen_x % MARKER_PITCH) + MARKER_PITCH) % MARKER_PITCH;
+        marker_comb.style.transform = "translateX(" + marker_offset.toFixed(2) + "px)";
+      }
+
+      // The two predicted quanta, kept as a reference: IF feOffset snapped its dx, a step would land
+      // when the phase crosses an integer device pixel (device lamp) or an integer CSS pixel (css
+      // lamp). If feOffset is sub-pixel, the churn glides and these lamps no longer mark visible steps.
+      function update_lamps() {
+        const device_cell = Math.floor(noise_screen_x * device_pixel_ratio());
+        const css_cell = Math.floor(noise_screen_x);
+        if (previous_device_cell !== null && device_cell !== previous_device_cell) {
+          device_crossings += 1;
+          flash(lamp_device);
+        }
+        if (previous_css_cell !== null && css_cell !== previous_css_cell) {
+          css_crossings += 1;
+          flash(lamp_css);
+        }
+        previous_device_cell = device_cell;
+        previous_css_cell = css_cell;
+      }
+
+      function flash(lamp) {
+        lamp.classList.add("lit");
+        window.clearTimeout(lamp._timer);
+        lamp._timer = window.setTimeout(() => lamp.classList.remove("lit"), 90);
+      }
+
+      function update_readout() {
+        const dpr = device_pixel_ratio();
+        const drift = Number(noise_drift_input.value);
+        const device_steps_per_second = drift * dpr;
+        const hold_frames = device_steps_per_second > 0 ? 60 / device_steps_per_second : Infinity;
+        readout.textContent =
+          "device pixel ratio " + dpr.toFixed(2).padStart(8) +
+          "\nnoise phase        " + noise_screen_x.toFixed(2).padStart(8) +
+          "\nif-snapped steps/s " + device_steps_per_second.toFixed(1).padStart(8) +
+          "\nif-snapped hold    " + (isFinite(hold_frames) ? hold_frames.toFixed(1) + " fr" : "—").padStart(8) +
+          "\ndevice crossings   " + String(device_crossings).padStart(8);
+      }
+
+      function copy_diagnostics() {
+        const dpr = device_pixel_ratio();
+        const drift = Number(noise_drift_input.value);
+        const seconds = (performance.now() - run_start) / 1000;
+        const measured_fps = seconds > 0 ? frame_count / seconds : 0;
+        const record = {
+          mechanism: "feOffset dx slide, static region",
+          device_pixel_ratio: dpr,
+          noise_drift_px_s: drift,
+          fixed_step_fps: 60,
+          measured_render_fps: Number(measured_fps.toFixed(1)),
+          frames: frame_count,
+          seconds: Number(seconds.toFixed(1)),
+          device_crossings: device_crossings,
+          css_crossings: css_crossings,
+          predicted_frames_per_device_crossing_if_snapped: drift > 0 ? Number((60 / (drift * dpr)).toFixed(2)) : null,
+          predicted_frames_per_css_crossing_if_snapped: drift > 0 ? Number((60 / drift).toFixed(2)) : null,
+        };
+        navigator.clipboard.writeText(JSON.stringify(record, null, 2)).then(
+          () => {
+            const button = document.getElementById("copy");
+            button.textContent = "Copied";
+            window.setTimeout(() => (button.textContent = "Copy"), 1000);
+          },
+          () => window.prompt("Copy failed — copy manually:", JSON.stringify(record)),
+        );
+      }
+
+      function frame() {
+        if (!paused.checked) {
+          advance(FIXED_STEP_SECONDS);
+          frame_count += 1;
+        }
+        place_scene();
+        update_lamps();
+        update_readout();
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>
