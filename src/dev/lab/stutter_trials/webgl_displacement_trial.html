@@ -116,8 +116,13 @@
         <input type="range" id="cloud_count" min="1" max="8" step="1" value="1" />
         <output id="cloud_count_out"></output>
       </div>
+      <div class="row">
+        <span>Blur σ</span>
+        <input type="range" id="blur" min="0" max="20" step="1" value="6" />
+        <output id="blur_out"></output>
+      </div>
       <div class="actions">
-        <button type="button" id="benchmark">Benchmark → clipboard</button>
+        <button type="button" id="benchmark">Benchmark blur → clipboard</button>
         <button type="button" id="copy">Copy</button>
       </div>
       <div class="actions">
@@ -162,6 +167,8 @@
       const noise_drift_out = document.getElementById("noise_drift_out");
       const cloud_count_input = document.getElementById("cloud_count");
       const cloud_count_out = document.getElementById("cloud_count_out");
+      const blur_input = document.getElementById("blur");
+      const blur_out = document.getElementById("blur_out");
       const paused = document.getElementById("paused");
       const churn = document.getElementById("churn");
       const readout = document.getElementById("readout");
@@ -183,6 +190,7 @@
       let last_cpu_ms = 0;
       let sampling = null;
       let benchmarking = false;
+      let blur_std_deviation = BLUR_STD_DEVIATION;
 
       const vertex_source =
         "attribute vec2 a_position;" +
@@ -406,7 +414,7 @@
         }
         source_context.setTransform(1, 0, 0, 1, 0, 0);
         source_context.clearRect(0, 0, device_width, device_height);
-        source_context.filter = "blur(" + BLUR_STD_DEVIATION * device_pixel_ratio + "px)";
+        source_context.filter = "blur(" + blur_std_deviation * device_pixel_ratio + "px)";
         source_context.drawImage(sharp_canvas, 0, 0);
         source_context.filter = "none";
       }
@@ -500,40 +508,43 @@
         if (benchmarking) return;
         benchmarking = true;
         const button = document.getElementById("benchmark");
-        const previous_count = cloud_count_input.value;
-        const max_count = Number(cloud_count_input.max);
+        const blur_values = [0, 2, 4, 6, 8, 10, 12, 16, 20];
+        const previous_blur = blur_input.value;
+        blur_input.disabled = true;
         cloud_count_input.disabled = true;
         noise_drift_input.disabled = true;
         const rows = [];
-        for (let count = 1; count <= max_count; count += 1) {
-          cloud_count_input.value = count;
-          cloud_count_out.textContent = String(count);
-          build_clouds();
-          button.textContent = "Benchmarking " + count + "/" + max_count;
+        for (let index = 0; index < blur_values.length; index += 1) {
+          const blur = blur_values[index];
+          blur_input.value = blur;
+          blur_out.textContent = String(blur);
+          blur_std_deviation = blur;
+          button.textContent = "Benchmarking blur " + blur;
           const { frames, cpus } = await collect_window();
           const frame_ms = median(frames);
           const fps = frame_ms > 0 ? 1000 / frame_ms : 0;
-          rows.push(count + "\t" + frame_ms.toFixed(1) + "\t" + fps.toFixed(0) + "\t" + median(cpus).toFixed(2));
+          rows.push(blur + "\t" + frame_ms.toFixed(1) + "\t" + fps.toFixed(0) + "\t" + median(cpus).toFixed(2));
         }
         const text =
           "renderer: " + renderer_name +
           "\nresolution: " + device_width + "x" + device_height + " dpr " + device_pixel_ratio +
-          "\nnoise_drift: " + noise_drift_input.value + " px/s  churn: " + churn.checked +
-          "\nclouds\tframe_ms\tfps\tcpu_ms\n" + rows.join("\n");
+          "\nclouds: " + clouds.length + "  noise_drift: " + noise_drift_input.value + " px/s  churn: " + churn.checked +
+          "\nblur_sigma\tframe_ms\tfps\tcpu_ms\n" + rows.join("\n");
         try {
           await navigator.clipboard.writeText(text);
           button.textContent = "Copied ✓";
         } catch (error) {
           window.prompt("Copy failed — copy manually:", text);
-          button.textContent = "Benchmark → clipboard";
+          button.textContent = "Benchmark blur → clipboard";
         }
-        cloud_count_input.value = previous_count;
-        cloud_count_out.textContent = previous_count;
-        build_clouds();
+        blur_input.value = previous_blur;
+        blur_out.textContent = previous_blur;
+        blur_std_deviation = Number(previous_blur);
+        blur_input.disabled = false;
         cloud_count_input.disabled = false;
         noise_drift_input.disabled = false;
         benchmarking = false;
-        window.setTimeout(() => (button.textContent = "Benchmark → clipboard"), 1500);
+        window.setTimeout(() => (button.textContent = "Benchmark blur → clipboard"), 1500);
       }
 
       function frame() {
@@ -569,12 +580,17 @@
         cloud_count_out.textContent = cloud_count_input.value;
         build_clouds();
       });
+      blur_input.addEventListener("input", () => {
+        blur_std_deviation = Number(blur_input.value);
+        blur_out.textContent = blur_input.value;
+      });
       document.getElementById("copy").addEventListener("click", copy_diagnostics);
       document.getElementById("benchmark").addEventListener("click", run_benchmark);
       window.addEventListener("resize", configure);
 
       noise_drift_out.textContent = Number(noise_drift_input.value).toFixed(1);
       cloud_count_out.textContent = cloud_count_input.value;
+      blur_out.textContent = blur_input.value;
 
       if (!gl) {
         readout.textContent = "WebGL unavailable here.\nTest on the laptop, or enable software WebGL\n(chrome://flags → \"Override software rendering list\").";
