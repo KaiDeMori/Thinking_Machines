@@ -74,7 +74,7 @@ Mechanical and fully specified; no further design needed. After this pass, watch
 
 **Step 1 — Dynamic topics and the clouds button.** Built. The `dynamic_topics` registry (a general seam in `src/otis/`, not a thinking-visuals or watch-time module, even though its one entry today happens to read watch time); the clouds `should_appear` (sums the three cloud worlds' totals against an inlined threshold const, no group abstraction); `topic_start_page` rendering the one dynamic button after the four static ones; the `clouds_in_the_sky` intent — named for the concrete topic, not a generic "world realm" (see the intent-model note above) — registered as known-but-not-static and resumable via `find_intent_by_id` (its `otis/intents/clouds_in_the_sky.intent.md` is a stub — `TBD` — until Step 2 wires the tool the real prose depends on); the localized button label, Otis-voiced and deliberately ambiguous between the real thing and the visual (English: "What about those clouds in the sky?"; Deutsch: "Was hat es mit den Wolken im Himmel auf sich?").
 
-**Step 2 — The clouds realm.**
+**Step 2 — The clouds realm.** Built.
 
 1. **The realm file** — `otis/realms/dynamic/clouds_in_the_sky.realm.md`, same `name`/`description` frontmatter shape as the base realms (see the settled location above). It carries real frontmatter so the tool wiring is verifiable end to end, but its body stays a short placeholder until the cloud worlds' settings are done being fine-tuned; the real manual — Otis's user manual for the clouds visual, agent-facing and untranslated — is a separate, later pass.
 2. **A second registry** — `realm_tools.ts` gains its own eager glob over `otis/realms/dynamic/*.realm.md`, parsed through the existing `build_realm_registry` into a `dynamic_realm_registry`, alongside the untouched base `realm_registry`.
@@ -82,7 +82,7 @@ Mechanical and fully specified; no further design needed. After this pass, watch
 4. **Branching inside `execute_pending_turn`** (`prompt_box.ts`) — the composed tool bundle list swaps the base realm bundle for the union bundle when `selected_intent.intent_id === "clouds_in_the_sky"`, keeping every other intent on the base bundle exactly as today.
 5. **The intent prose** — `clouds_in_the_sky.intent.md` drops its `TBD` stub for real prose: first find out whether "those clouds in the sky" means the real sky or the visual, then read the clouds realm before going further. This is the one piece of authored persona writing in the step.
 
-**Step 3 — Documentation and test reconciliation.** The watch-time section of `thinking_visuals.md` is already rewritten to the per-world-totals model (done in this re-plan, along with purging the "evaluation group" and per-world-realm framing across the docs). Still to do: fix `data_and_storage.md` (IndexedDB is v2 with the `custom_styles` store and `by_user` index, `Stored_user` has `expert_world_ids`, and now the `watch_time_by_world` map). Restore green and re-assert the intended behaviour.
+**Step 3 — Documentation and test reconciliation.** The watch-time section of `thinking_visuals.md` is already rewritten to the per-world-totals model (done in this re-plan, along with purging the "evaluation group" and per-world-realm framing across the docs). `data_and_storage.md` is fixed too (IndexedDB is v2 with the `custom_styles` store and `by_user` index, `Stored_user` has `expert_world_ids` and `watch_time_by_world`). Still open: restore green and re-assert the intended behaviour end to end once the realm's real manual content lands.
 
 ## Deferred, forward-looking
 

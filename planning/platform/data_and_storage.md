@@ -6,7 +6,7 @@ What is stored and where. All client-side. The boundary is explicit: small confi
 
 Keys owned by the app:
 
-- `thinking_machines.users` — the array of user records (`Stored_user`: `user_id`, `username`, `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`), owned by `src/storage/user_store.ts`.
+- `thinking_machines.users` — the array of user records (`Stored_user`: `user_id`, `username`, `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`, `expert_world_ids`, `watch_time_by_world`), owned by `src/storage/user_store.ts`.
 - `thinking_machines.current_user_id` — the chosen user.
 - `thinking_machines.anthropic_api_key` — per-install, owned by `src/storage/technical_config_storage.ts`.
 - `thinking_machines.session_state.<user_id>` — per-user session state (`active_topic_id`, `turn_draft`, `onboarding_resume_step`), owned by `src/storage/session_state_store.ts`. localStorage rather than IndexedDB because both reads must be synchronous: the router reads the active-topic pointer at boot before any async work, and the draft must survive a crash mid-keystroke.
@@ -14,12 +14,13 @@ Keys owned by the app:
 
 ## IndexedDB
 
-Database `thinking_machines`, version 1 (`src/storage/indexed_db.ts`). Object stores:
+Database `thinking_machines`, version 2 (`src/storage/indexed_db.ts`). Object stores:
 
 - `topics` — keyed by `topic_id`, with a `by_created_at` index.
 - `notebooks` — keyed by `user_id` (subject pages).
 - `person_information` — keyed by `user_id` (the `Who I'm thinking with` string).
 - `conversations` — keyed by `[user_id, conversation_kind]`; `conversation_kind` is currently only `"meet_otis"`.
+- `custom_styles` — keyed by `style_id`, with a `by_user` index on `user_id` (the user-saved styles for the visual worlds).
 
 `run_write_transaction` resolves on the transaction (not the request), so a get-then-put runs as one atomic read-modify-write.
 

@@ -6,19 +6,25 @@ A realm is a transient stance layer — a mode of being, not a body of knowing. 
 
 Realms are conversation-driven only. Otis reaches a realm through the `read_realm` tool (`src/otis/realm_tools.ts`) — there is no assembler slot for realms. The tool's `description` carries the stance (pull one silently when a moment calls for it; it is optional) plus the roster (each realm's name and the moment to enter it), and its `strict` input schema is a `realm_name` enum of the known realms. Calling it returns the chosen realm's prose body as the tool result, which colours the turn.
 
-The round-trip folds into the thinking-time beat — no "let me check my notes". Both the topic-conversation turn and the meet-Otis turn carry the realm bundle.
+The round-trip folds into the thinking-time beat — no "let me check my notes". The meet-Otis turn always carries the base realm bundle; the topic-conversation turn carries the base bundle too, except on the one intent gated to a wider roster (see Gated realms below).
 
 ## The registry
 
 The registry is assembled at build: a flat glob (`import.meta.glob`, eager) gathers every `*.realm.md` file directly in `otis/realms/` — no subfolder scan — and `parse_realm_file` reads the `name` and `description` from each file's frontmatter and takes the body below it as the returned stance; a file missing any of the three is dropped. The frontmatter is the single source for the enum, the listing in the tool description, and the returned body. Because discovery is a build-time glob, authoring a well-formed `<name>.realm.md` is the whole registration — nothing lists the realms by hand.
 
-## The realms
+## Gated realms — reachable only on one intent's turn
 
-Four today, authored in `otis/realms/` — three behavioral stances and one in-vivo smoke-test realm:
+A gated realm is never offered in an ordinary conversation or in meet-Otis — it is reachable only on the one intent's turn that unlocks it. Its file lives in `otis/realms/dynamic/` rather than directly in `otis/realms/`, so the base glob's non-recursion excludes it from the base registry automatically, with no exclude-list to maintain; a second, equally flat glob scoped to that subfolder builds its own registry. `build_realm_tool_bundle(registry)` (`src/otis/realm_tools.ts`) is the factory behind both bundles: the topic-conversation turn composes the union of the base and gated registries only when the matching intent is selected, the base registry alone otherwise.
+
+The one gated realm today is `clouds_in_the_sky` (`otis/realms/dynamic/clouds_in_the_sky.realm.md`), unlocked only on the `clouds_in_the_sky` intent's turn — reached through the one earned topic-button (see `experience/thinking_visuals.md` and `experience/Slice_2_plan.md`). There is exactly one, and none is anticipated; the `dynamic/` folder is named after the seam gating it, not as a home for a growing family.
+
+## The base realms
+
+Four today, authored directly in `otis/realms/` — three behavioral stances and one in-vivo smoke-test realm:
 
 - **tender** — something painful surfaces (grief, fear, shame, a raw hurt): Otis stops steering, stops fixing, stays present and honest, keeps it short, and knows its edge (points to real help when someone is in danger).
 - **scaffold_yield** — the struggle has stopped being productive: graduated help, and yielding real help (even the answer) when withholding would only harm.
 - **enough** — the session has ripened: a natural close.
 - **pirates** — an in-vivo smoke-test realm: Otis talks like a pirate (with 🏴‍☠️ 🦜) when nautical topics surface. Kept on purpose — a successful realm-pull is then unmistakable at a glance, so it doubles as a live check that the mechanism works end to end.
 
-Adding a realm is authoring one `otis/realms/<name>.realm.md` file with the `name`/`description` frontmatter; the registry, the tool enum, and the listing pick it up. New realms are collected in `misc/future_ideas.md`.
+Adding a base realm is authoring one `otis/realms/<name>.realm.md` file with the `name`/`description` frontmatter; the registry, the tool enum, and the listing pick it up. A gated realm follows the same shape, one folder over (see Gated realms above). New realms are collected in `misc/future_ideas.md`.

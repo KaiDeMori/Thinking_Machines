@@ -7,7 +7,7 @@ Every model call is assembled at send time from a few prose layers plus a set of
 `assemble_otis_system_prompt(prose_layers, user_context)` composes the system prompt in a fixed order, trimming and dropping empty sections:
 
 1. **character** — `otis/Otis.md`, always on: who Otis is, the voice, the spoiler-free co-thinker stance, the escape hatches.
-2. **intent** — exactly one, chosen by the clicked question button. One file per question in `otis/intents/`: `learn_about`, `interests`, `on_your_mind`, `discuss`.
+2. **intent** — exactly one, chosen by the clicked button: one of the four static question buttons, or the one dynamically-earned button. One file per intent in `otis/intents/`: `learn_about`, `interests`, `on_your_mind`, `discuss`, and `clouds_in_the_sky` (rendered only once earned — see `experience/thinking_visuals.md`).
 3. **notebook_stance** — `otis/notebook_stance.md`, always on: the discipline for what Otis keeps, sitting directly above the user-context section it introduces.
 4. **user_context** — dynamic, rendered from stored data (not a file): the person information under the heading `Who I'm thinking with` (rendered whenever the record exists, showing `(empty — nothing written here yet)` when blank), the notebook's page titles under `Other notebook pages you have opened`, and the `language_hint` line. Page *bodies* arrive on demand through the `notebook_read_page` tool.
 5. **active_activity** — optional and transient; layered in only while an activity runs, otherwise `null`. The one planned activity is find-the-error (M6); the slot exists and is always `null` today.
@@ -20,7 +20,7 @@ The authored layers arrive as plain strings; the loader that reads the `otis/*.m
 
 ## Tools per turn
 
-Tools are combined by a generic tool-bundle seam (`compose_tool_bundles`, `tool_composition.ts`): each bundle carries its tool definitions and a dispatch function; two bundles defining the same tool name is an error. The topic-conversation turn composes the notebook bundle, the person-information bundle, and the realm bundle. Meet-Otis composes the same three plus its own `end_meeting` bundle. All are custom tools we write. Anthropic's native server-side tools (`web_search`, `web_fetch`) join when their milestones land.
+Tools are combined by a generic tool-bundle seam (`compose_tool_bundles`, `tool_composition.ts`): each bundle carries its tool definitions and a dispatch function; two bundles defining the same tool name is an error. The topic-conversation turn composes the notebook bundle, the person-information bundle, and a realm bundle — the base one, except on the one intent gated to a wider roster, which composes the union of the base and gated registries instead (see `realms/realms.md`, Gated realms). Meet-Otis composes the notebook bundle, the person-information bundle, the base realm bundle, and its own `end_meeting` bundle. All are custom tools we write. Anthropic's native server-side tools (`web_search`, `web_fetch`) join when their milestones land.
 
 So one topic turn is `character + intent + notebook_stance + user_context` as the system prompt, the conversation as the messages, and the notebook/person-information/realm tools alongside — with `read_realm` among them, the way a realm enters.
 

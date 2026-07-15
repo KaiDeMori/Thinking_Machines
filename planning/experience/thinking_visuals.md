@@ -95,4 +95,4 @@ The clouds realm is the manual: the hotkeys and panels (`M`, `C`, `E`, the actio
 
 ## Build order
 
-Two slices, ahead of M5 (see `roadmap_and_milestones.md`). Slice 1 — worlds, the shelf, custom styles, and the meadow — is built: the pure experience layer, no new Otis machinery. Slice 2 — watch time, the one earned clouds topic, and the clouds realm — is next. "Share a sky" (style export/import between users) is parked in `misc/future_ideas.md`.
+Two slices, ahead of M5 (see `roadmap_and_milestones.md`). Slice 1 — worlds, the shelf, custom styles, and the meadow — is built: the pure experience layer, no new Otis machinery. Slice 2 — watch time, the one earned clouds topic, and the clouds realm's gating mechanism — is built too; only the realm's actual manual content remains, still blocked on the cloud worlds' settings being fine-tuned, plus a documentation/test reconciliation pass (`Slice_2_plan.md`). "Share a sky" (style export/import between users) is parked in `misc/future_ideas.md`.

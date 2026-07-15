@@ -6,6 +6,8 @@ A **realm** is a transient stance layer — a *mode of being*, not a *body of kn
 
 A realm `X` is a single prose file `X.realm.md` living directly in this folder — realms are pure prose. Discovery is flat: the loader gathers every top-level `*.realm.md` and does not scan subfolders, so a realm is one file, not a folder of companions. The `.realm.md` suffix marks the entry and mirrors the sibling layers (`../intents/*.intent.md`, `../activities/*.activity.md`) — deliberately our own convention, distinct from Anthropic's code-bearing "skills".
 
+One exception: a realm gated behind a single dynamic topic — reachable only on that topic's intent turn, never through the base bundle and never in meet-Otis — lives in `dynamic/` instead. The base loader's non-recursion excludes it automatically; a second, equally flat glob scoped to that subfolder builds its own registry. See `../../planning/otis/realms/realms.md` (Gated realms) for the mechanism.
+
 ## Frontmatter  [decided]
 
 Each realm file opens with **YAML frontmatter** (the shape skill/agent files use) — `name` and `description` — followed by the prose body:
@@ -29,4 +31,4 @@ The realm listing and the reach-for-a-realm stance live **inside the `read_realm
 
 ## Status
 
-The behavioral realms — `tender`, `scaffold_yield`, `enough` — are authored (continuous craft, refined by hand), alongside `pirates`, an in-vivo smoke-test realm kept in the roster to make a successful realm-pull unmistakable. The `read_realm` loading seam is **built** (`src/otis/realm_tools.ts` builds the registry from a flat build-time glob of this folder, plus the `compose_tool_bundles` seam); it rides both the topic-conversation turn and meet-Otis. See [../../planning/roadmap_and_milestones.md](../../planning/roadmap_and_milestones.md).
+The behavioral realms — `tender`, `scaffold_yield`, `enough` — are authored (continuous craft, refined by hand), alongside `pirates`, an in-vivo smoke-test realm kept in the roster to make a successful realm-pull unmistakable. The one gated realm, `clouds_in_the_sky` (`dynamic/clouds_in_the_sky.realm.md`), is authored too, though its body stays a placeholder until the cloud worlds' settings are done being fine-tuned. The `read_realm` loading seam is **built** (`src/otis/realm_tools.ts` builds the base registry from a flat build-time glob of this folder, a second gated registry from a flat glob of `dynamic/`, and a `build_realm_tool_bundle` factory over either, composed via `compose_tool_bundles`); the base bundle rides both the topic-conversation turn and meet-Otis, the gated bundle only its own intent's turn. See [../../planning/roadmap_and_milestones.md](../../planning/roadmap_and_milestones.md).
