@@ -50,7 +50,7 @@ Realms stay tool-only, pulled through `read_realm`. World-realm files live in th
 
 A realm here is Otis's user manual for the visual, in agent-friendly form — not yet written: the clouds worlds' settings are still being fine-tuned (some sliders will be removed), and the manual should describe the settled controls, not ones about to disappear.
 
-The on-demand-loading shape echoes a Claude Skill (short description always in view, full body loaded only when needed), deliberately — but the two diverge enough beyond that shape that reusing the name would mislead rather than clarify, so "realm" stays its own term.
+The on-demand-loading shape has similarities with a Claude Skill but is structurally different — the two diverge enough that reusing the name would mislead rather than clarify, so "realm" stays its own term and must be regarded as it's own semantic.
 
 **Open again, revisit at Step 2:** this decision originally assumed one shared, generic intent reused across every future world realm. Step 1 named the concrete intent `clouds_in_the_sky` instead, since only one world-realm topic exists — see the intent-model note below. Whether a second world-realm topic (if one ever ships) reuses this same intent or gets its own is undecided; the branching-by-intent mechanism above still needs a real answer once that question has a real second case to design against.
 
