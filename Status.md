@@ -16,9 +16,7 @@ The **first/second-person sweep** is done: a per-file check across every assembl
 
 ## Next step
 
-The online-tools feature (`Online_tools_implementation_plan.md`, repo root) is done end to end, Steps 1–6 — the feasibility spike, the typed model catalog, the `run_otis_turn` seam, the thin `request_side_call` method, the native-tool channel plus `pause_turn` resume, and the online realm's tool coupling gated by `enable_online_mode`. `tsc` / suite green (39 files, 232 tests).
-
-**M5 — Soundscapes** is under way. Groundwork seams M5.1–M5.5 are built and green (40 files / 238 tests): `find_realm_body`, the `request_soundscape` context method (a fallback stub until M5.8) with `read_listener_taste`, the `soundscape` `intent_questions` key in both locales, and a new-tab link hook in `render_markdown`. Next: M5.6–M5.9 — the stub `soundscape.intent.md` and `soundscape.realm.md` with the intent registration, then the read-side side-call and the soundscape visual — then M5.10 close, then the authoring phase fills the stubs. Detail and ordering: `soundscapes/build_plan.md` (design: `soundscapes/write_side.md`, `soundscapes/read_side.md`, `otis/realms/realms.md`).
+**M5 — Soundscapes** is under way. The groundwork seams (M5.1–M5.5) are built and green (40 files / 238 tests); their detail is the build plan's *What's done* chapter. Next is the build cluster M5.6–M5.9 — stub the `soundscape` intent and realm with the intent registration, then the read-side side-call and the soundscape visual — then M5.10 closes and the authoring phase fills the stubs. Detail and ordering: `soundscapes/build_plan.md` (design: `soundscapes/write_side.md`, `soundscapes/read_side.md`).
 
 ## Pointers
 
