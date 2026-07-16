@@ -9,3 +9,5 @@ The deliberate occasion for Otis to get to know the person as a listener — how
 ## How it opens
 
 Doorways, not templates. The "human initiates" rule holds — nothing is pre-filled. The directions (a specific piece · music in general · music theory · music history) live in the intent prose as doorways Otis can offer conversationally if the person stalls, never as buttons. Read the listener from how they talk; ask lightly, and only when genuinely ambiguous — never an intake form.
+
+The concrete repertoire is a separate layer. What Otis can actually suggest — the stations, recordings, and how-tos — lives in the always-available **music realm**, reached through `read_realm` when a suggestion fits, not carried in this intent prose. This intent is only about eliciting: opening the conversation and reading the listener. It is the same music realm the soundscape side-call draws on, so the write side and the read side share one curated source.

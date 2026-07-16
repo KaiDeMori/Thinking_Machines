@@ -6,7 +6,7 @@ The read side of the music loop. The app produces no sound of its own — ambien
 
 Rather than play anything, Otis suggests external listening the user controls — Spotify, YouTube, a web-radio tab, a record on the shelf. Otis names something concrete and hands it over; starting it is the user's move. This sidesteps audio, licensing, and autoplay, and keeps the calm.
 
-Suggestions draw on two sources that compound over time: a curated seed list of hand-picked defaults (web-radio stations, concrete recordings, discovery pointers — collected in `misc/soundscape_ideas.md`), and the notebook (as Otis learns the person's taste, the suggestions become personal). Taste is gathered conversationally, over time, never through an intake form.
+Suggestions draw on two sources that compound over time: the **music realm** — a single, always-available realm whose body holds the curated repertoire and how-tos (web-radio stations, concrete recordings, ambient and "pure" soundscapes, discovery pointers), authored from the candidates gathered in `misc/soundscape_ideas.md` — and the notebook (as Otis learns the person's taste, the suggestions become personal). The realm is the one curated source, reached two ways: main-Otis pulls it through `read_realm` mid-conversation; the side-call below attaches its body directly. Taste is gathered conversationally, over time, never through an intake form.
 
 ## The mechanism — a thinking-time side-call
 
@@ -14,10 +14,10 @@ The suggestion surfaces through a music thinking-visual during the wait. Because
 
 - Read-only over the notebook: it reads taste to personalise; it never writes.
 - Topic-aware: it sees the current conversation, so the suggestion can fit the mood.
-- No online tools: it draws on a curated source of concrete recordings, stations, and URLs plus the notebook, never a live web search. This keeps it cheap and lets it stay on Haiku — the online tools would force the Sonnet/Opus tier.
+- No online tools: it draws on the music realm's body — the same curated source main-Otis reaches through `read_realm` — attached to the call as context, plus the notebook, never a live web search. This keeps it cheap and lets it stay on Haiku; online tools would force the Sonnet/Opus tier. The side-call does not pull the realm (a side-call runs one request with no tool loop): it reads the realm body straight from the registry and attaches it.
 - Best-effort, never blocks: on slowness or failure it falls back to a static curated line; the main turn and its reveal proceed untouched (enriches, never rescues).
 - Links open in a new tab (`target="_blank"` + `rel="noopener noreferrer"`), handled at the markdown-render layer.
 
 ## The read/write loop, without a cache
 
-The write side is the music topic (Otis learns the listener and writes a Music page). The read side is this side-call (reads that page, spends what is known, degrades to a curated default when nothing is). The refresh is the human: a station or piece the person mentions is remembered because they react in a later main turn and main-Otis notes it. Good finds accrete through the person and the notebook, never through the side-call — so the side-call reads the curated source and the notebook fresh every time, with no cache to invalidate. The notebook is the single bridge; there is no music-specific storage to build.
+The write side is the music topic (Otis learns the listener and writes a Music page). The read side is this side-call (reads that page, spends what is known, degrades to a curated default when nothing is). The refresh is the human: a station or piece the person mentions is remembered because they react in a later main turn and main-Otis notes it. Good finds accrete through the person and the notebook, never through the side-call — so the side-call reads the music realm body and the notebook fresh every time, with no cache to invalidate. The notebook is the single bridge; there is no music-specific storage to build.

@@ -20,11 +20,12 @@ The one gated realm today is `clouds_in_the_sky`, kept in `otis/realms/dynamic/`
 
 ## The base realms
 
-Four today, authored directly in `otis/realms/` — three behavioral stances and one in-vivo smoke-test realm:
+Five today, authored directly in `otis/realms/` — three behavioral stances, one curated-repertoire realm, and one in-vivo smoke-test realm:
 
 - **tender** — something painful surfaces (grief, fear, shame, a raw hurt): Otis stops steering, stops fixing, stays present and honest, keeps it short, and knows its edge (points to real help when someone is in danger).
 - **scaffold_yield** — the struggle has stopped being productive: graduated help, and yielding real help (even the answer) when withholding would only harm.
 - **enough** — the session has ripened: a natural close.
+- **music** — the curated listening repertoire and how-tos (web-radio stations, concrete recordings, ambient and "pure" soundscapes, discovery pointers). Pulled when music surfaces, so Otis can offer something concrete to listen to elsewhere. It leans toward a body of knowing rather than a pure stance — only a slight bend of the doctrine above, since the stance/knowledge line is blurry, not the structural exception the online realm below makes by coupling tools — and is the single curated source the soundscape thinking-time side-call also draws on, attached to that Haiku call as context rather than pulled through `read_realm`. Fully offline: unlike the online realm, it couples no tools.
 - **pirates** — an in-vivo smoke-test realm: Otis talks like a pirate (with 🏴‍☠️ 🦜) when nautical topics surface. Kept on purpose — a successful realm-pull is then unmistakable at a glance, so it doubles as a live check that the mechanism works end to end.
 
 Adding a base realm is authoring one `otis/realms/<name>.realm.md` file with the `name`/`description` frontmatter; the registry, the tool enum, and the listing pick it up. A gated realm follows the same shape, one folder over (see Gated realms above). New realms are collected in `misc/future_ideas.md`.

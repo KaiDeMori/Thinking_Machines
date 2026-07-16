@@ -1,5 +1,7 @@
 # A loose collection of ideas for the soundscape hint
 
+These are raw candidates for the **music realm** body (`otis/realms/music.realm.md`). Once shaped into that realm, it is what main-Otis pulls through `read_realm` and what the soundscape side-call attaches as context — this file stays the parking lot, not the shipped source.
+
 # Classical music
 
 Beethoven, esp. Gould's piano sonatas
