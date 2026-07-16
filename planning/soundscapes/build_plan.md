@@ -1,6 +1,6 @@
 # Soundscapes — M5 build plan
 
-Status: preliminary. Groundwork and build steps below are sketched, to be detailed as we build. This is the milestone's main planning file — the roadmap points here. Design rationale is in `soundscapes/write_side.md` and `soundscapes/read_side.md`; the realm mechanism is in `otis/realms/realms.md`. This doc covers what to build and in what order.
+Status: groundwork (M5.1–M5.5) detailed; build steps (M5.6–M5.10) sketched. This is the milestone's main planning file — the roadmap points here. Design rationale is in `soundscapes/write_side.md` and `soundscapes/read_side.md`; the realm mechanism is in `otis/realms/realms.md`. This doc covers what to build and in what order.
 
 ## Scope
 
@@ -31,37 +31,37 @@ No API spike is needed: there is no new API surface (see Reuse). The only unknow
 
 ### M5.1 — Realm-body accessor
 
-Add a read for the soundscape realm body (e.g. `find_realm_body("soundscape")` in `realm_tools.ts`) so the side-call does not index `realm_registry` ad hoc. `soundscape` is a prose realm and sits in `realm_registry`; the online realm is the one split out.
+In `realm_tools.ts`, add `export function find_realm_body(name: string): string | null` returning `realm_registry.find((realm) => realm.name === name)?.body ?? null`. `realm_registry` already holds every base realm (the online split only affects bundle composition), so `soundscape` is present once its file exists. Returns `null` when the realm is absent, so the side-call degrades to its fallback (enrich, never rescue). No change to the tool bundles or `read_realm`.
 
 ### M5.2 — Context method
 
-Add `request_soundscape()` to `Thinking_visual_context` and implement it in `build_thinking_visual_context`. Blast radius is small: visuals consume the context, so only the builder, the interface, and the soundscape visual change.
+In `thinking_visual.ts`, add `request_soundscape(): Promise<string>` to `Thinking_visual_context` — returns render-ready markdown (one suggestion, or the fallback line; never throws). Implement it in `build_thinking_visual_context` (`thinking_visual_content.ts`) beside `request_salient_words` / `request_away_hint`. The other visuals only consume the context, so they are untouched; the interface, the builder, and the soundscape visual change, and `tsc` enforces that the builder implements it.
 
 ### M5.3 — Notebook taste read
 
-Reuse `read_notebook(user_id)` and the person-information read. Pass person information plus the Listening page (soft "Listening" title convention, fallback to other pages) to the side-call. Current-user id from `read_current_user`.
+A read-only helper in `thinking_visual_content.ts` that assembles the listener's taste for the side-call: `read_person_information(user_id)` plus the Listening page from `read_notebook(user_id)` (`pages["Listening"]`), falling back to the other page bodies when it is absent (the soft convention). User id from `read_current_user_id()`; returns an empty string when there is no user or nothing stored, so the call still runs on the realm plus the conversation. Never writes.
 
 ### M5.4 — Localisation strings
 
-Add the `soundscape` button label ("How about music?") to `intent_questions` in `UI_strings_english.ts`, `UI_strings_deutsch.ts`, and the `UI_strings_contract.ts` type. Conversation stays English; only the label is localised.
+Add `soundscape: string` to `intent_questions` in `UI_strings_contract.ts`, then supply the value in both locales: `UI_strings_english.ts` = "How about music?", `UI_strings_deutsch.ts` = a German label (e.g. "Wie wär's mit Musik?"). `tsc` enforces both once the contract key exists. This is the button label only; the conversation stays English.
 
 ### M5.5 — New-tab link rendering
 
-The read side (see `soundscapes/read_side.md`) requires suggestion links to open with `target="_blank"` and `rel="noopener noreferrer"` at the markdown-render layer. Confirm the renderer does this; small change if not.
+The shared renderer is `render_markdown_to_safe_html` (`src/markdown/render_markdown.ts`, markdown-it + DOMPurify); it does not mark links today. Add `target="_blank"` + `rel="noopener noreferrer"` to anchors — a markdown-it `link_open` rule or a DOMPurify `afterSanitizeAttributes` hook (keeping `target` through sanitisation). It is the one shared renderer, so the change also reaches Otis's replies — acceptable, and desirable for external links. The soundscape visual renders its suggestion through this same function.
 
 ## Build
 
 ### M5.6 — Soundscape intent and button
 
-Author `otis/intents/soundscape.intent.md` (collects listener habits and taste; the repertoire lives in the realm, not here; soft Listening-page convention per M5.3). Register in `otis_prose_layers.ts` (intent id `soundscape`, button label "How about music?"). Depends on M5.4.
+Create `otis/intents/soundscape.intent.md` as a stub (raw prose placeholder; the doorways are authored later) and register it in `otis_prose_layers.ts` — a `?raw` import, an `Intent_id` entry, and an `available_intents` entry (id `soundscape`, button label per M5.4). Intent files are raw prose, no frontmatter. Depends on M5.4.
 
 ### M5.7 — Soundscape realm file
 
-Author `otis/realms/soundscape.realm.md` (frontmatter + body) from `misc/soundscape_ideas.md`, covering both axes — audio options and environment how-tos — so a suggestion can name both. Includes a one-time collect of concrete lists and URLs (e.g. the SomaFM channel list with descriptions). Registry pickup is automatic. Update `otis/realms/README.md` Status.
+Create `otis/realms/soundscape.realm.md` with valid frontmatter (`name: soundscape`, a `description`) and a non-empty placeholder body — `parse_realm_file` drops a file missing any of the three, so the stub must be complete. Registry pickup is automatic. The real repertoire is authored later. Update `otis/realms/README.md` Status.
 
 ### M5.8 — Soundscape side-call
 
-Add the `request_soundscape` method: assemble realm body (M5.1) + taste (M5.3) + conversation excerpt as context; Haiku, no online, no tools; author the instruction prompt `thinking_visuals/prompts/soundscape.md` (output one suggestion naming both audio and environment); on a null or failed reply, show a static English fallback line held in that prompt asset. Depends on M5.1, M5.2, M5.3.
+Add the `request_soundscape` method: assemble realm body (M5.1) + taste (M5.3) + conversation excerpt (reuse `read_conversation_excerpt`) as context; Haiku, no online, no tools; create the instruction prompt `thinking_visuals/prompts/soundscape.md` as a stub (tuned later) whose brief is one suggestion naming both audio and environment; on a null or failed reply, return a static English fallback line. Depends on M5.1, M5.2, M5.3.
 
 ### M5.9 — Soundscape visual
 
@@ -74,6 +74,16 @@ Add the soundscape visual (`create_soundscape`, catalog id `soundscape`), a dedi
 - `available_intents` includes `soundscape`; button renders; label present in both locales.
 - Catalog includes the soundscape visual; overlay activates it and it invokes `request_soundscape`.
 - `tsc`, `npm test`, `npm run build` green.
+
+## Authoring (after M5.10)
+
+The build lands green on stub content; the craft then fills the stubs, touching no code:
+
+- `soundscape.intent.md` — the doorways and eliciting prose (see `soundscapes/write_side.md`).
+- `soundscape.realm.md` — the curated repertoire and how-tos across both axes, including the one-time collect of concrete lists and URLs (SomaFM channels, stations, recordings) (see `soundscapes/read_side.md`).
+- `thinking_visuals/prompts/soundscape.md` and the fallback line — the side-call instruction, tuned for one on-mood audio + environment suggestion.
+
+The German button label (M5.4) is a UI translation, not this craft, and lands with the build.
 
 ## Out of scope
 
