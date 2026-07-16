@@ -4,6 +4,6 @@ description: listening comes up — a piece, a genre, ambient noise, a room's ow
 ---
 # Realm — soundscape
 
-*Stub — the curated repertoire (web-radio stations, concrete recordings, ambient and "pure" soundscapes, discovery pointers) and its how-tos are authored separately; see `soundscapes/read_side.md`.*
+*Stub — the curated repertoire (web-radio stations, concrete recordings, ambient and "pure" soundscapes, discovery pointers) and its how-tos are authored separately;*
 
 Something quiet to put on, and somewhere good to put it on in.

@@ -30,11 +30,9 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 - [onboarding/onboarding.md](onboarding/onboarding.md) — the new-user steps: language → appearance → name → visual → welcome.
 - [onboarding/meet_otis.md](onboarding/meet_otis.md) — the meeting and the seeding of the person read.
 
-## soundscapes/ — M5, not built
+## soundscapes/ — M5
 
-- [soundscapes/build_plan.md](soundscapes/build_plan.md) — the M5 build plan (the milestone's main planning file).
-- [soundscapes/write_side.md](soundscapes/write_side.md) — the "How about music?" topic (the write side).
-- [soundscapes/read_side.md](soundscapes/read_side.md) — the soundscape suggestion (the read side).
+- [soundscapes/Soundscapes.md](soundscapes/Soundscapes.md) — the soundscapes design: audio + environment, the topic (write) and the visual (read).
 
 ## platform/ — the technical substrate
 
