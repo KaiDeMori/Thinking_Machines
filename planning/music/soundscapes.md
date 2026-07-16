@@ -2,6 +2,10 @@
 
 The read side of the music loop. The app produces no sound of its own — ambient audio distracts and annoys, the opposite of the calm texture. "Soundscape" here means a listening suggestion the user acts on themselves.
 
+A soundscape is one unit: the **audio** (a concrete piece, or the kind of noise the person likes) and the **environment** (where and how they listen — headphones at home, a café, vinyl on the shelf). The two are inseparable, so a suggestion always names both. (Otis-facing prose may gloss this as "set & setting"; the technical term throughout is audio + environment.)
+
+The read side is delivered as the **soundscape visual** (a thinking-time visual); the **music topic** is the separate write-side button. The two words do not overlap.
+
 ## Otis suggests; the user presses play
 
 Rather than play anything, Otis suggests external listening the user controls — Spotify, YouTube, a web-radio tab, a record on the shelf. Otis names something concrete and hands it over; starting it is the user's move. This sidesteps audio, licensing, and autoplay, and keeps the calm.
@@ -10,7 +14,7 @@ Suggestions draw on two sources that compound over time: the music realm — a s
 
 ## The mechanism — a thinking-time side-call
 
-The suggestion surfaces through a music thinking-visual during the wait. Because the main turn is already in flight by then, the suggestion is necessarily a separate, parallel call — a thinking-time side-call through the one thin side-call method, with its own thin prompt and its own model, never the main turn's layers. Its shape:
+The suggestion surfaces through the soundscape visual during the wait. Because the main turn is already in flight by then, the suggestion is necessarily a separate, parallel call — a thinking-time side-call through the one thin side-call method, with its own thin prompt and its own model, never the main turn's layers. Its shape:
 
 - Read-only over the notebook: it reads taste to personalise; it never writes.
 - Topic-aware: it sees the current conversation, so the suggestion can fit the mood.
