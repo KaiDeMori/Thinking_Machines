@@ -1,6 +1,6 @@
 # Soundscapes — M5 build plan
 
-Status: groundwork (M5.1–M5.5) detailed; build steps (M5.6–M5.10) sketched. This is the milestone's main planning file — the roadmap points here. Design rationale is in `soundscapes/write_side.md` and `soundscapes/read_side.md`; the realm mechanism is in `otis/realms/realms.md`. This doc covers what to build and in what order.
+Status: groundwork (M5.1–M5.5) built and green; build steps (M5.6–M5.10) sketched. This is the milestone's main planning file — the roadmap points here. Design rationale is in `soundscapes/write_side.md` and `soundscapes/read_side.md`; the realm mechanism is in `otis/realms/realms.md`. This doc covers what to build and in what order.
 
 ## Scope
 
