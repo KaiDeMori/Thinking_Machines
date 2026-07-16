@@ -32,6 +32,7 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 
 ## music/ — M5, not built
 
+- [music/soundscapes_build_plan.md](music/soundscapes_build_plan.md) — the M5 build plan (the milestone's main planning file).
 - [music/music_topic.md](music/music_topic.md) — the fifth button (the write side).
 - [music/soundscapes.md](music/soundscapes.md) — the thinking-time side-call (the read side).
 
