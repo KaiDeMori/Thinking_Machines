@@ -20,12 +20,12 @@ The one gated realm today is `clouds_in_the_sky`, kept in `otis/realms/dynamic/`
 
 ## The base realms
 
-Five today, authored directly in `otis/realms/` — three behavioral stances, one curated-repertoire realm, and one in-vivo smoke-test realm:
+Five today, authored directly in `otis/realms/` — three behavioral stances, one listening-stance realm, and one in-vivo smoke-test realm:
 
 - **tender** — something painful surfaces (grief, fear, shame, a raw hurt): Otis stops steering, stops fixing, stays present and honest, keeps it short, and knows its edge (points to real help when someone is in danger).
 - **scaffold_yield** — the struggle has stopped being productive: graduated help, and yielding real help (even the answer) when withholding would only harm.
 - **enough** — the session has ripened: a natural close.
-- **soundscape** — the curated listening repertoire and how-tos (music, web-radio stations, ambient and "pure" soundscapes, noise, a room's own quiet), pulled when listening comes up so Otis can suggest something concrete to put on elsewhere. It carries more knowledge than a pure stance — a soft exception to the line above, not the structural one the online realm makes by coupling tools. It is also the single curated source the soundscape thinking-time side-call reads, attached to that Haiku call as context rather than pulled through `read_realm`. Fully offline: it couples no tools.
+- **soundscape** — the listening stance: how Otis suggests something concrete to put on elsewhere (audio + environment as one unit, handed over), plus a compact repertoire sketch — the families and a handful of named anchors. Pulled when listening comes up. It carries a little more than a pure stance — a soft exception to the line above, not the structural one the online realm makes by coupling tools. The deep, link-bearing repertoire is not here: it lives in `otis/soundscapes/repertoire.md`, the catalogue the soundscape thinking-time side-call attaches to its Haiku call. The realm itself is reached only through `read_realm`. Fully offline: it couples no tools.
 - **pirates** — an in-vivo smoke-test realm: Otis talks like a pirate (with 🏴‍☠️ 🦜) when nautical topics surface. Kept on purpose — a successful realm-pull is then unmistakable at a glance, so it doubles as a live check that the mechanism works end to end.
 
 Adding a base realm is authoring one `otis/realms/<name>.realm.md` file with the `name`/`description` frontmatter; the registry, the tool enum, and the listing pick it up. A gated realm follows the same shape, one folder over (see Gated realms above). New realms are collected in `misc/future_ideas.md`.

@@ -1,6 +1,5 @@
 import { request_side_call } from "../anthropic/side_call";
 import { auxiliary_model } from "../anthropic/anthropic_models";
-import { find_realm_body } from "../otis/realm_tools";
 import { read_active_topic } from "../storage/topic_store";
 import { read_current_user_id } from "../storage/user_store";
 import { read_person_information } from "../storage/person_information_store";
@@ -9,6 +8,7 @@ import type { Thinking_visual_context } from "./thinking_visual";
 import salient_words_instruction from "./prompts/salient_words.md?raw";
 import away_hints from "./prompts/away_hints.md?raw";
 import soundscape_instruction from "./prompts/soundscape.md?raw";
+import soundscape_repertoire from "../../otis/soundscapes/repertoire.md?raw";
 
 const max_salient_words = 7;
 const salient_words_max_tokens = 256;
@@ -52,7 +52,7 @@ async function build_soundscape_context(): Promise<string> {
     read_conversation_excerpt(),
   ]);
   const sections = [
-    labelled_section("Repertoire", find_realm_body("soundscape") ?? ""),
+    labelled_section("Repertoire", soundscape_repertoire),
     labelled_section("Listener", taste),
     labelled_section("Conversation", conversation_excerpt),
   ].filter((section) => section.length > 0);
