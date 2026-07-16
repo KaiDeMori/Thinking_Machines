@@ -6,17 +6,24 @@ import interests_intent_layer from "../../otis/intents/interests.intent.md?raw";
 import on_your_mind_intent_layer from "../../otis/intents/on_your_mind.intent.md?raw";
 import discuss_intent_layer from "../../otis/intents/discuss.intent.md?raw";
 import clouds_in_the_sky_intent_layer from "../../otis/intents/clouds_in_the_sky.intent.md?raw";
+import soundscape_intent_layer from "../../otis/intents/soundscape.intent.md?raw";
 
 export { otis_character_layer, otis_notebook_stance_layer, otis_meet_otis_script_layer };
 
-export type Intent_id = "learn_about" | "interests" | "on_your_mind" | "discuss" | "clouds_in_the_sky";
+export type Intent_id =
+  | "learn_about"
+  | "interests"
+  | "on_your_mind"
+  | "discuss"
+  | "clouds_in_the_sky"
+  | "soundscape";
 
 export interface Available_intent {
   intent_id: Intent_id;
   intent_layer: string;
 }
 
-/** The four static topic-start buttons, rendered every time. */
+/** The five static topic-start buttons, rendered every time. */
 export const available_intents: Available_intent[] = [
   {
     intent_id: "learn_about",
@@ -33,6 +40,10 @@ export const available_intents: Available_intent[] = [
   {
     intent_id: "discuss",
     intent_layer: discuss_intent_layer,
+  },
+  {
+    intent_id: "soundscape",
+    intent_layer: soundscape_intent_layer,
   },
 ];
 

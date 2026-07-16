@@ -2,7 +2,7 @@
 
 A **realm** is a transient stance layer — a *mode of being*, not a *body of knowing* — layered into the prompt only while it's relevant, then dropped. Realms keep the always-on core (`../Otis.md`) small. The core must stand alone and stay in character with **zero** realms loaded; a realm only *enriches*, never *rescues* (so a missed or failed load degrades to plain-good Otis, never to broken Otis).
 
-The stance/knowledge line is blurry, so this is a soft rule: a realm may lean toward carrying more knowledge and hints rather than a pure mode of being — the planned `soundscape` realm, a curated listening repertoire, is one such — and that is only a *slight* exception, not a break from it.
+The stance/knowledge line is blurry, so this is a soft rule: a realm may lean toward carrying more knowledge and hints rather than a pure mode of being — the `soundscape` realm, a curated listening repertoire, is one such — and that is only a *slight* exception, not a break from it.
 
 ## Naming
 
@@ -33,4 +33,4 @@ The realm listing and the reach-for-a-realm stance live **inside the `read_realm
 
 ## Status
 
-The behavioral realms — `tender`, `scaffold_yield`, `enough` — are authored (continuous craft, refined by hand), alongside `pirates`, an in-vivo smoke-test realm kept in the roster to make a successful realm-pull unmistakable. The one gated realm, `clouds_in_the_sky`, kept in `dynamic/`, is authored too. The `read_realm` loading seam is **built** (`src/otis/realm_tools.ts` builds the base registry from a flat build-time glob of this folder, a second gated registry from a flat glob of `dynamic/`, and a `build_realm_tool_bundle` factory over either, composed via `compose_tool_bundles`); the base bundle rides both the topic-conversation turn and meet-Otis, the gated bundle only its own intent's turn. See [../../planning/roadmap_and_milestones.md](../../planning/roadmap_and_milestones.md).
+The behavioral realms — `tender`, `scaffold_yield`, `enough` — are authored (continuous craft, refined by hand), alongside `pirates`, an in-vivo smoke-test realm kept in the roster to make a successful realm-pull unmistakable. The one gated realm, `clouds_in_the_sky`, kept in `dynamic/`, is authored too. `soundscape`, the curated listening repertoire, is registered but stubbed — its build lands with M5, its repertoire is authored after. The `read_realm` loading seam is **built** (`src/otis/realm_tools.ts` builds the base registry from a flat build-time glob of this folder, a second gated registry from a flat glob of `dynamic/`, and a `build_realm_tool_bundle` factory over either, composed via `compose_tool_bundles`); the base bundle rides both the topic-conversation turn and meet-Otis, the gated bundle only its own intent's turn. See [../../planning/roadmap_and_milestones.md](../../planning/roadmap_and_milestones.md).

@@ -1,6 +1,6 @@
 # Soundscapes — M5 build plan
 
-Status: groundwork (M5.1–M5.5) built and green; build steps M5.6–M5.9 detailed; M5.10 closes; authoring follows. This is the milestone's main planning file — the roadmap points here. Design rationale is in `soundscapes/write_side.md` and `soundscapes/read_side.md`; the realm mechanism is in `otis/realms/realms.md`. This doc covers what to build and in what order.
+Status: groundwork (M5.1–M5.5) and the build cluster (M5.6–M5.9) built and green; M5.10 closes; authoring follows. This is the milestone's main planning file — the roadmap points here. Design rationale is in `soundscapes/write_side.md` and `soundscapes/read_side.md`; the realm mechanism is in `otis/realms/realms.md`. This doc covers what to build and in what order.
 
 ## Scope
 
@@ -39,19 +39,21 @@ The groundwork is built and green. M5.6–M5.9 consume these, already in place:
 
 ## Build
 
-### M5.6 — Soundscape intent and button
+M5.6–M5.9 are built and green, on stub content exactly as specified below; M5.10 (tests and close) and authoring remain.
+
+### M5.6 — Soundscape intent and button (built)
 
 In `otis_prose_layers.ts`: add `import soundscape_intent_layer from "../../otis/intents/soundscape.intent.md?raw"`, add `"soundscape"` to the `Intent_id` union, and append `{ intent_id: "soundscape", intent_layer: soundscape_intent_layer }` to `available_intents` (the fifth entry, after `discuss`). `find_intent_by_id` then resolves it via `known_intents`, and `topic_start_page.ts` renders the button automatically (label from `intent_questions.soundscape`, already in place). No change to `prompt_box.ts`: the soundscape turn falls through to the default `realm_tool_bundle`, and the soundscape realm is reachable because it is a base realm. Create `otis/intents/soundscape.intent.md` as a raw-prose stub (one placeholder line; intent files carry no frontmatter).
 
-### M5.7 — Soundscape realm file
+### M5.7 — Soundscape realm file (built)
 
 Create `otis/realms/soundscape.realm.md`: frontmatter `name: soundscape` plus a `description` (the when-to-reach line the `read_realm` listing shows main-Otis), and a non-empty placeholder body — `parse_realm_file` drops a file missing any of name/description/body, so the stub must be complete. The base glob then registers it automatically, so `read_realm` lists it and `find_realm_body("soundscape")` returns the body. Add `soundscape` to the roster in `otis/realms/README.md` Status (noted as stubbed). The real description and repertoire are authored later.
 
-### M5.8 — Soundscape side-call
+### M5.8 — Soundscape side-call (built)
 
 Fill `request_soundscape` in `build_thinking_visual_context` (it returns the fallback today). Compose the context from labelled sections — the repertoire (`find_realm_body("soundscape")`), the listener (`read_listener_taste()`), and the current conversation (`read_conversation_excerpt`) — dropping empty ones; if all are empty, return the fallback without a call. Otherwise `request_side_call({ model: auxiliary_model, instruction: soundscape_instruction, context, max_tokens })` (a small budget, ~200); return the trimmed reply, or the fallback on null/empty (never throws). Add `import soundscape_instruction from "./prompts/soundscape.md?raw"` and create that file as a stub whose brief is: one suggestion naming both audio and environment, one or two sentences, a link when the repertoire offers one, fitting the conversation's mood.
 
-### M5.9 — Soundscape visual
+### M5.9 — Soundscape visual (built)
 
 Add `src/thinking_visuals/visuals/soundscape.ts` with `create_soundscape(context): Active_thinking_visual`, modelled on `away.ts`: on `start()` call `context.request_soundscape()` and, guarding against `dispose`, set a container's `innerHTML = render_markdown_to_safe_html(suggestion)` (links open in a new tab via the renderer); `finish()` / `dispose()` mirror `away`. Add `styles/soundscape.css` for the centred suggestion (model on `away.css`). Register in `thinking_visual_catalog.ts`: `{ id: "soundscape", world_id: "soundscape", hint_icon: "🎧", accessible_name: "Soundscape", create: create_soundscape }`. The shelf surfaces it automatically — a world outside the cloud switch hits the shelf's `default` case, one button with the `Mode_placeholder` image and the accessible name, exactly like `away`; no thumbnail or custom-style wiring. Depends on M5.8.
 

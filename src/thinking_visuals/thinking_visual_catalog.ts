@@ -3,6 +3,7 @@ import { create_fractal_clouds } from "./visuals/fractal_clouds";
 import { create_fractal_clouds_WebGL } from "./visuals/fractal_clouds_WebGL";
 import { create_animated_typography } from "./visuals/animated_typography";
 import { create_away } from "./visuals/away";
+import { create_soundscape } from "./visuals/soundscape";
 import type { Thinking_visual } from "./thinking_visual";
 
 export const thinking_visuals: readonly Thinking_visual[] = [
@@ -40,5 +41,12 @@ export const thinking_visuals: readonly Thinking_visual[] = [
     hint_icon: "☕",
     accessible_name: "Away",
     create: create_away,
+  },
+  {
+    id: "soundscape",
+    world_id: "soundscape",
+    hint_icon: "🎧",
+    accessible_name: "Soundscape",
+    create: create_soundscape,
   },
 ];

@@ -1,5 +1,6 @@
 import { request_side_call } from "../anthropic/side_call";
 import { auxiliary_model } from "../anthropic/anthropic_models";
+import { find_realm_body } from "../otis/realm_tools";
 import { read_active_topic } from "../storage/topic_store";
 import { read_current_user_id } from "../storage/user_store";
 import { read_person_information } from "../storage/person_information_store";
@@ -7,9 +8,11 @@ import { read_notebook } from "../storage/notebook_store";
 import type { Thinking_visual_context } from "./thinking_visual";
 import salient_words_instruction from "./prompts/salient_words.md?raw";
 import away_hints from "./prompts/away_hints.md?raw";
+import soundscape_instruction from "./prompts/soundscape.md?raw";
 
 const max_salient_words = 7;
 const salient_words_max_tokens = 256;
+const soundscape_max_tokens = 200;
 const listening_page_title = "Listening";
 
 export function build_thinking_visual_context(): Thinking_visual_context {
@@ -29,9 +32,35 @@ export function build_thinking_visual_context(): Thinking_visual_context {
       return static_away_hint();
     },
     async request_soundscape() {
-      return static_soundscape_fallback();
+      const context = await build_soundscape_context();
+      if (!context) return static_soundscape_fallback();
+      const reply_text = await request_side_call({
+        model: auxiliary_model,
+        instruction: soundscape_instruction,
+        context,
+        max_tokens: soundscape_max_tokens,
+      });
+      const trimmed = reply_text?.trim();
+      return trimmed ? trimmed : static_soundscape_fallback();
     },
   };
+}
+
+async function build_soundscape_context(): Promise<string> {
+  const [taste, conversation_excerpt] = await Promise.all([
+    read_listener_taste(),
+    read_conversation_excerpt(),
+  ]);
+  const sections = [
+    labelled_section("Repertoire", find_realm_body("soundscape") ?? ""),
+    labelled_section("Listener", taste),
+    labelled_section("Conversation", conversation_excerpt),
+  ].filter((section) => section.length > 0);
+  return sections.join("\n\n");
+}
+
+function labelled_section(label: string, body: string): string {
+  return body.trim() ? `${label}:\n${body.trim()}` : "";
 }
 
 async function read_conversation_excerpt(): Promise<string> {

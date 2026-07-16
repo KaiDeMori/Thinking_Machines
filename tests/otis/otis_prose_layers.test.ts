@@ -3,12 +3,13 @@ import { describe, it, expect } from "vitest";
 import { available_intents, find_intent_by_id } from "@src/otis/otis_prose_layers";
 
 describe("otis_prose_layers — known vs rendered intents", () => {
-  it("renders exactly the four static intents", () => {
+  it("renders exactly the five static intents", () => {
     expect(available_intents.map((intent) => intent.intent_id)).toEqual([
       "learn_about",
       "interests",
       "on_your_mind",
       "discuss",
+      "soundscape",
     ]);
   });
 

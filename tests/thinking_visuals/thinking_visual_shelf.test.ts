@@ -18,6 +18,7 @@ describe("thinking_visual_shelf — shipped_clusters", () => {
       "fractal_clouds_WebGL",
       "animated_typography",
       "away",
+      "soundscape",
     ]);
   });
 

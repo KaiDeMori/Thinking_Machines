@@ -14,9 +14,11 @@ Online tools are built: Otis reaches the web on the main turn through the online
 
 The **first/second-person sweep** is done: a per-file check across every assembled-prompt layer (character, intents, notebook_stance, the realm bodies, the meet-Otis script, and the rendered user-context headings) confirmed each holds the single I=Otis / you=person frame — no piece reintroduces a second-person-Otis frame.
 
+**M5 — Soundscapes** is under way. The build cluster M5.6–M5.9 is now built and green too (40 files / 239 tests): the fifth static intent (`soundscape`, button "How about music?", `src/otis/otis_prose_layers.ts`), the curated `soundscape` realm (registered in the base registry, stub body — `otis/realms/soundscape.realm.md`), the read-side side-call (`request_soundscape` on `Thinking_visual_context` in `thinking_visual_content.ts`, composing labelled realm-body/listener-taste/conversation-excerpt sections over Haiku via `request_side_call`, falling back statically when the context is empty or the call fails), and the soundscape thinking-time visual (`create_soundscape`, its CSS, and the catalog entry — shelf and dev-gallery wiring needed no changes, both already generic over the catalog) are all in place on stub content. Detail: the build plan's *Build* chapter.
+
 ## Next step
 
-**M5 — Soundscapes** is under way. The groundwork seams (M5.1–M5.5) are built and green (40 files / 238 tests); their detail is the build plan's *What's done* chapter. Next is the build cluster M5.6–M5.9 — stub the `soundscape` intent and realm with the intent registration, then the read-side side-call and the soundscape visual — then M5.10 closes and the authoring phase fills the stubs. Detail and ordering: `soundscapes/build_plan.md` (design: `soundscapes/write_side.md`, `soundscapes/read_side.md`).
+M5.10 closes the milestone: a final tests-and-close pass per its checklist in `soundscapes/build_plan.md` (most assertions already updated alongside the M5.6–M5.9 build itself). Then the authoring phase fills the three stubs — `otis/intents/soundscape.intent.md`, `otis/realms/soundscape.realm.md`, `src/thinking_visuals/prompts/soundscape.md` — with real prose, touching no code. Detail and ordering: `soundscapes/build_plan.md` (design: `soundscapes/write_side.md`, `soundscapes/read_side.md`).
 
 ## Pointers
 
