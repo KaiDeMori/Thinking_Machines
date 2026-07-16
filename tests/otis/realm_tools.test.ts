@@ -101,7 +101,7 @@ describe("evaluate_read_realm", () => {
 describe("the authored realm registry", () => {
   // This list is the manual guard on realm discovery — update it whenever a realm file is added or
   // removed. "pirates" is the in-vivo smoke-test realm, kept in the roster on purpose.
-  const expected_names = ["enough", "pirates", "scaffold_yield", "tender"];
+  const expected_names = ["enough", "online", "pirates", "scaffold_yield", "tender"];
 
   it("loads the authored realms with non-empty descriptions and bodies", () => {
     expect(realm_registry.map((realm) => realm.name).sort()).toEqual(expected_names);
@@ -143,7 +143,7 @@ describe("the dynamic realm registry and the clouds-turn bundle", () => {
 
   it("unions the base and dynamic registries into the clouds-turn bundle's enum", () => {
     expect(realm_name_enum(clouds_realm_tool_bundle.tools[0] as Anthropic.Tool).sort()).toEqual(
-      ["clouds_in_the_sky", "enough", "pirates", "scaffold_yield", "tender"],
+      ["clouds_in_the_sky", "enough", "online", "pirates", "scaffold_yield", "tender"],
     );
   });
 
