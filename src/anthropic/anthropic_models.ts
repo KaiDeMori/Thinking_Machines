@@ -22,6 +22,23 @@ export const otis_model: Online_model_id = "claude-sonnet-5";
 export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5";
 
 /**
+ * Kill switch for the online-tools capability (server-side web_search / web_fetch) — edited by
+ * hand, not exposed in the UI. Gates whether the online realm's tool specs are ever composed into
+ * the main turn.
+ */
+export const enable_online_mode = true;
+
+/**
+ * The native online tools: server-executed and dispatch-less, unlike the app's own custom tools.
+ * The one shared definition for every path that opts into online mode — a side-call, or the main
+ * turn when the online realm is composed.
+ */
+export const online_native_tools: Anthropic.ToolUnion[] = [
+  { name: "web_search", type: "web_search_20260209" },
+  { name: "web_fetch", type: "web_fetch_20260209" },
+];
+
+/**
  * Reasoning effort for otis_model's turns — edited by hand while tuning settings.
  * Derived from the SDK's own OutputConfig type, so only values the API actually accepts are
  * assignable here. auxiliary_model (Haiku) has no effort/thinking parameter; this does not apply

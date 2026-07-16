@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 import type { Tool_result_payload } from "../anthropic/anthropic_client_seam";
+import { enable_online_mode, online_native_tools } from "../anthropic/anthropic_models";
 import { create_logger } from "../diagnostics/otis_log";
 import type { Tool_bundle } from "./tool_composition";
 
@@ -126,7 +127,43 @@ export function build_realm_tool_bundle(registry: Realm_entry[]): Tool_bundle {
   };
 }
 
-export const realm_tool_bundle: Tool_bundle = build_realm_tool_bundle(realm_registry);
+// The online realm is the one realm that carries tools: reading it is only worth anything
+// alongside the native web_search/web_fetch specs, so the two are composed as a single unit —
+// never one without the other — rather than left for the base glob to treat as pure prose.
+const online_realm_name = "online";
+
+export function split_online_realm(
+  registry: Realm_entry[],
+): { prose_realms: Realm_entry[]; online_realm: Realm_entry | undefined } {
+  return {
+    prose_realms: registry.filter((realm) => realm.name !== online_realm_name),
+    online_realm: registry.find((realm) => realm.name === online_realm_name),
+  };
+}
+
+export function build_online_coupled_bundle(
+  prose_realms: Realm_entry[],
+  online_realm: Realm_entry | undefined,
+): Tool_bundle {
+  const registry = online_realm ? [...prose_realms, online_realm] : prose_realms;
+  const bundle = build_realm_tool_bundle(registry);
+  if (!online_realm) return bundle;
+  return { tools: [...bundle.tools, ...online_native_tools], dispatch: bundle.dispatch };
+}
+
+const { prose_realms, online_realm } = split_online_realm(realm_registry);
+const gated_online_realm = enable_online_mode ? online_realm : undefined;
+
+realm_log.log("online coupling", {
+  enabled: enable_online_mode,
+  present: online_realm !== undefined,
+  composed: gated_online_realm !== undefined,
+});
+
+export const realm_tool_bundle: Tool_bundle = build_online_coupled_bundle(
+  prose_realms,
+  gated_online_realm,
+);
 
 // Realms reachable only on one dynamic topic's turn, never through the base bundle above. Kept in
 // their own subfolder so the base glob's non-recursion excludes them without a manual exclude list.
@@ -147,7 +184,7 @@ realm_log.log("dynamic registry built", {
   names: dynamic_realm_registry.map((realm) => realm.name),
 });
 
-export const clouds_realm_tool_bundle: Tool_bundle = build_realm_tool_bundle([
-  ...realm_registry,
-  ...dynamic_realm_registry,
-]);
+export const clouds_realm_tool_bundle: Tool_bundle = build_online_coupled_bundle(
+  [...prose_realms, ...dynamic_realm_registry],
+  gated_online_realm,
+);

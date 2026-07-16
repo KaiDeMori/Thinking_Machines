@@ -6,11 +6,14 @@ import {
   build_realm_registry,
   build_read_realm_tool,
   build_realm_tool_bundle,
+  build_online_coupled_bundle,
   evaluate_read_realm,
   realm_registry,
   read_realm_tool,
+  realm_tool_bundle,
   dynamic_realm_registry,
   clouds_realm_tool_bundle,
+  split_online_realm,
   type Realm_entry,
 } from "@src/otis/realm_tools";
 
@@ -129,6 +132,59 @@ describe("build_realm_tool_bundle", () => {
       text: "the tender stance",
       is_error: false,
     });
+  });
+});
+
+describe("split_online_realm", () => {
+  it("pulls the online entry out of a registry, leaving the rest as prose realms", () => {
+    const registry: Realm_entry[] = [
+      { name: "tender", description: "d1", body: "b1" },
+      { name: "online", description: "d2", body: "b2" },
+      { name: "pirates", description: "d3", body: "b3" },
+    ];
+    const { prose_realms, online_realm } = split_online_realm(registry);
+    expect(prose_realms.map((realm) => realm.name)).toEqual(["tender", "pirates"]);
+    expect(online_realm?.name).toBe("online");
+  });
+
+  it("returns undefined for online_realm when no realm is named 'online'", () => {
+    const registry: Realm_entry[] = [{ name: "tender", description: "d", body: "b" }];
+    const { prose_realms, online_realm } = split_online_realm(registry);
+    expect(prose_realms).toEqual(registry);
+    expect(online_realm).toBeUndefined();
+  });
+});
+
+describe("build_online_coupled_bundle — the online realm's tool coupling", () => {
+  const prose_realms: Realm_entry[] = [{ name: "tender", description: "d", body: "the tender stance" }];
+  const online_realm: Realm_entry = { name: "online", description: "reach the web", body: "the online stance" };
+
+  it("composes the realm entry and the native tools together when the online realm is present", async () => {
+    const bundle = build_online_coupled_bundle(prose_realms, online_realm);
+    const tool_names = bundle.tools.map((tool) => tool.name);
+    expect(tool_names).toEqual(["read_realm", "web_search", "web_fetch"]);
+    expect(realm_name_enum(bundle.tools[0] as Anthropic.Tool)).toEqual(["tender", "online"]);
+    expect(await bundle.dispatch!(call("read_realm", { realm_name: "online" }))).toEqual({
+      text: "the online stance",
+      is_error: false,
+    });
+  });
+
+  it("carries neither the realm entry nor the native tools when the online realm is absent", () => {
+    const bundle = build_online_coupled_bundle(prose_realms, undefined);
+    expect(bundle.tools.map((tool) => tool.name)).toEqual(["read_realm"]);
+    expect(realm_name_enum(bundle.tools[0] as Anthropic.Tool)).toEqual(["tender"]);
+  });
+});
+
+describe("realm_tool_bundle — the real, online-mode-enabled export", () => {
+  it("carries the native online tools alongside read_realm", () => {
+    expect(realm_tool_bundle.tools.map((tool) => tool.name)).toEqual([
+      "read_realm",
+      "web_search",
+      "web_fetch",
+    ]);
+    expect(realm_name_enum(realm_tool_bundle.tools[0] as Anthropic.Tool)).toContain("online");
   });
 });
 

@@ -29,7 +29,7 @@ Four today, authored directly in `otis/realms/` — three behavioral stances and
 
 Adding a base realm is authoring one `otis/realms/<name>.realm.md` file with the `name`/`description` frontmatter; the registry, the tool enum, and the listing pick it up. A gated realm follows the same shape, one folder over (see Gated realms above). New realms are collected in `misc/future_ideas.md`.
 
-## The online realm — the one realm that carries tools (planned)
+## The online realm — the one realm that carries tools
 
 Every realm above is pure prose: `read_realm` returns a stance body and the toolset is untouched. The online realm is the exception, and the only one of its kind. It exists so Otis can reach the web — verify a claim, pull a concrete citation — when a moment genuinely calls for it, while an ordinary conversation stays fully offline.
 

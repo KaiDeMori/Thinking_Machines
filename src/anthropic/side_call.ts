@@ -1,18 +1,11 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 import { request_otis_reply } from "./anthropic_client_seam";
-import type { Model_id, Online_model_id } from "./anthropic_models";
+import { online_native_tools, type Model_id, type Online_model_id } from "./anthropic_models";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 
 const side_call_log = create_logger("side-call");
-
-// The native online tools, attached whenever a side-call opts in. Server-executed and
-// dispatch-less, unlike the app's own custom tools.
-const online_tools: Anthropic.ToolUnion[] = [
-  { name: "web_search", type: "web_search_20260209" },
-  { name: "web_fetch", type: "web_fetch_20260209" },
-];
 
 type Side_call_shared_options = {
   instruction: string;
@@ -37,7 +30,7 @@ export function build_side_call_request(
     messages: [{ role: "user", content: user_content }],
   };
   if (options.system) request.system = options.system;
-  const tools = [...(options.online ? online_tools : []), ...(options.tools ?? [])];
+  const tools = [...(options.online ? online_native_tools : []), ...(options.tools ?? [])];
   if (tools.length > 0) request.tools = tools;
   return request;
 }

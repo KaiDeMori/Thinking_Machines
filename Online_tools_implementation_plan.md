@@ -1,6 +1,8 @@
 # Online tools — implementation plan
 
-The next build: server-side online tools (`web_search` / `web_fetch`) on the main Otis turn, plus the seam refactors that ready the code for M5. Start with the spike, then do the refactors in order.
+**Done — all six steps landed, `tsc`/suite green.** Kept below as the historical build record; current design lives in `planning/platform/model_providers.md` and `planning/otis/realms/realms.md`, current status in `Status.md`.
+
+Server-side online tools (`web_search` / `web_fetch`) on the main Otis turn, plus the seam refactors that readied the code for M5. Start with the spike, then do the refactors in order.
 
 Design of record: `planning/platform/model_providers.md` (Server-side online tools), `planning/otis/realms/realms.md` (the online realm), `planning/otis/prompt_composition.md` (side-calls).
 
