@@ -105,6 +105,30 @@ describe("drive_tool_loop", () => {
     expect(result_block).toMatchObject({ tool_use_id: "t9", is_error: true, content: error_result.text });
   });
 
+  it("resumes a pause_turn by re-sending the assistant content with no new user message", async () => {
+    const paused = {
+      stop_reason: "pause_turn",
+      content: [{ type: "text", text: "still searching…" }],
+    } as unknown as Anthropic.Message;
+    const { create_message, seen_messages } = scripted_creator([
+      paused,
+      final_text_message("here is what I found"),
+    ]);
+    let dispatched = 0;
+    const outcome = await drive_tool_loop(create_message, start, async () => {
+      dispatched += 1;
+      return { text: "", is_error: false };
+    });
+    expect(outcome).toEqual({ status: "reply_ready", reply_text: "here is what I found" });
+    expect(dispatched).toBe(0);
+
+    expect(seen_messages).toHaveLength(2);
+    expect(seen_messages[0]).toEqual(start);
+    const resend = seen_messages[1];
+    expect(resend).toHaveLength(2);
+    expect(resend[1]).toEqual({ role: "assistant", content: paused.content });
+  });
+
   it("stops with a failure outcome if the model never finishes using tools", async () => {
     const { create_message } = scripted_creator([
       tool_use_message("loop", "notebook_page_titles", {}),

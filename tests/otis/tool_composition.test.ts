@@ -46,4 +46,28 @@ describe("compose_tool_bundles", () => {
     };
     expect(() => compose_tool_bundles([bundle, bundle])).toThrow("both define a tool named 'dup'");
   });
+
+  it("carries a dispatch-less bundle's tools into the merged list without requiring a dispatcher", () => {
+    const native: Tool_bundle = { tools: [tool("web_search")] };
+    const custom: Tool_bundle = {
+      tools: [tool("notebook_read_page")],
+      dispatch: async (tool_use) => ({ text: `custom:${tool_use.name}`, is_error: false }),
+    };
+    const { tools } = compose_tool_bundles([native, custom]);
+    expect(tools.map((each) => each.name)).toEqual(["web_search", "notebook_read_page"]);
+  });
+
+  it("reports a dispatch-less tool's call as unknown rather than routing it anywhere", async () => {
+    const native: Tool_bundle = { tools: [tool("web_search")] };
+    const { dispatch } = compose_tool_bundles([native]);
+    const result = await dispatch(call("web_search"));
+    expect(result.is_error).toBe(true);
+    expect(result.text).toContain("Unknown tool 'web_search'");
+  });
+
+  it("still catches a duplicate name when only one of the two bundles has a dispatcher", () => {
+    const native: Tool_bundle = { tools: [tool("dup")] };
+    const custom: Tool_bundle = { tools: [tool("dup")], dispatch: async () => ({ text: "", is_error: false }) };
+    expect(() => compose_tool_bundles([native, custom])).toThrow("both define a tool named 'dup'");
+  });
 });

@@ -69,6 +69,13 @@ export async function drive_tool_loop(
   const messages: Anthropic.MessageParam[] = [...initial_messages];
   for (let round = 0; round < max_tool_rounds; round += 1) {
     const message = await create_message(messages);
+    // A native tool (e.g. web_search) can run long enough that Anthropic pauses the turn
+    // server-side. Resuming is a re-call with the assistant content re-appended and no new
+    // user message — the same shape the model already used to carry on.
+    if (message.stop_reason === "pause_turn") {
+      messages.push({ role: "assistant", content: message.content });
+      continue;
+    }
     if (message.stop_reason !== "tool_use") {
       return { status: "reply_ready", reply_text: extract_all_text(message) };
     }

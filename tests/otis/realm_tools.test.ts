@@ -124,8 +124,8 @@ describe("build_realm_tool_bundle", () => {
   it("builds a bundle whose tool and dispatch both reflect the given registry", async () => {
     const registry: Realm_entry[] = [{ name: "tender", description: "d", body: "the tender stance" }];
     const bundle = build_realm_tool_bundle(registry);
-    expect(realm_name_enum(bundle.tools[0])).toEqual(["tender"]);
-    expect(await bundle.dispatch(call("read_realm", { realm_name: "tender" }))).toEqual({
+    expect(realm_name_enum(bundle.tools[0] as Anthropic.Tool)).toEqual(["tender"]);
+    expect(await bundle.dispatch!(call("read_realm", { realm_name: "tender" }))).toEqual({
       text: "the tender stance",
       is_error: false,
     });
@@ -142,15 +142,15 @@ describe("the dynamic realm registry and the clouds-turn bundle", () => {
   });
 
   it("unions the base and dynamic registries into the clouds-turn bundle's enum", () => {
-    expect(realm_name_enum(clouds_realm_tool_bundle.tools[0]).sort()).toEqual(
+    expect(realm_name_enum(clouds_realm_tool_bundle.tools[0] as Anthropic.Tool).sort()).toEqual(
       ["clouds_in_the_sky", "enough", "pirates", "scaffold_yield", "tender"],
     );
   });
 
   it("resolves both a base realm and the clouds realm through the same dispatch", async () => {
-    const tender = await clouds_realm_tool_bundle.dispatch(call("read_realm", { realm_name: "tender" }));
+    const tender = await clouds_realm_tool_bundle.dispatch!(call("read_realm", { realm_name: "tender" }));
     expect(tender.is_error).toBe(false);
-    const clouds = await clouds_realm_tool_bundle.dispatch(
+    const clouds = await clouds_realm_tool_bundle.dispatch!(
       call("read_realm", { realm_name: "clouds_in_the_sky" }),
     );
     expect(clouds.is_error).toBe(false);
