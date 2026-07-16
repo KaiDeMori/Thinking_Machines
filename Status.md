@@ -18,7 +18,7 @@ The **first/second-person sweep** is done: a per-file check across every assembl
 
 The online-tools feature (`Online_tools_implementation_plan.md`, repo root) is done end to end, Steps 1–6 — the feasibility spike, the typed model catalog, the `run_otis_turn` seam, the thin `request_side_call` method, the native-tool channel plus `pause_turn` resume, and the online realm's tool coupling gated by `enable_online_mode`. `tsc` / suite green (39 files, 232 tests).
 
-**M5 — Music & Soundscapes** is next, in three pieces: the "How about music?" topic (the write side — a new static intent that learns the listener and writes a Music notebook page through the existing notebook tools); an always-available **music realm** (`otis/realms/music.realm.md`, pure prose) holding the curated repertoire and how-tos, pulled by main-Otis through `read_realm`; and the soundscape thinking-time side-call (the read side — a parallel, read-only, topic-aware Haiku call, best-effort, no online tools) that attaches the same realm body plus the notebook as context. The realm is the single curated source, reached two ways (`read_realm` on the main turn; body attached to the side-call). `request_side_call` is already in place to build the read side on. Design: `music/music_topic.md`, `music/soundscapes.md`, `otis/realms/realms.md`; ordering rationale: `roadmap_and_milestones.md`.
+**M5 — Soundscapes** is next, in three pieces: the "How about music?" topic (the write side — a new static intent, id `soundscape`, that learns the listener and writes a Listening notebook page through the existing notebook tools); an always-available **soundscape realm** (`otis/realms/soundscape.realm.md`, pure prose) holding the curated repertoire and how-tos, pulled by main-Otis through `read_realm`; and the soundscape thinking-time side-call (the read side — a parallel, read-only, conversation-aware Haiku call, best-effort, no online tools) that attaches the same realm body plus the notebook as context. The realm is the single curated source, reached two ways (`read_realm` on the main turn; body attached to the side-call). `request_side_call` is already in place to build the read side on. Design: `soundscapes/write_side.md`, `soundscapes/read_side.md`, `otis/realms/realms.md`; ordering rationale: `roadmap_and_milestones.md`.
 
 ## Pointers
 
@@ -31,7 +31,7 @@ The online-tools feature (`Online_tools_implementation_plan.md`, repo root) is d
 - Realms (the `read_realm` seam and the roster) — `planning/otis/realms/realms.md`
 - Model providers (the Anthropic seam, the models, server-side online tools) — `planning/platform/model_providers.md`
 - Notebook (subject pages) + person information — `planning/otis/notebook.md`
-- Music & Soundscapes (M5) — `planning/music/music_topic.md`, `planning/music/soundscapes.md`
+- Soundscapes (M5) — `planning/soundscapes/build_plan.md`
 - Deferred M3 polish — `planning/misc/M3_TBD.md`
 - The map of the idea — `planning/INDEX.md`
 - HandOver protocol — `prompts/HandOver_protocol.md`

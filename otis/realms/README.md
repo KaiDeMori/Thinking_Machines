@@ -2,7 +2,7 @@
 
 A **realm** is a transient stance layer — a *mode of being*, not a *body of knowing* — layered into the prompt only while it's relevant, then dropped. Realms keep the always-on core (`../Otis.md`) small. The core must stand alone and stay in character with **zero** realms loaded; a realm only *enriches*, never *rescues* (so a missed or failed load degrades to plain-good Otis, never to broken Otis).
 
-The stance/knowledge line is blurry, so this is a soft rule: a realm may lean toward carrying more knowledge and hints rather than a pure mode of being — the planned `music` realm, a curated listening repertoire, is one such — and that is only a *slight* exception, not a break from it.
+The stance/knowledge line is blurry, so this is a soft rule: a realm may lean toward carrying more knowledge and hints rather than a pure mode of being — the planned `soundscape` realm, a curated listening repertoire, is one such — and that is only a *slight* exception, not a break from it.
 
 ## Naming
 
