@@ -35,6 +35,7 @@ export const UI_strings_english = {
       on_your_mind: "What is currently on your mind?",
       discuss: "What do you want to discuss?",
       clouds_in_the_sky: "What about those clouds in the sky?",
+      soundscape: "How about music?",
     },
   },
   create_user: {

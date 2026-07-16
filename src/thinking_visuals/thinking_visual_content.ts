@@ -1,12 +1,16 @@
 import { request_side_call } from "../anthropic/side_call";
 import { auxiliary_model } from "../anthropic/anthropic_models";
 import { read_active_topic } from "../storage/topic_store";
+import { read_current_user_id } from "../storage/user_store";
+import { read_person_information } from "../storage/person_information_store";
+import { read_notebook } from "../storage/notebook_store";
 import type { Thinking_visual_context } from "./thinking_visual";
 import salient_words_instruction from "./prompts/salient_words.md?raw";
 import away_hints from "./prompts/away_hints.md?raw";
 
 const max_salient_words = 7;
 const salient_words_max_tokens = 256;
+const listening_page_title = "Listening";
 
 export function build_thinking_visual_context(): Thinking_visual_context {
   return {
@@ -24,6 +28,9 @@ export function build_thinking_visual_context(): Thinking_visual_context {
     async request_away_hint() {
       return static_away_hint();
     },
+    async request_soundscape() {
+      return static_soundscape_fallback();
+    },
   };
 }
 
@@ -36,6 +43,21 @@ async function read_conversation_excerpt(): Promise<string> {
     if (turn.otis_reply?.trim()) parts.push(turn.otis_reply.trim());
   }
   return parts.join("\n\n");
+}
+
+export async function read_listener_taste(): Promise<string> {
+  const user_id = read_current_user_id();
+  if (!user_id) return "";
+  const [person_information, notebook] = await Promise.all([
+    read_person_information(user_id),
+    read_notebook(user_id),
+  ]);
+  const notebook_taste = notebook
+    ? (notebook.pages[listening_page_title] ?? Object.values(notebook.pages).join("\n\n"))
+    : "";
+  return [person_information ?? "", notebook_taste]
+    .filter((part) => part.trim().length > 0)
+    .join("\n\n");
 }
 
 export function parse_salient_words(reply_text: string): string[] {
@@ -52,4 +74,8 @@ function static_away_hint(): string {
     .map((line) => line.trim())
     .find((line) => line.length > 0 && !line.startsWith("#"));
   return first_line ?? "";
+}
+
+function static_soundscape_fallback(): string {
+  return "Something quiet to put on, wherever you're sitting.";
 }

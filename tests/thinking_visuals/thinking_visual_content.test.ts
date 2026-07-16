@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import {
   build_thinking_visual_context,
   parse_salient_words,
+  read_listener_taste,
 } from "@src/thinking_visuals/thinking_visual_content";
 
 describe("thinking_visual_content — parse_salient_words", () => {
@@ -38,5 +39,20 @@ describe("thinking_visual_content — graceful degradation", () => {
   it("always offers a static away invitation", async () => {
     const context = build_thinking_visual_context();
     expect(await context.request_away_hint()).toBeTruthy();
+  });
+
+  it("always offers a static soundscape suggestion", async () => {
+    const context = build_thinking_visual_context();
+    expect(await context.request_soundscape()).toBeTruthy();
+  });
+});
+
+describe("thinking_visual_content — read_listener_taste", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("reads no taste with no current user", async () => {
+    expect(await read_listener_taste()).toBe("");
   });
 });

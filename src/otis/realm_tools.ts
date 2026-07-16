@@ -113,6 +113,10 @@ export const realm_registry: Realm_entry[] = build_realm_registry(
     .map((path) => realm_files[path]),
 );
 
+export function find_realm_body(name: string): string | null {
+  return realm_registry.find((realm) => realm.name === name)?.body ?? null;
+}
+
 realm_log.log("registry built", {
   count: realm_registry.length,
   names: realm_registry.map((realm) => realm.name),

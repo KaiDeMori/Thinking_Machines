@@ -8,6 +8,7 @@ export interface Active_thinking_visual {
 export interface Thinking_visual_context {
   request_salient_words(): Promise<string[]>;
   request_away_hint(): Promise<string>;
+  request_soundscape(): Promise<string>;
 }
 
 export interface Thinking_visual {

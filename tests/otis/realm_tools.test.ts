@@ -8,6 +8,7 @@ import {
   build_realm_tool_bundle,
   build_online_coupled_bundle,
   evaluate_read_realm,
+  find_realm_body,
   realm_registry,
   read_realm_tool,
   realm_tool_bundle,
@@ -120,6 +121,18 @@ describe("the authored realm registry", () => {
 
   it("excludes the dynamic subfolder — the base glob does not recurse", () => {
     expect(realm_registry.map((realm) => realm.name)).not.toContain("clouds_in_the_sky");
+  });
+});
+
+describe("find_realm_body", () => {
+  it("returns the body of a known realm from the real registry", () => {
+    expect(find_realm_body("tender")).toBe(
+      realm_registry.find((realm) => realm.name === "tender")?.body,
+    );
+  });
+
+  it("returns null for an unknown realm name", () => {
+    expect(find_realm_body("soundscape")).toBeNull();
   });
 });
 

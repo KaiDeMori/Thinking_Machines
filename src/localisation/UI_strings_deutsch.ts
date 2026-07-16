@@ -35,6 +35,7 @@ export const UI_strings_deutsch = {
       on_your_mind: "Was geht dir gerade durch den Kopf?",
       discuss: "Worüber möchtest du dich unterhalten?",
       clouds_in_the_sky: "Was hat es mit den Wolken im Himmel auf sich?",
+      soundscape: "Wie wär's mit Musik?",
     },
   },
   create_user: {

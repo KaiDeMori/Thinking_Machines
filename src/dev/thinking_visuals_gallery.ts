@@ -109,6 +109,7 @@ function with_dev_controls(visual: Thinking_visual): Thinking_visual {
 const stub_visual_context: Thinking_visual_context = {
   request_salient_words: async () => ["clouds", "meadow", "gallery", "thinking", "machines"],
   request_away_hint: async () => "Gallery mode — no Otis involved.",
+  request_soundscape: async () => "Gallery mode — no Otis involved.",
 };
 
 const overlay = create_thinking_visual_overlay({

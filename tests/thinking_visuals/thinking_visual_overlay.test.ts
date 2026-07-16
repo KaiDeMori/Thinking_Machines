@@ -10,6 +10,7 @@ import type {
 const empty_visual_context: Thinking_visual_context = {
   request_salient_words: async () => [],
   request_away_hint: async () => "",
+  request_soundscape: async () => "",
 };
 
 function stub_visual(world_id: string): Thinking_visual {

@@ -6,6 +6,7 @@ import type { Thinking_visual_context } from "@src/thinking_visuals/thinking_vis
 const empty_visual_context: Thinking_visual_context = {
   request_salient_words: async () => [],
   request_away_hint: async () => "",
+  request_soundscape: async () => "",
 };
 
 describe("thinking_visual_shelf — shipped_clusters", () => {

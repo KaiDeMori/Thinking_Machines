@@ -31,6 +31,7 @@ export interface UI_strings {
       on_your_mind: string;
       discuss: string;
       clouds_in_the_sky: string;
+      soundscape: string;
     };
   };
   create_user: {
