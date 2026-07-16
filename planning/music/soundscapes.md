@@ -6,7 +6,7 @@ The read side of the music loop. The app produces no sound of its own — ambien
 
 Rather than play anything, Otis suggests external listening the user controls — Spotify, YouTube, a web-radio tab, a record on the shelf. Otis names something concrete and hands it over; starting it is the user's move. This sidesteps audio, licensing, and autoplay, and keeps the calm.
 
-Suggestions draw on two sources that compound over time: the **music realm** — a single, always-available realm whose body holds the curated repertoire and how-tos (web-radio stations, concrete recordings, ambient and "pure" soundscapes, discovery pointers), authored from the candidates gathered in `misc/soundscape_ideas.md` — and the notebook (as Otis learns the person's taste, the suggestions become personal). The realm is the one curated source, reached two ways: main-Otis pulls it through `read_realm` mid-conversation; the side-call below attaches its body directly. Taste is gathered conversationally, over time, never through an intake form.
+Suggestions draw on two sources that compound over time: the music realm — a single, always-available realm that holds the curated repertoire and how-tos (web-radio stations, concrete recordings, ambient and "pure" soundscapes, discovery pointers), authored from `misc/soundscape_ideas.md` — and the notebook (as Otis learns the person's taste, the suggestions become personal). The realm is the one curated source, read two ways: main-Otis through `read_realm` during the conversation; the side-call below by attaching its body. Taste is gathered conversationally, over time, never through an intake form.
 
 ## The mechanism — a thinking-time side-call
 
