@@ -1,6 +1,6 @@
 # myNoise — mynoise.net
 
-Sound generators of unusual quality, built and calibrated by a sound engineer:  Stéphane Pigeon. Nature, rooms, noise in every colour, playable in the browser. Everything below is a preset and a starting point: every generator can be tuned, slider by slider, until it fits your ears and your room.
+Sound generators of unusual quality, built and calibrated by a sound engineer: Stéphane Pigeon. Nature, rooms, noise in every colour, playable in the browser. Everything below is a preset and a starting point: every generator can be tuned, slider by slider, until it fits your ears and your room.
 
 ## Focus & Productivity
 
