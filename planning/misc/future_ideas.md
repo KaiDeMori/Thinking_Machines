@@ -38,7 +38,11 @@ A custom thinking-visual style is one self-contained wrapper JSON object plus a 
 
 # Potential new realms
 
-## scientific method & "How do we know?"
+## explorer of the mind
+
+Deliberate inner-state work: meditation, quantified self, and the experimental end of sound — binaural beats and entrainment. Parked here deliberately after being considered for (and removed from) the soundscape realm: binaural entrainment is the one sound-suggestion that *does something to the listener*, so it can also cause discomfort, and it needs guidance and experimentation — the opposite of the soundscape realm's harmless hand-it-over suggestions. It belongs in a topic whose framing carries informed consent: a curious "psychonaut" audience opting in.
+
+Notes for whenever this gets built: effects are real but modest and highly conditional per meta-analysis (Garcia-Argibay, Santed & Reales 2019); individual variance extends to the session's shape (some respond to smooth linear ramps, others need distinct stepped plateaus); headphones mandatory. Staged tools: myNoise's Binaural Beat Machine runs in the browser (brainwave-band presets, headphone calibration); the deep end is Gnaural, a small open-source programmable binaural synthesizer (schedules, ramps), old but maintained in its Java form.
 Not sure if this is one or two realms.
 The idea is to use the scientific method and apply it to the current Topic.
 We could help by doing some research and "pre-computing" useful tokens 😊
