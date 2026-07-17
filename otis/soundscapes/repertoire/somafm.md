@@ -1,6 +1,6 @@
 # SomaFM — somafm.com
 
-Listener-supported, commercial-free web radio from San Francisco — over thirty hand-curated channels, every one playable in the browser, no account.
+Listener-supported web radio from San Francisco — over thirty hand-curated channels, every one playable in the browser.
 
 ## Channels
 
