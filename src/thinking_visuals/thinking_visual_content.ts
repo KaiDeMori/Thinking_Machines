@@ -8,7 +8,7 @@ import type { Thinking_visual_context } from "./thinking_visual";
 import salient_words_instruction from "./prompts/salient_words.md?raw";
 import away_hints from "./prompts/away_hints.md?raw";
 import soundscape_instruction from "./prompts/soundscape.md?raw";
-import soundscape_repertoire from "../../otis/soundscapes/repertoire.md?raw";
+import { soundscape_repertoire } from "../otis/soundscape_repertoire";
 
 const max_salient_words = 7;
 const salient_words_max_tokens = 256;

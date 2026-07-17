@@ -17,7 +17,7 @@ A soundscape is one unit: the **audio** (a concrete piece, or the kind of noise 
 The content splits into two self-contained files with deliberately different depth:
 
 - **The stance** — the always-available **soundscape realm** (`otis/realms/soundscape.realm.md`), pure prose in Otis's first-person voice: how Otis suggests (audio + environment as one unit, handed over for the person to start), the person's own taste outranking the repertoire, plus a compact sketch of the families and a handful of named anchors. Main-Otis pulls it through `read_realm` mid-conversation.
-- **The catalogue** — the deep, link-bearing repertoire (`otis/soundscapes/repertoire.md`), written neutral-warm: web-radio stations, pure-soundscape sites, classical anchors, noise, with descriptions and links inline. This is what the read-side side-call attaches as its repertoire context.
+- **The catalogue** — the deep, link-bearing repertoire (`otis/soundscapes/repertoire/`, one file per source), written neutral-warm: web-radio stations, pure-soundscape sites, named recordings, noise, with descriptions and links inline. The files are assembled at build into one catalogue text (`src/otis/soundscape_repertoire.ts`), which the read-side side-call attaches as its repertoire context; dropping a well-formed source file into the folder is the whole registration.
 
 The two do not mirror each other: the realm *names* what the catalogue *details*, so adding to the catalogue never touches the realm. The intent prose only elicits taste; it carries neither.
 
@@ -27,7 +27,7 @@ The suggestion comes from a thinking-time side-call — a separate, parallel cal
 
 - Read-only over the notebook: it reads taste to personalise, never writes.
 - Conversation-aware: it sees the current conversation, so the suggestion fits the mood.
-- No online tools: it draws on the catalogue's body (`otis/soundscapes/repertoire.md`) plus the notebook, never a live web search — so it stays cheap on Haiku.
+- No online tools: it draws on the assembled catalogue (the `otis/soundscapes/repertoire/` files) plus the notebook, never a live web search — so it stays cheap on Haiku.
 - Best-effort, never blocks: on slowness or failure it falls back to a static line; the main turn and its reveal proceed untouched.
 - Links open in a new tab, handled at the markdown-render layer.
 
@@ -42,7 +42,7 @@ The write side is the **soundscape topic** (a session-start intent, its button "
 ## Where it lives
 
 - Realm (stance) — `otis/realms/soundscape.realm.md` (pure prose; the registry glob picks it up; reached only through `read_realm`).
-- Catalogue (repertoire) — `otis/soundscapes/repertoire.md` (pure prose under `otis/`, outside the realm glob; build-time `?raw` import, attached by the read-side side-call).
+- Catalogue (repertoire) — `otis/soundscapes/repertoire/` (one prose file per source, outside the realm glob; assembled at build by `src/otis/soundscape_repertoire.ts`, a flat raw glob, path-sorted and blank-line joined, attached by the read-side side-call).
 - Topic — `otis/intents/soundscape.intent.md`, registered in `src/otis/otis_prose_layers.ts`; the button label in `intent_questions` (localisation).
 - Read side — `request_soundscape` in `src/thinking_visuals/thinking_visual_content.ts`, composing the catalogue body, the listener's taste, and the conversation over Haiku via `request_side_call`, with `src/thinking_visuals/prompts/soundscape.md`.
 - Visual — `src/thinking_visuals/visuals/soundscape.ts`, registered in `thinking_visual_catalog.ts`.
