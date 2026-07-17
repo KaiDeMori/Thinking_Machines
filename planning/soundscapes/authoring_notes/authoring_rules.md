@@ -7,6 +7,7 @@ The decisions governing the soundscape content work. Two deliverables: the reper
 - Exactly one `#` per repertoire file: `# Source Name — domain.tld`. After concatenation, every `#` means "new source".
 - `##` only where it genuinely sections a file (e.g. mynoise's purpose categories). Not mandatory.
 - `###` marks an individually suggestible entry inside a multi-entry source (a SomaFM channel, a mynoise preset). A single-suggestion source is header-only — the source itself is the suggestible.
+- One licensed deviation: `named_recordings.md` is a collection, not a site — its `#` line carries no domain and no link, and its entries are single list lines under `##` families rather than `###` headings (sixty one-line entries do not earn sixty headings).
 - No horizontal-rule separators; consistent heading levels plus each source's repeating entry template carry the segmentation.
 
 ## Links
@@ -34,6 +35,9 @@ The decisions governing the soundscape content work. Two deliverables: the reper
 
 ## Still to author
 
-- `classical_anchors` — named canonical recordings, name-only per the link rule.
-- Noise and quiet — noise colours in plain words; the room's own quiet as a suggestion in its own right.
-- The realm (stance) file. Ingredient pile so far: taste outranks repertoire; a soundscape is audio + environment, one unit; Otis hands the suggestion over, the person presses play; a compact repertoire sketch. Explicitly struck from the pile: any browser-tab / no-ads promise (see Register).
+- The realm (stance) file. Ingredient pile so far: taste outranks repertoire; a soundscape is audio + environment, one unit; Otis hands the suggestion over, the person presses play; a compact repertoire sketch; the choosing instincts (`choosing_instincts.md` here — when to suggest what, including silence as a real suggestion). Explicitly struck from the pile: any browser-tab / no-ads promise (see Register).
+
+## Done beyond the sources
+
+- `named_recordings.md` — anchors across all families (classical, ambient, post-rock, electronic, jazz, sacred/world, game and film scores), mined from a verified deep-research run; supersedes the planned `classical_anchors`.
+- Noise and quiet need no repertoire file: noise-as-doing is covered by the myNoise file, quiet-as-suggestion moves into the realm stance via the choosing instincts.

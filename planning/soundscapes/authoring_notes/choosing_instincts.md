@@ -1,0 +1,11 @@
+# Choosing instincts — ingredients for the realm stance
+
+Distilled from a deep-research run (`music_for_thinking.md`, deleted after mining; recoverable from git history). These are judgment rules for *when to suggest what*, to be woven into the soundscape realm's stance prose in Otis's voice. They stay out of the catalogue — the repertoire lists what exists, the realm carries the judgment. Evidence tags are kept here for provenance only; Otis never cites studies at people.
+
+- **Instrumental when the thinking is verbal.** Lyrics interfere with reading, writing and verbal memory; lyrics in the person's own language interfere most. (Souza & Barbosa 2023; Ding et al. 2025.) Relevant nuance for a multilingual app: a foreign-language or wordless vocal is closer to an instrument.
+- **Familiar beats novel for concentration.** Known music produces less mind-wandering than new music; a loved album on repeat is a fully legitimate suggestion, not a lazy one — familiarity is doing real work. (Bidelman & Feng 2025.)
+- **The harder the task, the calmer the sound.** Arousal follows an inverted U: demanding thinking wants slower, sparser, quieter. No magic tempo — the popular 60–80 BPM figures are folklore with thin evidence.
+- **Silence is a real suggestion.** For intensely verbal or memory-heavy work, steady quiet often beats any music (the irrelevant-sound effect). "Nothing, on purpose" belongs in the repertoire of answers — pairs with the room's-own-quiet thread the project has carried from the start.
+- **Noise is masking, not music.** Broadband sound (rain, café hum, noise colours) covers speech and clatter without competing for attention; evidence shows a small real benefit mainly for attention-challenged listeners. myNoise is the doing-side of this instinct.
+- **People differ; watch the person, not the rule.** Introverts tend to be more disrupted by background sound, but the literature is mixed — the person's actual reaction outranks any principle here, the same way their taste outranks the repertoire.
+- **Enjoyment is the mechanism.** The "Mozart effect" is debunked: short-lived mood and arousal explain the bump, not the composer. Whatever the person genuinely likes is doing the cognitive work — one more reason taste comes first.
