@@ -31,8 +31,18 @@ export async function verify_api_key_connection(
   return { status: "connection_ok" };
 }
 
+export type Tool_entry_result =
+  | { outcome: "ok"; record: Record<string, unknown> }
+  | { outcome: "error"; detail: string };
+
+export interface Tool_call_entry {
+  tool_name: string;
+  call_input: unknown;
+  result: Tool_entry_result;
+}
+
 export type Otis_reply_outcome =
-  | { status: "reply_ready"; reply_text: string }
+  | { status: "reply_ready"; reply_text: string; entries: Tool_call_entry[] }
   | { status: "request_failed"; detail: string };
 
 export const otis_no_text_reply_notice = "(Otis's reply contained no text.)";
