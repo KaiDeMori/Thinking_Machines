@@ -1,0 +1,29 @@
+import type { Stored_tool_entry } from "../storage/topic_store";
+
+export interface Tool_entry_renderer {
+  to_otis: (entry: Stored_tool_entry) => string;
+  to_user: (entry: Stored_tool_entry) => string | null;
+}
+
+export type Tool_entry_registry = Record<string, Tool_entry_renderer>;
+
+// Empty in Part A — Part C registers `ruse_generator` here.
+export const tool_entry_registry: Tool_entry_registry = {};
+
+export function render_entry_to_otis(
+  entry: Stored_tool_entry,
+  registry: Tool_entry_registry = tool_entry_registry,
+): string {
+  const renderer = registry[entry.tool_name];
+  if (!renderer) throw new Error(`No renderer registered for tool entry '${entry.tool_name}'.`);
+  return renderer.to_otis(entry);
+}
+
+export function render_entries_to_user(
+  entries: Stored_tool_entry[],
+  registry: Tool_entry_registry = tool_entry_registry,
+): string[] {
+  return entries
+    .map((entry) => registry[entry.tool_name]?.to_user(entry) ?? null)
+    .filter((block): block is string => block !== null);
+}

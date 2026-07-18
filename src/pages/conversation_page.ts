@@ -16,6 +16,7 @@ import {
 } from "../storage/topic_store";
 import { create_prompt_box } from "./prompt_box";
 import { execute_pending_turn } from "../otis/topic_turn";
+import { render_entries_to_user } from "../otis/tool_entry_registry";
 import { resume_topic_session } from "./topic_session";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
 import { build_thinking_visual_context } from "../thinking_visuals/thinking_visual_content";
@@ -145,8 +146,11 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     flip_back_button.disabled = viewing_index <= 0;
     flip_forward_button.disabled = viewing_latest;
 
-    const reply = has_replies ? (complete_turns[viewing_index]?.otis_reply ?? "") : "";
-    reply_container.innerHTML = render_markdown_to_safe_html(reply);
+    const viewing_turn = has_replies ? complete_turns[viewing_index] : undefined;
+    const entry_html = render_entries_to_user(viewing_turn?.tool_entries ?? [])
+      .map((block) => render_markdown_to_safe_html(block))
+      .join("");
+    reply_container.innerHTML = entry_html + render_markdown_to_safe_html(viewing_turn?.otis_reply ?? "");
 
     prompt_box.show_first_words_invitation(!has_replies);
 

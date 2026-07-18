@@ -42,7 +42,7 @@ describe("drive_tool_loop", () => {
       dispatched += 1;
       return { text: "", is_error: false };
     });
-    expect(outcome).toEqual({ status: "reply_ready", reply_text: "just talking" });
+    expect(outcome).toEqual({ status: "reply_ready", reply_text: "just talking", entries: [] });
     expect(dispatched).toBe(0);
   });
 
@@ -56,7 +56,7 @@ describe("drive_tool_loop", () => {
       text: "",
       is_error: false,
     }));
-    expect(outcome).toEqual({ status: "reply_ready", reply_text: "" });
+    expect(outcome).toEqual({ status: "reply_ready", reply_text: "", entries: [] });
   });
 
   it("runs a requested tool, feeds the result back, and returns the final text", async () => {
@@ -70,7 +70,11 @@ describe("drive_tool_loop", () => {
       return { text: "Wrote 'the novel'.", is_error: false };
     });
 
-    expect(outcome).toEqual({ status: "reply_ready", reply_text: "noted, and here is my reply" });
+    expect(outcome).toEqual({
+      status: "reply_ready",
+      reply_text: "noted, and here is my reply",
+      entries: [],
+    });
     expect(dispatched).toHaveLength(1);
     expect(dispatched[0].name).toBe("notebook_write_page");
 
@@ -105,6 +109,77 @@ describe("drive_tool_loop", () => {
     expect(result_block).toMatchObject({ tool_use_id: "t9", is_error: true, content: error_result.text });
   });
 
+  it("collects a dispatch's attached entry, keyed by the tool's name and call input", async () => {
+    const { create_message } = scripted_creator([
+      tool_use_message("t1", "ruse_generator", { correct_statement: "The tide comes in at noon." }),
+      final_text_message("here is a statement"),
+    ]);
+    const outcome = await drive_tool_loop(create_message, start, async () => ({
+      text: "faulty statement",
+      is_error: false,
+      entry: { outcome: "ok", record: { faulty_statement: "faulty statement" } },
+    }));
+    expect(outcome).toEqual({
+      status: "reply_ready",
+      reply_text: "here is a statement",
+      entries: [
+        {
+          tool_name: "ruse_generator",
+          call_input: { correct_statement: "The tide comes in at noon." },
+          result: { outcome: "ok", record: { faulty_statement: "faulty statement" } },
+        },
+      ],
+    });
+  });
+
+  it("still collects an entry for a failed declared-tool call", async () => {
+    const { create_message } = scripted_creator([
+      tool_use_message("t1", "ruse_generator", { correct_statement: "wrong on purpose" }),
+      final_text_message("let me try again"),
+    ]);
+    const outcome = await drive_tool_loop(create_message, start, async () => ({
+      text: "That statement was not entirely true.",
+      is_error: true,
+      entry: { outcome: "error", detail: "audit_input failed" },
+    }));
+    expect(outcome.status).toBe("reply_ready");
+    if (outcome.status !== "reply_ready") throw new Error("unreachable");
+    expect(outcome.entries).toEqual([
+      {
+        tool_name: "ruse_generator",
+        call_input: { correct_statement: "wrong on purpose" },
+        result: { outcome: "error", detail: "audit_input failed" },
+      },
+    ]);
+  });
+
+  it("collects entries from two tool calls, in call order, whether in one round or across rounds", async () => {
+    const { create_message } = scripted_creator([
+      {
+        stop_reason: "tool_use",
+        content: [
+          { type: "tool_use", id: "a1", name: "tool_a", input: { n: 1 } },
+          { type: "tool_use", id: "a2", name: "tool_b", input: { n: 2 } },
+        ],
+      } as unknown as Anthropic.Message,
+      tool_use_message("a3", "tool_c", { n: 3 }),
+      final_text_message("done"),
+    ]);
+    const outcome = await drive_tool_loop(create_message, start, async (tool_use) => ({
+      text: "ok",
+      is_error: false,
+      entry: { outcome: "ok", record: { n: (tool_use.input as { n: number }).n } },
+    }));
+    expect(outcome.status).toBe("reply_ready");
+    if (outcome.status !== "reply_ready") throw new Error("unreachable");
+    expect(outcome.entries.map((entry) => entry.tool_name)).toEqual(["tool_a", "tool_b", "tool_c"]);
+    expect(outcome.entries.map((entry) => entry.result)).toEqual([
+      { outcome: "ok", record: { n: 1 } },
+      { outcome: "ok", record: { n: 2 } },
+      { outcome: "ok", record: { n: 3 } },
+    ]);
+  });
+
   it("resumes a pause_turn by re-sending the assistant content with no new user message", async () => {
     const paused = {
       stop_reason: "pause_turn",
@@ -119,7 +194,7 @@ describe("drive_tool_loop", () => {
       dispatched += 1;
       return { text: "", is_error: false };
     });
-    expect(outcome).toEqual({ status: "reply_ready", reply_text: "here is what I found" });
+    expect(outcome).toEqual({ status: "reply_ready", reply_text: "here is what I found", entries: [] });
     expect(dispatched).toBe(0);
 
     expect(seen_messages).toHaveLength(2);

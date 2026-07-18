@@ -26,7 +26,7 @@ function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_opt
   };
 }
 
-const reply_ready: Otis_reply_outcome = { status: "reply_ready", reply_text: "hello" };
+const reply_ready: Otis_reply_outcome = { status: "reply_ready", reply_text: "hello", entries: [] };
 
 describe("run_otis_turn", () => {
   it("composes the notebook and person-information tools alongside any extras, in order", async () => {

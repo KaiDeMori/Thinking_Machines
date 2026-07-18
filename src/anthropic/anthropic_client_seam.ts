@@ -54,7 +54,7 @@ export async function request_otis_reply(
   const anthropic_client = create_anthropic_client(api_key);
   try {
     const message = await anthropic_client.messages.create(request);
-    return { status: "reply_ready", reply_text: extract_all_text(message) };
+    return { status: "reply_ready", reply_text: extract_all_text(message), entries: [] };
   } catch (caught_error) {
     return { status: "request_failed", detail: describe_request_failure(caught_error) };
   }
@@ -63,6 +63,7 @@ export async function request_otis_reply(
 export interface Tool_result_payload {
   text: string;
   is_error: boolean;
+  entry?: Tool_entry_result;
 }
 
 export type Tool_dispatch = (tool_use: Anthropic.ToolUseBlock) => Promise<Tool_result_payload>;
@@ -77,6 +78,7 @@ export async function drive_tool_loop(
   dispatch: Tool_dispatch,
 ): Promise<Otis_reply_outcome> {
   const messages: Anthropic.MessageParam[] = [...initial_messages];
+  const entries: Tool_call_entry[] = [];
   for (let round = 0; round < max_tool_rounds; round += 1) {
     const message = await create_message(messages);
     // A native tool (e.g. web_search) can run long enough that Anthropic pauses the turn
@@ -87,7 +89,7 @@ export async function drive_tool_loop(
       continue;
     }
     if (message.stop_reason !== "tool_use") {
-      return { status: "reply_ready", reply_text: extract_all_text(message) };
+      return { status: "reply_ready", reply_text: extract_all_text(message), entries };
     }
     const tool_results: Anthropic.ToolResultBlockParam[] = [];
     // Dispatched one at a time, not in parallel: tools in a round may write the same store (the
@@ -95,6 +97,9 @@ export async function drive_tool_loop(
     for (const block of message.content) {
       if (block.type !== "tool_use") continue;
       const result = await dispatch(block);
+      if (result.entry) {
+        entries.push({ tool_name: block.name, call_input: block.input, result: result.entry });
+      }
       tool_results.push({
         type: "tool_result",
         tool_use_id: block.id,

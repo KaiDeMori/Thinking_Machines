@@ -13,6 +13,11 @@ import { clouds_realm_tool_bundle, realm_tool_bundle } from "./realm_tools";
 import { run_otis_turn } from "./run_otis_turn";
 import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
 import { otis_tool_bundles } from "./tool_composition";
+import {
+  render_entry_to_otis,
+  tool_entry_registry,
+  type Tool_entry_registry,
+} from "./tool_entry_registry";
 import { read_current_user } from "../storage/user_store";
 import {
   read_active_topic,
@@ -72,6 +77,7 @@ export async function execute_pending_turn(
     topic_id,
     pending_turn.turn_id,
     outcome.reply_text || otis_no_text_reply_notice,
+    outcome.entries,
   );
   return { success: true };
 }
@@ -87,13 +93,31 @@ export function build_prose_layers(selected_intent: Available_intent): Otis_pros
 export function build_conversation(
   prior_turns: Stored_turn[],
   new_user_prompt: string,
+  registry: Tool_entry_registry = tool_entry_registry,
 ): Anthropic.MessageParam[] {
   const conversation: Anthropic.MessageParam[] = [];
   for (const turn of prior_turns) {
-    if (turn.otis_reply) {
-      conversation.push({ role: "user", content: turn.user_prompt });
-      conversation.push({ role: "assistant", content: turn.otis_reply });
-    }
+    if (!turn.otis_reply) continue;
+    conversation.push({ role: "user", content: turn.user_prompt });
+    (turn.tool_entries ?? []).forEach((entry, index) => {
+      const synthetic_id = `${turn.turn_id}_entry_${index}`;
+      conversation.push({
+        role: "assistant",
+        content: [{ type: "tool_use", id: synthetic_id, name: entry.tool_name, input: entry.call_input }],
+      });
+      conversation.push({
+        role: "user",
+        content: [
+          {
+            type: "tool_result",
+            tool_use_id: synthetic_id,
+            content: render_entry_to_otis(entry, registry),
+            is_error: entry.result.outcome === "error",
+          },
+        ],
+      });
+    });
+    conversation.push({ role: "assistant", content: turn.otis_reply });
   }
   conversation.push({ role: "user", content: new_user_prompt });
   return conversation;

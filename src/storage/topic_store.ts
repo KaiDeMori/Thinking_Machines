@@ -9,6 +9,16 @@ import { read_active_topic_pointer } from "./session_state_store";
 
 const max_topic_title_length = 60;
 
+export type Stored_tool_entry_result =
+  | { outcome: "ok"; record: Record<string, unknown> }
+  | { outcome: "error"; detail: string };
+
+export interface Stored_tool_entry {
+  tool_name: string;
+  call_input: unknown;
+  result: Stored_tool_entry_result;
+}
+
 export interface Stored_turn {
   turn_id: string;
   intent_id: string;
@@ -16,6 +26,7 @@ export interface Stored_turn {
   otis_reply: string | null;
   turn_status: "awaiting_reply" | "ready_to_reveal" | "complete";
   created_at: string;
+  tool_entries?: Stored_tool_entry[];
 }
 
 export interface Stored_topic {
@@ -38,6 +49,7 @@ export function build_pending_turn_record(parts: {
     otis_reply: null,
     turn_status: "awaiting_reply",
     created_at: new Date().toISOString(),
+    tool_entries: [],
   };
 }
 
@@ -122,11 +134,13 @@ export async function store_reply_awaiting_reveal(
   topic_id: string,
   turn_id: string,
   otis_reply: string,
+  tool_entries: Stored_tool_entry[] = [],
 ): Promise<void> {
   await mutate_topic(topic_id, (topic) => {
     const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
     if (turn) {
       turn.otis_reply = otis_reply;
+      turn.tool_entries = tool_entries;
       turn.turn_status = "ready_to_reveal";
     }
   });

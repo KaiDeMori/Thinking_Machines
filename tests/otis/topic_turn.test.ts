@@ -1,0 +1,170 @@
+import { describe, it, expect } from "vitest";
+import type Anthropic from "@anthropic-ai/sdk";
+
+import { drive_tool_loop } from "@src/anthropic/anthropic_client_seam";
+import { build_conversation } from "@src/otis/topic_turn";
+import { render_entries_to_user } from "@src/otis/tool_entry_registry";
+import type { Tool_entry_registry } from "@src/otis/tool_entry_registry";
+import type { Stored_turn } from "@src/storage/topic_store";
+
+function tool_use_message(id: string, name: string, input: unknown): Anthropic.Message {
+  return {
+    stop_reason: "tool_use",
+    content: [{ type: "tool_use", id, name, input }],
+  } as unknown as Anthropic.Message;
+}
+
+function final_text_message(text: string): Anthropic.Message {
+  return {
+    stop_reason: "end_turn",
+    content: [{ type: "text", text }],
+  } as unknown as Anthropic.Message;
+}
+
+function scripted_creator(responses: Anthropic.Message[]) {
+  const seen_messages: Anthropic.MessageParam[][] = [];
+  let index = 0;
+  const create_message = async (messages: Anthropic.MessageParam[]) => {
+    seen_messages.push([...messages]);
+    const response = responses[Math.min(index, responses.length - 1)];
+    index += 1;
+    return response;
+  };
+  return { create_message, seen_messages };
+}
+
+const start: Anthropic.MessageParam[] = [{ role: "user", content: "hello" }];
+
+// Never exported from production code — proves the registry seam (build_conversation's third,
+// defaulted parameter) without a test-only tool ever having an import path into shipped code.
+const test_registry: Tool_entry_registry = {
+  test_tool: {
+    to_otis: (entry) =>
+      entry.result.outcome === "ok"
+        ? String((entry.result.record as { text: string }).text)
+        : `Failed: ${entry.result.detail}`,
+    to_user: (entry) =>
+      entry.result.outcome === "ok"
+        ? `Statement: ${(entry.result.record as { text: string }).text}`
+        : null,
+  },
+};
+
+function stored_turn(parts: { turn_id: string; user_prompt: string; otis_reply: string; tool_entries: Stored_turn["tool_entries"] }): Stored_turn {
+  return {
+    turn_id: parts.turn_id,
+    intent_id: "discussion",
+    user_prompt: parts.user_prompt,
+    otis_reply: parts.otis_reply,
+    turn_status: "complete",
+    created_at: "2026-01-01T00:00:00.000Z",
+    tool_entries: parts.tool_entries,
+  };
+}
+
+describe("the tool-entry substrate — store, replay, and both renderings", () => {
+  it("round-trips a successful declared-tool call through drive_tool_loop, build_conversation, and render_entries_to_user", async () => {
+    const { create_message, seen_messages } = scripted_creator([
+      tool_use_message("t1", "test_tool", { foo: "bar" }),
+      final_text_message("here is my reply"),
+    ]);
+    const outcome = await drive_tool_loop(create_message, start, async () => ({
+      text: "did the thing",
+      is_error: false,
+      entry: { outcome: "ok", record: { text: "did the thing" } },
+    }));
+    expect(outcome.status).toBe("reply_ready");
+    if (outcome.status !== "reply_ready") throw new Error("unreachable");
+
+    // What the live loop actually sent the model in round 2.
+    const live_tool_result = (seen_messages[1][2].content as Anthropic.ToolResultBlockParam[])[0];
+    expect(live_tool_result).toMatchObject({ content: "did the thing", is_error: false });
+
+    const turn = stored_turn({
+      turn_id: "turn-1",
+      user_prompt: "Tell me something",
+      otis_reply: outcome.reply_text,
+      tool_entries: outcome.entries,
+    });
+
+    const conversation = build_conversation([turn], "next question", test_registry);
+    expect(conversation).toEqual([
+      { role: "user", content: "Tell me something" },
+      {
+        role: "assistant",
+        content: [{ type: "tool_use", id: "turn-1_entry_0", name: "test_tool", input: { foo: "bar" } }],
+      },
+      {
+        role: "user",
+        content: [
+          {
+            type: "tool_result",
+            tool_use_id: "turn-1_entry_0",
+            content: "did the thing",
+            is_error: false,
+          },
+        ],
+      },
+      { role: "assistant", content: "here is my reply" },
+      { role: "user", content: "next question" },
+    ]);
+
+    // Replay's reconstructed tool_result matches what the live loop actually sent.
+    const replayed_tool_result = (conversation[2].content as Anthropic.ToolResultBlockParam[])[0];
+    expect(replayed_tool_result.content).toBe(live_tool_result.content);
+    expect(replayed_tool_result.is_error).toBe(live_tool_result.is_error);
+
+    expect(render_entries_to_user(turn.tool_entries ?? [], test_registry)).toEqual([
+      "Statement: did the thing",
+    ]);
+  });
+
+  it("persists an entry for a failed declared-tool call too, and its to_user renders as nothing", async () => {
+    const { create_message } = scripted_creator([
+      tool_use_message("t1", "test_tool", { foo: "wrong" }),
+      final_text_message("let me try again"),
+    ]);
+    const outcome = await drive_tool_loop(create_message, start, async () => ({
+      text: "That failed.",
+      is_error: true,
+      entry: { outcome: "error", detail: "bad input" },
+    }));
+    expect(outcome.status).toBe("reply_ready");
+    if (outcome.status !== "reply_ready") throw new Error("unreachable");
+    expect(outcome.entries).toEqual([
+      { tool_name: "test_tool", call_input: { foo: "wrong" }, result: { outcome: "error", detail: "bad input" } },
+    ]);
+
+    const turn = stored_turn({
+      turn_id: "turn-2",
+      user_prompt: "Tell me something else",
+      otis_reply: outcome.reply_text,
+      tool_entries: outcome.entries,
+    });
+
+    const conversation = build_conversation([turn], "next question", test_registry);
+    const replayed_tool_result = (conversation[2].content as Anthropic.ToolResultBlockParam[])[0];
+    expect(replayed_tool_result).toMatchObject({
+      tool_use_id: "turn-2_entry_0",
+      content: "Failed: bad input",
+      is_error: true,
+    });
+
+    expect(render_entries_to_user(turn.tool_entries ?? [], test_registry)).toEqual([]);
+  });
+
+  it("omits tool entries entirely for a turn that declared none — today's production tools", () => {
+    const turn = stored_turn({
+      turn_id: "turn-3",
+      user_prompt: "A plain question",
+      otis_reply: "A plain reply",
+      tool_entries: [],
+    });
+    const conversation = build_conversation([turn], "next question", test_registry);
+    expect(conversation).toEqual([
+      { role: "user", content: "A plain question" },
+      { role: "assistant", content: "A plain reply" },
+      { role: "user", content: "next question" },
+    ]);
+  });
+});
