@@ -1,0 +1,142 @@
+# ruse_generator — implementation plan (M6)
+
+The one document for M6: the design of record, the outcomes of the pre-M6 architecture check, and the ordered implementation steps. It absorbs and replaces the earlier design doc, the development plan, and the architecture-check output files.
+
+## The design (of record)
+
+Otis presents an almost-true statement; the user hunts for the one planted flaw — declared openly, started in conversation.
+
+### Decisions
+
+- Otis initiates in conversation. No UI control. Otis learns of the ruse_generator from its tool description alone — no standing prose layer.
+- Otis authors `correct_statement` (it holds the conversation) and calls `ruse_generator(correct_statement)` — one atomic tool call.
+- The dispatch is a deterministic flow of `call_model` steps in TypeScript. Each step sets model and effort as typed literals.
+- The alteration unit is one fact — semantic, not textual; sentence restructuring is allowed.
+- On failure the tool returns one failure result; Otis revises and re-calls. Retries inside the flow are bounded.
+- web_fetch runs with `citations: {enabled: false}`; sources are harvested as plain title+url.
+
+### Flow
+
+1. audit_input — online: is `correct_statement` entirely true? Otherwise fail.
+2. manipulate — strong model: produce `faulty_statement` (exactly one fact altered) and `altered_fact`.
+3. audit_delta — structured output: exactly the declared fact differs; the faulty version is false; no secondary inconsistencies.
+4. Return the `Ruse_record`.
+
+### Ruse_record
+
+```json
+{
+  "faulty_statement": "…",
+  "altered_fact": "…",
+  "sources": [{ "title": "…", "url": "…" }]
+}
+```
+
+`correct_statement` is the tool input and persists with the tool entry. `url` must be non-empty; `sources: []` is legal.
+
+### Renderings
+
+- The UI renders content, never process.
+- to_user: `faulty_statement`, one verbatim block, nothing else — shown at the call's position, before Otis's reply text. Otis never restates it and speaks after it.
+- to_otis: the call input + the `Ruse_record` + the `ruse_instructions` — markdown, no API vocabulary.
+- Turn records store tool entries; replay renders them into the history in the tool's voice. Each tool declares both renderings (existing tools: to_user nothing).
+
+### Glossary
+
+- ruse — deliberately kept semantically open.
+- ruse statement — the artifact text: one almost-true statement with exactly one altered fact (≡ `faulty_statement`).
+- `Ruse_record` — the type: `faulty_statement`, `altered_fact`, `sources`.
+- `correct_statement` — the Otis-authored true statement; input to `ruse_generator`.
+- `ruse_generator` — the tool Otis calls; its dispatch runs the flow.
+- `call_model` — one request/response with a model.
+- `ruse_instructions` — the authored instructions to Otis for running a round, delivered inside the tool result.
+- to_otis / to_user rendering — the two renderings of a tool entry, named by their receiver.
+- `altered_fact` — locator + intent of the alteration.
+
+## Settled by the architecture check
+
+The pre-M6 check (deterministic sweep of the otis/anthropic/storage spine, judged against the plan) found no drift — the code matched the plan on every claim checked. Its outcomes, now fixed:
+
+- **Extract first.** Turn orchestration (`execute_pending_turn`, `build_conversation`, `build_prose_layers`) leaves the page-layer `prompt_box.ts` for its own module before the substrate is built — the substrate must not be born inside a UI file.
+- **Tool entries travel in-band.** The dispatch attaches the typed record to its result; `drive_tool_loop` collects entries in call order; `Otis_reply_outcome` carries the list out of the turn. No out-of-band collector — the outcome is the turn's record.
+- **Renderings live in a standalone registry** (tool name → `{to_otis, to_user}`), not on the `Tool_bundle`. Both render sites run where no bundles are composed, and bundles are per-`user_id` closures — pure projections of stored data cannot require user-scoped construction. Bundles stay execution-only.
+- **Failed declared-tool calls persist as entries too**, so the entry's result carries a record-or-error variant. The live to_otis history and the replay must match; a mid-turn failure that vanished on replay would leave Otis's revision-and-re-call unexplained.
+- **`call_model` takes the API key as a parameter**, following `run_otis_tool_turn` — not `side_call`'s self-read from storage.
+- **Old stored turns read tolerantly** — a missing entry list is an empty list; no IndexedDB version bump, since stored values are schemaless.
+- Checked for disturbance: `thinking_visual_content` and the dev dump helpers read turn fields tolerantly, so the additive entries field does not affect them; `max_tool_rounds` already bounds the revise-and-re-call loop the design relies on.
+
+## Part A — preparation (the architecture adjustment)
+
+Built before the flow. Each step lands green on its own (`tsc`, suite, build); behavior is unchanged until Part C wires the new tool in.
+
+### Step 1 — extract turn orchestration
+
+- A new module `src/otis/topic_turn.ts` takes `execute_pending_turn`, `build_conversation`, and `build_prose_layers` from `prompt_box.ts`; the prompt box keeps only the composer UI.
+- `otis_prompt_assembler` drops the `active_activity` slot (always `null` in production; only a test exercises it); the `null` wiring disappears from the extracted `build_prose_layers` and from `meet_otis_step`.
+- `run_otis_turn`'s `extra_tool_bundles` dissolves into explicit composition: callers pass the full `tool_bundles`, with a new `otis_tool_bundles(user_id)` helper carrying the always-on pair (notebook, person information).
+- Pure restructuring, no behavior change; tests reconciled.
+
+### Step 2 — the tool-entry persistence substrate
+
+- `Stored_turn` gains an ordered list of tool entries. An entry stores typed data — tool name, call input, result record or error, position in call order — not rendered text and not raw API blocks. Old records read tolerantly.
+- One canonical order serves both renderings: `user_prompt` → tool entries in call order → `otis_reply`. This mirrors the API's own sequence — the tool result follows the tool call immediately; whatever Otis writes comes after. The visible chat shows the same order.
+- `Tool_result_payload` gains an optional typed entry record a handler may attach; `drive_tool_loop` collects the entries; `Otis_reply_outcome` carries the list; `execute_pending_turn` persists it with the turn. Meet-Otis receives and ignores the field.
+- The renderer registry: a standalone module mapping tool name to pure `{to_otis, to_user}` render functions over the stored entry. Tools without entries are simply absent from it.
+- `build_conversation` (now in `topic_turn.ts`) becomes the to_otis projection: it reconstructs the assistant `tool_use` block (synthetic id; the input carries the call input) and the user-role `tool_result` block through the registry — the entry re-enters the history in the tool's voice, never merged into Otis's text, no raw JSON. The dispatch returns the identical to_otis rendering at live time, so live turn and replay match.
+- `conversation_page`'s one-turn view renders the entries' to_user blocks before the reply. Existing tools declare no entries, so nothing changes visibly yet.
+- Thinking blocks are not persisted and not reconstructed. Otis crafts `correct_statement` in thinking; it survives only as the call input.
+- Per-tool policy, assigned: `ruse_generator` — entry stored, to_otis full (call + result), to_user the statement block. `read_realm` — no entry (transient by design). `notebook_*`, `person_information_write` — no entry (today's behavior; revisit only if a consumer appears). Default for future tools: no entry unless declared.
+- Prove the substrate before the ruse_generator exists: a test-only tool that declares entries, asserted through store → replay → both renderings.
+- Interplay with the `[OPEN]` interrupted-turn re-send: entries persist when the turn completes, so an interrupted turn re-runs the whole flow on re-send. Same behavior class as today; noted, not solved here.
+
+## Part B — the spike (citations × structured outputs)
+
+Milestone discipline: a throwaway spike against the live API, recorded in `anthropic_experiments/`, so later work reuses the finding instead of re-spiking. Independent of Part A, but it must precede Part C — it decides the flow's call count.
+
+The unknown: the API rejects combining the citations feature with structured outputs (`output_config.format`) in one call — HTTP 400. That constraint is documented for *document* citations; our two situations are untested:
+
+- `web_search` attaches citations to its reply text always — there is no toggle. Whether a web_search call plus `output_config.format` returns 400 is not documented.
+- `web_fetch` has a citations toggle, and we run it with `citations: {enabled: false}`. Whether a citations-disabled fetch call plus `output_config.format` passes is not documented either.
+
+If the combinations 400, each online audit becomes a pair of calls — an online call producing a prose report, then a cheap offline call shaping that report into typed data. If they pass, each audit is a single call. The design works either way.
+
+Further spike items:
+
+- Re-confirm the structured-output schema constraints on the models the flow will use (the earlier spike verified them on Haiku only): `additionalProperties: false` required; `minLength` / `maxLength` / `minItems` rejected.
+- Confirm the `web_search` / `web_fetch` result-block shapes under the current tool versions on the flow's models (partly de-risked by the online-tools work).
+
+## Part C — the ruse_generator
+
+### Step 3 — the call_model seam
+
+- New `src/anthropic/call_model.ts`, beside `side_call`. One request/response; returns the full `Anthropic.Message` — the flow reads text blocks, structured output, and search-result blocks from it.
+- Options: model, effort, thinking, online, tools, output format, system, instruction/context, max_tokens. The API key is a parameter.
+- Type gates: `online` only with `Online_model_id` (existing pattern); effort and thinking not expressible with `Auxiliary_model_id` — Haiku rejects both parameters.
+- `side_call.ts` stays untouched; the salient-words and soundscape callers remain on it. Folding it into `call_model` is a dedicated later session, not M6.
+
+### Step 4 — the flow
+
+- The dispatch is plain async TypeScript: one named function per step, per-step bounded retries, one diagnostics-log line per step attempt (the `create_logger` pattern). The flow takes `call_model` by injection, the way `run_otis_turn` takes its tool-turn runner, so the steps are unit-testable offline.
+- Effort defaults to `high` when omitted — every step sets it explicitly.
+- audit_input doubles as the sources harvest: title+url from `web_search_result` entries plus the urls of fetched pages (visible in the `server_tool_use` input blocks); dedupe by url. The citations feature is consumed nowhere.
+- Failure semantics: a step that exhausts its retries fails the whole call; the tool result carries `is_error` and a short reason. Otis revises `correct_statement` and re-calls; the tool loop's round cap bounds total attempts per turn.
+- The flow's internal calls (audits, retries) are never stored; they exist only in the diagnostics log.
+
+### Step 5 — the bundle and the wiring
+
+- A `ruse_generator` tool bundle: the spec (input `correct_statement`), the dispatch running the flow, and the entry declaration with both renderings in the registry.
+- The bundle joins every topic turn's composition (all intents; not meet-Otis).
+
+### Step 6 — the authored texts and the styling
+
+- The two Otis-facing texts — the tool description and the `ruse_instructions` — are user-authored, written after the algorithmic part stands. The authored stub under `otis/activities/` awaits rename and content.
+- Statement-block styling in the conversation view.
+
+### Step 7 — test reconciliation
+
+Close the milestone: restore green and re-assert the intended behavior.
+
+## Parked and deferred
+
+- Sources: whether and how they ship with the first version is undecided; the harvest seam in audit_input exists regardless.
+- Deferred unchanged, for dedicated later sessions: the `side_call`-into-`call_model` fold; the meet-Otis turn-loop duplication; the `[OPEN]` interrupted-turn re-send.

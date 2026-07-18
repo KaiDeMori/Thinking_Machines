@@ -8,7 +8,7 @@ The app runs end-to-end through M5 — onboarding → meet-Otis → Home → Top
 
 ## Next step
 
-**M6 — the ruse_generator** is next, in order: the architecture check in a fresh session (the tool-entry persistence substrate), the opening spike (citations × structured outputs), then the flow itself. The design is converged: `otis/activities/ruse-generator.md`; technical groundwork: `otis/activities/ruse-generator_development_plan.md`; ordering: `roadmap_and_milestones.md`.
+**M6 — the ruse_generator** is under way. The opening architecture check is done (no drift; its determinations and the one decided fork — extract turn orchestration first — are folded into the plan). Next, in order: the preparation steps (extract `topic_turn.ts`, then the tool-entry persistence substrate), the spike (citations × structured outputs), then the flow itself. The one document for all of it: `planning/otis/activities/ruse_generator_implementation_plan.md`; ordering: `roadmap_and_milestones.md`.
 
 ## Pointers
 

@@ -23,8 +23,7 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 - [otis/prompt_composition.md](otis/prompt_composition.md) — the prose layers, the assembler, the intents, the tool bundles, and the side-calls.
 - [otis/notebook.md](otis/notebook.md) — the notebook pages and the person information, with their tools and stores.
 - [otis/realms/realms.md](otis/realms/realms.md) — the `read_realm` seam and the realm roster.
-- [otis/activities/ruse-generator.md](otis/activities/ruse-generator.md) — the ruse_generator: the almost-true statement and the hunt for the planted flaw (M6, not built).
-- [otis/activities/ruse-generator_development_plan.md](otis/activities/ruse-generator_development_plan.md) — technical groundwork for M6; input to the architecture check.
+- [otis/activities/ruse_generator_implementation_plan.md](otis/activities/ruse_generator_implementation_plan.md) — the ruse_generator (M6, not built): the design of record, the architecture-check outcomes, and the ordered implementation steps.
 
 ## onboarding/
 

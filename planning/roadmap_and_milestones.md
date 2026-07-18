@@ -27,7 +27,7 @@ Verified against code — `tsc` clean, suite green, build green.
 
 ## Forward
 
-- **M6 — the ruse_generator.** The tool-entry persistence substrate (turn entries with to_otis / to_user renderings), the `call_model` seam, and the ruse_generator flow behind one atomic tool call. Opens with an architecture check, then the spike. Where-to-drive: citations × structured outputs against the live API. Design: `otis/activities/ruse-generator.md`; groundwork: `otis/activities/ruse-generator_development_plan.md`.
+- **M6 — the ruse_generator.** The tool-entry persistence substrate (turn entries with to_otis / to_user renderings), the `call_model` seam, and the ruse_generator flow behind one atomic tool call. The opening architecture check is done; next the preparation steps, the spike (citations × structured outputs against the live API), then the flow. Design and plan: `otis/activities/ruse_generator_implementation_plan.md`.
 - **M7 — Backup / Restore** (deliberately last). Gather persistence → zip → parse back. It mirrors the whole persistence schema (per-user IndexedDB plus the per-install key), so it is built once the schema has stopped moving; pre-release storage is reset freely, so deferring costs nothing.
 
 ## Open

@@ -27,7 +27,7 @@ Instead of answering, Otis begins by asking the user about the topic — to gaug
 
 ## Ruse rounds
 
-A key learning mechanic (M6, not built): Otis presents an almost-true statement and the user hunts for the one planted flaw — declared openly, started in conversation. The ruse is verified by the ruse_generator's audit steps, whose cost is hidden by the thinking-time wait. The design is in `otis/activities/ruse-generator.md`.
+A key learning mechanic (M6, not built): Otis presents an almost-true statement and the user hunts for the one planted flaw — declared openly, started in conversation. The ruse is verified by the ruse_generator's audit steps, whose cost is hidden by the thinking-time wait. The design is in `otis/activities/ruse_generator_implementation_plan.md`.
 
 ## Escape hatches
 
