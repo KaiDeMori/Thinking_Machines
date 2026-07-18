@@ -13,7 +13,7 @@ import { mkdirSync, writeFileSync } from "fs";
 import { join } from "path";
 import type { Plugin } from "vite";
 
-export const session_log_route = "/__otis/log_session";
+import { session_log_route } from "./session_log_route";
 
 const max_request_body_bytes = 32 * 1024 * 1024;
 

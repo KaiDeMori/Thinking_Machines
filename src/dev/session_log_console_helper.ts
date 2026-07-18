@@ -10,7 +10,7 @@
 import { read_active_topic, type Stored_topic, type Stored_turn } from "../storage/topic_store";
 import { render_entries_to_user } from "../otis/tool_entry_registry";
 import { register_otis_console } from "./otis_console";
-import { session_log_route } from "./session_log_dev_plugin";
+import { session_log_route } from "./session_log_route";
 
 interface Session_log_response {
   ok: boolean;
