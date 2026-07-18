@@ -10,6 +10,10 @@ Needs a button that maximizes width and makes it higher. exact values will be tu
 - rename webgl button to "Natural (WebGL)"
 - ideally only show if webgl is available
 
+# first cloud is special
+
+In all cloud worlds, we spawn the first cloud outside the viewport (to the right). This works nicely, but it can take too long until the first cloud appears.
+This means we have to treat the very first cloud we spawn extra and make sure it spawns close to the viewport edge and not too far off to the right.
 
 # Soundscape mediation
 
