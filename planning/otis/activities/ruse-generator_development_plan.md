@@ -36,10 +36,11 @@ Further spike items:
 
 The current persistence replays conversations as user/assistant text pairs only; tool round-trips are dropped. The flow's output must survive replay, so:
 
-- `Stored_turn` gains structured tool entries (call input + result data per persisted tool call).
-- `build_conversation` becomes a renderer over stored turns: it reconstructs tool_use/tool_result pairs so attribution survives — the entry re-enters the history in the tool's voice, never merged into Otis's text. The result content is the to_otis rendering: per-tool markdown, no raw JSON.
-- Each tool declares its two renderings where the tool is defined (the bundle): to_otis none / one-line note / full record; to_user content block / nothing. Existing tools keep today's behavior — `read_realm` transient by design, notebook and person-information render nothing to_user.
-- The conversation view renders to_user blocks; the statement block is the first consumer.
+- `Stored_turn` gains an ordered list of tool entries. An entry stores typed data — tool name, call input, result record, order within the turn — not rendered text and not raw API blocks. For `ruse_generator`: input `{correct_statement}`, result `Ruse_record`. The flow's internal calls (audits, retries) are never stored; they exist only in the diagnostics log.
+- One canonical order serves both renderings: `user_prompt` → tool entries in call order → `otis_reply`. This mirrors the API's own sequence — the tool result follows the tool call immediately; whatever Otis writes comes after. The visible chat shows the same order: the `faulty_statement` block appears at the call's position, before Otis's reply text.
+- Both renderings are deterministic projections of the stored entry. to_otis: `build_conversation` reconstructs the assistant tool_use block (synthetic id; the input carries `correct_statement`) and the user-role tool_result block (markdown: `Ruse_record` + `ruse_instructions`) — the entry re-enters the history in the tool's voice, never merged into Otis's text, no raw JSON. to_user: the `faulty_statement` block, nothing else. The dispatch returns the identical to_otis rendering at live time, so live turn and replay match.
+- Thinking blocks are not persisted and not reconstructed. Otis crafts `correct_statement` in thinking; it survives only as the call input.
+- Per-tool policy, assigned: `ruse_generator` — entry stored, to_otis full (call + result), to_user the statement block. `read_realm` — no entry (transient by design). `notebook_*`, `person_information_write` — no entry (today's behavior; revisit only if a consumer appears). Default for future tools: no entry unless declared.
 - Interplay with the `[OPEN]` interrupted-turn re-send: entries persist when the turn completes, so an interrupted turn re-runs the whole flow on re-send. Same behavior class as today; noted, not solved here.
 
 ## Code touchpoints

@@ -33,7 +33,7 @@ Otis presents an almost-true statement; the user hunts for the one planted flaw 
 ## Renderings
 
 - The UI renders content, never process.
-- to_user: `faulty_statement`, one verbatim block, nothing else. Otis never restates it.
+- to_user: `faulty_statement`, one verbatim block, nothing else — shown at the call's position, before Otis's reply text. Otis never restates it and speaks after it.
 - to_otis: the call input + the `Ruse_record` + the `ruse_instructions` — markdown, no API vocabulary.
 - Turn records store tool entries; replay renders them into the history in the tool's voice. Each tool declares both renderings (existing tools: to_user nothing).
 
