@@ -14,7 +14,8 @@ import {
   read_active_topic,
   type Stored_turn,
 } from "../storage/topic_store";
-import { create_prompt_box, execute_pending_turn } from "./prompt_box";
+import { create_prompt_box } from "./prompt_box";
+import { execute_pending_turn } from "../otis/topic_turn";
 import { resume_topic_session } from "./topic_session";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
 import { build_thinking_visual_context } from "../thinking_visuals/thinking_visual_content";

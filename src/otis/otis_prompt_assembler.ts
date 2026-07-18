@@ -7,7 +7,6 @@ export interface Otis_prose_layers {
   character: string;
   intent: string;
   notebook_stance: string;
-  active_activity: string | null;
 }
 
 export interface Otis_user_context {
@@ -36,7 +35,6 @@ export function assemble_otis_system_prompt(
     prose_layers.intent,
     prose_layers.notebook_stance,
     render_user_context_section(user_context),
-    prose_layers.active_activity,
   ];
   return sections
     .map((section) => section?.trim())

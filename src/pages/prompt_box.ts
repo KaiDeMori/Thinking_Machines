@@ -1,42 +1,15 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
-import { otis_no_text_reply_notice } from "../anthropic/anthropic_client_seam";
-import {
-  otis_model,
-  otis_reasoning_effort,
-  otis_thinking_type,
-} from "../anthropic/anthropic_models";
 import { current_UI_strings } from "../localisation/current_UI_strings";
-import { create_logger } from "../diagnostics/otis_log";
-import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
-import type { Otis_prose_layers } from "../otis/otis_prompt_assembler";
-import { clouds_realm_tool_bundle, realm_tool_bundle } from "../otis/realm_tools";
-import { run_otis_turn } from "../otis/run_otis_turn";
-import {
-  otis_character_layer,
-  otis_notebook_stance_layer,
-  type Available_intent,
-} from "../otis/otis_prose_layers";
+import { execute_pending_turn } from "../otis/topic_turn";
 import { read_stored_api_key } from "../storage/technical_config_storage";
-import { read_current_user } from "../storage/user_store";
 import {
   clear_turn_draft,
   read_turn_draft,
   save_turn_draft,
 } from "../storage/session_state_store";
-import {
-  append_turn_to_topic,
-  build_pending_turn_record,
-  read_active_topic,
-  store_reply_awaiting_reveal,
-  type Stored_turn,
-} from "../storage/topic_store";
+import { append_turn_to_topic, build_pending_turn_record } from "../storage/topic_store";
 import type { Topic_session } from "./topic_session";
 
-const otis_reply_max_tokens = 4096;
 const autosave_idle_milliseconds = 1000;
-
-const turn_log = create_logger("turn");
 
 export interface Prompt_box_config {
   get_session: () => Topic_session | null;
@@ -51,59 +24,6 @@ export interface Prompt_box {
   set_send_enabled: (enabled: boolean) => void;
   focus_input: () => void;
   show_first_words_invitation: (show: boolean) => void;
-}
-
-export async function execute_pending_turn(
-  api_key: string,
-  pending_turn: Stored_turn,
-  selected_intent: Available_intent,
-  topic_id: string,
-): Promise<{ success: boolean; error_detail?: string }> {
-  const active_topic = await read_active_topic();
-  const prior_complete_turns = (active_topic?.turns ?? []).filter(
-    (turn) => turn.turn_status !== "awaiting_reply" && turn.turn_id !== pending_turn.turn_id,
-  );
-
-  const current_user = read_current_user();
-  if (!current_user) {
-    return { success: false, error_detail: "No current user for this turn." };
-  }
-
-  const realm_bundle_for_turn =
-    selected_intent.intent_id === "clouds_in_the_sky" ? clouds_realm_tool_bundle : realm_tool_bundle;
-
-  turn_log.log("turn start", {
-    intent: selected_intent.intent_id,
-    model: otis_model,
-    effort: otis_reasoning_effort,
-    thinking: otis_thinking_type,
-  });
-
-  const outcome = await run_otis_turn({
-    api_key,
-    user_id: current_user.user_id,
-    prose_layers: build_prose_layers(selected_intent),
-    conversation: build_conversation(prior_complete_turns, pending_turn.user_prompt),
-    extra_tool_bundles: [realm_bundle_for_turn],
-    model: otis_model,
-    max_tokens: otis_reply_max_tokens,
-    reasoning_effort: otis_reasoning_effort,
-    thinking_type: otis_thinking_type,
-  });
-  if (outcome.status !== "reply_ready") {
-    turn_log.error("turn failed", { detail: outcome.detail });
-    return { success: false, error_detail: outcome.detail };
-  }
-  turn_log.log("turn ready", { reply_length: outcome.reply_text.length });
-
-  await apply_artificial_thinking_delay();
-
-  await store_reply_awaiting_reveal(
-    topic_id,
-    pending_turn.turn_id,
-    outcome.reply_text || otis_no_text_reply_notice,
-  );
-  return { success: true };
 }
 
 export function create_prompt_box(config: Prompt_box_config): Prompt_box {
@@ -217,28 +137,4 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   }
 
   return { container, set_send_enabled, focus_input, show_first_words_invitation };
-}
-
-function build_prose_layers(selected_intent: Available_intent): Otis_prose_layers {
-  return {
-    character: otis_character_layer,
-    intent: selected_intent.intent_layer,
-    notebook_stance: otis_notebook_stance_layer,
-    active_activity: null,
-  };
-}
-
-function build_conversation(
-  prior_turns: Stored_turn[],
-  new_user_prompt: string,
-): Anthropic.MessageParam[] {
-  const conversation: Anthropic.MessageParam[] = [];
-  for (const turn of prior_turns) {
-    if (turn.otis_reply) {
-      conversation.push({ role: "user", content: turn.user_prompt });
-      conversation.push({ role: "assistant", content: turn.otis_reply });
-    }
-  }
-  conversation.push({ role: "user", content: new_user_prompt });
-  return conversation;
 }

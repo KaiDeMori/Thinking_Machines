@@ -3,7 +3,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
 import { run_otis_turn, type Run_otis_turn_options } from "@src/otis/run_otis_turn";
-import type { Tool_bundle } from "@src/otis/tool_composition";
+import { otis_tool_bundles, type Tool_bundle } from "@src/otis/tool_composition";
 
 function tool(name: string): Anthropic.Tool {
   return { name, description: name, input_schema: { type: "object", properties: {} } } as Anthropic.Tool;
@@ -12,15 +12,13 @@ function tool(name: string): Anthropic.Tool {
 function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_options {
   return {
     api_key: "test-key",
-    user_id: "user-1",
     prose_layers: {
       character: "CHARACTER",
       intent: "INTENT",
       notebook_stance: "",
-      active_activity: null,
     },
     conversation: [{ role: "user", content: "Tell me about tides." }],
-    extra_tool_bundles,
+    tool_bundles: [...otis_tool_bundles("user-1"), ...extra_tool_bundles],
     model: "claude-sonnet-5",
     max_tokens: 512,
     reasoning_effort: "low",

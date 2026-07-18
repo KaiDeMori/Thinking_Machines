@@ -13,7 +13,6 @@ const character_only_layers: Otis_prose_layers = {
   character: "CHARACTER",
   intent: "INTENT",
   notebook_stance: "",
-  active_activity: null,
 };
 
 const empty_user_context: Otis_user_context = {
@@ -65,14 +64,6 @@ describe("assemble_otis_system_prompt", () => {
     );
     expect(system.indexOf("INTENT")).toBeLessThan(system.indexOf("NOTEBOOK_STANCE"));
     expect(system.indexOf("NOTEBOOK_STANCE")).toBeLessThan(system.indexOf("Likes first principles."));
-  });
-
-  it("appends an active activity last when one is layered in", () => {
-    const system = assemble_otis_system_prompt(
-      { ...character_only_layers, active_activity: "FIND_THE_ERROR" },
-      empty_user_context,
-    );
-    expect(system).toBe("CHARACTER\n\nINTENT\n\nFIND_THE_ERROR");
   });
 });
 
