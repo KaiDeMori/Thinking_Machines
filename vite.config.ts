@@ -1,6 +1,7 @@
 import { defineConfig } from "vitest/config";
 import { resolve } from "path";
 import { readdirSync } from "fs";
+import { session_log_dev_plugin } from "./src/dev/session_log_dev_plugin";
 
 const lab_directory = resolve(__dirname, "src/dev/lab");
 const lab_inputs = Object.fromEntries(
@@ -15,6 +16,7 @@ const lab_inputs = Object.fromEntries(
 
 export default defineConfig({
   base: "./",
+  plugins: [session_log_dev_plugin(resolve(__dirname, "logs"))],
   resolve: {
     alias: {
       "@src": resolve(__dirname, "src"),
