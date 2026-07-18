@@ -1,10 +1,10 @@
 # the ruse_generator (M6, not built)
 
-Otis presents an almost-true statement; the user hunts for the one planted flaw — a declared game, started in conversation.
+Otis presents an almost-true statement; the user hunts for the one planted flaw — declared openly, started in conversation.
 
 ## Decisions
 
-- Otis initiates in conversation. No UI control. Otis knows the game exists from the tool description alone — no standing prose layer.
+- Otis initiates in conversation. No UI control. Otis learns of the ruse_generator from its tool description alone — no standing prose layer.
 - Otis authors `correct_statement` (it holds the conversation) and calls `ruse_generator(correct_statement)` — one atomic tool call.
 - The dispatch is a deterministic flow of `call_model` steps in TypeScript. Each step sets model and effort as typed literals.
 - The alteration unit is one fact — semantic, not textual; sentence restructuring is allowed.
@@ -34,7 +34,7 @@ Otis presents an almost-true statement; the user hunts for the one planted flaw 
 
 - The UI renders content, never process.
 - to_user: `faulty_statement`, one verbatim block, nothing else. Otis never restates it.
-- to_otis: the call input + the `Ruse_record` + the authored game text for Otis — markdown, no API vocabulary.
+- to_otis: the call input + the `Ruse_record` + the `ruse_instructions` — markdown, no API vocabulary.
 - Turn records store tool entries; replay renders them into the history in the tool's voice. Each tool declares both renderings (existing tools: to_user nothing).
 
 ## Glossary
@@ -45,5 +45,6 @@ Otis presents an almost-true statement; the user hunts for the one planted flaw 
 - `correct_statement` — the Otis-authored true statement; input to `ruse_generator`.
 - `ruse_generator` — the tool Otis calls; its dispatch runs the flow.
 - `call_model` — one request/response with a model.
+- `ruse_instructions` — the authored instructions to Otis for running a round, delivered inside the tool result.
 - to_otis / to_user rendering — the two renderings of a tool entry, named by their receiver.
 - `altered_fact` — locator + intent of the alteration.

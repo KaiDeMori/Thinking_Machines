@@ -51,7 +51,7 @@ The current persistence replays conversations as user/assistant text pairs only;
 
 ## Open
 
-- The two authored Otis-facing texts: the tool description and the game text riding the to_otis rendering. Written after the algorithmic part stands; their names are decided then too.
+- The two authored Otis-facing texts: the tool description and the `ruse_instructions`. Written after the algorithmic part stands.
 - Sources: deliberately parked — whether and how they ship with the first version is undecided; the harvest seam in audit_input exists regardless.
 - Statement-block styling in the conversation view.
 - Rename cleanup: the milestone name in the roadmap, the authored stub file under `otis/activities/`, and the pointers in `INDEX.md` / `Status.md` (the INDEX link currently points at the old file name).

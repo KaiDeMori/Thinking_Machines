@@ -27,7 +27,7 @@ Instead of answering, Otis begins by asking the user about the topic — to gaug
 
 ## Find-the-error rounds
 
-A key learning mechanic (M6, not built): Otis states something almost true and the user hunts for the error, framed as a declared game with rules. The ruse is confirmed real by at least two independent verifier calls, whose cost is hidden by the thinking-time wait. The design is in `otis/activities/find_the_error.md`.
+A key learning mechanic (M6, not built): Otis presents an almost-true statement and the user hunts for the one planted flaw — declared openly, started in conversation. The ruse is verified by the ruse_generator's audit steps, whose cost is hidden by the thinking-time wait. The design is in `otis/activities/ruse-generator.md`.
 
 ## Escape hatches
 
