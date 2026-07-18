@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { drive_tool_loop } from "@src/anthropic/anthropic_client_seam";
+import { drive_tool_loop, type Render_tool_entry } from "@src/anthropic/anthropic_client_seam";
 import { build_conversation } from "@src/otis/topic_turn";
-import { render_entries_to_user } from "@src/otis/tool_entry_registry";
+import { render_entries_to_user, render_entry_to_otis } from "@src/otis/tool_entry_registry";
 import type { Tool_entry_registry } from "@src/otis/tool_entry_registry";
 import type { Stored_turn } from "@src/storage/topic_store";
 
@@ -50,6 +50,10 @@ const test_registry: Tool_entry_registry = {
   },
 };
 
+// The same registry function the replay uses, injected into the live loop — the identity the
+// substrate promises.
+const render_test_entry: Render_tool_entry = (entry) => render_entry_to_otis(entry, test_registry);
+
 function stored_turn(parts: { turn_id: string; user_prompt: string; otis_reply: string; tool_entries: Stored_turn["tool_entries"] }): Stored_turn {
   return {
     turn_id: parts.turn_id,
@@ -68,11 +72,12 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
       tool_use_message("t1", "test_tool", { foo: "bar" }),
       final_text_message("here is my reply"),
     ]);
-    const outcome = await drive_tool_loop(create_message, start, async () => ({
-      text: "did the thing",
-      is_error: false,
-      entry: { outcome: "ok", record: { text: "did the thing" } },
-    }));
+    const outcome = await drive_tool_loop(
+      create_message,
+      start,
+      async () => ({ entry: { outcome: "ok", record: { text: "did the thing" } } }),
+      render_test_entry,
+    );
     expect(outcome.status).toBe("reply_ready");
     if (outcome.status !== "reply_ready") throw new Error("unreachable");
 
@@ -124,11 +129,12 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
       tool_use_message("t1", "test_tool", { foo: "wrong" }),
       final_text_message("let me try again"),
     ]);
-    const outcome = await drive_tool_loop(create_message, start, async () => ({
-      text: "That failed.",
-      is_error: true,
-      entry: { outcome: "error", detail: "bad input" },
-    }));
+    const outcome = await drive_tool_loop(
+      create_message,
+      start,
+      async () => ({ entry: { outcome: "error", detail: "bad input" } }),
+      render_test_entry,
+    );
     expect(outcome.status).toBe("reply_ready");
     if (outcome.status !== "reply_ready") throw new Error("unreachable");
     expect(outcome.entries).toEqual([

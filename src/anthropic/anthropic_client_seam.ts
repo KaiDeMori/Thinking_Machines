@@ -60,13 +60,22 @@ export async function request_otis_reply(
   }
 }
 
-export interface Tool_result_payload {
+// A dispatch either returns transient text (plain tools) or declares a persistent entry, from
+// which the loop derives the live text and error flag — the two can never disagree by construction.
+export interface Text_tool_result {
   text: string;
   is_error: boolean;
-  entry?: Tool_entry_result;
 }
 
+export type Tool_result_payload = Text_tool_result | { entry: Tool_entry_result };
+
 export type Tool_dispatch = (tool_use: Anthropic.ToolUseBlock) => Promise<Tool_result_payload>;
+
+export type Render_tool_entry = (entry: Tool_call_entry) => string;
+
+const no_renderer_injected: Render_tool_entry = (entry) => {
+  throw new Error(`A dispatch declared a tool entry for '${entry.tool_name}' but no renderer was injected.`);
+};
 
 export type Message_creator = (messages: Anthropic.MessageParam[]) => Promise<Anthropic.Message>;
 
@@ -76,6 +85,7 @@ export async function drive_tool_loop(
   create_message: Message_creator,
   initial_messages: Anthropic.MessageParam[],
   dispatch: Tool_dispatch,
+  render_entry: Render_tool_entry = no_renderer_injected,
 ): Promise<Otis_reply_outcome> {
   const messages: Anthropic.MessageParam[] = [...initial_messages];
   const entries: Tool_call_entry[] = [];
@@ -97,14 +107,24 @@ export async function drive_tool_loop(
     for (const block of message.content) {
       if (block.type !== "tool_use") continue;
       const result = await dispatch(block);
-      if (result.entry) {
-        entries.push({ tool_name: block.name, call_input: block.input, result: result.entry });
+      let text: string;
+      let is_error: boolean;
+      if ("entry" in result) {
+        const entry: Tool_call_entry = { tool_name: block.name, call_input: block.input, result: result.entry };
+        entries.push(entry);
+        // The live tool_result and the stored entry's replay must be the same words; deriving
+        // the text through the injected renderer leaves no second source to drift.
+        text = render_entry(entry);
+        is_error = result.entry.outcome === "error";
+      } else {
+        text = result.text;
+        is_error = result.is_error;
       }
       tool_results.push({
         type: "tool_result",
         tool_use_id: block.id,
-        content: result.text,
-        is_error: result.is_error,
+        content: text,
+        is_error,
       });
     }
     messages.push(
@@ -122,6 +142,7 @@ export async function run_otis_tool_turn(
   api_key: string,
   request: Anthropic.MessageCreateParamsNonStreaming,
   dispatch: Tool_dispatch,
+  render_entry: Render_tool_entry = no_renderer_injected,
 ): Promise<Otis_reply_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
   try {
@@ -129,6 +150,7 @@ export async function run_otis_tool_turn(
       (messages) => anthropic_client.messages.create({ ...request, messages }),
       request.messages,
       dispatch,
+      render_entry,
     );
   } catch (caught_error) {
     return { status: "request_failed", detail: describe_request_failure(caught_error) };

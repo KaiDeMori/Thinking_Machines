@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import type { Tool_result_payload } from "../anthropic/anthropic_client_seam";
+import type { Text_tool_result } from "../anthropic/anthropic_client_seam";
 import { enable_online_mode, online_native_tools } from "../anthropic/anthropic_models";
 import { create_logger } from "../diagnostics/otis_log";
 import type { Tool_bundle } from "./tool_composition";
@@ -78,7 +78,7 @@ export function build_read_realm_tool(registry: Realm_entry[]): Anthropic.Tool {
 export function evaluate_read_realm(
   registry: Realm_entry[],
   tool_use: Anthropic.ToolUseBlock,
-): Tool_result_payload {
+): Text_tool_result {
   const input = (tool_use.input ?? {}) as Record<string, unknown>;
   const realm_name = typeof input.realm_name === "string" ? input.realm_name : "";
   const entry = registry.find((realm) => realm.name === realm_name);

@@ -45,11 +45,15 @@ export function compose_tool_bundles(bundles: Tool_bundle[]): Composed_tools {
       return { text: `Unknown tool '${tool_use.name}'.`, is_error: true };
     }
     const result = await handler(tool_use);
-    tool_log.log(tool_use.name, {
-      input: tool_use.input,
-      is_error: result.is_error,
-      result: preview_for_log(result.text),
-    });
+    if ("entry" in result) {
+      tool_log.log(tool_use.name, { input: tool_use.input, entry_outcome: result.entry.outcome });
+    } else {
+      tool_log.log(tool_use.name, {
+        input: tool_use.input,
+        is_error: result.is_error,
+        result: preview_for_log(result.text),
+      });
+    }
     return result;
   };
   return { tools, dispatch };

@@ -35,6 +35,7 @@ describe("compose_tool_bundles", () => {
   it("returns a plain error for a tool no bundle claims", async () => {
     const { dispatch } = compose_tool_bundles([]);
     const result = await dispatch(call("ghost"));
+    if ("entry" in result) throw new Error("expected a plain result");
     expect(result.is_error).toBe(true);
     expect(result.text).toContain("Unknown tool 'ghost'");
   });
@@ -61,6 +62,7 @@ describe("compose_tool_bundles", () => {
     const native: Tool_bundle = { tools: [tool("web_search")] };
     const { dispatch } = compose_tool_bundles([native]);
     const result = await dispatch(call("web_search"));
+    if ("entry" in result) throw new Error("expected a plain result");
     expect(result.is_error).toBe(true);
     expect(result.text).toContain("Unknown tool 'web_search'");
   });

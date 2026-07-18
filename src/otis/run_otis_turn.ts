@@ -9,6 +9,7 @@ import type {
 import { assemble_otis_prompt, type Otis_prose_layers } from "./otis_prompt_assembler";
 import { build_user_context_for_current_user } from "./otis_user_context";
 import { compose_tool_bundles, type Tool_bundle } from "./tool_composition";
+import { render_entry_to_otis } from "./tool_entry_registry";
 
 export interface Run_otis_turn_options {
   api_key: string;
@@ -42,5 +43,5 @@ export async function run_otis_turn(
     tools,
   });
 
-  return run_tool_turn(options.api_key, request, dispatch);
+  return run_tool_turn(options.api_key, request, dispatch, render_entry_to_otis);
 }

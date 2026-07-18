@@ -15,6 +15,10 @@ export function render_entry_to_otis(
   registry: Tool_entry_registry = tool_entry_registry,
 ): string {
   const renderer = registry[entry.tool_name];
+  // Loud by choice: a stored entry whose tool has no renderer means the data has outlived the
+  // code, and silently dropping it would falsify Otis's history. Once stored topics can legally
+  // outlive the registry (backup/restore, export versioning), this needs a deliberate
+  // tolerance-or-migration decision instead of a throw.
   if (!renderer) throw new Error(`No renderer registered for tool entry '${entry.tool_name}'.`);
   return renderer.to_otis(entry);
 }

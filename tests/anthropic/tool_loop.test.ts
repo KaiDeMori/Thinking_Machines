@@ -114,11 +114,12 @@ describe("drive_tool_loop", () => {
       tool_use_message("t1", "ruse_generator", { correct_statement: "The tide comes in at noon." }),
       final_text_message("here is a statement"),
     ]);
-    const outcome = await drive_tool_loop(create_message, start, async () => ({
-      text: "faulty statement",
-      is_error: false,
-      entry: { outcome: "ok", record: { faulty_statement: "faulty statement" } },
-    }));
+    const outcome = await drive_tool_loop(
+      create_message,
+      start,
+      async () => ({ entry: { outcome: "ok", record: { faulty_statement: "faulty statement" } } }),
+      () => "faulty statement",
+    );
     expect(outcome).toEqual({
       status: "reply_ready",
       reply_text: "here is a statement",
@@ -137,11 +138,12 @@ describe("drive_tool_loop", () => {
       tool_use_message("t1", "ruse_generator", { correct_statement: "wrong on purpose" }),
       final_text_message("let me try again"),
     ]);
-    const outcome = await drive_tool_loop(create_message, start, async () => ({
-      text: "That statement was not entirely true.",
-      is_error: true,
-      entry: { outcome: "error", detail: "audit_input failed" },
-    }));
+    const outcome = await drive_tool_loop(
+      create_message,
+      start,
+      async () => ({ entry: { outcome: "error", detail: "audit_input failed" } }),
+      () => "That statement was not entirely true.",
+    );
     expect(outcome.status).toBe("reply_ready");
     if (outcome.status !== "reply_ready") throw new Error("unreachable");
     expect(outcome.entries).toEqual([
@@ -165,11 +167,12 @@ describe("drive_tool_loop", () => {
       tool_use_message("a3", "tool_c", { n: 3 }),
       final_text_message("done"),
     ]);
-    const outcome = await drive_tool_loop(create_message, start, async (tool_use) => ({
-      text: "ok",
-      is_error: false,
-      entry: { outcome: "ok", record: { n: (tool_use.input as { n: number }).n } },
-    }));
+    const outcome = await drive_tool_loop(
+      create_message,
+      start,
+      async (tool_use) => ({ entry: { outcome: "ok", record: { n: (tool_use.input as { n: number }).n } } }),
+      () => "ok",
+    );
     expect(outcome.status).toBe("reply_ready");
     if (outcome.status !== "reply_ready") throw new Error("unreachable");
     expect(outcome.entries.map((entry) => entry.tool_name)).toEqual(["tool_a", "tool_b", "tool_c"]);

@@ -224,10 +224,12 @@ describe("the dynamic realm registry and the clouds-turn bundle", () => {
 
   it("resolves both a base realm and the clouds realm through the same dispatch", async () => {
     const tender = await clouds_realm_tool_bundle.dispatch!(call("read_realm", { realm_name: "tender" }));
+    if ("entry" in tender) throw new Error("expected a plain result");
     expect(tender.is_error).toBe(false);
     const clouds = await clouds_realm_tool_bundle.dispatch!(
       call("read_realm", { realm_name: "clouds_in_the_sky" }),
     );
+    if ("entry" in clouds) throw new Error("expected a plain result");
     expect(clouds.is_error).toBe(false);
   });
 });

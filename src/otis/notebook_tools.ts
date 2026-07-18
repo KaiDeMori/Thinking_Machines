@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import type { Tool_dispatch, Tool_result_payload } from "../anthropic/anthropic_client_seam";
+import type { Tool_dispatch, Text_tool_result } from "../anthropic/anthropic_client_seam";
 import type { Tool_bundle } from "./tool_composition";
 import {
   delete_notebook_page,
@@ -72,7 +72,7 @@ export type Notebook_effect =
   | { kind: "delete"; page_title: string };
 
 export interface Notebook_tool_evaluation {
-  result: Tool_result_payload;
+  result: Text_tool_result;
   effect: Notebook_effect;
 }
 
@@ -129,13 +129,13 @@ function has_page(pages: Record<string, string>, page_title: string): boolean {
   return Object.prototype.hasOwnProperty.call(pages, page_title);
 }
 
-function list_titles(pages: Record<string, string>): Tool_result_payload {
+function list_titles(pages: Record<string, string>): Text_tool_result {
   const titles = Object.keys(pages);
   if (titles.length === 0) return { text: "Your notebook has no pages yet.", is_error: false };
   return { text: titles.map((title) => `- ${title}`).join("\n"), is_error: false };
 }
 
-function read_page(pages: Record<string, string>, page_title: string): Tool_result_payload {
+function read_page(pages: Record<string, string>, page_title: string): Text_tool_result {
   if (!page_title.trim()) return missing_title.result;
   if (!has_page(pages, page_title)) {
     return {

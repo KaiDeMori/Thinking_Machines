@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import type { Tool_dispatch, Tool_result_payload } from "../anthropic/anthropic_client_seam";
+import type { Tool_dispatch, Text_tool_result } from "../anthropic/anthropic_client_seam";
 import type { Tool_bundle } from "./tool_composition";
 import {
   person_information_heading,
@@ -28,7 +28,7 @@ export const person_information_tool: Anthropic.Tool = {
 export type Person_information_effect = { kind: "none" } | { kind: "write"; content: string };
 
 export interface Person_information_tool_evaluation {
-  result: Tool_result_payload;
+  result: Text_tool_result;
   effect: Person_information_effect;
 }
 
