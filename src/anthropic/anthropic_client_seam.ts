@@ -7,7 +7,7 @@ import {
   type Connection_test_outcome,
 } from "./connection_outcome";
 
-function create_anthropic_client(api_key: string): Anthropic {
+export function create_anthropic_client(api_key: string): Anthropic {
   return new Anthropic({
     apiKey: api_key,
     dangerouslyAllowBrowser: true,
@@ -176,7 +176,7 @@ function extract_all_text(message: Anthropic.Message): string {
     .trim();
 }
 
-function describe_request_failure(caught_error: unknown): string {
+export function describe_request_failure(caught_error: unknown): string {
   const interpreted = interpret_connection_failure(describe_caught_error(caught_error));
   if (interpreted.status === "invalid_api_key") {
     return "Anthropic rejected the stored API key (HTTP 401). Re-check it on the configuration page.";

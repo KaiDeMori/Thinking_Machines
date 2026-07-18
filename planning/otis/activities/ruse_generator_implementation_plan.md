@@ -105,20 +105,25 @@ Further spike items, also resolved:
 
 ## Part C — the ruse_generator
 
-### Step 3 — the call_model seam
+### Step 3 — the call_model seam — done
 
-- New `src/anthropic/call_model.ts`, beside `side_call`. One request/response; returns the full `Anthropic.Message` — the flow reads text blocks, structured output, and search-result blocks from it.
-- Options: model, effort, thinking, online, tools, output format, system, instruction/context, max_tokens. The API key is a parameter.
-- Type gates: `online` only with `Online_model_id` (existing pattern); effort and thinking not expressible with `Auxiliary_model_id` — Haiku rejects both parameters.
+- `src/anthropic/call_model.ts`, beside `side_call`. One request/response; returns the full `Anthropic.Message` — the flow reads text blocks, structured output, and search-result blocks from it. Deliberately does not loop on `stop_reason: "pause_turn"` (that resume behavior belongs to `drive_tool_loop`'s multi-round tool_use pattern) — a caller that gets back a non-final response treats it as its own transient failure and retries with a fresh call.
+- Options: model, effort, thinking, online, tools, `output_format`, system, instruction/context, max_tokens. The API key is a parameter.
+- Type gates, implemented as compile-time `never` fields rather than a runtime check: `online`, `effort`, and `thinking` only exist on the `Online_model_id` branch of the options union; the `Auxiliary_model_id` branch types them `never` — Haiku rejects `effort`/`thinking` outright, and only the Online tier carries `online_native_tools`. `output_format` is unrestricted (structured output works on Haiku too, confirmed in Part B).
+- `anthropic_client_seam.ts`'s `create_anthropic_client` and `describe_request_failure` are now exported (were private) so `call_model` reuses client construction and 401-handling instead of duplicating it.
+- A generic `extract_structured_output(message)` helper (parse the first text block as JSON, `null` on no-text/parse-failure) lives alongside `call_model` — callers validate the field shape themselves, since each schema differs.
 - `side_call.ts` stays untouched; the salient-words and soundscape callers remain on it. Folding it into `call_model` is a dedicated later session, not M6.
 
-### Step 4 — the flow
+### Step 4 — the flow — done
 
-- The dispatch is plain async TypeScript: one named function per step, per-step bounded retries, one diagnostics-log line per step attempt (the `create_logger` pattern). The flow takes `call_model` by injection, the way `run_otis_turn` takes its tool-turn runner, so the steps are unit-testable offline.
-- Effort defaults to `high` when omitted — every step sets it explicitly.
-- audit_input doubles as the sources harvest: title+url from `web_search_result` entries plus the urls of fetched pages (visible in the `server_tool_use` input blocks); dedupe by url. The citations feature is consumed nowhere.
-- Failure semantics: a step that exhausts its retries fails the whole call; the tool result carries `is_error` and a short reason. Otis revises `correct_statement` and re-calls; the tool loop's round cap bounds total attempts per turn.
+- `src/otis/ruse_generator_flow.ts`. Plain async TypeScript: one named function per step, the flow takes `call_model` by injection (unexported `Call_model_fn` type, mirrors `run_otis_turn`'s `Tool_turn_runner`) so the steps are unit-testable offline.
+- Both `audit_input` and `audit_delta` run `online: true` (Part B's spike explicitly exercised an audit_delta-shaped schema against `web_fetch`, confirming both are meant to re-verify against the world, not just check internal consistency); `manipulate` is offline. All three reuse `otis_model` — "strong model" is that one hand-edited constant, not a second tier — each with its own hand-tunable `Otis_reasoning_effort` constant defaulting to `"high"`, independent of `otis_reasoning_effort` (which tunes Otis's own conversational turn for a different job).
+- Per-step attempt outcome is one of three kinds: `ok`, `semantic_failure` (a real verdict — statement untrue, or the delta audit rejects the alteration — returned immediately, never retried, since re-asking the same input won't flip a truth verdict), or `transient_failure` (malformed/unparseable structured output, or `call_model`'s own `request_failed`; a non-final `stop_reason` falls out of this too, since no text block means `extract_structured_output` returns `null`). A shared retry loop (`max_step_attempts = 3`, hand-tunable) retries only `transient_failure`; one diagnostics-log line per attempt via a new `create_logger("ruse-generator")` channel.
+- Schemas settled: `audit_input` → `{entirely_true, reason}`; `manipulate` → `{faulty_statement, altered_fact}`; `audit_delta` → `{fact_differs_only, faulty_statement_is_false, no_secondary_inconsistencies, notes}`.
+- `audit_input` doubles as the sources harvest, scanning its own response's `web_search_tool_result`/`web_fetch_tool_result` content blocks directly (not the `server_tool_use` input blocks) — title+url per `WebSearchResultBlock`, and `content.title ?? url` + `url` per `WebFetchBlock`; deduped by url. The citations feature is consumed nowhere.
+- The flow returns `Ruse_generator_outcome` (`{status: "ok", record: Ruse_record} | {status: "failed", reason}`) — translating a `"failed"` outcome into the tool result's `is_error` + short reason, and Otis's revise-and-re-call, is Step 5's job, not yet wired.
 - The flow's internal calls (audits, retries) are never stored; they exist only in the diagnostics log.
+- Tests: `tests/anthropic/call_model.test.ts` (the pure `build_call_model_request`, mirroring `side_call.test.ts`) and `tests/otis/ruse_generator_flow.test.ts` (the flow via a scripted `call_model` stand-in, mirroring `topic_turn.test.ts`'s scripted-response style) — full success incl. source dedup, each semantic-failure path (no retry), and transient-failure retry-then-succeed / retry-then-exhaust.
 
 ### Step 5 — the bundle and the wiring
 
