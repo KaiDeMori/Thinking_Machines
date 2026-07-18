@@ -36,9 +36,14 @@ Turn the judgment into decisions:
 
 Keep must-change-now separate from nice-to-have-later.
 
-## Output
+## 4. Output
 
 Write two files, and keep chat to an absolute minimum — no summaries, no recaps, no narration of what the files contain.
 
 - `Architecture_Check_important_decisions.md` — the decisions that genuinely need to be made: real forks where a human has to choose. Leave out obvious choices.
 - `Architecture_Check_results.md` — very brief notes on what was done.
+
+## 5. Revise output
+
+Check the output for any pseudo-decisions that slipped in.
+You can spot them by thinking about the "other option". if it's not a valid option or obviously a bad choice, your "recommendation" is really a determined choice. we need the real and tricky decision only.
