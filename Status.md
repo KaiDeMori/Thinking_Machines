@@ -8,7 +8,7 @@ The app runs end-to-end through M5 — onboarding → meet-Otis → Home → Top
 
 ## Next step
 
-**M6 — Find-the-error** is next: the ruse generator, two independent verifier calls (a citations checker and a structured-output checker, separate calls), and the transient activity layer wired into the topic turn (the assembler slot exists and is `null` today). Ordering: `roadmap_and_milestones.md`; activity design: `otis/activities/find_the_error.md`.
+**M6 — the ruse_generator** is next, in order: the architecture check in a fresh session (the tool-entry persistence substrate), the opening spike (citations × structured outputs), then the flow itself. The design is converged: `otis/activities/ruse-generator.md`; technical groundwork: `otis/activities/ruse-generator_development_plan.md`; ordering: `roadmap_and_milestones.md`.
 
 ## Pointers
 

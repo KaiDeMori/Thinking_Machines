@@ -25,7 +25,7 @@ The turn is composed at send time from the global character, the chosen intent, 
 
 Instead of answering, Otis begins by asking the user about the topic — to gauge what they already know and where they are coming from — then thinks with them: light and playful, never an interrogation. Throughout, Otis maintains a model of the user (the person information) and per-Topic notes.
 
-## Find-the-error rounds
+## Ruse rounds
 
 A key learning mechanic (M6, not built): Otis presents an almost-true statement and the user hunts for the one planted flaw — declared openly, started in conversation. The ruse is verified by the ruse_generator's audit steps, whose cost is hidden by the thinking-time wait. The design is in `otis/activities/ruse-generator.md`.
 

@@ -55,4 +55,4 @@ The current persistence replays conversations as user/assistant text pairs only;
 - The two authored Otis-facing texts: the tool description and the `ruse_instructions`. Written after the algorithmic part stands.
 - Sources: deliberately parked — whether and how they ship with the first version is undecided; the harvest seam in audit_input exists regardless.
 - Statement-block styling in the conversation view.
-- Rename cleanup: the milestone name in the roadmap, the authored stub file under `otis/activities/`, and the pointers in `INDEX.md` / `Status.md` (the INDEX link currently points at the old file name).
+- Rename cleanup: the authored stub file under `otis/activities/` (user-authored).

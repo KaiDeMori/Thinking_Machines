@@ -27,7 +27,7 @@ Verified against code — `tsc` clean, suite green, build green.
 
 ## Forward
 
-- **M6 — Find-the-error.** The ruse generator, two independent verifier calls (a citations checker and a structured-output checker, separate calls), and the transient activity layer wired into the topic turn (the assembler slot exists and is always `null` today). Where-to-drive: citations and structured outputs against the live API (web search already de-risked by the online-tools work).
+- **M6 — the ruse_generator.** The tool-entry persistence substrate (turn entries with to_otis / to_user renderings), the `call_model` seam, and the ruse_generator flow behind one atomic tool call. Opens with an architecture check, then the spike. Where-to-drive: citations × structured outputs against the live API. Design: `otis/activities/ruse-generator.md`; groundwork: `otis/activities/ruse-generator_development_plan.md`.
 - **M7 — Backup / Restore** (deliberately last). Gather persistence → zip → parse back. It mirrors the whole persistence schema (per-user IndexedDB plus the per-install key), so it is built once the schema has stopped moving; pre-release storage is reset freely, so deferring costs nothing.
 
 ## Open
@@ -35,7 +35,7 @@ Verified against code — `tsc` clean, suite green, build green.
 - `[OPEN]` **Interrupted-turn re-send.** A turn left in `awaiting_reply` re-runs on every page reload with no max-attempts guard — a cost footgun, tolerable pre-release at single-user, low volume.
 - `[OPEN]` **Away personalisation.** The away visual is architected to draw a personal line from the notebook, but currently returns a static line. It stays static until the notebook holds enough about the person.
 - `[OPEN]` **Two English-only edge strings.** `otis_no_text_reply_notice` and the meet-Otis substitute `meet_otis_continue_line` ("Let's go on, then.") are not translated; both want translation or a better solution.
-- `[OPEN]` **Find-the-error activity semantics.** The authored activity prose is a stub; its semantics are undecided.
+- `[OPEN]` **ruse_generator authored texts.** The tool description and the `ruse_instructions` are written after the algorithmic part stands; the authored stub under `otis/activities/` awaits rename and content.
 ## Beyond V1 — parked
 
 Deferred polish lives in `misc/M3_TBD.md`; parked features and new realm ideas in `misc/future_ideas.md`; loose notes in `misc/Side-Quests.md`. Image input (drag-and-drop to leverage Opus's vision, co-thinker not critic) is parked there too.
