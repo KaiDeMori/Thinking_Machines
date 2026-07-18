@@ -11,3 +11,6 @@ Needs a button that maximizes width and makes it higher. exact values will be tu
 - ideally only show if webgl is available
 
 
+# Soundscape mediation
+
+I tried a ruse about climate change and the moderation kicked in when i started the "Soundscapes" World. It said it can't produce misinformation about climate change and asked if i want a sound suggestion instead 😅. I am not entirely sure what happened there and if we can do anything about it anyways.
