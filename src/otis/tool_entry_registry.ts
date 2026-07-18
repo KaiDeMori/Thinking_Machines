@@ -1,4 +1,8 @@
 import type { Stored_tool_entry } from "../storage/topic_store";
+import {
+  ruse_generator_entry_renderer,
+  ruse_generator_tool_name,
+} from "./ruse_generator_tool";
 
 export interface Tool_entry_renderer {
   to_otis: (entry: Stored_tool_entry) => string;
@@ -7,8 +11,9 @@ export interface Tool_entry_renderer {
 
 export type Tool_entry_registry = Record<string, Tool_entry_renderer>;
 
-// Empty in Part A — Part C registers `ruse_generator` here.
-export const tool_entry_registry: Tool_entry_registry = {};
+export const tool_entry_registry: Tool_entry_registry = {
+  [ruse_generator_tool_name]: ruse_generator_entry_renderer,
+};
 
 export function render_entry_to_otis(
   entry: Stored_tool_entry,

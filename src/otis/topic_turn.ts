@@ -12,6 +12,7 @@ import type { Otis_prose_layers } from "./otis_prompt_assembler";
 import { clouds_realm_tool_bundle, realm_tool_bundle } from "./realm_tools";
 import { run_otis_turn } from "./run_otis_turn";
 import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
+import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
 import { otis_tool_bundles } from "./tool_composition";
 import {
   render_entry_to_otis,
@@ -59,7 +60,11 @@ export async function execute_pending_turn(
     api_key,
     prose_layers: build_prose_layers(selected_intent),
     conversation: build_conversation(prior_complete_turns, pending_turn.user_prompt),
-    tool_bundles: [...otis_tool_bundles(current_user.user_id), realm_bundle_for_turn],
+    tool_bundles: [
+      ...otis_tool_bundles(current_user.user_id),
+      ruse_generator_tool_bundle(api_key),
+      realm_bundle_for_turn,
+    ],
     model: otis_model,
     max_tokens: otis_reply_max_tokens,
     reasoning_effort: otis_reasoning_effort,

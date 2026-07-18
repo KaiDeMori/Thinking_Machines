@@ -125,10 +125,14 @@ Further spike items, also resolved:
 - The flow's internal calls (audits, retries) are never stored; they exist only in the diagnostics log.
 - Tests: `tests/anthropic/call_model.test.ts` (the pure `build_call_model_request`, mirroring `side_call.test.ts`) and `tests/otis/ruse_generator_flow.test.ts` (the flow via a scripted `call_model` stand-in, mirroring `topic_turn.test.ts`'s scripted-response style) — full success incl. source dedup, each semantic-failure path (no retry), and transient-failure retry-then-succeed / retry-then-exhaust.
 
-### Step 5 — the bundle and the wiring
+### Step 5 — the bundle and the wiring — done
 
-- A `ruse_generator` tool bundle: the spec (input `correct_statement`), the dispatch running the flow, and the entry declaration with both renderings in the registry.
-- The bundle joins every topic turn's composition (all intents; not meet-Otis).
+- `src/otis/ruse_generator_tool.ts` owns every tool-layer specific: the spec (`strict`, input `correct_statement`), `create_ruse_generator_dispatch(api_key, run_flow?)`, `ruse_generator_tool_bundle(api_key)`, and the `ruse_generator_entry_renderer` (`{to_otis, to_user}`). The renderer is co-located with the tool but registered from `tool_entry_registry.ts`; the tool imports only the `Tool_entry_renderer` *type* (`import type`, erased), so the runtime dependency is one-directional registry → tool, no cycle. The renderer stays a standalone pure projection, never attached to the execution closure.
+- The dispatch always resolves to an `{entry}` payload — success, a flow `"failed"` outcome, and a blank/invalid `correct_statement` guard alike all become entries (the two failure paths as `outcome: "error"`, which `drive_tool_loop` turns into `is_error: true`). This keeps the live tool_result and its replay identical by construction, so Otis's revise-and-re-call is never left unexplained. Translating `Ruse_generator_outcome`'s `"failed"` into the tool result's error was this step's job, now done.
+- `api_key` reaches the dispatch by closure, like the notebook/person bundles; `run_flow` is injectable for offline tests. The bundle joins `execute_pending_turn`'s composition (all intents), never `otis_tool_bundles` — which is shared with meet-Otis — satisfying "all intents; not meet-Otis". `run_otis_turn` already injects the production `render_entry_to_otis`, so the live turn renders the entry with no further wiring.
+- As-built detail: `Ruse_record` → the entry's `Record<string, unknown>` record is a fresh object literal (a named interface is not assignable to `Record<string, unknown>`); the renderers read it back with a boundary cast through `unknown` (a named interface, unlike an anonymous object type, carries no implicit index signature).
+- The tool description and `ruse_instructions` are provisional placeholders — the authored, persona-voiced texts and the statement-block styling are Step 6.
+- Tests: `tests/otis/ruse_generator_tool.test.ts` (dispatch outcome mapping incl. the blank-input guard and the API-key/statement pass-through; both renderings for ok/error) via an injected fake flow. `tsc` / suite / build green (270 tests).
 
 ### Step 6 — the authored texts and the styling
 
