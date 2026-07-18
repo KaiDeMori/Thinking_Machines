@@ -15,8 +15,10 @@ const ruse_generator_tool_description =
   "generator verifies it online, alters a single fact, and audits the result before returning it.";
 
 const ruse_instructions =
-  "The ruse is ready. Present the ruse statement to the person as an almost-true claim and invite " +
-  "them to find the single altered fact. Do not reveal which fact you changed.";
+  "The ruse statement above is already shown to the person on its own, as a block immediately " +
+  "before whatever you say next — so do not repeat, quote, or paraphrase it. Speak only after it: " +
+  "invite them to find the single altered fact, and keep both the correct statement and which fact " +
+  "you changed to yourself until they have had a real go.";
 
 export const ruse_generator_tool: Anthropic.Tool = {
   name: ruse_generator_tool_name,
@@ -84,7 +86,7 @@ export const ruse_generator_entry_renderer: Tool_entry_renderer = {
     const record = entry.result.record as unknown as Ruse_record;
     const lines = [
       `Correct statement: ${read_correct_statement(entry.call_input)}`,
-      `Ruse statement (shown to the person): ${record.faulty_statement}`,
+      `Ruse statement (already displayed to the person, just before your reply): ${record.faulty_statement}`,
       `The one altered fact: ${record.altered_fact}`,
     ];
     if (record.sources.length > 0) {
