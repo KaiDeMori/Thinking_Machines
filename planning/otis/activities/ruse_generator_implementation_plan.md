@@ -89,21 +89,19 @@ Built before the flow. Each step lands green on its own (`tsc`, suite, build); b
 - Prove the substrate before the ruse_generator exists: a test-only tool that declares entries, asserted through store → replay → both renderings.
 - Interplay with the `[OPEN]` interrupted-turn re-send: entries persist when the turn completes, so an interrupted turn re-runs the whole flow on re-send. Same behavior class as today; noted, not solved here.
 
-## Part B — the spike (citations × structured outputs)
+## Part B — the spike (citations × structured outputs) — resolved
 
-Milestone discipline: a throwaway spike against the live API, recorded in `anthropic_experiments/`, so later work reuses the finding instead of re-spiking. Independent of Part A, but it must precede Part C — it decides the flow's call count.
+Milestone discipline: a throwaway spike against the live API, recorded in `anthropic_experiments/`, so later work reuses the finding instead of re-spiking. Independent of Part A; the finding below settles the flow's call count before Part C.
 
-The unknown: the API rejects combining the citations feature with structured outputs (`output_config.format`) in one call — HTTP 400. That constraint is documented for *document* citations; our two situations are untested:
+The question: the API rejects combining the citations feature with structured outputs (`output_config.format`) in one call — HTTP 400. That constraint is documented for *document* citations only; whether it extends to `web_search` (citations always on, no toggle) or `web_fetch` (run with `citations: {enabled: false}`) was undocumented.
 
-- `web_search` attaches citations to its reply text always — there is no toggle. Whether a web_search call plus `output_config.format` returns 400 is not documented.
-- `web_fetch` has a citations toggle, and we run it with `citations: {enabled: false}`. Whether a citations-disabled fetch call plus `output_config.format` passes is not documented either.
+**Answer, from `anthropic_experiments/citations_and_structured_outputs/` (Sonnet 5 and Opus 4.8): it doesn't extend to either.** `web_search` + `output_config.format` and `web_fetch` + `output_config.format` (both citations states) all returned HTTP 200 with schema-valid JSON — no 400 anywhere. **Each online audit step is a single call**, not a call pair; Step 4 below is designed on that basis.
 
-If the combinations 400, each online audit becomes a pair of calls — an online call producing a prose report, then a cheap offline call shaping that report into typed data. If they pass, each audit is a single call. The design works either way.
+Further spike items, also resolved:
 
-Further spike items:
-
-- Re-confirm the structured-output schema constraints on the models the flow will use (the earlier spike verified them on Haiku only): `additionalProperties: false` required; `minLength` / `maxLength` / `minItems` rejected.
-- Confirm the `web_search` / `web_fetch` result-block shapes under the current tool versions on the flow's models (partly de-risked by the online-tools work).
+- Structured-output schema constraints re-confirmed across Haiku 4.5, Sonnet 5, and Opus 4.8 (the earlier spike verified Haiku only): `additionalProperties: false` still required. `minLength` / `minItems` are no longer rejected — accepted (200) on all three models, contradicting the earlier Haiku-only finding. Whether the constraint value is actually enforced during generation, as opposed to the keyword being silently accepted but ignored, was not tested.
+- `web_search_tool_result` and `web_fetch_tool_result` block shapes confirmed under the current tool versions on Sonnet 5 / Opus 4.8 — see `anthropic_experiments/citations_and_structured_outputs/README.md` § Findings and `platform/model_providers.md`.
+- Unplanned finding: `web_search_20260209` / `web_fetch_20260209` route through server-side dynamic filtering that silently wraps the call in a `code_execution` sub-call, visible as undeclared `server_tool_use` blocks. On Opus 4.8 this sometimes failed and retried 2–3 times per call before succeeding — a real latency/cost factor for the flow's audit steps, independent of the call-count question above.
 
 ## Part C — the ruse_generator
 

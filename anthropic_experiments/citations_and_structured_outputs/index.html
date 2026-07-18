@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Citations × structured outputs spike — web_search / web_fetch + output_config.format</title>
+  </head>
+  <body>
+    <h1>Citations × structured outputs — does an online tool 400 alongside <code>output_config.format</code>?</h1>
+
+    <p>
+      Part B of <code>planning/otis/activities/ruse_generator_implementation_plan.md</code>.
+      Decides the <code>ruse_generator</code> flow's call count: if <code>web_search</code> /
+      <code>web_fetch</code> cannot ride in the same call as <code>output_config.format</code>,
+      each online audit step becomes a pair of calls instead of one. The documented 400 covers
+      only <em>document</em> citations — <code>web_search</code>'s always-on citations and
+      <code>web_fetch</code>'s citations toggle are untested, which is what this spike answers.
+    </p>
+    <p>
+      Uses raw <code>fetch()</code>, not the SDK — the SDK strips unsupported schema keywords
+      (<code>minLength</code> etc.) client-side before sending, which would hide the very 400s
+      the schema-constraint probe (T5) is checking for. Every online test (T2–T4) is paired
+      against the no-tools control (T1) with the same schema and <code>effort</code>, so a 400
+      on the tool variant is unambiguously about the tool, not the request shape. Every call
+      runs at <code>effort: "low"</code> (Haiku excepted — it doesn't support the parameter)
+      and <code>web_fetch</code> caps ingested page content with <code>max_content_tokens</code>,
+      to keep this cheap. Paste a real key; nothing is stored or committed.
+    </p>
+
+    <p>
+      <label for="API_key_input">Anthropic API key</label><br />
+      <input
+        id="API_key_input"
+        type="password"
+        size="60"
+        placeholder="sk-ant-... (paste, do not commit)"
+        autocomplete="off"
+      />
+    </p>
+    <p>
+      <label for="online_models_input">Models for T1–T4 (comma-separated)</label><br />
+      <input id="online_models_input" type="text" size="50" value="claude-sonnet-5" />
+      <span style="color: #666;">
+        (one Online_model_id-tier model by default — citations × structured-output
+        compatibility is an API-level constraint, not a per-model one; add
+        claude-opus-4-8 here only to double-check it directly)
+      </span>
+    </p>
+    <p>
+      <label for="schema_models_input">Models for T5 (comma-separated)</label><br />
+      <input id="schema_models_input" type="text" size="50" value="claude-haiku-4-5,claude-sonnet-5" />
+      <span style="color: #666;">(Haiku as the prior baseline, one Online-tier model as a spot check)</span>
+    </p>
+
+    <p>
+      <button id="run_T1_button" type="button">T1 — control (format, no tools)</button>
+      <button id="run_T2_button" type="button">T2 — web_search + format</button>
+      <button id="run_T3_button" type="button">T3 — web_fetch (citations off) + format</button>
+      <button id="run_T4_button" type="button">T4 — web_fetch (citations on) + format</button>
+      <button id="run_T5_button" type="button">T5 — schema constraints</button>
+    </p>
+
+    <p>
+      <button id="copy_output_button" type="button">Copy output</button>
+      <button id="clear_output_button" type="button">Clear</button>
+      <span style="color: #666;">(runs append; Copy grabs the whole box, Clear wipes it)</span>
+    </p>
+    <textarea
+      id="output_area"
+      readonly
+      rows="34"
+      style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 13px; background: #f6f6f6; padding: 1em; border-radius: 6px;"
+    ></textarea>
+
+    <script>
+      const API_key_input = document.getElementById("API_key_input");
+      const online_models_input = document.getElementById("online_models_input");
+      const schema_models_input = document.getElementById("schema_models_input");
+      const all_buttons = [
+        document.getElementById("run_T1_button"),
+        document.getElementById("run_T2_button"),
+        document.getElementById("run_T3_button"),
+        document.getElementById("run_T4_button"),
+        document.getElementById("run_T5_button"),
+      ];
+      const output_area = document.getElementById("output_area");
+
+      function set_buttons_disabled(is_disabled) {
+        all_buttons.forEach((button) => (button.disabled = is_disabled));
+      }
+
+      function scroll_output_to_bottom() {
+        output_area.scrollTop = output_area.scrollHeight;
+      }
+
+      function write_line(line) {
+        output_area.value += line + "\n";
+        scroll_output_to_bottom();
+      }
+
+      // Runs append rather than replace, so repeated runs collect in one box.
+      function begin_section(title) {
+        const separator = output_area.value.trim() ? "\n" + "=".repeat(72) + "\n" : "";
+        write_line(separator + title);
+      }
+
+      function clear_output() {
+        output_area.value = "";
+      }
+
+      function copy_output() {
+        output_area.select();
+        if (navigator.clipboard) navigator.clipboard.writeText(output_area.value);
+      }
+
+      function get_API_key() {
+        const value = API_key_input.value.trim();
+        if (!value) write_line("Paste an API key first.");
+        return value || null;
+      }
+
+      function parse_model_list(input_element, fallback_models) {
+        const models = input_element.value
+          .split(",")
+          .map((model) => model.trim())
+          .filter(Boolean);
+        return models.length > 0 ? models : fallback_models;
+      }
+
+      // Opaque fields (encrypted_content and the like) are large by design and never
+      // meant to be read — elide so the shape of a block stays readable; the length
+      // alone confirms the field is present.
+      function elide_long_strings(key, value) {
+        if (typeof value === "string" && value.length > 120) {
+          return value.slice(0, 60) + "…(elided, " + value.length + " chars total)";
+        }
+        return value;
+      }
+
+      function dump_block(block) {
+        if (block.type === "text") {
+          write_line("    [text] " + block.text);
+          return;
+        }
+        if (block.type === "tool_use") {
+          write_line("    [tool_use] " + block.name + "(" + JSON.stringify(block.input) + ")");
+          return;
+        }
+        // server_tool_use, web_search_tool_result, web_fetch_tool_result — dumped in
+        // full (opaque fields elided) since their shape is exactly what T2–T4 test.
+        write_line("    [" + block.type + "] " + JSON.stringify(block, elide_long_strings, 2));
+      }
+
+      function describe_error(error) {
+        const reached =
+          error && error.status
+            ? "HTTP " + error.status + " — the request reached Anthropic."
+            : "No HTTP status — likely a CORS / browser-access problem.";
+        return "  FAILED\n  " + reached + "\n\n  " + String(error);
+      }
+
+      async function call_messages(API_key, model, body_fields) {
+        const started_at = performance.now();
+        const response = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-api-key": API_key,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true",
+          },
+          body: JSON.stringify({ model, ...body_fields }),
+        });
+        const elapsed_milliseconds = Math.round(performance.now() - started_at);
+        const response_body = await response.json();
+        return { ok: response.ok, status: response.status, body: response_body, elapsed_milliseconds };
+      }
+
+      function try_parse_schema_JSON(message_body) {
+        const text_block = (message_body.content || []).find((block) => block.type === "text");
+        if (!text_block) return { ok: false, reason: "no text block in the response" };
+        try {
+          return { ok: true, value: JSON.parse(text_block.text) };
+        } catch (error) {
+          return { ok: false, reason: "text block is not valid JSON: " + String(error) };
+        }
+      }
+
+      // Haiku 4.5 rejects output_config.effort outright ("This model does not support
+      // the effort parameter") — a 400 that has nothing to do with what a test is
+      // probing. Every call site builds output_config through here so that failure
+      // mode can't recur.
+      function supports_effort(model) {
+        return !/haiku/i.test(model);
+      }
+
+      function build_output_config(model, schema) {
+        const output_config = { format: { type: "json_schema", schema } };
+        if (supports_effort(model)) output_config.effort = "low";
+        return output_config;
+      }
+
+      // ---- Schemas — the flow-shaped structures the ruse_generator's audit steps use ----
+
+      const audit_input_schema = {
+        type: "object",
+        properties: {
+          entirely_true: { type: "boolean", description: "Whether the statement is entirely true." },
+          reason: { type: "string", description: "One sentence explaining the verdict." },
+        },
+        required: ["entirely_true", "reason"],
+        additionalProperties: false,
+      };
+
+      const audit_delta_schema = {
+        type: "object",
+        properties: {
+          fact_matches_declared: { type: "boolean" },
+          faulty_statement_is_false: { type: "boolean" },
+          no_secondary_inconsistencies: { type: "boolean" },
+          notes: { type: "string" },
+        },
+        required: [
+          "fact_matches_declared",
+          "faulty_statement_is_false",
+          "no_secondary_inconsistencies",
+          "notes",
+        ],
+        additionalProperties: false,
+      };
+
+      const tags_schema_with_min_items = {
+        type: "object",
+        properties: {
+          tags: { type: "array", items: { type: "string" }, minItems: 1 },
+        },
+        required: ["tags"],
+        additionalProperties: false,
+      };
+
+      function clone_schema(schema) {
+        return JSON.parse(JSON.stringify(schema));
+      }
+
+      function schema_without_additional_properties(schema) {
+        const clone = clone_schema(schema);
+        delete clone.additionalProperties;
+        return clone;
+      }
+
+      function schema_with_min_length(schema) {
+        const clone = clone_schema(schema);
+        clone.properties.reason.minLength = 5;
+        return clone;
+      }
+
+      const TEST_STATEMENT = "Gold has the atomic number 79.";
+
+      const T1_prompt =
+        'Without searching or fetching anything, answer via the required JSON schema whether ' +
+        'the following statement is entirely true: "' + TEST_STATEMENT + '"';
+
+      const T2_prompt =
+        'Consider the statement: "' + TEST_STATEMENT + '" Do exactly one web search to verify ' +
+        "it, then answer via the required JSON schema.";
+
+      const web_fetch_URL = "https://en.wikipedia.org/wiki/Gold";
+      const T3_T4_prompt =
+        "Fetch " + web_fetch_URL + ". Then answer via the required JSON schema: " +
+        "fact_matches_declared = true if the page confirms gold's atomic number is 79; " +
+        "faulty_statement_is_false = true if the statement 'gold has atomic number 78' is " +
+        "false; no_secondary_inconsistencies = true if you found nothing else wrong; " +
+        "notes = one short sentence.";
+
+      const T5_tags_prompt = "List two one-word tags describing the color gold. Respond via the required JSON schema.";
+
+      // ---- A single format-only call (T1 control, T5 schema probes) — no tools ----
+
+      async function run_single_format_call(API_key, model, schema, prompt) {
+        try {
+          const result = await call_messages(API_key, model, {
+            max_tokens: 1024,
+            output_config: build_output_config(model, schema),
+            messages: [{ role: "user", content: prompt }],
+          });
+          if (!result.ok) {
+            write_line("    HTTP " + result.status + " (" + result.elapsed_milliseconds + " ms)");
+            write_line("    " + JSON.stringify(result.body, elide_long_strings, 2));
+            return;
+          }
+          write_line(
+            "    HTTP 200 (" + result.elapsed_milliseconds + " ms), stop_reason: " + result.body.stop_reason,
+          );
+          (result.body.content || []).forEach(dump_block);
+          const parsed = try_parse_schema_JSON(result.body);
+          write_line(
+            "    schema-valid JSON: " + (parsed.ok ? "yes → " + JSON.stringify(parsed.value) : "no (" + parsed.reason + ")"),
+          );
+        } catch (error) {
+          write_line(describe_error(error));
+        }
+      }
+
+      // ---- A tool + format call (T2–T4) — bounded round loop for pause_turn only; no
+      // client tool is declared, so a tool_use stop_reason would be unexpected. ----
+
+      async function run_online_format_call(API_key, model, tools, schema, prompt) {
+        const messages = [{ role: "user", content: prompt }];
+        const max_rounds = 3;
+        let last_body = null;
+        try {
+          let round = 0;
+          while (round < max_rounds) {
+            round += 1;
+            write_line("    round " + round + " — POST /v1/messages");
+            const result = await call_messages(API_key, model, {
+              max_tokens: 1024,
+              tools,
+              output_config: build_output_config(model, schema),
+              messages,
+            });
+            if (!result.ok) {
+              write_line(
+                "    HTTP " + result.status + " (" + result.elapsed_milliseconds + " ms) — tool + format rejected",
+              );
+              write_line("    " + JSON.stringify(result.body, elide_long_strings, 2));
+              return;
+            }
+            last_body = result.body;
+            write_line(
+              "    HTTP 200 (" + result.elapsed_milliseconds + " ms), stop_reason: " + result.body.stop_reason,
+            );
+            (result.body.content || []).forEach(dump_block);
+
+            if (result.body.stop_reason === "pause_turn") {
+              write_line("    → pause_turn: resuming (re-send messages + assistant content, no new user message)");
+              messages.push({ role: "assistant", content: result.body.content });
+              continue;
+            }
+            if (result.body.stop_reason === "tool_use") {
+              write_line("    → stop_reason tool_use with no client tool declared — unexpected, stopping.");
+              break;
+            }
+            break; // end_turn / max_tokens / refusal / stop_sequence
+          }
+          if (round >= max_rounds) write_line("    hit the " + max_rounds + "-round cap without finishing.");
+          if (last_body) {
+            const parsed = try_parse_schema_JSON(last_body);
+            write_line(
+              "    schema-valid JSON: " + (parsed.ok ? "yes → " + JSON.stringify(parsed.value) : "no (" + parsed.reason + ")"),
+            );
+          }
+        } catch (error) {
+          write_line(describe_error(error));
+        }
+      }
+
+      async function run_T1() {
+        const API_key = get_API_key();
+        if (!API_key) return;
+        set_buttons_disabled(true);
+        begin_section("T1 — control: output_config.format, no tools (expect 200 + valid JSON on every model)");
+        const models = parse_model_list(online_models_input, ["claude-sonnet-5"]);
+        for (const model of models) {
+          write_line("\n  -- model: " + model + " --");
+          await run_single_format_call(API_key, model, audit_input_schema, T1_prompt);
+        }
+        set_buttons_disabled(false);
+      }
+
+      async function run_T2() {
+        const API_key = get_API_key();
+        if (!API_key) return;
+        set_buttons_disabled(true);
+        begin_section("T2 — web_search (always-on citations) + output_config.format");
+        const models = parse_model_list(online_models_input, ["claude-sonnet-5"]);
+        const web_search_tool = { type: "web_search_20260209", name: "web_search", max_uses: 1 };
+        for (const model of models) {
+          write_line("\n  -- model: " + model + " --");
+          await run_online_format_call(API_key, model, [web_search_tool], audit_input_schema, T2_prompt);
+        }
+        set_buttons_disabled(false);
+      }
+
+      async function run_T3() {
+        const API_key = get_API_key();
+        if (!API_key) return;
+        set_buttons_disabled(true);
+        begin_section("T3 — web_fetch (citations OFF) + output_config.format");
+        const models = parse_model_list(online_models_input, ["claude-sonnet-5"]);
+        const web_fetch_tool = {
+          type: "web_fetch_20260209",
+          name: "web_fetch",
+          citations: { enabled: false },
+          max_uses: 1,
+          max_content_tokens: 1000,
+        };
+        for (const model of models) {
+          write_line("\n  -- model: " + model + " --");
+          await run_online_format_call(API_key, model, [web_fetch_tool], audit_delta_schema, T3_T4_prompt);
+        }
+        set_buttons_disabled(false);
+      }
+
+      async function run_T4() {
+        const API_key = get_API_key();
+        if (!API_key) return;
+        set_buttons_disabled(true);
+        begin_section("T4 — web_fetch (citations ON, contrast with T3) + output_config.format");
+        const models = parse_model_list(online_models_input, ["claude-sonnet-5"]);
+        const web_fetch_tool = {
+          type: "web_fetch_20260209",
+          name: "web_fetch",
+          citations: { enabled: true },
+          max_uses: 1,
+          max_content_tokens: 1000,
+        };
+        for (const model of models) {
+          write_line("\n  -- model: " + model + " --");
+          await run_online_format_call(API_key, model, [web_fetch_tool], audit_delta_schema, T3_T4_prompt);
+        }
+        set_buttons_disabled(false);
+      }
+
+      async function run_T5() {
+        const API_key = get_API_key();
+        if (!API_key) return;
+        set_buttons_disabled(true);
+        begin_section("T5 — structured-output schema constraints (raw fetch, no SDK stripping)");
+        const models = parse_model_list(schema_models_input, ["claude-haiku-4-5", "claude-sonnet-5"]);
+        const probes = [
+          { label: "baseline (valid schema) — 200 expected", schema: audit_input_schema, prompt: T1_prompt },
+          {
+            label: "missing additionalProperties — 400 expected",
+            schema: schema_without_additional_properties(audit_input_schema),
+            prompt: T1_prompt,
+          },
+          {
+            label: "minLength on a string property — 200 expected (confirmed accepted on Haiku/Sonnet/Opus; see README Findings)",
+            schema: schema_with_min_length(audit_input_schema),
+            prompt: T1_prompt,
+          },
+          {
+            label: "minItems on an array property — 200 expected (confirmed accepted on Haiku/Sonnet/Opus; see README Findings)",
+            schema: tags_schema_with_min_items,
+            prompt: T5_tags_prompt,
+          },
+        ];
+        for (const model of models) {
+          write_line("\n  -- model: " + model + " --");
+          for (const probe of probes) {
+            write_line("  probe: " + probe.label);
+            await run_single_format_call(API_key, model, probe.schema, probe.prompt);
+          }
+        }
+        set_buttons_disabled(false);
+      }
+
+      document.getElementById("run_T1_button").addEventListener("click", run_T1);
+      document.getElementById("run_T2_button").addEventListener("click", run_T2);
+      document.getElementById("run_T3_button").addEventListener("click", run_T3);
+      document.getElementById("run_T4_button").addEventListener("click", run_T4);
+      document.getElementById("run_T5_button").addEventListener("click", run_T5);
+      document.getElementById("copy_output_button").addEventListener("click", copy_output);
+      document.getElementById("clear_output_button").addEventListener("click", clear_output);
+    </script>
+  </body>
+</html>
