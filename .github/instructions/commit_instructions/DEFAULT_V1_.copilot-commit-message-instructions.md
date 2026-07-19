@@ -6,6 +6,11 @@ The commit message should say what changed. It should not say why it changed, ho
 
 Before writing the commit message, classify the diff by the changed files and visible content. The category is decided before the topic and message.
 
+## `Status.md`
+
+Special hint: if the commit contains a `Status.md` file, you can almost exclusively rely on that. Use the numbering/step schema if available.
+`Status.md` commit are always either `plan` or `code`.
+
 ## Required Category Decision
 
 Pick the first matching category from this list:
