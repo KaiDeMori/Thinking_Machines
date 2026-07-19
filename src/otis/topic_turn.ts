@@ -6,7 +6,7 @@ import {
   otis_reasoning_effort,
   otis_thinking_type,
 } from "../anthropic/anthropic_models";
-import { create_logger } from "../diagnostics/otis_log";
+import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
 import type { Otis_prose_layers } from "./otis_prompt_assembler";
 import { clouds_realm_tool_bundle, realm_tool_bundle } from "./realm_tools";
@@ -49,12 +49,9 @@ export async function execute_pending_turn(
   const realm_bundle_for_turn =
     selected_intent.intent_id === "clouds_in_the_sky" ? clouds_realm_tool_bundle : realm_tool_bundle;
 
-  turn_log.log("turn start", {
-    intent: selected_intent.intent_id,
-    model: otis_model,
-    effort: otis_reasoning_effort,
-    thinking: otis_thinking_type,
-  });
+  turn_log.log(
+    `turn start — intent=${selected_intent.intent_id} model=${otis_model} effort=${otis_reasoning_effort} thinking=${otis_thinking_type}`,
+  );
 
   const outcome = await run_otis_turn({
     api_key,
@@ -71,10 +68,10 @@ export async function execute_pending_turn(
     thinking_type: otis_thinking_type,
   });
   if (outcome.status !== "reply_ready") {
-    turn_log.error("turn failed", { detail: outcome.detail });
+    turn_log.error(`turn failed — ${outcome.detail}`);
     return { success: false, error_detail: outcome.detail };
   }
-  turn_log.log("turn ready", { reply_length: outcome.reply_text.length });
+  turn_log.log(`turn ready — ${preview_for_log(outcome.reply_text, 120)}`);
 
   await apply_artificial_thinking_delay();
 

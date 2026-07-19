@@ -72,18 +72,14 @@ export async function call_model(
   const request = build_call_model_request(options);
   try {
     const message = await anthropic_client.messages.create(request);
-    call_model_log.log("call_model", {
-      model: options.model,
-      online: Boolean(options.online),
-      stop_reason: message.stop_reason,
-    });
+    call_model_log.log(
+      `call_model — ${options.model}${options.online ? " (online)" : ""} stop_reason=${message.stop_reason}`,
+    );
     return { status: "message_ready", message };
   } catch (caught_error) {
     const detail = describe_request_failure(caught_error);
-    call_model_log.warn("call_model failed", {
-      model: options.model,
+    call_model_log.warn(`call_model failed — ${options.model}: ${detail}`, {
       instruction: preview_for_log(options.instruction, 120),
-      detail,
     });
     return { status: "request_failed", detail };
   }

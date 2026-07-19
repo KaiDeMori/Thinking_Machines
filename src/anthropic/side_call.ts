@@ -42,12 +42,11 @@ export async function request_side_call(options: Side_call_options): Promise<str
   const request = build_side_call_request(options);
   const outcome = await request_otis_reply(api_key, request);
   const reply = outcome.status === "reply_ready" ? outcome.reply_text : null;
-  side_call_log.log("side call", {
-    model: options.model,
-    online: Boolean(options.online),
-    instruction: preview_for_log(options.instruction, 120),
-    ok: reply !== null,
-    preview: reply === null ? null : preview_for_log(reply, 120),
-  });
+  side_call_log.log(
+    `side call — ${options.model}${options.online ? " (online)" : ""} → ${
+      reply === null ? "no reply" : preview_for_log(reply, 120)
+    }`,
+    { instruction: preview_for_log(options.instruction, 120) },
+  );
   return reply;
 }

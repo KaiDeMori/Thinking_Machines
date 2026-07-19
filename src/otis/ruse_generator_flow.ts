@@ -41,7 +41,7 @@ async function run_step_with_retries<T>(
   let last: Step_outcome<T> = { kind: "transient_failure", reason: "no attempt ran" };
   for (let attempt = 1; attempt <= max_step_attempts; attempt += 1) {
     last = await run_once();
-    ruse_generator_log.log(step_name, { attempt, kind: last.kind });
+    ruse_generator_log.log(`${step_name} — attempt ${attempt}: ${last.kind}`);
     if (last.kind !== "transient_failure") return last;
   }
   return last;

@@ -46,13 +46,15 @@ export function compose_tool_bundles(bundles: Tool_bundle[]): Composed_tools {
     }
     const result = await handler(tool_use);
     if ("entry" in result) {
-      tool_log.log(tool_use.name, { input: tool_use.input, entry_outcome: result.entry.outcome });
+      tool_log.log(
+        `${tool_use.name}(${preview_for_log(tool_use.input, 80)}) — ${result.entry.outcome}`,
+      );
     } else {
-      tool_log.log(tool_use.name, {
-        input: tool_use.input,
-        is_error: result.is_error,
-        result: preview_for_log(result.text),
-      });
+      tool_log.log(
+        `${tool_use.name}(${preview_for_log(tool_use.input, 80)}) — ${
+          result.is_error ? "error" : "ok"
+        }: ${preview_for_log(result.text, 120)}`,
+      );
     }
     return result;
   };

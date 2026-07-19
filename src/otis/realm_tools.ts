@@ -117,10 +117,11 @@ export function find_realm_body(name: string): string | null {
   return realm_registry.find((realm) => realm.name === name)?.body ?? null;
 }
 
-realm_log.log("registry built", {
-  count: realm_registry.length,
-  names: realm_registry.map((realm) => realm.name),
-});
+realm_log.log(
+  `registry built — ${realm_registry.length} realm(s): ${realm_registry
+    .map((realm) => realm.name)
+    .join(", ")}`,
+);
 
 export const read_realm_tool: Anthropic.Tool = build_read_realm_tool(realm_registry);
 
@@ -158,11 +159,9 @@ export function build_online_coupled_bundle(
 const { prose_realms, online_realm } = split_online_realm(realm_registry);
 const gated_online_realm = enable_online_mode ? online_realm : undefined;
 
-realm_log.log("online coupling", {
-  enabled: enable_online_mode,
-  present: online_realm !== undefined,
-  composed: gated_online_realm !== undefined,
-});
+realm_log.log(
+  `online coupling — enabled=${enable_online_mode} present=${online_realm !== undefined} composed=${gated_online_realm !== undefined}`,
+);
 
 export const realm_tool_bundle: Tool_bundle = build_online_coupled_bundle(
   prose_realms,
@@ -183,10 +182,11 @@ export const dynamic_realm_registry: Realm_entry[] = build_realm_registry(
     .map((path) => dynamic_realm_files[path]),
 );
 
-realm_log.log("dynamic registry built", {
-  count: dynamic_realm_registry.length,
-  names: dynamic_realm_registry.map((realm) => realm.name),
-});
+realm_log.log(
+  `dynamic registry built — ${dynamic_realm_registry.length} realm(s): ${dynamic_realm_registry
+    .map((realm) => realm.name)
+    .join(", ")}`,
+);
 
 export const clouds_realm_tool_bundle: Tool_bundle = build_online_coupled_bundle(
   [...prose_realms, ...dynamic_realm_registry],
