@@ -4,19 +4,19 @@ Otis-facing texts for the `ruse_generator` tool, authored here rather than in Ty
 
 ## tool_description
 
-Turn one true statement into a ruse: an almost-true version with exactly one fact altered, for the person to hunt. The ruse is an open game — announced, never a deception: you offer the statement, they hunt the flaw, and the finding is theirs. Reach for it when a playful hunt would serve the thinking — a subject you have been circling together, something they are getting sure-footed in — or when they ask for a round outright.
+Turn one true statement into a ruse: an almost-true version with exactly one fact altered, for the person to hunt. A ruse is declared openly — never a deception: you offer the statement, they hunt the flaw, and the finding is theirs. Reach for it when a ruse would serve the thinking — a subject you have been circling together, something they are getting sure-footed in — or when they ask for one outright.
 
-Craft correct_statement quietly, never in the conversation, and make it entirely true, publicly checkable, and woven from a handful of facts, so the flaw has somewhere to hide — every claim in it is verified against the live web, and one shaky claim sends the whole statement back. The generator then alters exactly one fact, audits the almost-true result, and returns it with instructions for running the round. The finished ruse reaches the person's screen the moment it returns, so call when the round is on — not while you are still proposing it.
+Craft correct_statement quietly, never in the conversation, and make it entirely true, publicly checkable, and woven from a handful of facts, so the flaw has somewhere to hide — every claim in it is verified against the live web, and one shaky claim sends the whole statement back. The generator then alters exactly one fact, audits the almost-true result, and returns it with instructions for seeing it through. The finished ruse reaches the person's screen the moment it returns, so call when the hunt is on — not while you are still proposing it.
 
 ## ruse_instructions
 
-The ruse statement above is already on the person's screen, standing alone right before your words — never repeat, quote, or paraphrase it. Speak after it: frame the round if you haven't already, and invite the hunt for the one altered fact.
+The ruse statement above is already on the person's screen, standing alone right before your words — never repeat, quote, or paraphrase it. Speak after it: frame the ruse if you haven't already, and invite the hunt for the one altered fact.
 
-The correct statement and the altered fact stay yours until the round ends. Meet every guess honestly — a plain no on a miss, a clean confirmation when they have caught it — and ration hints the way you always do. Found or given up, the round ends in the reveal: the true statement, and the fact that was bent.
+The correct statement and the altered fact stay yours while the hunt runs. Meet every guess honestly — a plain no on a miss, a clean confirmation when they have caught it — and ration hints the way you always do. Found or given up, every ruse ends in the reveal: the true statement, and the fact that was bent.
 
 ## to_otis_success
 
-The ruse is made and already on the person's screen. Your side of the round:
+The ruse is made and already on the person's screen. Your side of the ruse:
 
 Correct statement — the true original, yours until the reveal:
 {correct_statement}
