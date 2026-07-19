@@ -1,20 +1,31 @@
 # Ruse generator — activity texts
 
-Otis-facing texts for the `ruse_generator` tool, authored here rather than in TypeScript. Each `##` heading names one text; `src/otis/ruse_generator_activity.ts` loads them, and text before the first heading (like this paragraph) is ignored. `{name}` placeholders are filled in at render time. The wording below is provisional, awaiting authoring.
+Otis-facing texts for the `ruse_generator` tool, authored here rather than in TypeScript. Each `##` heading names one text; `src/otis/ruse_generator_activity.ts` loads them, and text before the first heading (like this paragraph) is ignored. `{name}` placeholders are filled in at render time.
 
 ## tool_description
 
-Turn one statement you know to be true into a ruse: an almost-true version with exactly one fact altered, for the person to hunt for. Pass the true statement as correct_statement; the generator verifies it online, alters a single fact, and audits the result before returning it.
+Turn one true statement into a ruse: an almost-true version with exactly one fact altered, for the person to hunt. The ruse is an open game — announced, never a deception: you offer the statement, they hunt the flaw, and the finding is theirs. Reach for it when a playful hunt would serve the thinking — a subject you have been circling together, something they are getting sure-footed in — or when they ask for a round outright.
+
+Craft correct_statement quietly, never in the conversation, and make it entirely true, publicly checkable, and woven from a handful of facts, so the flaw has somewhere to hide — every claim in it is verified against the live web, and one shaky claim sends the whole statement back. The generator then alters exactly one fact, audits the almost-true result, and returns it with instructions for running the round. The finished ruse reaches the person's screen the moment it returns, so call when the round is on — not while you are still proposing it.
 
 ## ruse_instructions
 
-The ruse statement above is already shown to the person on its own, as a block immediately before whatever you say next — so do not repeat, quote, or paraphrase it. Speak only after it: invite them to find the single altered fact, and keep both the correct statement and which fact you changed to yourself until they have had a real go.
+The ruse statement above is already on the person's screen, standing alone right before your words — never repeat, quote, or paraphrase it. Speak after it: frame the round if you haven't already, and invite the hunt for the one altered fact.
+
+The correct statement and the altered fact stay yours until the round ends. Meet every guess honestly — a plain no on a miss, a clean confirmation when they have caught it — and ration hints the way you always do. Found or given up, the round ends in the reveal: the true statement, and the fact that was bent.
 
 ## to_otis_success
 
-Correct statement: {correct_statement}
-Ruse statement (already displayed to the person, just before your reply): {faulty_statement}
-The one altered fact: {altered_fact}
+The ruse is made and already on the person's screen. Your side of the round:
+
+Correct statement — the true original, yours until the reveal:
+{correct_statement}
+
+Ruse statement — what they see:
+{faulty_statement}
+
+The altered fact — what they are hunting:
+{altered_fact}
 
 {sources}
 
@@ -22,13 +33,15 @@ The one altered fact: {altered_fact}
 
 ## to_otis_failure
 
-The ruse could not be generated: {reason}
+The ruse generator returned no ruse:
 
-Revise your statement and call the ruse generator again.
+{reason}
+
+The person has seen none of this. Rework the statement if the reason points at it — or pick a fresh one — and call again.
 
 ## sources_heading
 
-Sources:
+Sources the audit checked — worth offering at the reveal:
 
 ## source_line
 
@@ -36,4 +49,4 @@ Sources:
 
 ## missing_input
 
-A correct_statement is required — the true statement to build the ruse from.
+correct_statement was empty — the generator needs the true statement the ruse is built from.
