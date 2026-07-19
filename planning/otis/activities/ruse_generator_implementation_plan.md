@@ -12,7 +12,7 @@ Otis presents an almost-true statement; the user hunts for the one planted flaw 
 - Otis authors `correct_statement` (it holds the conversation) and calls `ruse_generator(correct_statement)` — one atomic tool call.
 - The dispatch is a deterministic flow of `call_model` steps in TypeScript. Each step sets model and effort as typed literals.
 - The alteration unit is one fact — semantic, not textual; sentence restructuring is allowed.
-- On failure the tool returns one failure result; Otis revises and re-calls. Retries inside the flow are bounded.
+- The flow resolves into one of six mutually-exclusive states — one success, five failures — and each failure hands Otis its own directive (revise the statement, re-call as-is, or back off), never a single generic failure. Retries inside the flow are bounded and apply only to transient failures. See § Resolved states.
 - web_fetch runs with `citations: {enabled: false}`; sources are harvested as plain title+url.
 
 ### Flow
@@ -38,7 +38,7 @@ Otis presents an almost-true statement; the user hunts for the one planted flaw 
 
 - The UI renders content, never process.
 - to_user: `faulty_statement`, one verbatim block, nothing else — shown at the call's position, before Otis's reply text. Otis never restates it and speaks after it.
-- to_otis: the call input + the `Ruse_record` + the `ruse_instructions` — markdown, no API vocabulary.
+- to_otis: state-specific. The success rendering carries the call input, the `Ruse_record`, and the running instructions (folded into the success text, not a standalone section); each failure state renders its own authored section. Markdown, no API vocabulary; `{{placeholders}}` are filled at render time. See § Resolved states.
 - Turn records store tool entries; replay renders them into the history in the tool's voice. Each tool declares both renderings (existing tools: to_user nothing).
 
 ### Glossary
@@ -49,9 +49,31 @@ Otis presents an almost-true statement; the user hunts for the one planted flaw 
 - `correct_statement` — the Otis-authored true statement; input to `ruse_generator`.
 - `ruse_generator` — the tool Otis calls; its dispatch runs the flow.
 - `call_model` — one request/response with a model.
-- `ruse_instructions` — the authored instructions to Otis for running a round, delivered inside the tool result.
+- `ruse_instructions` — the running instructions to Otis for a round, now folded into the success rendering rather than a standalone section.
 - to_otis / to_user rendering — the two renderings of a tool entry, named by their receiver.
 - `altered_fact` — locator + intent of the alteration.
+- resolved state — the flow's single typed outcome; one of `ok`, `input_statement_empty`, `input_statement_faulty`, `audit_delta_failed`, `retries_exhausted`, `refused`. See § Resolved states.
+
+### Resolved states
+
+The flow resolves into one discriminated union of six mutually-exclusive states — the resolve layer's single, lossless outcome. A short-circuit gate chain returns at the first failing gate, so exactly one state is produced and the union makes more than one unrepresentable.
+
+| status | produced at | payload |
+|---|---|---|
+| `ok` | every step passed | the `Ruse_record` |
+| `input_statement_empty` | the dispatch guard, before the flow | none |
+| `input_statement_faulty` | `audit_input` rejects the truth check | the reason |
+| `audit_delta_failed` | `audit_delta` rejects the alteration | the reason |
+| `retries_exhausted` | transient failures exhaust retries at any step | none |
+| `refused` | a model call is declined | none |
+
+Gate order: `input_statement_empty` → `input_statement_faulty` → (manipulate) → `audit_delta_failed`; `retries_exhausted` and `refused` can arise at any step that calls the model.
+
+**Refusal is the shared primitive.** `call_model` classifies `stop_reason: "refusal"` as its own outcome, distinct from a ready message and a request failure — deterministic, never retried, detected once for every caller (`Call_model_outcome` = `message_ready | refused | request_failed`). A step carries `refused` straight through (`Step_outcome` gains a `refused` kind), and `run_step_with_retries` retries only transient failures, so a refusal stops the loop by construction.
+
+**Assemble is per-state.** The renderer branches on the resolved status and hands Otis a directive, never the raw mechanism: `input_statement_faulty` carries its reason and has Otis revise; `audit_delta_failed` and `retries_exhausted` say the statement was fine and to re-call or wait; `refused` says the subject is being blocked and to back off. `retries_exhausted` and `refused` carry no payload — the transient detail and the refusal category are logged at detection, not on the state.
+
+**The store carries the discriminant.** Because the renderer must produce identical text live and on replay, the resolved status is persisted: `Stored_tool_entry_result` and its seam mirror `Tool_entry_result` widened from `ok | error` to an error arm that carries the tool-specific `status` and an optional reason.
 
 ## Settled by the architecture check
 
@@ -104,6 +126,8 @@ Further spike items, also resolved:
 - Unplanned finding: `web_search_20260209` / `web_fetch_20260209` route through server-side dynamic filtering that silently wraps the call in a `code_execution` sub-call, visible as undeclared `server_tool_use` blocks. On Opus 4.8 this sometimes failed and retried 2–3 times per call before succeeding — a real latency/cost factor for the flow's audit steps, independent of the call-count question above.
 
 ## Part C — the ruse_generator
+
+> The flow outcome and the Otis-facing rendering were revised in a later resolve/assemble pass — see § Resolved states for the current shape. The steps below record the original build.
 
 ### Step 3 — the call_model seam — done
 

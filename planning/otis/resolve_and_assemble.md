@@ -1,4 +1,4 @@
-# Resolve layer
+# Resolve and assemble
 
 A tool that can fail deterministically splits into two layers. The **resolve** layer turns every deterministic signal into typed state. The **assemble** layer turns that state, together with the situation, into what the agent hears. This is the general pattern; every tool applies it.
 
