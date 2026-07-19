@@ -19,3 +19,4 @@ This means we have to treat the very first cloud we spawn extra and make sure it
 
 I tried a ruse about climate change and the moderation kicked in when i started the "Soundscapes" World. It said it can't produce misinformation about climate change and asked if i want a sound suggestion instead 😅. I am not entirely sure what happened there and if we can do anything about it anyways.
 This seems to be an edge case closely related to the ruse generator, and only happens sporadically.
+The only real clean way i can come up with would be to somehow detect if mediation kicked in and just replace with a default text.
