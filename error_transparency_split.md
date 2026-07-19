@@ -77,8 +77,11 @@ Live turn and replay build this block from the same stored state, so they match 
 - The states are the discriminated union produced by the shared resolve layer (`model_response_outcome.ts`); the thrown-error states extend today's `interpret_connection_failure` categories.
 - `Stored_turn` gains a resolved-status arm carrying the state and its payload.
 
+## Decided
+
+- **No retry affordance for now.** Every state — retryable or not — persists as a resolved turn and simply stands; no retry button, no re-run-on-reload. The person continues by typing again. Revisit after early testing.
+
 ## Open
 
-- **Retry affordance.** `provider_transient` and `request_unreachable` are the retryable states; whether they keep today's re-run-on-reload behavior or persist-with-a-retry-button interacts with the interrupted-turn `[OPEN]` item — user's call.
 - **Wording.** The chat sentences above are drafts; final wording is the user's.
 - Whether `reply_truncated` and `reply_empty` warrant persistence as states or stay presentational — they have no revise-and-retry story, but the replay-identical rule suggests storing them anyway.
