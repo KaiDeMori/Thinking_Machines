@@ -24,7 +24,8 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 - [otis/notebook.md](otis/notebook.md) — the notebook pages and the person information, with their tools and stores.
 - [otis/realms/realms.md](otis/realms/realms.md) — the `read_realm` seam and the realm roster.
 - [otis/activities/ruse_generator_implementation_plan.md](otis/activities/ruse_generator_implementation_plan.md) — the ruse_generator (M6): the design of record, the architecture-check outcomes, and the ordered implementation steps.
-- [otis/resolve_and_assemble.md](otis/resolve_and_assemble.md) — the resolve/assemble pattern: how a tool unfolds deterministic signals into typed state, then renders per-state directives to the agent.
+- [otis/transparency_rollout_plan.md](otis/transparency_rollout_plan.md) — the transparency rollout (M7): shared response classification, transparent error states on the main turn, the `<shown_in_chat>` visibility convention, side-call refusal surfacing.
+- [otis/resolve_and_assemble.md](otis/resolve_and_assemble.md) — the resolve/assemble pattern: how a tool unfolds deterministic signals into typed state, then renders per-state directives to the receiver.
 - [otis/string_templating.md](otis/string_templating.md) — the `{{name}}` templating mechanism for authored markdown: flat, total, checked at build.
 
 ## onboarding/

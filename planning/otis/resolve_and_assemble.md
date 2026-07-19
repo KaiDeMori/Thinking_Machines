@@ -10,11 +10,13 @@ Model the mutually-exclusive outcomes as one discriminated union with a single d
 
 A flow that gates step by step returns exactly one terminal state, so the states are mutually exclusive by construction and the union enforces it.
 
-The contract is **lossless**: unfold every distinction the assemble layer might act on — no more, no less. State carries a payload only where assemble could use it; pure diagnostics — a transient detail, a provider category — go to the log at the point of detection, not onto the state.
+The contract is **lossless**: unfold every distinction the assemble layer might act on — no more, no less. State carries a payload only where assemble could use it. A detail is pure diagnostics only while nothing consumes it; the moment any assemble surface has an audience for it — the agent, the user in a notice, a stored record — it stops being diagnostics and rides the state. What remains genuinely audience-less goes to the log at the point of detection, not onto the state.
 
 ## Assemble
 
-Take the resolved state and the situation, and produce the agent's directive — what to do next. Run the decision tree here, in code; hand the agent a conclusion, never the raw mechanism to re-derive. This is what keeps the agent's standing context on the happy path and lets each message stay brief and specific to the state.
+Take the resolved state and the situation, and produce the receiver's directive — what to do next. Run the decision tree here, in code; hand the receiver a conclusion, never the raw mechanism to re-derive. This is what keeps the agent's standing context on the happy path and lets each message stay brief and specific to the state.
+
+The receiver varies by situation: the agent (a tool hands Otis a directive), the user (a turn-level failure renders a notice in chat), or nobody (a decorative side-call silently substitutes its fallback). The mechanics are identical in every case — typed state in, per-state authored output out; only the audience changes.
 
 ## Detect once, interpret per situation
 

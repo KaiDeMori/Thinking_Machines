@@ -16,9 +16,11 @@ Step 5 (the bundle and the wiring) is done: `src/otis/ruse_generator_tool.ts` ca
 
 The **resolve/assemble pass** then reshaped the ruse tool: the flow resolves into six typed states instead of a flat `failed/reason`, `call_model` detects `stop_reason: "refusal"` (so a refusal resolves in one attempt, not retried-and-mislabeled), the activity texts are flat per-state `{{}}` sections filled by `src/otis/text_template.ts` (guarded by a placeholder-existence test), and the stored entry carries the resolved status. `tsc` / suite / build green (282 tests). The design lives in the cascade: `planning/otis/resolve_and_assemble.md`, `planning/otis/string_templating.md`, and § Resolved states of the ruse plan.
 
+A **design-only session** (no code changed) then settled the pattern's rollout in full and wrote it down as **M7 — the transparency rollout**: shared response classification (`model_response_outcome.ts`), transparent error states on the main turn (fixed system-voice chat notice both see; all variable detail to Otis only; persisted; English by design; no retries), the `<shown_in_chat>` visibility convention (standing chat-legend layer + one marker-producing wrap helper; the ruse rendering converts to it), and side-call refusal-to-fallback. The plan — with drafts, the don't-decide boundary, and eight green-landing steps — is `planning/otis/transparency_rollout_plan.md`; the doctrine amendments went into `resolve_and_assemble.md` (detail with an audience rides the state; assemble's receiver varies) and `string_templating.md` (§ Reserved markers); the roadmap gained M7 and renumbered Backup/Restore to M8.
+
 ## Next step
 
-**M6 — the authored texts (user's), then the pattern rollout.** The Otis-facing wording in `otis/activities/ruse_generator.activity.md` is provisional across every section (`tool_description`, the success text, the per-state failure sections) and awaits authoring in Otis's voice — the placeholder drafts read but are not final. Beyond M6, the resolve/assemble pattern's next application is the other model calls: the main turn (`request_otis_reply` / `drive_tool_loop`) and the side-calls (`side_call`) don't yet distinguish a refusal from empty text, and soundscape moderation wants the same treatment. The M6 document: `planning/otis/activities/ruse_generator_implementation_plan.md`; ordering: `roadmap_and_milestones.md`.
+**M7 Step 1 — the shared classifier**, in a fresh implementation session (a cheaper agent, per the plan's intent): `src/anthropic/model_response_outcome.ts` with `classify_model_response` and `classify_request_failure`, `call_model` refactored onto it, tests green. Follow `planning/otis/transparency_rollout_plan.md` § The steps, and respect its § The don't-decide boundary — anything that feels wrong is a hand-back, not an improvisation. Running alongside, unblocked and the user's: the M6 authored texts in `otis/activities/ruse_generator.activity.md` (still provisional).
 
 ## Pointers
 
@@ -28,6 +30,7 @@ The **resolve/assemble pass** then reshaped the ruse tool: the flow resolves int
 - Custom styles (the build plan and progress for the custom-styles step) — `planning/experience/custom_styles_plan.md`
 - Visuals nomenclature (the driver/author vocabulary) — `planning/experience/visuals_nomenclature.md`
 - Prompt composition (the assembler, the prose layers, the tool bundles, the side-calls) — `planning/otis/prompt_composition.md`
+- Transparency rollout (M7: classification, error states, `<shown_in_chat>`) — `planning/otis/transparency_rollout_plan.md`
 - Resolve/assemble pattern + `{{}}` string templating — `planning/otis/resolve_and_assemble.md`, `planning/otis/string_templating.md`
 - Realms (the `read_realm` seam and the roster) — `planning/otis/realms/realms.md`
 - Model providers (the Anthropic seam, the models, server-side online tools) — `planning/platform/model_providers.md`

@@ -36,3 +36,10 @@ For each template, every `{{placeholder}}` in its text must have a matching key 
 ## Runtime
 
 Filling is a single pass: a value that has been substituted is never re-scanned, so a `{{...}}` sequence occurring inside a substituted value is left exactly as it is. A placeholder with no matching key is left untouched and never throws.
+
+## Reserved markers
+
+Two marker forms are reserved and never appear as authored content:
+
+- `{{name}}` — the placeholder form above; it exists only to be filled.
+- `<shown_in_chat>…</shown_in_chat>` — the visibility marker that tells Otis a fragment is displayed in the visible chat. It is produced exclusively by its wrap helper (`wrap_shown_in_chat`), never hand-written in a template, a rendering, or authored prose; the helper sanitizes the literal closing sequence out of wrapped content, so the reservation holds even for model-generated text.

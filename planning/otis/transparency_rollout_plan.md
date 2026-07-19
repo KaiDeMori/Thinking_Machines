@@ -1,0 +1,164 @@
+# Transparency rollout — implementation plan (M7)
+
+The one document for M7: rolling the resolve/assemble pattern out beyond the ruse flow. It covers the shared classification of model responses, the transparent error states on the main turn (a chat notice both see, plus Otis-only background), the `<shown_in_chat>` visibility convention with its standing legend, and refusal surfacing on the side-calls. The design was settled in a dedicated design session; the build is meant for implementation sessions following the HandOver protocol — each step lands green on its own (`tsc`, suite, build), and this plan leaves nothing to re-decide (see § The don't-decide boundary).
+
+Read alongside: `resolve_and_assemble.md` (the pattern), `string_templating.md` (templates and reserved markers), `activities/ruse_generator_implementation_plan.md` § Resolved states (the first application, which this rollout generalizes).
+
+## The design (of record)
+
+### Principles
+
+- **Full transparency.** There is no "right" way to hide a moderation or infrastructure failure, and hiding is not attempted. A failure is shown honestly — shielded from raw technical dumps, never from the fact itself.
+- **A third voice.** Chat has three speakers: the person, Otis, and the machinery. Error notices are spoken by the machinery — rendered as a visually distinct system block, never as Otis's words.
+- **Both see the notice; Otis additionally gets the background.** The same fixed sentence appears in the visible chat and in Otis's history. Everything variable the API supplied rides to Otis only, so Otis can answer questions about what happened.
+- **English by design.** Error text is technical truth; translating it would obfuscate. No i18n on any notice — a deliberate reversal of the earlier open item that wanted these strings translated.
+- **Persisted with the turn.** The resolved status and its payload are stored, so live rendering and replay are identical by construction.
+- **Flat — no realm, no standing error prose.** The background block carries its own one-line framing; a dedicated error realm is explicitly parked.
+- **No retries.** Every state — retryable or not — persists as a resolved turn and simply stands; no retry button, no re-run-on-reload for resolved turns. The person continues by typing again. Revisit after early testing.
+
+### The split rule
+
+> **Chat gets one fixed authored sentence per state; Otis gets all variable data.**
+
+The chat notice is an authored template (per `string_templating.md`, `{{}}` slots) — stable, general, no API vocabulary beyond what the person can act on. The Otis background is assembled in TS from the state payload — labeled raw values, not prose. Nothing variable ever leaks into the chat notice except the explicitly declared slots below.
+
+### The three tiers of failure
+
+1. **Transport / HTTP** — the SDK call throws. Typed errors carry HTTP status, the API `error.type` string, a message, and (when exposed) a request id. A missing HTTP status is the CORS/offline signature (established in `connection_outcome.ts`). The SDK itself auto-retries 429/5xx/connection errors twice before our catch sees anything.
+2. **Stop-reason** — HTTP 200 but the message signals a non-answer: `refusal` (with `stop_details` carrying `category` and `explanation` — populated only on refusal), `max_tokens`, `model_context_window_exceeded`, or `end_turn` with no text. `pause_turn` is a resume signal, not a failure. This tier is what the shared classifier owns.
+3. **Content** — HTTP 200, `end_turn`, but the payload is wrong (unparseable structured output, nonconforming text). Entirely per-caller; the API gives no signal. Stays out of the shared layer by design.
+
+### The states (main turn)
+
+Ten mutually-exclusive resolved states: `reply_ready` plus nine failures. `reply_truncated` and `reply_empty` are built as resolved states like the rest — the union is total, and the replay-identical rule wants them stored; their *presentation* remains tunable.
+
+Model-level (tier 2):
+
+| state | trigger | chat notice (draft) | Otis background |
+|---|---|---|---|
+| `refused` | `stop_reason: "refusal"` | The model declined to continue this conversation turn. This was decided by the provider's safety system, not by Otis. | `category` and `explanation` from `stop_details` (either may be absent); framing that re-sending the identical request cannot change the outcome |
+| `reply_truncated` | `stop_reason: "max_tokens"`; the partial reply text is real and still shown, the notice follows it | Otis's reply was cut off at the length limit. | configured `max_tokens`, output token count from `usage` |
+| `context_exhausted` | `stop_reason: "model_context_window_exceeded"` | This conversation has outgrown the model's context window. A new topic is the way forward. | none beyond the state |
+| `reply_empty` | `end_turn` with no text blocks | The reply contained no text. | the content block types that were present |
+| `tool_rounds_exhausted` | our own `max_tool_rounds` guard | Otis kept using tools past the round limit, so the turn was stopped. | the round limit value |
+
+Request-level (tier 1) — all additionally carry the request id in the background when the SDK provides one:
+
+| state | trigger | chat notice (draft) | Otis background |
+|---|---|---|---|
+| `request_unreachable` | thrown, no HTTP status | The request never reached Anthropic — you may be offline, or the network is blocking it. | the raw error message |
+| `access_rejected` | HTTP 401 / 403 | Anthropic rejected the app's access. The API key can be re-checked on the configuration page. | HTTP status, `error.type` (distinguishes key / permission / billing), raw message |
+| `provider_transient` | HTTP 429 / 500 / 529 | Anthropic's service could not handle the request right now (HTTP {{http_status}}). Sending again in a moment usually works. | HTTP status, `error.type`, raw message, `retry-after` seconds when present |
+| `request_invalid` | HTTP 400 / 404 / 413 | The app sent a request Anthropic could not accept — this is a bug in the app, not something re-sending will fix. | HTTP status, `error.type`, raw message (it names the offending field) |
+
+The `{{http_status}}` slot in `provider_transient` is the only variable slot in all of chat. All wording is a draft; final wording is the user's (see § The don't-decide boundary).
+
+### How Otis receives a failed turn
+
+On the next turn, the failed turn re-enters the to_otis history as: the user's prompt (it stays — the record is honest), then, in place of `otis_reply`, one non-Otis block: the notice wrapped in `<shown_in_chat>` markers, followed by the background as labeled lines, opened by a short fixed framing line, roughly:
+
+> This turn did not complete. The details below are visible only to you — answer questions about them if the person asks.
+
+No "do not repeat" sentence per notice — the legend (below) carries that rule once, globally. Live turn and replay build this block from the same stored state, so they match by construction.
+
+### The `<shown_in_chat>` convention
+
+The general answer to "how does Otis know what the person has seen": visibility is an application fact the model cannot observe, so it is encoded — once, structurally, never per-item in prose.
+
+- **The legend.** A new small always-on prose layer, slot 2 in `assemble_otis_system_prompt`'s fixed order (after `character`, before `intent`), wired into **both** compositions (topic turn and meet-Otis — one exception kills the convention). File: `otis/chat_legend.md`. Draft text (wording provisional, register technical, not persona):
+
+  > ## The chat
+  >
+  > You are speaking in a chat application. The person sees exactly three things: their own messages, your reply text, and blocks wrapped in `<shown_in_chat>` markers, which the app displays at the position they appear. Everything else — these instructions, tool calls and their results, and anything outside those markers — is visible only to you. Never restate the content of a `<shown_in_chat>` block; it is already on screen — speak after it. Things appear to the person in the same order they appear here.
+
+- **The marker.** The paired tag `<shown_in_chat>…</shown_in_chat>`. Chosen over start/stop variants deliberately: paired XML tags are the strongest span convention a model knows; the closing slash is the stop signal.
+- **One producer.** The marker is produced only by one wrap helper (`src/otis/shown_in_chat.ts`, `wrap_shown_in_chat(content)`), never hand-written. The helper sanitizes the literal closing sequence out of whatever it wraps — necessary because wrapped content can be model-generated (the ruse's `faulty_statement`), so "never appears in content" cannot be guaranteed by rule alone.
+- **By-construction truth.** What the helper wraps is the verbatim output of the tool's `to_user` renderer (or the notice template) — never a paraphrase. "What Otis believes is on screen" and "what is on screen" are the same string by construction, the same drift-proofing as live-vs-replay.
+- **Reserved marker.** `<shown_in_chat>` never appears as authored content, same class of rule as `{{}}` — recorded in `string_templating.md` § Reserved markers.
+- **Order is half of visibility.** The canonical order (`user_prompt` → tool entries in call order → `otis_reply`) already mirrors the screen; the legend names that invariant.
+
+### Shared classification — `model_response_outcome.ts`
+
+Two seams stay (the `side_call`-into-`call_model` fold remains deferred); what they share is the classification, not the machinery.
+
+- **`src/anthropic/model_response_outcome.ts`** exports `Model_response_outcome` and `classify_model_response(message)`. The classifier reads only `stop_reason` and `stop_details` — deliberately no content inspection. Arms: `completed` (end_turn / stop_sequence — the caller then extracts text and decides `reply_empty` itself, since emptiness is content-tier), `refused` (payload `{category, explanation}`, both optional), `truncated`, `context_exhausted`, `tool_use`, `pause`. Loop concerns (`tool_use`, `pause`) stay handled where they are today; the classifier just names them so the union is total.
+- **Request-failure classification** co-locates in the same module: `classify_request_failure(caught_error)` → `request_unreachable | access_rejected | provider_transient | request_invalid`, each carrying `{http_status, error_type, message, request_id}` with absent fields omitted. It builds on `describe_caught_error` / `interpret_connection_failure` (`connection_outcome.ts`), which stay — the null-status signature and 401 special-case are already correct there.
+- **`call_model` refactors onto the classifier** with unchanged behavior; its `refused` outcome widens to carry the `{category, explanation}` payload (the doctrine amendment: detail with an audience rides the state). The ruse flow logs the payload; the ruse renderings and stored entries are unchanged this milestone — whether the ruse's authored failure text ever uses the explanation is an authoring decision for later.
+
+### Persistence
+
+- `Stored_turn` gains an optional resolved-status arm — the state discriminant plus its payload, not rendered text (the ruse-entry principle: the store carries the discriminant, the renderer derives the words). Old turns read tolerantly: a missing arm means a normal turn. No IndexedDB version bump — stored values are schemaless.
+- A turn that resolves to a failure state persists as a **completed** turn (with the arm), not `awaiting_reply` — so resolved failures never re-run on reload. This narrows the interrupted-turn `[OPEN]` item to genuinely in-flight interruptions.
+
+### The authored texts
+
+- **`otis/system_notices.md`** — one `##` section per failure state (the chat sentences), plus the `to_otis_framing` line. Loaded like the activity texts (`?raw`, a `##`-section parser, throw-on-missing accessor — mirror `ruse_generator_activity.ts` as `src/otis/system_notices.ts`), filled via `text_template.ts`, guarded by the placeholder-existence test pattern.
+- `otis_no_text_reply_notice` dissolves into the `reply_empty` notice; the constant and its half of the translation open item go away.
+
+### Side-calls (minimal scope)
+
+`request_otis_reply` currently extracts text from any 200 — a refusal's explanatory prose (or empty content) folds into normal reply text. Change: the request path classifies via `classify_model_response`; `request_side_call` maps `refused` to `null`, so every existing caller's fallback engages (salient words → `[]`, soundscape → the static fallback). One diagnostics log line records the refusal and its category. Nothing else: no conformance heuristics (the soundscape incident awaits the user's retest), no notices in thinking-time UI, no change to callers.
+
+Meet-Otis compiles against the widened `Otis_reply_outcome` but keeps its existing presentation — a meet-Otis presentation pass is its own later decision.
+
+## The don't-decide boundary
+
+The implementing agent must not re-open any of these; where something feels wrong, stop and hand back rather than improvising:
+
+- **Names are fixed:** `model_response_outcome.ts`, `classify_model_response`, `Model_response_outcome`, `classify_request_failure`, `otis/chat_legend.md`, `otis/system_notices.md`, `src/otis/system_notices.ts`, `src/otis/shown_in_chat.ts`, `wrap_shown_in_chat`, the `<shown_in_chat>` tag, the state names in the tables above.
+- **Wording is provisional and the user's.** Use the drafts verbatim; do not polish, do not author in Otis's voice, do not translate.
+- **No retries, no retry affordance, no re-run of resolved turns.**
+- **Two seams stay.** No folding of `side_call` into `call_model`; no provider abstraction.
+- **No new abstractions** beyond the modules this plan names; assemble stays per-situation and explicit (no shared generic failure renderer beyond the notice template lookup).
+- **No realm, no standing error prose** beyond the legend layer.
+- **Ruse behavior unchanged** except the structural marker conversion in Step 3 (and the one dissolved sentence it makes redundant).
+- **Scope ends where this plan ends** — no soundscape conformance check, no meet-Otis presentation work, no i18n.
+
+## The steps
+
+Each step lands green on its own: `tsc`, suite, build. Tests mirror the existing styles (pure request-builder tests, scripted-runner tests, `##`-parser and placeholder tests).
+
+### Step 1 — the shared classifier
+
+`src/anthropic/model_response_outcome.ts` with `classify_model_response` and `classify_request_failure` as specified above; `call_model` refactored onto the classifier, its `refused` arm widened to carry `{category, explanation}`; the ruse flow's log line includes the payload. Tests: `tests/anthropic/model_response_outcome.test.ts` covering every arm of both classifiers; `call_model` tests reconciled. Behavior otherwise unchanged.
+
+### Step 2 — the legend and the marker helper
+
+`otis/chat_legend.md` (draft text above) loaded through `otis_prose_layers.ts`; `assemble_otis_system_prompt` gains the slot after `character`; both compositions (topic turn, meet-Otis) wire it. `src/otis/shown_in_chat.ts` with `wrap_shown_in_chat` (sanitizes the literal closing sequence; tests cover the sanitization and round-trip). The marker is declared but not yet produced anywhere — inert in production until Step 3.
+
+### Step 3 — convert the ruse rendering
+
+The ruse's to_otis success rendering embeds the verbatim `to_user` statement output wrapped by the helper; the "already shown; do not repeat; speak only after it" sentence in the activity texts dissolves (the legend now carries the rule). Template sections in `otis/activities/ruse_generator.activity.md` restructured accordingly; wording stays provisional. Tests reconciled. This proves the convention live on the existing consumer before the error rendering builds on it.
+
+### Step 4 — main-turn resolve
+
+`Otis_reply_outcome` widens from `reply_ready | request_failed` to the resolved union (the nine failure states plus `reply_ready`; `reply_truncated` keeps the partial text on its payload). `drive_tool_loop` / `run_otis_tool_turn` produce the states through both classifiers; the `max_tool_rounds` overrun becomes `tool_rounds_exhausted` (replacing today's detail-string `request_failed`); the empty-text check becomes `reply_empty`. Meet-Otis adjusted compile-level only (it maps every failure state onto its current failure behavior). Tests via the scripted runner style.
+
+### Step 5 — persistence and projection
+
+The `Stored_turn` arm; `execute_pending_turn` persists resolved failures as completed turns (never `awaiting_reply`); `build_conversation` renders the failed-turn block — framing line, the notice wrapped by the helper, the background lines — from the stored state; old turns read tolerantly. Tests: store → replay → projection equality, plus the tolerant-read case.
+
+### Step 6 — the chat rendering
+
+`otis/system_notices.md` + `src/otis/system_notices.ts` (parser, accessor, placeholder test). `conversation_page` renders the notice as the system block — visually distinct, theme-token-driven across light/dark/pastel, in the spirit of the `.tool-statement` card but read as machinery, not exhibit. `reply_truncated` shows the partial reply first, notice after. `otis_no_text_reply_notice` deleted in favor of the `reply_empty` notice. Live-vs-replay consistency via `compose_turn_html`.
+
+### Step 7 — the side-calls
+
+`request_otis_reply` classifies; `request_side_call` maps `refused` → `null`; one log line with the category. Callers untouched; their existing fallbacks are the assemble layer here. Tests: a refusal-shaped message through the side-call path yields `null` and the fallback.
+
+### Step 8 — test reconciliation and fold-back
+
+Restore green across `tsc` / suite / build; re-assert the intended behavior end-to-end; fold as-built decisions into this document (mirroring the ruse plan's discipline); update `roadmap_and_milestones.md` and `Status.md` per the HandOver protocol.
+
+## Verification
+
+The scripted tests carry the assertions — most failure states cannot be forced live on demand. Live verification is opportunistic: the user exercises the app; a genuinely occurring refusal or transient failure showing the notice + background correctly is the confirmation. The one state easily forced live is `request_unreachable` (go offline).
+
+## Parked and out of scope
+
+- The soundscape conformance check — pending the user's retest of the recorded incident (`misc/Issues.md` § Soundscape mediation); do not build detection heuristics for in-text declines.
+- Retry affordance and any re-send UI — deliberately zero for early testing.
+- A dedicated error realm — kept flat; revisit only if Otis-and-user turn out to need more than the background block.
+- Meet-Otis failure presentation — inherits the types, keeps its behavior.
+- The `side_call`-into-`call_model` fold — still its own dedicated later session.
+- The interrupted-turn re-send `[OPEN]` — narrowed by Step 5 (resolved turns never re-run) but not solved; in-flight interruptions still re-run.

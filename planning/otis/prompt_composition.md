@@ -13,6 +13,8 @@ Every model call is assembled at send time from a few prose layers plus a set of
 
 The authored layers arrive as plain strings; the loader that reads the `otis/*.md` files is a separate thin seam (`otis_prose_layers.ts`, Vite `?raw` imports), so persona authoring can feed alternate character/intent files through the same composer without touching the filesystem. `user_context` is assembled by `otis_user_context.ts` from the current user's notebook, person information, and resolved locale.
 
+Planned (M7, not yet built): a **chat_legend** layer — `otis/chat_legend.md`, always on, slotted directly after `character` in both compositions. It declares the chat's visibility rules once (what the person sees, the `<shown_in_chat>` marker, the order invariant), replacing per-tool "already shown" prose. Design: `transparency_rollout_plan.md`.
+
 Activities are a tools concern, not an assembler layer: the one activity, the ruse_generator (M6), reaches Otis through its tool alone — no standing prose layer, so Otis learns of it from the tool description (the way a realm enters through `read_realm`, never as a slot).
 
 ## The request
