@@ -137,8 +137,8 @@ Further spike items, also resolved:
 
 ### Step 6 — the authored texts and the styling
 
-- The two Otis-facing texts — the tool description and the `ruse_instructions` — are user-authored, written after the algorithmic part stands. The authored stub under `otis/activities/` awaits rename and content.
-- Statement-block styling in the conversation view.
+- The two Otis-facing texts — the tool description and the `ruse_instructions` — are user-authored, written after the algorithmic part stands. The authored stub under `otis/activities/` awaits rename and content. Still open (user's); provisional placeholders live in `src/otis/ruse_generator_tool.ts`.
+- Statement-block styling — done. The to_user block is wrapped in `.tool-statement` and styled in `conversation_page.css` as an accent-framed exhibit card, theme-token-driven (light/dark/pastel). A `compose_turn_html(turn)` helper in `conversation_page.ts` now serves both the replay view and the reveal moment — fixing a prior inconsistency where the reveal path rendered only Otis's reply and the statement block popped in a beat later on reload. Purely visual: no new copy, so no i18n or persona text. `tsc` / suite / build green (270 tests); the look awaits live visual review.
 
 ### Step 7 — test reconciliation
 

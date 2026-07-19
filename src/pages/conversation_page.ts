@@ -147,10 +147,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     flip_forward_button.disabled = viewing_latest;
 
     const viewing_turn = has_replies ? complete_turns[viewing_index] : undefined;
-    const entry_html = render_entries_to_user(viewing_turn?.tool_entries ?? [])
-      .map((block) => render_markdown_to_safe_html(block))
-      .join("");
-    reply_container.innerHTML = entry_html + render_markdown_to_safe_html(viewing_turn?.otis_reply ?? "");
+    reply_container.innerHTML = compose_turn_html(viewing_turn);
 
     prompt_box.show_first_words_invitation(!has_replies);
 
@@ -208,7 +205,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       return;
     }
     pending_reveal_turn_id = ready_turn.turn_id;
-    pending_reveal_html = render_markdown_to_safe_html(ready_turn.otis_reply);
+    pending_reveal_html = compose_turn_html(ready_turn);
   }
 
   async function handle_reveal(): Promise<void> {
@@ -294,6 +291,15 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
 function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
   return turns.filter((turn) => turn.turn_status === "complete");
+}
+
+// One canonical projection of a turn to HTML — the tool-presented statement blocks (currently the
+// ruse) ahead of Otis's reply — so the live replay view and the reveal moment render identically.
+function compose_turn_html(turn: Stored_turn | undefined): string {
+  const statement_blocks = render_entries_to_user(turn?.tool_entries ?? [])
+    .map((block) => `<div class="tool-statement">${render_markdown_to_safe_html(block)}</div>`)
+    .join("");
+  return statement_blocks + render_markdown_to_safe_html(turn?.otis_reply ?? "");
 }
 
 function initial_waiting_state(turns: Stored_turn[]): Waiting_state {
