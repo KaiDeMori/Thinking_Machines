@@ -35,7 +35,7 @@ type Step_outcome<T> =
   | { kind: "ok"; value: T }
   | { kind: "semantic_failure"; reason: string }
   | { kind: "transient_failure"; reason: string }
-  | { kind: "refused" };
+  | { kind: "refused"; category?: string; explanation?: string };
 
 const max_step_attempts = 3;
 
@@ -46,7 +46,8 @@ async function run_step_with_retries<T>(
   let last: Step_outcome<T> = { kind: "transient_failure", reason: "no attempt ran" };
   for (let attempt = 1; attempt <= max_step_attempts; attempt += 1) {
     last = await run_once();
-    ruse_generator_log.log(`${step_name} — attempt ${attempt}: ${last.kind}`);
+    const detail = last.kind === "refused" ? { category: last.category, explanation: last.explanation } : undefined;
+    ruse_generator_log.log(`${step_name} — attempt ${attempt}: ${last.kind}`, detail);
     if (last.kind !== "transient_failure") return last;
   }
   return last;
@@ -98,7 +99,7 @@ async function attempt_audit_input(
     return { kind: "transient_failure", reason: outcome.detail };
   }
   if (outcome.status === "refused") {
-    return { kind: "refused" };
+    return { kind: "refused", category: outcome.category, explanation: outcome.explanation };
   }
   const parsed = extract_structured_output(outcome.message);
   if (!is_audit_input_result(parsed)) {
@@ -175,7 +176,7 @@ async function attempt_manipulate(
     return { kind: "transient_failure", reason: outcome.detail };
   }
   if (outcome.status === "refused") {
-    return { kind: "refused" };
+    return { kind: "refused", category: outcome.category, explanation: outcome.explanation };
   }
   const parsed = extract_structured_output(outcome.message);
   if (!is_manipulate_result(parsed)) {
@@ -259,7 +260,7 @@ async function attempt_audit_delta(
     return { kind: "transient_failure", reason: outcome.detail };
   }
   if (outcome.status === "refused") {
-    return { kind: "refused" };
+    return { kind: "refused", category: outcome.category, explanation: outcome.explanation };
   }
   const parsed = extract_structured_output(outcome.message);
   if (!is_audit_delta_result(parsed)) {

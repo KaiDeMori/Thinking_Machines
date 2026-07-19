@@ -11,6 +11,7 @@ import {
   type Otis_reasoning_effort,
   type Otis_thinking_type,
 } from "./anthropic_models";
+import { classify_model_response } from "./model_response_outcome";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 
 const call_model_log = create_logger("call-model");
@@ -59,7 +60,7 @@ export function build_call_model_request(
 
 export type Call_model_outcome =
   | { status: "message_ready"; message: Anthropic.Message }
-  | { status: "refused" }
+  | { status: "refused"; category?: NonNullable<Anthropic.RefusalStopDetails["category"]>; explanation?: string }
   | { status: "request_failed"; detail: string };
 
 // Single request/response, deliberately not looping on stop_reason: "pause_turn" — that resume
@@ -77,9 +78,12 @@ export async function call_model(
       `call_model — ${options.model}${options.online ? " (online)" : ""} stop_reason=${message.stop_reason}`,
     );
     // A refusal is a deterministic decline, not a transient fault — surfaced as its own outcome so
-    // callers never retry it or mistake the empty/partial content for an unparseable response.
-    if (message.stop_reason === "refusal") {
-      return { status: "refused" };
+    // callers never retry it or mistake the empty/partial content for an unparseable response. Every
+    // other classified status (tool_use, pause, truncated, context_exhausted) still falls through to
+    // message_ready — breaking those out into outcomes of their own is not this call's job.
+    const classified = classify_model_response(message);
+    if (classified.status === "refused") {
+      return classified;
     }
     return { status: "message_ready", message };
   } catch (caught_error) {

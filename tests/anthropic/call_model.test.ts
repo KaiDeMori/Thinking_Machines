@@ -156,6 +156,23 @@ describe("call_model — refusal detection", () => {
     expect(outcome).toEqual({ status: "refused" });
   });
 
+  it("carries category and explanation from stop_details on a refusal", async () => {
+    const refusal = {
+      stop_reason: "refusal",
+      stop_details: { category: "cyber", explanation: "restricted category", type: "refusal" },
+      content: [],
+    } as unknown as Anthropic.Message;
+    mocked_create_client.mockReturnValue(client_returning(refusal));
+
+    const outcome = await call_model("key", {
+      model: "claude-haiku-4-5",
+      instruction: "Audit this statement.",
+      max_tokens: 128,
+    });
+
+    expect(outcome).toEqual({ status: "refused", category: "cyber", explanation: "restricted category" });
+  });
+
   it("resolves any other stop_reason to a ready message", async () => {
     const message = { stop_reason: "end_turn", content: [] } as unknown as Anthropic.Message;
     mocked_create_client.mockReturnValue(client_returning(message));
