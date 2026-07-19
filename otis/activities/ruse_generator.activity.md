@@ -1,6 +1,6 @@
-# Find the error — activity
+# Ruse generator — activity texts
 
-Otis-facing texts for the `ruse_generator` tool, authored here rather than in TypeScript. Each `##` heading names one text; `src/otis/find_the_error_activity.ts` loads them, and text before the first heading (like this paragraph) is ignored. `{name}` placeholders are filled in at render time. The wording below is provisional, awaiting authoring.
+Otis-facing texts for the `ruse_generator` tool, authored here rather than in TypeScript. Each `##` heading names one text; `src/otis/ruse_generator_activity.ts` loads them, and text before the first heading (like this paragraph) is ignored. `{name}` placeholders are filled in at render time. The wording below is provisional, awaiting authoring.
 
 ## tool_description
 

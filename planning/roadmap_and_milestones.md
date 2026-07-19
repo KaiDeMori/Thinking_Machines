@@ -35,7 +35,7 @@ Verified against code — `tsc` clean, suite green, build green.
 - `[OPEN]` **Interrupted-turn re-send.** A turn left in `awaiting_reply` re-runs on every page reload with no max-attempts guard — a cost footgun, tolerable pre-release at single-user, low volume.
 - `[OPEN]` **Away personalisation.** The away visual is architected to draw a personal line from the notebook, but currently returns a static line. It stays static until the notebook holds enough about the person.
 - `[OPEN]` **Two English-only edge strings.** `otis_no_text_reply_notice` and the meet-Otis substitute `meet_otis_continue_line` ("Let's go on, then.") are not translated; both want translation or a better solution.
-- `[OPEN]` **ruse_generator authored texts.** The tool description and the `ruse_instructions` are written after the algorithmic part stands; the authored stub under `otis/activities/` awaits rename and content.
+- `[OPEN]` **ruse_generator authored texts.** The load seam is built — the Otis-facing texts live in `otis/activities/ruse_generator.activity.md`, loaded by `src/otis/ruse_generator_activity.ts`. The wording there is still provisional and awaits authoring in Otis's voice.
 ## Beyond V1 — parked
 
 Deferred polish lives in `misc/M3_TBD.md`; parked features and new realm ideas in `misc/future_ideas.md`; loose notes in `misc/Side-Quests.md`. Image input (drag-and-drop to leverage Opus's vision, co-thinker not critic) is parked there too.
