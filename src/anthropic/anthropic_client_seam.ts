@@ -31,9 +31,11 @@ export async function verify_api_key_connection(
   return { status: "connection_ok" };
 }
 
+// On the error arm, `status` is the tool-specific resolved state — opaque here; the tool's renderer
+// interprets it — and `detail` carries a reason where one exists. A plain tool sets only `detail`.
 export type Tool_entry_result =
   | { outcome: "ok"; record: Record<string, unknown> }
-  | { outcome: "error"; detail: string };
+  | { outcome: "error"; status?: string; detail?: string };
 
 export interface Tool_call_entry {
   tool_name: string;

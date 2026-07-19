@@ -1,6 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import type Anthropic from "@anthropic-ai/sdk";
 
-import { build_call_model_request } from "@src/anthropic/call_model";
+import { build_call_model_request, call_model } from "@src/anthropic/call_model";
+import { create_anthropic_client } from "@src/anthropic/anthropic_client_seam";
+
+vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => {
+  const actual = await import_original<typeof import("@src/anthropic/anthropic_client_seam")>();
+  return { ...actual, create_anthropic_client: vi.fn() };
+});
+
+const mocked_create_client = vi.mocked(create_anthropic_client);
 
 describe("build_call_model_request", () => {
   it("joins the instruction and context into one user message", () => {
@@ -126,5 +135,37 @@ describe("build_call_model_request", () => {
       thinking: "adaptive",
     });
     expect(request.thinking).toEqual({ type: "adaptive" });
+  });
+});
+
+describe("call_model — refusal detection", () => {
+  function client_returning(message: Anthropic.Message): Anthropic {
+    return { messages: { create: async () => message } } as unknown as Anthropic;
+  }
+
+  it("resolves a stop_reason of 'refusal' to a refused outcome, not a ready message", async () => {
+    const refusal = { stop_reason: "refusal", content: [] } as unknown as Anthropic.Message;
+    mocked_create_client.mockReturnValue(client_returning(refusal));
+
+    const outcome = await call_model("key", {
+      model: "claude-haiku-4-5",
+      instruction: "Audit this statement.",
+      max_tokens: 128,
+    });
+
+    expect(outcome).toEqual({ status: "refused" });
+  });
+
+  it("resolves any other stop_reason to a ready message", async () => {
+    const message = { stop_reason: "end_turn", content: [] } as unknown as Anthropic.Message;
+    mocked_create_client.mockReturnValue(client_returning(message));
+
+    const outcome = await call_model("key", {
+      model: "claude-haiku-4-5",
+      instruction: "Audit this statement.",
+      max_tokens: 128,
+    });
+
+    expect(outcome).toEqual({ status: "message_ready", message });
   });
 });

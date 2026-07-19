@@ -19,18 +19,23 @@ export interface Ruse_record {
 
 export type Ruse_generator_outcome =
   | { status: "ok"; record: Ruse_record }
-  | { status: "failed"; reason: string };
+  | { status: "input_statement_faulty"; reason: string }
+  | { status: "audit_delta_failed"; reason: string }
+  | { status: "retries_exhausted" }
+  | { status: "refused" };
 
 // Mirrors run_otis_turn's injected Tool_turn_runner — unexported, only the shape matters to callers.
 type Call_model_fn = typeof call_model;
 
-// A step attempt's outcome: "ok" and "semantic_failure" both stop the retry loop immediately —
-// re-asking the same input is unlikely to change a truth verdict. Only "transient_failure"
-// (malformed output, a non-final response, or call_model's own request_failed) is retried.
+// A step attempt's outcome: "ok", "semantic_failure", and "refused" all stop the retry loop
+// immediately — re-asking the same input won't flip a truth verdict or a deterministic decline.
+// Only "transient_failure" (malformed output, a non-final response, or call_model's own
+// request_failed) is retried.
 type Step_outcome<T> =
   | { kind: "ok"; value: T }
   | { kind: "semantic_failure"; reason: string }
-  | { kind: "transient_failure"; reason: string };
+  | { kind: "transient_failure"; reason: string }
+  | { kind: "refused" };
 
 const max_step_attempts = 3;
 
@@ -92,12 +97,15 @@ async function attempt_audit_input(
   if (outcome.status === "request_failed") {
     return { kind: "transient_failure", reason: outcome.detail };
   }
+  if (outcome.status === "refused") {
+    return { kind: "refused" };
+  }
   const parsed = extract_structured_output(outcome.message);
   if (!is_audit_input_result(parsed)) {
     return { kind: "transient_failure", reason: "audit_input returned no parseable verdict" };
   }
   if (!parsed.entirely_true) {
-    return { kind: "semantic_failure", reason: `The statement wasn't entirely true: ${parsed.reason}` };
+    return { kind: "semantic_failure", reason: parsed.reason };
   }
   return { kind: "ok", value: { sources: harvest_sources(outcome.message) } };
 }
@@ -165,6 +173,9 @@ async function attempt_manipulate(
   });
   if (outcome.status === "request_failed") {
     return { kind: "transient_failure", reason: outcome.detail };
+  }
+  if (outcome.status === "refused") {
+    return { kind: "refused" };
   }
   const parsed = extract_structured_output(outcome.message);
   if (!is_manipulate_result(parsed)) {
@@ -247,6 +258,9 @@ async function attempt_audit_delta(
   if (outcome.status === "request_failed") {
     return { kind: "transient_failure", reason: outcome.detail };
   }
+  if (outcome.status === "refused") {
+    return { kind: "refused" };
+  }
   const parsed = extract_structured_output(outcome.message);
   if (!is_audit_delta_result(parsed)) {
     return { kind: "transient_failure", reason: "audit_delta returned no parseable verdict" };
@@ -262,6 +276,22 @@ async function attempt_audit_delta(
 
 // The flow — audit_input -> manipulate -> audit_delta -> Ruse_record.
 
+// The two audits resolve a real verdict to a step-specific status; the technical kinds resolve the
+// same way for every step. manipulate has no verdict of its own, so it maps its failures inline.
+function step_failure(
+  outcome: Exclude<Step_outcome<unknown>, { kind: "ok" }>,
+  semantic_status: "input_statement_faulty" | "audit_delta_failed",
+): Ruse_generator_outcome {
+  switch (outcome.kind) {
+    case "semantic_failure":
+      return { status: semantic_status, reason: outcome.reason };
+    case "refused":
+      return { status: "refused" };
+    case "transient_failure":
+      return { status: "retries_exhausted" };
+  }
+}
+
 export async function run_ruse_generator_flow(
   api_key: string,
   correct_statement: string,
@@ -271,14 +301,17 @@ export async function run_ruse_generator_flow(
     attempt_audit_input(call, api_key, correct_statement),
   );
   if (audit_input_outcome.kind !== "ok") {
-    return { status: "failed", reason: audit_input_outcome.reason };
+    return step_failure(audit_input_outcome, "input_statement_faulty");
   }
 
   const manipulate_outcome = await run_step_with_retries("manipulate", () =>
     attempt_manipulate(call, api_key, correct_statement),
   );
   if (manipulate_outcome.kind !== "ok") {
-    return { status: "failed", reason: manipulate_outcome.reason };
+    // manipulate has no verdict of its own; only a technical exhaustion or a refusal reach here.
+    return manipulate_outcome.kind === "refused"
+      ? { status: "refused" }
+      : { status: "retries_exhausted" };
   }
   const { faulty_statement, altered_fact } = manipulate_outcome.value;
 
@@ -286,7 +319,7 @@ export async function run_ruse_generator_flow(
     attempt_audit_delta(call, api_key, correct_statement, faulty_statement, altered_fact),
   );
   if (audit_delta_outcome.kind !== "ok") {
-    return { status: "failed", reason: audit_delta_outcome.reason };
+    return step_failure(audit_delta_outcome, "audit_delta_failed");
   }
 
   return {

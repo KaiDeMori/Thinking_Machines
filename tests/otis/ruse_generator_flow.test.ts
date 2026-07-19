@@ -15,6 +15,7 @@ function malformed_message(): Anthropic.Message {
 }
 
 const request_failed: Call_model_outcome = { status: "request_failed", detail: "network down" };
+const refused: Call_model_outcome = { status: "refused" };
 
 const search_block = {
   type: "web_search_tool_result",
@@ -113,8 +114,8 @@ describe("run_ruse_generator_flow", () => {
     const outcome = await run_ruse_generator_flow("api-key", "The tide comes in at noon.", call);
 
     expect(outcome).toEqual({
-      status: "failed",
-      reason: "The statement wasn't entirely true: wrong time",
+      status: "input_statement_faulty",
+      reason: "wrong time",
     });
     expect(seen_options).toHaveLength(1);
   });
@@ -136,7 +137,7 @@ describe("run_ruse_generator_flow", () => {
 
     const outcome = await run_ruse_generator_flow("api-key", "The tide comes in at noon.", call);
 
-    expect(outcome).toEqual({ status: "failed", reason: "a second detail changed too" });
+    expect(outcome).toEqual({ status: "audit_delta_failed", reason: "a second detail changed too" });
     expect(seen_options).toHaveLength(3);
   });
 
@@ -164,7 +165,16 @@ describe("run_ruse_generator_flow", () => {
 
     const outcome = await run_ruse_generator_flow("api-key", "The tide comes in at noon.", call);
 
-    expect(outcome).toEqual({ status: "failed", reason: "network down" });
+    expect(outcome).toEqual({ status: "retries_exhausted" });
     expect(seen_options).toHaveLength(3);
+  });
+
+  it("resolves a refusal in one attempt, without retrying", async () => {
+    const { call, seen_options } = scripted_call_model([refused]);
+
+    const outcome = await run_ruse_generator_flow("api-key", "The tide comes in at noon.", call);
+
+    expect(outcome).toEqual({ status: "refused" });
+    expect(seen_options).toHaveLength(1);
   });
 });

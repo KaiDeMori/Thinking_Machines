@@ -59,6 +59,7 @@ export function build_call_model_request(
 
 export type Call_model_outcome =
   | { status: "message_ready"; message: Anthropic.Message }
+  | { status: "refused" }
   | { status: "request_failed"; detail: string };
 
 // Single request/response, deliberately not looping on stop_reason: "pause_turn" — that resume
@@ -75,6 +76,11 @@ export async function call_model(
     call_model_log.log(
       `call_model — ${options.model}${options.online ? " (online)" : ""} stop_reason=${message.stop_reason}`,
     );
+    // A refusal is a deterministic decline, not a transient fault — surfaced as its own outcome so
+    // callers never retry it or mistake the empty/partial content for an unparseable response.
+    if (message.stop_reason === "refusal") {
+      return { status: "refused" };
+    }
     return { status: "message_ready", message };
   } catch (caught_error) {
     const detail = describe_request_failure(caught_error);

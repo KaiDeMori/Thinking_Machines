@@ -9,9 +9,10 @@ import { read_active_topic_pointer } from "./session_state_store";
 
 const max_topic_title_length = 60;
 
+// Mirrors Tool_entry_result in anthropic_client_seam.ts.
 export type Stored_tool_entry_result =
   | { outcome: "ok"; record: Record<string, unknown> }
-  | { outcome: "error"; detail: string };
+  | { outcome: "error"; status?: string; detail?: string };
 
 export interface Stored_tool_entry {
   tool_name: string;

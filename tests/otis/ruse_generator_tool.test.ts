@@ -36,11 +36,11 @@ function ok_entry(): Stored_tool_entry {
   };
 }
 
-function error_entry(): Stored_tool_entry {
+function error_entry(status: string, detail?: string): Stored_tool_entry {
   return {
     tool_name: ruse_generator_tool_name,
     call_input: { correct_statement: "The Eiffel Tower stands in Paris." },
-    result: { outcome: "error", detail: "The statement wasn't entirely true: it's in Paris." },
+    result: { outcome: "error", status, ...(detail ? { detail } : {}) },
   };
 }
 
@@ -54,31 +54,58 @@ describe("the ruse_generator dispatch — flow outcome to tool entry", () => {
     expect(result).toEqual({ entry: { outcome: "ok", record: example_record } });
   });
 
-  it("maps a failed flow to an error entry carrying the reason", async () => {
+  it("maps input_statement_faulty to an error entry carrying the status and reason", async () => {
     const dispatch = create_ruse_generator_dispatch(
       "key",
-      flow_returning({ status: "failed", reason: "the delta audit rejected it" }),
+      flow_returning({ status: "input_statement_faulty", reason: "it's in Paris" }),
     );
     const result = await dispatch(tool_use({ correct_statement: "A statement." }));
-    expect(result).toEqual({ entry: { outcome: "error", detail: "the delta audit rejected it" } });
+    expect(result).toEqual({
+      entry: { outcome: "error", status: "input_statement_faulty", detail: "it's in Paris" },
+    });
   });
 
-  it("returns an error entry without running the flow when correct_statement is blank", async () => {
+  it("maps audit_delta_failed to an error entry carrying the status and reason", async () => {
+    const dispatch = create_ruse_generator_dispatch(
+      "key",
+      flow_returning({ status: "audit_delta_failed", reason: "a second detail changed too" }),
+    );
+    const result = await dispatch(tool_use({ correct_statement: "A statement." }));
+    expect(result).toEqual({
+      entry: { outcome: "error", status: "audit_delta_failed", detail: "a second detail changed too" },
+    });
+  });
+
+  it("maps the payload-less failures to status-only error entries", async () => {
+    const retries = await create_ruse_generator_dispatch(
+      "key",
+      flow_returning({ status: "retries_exhausted" }),
+    )(tool_use({ correct_statement: "A statement." }));
+    expect(retries).toEqual({ entry: { outcome: "error", status: "retries_exhausted" } });
+
+    const refused = await create_ruse_generator_dispatch(
+      "key",
+      flow_returning({ status: "refused" }),
+    )(tool_use({ correct_statement: "A statement." }));
+    expect(refused).toEqual({ entry: { outcome: "error", status: "refused" } });
+  });
+
+  it("returns an input_statement_empty entry without running the flow when correct_statement is blank", async () => {
     let flow_ran = false;
     const dispatch = create_ruse_generator_dispatch("key", async () => {
       flow_ran = true;
-      return { status: "failed", reason: "unused" };
+      return { status: "retries_exhausted" };
     });
     const result = await dispatch(tool_use({ correct_statement: "   " }));
     expect(flow_ran).toBe(false);
-    expect(result).toMatchObject({ entry: { outcome: "error" } });
+    expect(result).toEqual({ entry: { outcome: "error", status: "input_statement_empty" } });
   });
 
   it("passes the API key and the trimmed correct_statement into the flow", async () => {
     let seen: { api_key: string; correct_statement: string } | null = null;
     const dispatch = create_ruse_generator_dispatch("key-42", async (api_key, correct_statement) => {
       seen = { api_key, correct_statement };
-      return { status: "failed", reason: "stop after capture" };
+      return { status: "retries_exhausted" };
     });
     await dispatch(tool_use({ correct_statement: "  padded statement  " }));
     expect(seen).toEqual({ api_key: "key-42", correct_statement: "padded statement" });
@@ -92,18 +119,47 @@ describe("the ruse_generator entry renderer — both renderings", () => {
     expect(to_otis).toContain(example_record.faulty_statement);
     expect(to_otis).toContain(example_record.altered_fact);
     expect(to_otis).toContain("https://source.example/eiffel");
-    expect(to_otis).toContain("find the single altered fact");
+    expect(to_otis).toContain("uncover the one altered fact");
   });
 
   it("shows the user only the ruse statement, verbatim", () => {
     expect(ruse_generator_entry_renderer.to_user(ok_entry())).toBe(example_record.faulty_statement);
   });
 
-  it("renders the error entry to_otis as a revise-and-retry prompt, and shows the user nothing", () => {
-    const entry = error_entry();
+  it("renders input_statement_faulty to_otis with the reason and a revise cue, and shows the user nothing", () => {
+    const entry = error_entry("input_statement_faulty", "it's in Paris, not Lyon");
     const to_otis = ruse_generator_entry_renderer.to_otis(entry);
-    expect(to_otis).toContain("could not be generated");
-    expect(to_otis).toContain("The statement wasn't entirely true");
+    expect(to_otis).toContain("not entirely true");
+    expect(to_otis).toContain("it's in Paris, not Lyon");
     expect(ruse_generator_entry_renderer.to_user(entry)).toBeNull();
+  });
+
+  it("renders refused to_otis as a back-off, not a revise-and-retry", () => {
+    expect(ruse_generator_entry_renderer.to_otis(error_entry("refused"))).toContain("safety filter");
+    expect(ruse_generator_entry_renderer.to_user(error_entry("refused"))).toBeNull();
+  });
+
+  it("renders retries_exhausted to_otis as a technical retry", () => {
+    expect(ruse_generator_entry_renderer.to_otis(error_entry("retries_exhausted"))).toContain(
+      "technical problem",
+    );
+  });
+
+  it("renders input_statement_empty and audit_delta_failed to their own sections", () => {
+    expect(ruse_generator_entry_renderer.to_otis(error_entry("input_statement_empty"))).toContain(
+      "needs the true statement",
+    );
+    expect(ruse_generator_entry_renderer.to_otis(error_entry("audit_delta_failed"))).toContain(
+      "same statement",
+    );
+  });
+
+  it("falls back to the technical section for a legacy entry that carries no status", () => {
+    const legacy: Stored_tool_entry = {
+      tool_name: ruse_generator_tool_name,
+      call_input: {},
+      result: { outcome: "error", detail: "old shape" },
+    };
+    expect(ruse_generator_entry_renderer.to_otis(legacy)).toContain("technical problem");
   });
 });
