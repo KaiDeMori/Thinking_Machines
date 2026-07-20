@@ -1,6 +1,7 @@
 import otis_character_layer from "../../otis/Otis.md?raw";
 import otis_notebook_stance_layer from "../../otis/notebook_stance.md?raw";
 import otis_meet_otis_script_layer from "../../otis/onboarding/meet_otis.script.md?raw";
+import otis_chat_legend_layer from "../../otis/chat_legend.md?raw";
 import learn_about_intent_layer from "../../otis/intents/learn_about.intent.md?raw";
 import interests_intent_layer from "../../otis/intents/interests.intent.md?raw";
 import on_your_mind_intent_layer from "../../otis/intents/on_your_mind.intent.md?raw";
@@ -8,7 +9,12 @@ import discuss_intent_layer from "../../otis/intents/discuss.intent.md?raw";
 import clouds_in_the_sky_intent_layer from "../../otis/intents/clouds_in_the_sky.intent.md?raw";
 import soundscape_intent_layer from "../../otis/intents/soundscape.intent.md?raw";
 
-export { otis_character_layer, otis_notebook_stance_layer, otis_meet_otis_script_layer };
+export {
+  otis_character_layer,
+  otis_notebook_stance_layer,
+  otis_meet_otis_script_layer,
+  otis_chat_legend_layer,
+};
 
 export type Intent_id =
   | "learn_about"

@@ -130,6 +130,8 @@ Each step lands green on its own: `tsc`, suite, build. Tests mirror the existing
 
 `otis/chat_legend.md` (draft text above) loaded through `otis_prose_layers.ts`; `assemble_otis_system_prompt` gains the slot after `character`; both compositions (topic turn, meet-Otis) wire it. `src/otis/shown_in_chat.ts` with `wrap_shown_in_chat` (sanitizes the literal closing sequence; tests cover the sanitization and round-trip). The marker is declared but not yet produced anywhere — inert in production until Step 3.
 
+**Built.** The legend is not a field on `Otis_prose_layers` — it is a default-valued third parameter on `assemble_otis_system_prompt` itself (`chat_legend: string = otis_chat_legend_layer`), positioned between `character` and `intent`. Every real call site goes through `assemble_otis_prompt` → `assemble_otis_system_prompt` without ever passing that third argument, so both compositions carry the real legend by construction — there is no caller-side field either composition could forget to set, which is a stronger form of "wired into both" than threading it through the shared input struct. The default exists only so tests can substitute a short synthetic string in place of asserting against real prose.
+
 ### Step 3 — convert the ruse rendering
 
 The ruse's to_otis success rendering embeds the verbatim `to_user` statement output wrapped by the helper; the "already shown; do not repeat; speak only after it" sentence in the activity texts dissolves (the legend now carries the rule). Template sections in `otis/activities/ruse_generator.activity.md` restructured accordingly; wording stays provisional. Tests reconciled. This proves the convention live on the existing consumer before the error rendering builds on it.

@@ -7,6 +7,7 @@ import {
   type Otis_prose_layers,
   type Otis_user_context,
 } from "@src/otis/otis_prompt_assembler";
+import { otis_chat_legend_layer } from "@src/otis/otis_prose_layers";
 import { person_information_heading } from "@src/storage/person_information_store";
 
 const character_only_layers: Otis_prose_layers = {
@@ -22,37 +23,58 @@ const empty_user_context: Otis_user_context = {
 };
 
 describe("assemble_otis_system_prompt", () => {
-  it("composes character then intent, in that order", () => {
+  it("composes character then intent, in that order, with no legend override given", () => {
     const system = assemble_otis_system_prompt(
       character_only_layers,
       empty_user_context,
+      "",
     );
     expect(system).toBe("CHARACTER\n\nINTENT");
+  });
+
+  it("composes character then the chat legend then intent, in that order", () => {
+    const system = assemble_otis_system_prompt(
+      character_only_layers,
+      empty_user_context,
+      "CHAT_LEGEND",
+    );
+    expect(system).toBe("CHARACTER\n\nCHAT_LEGEND\n\nINTENT");
+  });
+
+  it("carries the real chat legend layer by default, so a caller can never omit it", () => {
+    const system = assemble_otis_system_prompt(character_only_layers, empty_user_context);
+    expect(system).toContain(otis_chat_legend_layer.trim());
   });
 
   it("omits the user-context section entirely when nothing is known (the M1 case)", () => {
     const system = assemble_otis_system_prompt(
       character_only_layers,
       empty_user_context,
+      "",
     );
     expect(system).not.toContain("Who I'm thinking with");
   });
 
   it("renders the user-context fields that are present, after the intent", () => {
-    const system = assemble_otis_system_prompt(character_only_layers, {
-      person_information: "Likes first principles.",
-      notebook_page_titles: null,
-      language_hint: "en-US",
-    });
+    const system = assemble_otis_system_prompt(
+      character_only_layers,
+      {
+        person_information: "Likes first principles.",
+        notebook_page_titles: null,
+        language_hint: "en-US",
+      },
+      "",
+    );
     expect(system.indexOf("INTENT")).toBeLessThan(system.indexOf("Likes first principles."));
     expect(system).toContain("en-US");
   });
 
   it("always renders the person-information heading (derived from the constant) even when the record exists but is empty", () => {
-    const system = assemble_otis_system_prompt(character_only_layers, {
-      ...empty_user_context,
-      person_information: "",
-    });
+    const system = assemble_otis_system_prompt(
+      character_only_layers,
+      { ...empty_user_context, person_information: "" },
+      "",
+    );
     expect(system).toContain(`# ${person_information_heading}`);
     expect(system).toContain("(empty — nothing written here yet)");
   });
@@ -61,6 +83,7 @@ describe("assemble_otis_system_prompt", () => {
     const system = assemble_otis_system_prompt(
       { ...character_only_layers, notebook_stance: "NOTEBOOK_STANCE" },
       { ...empty_user_context, person_information: "Likes first principles." },
+      "",
     );
     expect(system.indexOf("INTENT")).toBeLessThan(system.indexOf("NOTEBOOK_STANCE"));
     expect(system.indexOf("NOTEBOOK_STANCE")).toBeLessThan(system.indexOf("Likes first principles."));
@@ -85,7 +108,9 @@ describe("assemble_otis_prompt", () => {
     const request = assemble_otis_prompt({ ...base_input, tools: [] });
     expect(request.model).toBe("claude-haiku-4-5");
     expect(request.max_tokens).toBe(1024);
-    expect(request.system).toBe("CHARACTER\n\nINTENT");
+    expect(request.system).toBe(
+      `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT`,
+    );
     expect(request.messages).toEqual(conversation);
   });
 

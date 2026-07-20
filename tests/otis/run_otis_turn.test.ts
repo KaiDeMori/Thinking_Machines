@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 
 import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
+import { otis_chat_legend_layer } from "@src/otis/otis_prose_layers";
 import { run_otis_turn, type Run_otis_turn_options } from "@src/otis/run_otis_turn";
 import { otis_tool_bundles, type Tool_bundle } from "@src/otis/tool_composition";
 
@@ -59,7 +60,9 @@ describe("run_otis_turn", () => {
     expect(seen_request).not.toBeNull();
     expect(seen_request!.model).toBe("claude-sonnet-5");
     expect(seen_request!.max_tokens).toBe(512);
-    expect(seen_request!.system).toBe("CHARACTER\n\nINTENT");
+    expect(seen_request!.system).toBe(
+      `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT`,
+    );
     expect(seen_request!.messages).toEqual([{ role: "user", content: "Tell me about tides." }]);
   });
 

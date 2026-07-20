@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 import type { Otis_reasoning_effort, Otis_thinking_type } from "../anthropic/anthropic_models";
+import { otis_chat_legend_layer } from "./otis_prose_layers";
 import { person_information_heading } from "../storage/person_information_store";
 
 export interface Otis_prose_layers {
@@ -26,12 +27,17 @@ export interface Otis_prompt_input {
   tools: NonNullable<Anthropic.MessageCreateParams["tools"]>;
 }
 
+// chat_legend defaults to the real, always-on layer — every real caller goes through
+// assemble_otis_prompt, which never overrides it, so both compositions carry it by construction.
+// The parameter exists only so tests can substitute a short synthetic string for the real prose.
 export function assemble_otis_system_prompt(
   prose_layers: Otis_prose_layers,
   user_context: Otis_user_context,
+  chat_legend: string = otis_chat_legend_layer,
 ): string {
   const sections = [
     prose_layers.character,
+    chat_legend,
     prose_layers.intent,
     prose_layers.notebook_stance,
     render_user_context_section(user_context),
