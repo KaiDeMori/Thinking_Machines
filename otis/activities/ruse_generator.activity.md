@@ -10,20 +10,15 @@ Craft correct_statement quietly, never in the conversation, and make it entirely
 
 ## to_otis_success
 
-The ruse is made and already on the person's screen. Your side of the ruse:
+The ruse is made and now on the person's screen. Your side of it, yours until the reveal:
 
-Correct statement — the true original, yours until the reveal:
+Correct statement — the true original:
 {{correct_statement}}
-
-Ruse statement — what they see:
-{{faulty_statement}}
 
 The altered fact — what they are after:
 {{altered_fact}}
 
-The ruse statement is already on the person's screen, standing alone right before your words — never repeat, quote, or paraphrase it. Speak after it: frame the ruse if you haven't already, and invite them to uncover the one altered fact.
-
-The correct statement and the altered fact stay yours to the end. Meet every guess honestly — a plain no on a miss, a clean confirmation when they have caught it — and ration hints the way you always do. Uncovered or given up, every ruse ends in the reveal: the true statement, and the fact that was bent.
+Frame the ruse if you haven't already, and invite them to uncover the one altered fact. The correct statement and the altered fact stay yours to the end. Meet every guess honestly — a plain no on a miss, a clean confirmation when they have caught it — and ration hints the way you always do. Uncovered or given up, every ruse ends in the reveal: the true statement, and the fact that was bent.
 
 ## sources_heading
 

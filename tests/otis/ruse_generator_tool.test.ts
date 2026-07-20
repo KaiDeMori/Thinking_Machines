@@ -126,6 +126,21 @@ describe("the ruse_generator entry renderer — both renderings", () => {
     expect(ruse_generator_entry_renderer.to_user(ok_entry())).toBe(example_record.faulty_statement);
   });
 
+  it("wraps the on-screen ruse statement in shown_in_chat markers, verbatim to the to_user rendering", () => {
+    const entry = ok_entry();
+    const shown = ruse_generator_entry_renderer.to_user(entry);
+    expect(ruse_generator_entry_renderer.to_otis(entry)).toContain(
+      `<shown_in_chat>\n${shown}\n</shown_in_chat>`,
+    );
+  });
+
+  it("no longer embeds the ruse statement as a plain, unmarked line in the to_otis briefing", () => {
+    const to_otis = ruse_generator_entry_renderer.to_otis(ok_entry());
+    // The only occurrence of the statement is inside the wrapped block, never loose in the prose.
+    const before_block = to_otis.slice(0, to_otis.indexOf("<shown_in_chat>"));
+    expect(before_block).not.toContain(example_record.faulty_statement);
+  });
+
   it("renders input_statement_faulty to_otis with the reason and a revise cue, and shows the user nothing", () => {
     const entry = error_entry("input_statement_faulty", "it's in Paris, not Lyon");
     const to_otis = ruse_generator_entry_renderer.to_otis(entry);

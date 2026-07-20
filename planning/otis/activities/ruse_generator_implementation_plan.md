@@ -38,7 +38,7 @@ Otis presents an almost-true statement; the user hunts for the one planted flaw 
 
 - The UI renders content, never process.
 - to_user: `faulty_statement`, one verbatim block, nothing else — shown at the call's position, before Otis's reply text. Otis never restates it and speaks after it.
-- to_otis: state-specific. The success rendering carries the call input, the `Ruse_record`, and the running instructions (folded into the success text, not a standalone section); each failure state renders its own authored section. Markdown, no API vocabulary; `{{placeholders}}` are filled at render time. See § Resolved states.
+- to_otis: state-specific. The success rendering carries the call input and the `Ruse_record` as a briefing (the secret side — `correct_statement`, `altered_fact` — plus the running instructions), then the sources, then the on-screen ruse statement itself as a `wrap_shown_in_chat` block, last (M7 Step 3: the statement is no longer folded inline; the chat legend carries the "already shown, speak after it" rule). Each failure state renders its own authored section. Markdown, no API vocabulary; `{{placeholders}}` are filled at render time. See § Resolved states.
 - Turn records store tool entries; replay renders them into the history in the tool's voice. Each tool declares both renderings (existing tools: to_user nothing).
 
 ### Glossary

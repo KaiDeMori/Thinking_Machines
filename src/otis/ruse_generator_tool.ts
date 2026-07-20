@@ -7,6 +7,7 @@ import {
   type Ruse_record,
   type Ruse_source,
 } from "./ruse_generator_flow";
+import { wrap_shown_in_chat } from "./shown_in_chat";
 import { fill_template } from "./text_template";
 import type { Tool_bundle } from "./tool_composition";
 import type { Tool_entry_renderer } from "./tool_entry_registry";
@@ -62,7 +63,7 @@ export function ruse_generator_tool_bundle(api_key: string): Tool_bundle {
 // The activity sections that carry {{placeholders}}, each with the keys its values object supplies.
 // The derived value types keep the fill call sites honest; ruse_generator_templates.test.ts keeps
 // the markdown honest (every placeholder is one of these keys).
-const to_otis_success_keys = ["correct_statement", "faulty_statement", "altered_fact"] as const;
+const to_otis_success_keys = ["correct_statement", "altered_fact"] as const;
 const source_line_keys = ["title", "url"] as const;
 const input_statement_faulty_keys = ["reason"] as const;
 
@@ -119,11 +120,14 @@ export const ruse_generator_entry_renderer: Tool_entry_renderer = {
     const record = entry.result.record as unknown as Ruse_record;
     const success_values: To_otis_success_values = {
       correct_statement: read_correct_statement(entry.call_input),
-      faulty_statement: record.faulty_statement,
       altered_fact: record.altered_fact,
     };
-    const body = fill_template(ruse_generator_text("to_otis_success"), success_values);
-    return [body, render_sources(record.sources)].filter(Boolean).join("\n\n");
+    const briefing = fill_template(ruse_generator_text("to_otis_success"), success_values);
+    // The ruse statement rides a <shown_in_chat> block — verbatim to the to_user rendering (both
+    // project record.faulty_statement) — so the chat legend's "already shown, speak after it" rule
+    // governs it and Otis never restates it. The block goes last, right before Otis's reply.
+    const on_screen = wrap_shown_in_chat(record.faulty_statement);
+    return [briefing, render_sources(record.sources), on_screen].filter(Boolean).join("\n\n");
   },
   to_user: (entry) => {
     if (entry.result.outcome !== "ok") return null;
