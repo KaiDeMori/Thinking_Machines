@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { wrap_shown_in_chat } from "@src/otis/shown_in_chat";
+import { escape_shown_in_chat_markers, wrap_shown_in_chat } from "@src/otis/shown_in_chat";
 
 const open = "<shown_in_chat>";
 const close = "</shown_in_chat>";
@@ -61,5 +61,21 @@ describe("wrap_shown_in_chat", () => {
       expect(count_occurrences(wrapped, open)).toBe(1);
       expect(count_occurrences(wrapped, close)).toBe(1);
     }
+  });
+});
+
+describe("escape_shown_in_chat_markers", () => {
+  it("escapes bare opening and closing markers to code-quoted references", () => {
+    expect(escape_shown_in_chat_markers(`a ${open} b ${close} c`)).toBe(
+      `a ${escaped_open} b ${escaped_close} c`,
+    );
+  });
+
+  it("leaves text with no markers untouched", () => {
+    expect(escape_shown_in_chat_markers("nothing to see here")).toBe("nothing to see here");
+  });
+
+  it("does not double the backticks on an already-code-quoted marker", () => {
+    expect(escape_shown_in_chat_markers(`\`${open}\``)).toBe(escaped_open);
   });
 });

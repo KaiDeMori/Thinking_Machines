@@ -69,6 +69,16 @@ describe("assemble_otis_system_prompt", () => {
     expect(system).toContain("en-US");
   });
 
+  it("escapes a stray shown_in_chat marker in the person information", () => {
+    const system = assemble_otis_system_prompt(
+      character_only_layers,
+      { ...empty_user_context, person_information: "Likes <shown_in_chat> tags." },
+      "",
+    );
+    expect(system).not.toContain("<shown_in_chat>");
+    expect(system).toContain("`&lt;shown_in_chat&gt;`");
+  });
+
   it("always renders the person-information heading (derived from the constant) even when the record exists but is empty", () => {
     const system = assemble_otis_system_prompt(
       character_only_layers,

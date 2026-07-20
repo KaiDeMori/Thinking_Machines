@@ -11,14 +11,16 @@ const code_quoted_open = "`" + shown_in_chat_open + "`";
 const code_quoted_close = "`" + shown_in_chat_close + "`";
 
 /**
- * Escapes any shown_in_chat marker embedded in the content, so the only real tags in a wrapped
- * block are the pair the helper adds. The already-code-quoted forms are escaped before the bare
- * forms, so escaping a bare marker never wraps a second pair of backticks around ticks the content
- * already carried. Escaping inserts separating characters rather than pulling neighbours together,
- * so it cannot splice a fresh literal marker out of the surrounding text — one pass suffices.
+ * The shared chokepoint for the reserved-marker guarantee: any text handed to Otis passes through
+ * here first, so a literal <shown_in_chat> tag can only ever appear as a real span marker produced
+ * by wrap_shown_in_chat — never stray, whatever the source (Otis, a tool, the person). A marker in
+ * the text becomes a code-quoted reference; the already-code-quoted forms are escaped before the
+ * bare forms, so escaping a bare marker never wraps a second pair of backticks around ticks the
+ * text already carried. Escaping inserts separating characters rather than pulling neighbours
+ * together, so it cannot splice a fresh literal marker out of the surrounding text — one pass suffices.
  */
-function escape_embedded_markers(content: string): string {
-  return content
+export function escape_shown_in_chat_markers(text: string): string {
+  return text
     .split(code_quoted_open).join(escaped_open)
     .split(code_quoted_close).join(escaped_close)
     .split(shown_in_chat_open).join(escaped_open)
@@ -35,5 +37,5 @@ function escape_embedded_markers(content: string): string {
  * marker it already contains is escaped rather than trusted.
  */
 export function wrap_shown_in_chat(content: string): string {
-  return `${shown_in_chat_open}\n${escape_embedded_markers(content)}\n${shown_in_chat_close}`;
+  return `${shown_in_chat_open}\n${escape_shown_in_chat_markers(content)}\n${shown_in_chat_close}`;
 }

@@ -11,6 +11,7 @@ import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
 import { realm_tool_bundle } from "../../otis/realm_tools";
 import { run_otis_turn } from "../../otis/run_otis_turn";
+import { escape_shown_in_chat_markers } from "../../otis/shown_in_chat";
 import { otis_tool_bundles, type Tool_bundle } from "../../otis/tool_composition";
 import {
   otis_character_layer,
@@ -207,7 +208,7 @@ async function initialize_meet_otis_step(
           intent: otis_meet_otis_script_layer,
           notebook_stance: otis_notebook_stance_layer,
         },
-        conversation: conversation_turns_to_messages(turns),
+        conversation: conversation_turns_to_messages(turns, escape_shown_in_chat_markers),
         tool_bundles: [...otis_tool_bundles(user_id), realm_tool_bundle, end_meeting_bundle],
         model: otis_model,
         max_tokens: reply_max_tokens,

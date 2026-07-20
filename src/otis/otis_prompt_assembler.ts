@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import type { Otis_reasoning_effort, Otis_thinking_type } from "../anthropic/anthropic_models";
 import { otis_chat_legend_layer } from "./otis_prose_layers";
+import { escape_shown_in_chat_markers } from "./shown_in_chat";
 import { person_information_heading } from "../storage/person_information_store";
 
 export interface Otis_prose_layers {
@@ -70,15 +71,18 @@ function render_user_context_section(user_context: Otis_user_context): string | 
 
   // Renders whenever the record exists, even when the body is empty (person_information is "" not
   // null), so the heading is always present: notebook_stance.md refers to it as always here, and
-  // that reference must stay literally true.
+  // that reference must stay literally true. person_information and the page titles are Otis-authored
+  // (user-influenced), so their markers are escaped; the app-authored heading and framing are not.
   if (user_context.person_information !== null) {
     const body = user_context.person_information.trim() || "(empty — nothing written here yet)";
-    lines.push(`# ${person_information_heading}`, body);
+    lines.push(`# ${person_information_heading}`, escape_shown_in_chat_markers(body));
   }
   if (user_context.notebook_page_titles && user_context.notebook_page_titles.length > 0) {
     lines.push(
       "# Other notebook pages you have opened",
-      user_context.notebook_page_titles.map((title) => `- ${title}`).join("\n"),
+      user_context.notebook_page_titles
+        .map((title) => `- ${escape_shown_in_chat_markers(title)}`)
+        .join("\n"),
     );
   }
   if (user_context.language_hint?.trim()) {

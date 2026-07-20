@@ -159,6 +159,28 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
     expect(render_entries_to_user(turn.tool_entries ?? [], test_registry)).toEqual([]);
   });
 
+  it("escapes stray shown_in_chat markers in the person's text, Otis's reply, the new prompt, and call inputs", () => {
+    const open = "<shown_in_chat>";
+    const escaped_open = "`&lt;shown_in_chat&gt;`";
+    const turn = stored_turn({
+      turn_id: "turn-4",
+      user_prompt: `before ${open} after`,
+      otis_reply: `reply ${open} tail`,
+      tool_entries: [
+        { tool_name: "test_tool", call_input: { note: open }, result: { outcome: "ok", record: { text: "clean" } } },
+      ],
+    });
+    const conversation = build_conversation([turn], `next ${open} prompt`, test_registry);
+
+    // No raw marker survives anywhere the app composed untrusted text.
+    expect(JSON.stringify(conversation)).not.toContain(open);
+    expect(conversation[0]).toEqual({ role: "user", content: `before ${escaped_open} after` });
+    const tool_use = (conversation[1].content as Anthropic.ToolUseBlockParam[])[0];
+    expect(tool_use.input).toEqual({ note: escaped_open });
+    expect(conversation[3]).toEqual({ role: "assistant", content: `reply ${escaped_open} tail` });
+    expect(conversation[4]).toEqual({ role: "user", content: `next ${escaped_open} prompt` });
+  });
+
   it("omits tool entries entirely for a turn that declared none — today's production tools", () => {
     const turn = stored_turn({
       turn_id: "turn-3",

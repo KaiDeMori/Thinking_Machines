@@ -76,6 +76,18 @@ The general answer to "how does Otis know what the person has seen": visibility 
 - **By-construction truth.** What the helper wraps is the verbatim output of the tool's `to_user` renderer (or the notice template) — never a paraphrase. "What Otis believes is on screen" and "what is on screen" are the same string by construction, the same drift-proofing as live-vs-replay.
 - **Reserved marker.** `<shown_in_chat>` never appears as authored content, same class of rule as `{{}}` — recorded in `string_templating.md` § Reserved markers.
 - **Order is half of visibility.** The canonical order (`user_prompt` → tool entries in call order → `otis_reply`) already mirrors the screen; the legend names that invariant.
+- **The source-agnostic guarantee.** The hard rule: in any text handed to Otis, a literal `<shown_in_chat>` tag appears **only** as a real span marker produced by `wrap_shown_in_chat`. Every other occurrence — from Otis, a tool, or the person — is escaped, no exceptions. The mechanism is one shared chokepoint, `escape_shown_in_chat_markers(text)` (exported beside `wrap_shown_in_chat`; `wrap` runs its content through it, then adds the real markers). It is applied at every leaf where untrusted text enters Otis's stream. The leaves and their state:
+
+  | leaf | where | status |
+  |---|---|---|
+  | the person's message text | `build_conversation` (topic), `conversation_turns_to_messages` (meet-Otis) | escaped |
+  | Otis's replayed reply text | same two builders | escaped |
+  | replayed tool `call_input` | `build_conversation` — via `JSON.parse(escape(JSON.stringify(input)))` (safe: the tag can only sit in a string value, and the escaped form adds no `"`/`\`, so the JSON round-trips) | escaped |
+  | `person_information` + notebook page titles in the system prompt | `render_user_context_section` | escaped |
+  | a tool's `to_otis` rendering (the ruse) | the entry renderer itself, via `wrap_shown_in_chat` | rides Step 3 (the ruse's rendering is not yet wrapped) |
+  | a plain tool's live result text (e.g. `notebook_read_page`) | `drive_tool_loop`'s dispatch-text branch | pending follow-up (the anthropic layer would take the escaper by injection, mirroring `render_entry`) |
+
+  Layering: the escaper lives in the otis layer, so the two leaves below it take it by injection (`conversation_turns_to_messages`'s `escape_text` param; the future `drive_tool_loop` one) rather than importing upward. The entry-renderer output is deliberately **not** re-escaped in `build_conversation` — that would neutralize the real markers the renderer just produced.
 
 ### Shared classification — `model_response_outcome.ts`
 

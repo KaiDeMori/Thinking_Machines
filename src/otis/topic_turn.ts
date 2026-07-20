@@ -13,6 +13,7 @@ import { clouds_realm_tool_bundle, realm_tool_bundle } from "./realm_tools";
 import { run_otis_turn } from "./run_otis_turn";
 import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
 import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
+import { escape_shown_in_chat_markers } from "./shown_in_chat";
 import { otis_tool_bundles } from "./tool_composition";
 import {
   render_entry_to_otis,
@@ -100,12 +101,14 @@ export function build_conversation(
   const conversation: Anthropic.MessageParam[] = [];
   for (const turn of prior_turns) {
     if (!turn.otis_reply) continue;
-    conversation.push({ role: "user", content: turn.user_prompt });
+    conversation.push({ role: "user", content: escape_shown_in_chat_markers(turn.user_prompt) });
     (turn.tool_entries ?? []).forEach((entry, index) => {
       const synthetic_id = `${turn.turn_id}_entry_${index}`;
       conversation.push({
         role: "assistant",
-        content: [{ type: "tool_use", id: synthetic_id, name: entry.tool_name, input: entry.call_input }],
+        content: [
+          { type: "tool_use", id: synthetic_id, name: entry.tool_name, input: escape_call_input(entry.call_input) },
+        ],
       });
       conversation.push({
         role: "user",
@@ -113,14 +116,24 @@ export function build_conversation(
           {
             type: "tool_result",
             tool_use_id: synthetic_id,
+            // The entry renderer owns its own escaping (it emits real markers via wrap_shown_in_chat),
+            // so its output is not re-escaped here — that would neutralize the very markers it produced.
             content: render_entry_to_otis(entry, registry),
             is_error: entry.result.outcome === "error",
           },
         ],
       });
     });
-    conversation.push({ role: "assistant", content: turn.otis_reply });
+    conversation.push({ role: "assistant", content: escape_shown_in_chat_markers(turn.otis_reply) });
   }
-  conversation.push({ role: "user", content: new_user_prompt });
+  conversation.push({ role: "user", content: escape_shown_in_chat_markers(new_user_prompt) });
   return conversation;
+}
+
+// A replayed tool call is context-only — never re-executed — so neutralizing a stray marker in its
+// arguments is safe: escaping over the serialized form can only touch string values (the tag is
+// never a JSON key or structural token), and the escaped form introduces no `"` or `\`, so the JSON
+// stays valid and round-trips.
+function escape_call_input(call_input: unknown): unknown {
+  return JSON.parse(escape_shown_in_chat_markers(JSON.stringify(call_input)));
 }

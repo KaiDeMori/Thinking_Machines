@@ -48,4 +48,13 @@ describe("conversation_store — conversation_turns_to_messages", () => {
   it("maps no turns to no messages", () => {
     expect(conversation_turns_to_messages([])).toEqual([]);
   });
+
+  it("applies an injected text transform to the user and reply text", () => {
+    const shout = (text: string) => text.toUpperCase();
+    const turns = [completed_turn("hi", "hello")];
+    expect(conversation_turns_to_messages(turns, shout)).toEqual([
+      { role: "user", content: "HI" },
+      { role: "assistant", content: "HELLO" },
+    ]);
+  });
 });

@@ -38,14 +38,18 @@ export function build_conversation_turn_record(
   };
 }
 
+// escape_text is injected by the otis-layer caller (the shown_in_chat marker guarantee is an
+// otis-prompt concern; storage stays free of that dependency). It defaults to identity so this
+// pure storage→message mapping is unchanged for any caller that does not opt in.
 export function conversation_turns_to_messages(
   turns: Stored_conversation_turn[],
+  escape_text: (text: string) => string = (text) => text,
 ): Anthropic.MessageParam[] {
   const messages: Anthropic.MessageParam[] = [];
   for (const turn of turns) {
-    messages.push({ role: "user", content: turn.user_message });
+    messages.push({ role: "user", content: escape_text(turn.user_message) });
     if (turn.otis_reply) {
-      messages.push({ role: "assistant", content: turn.otis_reply });
+      messages.push({ role: "assistant", content: escape_text(turn.otis_reply) });
     }
   }
   return messages;
