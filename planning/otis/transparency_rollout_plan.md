@@ -37,7 +37,7 @@ Model-level (tier 2):
 | state | trigger | chat notice (draft) | Otis background |
 |---|---|---|---|
 | `refused` | `stop_reason: "refusal"` | The model declined to continue this conversation turn. This was decided by the provider's safety system, not by Otis. | `category` and `explanation` from `stop_details` (either may be absent); framing that re-sending the identical request cannot change the outcome |
-| `reply_truncated` | `stop_reason: "max_tokens"`; the partial reply text is real and still shown, the notice follows it | Otis's reply was cut off at the length limit. | configured `max_tokens`, output token count from `usage` |
+| `reply_truncated` | `stop_reason: "max_tokens"`; the partial reply text is real and still shown, the notice follows it | Otis's reply was cut off at the length limit. | output token count from `usage` (a truncation means the output already hit the cap, so the configured limit adds nothing the usage count does not already carry) |
 | `context_exhausted` | `stop_reason: "model_context_window_exceeded"` | This conversation has outgrown the model's context window. A new topic is the way forward. | none beyond the state |
 | `reply_empty` | `end_turn` with no text blocks | The reply contained no text. | the content block types that were present |
 | `tool_rounds_exhausted` | our own `max_tool_rounds` guard | Otis kept using tools past the round limit, so the turn was stopped. | the round limit value |
@@ -55,7 +55,7 @@ The `{{http_status}}` slot in `provider_transient` is the only variable slot in 
 
 ### How Otis receives a failed turn
 
-On the next turn, the failed turn re-enters the to_otis history as: the user's prompt (it stays — the record is honest), then, in place of `otis_reply`, one non-Otis block: the notice wrapped in `<shown_in_chat>` markers, followed by the background as labeled lines, opened by a short fixed framing line, roughly:
+On the next turn, the failed turn re-enters the to_otis history as: the user's prompt (it stays — the record is honest), then any tool entries dispatched before the failure, in call order (the failure states carry them — see Step 4), then, in place of `otis_reply`, one non-Otis block: the notice wrapped in `<shown_in_chat>` markers, followed by the background as labeled lines, opened by a short fixed framing line, roughly:
 
 > This turn did not complete. The details below are visible only to you — answer questions about them if the person asks.
 
@@ -152,7 +152,24 @@ The ruse's to_otis success rendering embeds the verbatim `to_user` statement out
 
 ### Step 4 — main-turn resolve
 
-`Otis_reply_outcome` widens from `reply_ready | request_failed` to the resolved union (the nine failure states plus `reply_ready`; `reply_truncated` keeps the partial text on its payload). `drive_tool_loop` / `run_otis_tool_turn` produce the states through both classifiers; the `max_tool_rounds` overrun becomes `tool_rounds_exhausted` (replacing today's detail-string `request_failed`); the empty-text check becomes `reply_empty`. Meet-Otis adjusted compile-level only (it maps every failure state onto its current failure behavior). Tests via the scripted runner style.
+`Otis_reply_outcome` is replaced outright: the `reply_ready | request_failed` pair becomes `reply_ready` plus the nine failure states. `request_failed` is **deleted**, not kept as a transitional arm — every producer moves to a specific state in this step.
+
+The failure arms and their payloads (field names fixed here, so implementation has nothing to name):
+
+- `reply_truncated` — `{ reply_text, entries, output_tokens? }`. The partial text is real and kept; `output_tokens` is read from `message.usage` inside the loop. No configured `max_tokens` on the payload — a truncation means the output already hit the cap, so the usage count carries the whole signal, and leaving it off keeps `drive_tool_loop` clear of the request object.
+- `reply_empty` — `{ entries, content_block_types }`, where `content_block_types` is `message.content.map(block => block.type)` — what the reply held when it held no text.
+- `refused` — `{ entries, category?, explanation? }`, the payload straight from `classify_model_response`.
+- `context_exhausted` — `{ entries }`.
+- `tool_rounds_exhausted` — `{ entries, round_limit }`, `round_limit` being the `max_tool_rounds` constant.
+- the four tier-1 states (`request_unreachable`, `access_rejected`, `provider_transient`, `request_invalid`) — each `& Request_failure_payload`, from `classify_request_failure`.
+
+Every failure state carries `entries` — the tool entries already dispatched (and already shown in chat) before the turn failed. To keep them on the tier-1 states, the SDK-throw catch moves **inside** `drive_tool_loop`, wrapping the `create_message` call, where `entries` is still in scope: on a throw the loop returns a tier-1 state built from `classify_request_failure(caught_error)` carrying the accumulated `entries`, instead of letting the error propagate up to `run_otis_tool_turn` (which never saw the entries). `run_otis_tool_turn` accordingly drops its own outer catch. This is the first production call site of `classify_request_failure`. Step 5's projection then replays those entries in call order ahead of the failure block — the order the screen showed them.
+
+`drive_tool_loop`'s terminal branch switches on `classify_model_response(message)`: `pause` re-calls and `tool_use` dispatches (both unchanged loop control), `completed` extracts text and resolves `reply_ready` when it is non-empty or `reply_empty` when it is not, and `refused` / `truncated` / `context_exhausted` resolve their states (truncated keeping the extracted partial text). The `max_tool_rounds` fall-through becomes `tool_rounds_exhausted`.
+
+`request_otis_reply` (the side-call single-shot) shares the type, so its own catch converts to `classify_request_failure` in this step as well — forced by the `request_failed` deletion. Its success path is untouched here; the refusal-to-`null` mapping stays Step 7's.
+
+Both surviving consumers are compile-level only. A small `describe_reply_failure(outcome): string` helper — a diagnostic English summary, deliberately not an authored chat notice — feeds `execute_pending_turn`'s log line and meet-Otis's status line, the two places that read the old `.detail`. `execute_pending_turn` keeps returning its failure result (persisting resolved failures is Step 5); meet-Otis keeps its current presentation. Tests via the scripted runner style.
 
 ### Step 5 — persistence and projection
 
