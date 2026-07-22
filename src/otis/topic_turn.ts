@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { otis_no_text_reply_notice } from "../anthropic/anthropic_client_seam";
+import { describe_reply_failure, otis_no_text_reply_notice } from "../anthropic/anthropic_client_seam";
 import {
   otis_model,
   otis_reasoning_effort,
@@ -69,8 +69,9 @@ export async function execute_pending_turn(
     thinking_type: otis_thinking_type,
   });
   if (outcome.status !== "reply_ready") {
-    turn_log.error(`turn failed — ${outcome.detail}`);
-    return { success: false, error_detail: outcome.detail };
+    const failure_detail = describe_reply_failure(outcome);
+    turn_log.error(`turn failed — ${failure_detail}`);
+    return { success: false, error_detail: failure_detail };
   }
   turn_log.log(`turn ready — ${preview_for_log(outcome.reply_text, 120)}`);
 

@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { otis_no_text_reply_notice } from "../../anthropic/anthropic_client_seam";
+import { describe_reply_failure, otis_no_text_reply_notice } from "../../anthropic/anthropic_client_seam";
 import {
   otis_model,
   otis_reasoning_effort,
@@ -216,7 +216,7 @@ async function initialize_meet_otis_step(
         thinking_type: otis_thinking_type,
       });
       if (outcome.status !== "reply_ready") {
-        status_line.textContent = `${text.conversation.thinking_interrupted} ${outcome.detail}`;
+        status_line.textContent = `${text.conversation.thinking_interrupted} ${describe_reply_failure(outcome)}`;
         return;
       }
       const closes_meeting = pending_turn.wraps || otis_ended_meeting;

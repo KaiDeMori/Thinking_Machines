@@ -46,17 +46,17 @@ describe("drive_tool_loop", () => {
     expect(dispatched).toBe(0);
   });
 
-  it("returns empty text when the final message carries no prose, leaving the fallback to the caller", async () => {
+  it("resolves reply_empty when the final message carries no text, naming the content blocks it did hold", async () => {
     const textless = {
       stop_reason: "end_turn",
-      content: [],
+      content: [{ type: "thinking", thinking: "…", signature: "s" }],
     } as unknown as Anthropic.Message;
     const { create_message } = scripted_creator([textless]);
     const outcome = await drive_tool_loop(create_message, start, async () => ({
       text: "",
       is_error: false,
     }));
-    expect(outcome).toEqual({ status: "reply_ready", reply_text: "", entries: [] });
+    expect(outcome).toEqual({ status: "reply_empty", entries: [], content_block_types: ["thinking"] });
   });
 
   it("runs a requested tool, feeds the result back, and returns the final text", async () => {
@@ -207,7 +207,7 @@ describe("drive_tool_loop", () => {
     expect(resend[1]).toEqual({ role: "assistant", content: paused.content });
   });
 
-  it("stops with a failure outcome if the model never finishes using tools", async () => {
+  it("resolves tool_rounds_exhausted if the model never finishes using tools", async () => {
     const { create_message } = scripted_creator([
       tool_use_message("loop", "notebook_page_titles", {}),
     ]);
@@ -216,7 +216,64 @@ describe("drive_tool_loop", () => {
       dispatched += 1;
       return { text: "[]", is_error: false };
     });
-    expect(outcome.status).toBe("request_failed");
+    expect(outcome).toEqual({ status: "tool_rounds_exhausted", entries: [], round_limit: 10 });
     expect(dispatched).toBe(10);
+  });
+
+  it("resolves reply_truncated with the partial text and the output token count on a length-limit stop", async () => {
+    const truncated = {
+      stop_reason: "max_tokens",
+      content: [{ type: "text", text: "as far as I got before the" }],
+      usage: { output_tokens: 512 },
+    } as unknown as Anthropic.Message;
+    const { create_message } = scripted_creator([truncated]);
+    const outcome = await drive_tool_loop(create_message, start, async () => ({ text: "", is_error: false }));
+    expect(outcome).toEqual({
+      status: "reply_truncated",
+      reply_text: "as far as I got before the",
+      entries: [],
+      output_tokens: 512,
+    });
+  });
+
+  it("resolves refused, carrying the provider's category and explanation", async () => {
+    const refusal = {
+      stop_reason: "refusal",
+      content: [],
+      stop_details: { type: "refusal", category: "cyber", explanation: "declined by policy" },
+    } as unknown as Anthropic.Message;
+    const { create_message } = scripted_creator([refusal]);
+    const outcome = await drive_tool_loop(create_message, start, async () => ({ text: "", is_error: false }));
+    expect(outcome).toEqual({
+      status: "refused",
+      entries: [],
+      category: "cyber",
+      explanation: "declined by policy",
+    });
+  });
+
+  it("carries the entries already collected when a later round's request throws", async () => {
+    let call = 0;
+    const create_message = async (): Promise<Anthropic.Message> => {
+      call += 1;
+      if (call === 1) return tool_use_message("t1", "ruse_generator", { correct_statement: "x" });
+      throw new Error("network died");
+    };
+    const outcome = await drive_tool_loop(
+      create_message,
+      start,
+      async () => ({ entry: { outcome: "ok", record: { faulty_statement: "f" } } }),
+      () => "f",
+    );
+    expect(outcome.status).toBe("request_unreachable");
+    if (outcome.status !== "request_unreachable") throw new Error("unreachable");
+    expect(outcome.message).toBe("network died");
+    expect(outcome.entries).toEqual([
+      {
+        tool_name: "ruse_generator",
+        call_input: { correct_statement: "x" },
+        result: { outcome: "ok", record: { faulty_statement: "f" } },
+      },
+    ]);
   });
 });

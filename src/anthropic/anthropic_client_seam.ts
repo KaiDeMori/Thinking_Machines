@@ -6,6 +6,11 @@ import {
   type Connection_failure,
   type Connection_test_outcome,
 } from "./connection_outcome";
+import {
+  classify_model_response,
+  classify_request_failure,
+  type Request_failure_outcome,
+} from "./model_response_outcome";
 
 export function create_anthropic_client(api_key: string): Anthropic {
   return new Anthropic({
@@ -43,9 +48,55 @@ export interface Tool_call_entry {
   result: Tool_entry_result;
 }
 
+// The main turn resolves into exactly one of these: a ready reply, or one of the nine failure
+// states (planning/otis/transparency_rollout_plan.md). Every failure carries the tool entries
+// already dispatched — and already shown in chat — before the turn failed, so persistence and
+// replay reproduce the visible cards ahead of the failure notice. The tier-1 request failures
+// reuse Request_failure_outcome's payload verbatim, adding only the entries.
 export type Otis_reply_outcome =
   | { status: "reply_ready"; reply_text: string; entries: Tool_call_entry[] }
-  | { status: "request_failed"; detail: string };
+  | { status: "reply_truncated"; reply_text: string; entries: Tool_call_entry[]; output_tokens?: number }
+  | { status: "reply_empty"; entries: Tool_call_entry[]; content_block_types: string[] }
+  | {
+      status: "refused";
+      entries: Tool_call_entry[];
+      category?: NonNullable<Anthropic.RefusalStopDetails["category"]>;
+      explanation?: string;
+    }
+  | { status: "context_exhausted"; entries: Tool_call_entry[] }
+  | { status: "tool_rounds_exhausted"; entries: Tool_call_entry[]; round_limit: number }
+  | (Request_failure_outcome & { entries: Tool_call_entry[] });
+
+// A concise, technical summary of a resolved turn for the diagnostics log and meet-Otis's status
+// line — the two places that read a failed turn today. Deliberately not the authored chat notice
+// (that is the transparency rollout's later step); this stays terse English, free of persona.
+export function describe_reply_failure(outcome: Otis_reply_outcome): string {
+  switch (outcome.status) {
+    case "reply_ready":
+      return "reply ready";
+    case "reply_truncated":
+      return `reply cut off at the length limit${
+        outcome.output_tokens == null ? "" : ` (${outcome.output_tokens} output tokens)`
+      }`;
+    case "reply_empty":
+      return `reply carried no text (content blocks: ${
+        outcome.content_block_types.join(", ") || "none"
+      })`;
+    case "refused":
+      return `the model declined this turn${outcome.category ? ` (${outcome.category})` : ""}`;
+    case "context_exhausted":
+      return "the conversation outgrew the model's context window";
+    case "tool_rounds_exhausted":
+      return `tools were used past the ${outcome.round_limit}-round limit without finishing`;
+    case "request_unreachable":
+    case "access_rejected":
+    case "provider_transient":
+    case "request_invalid":
+      return `${outcome.status}${
+        outcome.http_status == null ? "" : ` (HTTP ${outcome.http_status})`
+      }: ${outcome.message}`;
+  }
+}
 
 export const otis_no_text_reply_notice = "(Otis's reply contained no text.)";
 
@@ -58,7 +109,7 @@ export async function request_otis_reply(
     const message = await anthropic_client.messages.create(request);
     return { status: "reply_ready", reply_text: extract_all_text(message), entries: [] };
   } catch (caught_error) {
-    return { status: "request_failed", detail: describe_request_failure(caught_error) };
+    return { ...classify_request_failure(caught_error), entries: [] };
   }
 }
 
@@ -92,17 +143,48 @@ export async function drive_tool_loop(
   const messages: Anthropic.MessageParam[] = [...initial_messages];
   const entries: Tool_call_entry[] = [];
   for (let round = 0; round < max_tool_rounds; round += 1) {
-    const message = await create_message(messages);
+    let message: Anthropic.Message;
+    try {
+      message = await create_message(messages);
+    } catch (caught_error) {
+      // The request throw is caught here, inside the loop, so the entries accumulated (and already
+      // shown in chat) this turn ride the failure state instead of being lost one frame up.
+      return { ...classify_request_failure(caught_error), entries };
+    }
+    const classified = classify_model_response(message);
     // A native tool (e.g. web_search) can run long enough that Anthropic pauses the turn
     // server-side. Resuming is a re-call with the assistant content re-appended and no new
     // user message — the same shape the model already used to carry on.
-    if (message.stop_reason === "pause_turn") {
+    if (classified.status === "pause") {
       messages.push({ role: "assistant", content: message.content });
       continue;
     }
-    if (message.stop_reason !== "tool_use") {
-      return { status: "reply_ready", reply_text: extract_all_text(message), entries };
+    if (classified.status === "completed") {
+      const reply_text = extract_all_text(message);
+      return reply_text
+        ? { status: "reply_ready", reply_text, entries }
+        : { status: "reply_empty", entries, content_block_types: message.content.map((block) => block.type) };
     }
+    if (classified.status === "refused") {
+      return {
+        status: "refused",
+        entries,
+        ...(classified.category ? { category: classified.category } : {}),
+        ...(classified.explanation ? { explanation: classified.explanation } : {}),
+      };
+    }
+    if (classified.status === "truncated") {
+      return {
+        status: "reply_truncated",
+        reply_text: extract_all_text(message),
+        entries,
+        ...(message.usage ? { output_tokens: message.usage.output_tokens } : {}),
+      };
+    }
+    if (classified.status === "context_exhausted") {
+      return { status: "context_exhausted", entries };
+    }
+    // Only classified.status === "tool_use" reaches here — the model asked to run tools.
     const tool_results: Anthropic.ToolResultBlockParam[] = [];
     // Dispatched one at a time, not in parallel: tools in a round may write the same store (the
     // notebook), and sequential dispatch keeps those writes from racing.
@@ -134,10 +216,7 @@ export async function drive_tool_loop(
       { role: "user", content: tool_results },
     );
   }
-  return {
-    status: "request_failed",
-    detail: `Otis kept using tools past ${max_tool_rounds} rounds without finishing the turn.`,
-  };
+  return { status: "tool_rounds_exhausted", entries, round_limit: max_tool_rounds };
 }
 
 export async function run_otis_tool_turn(
@@ -147,16 +226,14 @@ export async function run_otis_tool_turn(
   render_entry: Render_tool_entry = no_renderer_injected,
 ): Promise<Otis_reply_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
-  try {
-    return await drive_tool_loop(
-      (messages) => anthropic_client.messages.create({ ...request, messages }),
-      request.messages,
-      dispatch,
-      render_entry,
-    );
-  } catch (caught_error) {
-    return { status: "request_failed", detail: describe_request_failure(caught_error) };
-  }
+  // The request throw is caught inside drive_tool_loop now (so the accumulated entries survive it),
+  // leaving no outer catch to keep here.
+  return drive_tool_loop(
+    (messages) => anthropic_client.messages.create({ ...request, messages }),
+    request.messages,
+    dispatch,
+    render_entry,
+  );
 }
 
 export async function fetch_available_models(

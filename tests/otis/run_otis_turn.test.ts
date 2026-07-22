@@ -86,9 +86,9 @@ describe("run_otis_turn", () => {
     let seen_api_key = "";
     const outcome = await run_otis_turn(base_options(), async (api_key) => {
       seen_api_key = api_key;
-      return { status: "request_failed", detail: "boom" };
+      return { status: "request_unreachable", entries: [], message: "boom" };
     });
     expect(seen_api_key).toBe("test-key");
-    expect(outcome).toEqual({ status: "request_failed", detail: "boom" });
+    expect(outcome).toEqual({ status: "request_unreachable", entries: [], message: "boom" });
   });
 });
