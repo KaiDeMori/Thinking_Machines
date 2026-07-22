@@ -2,6 +2,16 @@
 
 Not for V1 — parked here so they shape the architecture without blocking it.
 
+## Device "Gnostic"
+
+This webpage/app is strictly for use on a proper monitor, with mouse **and** keyboard.
+A skilled person can of course use it with only keyboard 😉
+This app will **never** support tablets and mobile-phones!
+We actually want to implement a "device-warning-system".
+On page-load, we would like to check, if we are running in such an "unwanted" device.
+If so, we show an actual js alert and tell the user, that that's a stupid idea (we will find better words 😅)
+I am fully aware that there is no guaranteed way to detect the device, but we should do our best.
+
 ## Voice input/output
 
 Kids are a primary audience, and this must not become "a 10-finger typing course." Most kids read fine but get stuck on the (ancient) keyboard. So:
