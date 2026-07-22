@@ -12,6 +12,11 @@ On page-load, we would like to check, if we are running in such an "unwanted" de
 If so, we show an actual js alert and tell the user, that that's a stupid idea (we will find better words 😅)
 I am fully aware that there is no guaranteed way to detect the device, but we should do our best.
 
+## Title-Bar signal
+document.title
+scrolling `--- READY ---`
+configurable, default on.
+
 ## Voice input/output
 
 Kids are a primary audience, and this must not become "a 10-finger typing course." Most kids read fine but get stuck on the (ancient) keyboard. So:
