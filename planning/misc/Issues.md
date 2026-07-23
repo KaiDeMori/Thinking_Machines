@@ -73,3 +73,12 @@ so it seems like otis just generated HTML but it wasn't rendered correctly.
 # <shown_in_chat>
 
 I can't see it anywhere. Where should that appear?
+
+
+# Major bug in web tools (server side)
+
+I tried to get otis to do some web fetches, but they fail.
+I think there is a major flaw in our code right now.
+No "quick-fixes"!!
+Analyse the problem thoroughly and tell me what you think is wrong.
+I saved one example in `logs/2026-07-23T19-26-09-788Z_session.raw.json`
