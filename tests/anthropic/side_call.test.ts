@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import type Anthropic from "@anthropic-ai/sdk";
 
+import { interpret_single_shot_reply } from "@src/anthropic/anthropic_client_seam";
 import { build_side_call_request, request_side_call } from "@src/anthropic/side_call";
+import { write_stored_api_key } from "@src/storage/technical_config_storage";
 
 describe("side_call — graceful degradation", () => {
   beforeEach(() => {
@@ -15,6 +18,57 @@ describe("side_call — graceful degradation", () => {
         max_tokens: 256,
       }),
     ).toBeNull();
+  });
+});
+
+describe("interpret_single_shot_reply", () => {
+  it("surfaces a refusal as its own outcome instead of folding it into reply text", () => {
+    const refusal = {
+      stop_reason: "refusal",
+      content: [],
+      stop_details: { type: "refusal", category: "cyber", explanation: "declined" },
+    } as unknown as Anthropic.Message;
+    expect(interpret_single_shot_reply(refusal)).toEqual({
+      status: "refused",
+      entries: [],
+      category: "cyber",
+      explanation: "declined",
+    });
+  });
+
+  it("extracts the text of an ordinary reply", () => {
+    const message = {
+      stop_reason: "end_turn",
+      content: [{ type: "text", text: "one word: tide" }],
+    } as unknown as Anthropic.Message;
+    expect(interpret_single_shot_reply(message)).toEqual({
+      status: "reply_ready",
+      reply_text: "one word: tide",
+      entries: [],
+    });
+  });
+});
+
+describe("request_side_call — a refusal falls back to null", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    write_stored_api_key("test-key");
+  });
+
+  it("returns null when the model refuses, so the caller's own fallback engages", async () => {
+    const reply = await request_side_call(
+      { model: "claude-haiku-4-5", instruction: "Pick one important word.", max_tokens: 128 },
+      async () => ({ status: "refused", entries: [], category: "cyber" }),
+    );
+    expect(reply).toBeNull();
+  });
+
+  it("returns the reply text when the side call succeeds", async () => {
+    const reply = await request_side_call(
+      { model: "claude-haiku-4-5", instruction: "Pick one important word.", max_tokens: 128 },
+      async () => ({ status: "reply_ready", reply_text: "tide", entries: [] }),
+    );
+    expect(reply).toBe("tide");
   });
 });
 

@@ -98,6 +98,18 @@ export function describe_reply_failure(outcome: Otis_reply_outcome): string {
   }
 }
 
+// A single-shot reply (no tool loop): a refusal surfaces as its own outcome so a caller falls back
+// rather than answering with the provider's decline prose, which a 200 otherwise folds into reply
+// text. Every other 200 yields its extracted text exactly as before — side-calls do not loop on
+// tool_use, and a truncated reply is still usable.
+export function interpret_single_shot_reply(message: Anthropic.Message): Otis_reply_outcome {
+  const classified = classify_model_response(message);
+  if (classified.status === "refused") {
+    return { ...classified, entries: [] };
+  }
+  return { status: "reply_ready", reply_text: extract_all_text(message), entries: [] };
+}
+
 export async function request_otis_reply(
   api_key: string,
   request: Anthropic.MessageCreateParamsNonStreaming,
@@ -105,7 +117,7 @@ export async function request_otis_reply(
   const anthropic_client = create_anthropic_client(api_key);
   try {
     const message = await anthropic_client.messages.create(request);
-    return { status: "reply_ready", reply_text: extract_all_text(message), entries: [] };
+    return interpret_single_shot_reply(message);
   } catch (caught_error) {
     return { ...classify_request_failure(caught_error), entries: [] };
   }

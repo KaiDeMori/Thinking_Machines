@@ -35,17 +35,24 @@ export function build_side_call_request(
   return request;
 }
 
-export async function request_side_call(options: Side_call_options): Promise<string | null> {
+export async function request_side_call(
+  options: Side_call_options,
+  send: typeof request_otis_reply = request_otis_reply,
+): Promise<string | null> {
   const api_key = read_stored_api_key();
   if (!api_key) return null;
 
   const request = build_side_call_request(options);
-  const outcome = await request_otis_reply(api_key, request);
+  const outcome = await send(api_key, request);
   const reply = outcome.status === "reply_ready" ? outcome.reply_text : null;
+  const result_note =
+    outcome.status === "refused"
+      ? `refused${outcome.category ? ` (${outcome.category})` : ""}`
+      : reply === null
+        ? "no reply"
+        : preview_for_log(reply, 120);
   side_call_log.log(
-    `side call — ${options.model}${options.online ? " (online)" : ""} → ${
-      reply === null ? "no reply" : preview_for_log(reply, 120)
-    }`,
+    `side call — ${options.model}${options.online ? " (online)" : ""} → ${result_note}`,
     { instruction: preview_for_log(options.instruction, 120) },
   );
   return reply;
