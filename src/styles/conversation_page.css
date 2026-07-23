@@ -20,6 +20,27 @@
   margin-bottom: 0;
 }
 
+/* A notice spoken by the machinery when a turn does not complete — never Otis's words. Kept plain
+   and muted, set apart from both Otis's prose and the framed tool exhibit, so it reads as a system
+   message rather than as something under scrutiny. */
+.system-notice {
+  margin: var(--space-md) 0 var(--space-lg);
+  padding: var(--space-md);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-ink-soft);
+  font-size: 0.95em;
+}
+
+.system-notice > :first-child {
+  margin-top: 0;
+}
+
+.system-notice > :last-child {
+  margin-bottom: 0;
+}
+
 .waiting-area {
   margin: var(--space-lg) 0;
   padding: var(--space-lg);

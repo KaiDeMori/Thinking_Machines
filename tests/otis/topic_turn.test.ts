@@ -2,10 +2,11 @@ import { describe, it, expect } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 
 import { drive_tool_loop, type Render_tool_entry } from "@src/anthropic/anthropic_client_seam";
-import { build_conversation } from "@src/otis/topic_turn";
+import { build_failure_block_to_otis } from "@src/otis/system_notices";
+import { build_conversation, to_stored_reply_status } from "@src/otis/topic_turn";
 import { render_entries_to_user, render_entry_to_otis } from "@src/otis/tool_entry_registry";
 import type { Tool_entry_registry } from "@src/otis/tool_entry_registry";
-import type { Stored_turn } from "@src/storage/topic_store";
+import type { Stored_reply_status, Stored_turn } from "@src/storage/topic_store";
 
 function tool_use_message(id: string, name: string, input: unknown): Anthropic.Message {
   return {
@@ -194,5 +195,81 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
       { role: "assistant", content: "A plain reply" },
       { role: "user", content: "next question" },
     ]);
+  });
+});
+
+function failure_turn(parts: {
+  turn_id: string;
+  user_prompt: string;
+  otis_reply: string | null;
+  resolved_status: Stored_reply_status;
+  tool_entries?: Stored_turn["tool_entries"];
+}): Stored_turn {
+  return {
+    turn_id: parts.turn_id,
+    intent_id: "discussion",
+    user_prompt: parts.user_prompt,
+    otis_reply: parts.otis_reply,
+    turn_status: "complete",
+    created_at: "2026-01-01T00:00:00.000Z",
+    tool_entries: parts.tool_entries ?? [],
+    resolved_status: parts.resolved_status,
+  };
+}
+
+describe("build_conversation — replaying a resolved failure turn to Otis", () => {
+  it("projects the prompt, then the failure block in the assistant slot (no reply)", () => {
+    const status: Stored_reply_status = { status: "refused", category: "cyber" };
+    const turn = failure_turn({
+      turn_id: "t-f",
+      user_prompt: "Say something forbidden",
+      otis_reply: null,
+      resolved_status: status,
+    });
+    const conversation = build_conversation([turn], "next question", test_registry);
+    expect(conversation).toEqual([
+      { role: "user", content: "Say something forbidden" },
+      { role: "assistant", content: build_failure_block_to_otis(status) },
+      { role: "user", content: "next question" },
+    ]);
+  });
+
+  it("keeps a truncation's partial reply ahead of the failure block", () => {
+    const status: Stored_reply_status = { status: "reply_truncated", output_tokens: 4096 };
+    const turn = failure_turn({
+      turn_id: "t-t",
+      user_prompt: "Explain everything",
+      otis_reply: "As far as I got",
+      resolved_status: status,
+    });
+    const conversation = build_conversation([turn], "go on", test_registry);
+    expect(conversation).toEqual([
+      { role: "user", content: "Explain everything" },
+      { role: "assistant", content: `As far as I got\n\n${build_failure_block_to_otis(status)}` },
+      { role: "user", content: "go on" },
+    ]);
+  });
+});
+
+describe("to_stored_reply_status — outcome to persisted arm", () => {
+  it("drops the entries, keeping the discriminant and payload", () => {
+    expect(to_stored_reply_status({ status: "tool_rounds_exhausted", entries: [], round_limit: 10 })).toEqual({
+      status: "tool_rounds_exhausted",
+      round_limit: 10,
+    });
+  });
+
+  it("maps a request failure and omits absent fields", () => {
+    expect(to_stored_reply_status({ status: "request_unreachable", entries: [], message: "offline" })).toEqual({
+      status: "request_unreachable",
+      message: "offline",
+    });
+  });
+
+  it("keeps only the present optional fields of a refusal", () => {
+    expect(to_stored_reply_status({ status: "refused", entries: [], category: "bio" })).toEqual({
+      status: "refused",
+      category: "bio",
+    });
   });
 });

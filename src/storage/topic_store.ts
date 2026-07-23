@@ -20,6 +20,28 @@ export interface Stored_tool_entry {
   result: Stored_tool_entry_result;
 }
 
+// The tier-1 (request-level) failures share one shape; only their discriminant differs.
+interface Stored_request_failure_fields {
+  http_status?: number;
+  error_type?: string;
+  message: string;
+  request_id?: string;
+}
+
+// The persisted discriminant of a resolved failure — a loose-string mirror of the nine
+// Otis_reply_outcome failures in anthropic_client_seam.ts, minus the entries (they live in
+// tool_entries) and minus the truncated partial reply (it rides otis_reply). The renderer derives
+// every notice and background line from this; no rendered text is stored.
+export type Stored_reply_status =
+  | { status: "reply_truncated"; output_tokens?: number }
+  | { status: "reply_empty"; content_block_types: string[] }
+  | { status: "refused"; category?: string; explanation?: string }
+  | { status: "context_exhausted" }
+  | { status: "tool_rounds_exhausted"; round_limit: number }
+  | ({
+      status: "request_unreachable" | "access_rejected" | "provider_transient" | "request_invalid";
+    } & Stored_request_failure_fields);
+
 export interface Stored_turn {
   turn_id: string;
   intent_id: string;
@@ -28,6 +50,7 @@ export interface Stored_turn {
   turn_status: "awaiting_reply" | "ready_to_reveal" | "complete";
   created_at: string;
   tool_entries?: Stored_tool_entry[];
+  resolved_status?: Stored_reply_status;
 }
 
 export interface Stored_topic {
@@ -143,6 +166,27 @@ export async function store_reply_awaiting_reveal(
       turn.otis_reply = otis_reply;
       turn.tool_entries = tool_entries;
       turn.turn_status = "ready_to_reveal";
+    }
+  });
+}
+
+// A turn that resolved to a failure state persists straight to `complete` — never `ready_to_reveal`
+// — so it skips the deferred reveal and never re-runs on reload. The partial reply (truncation) or
+// null rides otis_reply; the discriminant and its payload ride resolved_status.
+export async function store_resolved_failure(
+  topic_id: string,
+  turn_id: string,
+  otis_reply: string | null,
+  tool_entries: Stored_tool_entry[],
+  resolved_status: Stored_reply_status,
+): Promise<void> {
+  await mutate_topic(topic_id, (topic) => {
+    const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
+    if (turn) {
+      turn.otis_reply = otis_reply;
+      turn.tool_entries = tool_entries;
+      turn.resolved_status = resolved_status;
+      turn.turn_status = "complete";
     }
   });
 }

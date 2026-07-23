@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { describe_reply_failure, otis_no_text_reply_notice } from "../../anthropic/anthropic_client_seam";
+import { describe_reply_failure } from "../../anthropic/anthropic_client_seam";
 import {
   otis_model,
   otis_reasoning_effort,
@@ -50,8 +50,6 @@ const end_meeting_tool: Anthropic.Tool = {
 };
 
 const reply_max_tokens = 4096;
-
-const meet_otis_continue_line = "Let's go on, then.";
 
 export function render_meet_otis_step(mount_point: HTMLElement, navigate: Navigate): void {
   void initialize_meet_otis_step(mount_point, navigate);
@@ -220,11 +218,9 @@ async function initialize_meet_otis_step(
         return;
       }
       const closes_meeting = pending_turn.wraps || otis_ended_meeting;
-      const reply_to_store = outcome.reply_text
-        ? outcome.reply_text
-        : closes_meeting
-          ? meet_otis_continue_line
-          : otis_no_text_reply_notice;
+      // A reply_ready reply always carries non-empty text now (an empty reply resolves to
+      // reply_empty, caught above), so no empty-reply fallback is reachable here.
+      const reply_to_store = outcome.reply_text;
       pending_turn.otis_reply = reply_to_store;
       await store_conversation_reply(
         user_id,

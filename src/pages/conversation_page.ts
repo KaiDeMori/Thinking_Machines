@@ -16,6 +16,7 @@ import {
 } from "../storage/topic_store";
 import { create_prompt_box } from "./prompt_box";
 import { execute_pending_turn } from "../otis/topic_turn";
+import { chat_notice_for } from "../otis/system_notices";
 import { render_entries_to_user } from "../otis/tool_entry_registry";
 import { resume_topic_session } from "./topic_session";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
@@ -113,6 +114,10 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     on_reply_ready: async () => {
       await prepare_reveal_from_storage();
       render_waiting_area({ kind: "ready" });
+    },
+    on_reply_resolved: async () => {
+      await reload_to_latest();
+      render_waiting_area({ kind: "idle" });
     },
     on_reply_failed: (detail) => render_waiting_area({ kind: "failed", detail }),
   });
@@ -259,11 +264,14 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     render_waiting_area({ kind: "thinking" });
     try {
       const result = await execute_pending_turn(api_key, pending_turn, pending_intent, active_topic_id);
-      if (result.success) {
+      if (result.kind === "reply_ready") {
         await prepare_reveal_from_storage();
         render_waiting_area({ kind: "ready" });
+      } else if (result.kind === "resolved_failure") {
+        await reload_to_latest();
+        render_waiting_area({ kind: "idle" });
       } else {
-        render_waiting_area({ kind: "failed", detail: result.error_detail ?? "" });
+        render_waiting_area({ kind: "failed", detail: result.detail });
       }
     } catch (caught_error) {
       render_waiting_area({
@@ -294,12 +302,17 @@ function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
 }
 
 // One canonical projection of a turn to HTML — the tool-presented statement blocks (currently the
-// ruse) ahead of Otis's reply — so the live replay view and the reveal moment render identically.
+// ruse) ahead of Otis's reply, and, on a resolved failure, the system notice spoken by the
+// machinery after it — so the live replay view and the reveal moment render identically.
 function compose_turn_html(turn: Stored_turn | undefined): string {
   const statement_blocks = render_entries_to_user(turn?.tool_entries ?? [])
     .map((block) => `<div class="tool-statement">${render_markdown_to_safe_html(block)}</div>`)
     .join("");
-  return statement_blocks + render_markdown_to_safe_html(turn?.otis_reply ?? "");
+  const reply_html = render_markdown_to_safe_html(turn?.otis_reply ?? "");
+  const notice_html = turn?.resolved_status
+    ? `<div class="system-notice">${render_markdown_to_safe_html(chat_notice_for(turn.resolved_status))}</div>`
+    : "";
+  return statement_blocks + reply_html + notice_html;
 }
 
 function initial_waiting_state(turns: Stored_turn[]): Waiting_state {

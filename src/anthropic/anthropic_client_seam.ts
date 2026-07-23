@@ -98,8 +98,6 @@ export function describe_reply_failure(outcome: Otis_reply_outcome): string {
   }
 }
 
-export const otis_no_text_reply_notice = "(Otis's reply contained no text.)";
-
 export async function request_otis_reply(
   api_key: string,
   request: Anthropic.MessageCreateParamsNonStreaming,

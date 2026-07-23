@@ -15,6 +15,7 @@ export interface Prompt_box_config {
   get_session: () => Topic_session | null;
   on_turn_sent: () => void;
   on_reply_ready?: () => Promise<void>;
+  on_reply_resolved?: () => Promise<void>;
   on_reply_failed?: (detail: string) => void;
   execute_request_on_send?: boolean;
 }
@@ -27,7 +28,14 @@ export interface Prompt_box {
 }
 
 export function create_prompt_box(config: Prompt_box_config): Prompt_box {
-  const { get_session, on_turn_sent, on_reply_ready, on_reply_failed, execute_request_on_send = true } = config;
+  const {
+    get_session,
+    on_turn_sent,
+    on_reply_ready,
+    on_reply_resolved,
+    on_reply_failed,
+    execute_request_on_send = true,
+  } = config;
 
   const text = current_UI_strings();
 
@@ -112,11 +120,13 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
     try {
       const result = await execute_pending_turn(api_key, pending_turn, intent, topic_id);
-      if (!result.success) {
-        on_reply_failed?.(result.error_detail ?? "");
-        return;
+      if (result.kind === "reply_ready") {
+        await on_reply_ready?.();
+      } else if (result.kind === "resolved_failure") {
+        await on_reply_resolved?.();
+      } else {
+        on_reply_failed?.(result.detail);
       }
-      await on_reply_ready?.();
     } catch (caught_error) {
       on_reply_failed?.(caught_error instanceof Error ? caught_error.message : String(caught_error));
     } finally {

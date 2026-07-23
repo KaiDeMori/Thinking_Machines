@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import { describe_reply_failure, otis_no_text_reply_notice } from "../anthropic/anthropic_client_seam";
+import { describe_reply_failure, type Otis_reply_outcome } from "../anthropic/anthropic_client_seam";
 import {
   otis_model,
   otis_reasoning_effort,
@@ -14,6 +14,7 @@ import { run_otis_turn } from "./run_otis_turn";
 import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
 import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
 import { escape_shown_in_chat_markers } from "./shown_in_chat";
+import { build_failure_block_to_otis } from "./system_notices";
 import { otis_tool_bundles } from "./tool_composition";
 import {
   render_entry_to_otis,
@@ -24,6 +25,8 @@ import { read_current_user } from "../storage/user_store";
 import {
   read_active_topic,
   store_reply_awaiting_reveal,
+  store_resolved_failure,
+  type Stored_reply_status,
   type Stored_turn,
 } from "../storage/topic_store";
 
@@ -31,12 +34,19 @@ const otis_reply_max_tokens = 4096;
 
 const turn_log = create_logger("turn");
 
+// A ready reply runs the deferred reveal; a resolved failure is already a completed turn to
+// re-render; a can't-start (no user) is the only genuine pre-flight failure the caller surfaces.
+export type Turn_execution_result =
+  | { kind: "reply_ready" }
+  | { kind: "resolved_failure" }
+  | { kind: "could_not_start"; detail: string };
+
 export async function execute_pending_turn(
   api_key: string,
   pending_turn: Stored_turn,
   selected_intent: Available_intent,
   topic_id: string,
-): Promise<{ success: boolean; error_detail?: string }> {
+): Promise<Turn_execution_result> {
   const active_topic = await read_active_topic();
   const prior_complete_turns = (active_topic?.turns ?? []).filter(
     (turn) => turn.turn_status !== "awaiting_reply" && turn.turn_id !== pending_turn.turn_id,
@@ -44,7 +54,7 @@ export async function execute_pending_turn(
 
   const current_user = read_current_user();
   if (!current_user) {
-    return { success: false, error_detail: "No current user for this turn." };
+    return { kind: "could_not_start", detail: "No current user for this turn." };
   }
 
   const realm_bundle_for_turn =
@@ -71,7 +81,15 @@ export async function execute_pending_turn(
   if (outcome.status !== "reply_ready") {
     const failure_detail = describe_reply_failure(outcome);
     turn_log.error(`turn failed — ${failure_detail}`);
-    return { success: false, error_detail: failure_detail };
+    await apply_artificial_thinking_delay();
+    await store_resolved_failure(
+      topic_id,
+      pending_turn.turn_id,
+      outcome.status === "reply_truncated" ? outcome.reply_text : null,
+      outcome.entries,
+      to_stored_reply_status(outcome),
+    );
+    return { kind: "resolved_failure" };
   }
   turn_log.log(`turn ready — ${preview_for_log(outcome.reply_text, 120)}`);
 
@@ -80,10 +98,47 @@ export async function execute_pending_turn(
   await store_reply_awaiting_reveal(
     topic_id,
     pending_turn.turn_id,
-    outcome.reply_text || otis_no_text_reply_notice,
+    outcome.reply_text,
     outcome.entries,
   );
-  return { success: true };
+  return { kind: "reply_ready" };
+}
+
+// Maps a resolved failure Otis_reply_outcome to its persisted form — dropping the entries (they
+// persist separately in tool_entries) and the truncated partial reply (it rides otis_reply).
+export function to_stored_reply_status(
+  outcome: Exclude<Otis_reply_outcome, { status: "reply_ready" }>,
+): Stored_reply_status {
+  switch (outcome.status) {
+    case "reply_truncated":
+      return {
+        status: "reply_truncated",
+        ...(outcome.output_tokens === undefined ? {} : { output_tokens: outcome.output_tokens }),
+      };
+    case "reply_empty":
+      return { status: "reply_empty", content_block_types: outcome.content_block_types };
+    case "refused":
+      return {
+        status: "refused",
+        ...(outcome.category ? { category: outcome.category } : {}),
+        ...(outcome.explanation ? { explanation: outcome.explanation } : {}),
+      };
+    case "context_exhausted":
+      return { status: "context_exhausted" };
+    case "tool_rounds_exhausted":
+      return { status: "tool_rounds_exhausted", round_limit: outcome.round_limit };
+    case "request_unreachable":
+    case "access_rejected":
+    case "provider_transient":
+    case "request_invalid":
+      return {
+        status: outcome.status,
+        ...(outcome.http_status === undefined ? {} : { http_status: outcome.http_status }),
+        ...(outcome.error_type ? { error_type: outcome.error_type } : {}),
+        message: outcome.message,
+        ...(outcome.request_id ? { request_id: outcome.request_id } : {}),
+      };
+  }
 }
 
 export function build_prose_layers(selected_intent: Available_intent): Otis_prose_layers {
@@ -101,7 +156,7 @@ export function build_conversation(
 ): Anthropic.MessageParam[] {
   const conversation: Anthropic.MessageParam[] = [];
   for (const turn of prior_turns) {
-    if (!turn.otis_reply) continue;
+    if (!turn.otis_reply && !turn.resolved_status) continue;
     conversation.push({ role: "user", content: escape_shown_in_chat_markers(turn.user_prompt) });
     (turn.tool_entries ?? []).forEach((entry, index) => {
       const synthetic_id = `${turn.turn_id}_entry_${index}`;
@@ -125,7 +180,18 @@ export function build_conversation(
         ],
       });
     });
-    conversation.push({ role: "assistant", content: escape_shown_in_chat_markers(turn.otis_reply) });
+    if (turn.resolved_status) {
+      // The failure block replaces otis_reply in the assistant slot — occupying the reply slot keeps
+      // the user/assistant alternation valid, and the framing line plus <shown_in_chat> mark it as
+      // machinery to Otis. A truncation's partial reply (Otis's real words) precedes the block.
+      const partial_reply = turn.otis_reply ? `${escape_shown_in_chat_markers(turn.otis_reply)}\n\n` : "";
+      conversation.push({
+        role: "assistant",
+        content: partial_reply + build_failure_block_to_otis(turn.resolved_status),
+      });
+    } else {
+      conversation.push({ role: "assistant", content: escape_shown_in_chat_markers(turn.otis_reply ?? "") });
+    }
   }
   conversation.push({ role: "user", content: escape_shown_in_chat_markers(new_user_prompt) });
   return conversation;
