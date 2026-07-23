@@ -37,7 +37,3 @@ Verified against code — `tsc` clean, suite green, build green.
 - `[OPEN]` **Away personalisation.** The away visual is architected to draw a personal line from the notebook, but currently returns a static line. It stays static until the notebook holds enough about the person.
 - `[OPEN]` **ruse_generator authored texts.** The load seam is built — the Otis-facing texts live in `otis/activities/ruse_generator.activity.md`, loaded by `src/otis/ruse_generator_activity.ts`. The wording there is still provisional and awaits authoring in Otis's voice.
 - `[OPEN]` **M7 system-notice wording.** The per-state chat sentences and the `to_otis_framing` line in `otis/system_notices.md` are provisional drafts; final wording awaits the user. English by design — never translated (error strings are technical truth, not surface copy).
-
-## Beyond V1 — parked
-
-Parked features and new realm ideas live in `misc/future_ideas.md`, where image input (drag-and-drop to leverage Opus's vision, co-thinker not critic) is parked too.
