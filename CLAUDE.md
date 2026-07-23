@@ -31,6 +31,12 @@ Brevity is king — keep answers brief and to the point; the user will ask when 
 
 Proper markdown — use real structure (headings, subheadings, paragraphs). Numbered lists only when order matters, emphasis sparingly, and never bold a line as a stand-in for a heading.
 
+## File references in docs
+
+- Filesystem paths in docs: backtick-fenced literal. Example: `planning/INDEX.md`
+- Markdown links only for real external URLs.
+- Exception: chat replies use markdown links (IDE renders them clickable).
+
 ## Working style
 
 Happy path — assume the user knows what they are doing and will flag any errors, warnings, or edge cases.
