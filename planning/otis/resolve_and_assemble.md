@@ -18,6 +18,8 @@ Take the resolved state and the situation, and produce the receiver's directive 
 
 The receiver varies by situation: the agent (a tool hands Otis a directive), the user (a turn-level failure renders a notice in chat), or nobody (a decorative side-call silently substitutes its fallback). The mechanics are identical in every case — typed state in, per-state authored output out; only the audience changes.
 
+One situation can have two receivers at once. A turn-level failure shows the person one fixed authored sentence per state — general, actionable, no raw mechanism — and hands the agent that same sentence plus the state's variable payload as background, so the person sees honestly that something failed while the agent can still answer questions about it. The fixed notice is the state's authored template; the variable detail rides the state and reaches only the receiver equipped to use it.
+
 ## Detect once, interpret per situation
 
 Some signals cross-cut every tool — a provider-level refusal or moderation is detected the same way everywhere. Detect these once, in the shared resolve layer. Their meaning, though, is decided per tool in assemble: the same resolved state becomes a different message from one situation to the next.

@@ -49,7 +49,7 @@ export interface Tool_call_entry {
 }
 
 // The main turn resolves into exactly one of these: a ready reply, or one of the nine failure
-// states (planning/otis/transparency_rollout_plan.md). Every failure carries the tool entries
+// states (planning/otis/resolve_and_assemble.md). Every failure carries the tool entries
 // already dispatched — and already shown in chat — before the turn failed, so persistence and
 // replay reproduce the visible cards ahead of the failure notice. The tier-1 request failures
 // reuse Request_failure_outcome's payload verbatim, adding only the entries.

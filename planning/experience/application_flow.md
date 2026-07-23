@@ -36,7 +36,7 @@ flowchart TD
 
     subgraph TS["Topic start — one file"]
       direction TB
-      Q["4 questions as buttons — none selected"]
+      Q["5 topic buttons — none selected"]
       Q --> CLICK["User clicks one"]
       CLICK --> MEM["New Topic in memory<br/>intent set — not persisted"]
       MEM --> ACT["Prompt box revealed + focused"]
@@ -80,7 +80,7 @@ One `render_*` function per step in its own file under `src/pages/`; the router 
 
 ## Topic start
 
-The four intent questions are a radio group with nothing selected. The prompt box is hidden until a button is clicked — the textarea is never toggled `disabled` (re-enabling a disabled textarea can leave it non-editable in Chromium until a reflow), so the whole box is hidden and an always-enabled one revealed. Clicking a button creates a new Topic in memory (`begin_new_topic_session`) with the intent set, and reveals and focuses the prompt box; clicking another button just switches the intent. The button click itself persists nothing.
+The five topic buttons are a radio group with nothing selected. The prompt box is hidden until a button is clicked — the textarea is never toggled `disabled` (re-enabling a disabled textarea can leave it non-editable in Chromium until a reflow), so the whole box is hidden and an always-enabled one revealed. Clicking a button creates a new Topic in memory (`begin_new_topic_session`) with the intent set, and reveals and focuses the prompt box; clicking another button just switches the intent. The button click itself persists nothing.
 
 On Send, Topic start hands off to the Conversation page (it does not run the request itself), which fires the request exactly once.
 
@@ -95,11 +95,12 @@ stateDiagram-v2
     draft_saved --> awaiting_reply: Send (persist, then hand off)
     awaiting_reply --> ready_to_reveal: reply received (cached, not shown)
     awaiting_reply --> awaiting_reply: reload / retry
+    awaiting_reply --> complete: resolved failure (system notice, no reveal)
     ready_to_reveal --> complete: user clicks "Show me"
     complete --> [*]
 ```
 
-On reload a persisted draft is restored verbatim; a turn left in `awaiting_reply` (network dropped mid-wait) is re-run, and one left in `ready_to_reveal` resumes straight to the Show-me gate. The re-run currently has no max-attempts guard (tracked in the roadmap).
+On reload a persisted draft is restored verbatim; a turn left in `awaiting_reply` (network dropped mid-wait) is re-run, and one left in `ready_to_reveal` resumes straight to the Show-me gate. A turn that resolved to a failure was persisted `complete`, so it simply shows its system notice and never re-runs. The re-run currently has no max-attempts guard (tracked in the roadmap).
 
 ## Conversation
 

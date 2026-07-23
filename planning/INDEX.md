@@ -11,7 +11,7 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 ## experience/ — the user-facing journey
 
 - [experience/application_flow.md](experience/application_flow.md) — the whole journey, the pages and navigation, and the flow diagrams.
-- [experience/interaction_loop.md](experience/interaction_loop.md) — the four questions, the human-initiates rule, and the escape hatches.
+- [experience/interaction_loop.md](experience/interaction_loop.md) — the topic buttons, the human-initiates rule, and the escape hatches.
 - [experience/thinking_time.md](experience/thinking_time.md) — the deferred reveal and the three thinking visuals.
 - [experience/thinking_visuals.md](experience/thinking_visuals.md) — the visual worlds, the shelf of styles, custom styles, watch time, and the earned clouds topic (all built).
 - [experience/cloud_worlds_consolidation.md](experience/cloud_worlds_consolidation.md) — the shared architecture behind the cloud worlds: the meadow, the frame loop, the panels, the CSS shadow boundary, and the two fractal engines (SVG and WebGL).
@@ -23,8 +23,7 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 - [otis/prompt_composition.md](otis/prompt_composition.md) — the prose layers, the assembler, the intents, the tool bundles, and the side-calls.
 - [otis/notebook.md](otis/notebook.md) — the notebook pages and the person information, with their tools and stores.
 - [otis/realms/realms.md](otis/realms/realms.md) — the `read_realm` seam and the realm roster.
-- [otis/activities/ruse_generator_implementation_plan.md](otis/activities/ruse_generator_implementation_plan.md) — the ruse_generator (M6): the design of record, the architecture-check outcomes, and the ordered implementation steps.
-- [otis/transparency_rollout_plan.md](otis/transparency_rollout_plan.md) — the transparency rollout (M7): shared response classification, transparent error states on the main turn, the `<shown_in_chat>` visibility convention, side-call refusal surfacing.
+- [otis/ruse_generator.md](otis/ruse_generator.md) — the ruse_generator activity: the flow, the six resolved states, and the two renderings.
 - [otis/resolve_and_assemble.md](otis/resolve_and_assemble.md) — the resolve/assemble pattern: how a tool unfolds deterministic signals into typed state, then renders per-state directives to the receiver.
 - [otis/string_templating.md](otis/string_templating.md) — the `{{name}}` templating mechanism for authored markdown: flat, total, checked at build.
 
@@ -46,10 +45,8 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 
 ## misc/ — parking lots
 
-- [misc/M3_TBD.md](misc/M3_TBD.md) — deferred M3 polish.
 - [misc/future_ideas.md](misc/future_ideas.md) — parked features and new realm ideas.
-- [misc/soundscape_ideas.md](misc/soundscape_ideas.md) — the collecting ground for the M5 seed list.
-- [misc/Side-Quests.md](misc/Side-Quests.md) — loose notes.
+- [misc/soundscape_ideas.md](misc/soundscape_ideas.md) — the raw idea pile for the soundscape realm body.
 
 ## Conventions
 

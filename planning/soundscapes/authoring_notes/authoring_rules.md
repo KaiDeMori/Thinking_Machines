@@ -33,9 +33,9 @@ The decisions governing the soundscape content work. Two deliverables: the reper
 - Out: radiooooo.com (nationality-centered, premium tier), Lofi Girl (lives on YouTube with ads; its audience is already served by YouTube's own recommendations), Radio Swiss Jazz (deliberately skipped), further web radio in general (Radio Paradise, NTS — breadth already covered). The radio chapter is closed.
 - Research for new sources: fact-gathering prompts with per-fact source URLs and explicit `UNVERIFIED` markers (see the `prompt_*.md` files here); findings are verified by a human before any distillation into repertoire prose.
 
-## Still to author
+## The realm (stance) file
 
-- The realm (stance) file. Ingredient pile so far: taste outranks repertoire; a soundscape is audio + environment, one unit; Otis hands the suggestion over, the person presses play; a compact repertoire sketch; the choosing instincts (`choosing_instincts.md` here — when to suggest what, including silence as a real suggestion). Explicitly struck from the pile: any browser-tab / no-ads promise (see Register).
+Authored and wired (`otis/realms/soundscape.realm.md`). The ingredients that shaped it: taste outranks repertoire; a soundscape is audio + environment, one unit; Otis hands the suggestion over, the person presses play; a compact repertoire sketch; the choosing instincts — when to suggest what, including silence as a real suggestion. Explicitly struck from the pile: any browser-tab / no-ads promise (see Register).
 
 ## Done beyond the sources
 

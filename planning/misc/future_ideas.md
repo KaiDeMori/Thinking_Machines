@@ -49,7 +49,7 @@ Users can be **created** (onboarding) but there is currently **no in-app way to 
 
 ## Share a sky
 
-A custom thinking-visual style is one self-contained wrapper JSON object plus a captured image (see `experience/thinking_visuals.md`), so exporting one from a user and importing it into another user or install is nearly free. It turns a saved style into a gift — "here, I made you a sky." Backup/restore (M7) already carries custom styles inside the per-user schema; this is the deliberate, single-style path between people.
+A custom thinking-visual style is one self-contained wrapper JSON object plus a captured image (see `experience/thinking_visuals.md`), so exporting one from a user and importing it into another user or install is nearly free. It turns a saved style into a gift — "here, I made you a sky." Backup/restore (M8) already carries custom styles inside the per-user schema; this is the deliberate, single-style path between people.
 
 # Potential new realms
 

@@ -2,16 +2,16 @@
 
 How a session flows, once the user is on Home.
 
-## Session start — the four questions
+## Session start — the topic buttons
 
-A new Topic begins with a small choice of pre-filled buttons — the one place fixed options are offered, because they set the goal, not the content:
+A new Topic begins with a small choice of pre-filled buttons — one of the few places fixed options are offered, because they set the goal, not the content:
 
 - What do you want to learn about?
 - What interests you?
 - What is currently on your mind?
 - What do you want to discuss?
 
-The four are `learn_about`, `interests`, `on_your_mind`, and `discuss` (`available_intents` in `otis_prose_layers.ts`). Clicking one selects it in memory and loads its intent file, which shapes how Otis runs this kind of Topic. A fifth button — "How about music?" — is the one deliberate subject among these goals and lands with M5; today the app shows the four.
+These four goal buttons are `learn_about`, `interests`, `on_your_mind`, and `discuss`. A fifth — "How about music?" (`soundscape`) — is the one deliberate subject among them, opening the listening space and letting Otis get to know the person as a listener (built with M5; design in `soundscapes/Soundscapes.md`). All five are `available_intents` in `otis_prose_layers.ts`. Clicking one selects it in memory and loads its intent file, which shapes how Otis runs this kind of Topic.
 
 ## The human initiates
 
@@ -19,7 +19,7 @@ After the goal is chosen, the first prompt is answered by the human. Nothing is 
 
 ## Assembling Otis
 
-The turn is composed at send time from the global character, the chosen intent, the always-on notebook stance, and the dynamic user context, with the notebook, person-information, and realm tools passed alongside. The full layer model is in `otis/prompt_composition.md`.
+The turn is composed at send time from the global character, the always-on chat legend, the chosen intent, the always-on notebook stance, and the dynamic user context, with the notebook, person-information, ruse_generator, and realm tools passed alongside. The full layer model is in `otis/prompt_composition.md`.
 
 ## The conversation
 
@@ -27,7 +27,7 @@ Instead of answering, Otis begins by asking the user about the topic — to gaug
 
 ## Ruse rounds
 
-A key learning mechanic (M6, not built): Otis presents an almost-true statement and the user hunts for the one planted flaw — declared openly, started in conversation. The ruse is verified by the ruse_generator's audit steps, whose cost is hidden by the thinking-time wait. The design is in `otis/activities/ruse_generator_implementation_plan.md`.
+A key learning mechanic: Otis presents an almost-true statement and the user hunts for the one planted flaw — declared openly, started in conversation. The ruse is verified by the ruse_generator's audit steps, whose cost is hidden by the thinking-time wait. The design is in `otis/ruse_generator.md`.
 
 ## Escape hatches
 

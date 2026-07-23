@@ -19,15 +19,24 @@ The connection test is a `GET /v1/models` call: it confirms both `otis_model` an
 
 `src/anthropic/anthropic_client_seam.ts` owns every call. The client is constructed with `dangerouslyAllowBrowser: true`.
 
-- `request_otis_reply` — a single non-tool request; returns `reply_ready` with the concatenated text blocks, or `request_failed` with a message. `otis_no_text_reply_notice` covers a reply with no text.
-- `run_otis_tool_turn` / `drive_tool_loop` — the hand-rolled, tool-agnostic tool loop: create the message, and while `stop_reason === "tool_use"` run each tool block through the dispatch function (one at a time, so tools in a round that write the same store cannot race), append the `tool_result` blocks, and re-call. Capped at 10 rounds. Non-streaming.
+- `request_otis_reply` — a single non-tool request (the side-calls' single-shot path). It classifies the 200 through `interpret_single_shot_reply`: a provider refusal surfaces as its own `refused` outcome so a caller falls back rather than answering with the decline prose, and every other 200 yields its concatenated text. A thrown request resolves through `classify_request_failure` (see Response classification).
+- `run_otis_tool_turn` / `drive_tool_loop` — the hand-rolled, tool-agnostic tool loop: create the message, classify it, and while the model asks for tools run each `tool_use` block through the dispatch function (one at a time, so tools in a round that write the same store cannot race), append the `tool_result` blocks, and re-call. Capped at 10 rounds. It returns one resolved `Otis_reply_outcome` — a ready reply or one of the failure states — carrying the tool entries dispatched so far. Non-streaming.
 - `verify_api_key_connection` — the test-connection call: lists models via `GET /v1/models`, confirms `otis_model` and `auxiliary_model` are present (else `models_missing`), and remembers the catalog.
 - `fetch_available_models` — lists models; backs both the connection test and the dev helper.
 - `call_model` (`src/anthropic/call_model.ts`, beside `side_call`) — one request/response for the deterministic ruse_generator steps; returns the full `Anthropic.Message`, or `refused`, or `request_failed`. It reuses the seam's `create_anthropic_client` and `describe_request_failure`, and deliberately does not loop on `pause_turn` — a non-final response is the caller's own transient failure.
 
-**Refusal.** `call_model` reads `stop_reason` and returns a distinct `refused` outcome when the model declines (`stop_reason: "refusal"` — an HTTP 200 with empty or partial content). A refusal is deterministic — retrying the identical request declines again — so it is never retried, and the ruse flow resolves it to its own `refused` state rather than a transient failure. This detection is the shared resolve primitive: written once here, interpreted per tool. The other callers do not yet make the distinction — the main turn (`request_otis_reply` / `drive_tool_loop`) and the side-calls (`side_call`) still fold a refusal into empty or normal reply text; extending refusal handling to them is pending.
-
 No streaming on the topic turn: the reply is hidden behind the thinking-time wait and the "Show me" gate, so the loop's round-trips run inside the wait and only the final text is stored and revealed.
+
+## Response classification
+
+`src/anthropic/model_response_outcome.ts` is the shared resolve layer for model calls — detect once, interpret per situation (`otis/resolve_and_assemble.md`). Two classifiers back every call seam:
+
+- `classify_model_response(message)` reads only `stop_reason` / `stop_details`, never content: `completed`, `refused` (carrying the provider's `category` / `explanation` when present), `truncated`, `context_exhausted`, `tool_use`, `pause`. A refusal is deterministic — retrying the identical request declines again — so it is never retried; it is detected once here and interpreted per caller.
+- `classify_request_failure(caught_error)` classifies a thrown SDK call into `request_unreachable` (no HTTP status — the CORS/offline signature), `access_rejected` (401/403), `provider_transient` (429/5xx), or `request_invalid` (400/404/413), each carrying `{http_status?, error_type?, message, request_id?}`.
+
+Both are consumed across the seams: the main turn (`drive_tool_loop`) resolves into a ready reply or one of nine failure states, each carrying the tool entries already shown; the side-calls (`request_otis_reply` → `request_side_call`) map a refusal to their fallback. How those states become the person's chat notice and Otis's background is the transparency design (`otis/resolve_and_assemble.md`).
+
+One SDK gotcha: `context_exhausted`'s trigger, `stop_reason: "model_context_window_exceeded"`, is declared only on the SDK's `BetaStopReason`, not the stable `StopReason` this app's non-beta calls are typed against — so on this integration a context overrun more plausibly surfaces first as an HTTP 400 (`request_invalid`). The arm is implemented anyway, via a widened string check — forward-compatible at zero cost to a green build.
 
 ## Custom tools and structured outputs
 

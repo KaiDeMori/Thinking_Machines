@@ -13,6 +13,8 @@ The bridge is the `language_hint`: one soft line in the system prompt telling Ot
 
 The persona prose and all system instructions are English-only regardless of interface language. A model follows English instructions most reliably and still produces fluent output in any language; the reply language is a surface choice. Keeping one English persona and letting the model render it preserves more of Otis than N hand-translated personas, and an un-translated frame lets Otis switch languages mid-conversation when the user explores a foreign word.
 
+The transparent error notices are the one user-*facing* string that also stays English on purpose (`otis/system_notices.md`, the per-state chat sentences shown when a turn fails): a failure notice is technical truth, and translating it would obfuscate what happened rather than clarify it. This deliberately reversed an earlier stance that wanted the error strings translated.
+
 ## The seam
 
 - `locale.ts` — `Locale_id` (`"english" | "deutsch"`, default `english`) and `resolve_locale_id(stored_language)`, which normalises case/whitespace and matches a known id exactly, falling back to the default. The id is the spelled-out language name, never an abbreviation. `locale_options` carries the endonyms (`English`, `Deutsch`), shared with the onboarding language step.
@@ -31,4 +33,4 @@ Because every onboarding screen after it is localised, language is the first ste
 
 ## Known gaps
 
-Two user-facing edge strings are English-only: the global no-text notice `"(Otis's reply contained no text.)"` (`otis_no_text_reply_notice`), and the meet-Otis close substitute `"Let's go on, then."` (`meet_otis_continue_line`), used only when Otis's closing turn has no spoken line. German authored prose (the longer onboarding, welcome, and intent-question strings) is a first-pass draft awaiting native-speaker review; the English remains the reference. Authoring and translation are continuous craft, never a gate.
+German authored prose (the longer onboarding, welcome, and intent-question strings) is a first-pass draft awaiting native-speaker review; the English remains the reference. Authoring and translation are continuous craft, never a gate.
