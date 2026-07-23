@@ -5,6 +5,7 @@ Works, but could look, feel, or read better — small deliberate improvements, p
 ## little space above continue
 
 ## zeige es mir -> Weiter
+or better "Antwort zeigen"?
 
 ## back to home button
 
