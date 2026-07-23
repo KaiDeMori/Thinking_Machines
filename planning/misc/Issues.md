@@ -2,10 +2,6 @@
 
 Things we need to solve — concrete problems in the running app and decided-but-unscheduled work. Not milestones, not scheduled: the running list of what wants attention.
 
-## accessible name for world buttons
-
-- bad semantics. must be changed.
-
 ## General page creation
 
 Sometimes the page is rendered before it's completely loaded.
