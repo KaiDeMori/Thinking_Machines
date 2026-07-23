@@ -20,7 +20,7 @@ describe("thinking_visual_catalog — thinking_visuals", () => {
   it("every entry carries a button face and an accessible name", () => {
     for (const visual of thinking_visuals) {
       expect(visual.hint_icon).toBeTruthy();
-      expect(visual.accessible_name).toBeTruthy();
+      expect(visual.display_name).toBeTruthy();
     }
   });
 

@@ -143,7 +143,7 @@ function scene_visual(world: Gallery_world, style: Gallery_style): Thinking_visu
     id: `${world.world_id}/${style.id}`,
     world_id: world.world_id,
     hint_icon: world.hint_icon,
-    accessible_name: `${world.label} — ${style.label}`,
+    display_name: `${world.label} — ${style.label}`,
     create: () => world.create_with_settings(load_stored_settings(storage_key, style.settings)),
   };
 }
@@ -239,7 +239,7 @@ style_buttons[0]?.click();
 add_group("Visuals");
 for (const visual of thinking_visuals) {
   if (gallery_worlds.some((world) => world.world_id === visual.id)) continue;
-  add_button(`${visual.hint_icon} ${visual.accessible_name}`, () => activate_visual(visual));
+  add_button(`${visual.hint_icon} ${visual.display_name}`, () => activate_visual(visual));
 }
 
 add_group("Lifecycle");

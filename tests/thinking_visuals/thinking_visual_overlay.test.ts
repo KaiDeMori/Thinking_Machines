@@ -18,7 +18,7 @@ function stub_visual(world_id: string): Thinking_visual {
     id: world_id,
     world_id,
     hint_icon: "x",
-    accessible_name: world_id,
+    display_name: world_id,
     create: (): Active_thinking_visual => ({
       element: document.createElement("div"),
       start: () => {},

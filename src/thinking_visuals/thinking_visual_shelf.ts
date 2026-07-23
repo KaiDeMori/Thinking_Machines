@@ -60,7 +60,7 @@ function shipped_buttons_for_world(world: Thinking_visual): Shelf_button_definit
       return [
         {
           button_id: world.id,
-          caption: world.accessible_name,
+          caption: world.display_name,
           image_url: shelf_image_url(placeholder_image_name),
           visual: world,
         },
@@ -119,7 +119,7 @@ function style_button(
       id: button_id,
       world_id: world.id,
       hint_icon: world.hint_icon,
-      accessible_name: `${world.accessible_name} — ${label}`,
+      display_name: `${world.display_name} — ${label}`,
       create,
     },
   };
@@ -141,7 +141,7 @@ function custom_style_button(
       id: button_id,
       world_id: world.id,
       hint_icon: world.hint_icon,
-      accessible_name: `${world.accessible_name} — ${entry.name}`,
+      display_name: `${world.display_name} — ${entry.name}`,
       create,
     },
   };
