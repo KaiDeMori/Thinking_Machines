@@ -21,9 +21,32 @@ I tried a ruse about climate change and the moderation kicked in when i started 
 This seems to be an edge case closely related to the ruse generator, and only happens sporadically.
 The only real clean way i can come up with would be to somehow detect if mediation kicked in and just replace with a default text.
 
+> Status: Seems fixed, will be tested more.
+
 # General page creation
 
 Sometimes the page is rendered before it's completely loaded.
 The most striking example is during onboard in "All the time in the world."
 The page shows the text, no image (and no placeholder for the image), then the image pops-in suddenly which makes the whole text jump downs. This is extremely distracting and irritating and we need to find a solution that guarantees that such a "popping-in" of assets never happens.
 In the olden days, we never had this problem since all images and assets (flash-games 😂) had proper sizes set so even if the network was slow, there never was any kind of "jumping".
+
+# Text (Input and Output) width
+
+We currently have basically a "column in the middle" that defines the width of displayed text (chat & prompt box).
+We need two more toggle buttons.
+- "toggle full-width" button that toggles the whole columng between the current default setting and 90% page width.
+- "toggle input height" button that toggles the height of the input box between current default and "nearly fullscreen" (meaning 90% height).
+
+# Better logging
+
+Our logging for topics (chats) is quite good now and especially the `otis.log_session()` has proven extremely helpful (readably to both human and agent, available after the debug session is closed).
+
+We currently have nothing similar for the onboarding and tools calls (like the Soundscapes).
+
+During testing, it would be incredibly helpful if we could simply always log the last "actions" to files in the `logs` directory.
+
+A simple const bool `file_logging_enabled` is enough.
+
+# Not rendered emojis
+
+Some emojis like the rock emoji ( 🪨 ) only show as boxes with a question mark in them.
