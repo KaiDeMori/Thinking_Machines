@@ -44,6 +44,6 @@ Persistence moves ahead of the network call so neither a reload before sending n
 
 One big-fat context: the 1M window fits the whole conversation, which is the default and, in practice, all that is needed. Server-side compaction (beta) is the fallback when a conversation eventually grows too large.
 
-## Backup and restore (planned, M7)
+## Backup and restore (planned, M8)
 
 A one-click export of all relevant data and config into a downloadable zip, with a matching restore, using a JS zip library. It must mirror both scopes: per-user IndexedDB (topics, notebooks, person information, conversations) plus the per-user session-state blob, and per-install localStorage (the API key). Deliberately last, because it mirrors the whole persistence schema and would resist every schema change; pre-release storage is reset freely, so there is no migration to preserve.

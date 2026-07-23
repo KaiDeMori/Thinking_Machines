@@ -204,6 +204,8 @@ Tests: the placeholder-existence guard; `chat_notice_for` per state (and the `ht
 
 Restore green across `tsc` / suite / build; re-assert the intended behavior end-to-end; fold as-built decisions into this document (mirroring the ruse plan's discipline); update `roadmap_and_milestones.md` and `Status.md` per the HandOver protocol.
 
+**Built.** All seven steps land green together — `tsc` / suite / build clean at 344 tests — and each step's as-built record lives in its own **Built.** note above, so no separate fold-back pass was needed. `roadmap_and_milestones.md` and `Status.md` are updated: M7 stays in *Forward* (mirroring M6 — built and green, but its authored wording, `otis/system_notices.md`'s notices + framing, is provisional and the user's), and the `[OPEN]` "one English-only edge string" is closed, since Step 5 removed `meet_otis_continue_line` outright (it was unreachable once an empty reply became `reply_empty`) and dissolved `otis_no_text_reply_notice`. End-to-end re-assertion is the user's live testing, underway and looking good so far; the rarer failure states stay opportunistic to verify (offline forces `request_unreachable`).
+
 ## Verification
 
 The scripted tests carry the assertions — most failure states cannot be forced live on demand. Live verification is opportunistic: the user exercises the app; a genuinely occurring refusal or transient failure showing the notice + background correctly is the confirmation. The one state easily forced live is `request_unreachable` (go offline).
