@@ -43,11 +43,6 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 - `platform/data_and_storage.md` — the stores, the localStorage/IndexedDB split, users, and backup/restore.
 - `platform/internationalisation.md` — the i18n architecture.
 
-## misc/ — parking lots
-
-- `misc/future_ideas.md` — parked features and new realm ideas.
-- `misc/soundscape_ideas.md` — the raw idea pile for the soundscape realm body.
-
 ## Conventions
 
 - Plain, precise engineering English throughout. Persona prose (the voice-y, first-person register) lives only under `otis/` — the files that become Otis's actual prompt. When a planning doc must reference persona text, it quotes it as data, never adopts it as terminology.
