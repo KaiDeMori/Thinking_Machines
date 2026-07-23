@@ -50,3 +50,9 @@ A simple const bool `file_logging_enabled` is enough.
 # Not rendered emojis
 
 Some emojis like the rock emoji ( 🪨 ) only show as boxes with a question mark in them.
+
+# Flappy UI
+
+In a perfect UI, the same elements always appear at the same positions with the same size.
+Our app is currently almost the contrary of that.
+How could we make the layout more stable?
