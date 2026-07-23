@@ -43,7 +43,3 @@ How could we make the layout more stable?
 
 The viewport after a transition is all over the place. Basically chaotic.
 We have to find a common solutions where to put the viewport after any kind of transition. I think the best solution is to always put it at the top of the page, so that the user can see the first lines of the conversation.
-
-## `<shown_in_chat>`
-
-I can't see it anywhere. Where should that appear?

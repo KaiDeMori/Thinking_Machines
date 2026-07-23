@@ -35,13 +35,3 @@ But since we already know that the user wants to think, we might as well encoura
 How about a simple "I want to talk about me" topic button?
 This would give otis a good way to get more information about the person (although that of course is not the intent of the following conversation, but more of an inevitable side effect).
 But it might also play into that old human vanity of "linking to talk about oneself".
-
-### How about music?
-
-A simple "How about music?" topic button.
-We could help otis a little by suggesting ways to go forward like:
-* a specific piece
-* music in general
-* music theory
-* music history
-this would also be the right moment for otis to ask about how the users listens to music (headphones, spotify, Vinyl, etc), what kind of music they like, if they play an instrument, etc.

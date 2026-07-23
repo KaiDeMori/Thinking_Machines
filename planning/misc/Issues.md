@@ -57,13 +57,3 @@ We currently have nothing similar for the onboarding and tools calls (like the S
 During testing, it would be incredibly helpful if we could simply always log the last "actions" to files in the `logs` directory.
 
 A simple const bool `file_logging_enabled` is enough.
-
-## Refactor person_page out of notebook
-
-We want to extract the person_page out of the notebook and make it a separate tool (not a page anymore). this will also get rid of the strange "reserved page" concept and simplify the code. From my analysis, a single tool:
-* person_information_write
-should be enough, but the reasoning for this is not straight forward and i might be wrong.
-This task is split in three parts:
-1. edit the actual code
-2. update otis-facing prompts
-3. update planning docs
