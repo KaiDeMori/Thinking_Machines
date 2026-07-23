@@ -56,3 +56,20 @@ Some emojis like the rock emoji ( 🪨 ) only show as boxes with a question mark
 In a perfect UI, the same elements always appear at the same positions with the same size.
 Our app is currently almost the contrary of that.
 How could we make the layout more stable?
+
+# stray html
+
+In one session, i got a stray <br> in the chat.
+That is weird, and i do not understand what exactly happened.
+the chat log reads:
+```
+─── otis ───
+<br>
+
+Yeah. There it is.
+```
+so it seems like otis just generated HTML but it wasn't rendered correctly.
+
+# <shown_in_chat>
+
+I can't see it anywhere. Where should that appear?
