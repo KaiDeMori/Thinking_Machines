@@ -4,10 +4,10 @@ import type Anthropic from "@anthropic-ai/sdk";
  * The Sonnet/Opus tier: carries online tools (web_search / web_fetch). Any call that needs
  * online tools takes this type, so a Haiku-plus-online request cannot be expressed.
  */
-export type Online_model_id = "claude-sonnet-5" | "claude-opus-4-8";
+export type Online_model_id = "claude-sonnet-5" | "claude-opus-5";
 
 /** Haiku: the connection test and the quick thinking-time side-calls. No online tools. */
-export type Auxiliary_model_id = "claude-haiku-4-5";
+export type Auxiliary_model_id = "claude-haiku-4-5-20251001";
 
 export type Model_id = Online_model_id | Auxiliary_model_id;
 
@@ -19,7 +19,7 @@ export type Model_id = Online_model_id | Auxiliary_model_id;
  * auxiliary_model runs the connection test and the quick thinking-time side-calls: Haiku throughout.
  */
 export const otis_model: Online_model_id = "claude-sonnet-5";
-export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5";
+export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5-20251001";
 
 /**
  * Kill switch for the online-tools capability (server-side web_search / web_fetch) — edited by
