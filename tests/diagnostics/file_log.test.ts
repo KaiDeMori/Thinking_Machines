@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import { key_to_safe_filename_stem } from "@src/dev/file_log_dev_plugin";
-import { format_log_entry } from "@src/diagnostics/file_log";
+import { abbreviate_log_body, format_log_entry } from "@src/diagnostics/file_log";
 
 describe("file_log — key_to_safe_filename_stem", () => {
   it("passes a UUID through unchanged", () => {
@@ -53,5 +53,37 @@ describe("file_log — format_log_entry", () => {
   it("renders a header-only record when there are no sections", () => {
     const record = format_log_entry(timestamp, "turn_outcome · reply_ready", []);
     expect(record).toBe(`## ${timestamp} · turn_outcome · reply_ready\n\n`);
+  });
+});
+
+describe("file_log — abbreviate_log_body", () => {
+  it("replaces the system prompt with its line count", () => {
+    const abbreviated = abbreviate_log_body({ system: "line one\nline two\nline three" }) as {
+      system: string;
+    };
+    expect(abbreviated.system).toBe("[system prompt · 3 lines]");
+  });
+
+  it("removes each tool description while keeping name and input_schema", () => {
+    const input_schema = { type: "object", properties: {} };
+    const abbreviated = abbreviate_log_body({
+      tools: [{ name: "notebook_read_page", description: "Read the full markdown.", input_schema }],
+    }) as { tools: Record<string, unknown>[] };
+    expect(abbreviated.tools[0]).toEqual({
+      name: "notebook_read_page",
+      description: "[description removed in abbreviated log]",
+      input_schema,
+    });
+  });
+
+  it("leaves a native tool without a description untouched", () => {
+    const native = { name: "web_search", type: "web_search_20260318" };
+    const abbreviated = abbreviate_log_body({ tools: [native] }) as { tools: unknown[] };
+    expect(abbreviated.tools[0]).toEqual(native);
+  });
+
+  it("passes a body that is not a request object through unchanged", () => {
+    const message = { role: "user", content: "how can you be sure?" };
+    expect(abbreviate_log_body(message)).toEqual(message);
   });
 });

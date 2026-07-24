@@ -229,7 +229,7 @@ export async function run_otis_tool_turn(
   const create_and_log_message: Message_creator = async (messages) => {
     // The opening round logs the whole request; later rounds log only the appended tail, so the static request block is not repeated every round.
     if (round === 0) {
-      log_model_request({ round, request });
+      log_model_request({ round, request, messages_logged_elsewhere: true });
     } else {
       log_model_request({ round, messages_tail: messages.slice(-1) });
     }
