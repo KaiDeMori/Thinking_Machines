@@ -7,11 +7,19 @@ import type {
   Tool_result_block_param,
   Tool_use_block_param,
 } from "@src/anthropic/anthropic_types";
+import type { Otis_user_context } from "@src/otis/otis_user_context";
+import { person_information_heading } from "@src/storage/person_information_store";
 import { build_failure_block_to_otis } from "@src/otis/system_notices";
-import { build_conversation, to_stored_reply_status } from "@src/otis/topic_turn";
+import { build_conversation, compose_new_user_message, to_stored_reply_status } from "@src/otis/topic_turn";
 import { render_entries_to_user, render_entry_to_otis } from "@src/otis/tool_entry_registry";
 import type { Tool_entry_registry } from "@src/otis/tool_entry_registry";
 import type { Stored_reply_status, Stored_turn } from "@src/storage/topic_store";
+
+const empty_user_context: Otis_user_context = {
+  person_information: null,
+  notebook_page_titles: null,
+  language_hint: null,
+};
 
 function tool_use_message(id: string, name: string, input: unknown): Message {
   return {
@@ -98,7 +106,7 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
       tool_entries: outcome.entries,
     });
 
-    const conversation = build_conversation([turn], "next question", test_registry);
+    const conversation = build_conversation([turn], "next question", empty_user_context, test_registry);
     expect(conversation).toEqual([
       { role: "user", content: "Tell me something" },
       {
@@ -154,7 +162,7 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
       tool_entries: outcome.entries,
     });
 
-    const conversation = build_conversation([turn], "next question", test_registry);
+    const conversation = build_conversation([turn], "next question", empty_user_context, test_registry);
     const replayed_tool_result = (conversation[2].content as Tool_result_block_param[])[0];
     expect(replayed_tool_result).toMatchObject({
       tool_use_id: "turn-2_entry_0",
@@ -165,7 +173,7 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
     expect(render_entries_to_user(turn.tool_entries ?? [], test_registry)).toEqual([]);
   });
 
-  it("escapes stray shown_in_chat markers in the person's text, Otis's reply, the new prompt, and call inputs", () => {
+  it("escapes stray shown_in_chat markers in the person's text, Otis's reply, and the new prompt — but not a replayed call input, the model's own bytes", () => {
     const open = "<shown_in_chat>";
     const escaped_open = "`&lt;shown_in_chat&gt;`";
     const turn = stored_turn({
@@ -176,13 +184,11 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
         { tool_name: "test_tool", call_input: { note: open }, result: { outcome: "ok", record: { text: "clean" } } },
       ],
     });
-    const conversation = build_conversation([turn], `next ${open} prompt`, test_registry);
+    const conversation = build_conversation([turn], `next ${open} prompt`, empty_user_context, test_registry);
 
-    // No raw marker survives anywhere the app composed untrusted text.
-    expect(JSON.stringify(conversation)).not.toContain(open);
     expect(conversation[0]).toEqual({ role: "user", content: `before ${escaped_open} after` });
     const tool_use = (conversation[1].content as Tool_use_block_param[])[0];
-    expect(tool_use.input).toEqual({ note: escaped_open });
+    expect(tool_use.input).toEqual({ note: open });
     expect(conversation[3]).toEqual({ role: "assistant", content: `reply ${escaped_open} tail` });
     expect(conversation[4]).toEqual({ role: "user", content: `next ${escaped_open} prompt` });
   });
@@ -194,7 +200,7 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
       otis_reply: "A plain reply",
       tool_entries: [],
     });
-    const conversation = build_conversation([turn], "next question", test_registry);
+    const conversation = build_conversation([turn], "next question", empty_user_context, test_registry);
     expect(conversation).toEqual([
       { role: "user", content: "A plain question" },
       { role: "assistant", content: "A plain reply" },
@@ -231,7 +237,7 @@ describe("build_conversation — replaying a resolved failure turn to Otis", () 
       otis_reply: null,
       resolved_status: status,
     });
-    const conversation = build_conversation([turn], "next question", test_registry);
+    const conversation = build_conversation([turn], "next question", empty_user_context, test_registry);
     expect(conversation).toEqual([
       { role: "user", content: "Say something forbidden" },
       { role: "assistant", content: build_failure_block_to_otis(status) },
@@ -247,12 +253,50 @@ describe("build_conversation — replaying a resolved failure turn to Otis", () 
       otis_reply: "As far as I got",
       resolved_status: status,
     });
-    const conversation = build_conversation([turn], "go on", test_registry);
+    const conversation = build_conversation([turn], "go on", empty_user_context, test_registry);
     expect(conversation).toEqual([
       { role: "user", content: "Explain everything" },
       { role: "assistant", content: `As far as I got\n\n${build_failure_block_to_otis(status)}` },
       { role: "user", content: "go on" },
     ]);
+  });
+});
+
+describe("compose_new_user_message — the outgoing user message", () => {
+  it("stays a plain string when nothing is known about the person yet", () => {
+    expect(compose_new_user_message("Tell me about tides.", empty_user_context)).toEqual({
+      role: "user",
+      content: "Tell me about tides.",
+    });
+  });
+
+  it("becomes a two-block message, context first, when the person is known", () => {
+    const message = compose_new_user_message("Tell me about tides.", {
+      person_information: "Likes first principles.",
+      notebook_page_titles: ["the novel"],
+      language_hint: "en-US",
+    });
+    expect(message.role).toBe("user");
+    const blocks = message.content as { type: string; text: string }[];
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0].type).toBe("text");
+    expect(blocks[0].text).toContain(`# ${person_information_heading}`);
+    expect(blocks[0].text).toContain("Likes first principles.");
+    expect(blocks[0].text).toContain("the novel");
+    expect(blocks[0].text).toContain("en-US");
+    expect(blocks[1]).toEqual({ type: "text", text: "Tell me about tides." });
+  });
+
+  it("escapes a stray shown_in_chat marker in the prompt, inside the two-block form", () => {
+    const open = "<shown_in_chat>";
+    const escaped_open = "`&lt;shown_in_chat&gt;`";
+    const message = compose_new_user_message(`before ${open} after`, {
+      person_information: "Likes first principles.",
+      notebook_page_titles: null,
+      language_hint: null,
+    });
+    const blocks = message.content as { type: string; text: string }[];
+    expect(blocks[1]).toEqual({ type: "text", text: `before ${escaped_open} after` });
   });
 });
 

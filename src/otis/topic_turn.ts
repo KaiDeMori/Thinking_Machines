@@ -10,6 +10,7 @@ import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { log_turn_outcome, log_turn_start, set_log_key } from "../diagnostics/file_log";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
 import type { Otis_prose_layers } from "./otis_prompt_assembler";
+import { build_user_context_for_current_user, type Otis_user_context } from "./otis_user_context";
 import { clouds_realm_tool_bundle, realm_tool_bundle } from "./realm_tools";
 import { run_otis_turn } from "./run_otis_turn";
 import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
@@ -23,6 +24,7 @@ import {
   type Tool_entry_registry,
 } from "./tool_entry_registry";
 import { read_current_user } from "../storage/user_store";
+import { person_information_heading } from "../storage/person_information_store";
 import {
   read_active_topic,
   store_reply_awaiting_reveal,
@@ -73,10 +75,12 @@ export async function execute_pending_turn(
     user_prompt: pending_turn.user_prompt,
   });
 
+  const user_context = await build_user_context_for_current_user();
+
   const outcome = await run_otis_turn({
     api_key,
     prose_layers: build_prose_layers(selected_intent),
-    conversation: build_conversation(prior_complete_turns, pending_turn.user_prompt),
+    conversation: build_conversation(prior_complete_turns, pending_turn.user_prompt, user_context),
     tool_bundles: [
       ...otis_tool_bundles(current_user.user_id),
       ruse_generator_tool_bundle(api_key),
@@ -163,6 +167,7 @@ export function build_prose_layers(selected_intent: Available_intent): Otis_pros
 export function build_conversation(
   prior_turns: Stored_turn[],
   new_user_prompt: string,
+  user_context: Otis_user_context,
   registry: Tool_entry_registry = tool_entry_registry,
 ): Message_param[] {
   const conversation: Message_param[] = [];
@@ -174,7 +179,7 @@ export function build_conversation(
       conversation.push({
         role: "assistant",
         content: [
-          { type: "tool_use", id: synthetic_id, name: entry.tool_name, input: escape_call_input(entry.call_input) },
+          { type: "tool_use", id: synthetic_id, name: entry.tool_name, input: entry.call_input },
         ],
       });
       conversation.push({
@@ -201,11 +206,55 @@ export function build_conversation(
       conversation.push({ role: "assistant", content: escape_shown_in_chat_markers(turn.otis_reply ?? "") });
     }
   }
-  conversation.push({ role: "user", content: escape_shown_in_chat_markers(new_user_prompt) });
+  conversation.push(compose_new_user_message(new_user_prompt, user_context));
   return conversation;
 }
 
-// A replayed tool call is context-only — never re-executed — so neutralizing a stray marker in its arguments is safe: escaping over the serialized form can only touch string values (the tag is never a JSON key or structural token), and the escaped form introduces no `"` or `\`, so the JSON stays valid and round-trips.
-function escape_call_input(call_input: unknown): unknown {
-  return JSON.parse(escape_shown_in_chat_markers(JSON.stringify(call_input)));
+// The request-time home of the outgoing user message: the escape that guarantees no stray
+// <shown_in_chat> marker survives, and the volatile person/notebook context riding alongside the
+// person's own words rather than fixed in the system prompt (otis/notebook_stance.md).
+export function compose_new_user_message(
+  new_user_prompt: string,
+  user_context: Otis_user_context,
+): Message_param {
+  const escaped_prompt = escape_shown_in_chat_markers(new_user_prompt);
+  const context_section = render_user_context_section(user_context);
+  if (context_section === null) {
+    return { role: "user", content: escaped_prompt };
+  }
+  return {
+    role: "user",
+    content: [
+      { type: "text", text: context_section },
+      { type: "text", text: escaped_prompt },
+    ],
+  };
+}
+
+function render_user_context_section(user_context: Otis_user_context): string | null {
+  const lines: string[] = [];
+
+  // Renders whenever the record exists, even when the body is empty (person_information is "" not
+  // null), so the heading is always present once a record exists — person_information and the page
+  // titles are Otis-authored (user-influenced), so their markers are escaped; the app-authored
+  // heading and framing are not.
+  if (user_context.person_information !== null) {
+    const body = user_context.person_information.trim() || "(empty — nothing written here yet)";
+    lines.push(`# ${person_information_heading}`, escape_shown_in_chat_markers(body));
+  }
+  if (user_context.notebook_page_titles && user_context.notebook_page_titles.length > 0) {
+    lines.push(
+      "# Other notebook pages you have opened",
+      user_context.notebook_page_titles
+        .map((title) => `- ${escape_shown_in_chat_markers(title)}`)
+        .join("\n"),
+    );
+  }
+  if (user_context.language_hint?.trim()) {
+    lines.push(
+      `Preferred reply language (a soft hint, mixed-mode welcome): ${user_context.language_hint.trim()}`,
+    );
+  }
+
+  return lines.length > 0 ? lines.join("\n\n") : null;
 }

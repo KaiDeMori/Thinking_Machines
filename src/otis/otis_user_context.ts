@@ -3,7 +3,12 @@ import { read_notebook, type Stored_notebook } from "../storage/notebook_store";
 import { read_person_information } from "../storage/person_information_store";
 import { resolve_locale_id } from "../localisation/locale";
 import { language_hint_for_locale } from "../localisation/language_hint";
-import type { Otis_user_context } from "./otis_prompt_assembler";
+
+export interface Otis_user_context {
+  person_information: string | null;
+  notebook_page_titles: string[] | null;
+  language_hint: string | null;
+}
 
 export async function build_user_context_for_current_user(): Promise<Otis_user_context> {
   const current_user = read_current_user();

@@ -12,8 +12,8 @@ export const person_information_tool: Tool = {
   name: person_information_write_tool_name,
   description:
     `Replace your whole read of the person with full_content — your honest, lightly-held sense of ` +
-    `who you are thinking with. It always rides with you under '${person_information_heading}', so you ` +
-    `never look it up; this tool is only how you revise it. A write is the whole thing, never an append ` +
+    `who you are thinking with. It rides in with what they just said, under '${person_information_heading}', ` +
+    `so you never look it up; this tool is only how you revise it. A write is the whole thing, never an append ` +
     `— keep what is still true, fold in what is new, and keep it short.`,
   strict: true,
   input_schema: {

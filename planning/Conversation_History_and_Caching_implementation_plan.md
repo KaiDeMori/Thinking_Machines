@@ -85,7 +85,7 @@ Each step ends green — `npm test` and `tsc` both pass — and states how it is
 
 - [x] Step 1 — One model-call seam on the compaction-capable endpoint
 - [x] Step 2 — The tool loop returns its own transcript
-- [ ] Step 3 — The request composes what gets stored
+- [x] Step 3 — The request composes what gets stored
 - [ ] Step 4 — The turn stores its transcript
 - [ ] Step 5 — Replay concatenates, and failure turns take their final shape
 - [ ] Step 6 — The tool-result side table

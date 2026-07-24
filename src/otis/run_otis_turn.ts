@@ -6,7 +6,6 @@ import type {
 } from "../anthropic/anthropic_models";
 import type { Message_param } from "../anthropic/anthropic_types";
 import { assemble_otis_prompt, type Otis_prose_layers } from "./otis_prompt_assembler";
-import { build_user_context_for_current_user } from "./otis_user_context";
 import { compose_tool_bundles, type Tool_bundle } from "./tool_composition";
 import { render_entry_to_otis } from "./tool_entry_registry";
 
@@ -33,7 +32,6 @@ export async function run_otis_turn(
 
   const request = assemble_otis_prompt({
     prose_layers: options.prose_layers,
-    user_context: await build_user_context_for_current_user(),
     conversation: options.conversation,
     model: options.model,
     max_tokens: options.max_tokens,
