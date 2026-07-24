@@ -14,7 +14,7 @@ describe("side_call — graceful degradation", () => {
   it("returns null when no API key is stored", async () => {
     expect(
       await request_side_call({
-        model: "claude-haiku-4-5",
+        model: "claude-haiku-4-5-20251001",
         instruction: "Pick one important word.",
         max_tokens: 256,
       }),
@@ -58,7 +58,7 @@ describe("request_side_call — a refusal falls back to null", () => {
 
   it("returns null when the model refuses, so the caller's own fallback engages", async () => {
     const reply = await request_side_call(
-      { model: "claude-haiku-4-5", instruction: "Pick one important word.", max_tokens: 128 },
+      { model: "claude-haiku-4-5-20251001", instruction: "Pick one important word.", max_tokens: 128 },
       async () => ({ status: "refused", entries: [], category: "cyber" }),
     );
     expect(reply).toBeNull();
@@ -66,7 +66,7 @@ describe("request_side_call — a refusal falls back to null", () => {
 
   it("returns the reply text when the side call succeeds", async () => {
     const reply = await request_side_call(
-      { model: "claude-haiku-4-5", instruction: "Pick one important word.", max_tokens: 128 },
+      { model: "claude-haiku-4-5-20251001", instruction: "Pick one important word.", max_tokens: 128 },
       async () => ({ status: "reply_ready", reply_text: "tide", entries: [] }),
     );
     expect(reply).toBe("tide");
@@ -76,12 +76,12 @@ describe("request_side_call — a refusal falls back to null", () => {
 describe("build_side_call_request", () => {
   it("joins the instruction and context into one user message", () => {
     const request = build_side_call_request({
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-4-5-20251001",
       instruction: "Pick one important word.",
       context: "The tide comes in at noon.",
       max_tokens: 128,
     });
-    expect(request.model).toBe("claude-haiku-4-5");
+    expect(request.model).toBe("claude-haiku-4-5-20251001");
     expect(request.max_tokens).toBe(128);
     expect(request.messages).toEqual([
       { role: "user", content: "Pick one important word.\n\nThe tide comes in at noon." },
@@ -90,7 +90,7 @@ describe("build_side_call_request", () => {
 
   it("omits context, system, and tools entirely when none are given", () => {
     const request = build_side_call_request({
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-4-5-20251001",
       instruction: "Pick one important word.",
       max_tokens: 128,
     });
@@ -101,7 +101,7 @@ describe("build_side_call_request", () => {
 
   it("carries the system prompt when given", () => {
     const request = build_side_call_request({
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-4-5-20251001",
       instruction: "Pick one important word.",
       system: "You are terse.",
       max_tokens: 128,
@@ -137,7 +137,7 @@ describe("build_side_call_request", () => {
 
   it("stays offline by default, carrying no tools", () => {
     const request = build_side_call_request({
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-4-5-20251001",
       instruction: "Pick one important word.",
       max_tokens: 128,
     });

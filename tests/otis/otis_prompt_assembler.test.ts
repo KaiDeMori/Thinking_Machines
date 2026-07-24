@@ -108,7 +108,7 @@ describe("assemble_otis_prompt", () => {
     prose_layers: character_only_layers,
     user_context: empty_user_context,
     conversation,
-    model: "claude-haiku-4-5",
+    model: "claude-haiku-4-5-20251001",
     max_tokens: 1024,
     reasoning_effort: "high" as const,
     thinking_type: "adaptive" as const,
@@ -116,7 +116,7 @@ describe("assemble_otis_prompt", () => {
 
   it("builds a Messages request carrying the composed system prompt and conversation", () => {
     const request = assemble_otis_prompt({ ...base_input, tools: [] });
-    expect(request.model).toBe("claude-haiku-4-5");
+    expect(request.model).toBe("claude-haiku-4-5-20251001");
     expect(request.max_tokens).toBe(1024);
     expect(request.system).toBe(
       `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT`,

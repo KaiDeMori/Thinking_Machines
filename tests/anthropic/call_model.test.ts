@@ -16,12 +16,12 @@ const mocked_create_client = vi.mocked(create_anthropic_client);
 describe("build_call_model_request", () => {
   it("joins the instruction and context into one user message", () => {
     const request = build_call_model_request({
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-4-5-20251001",
       instruction: "Audit this statement.",
       context: "The tide comes in at noon.",
       max_tokens: 128,
     });
-    expect(request.model).toBe("claude-haiku-4-5");
+    expect(request.model).toBe("claude-haiku-4-5-20251001");
     expect(request.max_tokens).toBe(128);
     expect(request.messages).toEqual([
       { role: "user", content: "Audit this statement.\n\nThe tide comes in at noon." },
@@ -30,7 +30,7 @@ describe("build_call_model_request", () => {
 
   it("omits context, system, tools, output_config, and thinking entirely when none are given", () => {
     const request = build_call_model_request({
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-4-5-20251001",
       instruction: "Audit this statement.",
       max_tokens: 128,
     });
@@ -43,7 +43,7 @@ describe("build_call_model_request", () => {
 
   it("carries the system prompt when given", () => {
     const request = build_call_model_request({
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-4-5-20251001",
       instruction: "Audit this statement.",
       system: "You are terse.",
       max_tokens: 128,
@@ -99,7 +99,7 @@ describe("build_call_model_request", () => {
   it("sets output_config.format when output_format is given", () => {
     const schema = { type: "object", additionalProperties: false, properties: {}, required: [] };
     const request = build_call_model_request({
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-4-5-20251001",
       instruction: "Audit this statement.",
       max_tokens: 128,
       output_format: { type: "json_schema", schema },
@@ -143,7 +143,7 @@ describe("call_model — refusal detection", () => {
     mocked_create_client.mockReturnValue(client_returning(refusal));
 
     const outcome = await call_model("key", {
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-4-5-20251001",
       instruction: "Audit this statement.",
       max_tokens: 128,
     });
@@ -160,7 +160,7 @@ describe("call_model — refusal detection", () => {
     mocked_create_client.mockReturnValue(client_returning(refusal));
 
     const outcome = await call_model("key", {
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-4-5-20251001",
       instruction: "Audit this statement.",
       max_tokens: 128,
     });
@@ -173,7 +173,7 @@ describe("call_model — refusal detection", () => {
     mocked_create_client.mockReturnValue(client_returning(message));
 
     const outcome = await call_model("key", {
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-4-5-20251001",
       instruction: "Audit this statement.",
       max_tokens: 128,
     });
