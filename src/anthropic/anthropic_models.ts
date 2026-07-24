@@ -39,6 +39,15 @@ export const online_native_tools: Anthropic.ToolUnion[] = [
 ];
 
 /**
+ * The native code-execution tool: server-executed and dispatch-less, like the online tools. Runs
+ * on every model tier (including Haiku), so nothing here restricts it to otis_model — access is
+ * scoped instead by where it is composed (the topic turn only, see topic_turn.ts).
+ */
+export const code_execution_native_tools: Anthropic.ToolUnion[] = [
+  { name: "code_execution", type: "code_execution_20260521" },
+];
+
+/**
  * Reasoning effort for otis_model's turns — edited by hand while tuning settings.
  * Derived from the SDK's own OutputConfig type, so only values the API actually accepts are
  * assignable here. auxiliary_model (Haiku) has no effort/thinking parameter; this does not apply

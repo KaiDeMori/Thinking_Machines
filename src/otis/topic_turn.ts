@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import { describe_reply_failure, type Otis_reply_outcome } from "../anthropic/anthropic_client_seam";
 import {
+  code_execution_native_tools,
   otis_model,
   otis_reasoning_effort,
   otis_thinking_type,
@@ -80,6 +81,7 @@ export async function execute_pending_turn(
       ...otis_tool_bundles(current_user.user_id),
       ruse_generator_tool_bundle(api_key),
       realm_bundle_for_turn,
+      { tools: code_execution_native_tools },
     ],
     model: otis_model,
     max_tokens: otis_reply_max_tokens,
