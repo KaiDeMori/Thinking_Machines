@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import { file_log_route } from "../dev/file_log_route";
 
+// The master switch for the whole feature; set to false to turn all file logging off.
 const file_logging_enabled = true;
 const default_log_key = "session";
 
@@ -80,6 +81,7 @@ function append_log_entry(header: string, sections: Log_section[]): void {
   send_log_entry(current_log_key, format_log_entry(new Date().toISOString(), header, sections));
 }
 
+// The timestamp is passed in rather than read here, to keep this pure and testable.
 export function format_log_entry(timestamp: string, header: string, sections: Log_section[]): string {
   const lines = [`## ${timestamp} · ${header}`];
   for (const section of sections) {
@@ -105,11 +107,13 @@ function describe_error(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 }
 
+// Off under the test runner so nothing is POSTed during vitest.
 function logging_active(): boolean {
   return file_logging_enabled && import.meta.env.DEV && import.meta.env.MODE !== "test";
 }
 
 function send_log_entry(key: string, text: string): void {
+  // The receiver runs only under the dev server; a failed POST is expected and ignored.
   void fetch(file_log_route, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

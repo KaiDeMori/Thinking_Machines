@@ -244,6 +244,7 @@ export async function run_otis_tool_turn(
   // leaving no outer catch to keep here.
   let round = 0;
   const create_and_log_message: Message_creator = async (messages) => {
+    // The opening round logs the whole request; later rounds log only the appended tail, so the static request block is not repeated every round.
     if (round === 0) {
       log_model_request({ round, request });
     } else {
