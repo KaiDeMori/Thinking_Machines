@@ -19,11 +19,9 @@ Two runs against the extended spike (`index.html`), toggle off (no container for
 
 `drive_tool_loop`'s existing behaviour (it never forwards `container`) is already correct for both continuation paths the app can actually hit.
 
-## Why this can't be pushed further, and why that's fine
+## What's left untested, and why it's fine
 
-Whether a given call engages dynamic filtering is Claude's own judgment call — `allowed_callers` defaulting to the code-execution caller is documented as guidance, not a hard constraint. The two runs above prove it: identical tool declarations, one call fetched directly, the other ran a full filtering script. There's no request-level knob to force it, so the one remaining untested combination (dynamic-filtering-routed `web_fetch` mixed with a directly-called client tool in the same round) can't be staged on demand — and the docs' mixing-flow wording is tool-agnostic, so there's no reason to expect it would behave differently anyway.
-
-This mirrors the earlier, much larger effort to pin down server-tool/container determinism directly against the API — that didn't converge either. The docs plus these two runs are enough to close this out without another attempt at forcing a live repro.
+Whether a given call engages dynamic filtering is Claude's own judgment call — `allowed_callers` defaulting to the code-execution caller is documented as guidance, not a hard constraint. The two runs above prove it: identical tool declarations, one call fetched directly, the other ran a full filtering script. There's no request-level knob to force it, so the one remaining combination (dynamic-filtering-routed `web_fetch` mixed with a directly-called client tool in the same round) can't be staged on demand. The docs' mixing-flow wording is tool-agnostic — the container requirement turns on the client tool's own `caller`, never on what the concurrently-pending server tool was doing — so there's no reason to expect that combination would behave differently.
 
 ## The spike
 

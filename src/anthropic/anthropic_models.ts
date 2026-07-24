@@ -34,8 +34,8 @@ export const enable_online_mode = true;
  * turn when the online realm is composed.
  */
 export const online_native_tools: Anthropic.ToolUnion[] = [
-  { name: "web_search", type: "web_search_20260209" },
-  { name: "web_fetch", type: "web_fetch_20260209" },
+  { name: "web_search", type: "web_search_20260318" },
+  { name: "web_fetch", type: "web_fetch_20260318" },
 ];
 
 /**
