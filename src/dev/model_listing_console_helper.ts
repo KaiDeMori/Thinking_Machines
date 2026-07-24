@@ -31,6 +31,25 @@ function read_optional_number(source: object, field_name: string): number | null
   return typeof value === "number" ? value : null;
 }
 
+async function list_anthropic_models_abbreviated(api_key?: string): Promise<string> {
+  const resolved_api_key = api_key ?? read_stored_api_key();
+  if (!resolved_api_key) {
+    console.warn(
+      'No API key found. Save one on the technical-config page, or call otis.list_anthropic_models_abbreviated("sk-ant-...").',
+    );
+    return "";
+  }
+
+  const models = await fetch_available_models(resolved_api_key);
+
+  const entries = models.map((model) => `* ${model.display_name} -> \`${model.id}\``).join("\n");
+  const markdown = `# Available Anthropic models\n\n${entries}\n\n`;
+
+  console.log(markdown);
+
+  return markdown;
+}
+
 export function install_model_listing_console_helper(): void {
-  register_otis_console({ list_anthropic_models });
+  register_otis_console({ list_anthropic_models, list_anthropic_models_abbreviated });
 }
