@@ -34,6 +34,7 @@ describe("interpret_single_shot_reply", () => {
       entries: [],
       category: "cyber",
       explanation: "declined",
+      messages: [{ role: "assistant", content: refusal.content }],
     });
   });
 
@@ -46,6 +47,7 @@ describe("interpret_single_shot_reply", () => {
       status: "reply_ready",
       reply_text: "one word: tide",
       entries: [],
+      messages: [{ role: "assistant", content: message.content }],
     });
   });
 });
@@ -59,7 +61,7 @@ describe("request_side_call — a refusal falls back to null", () => {
   it("returns null when the model refuses, so the caller's own fallback engages", async () => {
     const reply = await request_side_call(
       { model: auxiliary_model, instruction: "Pick one important word.", max_tokens: 128 },
-      async () => ({ status: "refused", entries: [], category: "cyber" }),
+      async () => ({ status: "refused", entries: [], category: "cyber", messages: [] }),
     );
     expect(reply).toBeNull();
   });
@@ -67,7 +69,7 @@ describe("request_side_call — a refusal falls back to null", () => {
   it("returns the reply text when the side call succeeds", async () => {
     const reply = await request_side_call(
       { model: auxiliary_model, instruction: "Pick one important word.", max_tokens: 128 },
-      async () => ({ status: "reply_ready", reply_text: "tide", entries: [] }),
+      async () => ({ status: "reply_ready", reply_text: "tide", entries: [], messages: [] }),
     );
     expect(reply).toBe("tide");
   });

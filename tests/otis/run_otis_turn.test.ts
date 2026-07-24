@@ -33,7 +33,7 @@ function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_opt
   };
 }
 
-const reply_ready: Otis_reply_outcome = { status: "reply_ready", reply_text: "hello", entries: [] };
+const reply_ready: Otis_reply_outcome = { status: "reply_ready", reply_text: "hello", entries: [], messages: [] };
 
 describe("run_otis_turn", () => {
   it("composes the notebook and person-information tools alongside any extras, in order", async () => {
@@ -92,9 +92,9 @@ describe("run_otis_turn", () => {
     let seen_api_key = "";
     const outcome = await run_otis_turn(base_options(), async (api_key) => {
       seen_api_key = api_key;
-      return { status: "request_unreachable", entries: [], message: "boom" };
+      return { status: "request_unreachable", entries: [], message: "boom", messages: [] };
     });
     expect(seen_api_key).toBe("test-key");
-    expect(outcome).toEqual({ status: "request_unreachable", entries: [], message: "boom" });
+    expect(outcome).toEqual({ status: "request_unreachable", entries: [], message: "boom", messages: [] });
   });
 });

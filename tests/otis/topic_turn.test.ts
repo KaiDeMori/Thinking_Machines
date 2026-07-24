@@ -258,21 +258,25 @@ describe("build_conversation — replaying a resolved failure turn to Otis", () 
 
 describe("to_stored_reply_status — outcome to persisted arm", () => {
   it("drops the entries, keeping the discriminant and payload", () => {
-    expect(to_stored_reply_status({ status: "tool_rounds_exhausted", entries: [], round_limit: 10 })).toEqual({
+    expect(
+      to_stored_reply_status({ status: "tool_rounds_exhausted", entries: [], round_limit: 10, messages: [] }),
+    ).toEqual({
       status: "tool_rounds_exhausted",
       round_limit: 10,
     });
   });
 
   it("maps a request failure and omits absent fields", () => {
-    expect(to_stored_reply_status({ status: "request_unreachable", entries: [], message: "offline" })).toEqual({
+    expect(
+      to_stored_reply_status({ status: "request_unreachable", entries: [], message: "offline", messages: [] }),
+    ).toEqual({
       status: "request_unreachable",
       message: "offline",
     });
   });
 
   it("keeps only the present optional fields of a refusal", () => {
-    expect(to_stored_reply_status({ status: "refused", entries: [], category: "bio" })).toEqual({
+    expect(to_stored_reply_status({ status: "refused", entries: [], category: "bio", messages: [] })).toEqual({
       status: "refused",
       category: "bio",
     });

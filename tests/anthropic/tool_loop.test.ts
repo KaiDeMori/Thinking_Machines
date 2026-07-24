@@ -41,13 +41,19 @@ const start: Message_param[] = [{ role: "user", content: "hello" }];
 
 describe("drive_tool_loop", () => {
   it("returns the text on the first round when the model uses no tools", async () => {
-    const { create_message } = scripted_creator([final_text_message("just talking")]);
+    const reply = final_text_message("just talking");
+    const { create_message } = scripted_creator([reply]);
     let dispatched = 0;
     const outcome = await drive_tool_loop(create_message, start, async () => {
       dispatched += 1;
       return { text: "", is_error: false };
     });
-    expect(outcome).toEqual({ status: "reply_ready", reply_text: "just talking", entries: [] });
+    expect(outcome).toEqual({
+      status: "reply_ready",
+      reply_text: "just talking",
+      entries: [],
+      messages: [{ role: "assistant", content: reply.content }],
+    });
     expect(dispatched).toBe(0);
   });
 
@@ -61,14 +67,18 @@ describe("drive_tool_loop", () => {
       text: "",
       is_error: false,
     }));
-    expect(outcome).toEqual({ status: "reply_empty", entries: [], content_block_types: ["thinking"] });
+    expect(outcome).toEqual({
+      status: "reply_empty",
+      entries: [],
+      content_block_types: ["thinking"],
+      messages: [{ role: "assistant", content: textless.content }],
+    });
   });
 
   it("runs a requested tool, feeds the result back, and returns the final text", async () => {
-    const { create_message, seen_messages } = scripted_creator([
-      tool_use_message("t1", "notebook_write_page", { page_title: "the novel" }),
-      final_text_message("noted, and here is my reply"),
-    ]);
+    const tool_call = tool_use_message("t1", "notebook_write_page", { page_title: "the novel" });
+    const final_reply = final_text_message("noted, and here is my reply");
+    const { create_message, seen_messages } = scripted_creator([tool_call, final_reply]);
     const dispatched: Tool_use_block[] = [];
     const outcome = await drive_tool_loop(create_message, start, async (tool_use) => {
       dispatched.push(tool_use);
@@ -79,6 +89,14 @@ describe("drive_tool_loop", () => {
       status: "reply_ready",
       reply_text: "noted, and here is my reply",
       entries: [],
+      messages: [
+        { role: "assistant", content: tool_call.content },
+        {
+          role: "user",
+          content: [{ type: "tool_result", tool_use_id: "t1", content: "Wrote 'the novel'.", is_error: false }],
+        },
+        { role: "assistant", content: final_reply.content },
+      ],
     });
     expect(dispatched).toHaveLength(1);
     expect(dispatched[0].name).toBe("notebook_write_page");
@@ -115,10 +133,9 @@ describe("drive_tool_loop", () => {
   });
 
   it("collects a dispatch's attached entry, keyed by the tool's name and call input", async () => {
-    const { create_message } = scripted_creator([
-      tool_use_message("t1", "ruse_generator", { correct_statement: "The tide comes in at noon." }),
-      final_text_message("here is a statement"),
-    ]);
+    const tool_call = tool_use_message("t1", "ruse_generator", { correct_statement: "The tide comes in at noon." });
+    const final_reply = final_text_message("here is a statement");
+    const { create_message } = scripted_creator([tool_call, final_reply]);
     const outcome = await drive_tool_loop(
       create_message,
       start,
@@ -134,6 +151,14 @@ describe("drive_tool_loop", () => {
           call_input: { correct_statement: "The tide comes in at noon." },
           result: { outcome: "ok", record: { faulty_statement: "faulty statement" } },
         },
+      ],
+      messages: [
+        { role: "assistant", content: tool_call.content },
+        {
+          role: "user",
+          content: [{ type: "tool_result", tool_use_id: "t1", content: "faulty statement", is_error: false }],
+        },
+        { role: "assistant", content: final_reply.content },
       ],
     });
   });
@@ -193,16 +218,22 @@ describe("drive_tool_loop", () => {
       stop_reason: "pause_turn",
       content: [{ type: "text", text: "still searching…" }],
     } as unknown as Message;
-    const { create_message, seen_messages } = scripted_creator([
-      paused,
-      final_text_message("here is what I found"),
-    ]);
+    const final_reply = final_text_message("here is what I found");
+    const { create_message, seen_messages } = scripted_creator([paused, final_reply]);
     let dispatched = 0;
     const outcome = await drive_tool_loop(create_message, start, async () => {
       dispatched += 1;
       return { text: "", is_error: false };
     });
-    expect(outcome).toEqual({ status: "reply_ready", reply_text: "here is what I found", entries: [] });
+    expect(outcome).toEqual({
+      status: "reply_ready",
+      reply_text: "here is what I found",
+      entries: [],
+      messages: [
+        { role: "assistant", content: paused.content },
+        { role: "assistant", content: final_reply.content },
+      ],
+    });
     expect(dispatched).toBe(0);
 
     expect(seen_messages).toHaveLength(2);
@@ -212,17 +243,65 @@ describe("drive_tool_loop", () => {
     expect(resend[1]).toEqual({ role: "assistant", content: paused.content });
   });
 
-  it("resolves tool_rounds_exhausted if the model never finishes using tools", async () => {
-    const { create_message } = scripted_creator([
-      tool_use_message("loop", "notebook_page_titles", {}),
-    ]);
+  it("resolves tool_rounds_exhausted if the model never finishes using tools, dispatching one fewer round than the limit", async () => {
+    const looping_call = tool_use_message("loop", "notebook_page_titles", {});
+    const { create_message } = scripted_creator([looping_call]);
     let dispatched = 0;
     const outcome = await drive_tool_loop(create_message, start, async () => {
       dispatched += 1;
       return { text: "[]", is_error: false };
     });
-    expect(outcome).toEqual({ status: "tool_rounds_exhausted", entries: [], round_limit: 10 });
-    expect(dispatched).toBe(10);
+    expect(outcome.status).toBe("tool_rounds_exhausted");
+    if (outcome.status !== "tool_rounds_exhausted") throw new Error("unreachable");
+    expect(outcome.entries).toEqual([]);
+    expect(outcome.round_limit).toBe(10);
+    // The 10th and final round captures the request instead of dispatching it — see the dedicated test below.
+    expect(dispatched).toBe(9);
+  });
+
+  it("captures the final round's tool_use as synthetic errors instead of dispatching, so the stored transcript never carries an unpaired tool_use", async () => {
+    const early_rounds = Array.from({ length: 9 }, (_, round) =>
+      tool_use_message(`early-${round}`, "notebook_page_titles", {}),
+    );
+    const final_round = {
+      stop_reason: "tool_use",
+      content: [
+        { type: "tool_use", id: "final-a", name: "notebook_page_titles", input: {} },
+        { type: "tool_use", id: "final-b", name: "notebook_read_page", input: { page_title: "x" } },
+      ],
+    } as unknown as Message;
+    const { create_message } = scripted_creator([...early_rounds, final_round]);
+    const dispatched_ids: string[] = [];
+    const outcome = await drive_tool_loop(create_message, start, async (tool_use) => {
+      dispatched_ids.push(tool_use.id);
+      return { text: "[]", is_error: false };
+    });
+
+    expect(dispatched_ids).toHaveLength(9);
+    expect(dispatched_ids).not.toContain("final-a");
+    expect(dispatched_ids).not.toContain("final-b");
+
+    expect(outcome.status).toBe("tool_rounds_exhausted");
+    if (outcome.status !== "tool_rounds_exhausted") throw new Error("unreachable");
+    const closing_messages = outcome.messages.slice(-2);
+    expect(closing_messages[0]).toEqual({ role: "assistant", content: final_round.content });
+    expect(closing_messages[1]).toEqual({
+      role: "user",
+      content: [
+        {
+          type: "tool_result",
+          tool_use_id: "final-a",
+          content: "Tool round limit reached before this call could run.",
+          is_error: true,
+        },
+        {
+          type: "tool_result",
+          tool_use_id: "final-b",
+          content: "Tool round limit reached before this call could run.",
+          is_error: true,
+        },
+      ],
+    });
   });
 
   it("resolves reply_truncated with the partial text and the output token count on a length-limit stop", async () => {
@@ -238,6 +317,7 @@ describe("drive_tool_loop", () => {
       reply_text: "as far as I got before the",
       entries: [],
       output_tokens: 512,
+      messages: [{ role: "assistant", content: truncated.content }],
     });
   });
 
@@ -254,10 +334,11 @@ describe("drive_tool_loop", () => {
       entries: [],
       category: "cyber",
       explanation: "declined by policy",
+      messages: [{ role: "assistant", content: refusal.content }],
     });
   });
 
-  it("carries the entries already collected when a later round's request throws", async () => {
+  it("carries the entries already collected when a later round's request throws, with no messages contributed", async () => {
     let call = 0;
     const create_message = async (): Promise<Message> => {
       call += 1;
@@ -280,5 +361,6 @@ describe("drive_tool_loop", () => {
         result: { outcome: "ok", record: { faulty_statement: "f" } },
       },
     ]);
+    expect(outcome.messages).toEqual([]);
   });
 });

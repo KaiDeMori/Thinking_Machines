@@ -58,19 +58,27 @@ export interface Tool_call_entry {
 }
 
 // The main turn resolves into exactly one of these: a ready reply, or one of the nine failure states (planning/otis/resolve_and_assemble.md). Every failure carries the tool entries already dispatched — and already shown in chat — before the turn failed, so persistence and replay reproduce the visible cards ahead of the failure notice. The tier-1 request failures reuse Request_failure_outcome's payload verbatim, adding only the entries.
+// `messages` carries the turn's own contribution — everything appended beyond the replayed prefix it was handed — so a caller can persist the verbatim wire transcript alongside the derived fields above (planning/Conversation_History_and_Caching_implementation_plan.md, Step 2). Nothing reads it yet.
 export type Otis_reply_outcome =
-  | { status: "reply_ready"; reply_text: string; entries: Tool_call_entry[] }
-  | { status: "reply_truncated"; reply_text: string; entries: Tool_call_entry[]; output_tokens?: number }
-  | { status: "reply_empty"; entries: Tool_call_entry[]; content_block_types: string[] }
+  | { status: "reply_ready"; reply_text: string; entries: Tool_call_entry[]; messages: Message_param[] }
+  | {
+      status: "reply_truncated";
+      reply_text: string;
+      entries: Tool_call_entry[];
+      output_tokens?: number;
+      messages: Message_param[];
+    }
+  | { status: "reply_empty"; entries: Tool_call_entry[]; content_block_types: string[]; messages: Message_param[] }
   | {
       status: "refused";
       entries: Tool_call_entry[];
       category?: NonNullable<Refusal_stop_details["category"]>;
       explanation?: string;
+      messages: Message_param[];
     }
-  | { status: "context_exhausted"; entries: Tool_call_entry[] }
-  | { status: "tool_rounds_exhausted"; entries: Tool_call_entry[]; round_limit: number }
-  | (Request_failure_outcome & { entries: Tool_call_entry[] });
+  | { status: "context_exhausted"; entries: Tool_call_entry[]; messages: Message_param[] }
+  | { status: "tool_rounds_exhausted"; entries: Tool_call_entry[]; round_limit: number; messages: Message_param[] }
+  | (Request_failure_outcome & { entries: Tool_call_entry[]; messages: Message_param[] });
 
 // A concise, technical summary of a resolved turn for the diagnostics log and meet-Otis's status line — the two places that read a failed turn today. Deliberately not the authored chat notice (that is the transparency rollout's later step); this stays terse English, free of persona.
 export function describe_reply_failure(outcome: Otis_reply_outcome): string {
@@ -104,10 +112,11 @@ export function describe_reply_failure(outcome: Otis_reply_outcome): string {
 // A single-shot reply (no tool loop): a refusal surfaces as its own outcome so a caller falls back rather than answering with the provider's decline prose, which a 200 otherwise folds into reply text. Every other 200 yields its extracted text exactly as before — side-calls do not loop on tool_use, and a truncated reply is still usable.
 export function interpret_single_shot_reply(message: Message): Otis_reply_outcome {
   const classified = classify_model_response(message);
+  const messages: Message_param[] = [{ role: "assistant", content: message.content }];
   if (classified.status === "refused") {
-    return { ...classified, entries: [] };
+    return { ...classified, entries: [], messages };
   }
-  return { status: "reply_ready", reply_text: extract_all_text(message), entries: [] };
+  return { status: "reply_ready", reply_text: extract_all_text(message), entries: [], messages };
 }
 
 export async function request_otis_reply(
@@ -122,7 +131,7 @@ export async function request_otis_reply(
     return interpret_single_shot_reply(message);
   } catch (caught_error) {
     log_model_error({ round: 0, error: caught_error });
-    return { ...classify_request_failure(caught_error), entries: [] };
+    return { ...classify_request_failure(caught_error), entries: [], messages: [] };
   }
 }
 
@@ -154,13 +163,15 @@ export async function drive_tool_loop(
 ): Promise<Otis_reply_outcome> {
   const messages: Message_param[] = [...initial_messages];
   const entries: Tool_call_entry[] = [];
+  // Everything appended beyond the caller-supplied prefix — the turn's own contribution to the transcript.
+  const own_contribution = (): Message_param[] => messages.slice(initial_messages.length);
   for (let round = 0; round < max_tool_rounds; round += 1) {
     let message: Message;
     try {
       message = await create_message(messages);
     } catch (caught_error) {
       // The request throw is caught here, inside the loop, so the entries accumulated (and already shown in chat) this turn ride the failure state instead of being lost one frame up.
-      return { ...classify_request_failure(caught_error), entries };
+      return { ...classify_request_failure(caught_error), entries, messages: [] };
     }
     const classified = classify_model_response(message);
     // A native tool (e.g. web_search) can run long enough that Anthropic pauses the turn server-side. Resuming is a re-call with the assistant content re-appended and no new user message — the same shape the model already used to carry on.
@@ -169,31 +180,56 @@ export async function drive_tool_loop(
       continue;
     }
     if (classified.status === "completed") {
+      messages.push({ role: "assistant", content: message.content });
       const reply_text = extract_all_text(message);
       return reply_text
-        ? { status: "reply_ready", reply_text, entries }
-        : { status: "reply_empty", entries, content_block_types: message.content.map((block) => block.type) };
+        ? { status: "reply_ready", reply_text, entries, messages: own_contribution() }
+        : {
+            status: "reply_empty",
+            entries,
+            content_block_types: message.content.map((block) => block.type),
+            messages: own_contribution(),
+          };
     }
     if (classified.status === "refused") {
+      messages.push({ role: "assistant", content: message.content });
       return {
         status: "refused",
         entries,
         ...(classified.category ? { category: classified.category } : {}),
         ...(classified.explanation ? { explanation: classified.explanation } : {}),
+        messages: own_contribution(),
       };
     }
     if (classified.status === "truncated") {
+      messages.push({ role: "assistant", content: message.content });
       return {
         status: "reply_truncated",
         reply_text: extract_all_text(message),
         entries,
         ...(message.usage ? { output_tokens: message.usage.output_tokens } : {}),
+        messages: own_contribution(),
       };
     }
     if (classified.status === "context_exhausted") {
-      return { status: "context_exhausted", entries };
+      messages.push({ role: "assistant", content: message.content });
+      return { status: "context_exhausted", entries, messages: own_contribution() };
     }
     // Only classified.status === "tool_use" reaches here — the model asked to run tools.
+    // On the last permitted round, running the requested tools would produce results the model never sees, since the turn ends here regardless — so this round is captured, not dispatched. A tool_use with no matching tool_result is otherwise rejected by the API on any later request that replays this transcript, so each one gets a synthetic error result instead; it is the only synthetic content anywhere in this design.
+    if (round === max_tool_rounds - 1) {
+      messages.push({ role: "assistant", content: message.content });
+      const synthetic_results: Tool_result_block_param[] = message.content
+        .filter((block): block is Tool_use_block => block.type === "tool_use")
+        .map((block) => ({
+          type: "tool_result",
+          tool_use_id: block.id,
+          content: "Tool round limit reached before this call could run.",
+          is_error: true,
+        }));
+      messages.push({ role: "user", content: synthetic_results });
+      return { status: "tool_rounds_exhausted", entries, round_limit: max_tool_rounds, messages: own_contribution() };
+    }
     const tool_results: Tool_result_block_param[] = [];
     // Dispatched one at a time, not in parallel: tools in a round may write the same store (the notebook), and sequential dispatch keeps those writes from racing.
     for (const block of message.content) {
@@ -223,7 +259,8 @@ export async function drive_tool_loop(
       { role: "user", content: tool_results },
     );
   }
-  return { status: "tool_rounds_exhausted", entries, round_limit: max_tool_rounds };
+  // Reached only when every round up to the limit was a pause_turn resumption — the boundary check above already returns for a tool_use round.
+  return { status: "tool_rounds_exhausted", entries, round_limit: max_tool_rounds, messages: own_contribution() };
 }
 
 export async function run_otis_tool_turn(
