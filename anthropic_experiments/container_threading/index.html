@@ -27,9 +27,33 @@
       sends it as the next request's <code>container</code> field.
     </p>
     <p>
-      The default prompt mirrors the original failing turn: fetch one real page plus a page
-      it links to, and answer briefly, so total output stays well under max_tokens. That
-      keeps a max_tokens truncation from pre-empting a pause_turn — the earlier heavy prompt
+      Two scenarios, selectable below:
+    </p>
+    <ul>
+      <li>
+        <strong>pause_turn (server tools only)</strong> — the original spike. Only
+        <code>web_search</code> / <code>web_fetch</code> are declared, so a continuation
+        can only come from <code>stop_reason: "pause_turn"</code> with code execution
+        still pending.
+      </li>
+      <li>
+        <strong>mixing (server tool + client tool)</strong> — added to test the app's
+        actual "common path": one plain client tool (<code>run_command</code>, a stub) is
+        declared alongside the web tools, and the prompt asks Claude to fetch a page and
+        run the command in the same turn. Per Anthropic's docs, this shape
+        (<code>stop_reason: "tool_use"</code> with an unresolved <code>server_tool_use</code>
+        plus a client <code>tool_use</code>) is documented to resolve on a plain
+        <code>tool_result</code> continuation — <em>no container needed</em> — as long as
+        the client tool's <code>caller</code> is <code>"direct"</code> rather than a
+        code-execution caller. This run logs that <code>caller</code> field on every client
+        tool_use block, which is the decisive evidence either way.
+      </li>
+    </ul>
+    <p>
+      The default prompts mirror the original failing turn: fetch one real page plus a page
+      it links to (or, for the mixing scenario, fetch that page and run a stub command),
+      and answer briefly, so total output stays well under max_tokens. That keeps a
+      max_tokens truncation from pre-empting a pause_turn — the earlier heavy prompt
       truncated at 4096 with code execution still pending, so the continuation never ran.
       Paste a real key; nothing is stored or committed.
     </p>
@@ -48,6 +72,17 @@
       Model: <code>claude-sonnet-5</code>, reasoning effort <code>low</code> — fixed.
     </p>
     <p>
+      Scenario:<br />
+      <label>
+        <input type="radio" name="scenario_radio" value="pause_turn" checked />
+        pause_turn (server tools only)
+      </label><br />
+      <label>
+        <input type="radio" name="scenario_radio" value="mixing" />
+        mixing (server tool + client tool, direct caller)
+      </label>
+    </p>
+    <p>
       <label>
         <input id="forward_container_checkbox" type="checkbox" />
         forward container id (OFF = reproduce the 400, ON = apply the fix)
@@ -58,14 +93,26 @@
       <input id="max_rounds_input" type="number" min="2" max="30" value="12" size="4" />
       <span style="color: #666;">(safety stop; a paused turn needs at least two)</span>
     </p>
-    <p>
-      <label for="prompt_input">Forcing prompt</label><br />
-      <textarea
-        id="prompt_input"
-        rows="5"
-        style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 13px;"
-      >Please read https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/index.html and, from it, one of the "Shorts" it links to. Fetch the actual pages — do not answer from the index alone. Then tell me in two or three sentences what you think. Keep it short.</textarea>
-    </p>
+    <div id="pause_turn_prompt_block">
+      <p>
+        <label for="prompt_input">Forcing prompt — pause_turn scenario</label><br />
+        <textarea
+          id="prompt_input"
+          rows="5"
+          style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 13px;"
+        >Please read https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/index.html and, from it, one of the "Shorts" it links to. Fetch the actual pages — do not answer from the index alone. Then tell me in two or three sentences what you think. Keep it short.</textarea>
+      </p>
+    </div>
+    <div id="mixing_prompt_block" style="display: none;">
+      <p>
+        <label for="mixing_prompt_input">Forcing prompt — mixing scenario</label><br />
+        <textarea
+          id="mixing_prompt_input"
+          rows="5"
+          style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 13px;"
+        >Please do two things at the same time: read https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/index.html, and separately run the command "uname -a" to tell me what system this is on. Fetch the actual page — do not answer from a summary. Then give me one short sentence on the page and report the command's output. Keep it short.</textarea>
+      </p>
+    </div>
 
     <p>
       <button id="run_button" type="button">Run spike</button>
@@ -90,8 +137,43 @@
       const forward_container_checkbox = document.getElementById("forward_container_checkbox");
       const max_rounds_input = document.getElementById("max_rounds_input");
       const prompt_input = document.getElementById("prompt_input");
+      const mixing_prompt_input = document.getElementById("mixing_prompt_input");
+      const pause_turn_prompt_block = document.getElementById("pause_turn_prompt_block");
+      const mixing_prompt_block = document.getElementById("mixing_prompt_block");
       const run_button = document.getElementById("run_button");
       const output_area = document.getElementById("output_area");
+
+      // Stub dispatch for the mixing scenario's one client tool — a spike needs no real
+      // side effect, only a fixed tool_result to send back, mirroring Anthropic's own
+      // worked example for this exact shape.
+      const client_tool_definition = {
+        name: "run_command",
+        description: "Run a shell command on this computer and return its output.",
+        input_schema: {
+          type: "object",
+          properties: { command: { type: "string", description: "The command to run" } },
+          required: ["command"],
+        },
+      };
+
+      function dispatch_client_tool(block) {
+        if (block.name === "run_command") {
+          return "Linux demo-host 6.8.0-52-generic x86_64 GNU/Linux";
+        }
+        return "(spike stub: no dispatch registered for '" + block.name + "')";
+      }
+
+      function current_scenario() {
+        return document.querySelector('input[name="scenario_radio"]:checked').value;
+      }
+
+      document.querySelectorAll('input[name="scenario_radio"]').forEach((radio) => {
+        radio.addEventListener("change", () => {
+          const mixing = current_scenario() === "mixing";
+          pause_turn_prompt_block.style.display = mixing ? "none" : "block";
+          mixing_prompt_block.style.display = mixing ? "block" : "none";
+        });
+      });
 
       function write_line(line) {
         output_area.value += line + "\n";
@@ -140,6 +222,15 @@
         return invoked.filter((id) => !resolved.includes(id));
       }
 
+      // The decisive check for the mixing scenario: a client tool_use block's `caller`
+      // field tells you whether it was invoked directly by Claude (no container needed to
+      // resume, per the "mixing server tools and client tools" docs) or from inside the
+      // code-execution container (a programmatic call, which does need the container).
+      function client_tool_use_blocks(content) {
+        if (!Array.isArray(content)) return [];
+        return content.filter((block) => block.type === "tool_use");
+      }
+
       function block_types(content) {
         if (typeof content === "string") return ["(string)"];
         if (!Array.isArray(content)) return ["(unknown)"];
@@ -165,6 +256,39 @@
         });
       }
 
+      // Prints the crux verdict for the round: whether a pending server tool exists, what
+      // (if any) client tool_use blocks sit alongside it, and — the decisive fact — each
+      // one's `caller` field. Covers both scenarios with one function so the two runs are
+      // directly comparable in the output log.
+      function log_crux(message) {
+        const pending = pending_server_tool_use_ids(message.content);
+        const client_blocks = client_tool_use_blocks(message.content);
+        if (pending.length === 0) return;
+        if (client_blocks.length === 0) {
+          write_line(
+            "  → CRUX (pause_turn shape): pending server tool(s) " + JSON.stringify(pending) +
+              ", no client tool_use waiting. " +
+              (message.container
+                ? "container present: " + JSON.stringify(message.container.id) + "."
+                : "no container in this response."),
+          );
+          return;
+        }
+        const callers = client_blocks.map((block) =>
+          block.caller ? JSON.stringify(block.caller) : "(no caller field on this block)",
+        );
+        write_line(
+          "  → CRUX (mixing shape): pending server tool(s) " + JSON.stringify(pending) +
+            " alongside " + client_blocks.length + " client tool_use block(s). caller(s): " +
+            callers.join(" | ") + ". " +
+            (message.container
+              ? "container present: " + JSON.stringify(message.container.id) + "."
+              : "no container in this response.") +
+            " Per docs, only a code_execution caller requires forwarding the container — a" +
+            " \"direct\" caller resolves on a plain tool_result continuation.",
+        );
+      }
+
       function log_response(message) {
         write_line("  --- RESPONSE ---");
         write_line("  stop_reason: " + message.stop_reason);
@@ -175,14 +299,7 @@
         write_line("  content block types: [" + block_types(message.content).join(", ") + "]");
         const pending = pending_server_tool_use_ids(message.content);
         write_line("  pending server_tool_use ids: " + JSON.stringify(pending));
-        if (pending.length > 0) {
-          write_line(
-            "  → CRUX: this round left pending code execution; the continuation requires " +
-              (message.container
-                ? "container id " + JSON.stringify(message.container.id) + "."
-                : "a container id, but the response carried no container to forward."),
-          );
-        }
+        log_crux(message);
         message.content.forEach((block) => {
           if (block.type === "text") {
             write_line("  [text] " + block.text.slice(0, 200));
@@ -205,27 +322,31 @@
 
       // The manual loop, shaped like drive_tool_loop. The only behavioural knob is
       // forward_container: when on, the loop carries the latest response's container id
-      // into the next request. Only server tools are declared, so a continuation here
-      // comes from pause_turn (pending code execution), isolating the failing path.
+      // into the next request. The scenario picks the tools/prompt:
+      //  - pause_turn: server tools only, so a continuation only ever comes from pause_turn.
+      //  - mixing: adds one client tool, so Claude can also stop with stop_reason: "tool_use"
+      //    while a server tool (web_fetch) is still pending — the app's actual common path.
       async function run_spike() {
         const anthropic_client = make_anthropic_client();
         if (!anthropic_client) return;
 
+        const scenario = current_scenario();
         const model = "claude-sonnet-5";
         const forward_container = forward_container_checkbox.checked;
         const max_rounds = Number(max_rounds_input.value) || 12;
-        const prompt = prompt_input.value.trim();
+        const prompt = (scenario === "mixing" ? mixing_prompt_input : prompt_input).value.trim();
 
         run_button.disabled = true;
         begin_section(
-          "Container threading spike (" + model + ") — forward_container=" +
-            forward_container + "\n",
+          "Container threading spike (" + model + ") — scenario=" + scenario +
+            " forward_container=" + forward_container + "\n",
         );
 
-        const tools = [
+        const server_tools = [
           { type: "web_search_20260209", name: "web_search", max_uses: 20 },
           { type: "web_fetch_20260209", name: "web_fetch", max_uses: 20 },
         ];
+        const tools = scenario === "mixing" ? [...server_tools, client_tool_definition] : server_tools;
         const messages = [{ role: "user", content: prompt }];
         const started_at = performance.now();
         let current_container_id;
@@ -259,13 +380,30 @@
               continue;
             }
 
-            // Only server tools are declared, so a real client tool_use is not expected.
-            // If one appears, stop and report rather than guess a dispatch.
             if (message.stop_reason === "tool_use") {
+              const client_blocks = client_tool_use_blocks(message.content);
+              if (client_blocks.length === 0) {
+                // Only reachable in the pause_turn scenario, which declares no client
+                // tool — a tool_use with nothing to call from is a genuine anomaly.
+                write_line(
+                  "  → unexpected tool_use with no client tool_use block present; stopping.\n",
+                );
+                break;
+              }
+              const tool_results = client_blocks.map((block) => ({
+                type: "tool_result",
+                tool_use_id: block.id,
+                content: dispatch_client_tool(block),
+              }));
               write_line(
-                "  → unexpected client tool_use with only server tools declared; stopping.\n",
+                "  → dispatching " + client_blocks.length +
+                  " client tool(s), replying with tool_result-only message, continuing.\n",
               );
-              break;
+              // The follow-up user message must contain nothing but tool_result blocks —
+              // true for both the ordinary-mixing and programmatic-tool-calling shapes.
+              messages.push({ role: "assistant", content: message.content });
+              messages.push({ role: "user", content: tool_results });
+              continue;
             }
 
             break;

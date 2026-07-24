@@ -12,12 +12,14 @@ Seam under test: `../../src/anthropic/anthropic_client_seam.ts` (`drive_tool_loo
 
 A manual loop mirroring `drive_tool_loop` logs, per round: the request's `container` field, each replayed message's block types, and the response's `stop_reason`, top-level `container`, and any unresolved `server_tool_use` ids. The **forward container id** toggle: off omits `container` (current behaviour); on sends the prior response's `container.id` on the next request.
 
+Two scenarios, picked with a radio button:
+
+- **pause_turn (server tools only)** — the original spike. Only `web_search` / `web_fetch` are declared, so a continuation can only come from `stop_reason: "pause_turn"` with code execution still pending.
+- **mixing (server tool + client tool)** — added to test the app's actual composed-turn shape: one stub client tool (`run_command`) is declared alongside the web tools, and the prompt asks Claude to fetch a page and run the command in the same turn. Anthropic's docs describe this shape — `stop_reason: "tool_use"` with an unresolved `server_tool_use` plus a client `tool_use` — as resolving on a plain `tool_result` continuation with **no container**, provided the client tool's `caller` is `"direct"` rather than a code-execution caller (that distinction only exists for tools explicitly configured with `allowed_callers` for programmatic tool calling — none of Otis's client tools are). The harness logs that `caller` field on every client tool_use block, which is the decisive evidence.
+
 ## What the output answers
 
-- Toggle off: does a continuation after `pause_turn` fail with the 400, and did that paused response carry a non-null `container` and unresolved `server_tool_use` ids?
-- Toggle on: does the same run reach a final `stop_reason` without the 400?
+- Toggle off, pause_turn scenario: does a continuation after `pause_turn` fail with the 400, and did that paused response carry a non-null `container` and unresolved `server_tool_use` ids?
+- Toggle off, mixing scenario: does the continuation after the mixed round fail with the 400, or does the plain `tool_result`-only continuation resolve the deferred `web_fetch` on its own? What does the client tool_use block's `caller` field say?
+- Toggle on: does the same run reach a final `stop_reason` without the 400, in either scenario?
 - Does any pending round return no `container` to forward?
-
-## Definition of done
-
-State plainly whether the 400 reproduces with `container` omitted, whether forwarding `container.id` prevents it, and how a pending round with no `container` should be handled. Fold the confirmed facts into `../../planning/platform/model_providers.md`.
