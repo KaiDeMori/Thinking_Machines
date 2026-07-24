@@ -53,3 +53,12 @@ We currently have nothing similar for the onboarding and tools calls (like the S
 During testing, it would be incredibly helpful if we could simply always log the last "actions" to files in the `logs` directory.
 
 A simple const bool `file_logging_enabled` is enough.
+
+## fenced code blocks
+
+currently often get a horizontal progress bar.
+We have to try what would work better, forcing line breaks (overflow) or widening the box.
+
+### syntax highlighting
+
+We also have to investigate the option of syntax highlighting again.
