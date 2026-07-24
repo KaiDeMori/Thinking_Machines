@@ -231,8 +231,6 @@ Deletions: `build_conversation`, `escape_call_input`, `build_failure_block_to_ot
 
 The planning cascade is then re-written against the built result — `planning/platform/data_and_storage.md`, `planning/platform/model_providers.md`, `planning/otis/prompt_composition.md`, `planning/otis/resolve_and_assemble.md`, and `planning/INDEX.md`. `planning/Conversation_History_refactor_plan.md` is retired, having been consumed by this document. `Status.md` returns to a normal milestone baton pointing at the roadmap.
 
-Every entry in `planning/misc_findings_during_redesign.md` is dispatched to wherever it belongs, and that file is deleted.
-
 ## Test surface
 
 Rewritten by this overhaul: `tests/otis/topic_turn.test.ts` (the `build_conversation` reconstruction is deleted outright), `tests/anthropic/tool_loop.test.ts`, `tests/storage/topic_store.test.ts`, `tests/storage/conversation_store.test.ts`, `tests/otis/system_notices.test.ts`.

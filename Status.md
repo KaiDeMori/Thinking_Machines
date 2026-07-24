@@ -19,7 +19,6 @@ While the overhaul runs, the rest of the planning cascade describes the design b
 ## Pointers
 
 - **The overhaul (current work, supersedes the roadmap)** — `planning/Conversation_History_and_Caching_implementation_plan.md`
-- Everything else found along the way — `planning/misc_findings_during_redesign.md`
 - Roadmap & milestones (build status + the `[OPEN]` items) — `planning/roadmap_and_milestones.md`
 - The map of the cascade — `planning/INDEX.md`
 - HandOver protocol — `prompts/HandOver_protocol.md`
