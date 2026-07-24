@@ -227,7 +227,7 @@ export async function run_otis_tool_turn(
   // The request throw is caught inside drive_tool_loop now (so the accumulated entries survive it), leaving no outer catch to keep here.
   let round = 0;
   const create_and_log_message: Message_creator = async (messages) => {
-    // The opening round logs the whole request; later rounds log only the appended tail, so the static request block is not repeated every round.
+    // Round 0 carries the request envelope; later rounds only appended one message, logged as the tail. The flag marks that this turn's prompt is recorded at turn start, so the abbreviated log can drop the re-sent history.
     if (round === 0) {
       log_model_request({ round, request, messages_logged_elsewhere: true });
     } else {
