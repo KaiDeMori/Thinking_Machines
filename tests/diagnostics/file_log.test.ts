@@ -91,6 +91,21 @@ describe("file_log — abbreviate_log_body", () => {
     const message = { role: "user", content: "how can you be sure?" };
     expect(abbreviate_log_body(message)).toEqual(message);
   });
+
+  it("removes a thinking block's signature while keeping its other fields", () => {
+    const abbreviated = abbreviate_log_body({
+      content: [
+        { type: "thinking", thinking: "", signature: "EsYCCokBCBAYAipA..." },
+        { type: "text", text: "The answer is Alice." },
+      ],
+    }) as { content: Record<string, unknown>[] };
+    expect(abbreviated.content[0]).toEqual({
+      type: "thinking",
+      thinking: "",
+      signature: "[signature removed in abbreviated log]",
+    });
+    expect(abbreviated.content[1]).toEqual({ type: "text", text: "The answer is Alice." });
+  });
 });
 
 describe("file_log — plan_request_envelope", () => {

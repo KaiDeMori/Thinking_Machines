@@ -140,12 +140,22 @@ export function abbreviate_log_body(body: unknown): unknown {
   if (Array.isArray(body.tools)) {
     result.tools = body.tools.map(abbreviate_tool_definition);
   }
+  if (Array.isArray(body.content)) {
+    result.content = body.content.map(abbreviate_content_block);
+  }
   return result;
 }
 
 function abbreviate_tool_definition(tool: unknown): unknown {
   if (!is_plain_object(tool) || typeof tool.description !== "string") return tool;
   return { ...tool, description: "[description removed in abbreviated log]" };
+}
+
+function abbreviate_content_block(block: unknown): unknown {
+  if (!is_plain_object(block) || block.type !== "thinking" || typeof block.signature !== "string") {
+    return block;
+  }
+  return { ...block, signature: "[signature removed in abbreviated log]" };
 }
 
 function is_plain_object(value: unknown): value is Record<string, unknown> {
