@@ -35,8 +35,7 @@ const otis_reply_max_tokens = 4096;
 
 const turn_log = create_logger("turn");
 
-// A ready reply runs the deferred reveal; a resolved failure is already a completed turn to
-// re-render; a can't-start (no user) is the only genuine pre-flight failure the caller surfaces.
+// A ready reply runs the deferred reveal; a resolved failure is already a completed turn to re-render; a can't-start (no user) is the only genuine pre-flight failure the caller surfaces.
 export type Turn_execution_result =
   | { kind: "reply_ready" }
   | { kind: "resolved_failure" }
@@ -115,8 +114,7 @@ export async function execute_pending_turn(
   return { kind: "reply_ready" };
 }
 
-// Maps a resolved failure Otis_reply_outcome to its persisted form — dropping the entries (they
-// persist separately in tool_entries) and the truncated partial reply (it rides otis_reply).
+// Maps a resolved failure Otis_reply_outcome to its persisted form — dropping the entries (they persist separately in tool_entries) and the truncated partial reply (it rides otis_reply).
 export function to_stored_reply_status(
   outcome: Exclude<Otis_reply_outcome, { status: "reply_ready" }>,
 ): Stored_reply_status {
@@ -183,8 +181,7 @@ export function build_conversation(
           {
             type: "tool_result",
             tool_use_id: synthetic_id,
-            // The entry renderer owns its own escaping (it emits real markers via wrap_shown_in_chat),
-            // so its output is not re-escaped here — that would neutralize the very markers it produced.
+            // The entry renderer owns its own escaping (it emits real markers via wrap_shown_in_chat), so its output is not re-escaped here — that would neutralize the very markers it produced.
             content: render_entry_to_otis(entry, registry),
             is_error: entry.result.outcome === "error",
           },
@@ -192,9 +189,7 @@ export function build_conversation(
       });
     });
     if (turn.resolved_status) {
-      // The failure block replaces otis_reply in the assistant slot — occupying the reply slot keeps
-      // the user/assistant alternation valid, and the framing line plus <shown_in_chat> mark it as
-      // machinery to Otis. A truncation's partial reply (Otis's real words) precedes the block.
+      // The failure block replaces otis_reply in the assistant slot — occupying the reply slot keeps the user/assistant alternation valid, and the framing line plus <shown_in_chat> mark it as machinery to Otis. A truncation's partial reply (Otis's real words) precedes the block.
       const partial_reply = turn.otis_reply ? `${escape_shown_in_chat_markers(turn.otis_reply)}\n\n` : "";
       conversation.push({
         role: "assistant",
@@ -208,10 +203,7 @@ export function build_conversation(
   return conversation;
 }
 
-// A replayed tool call is context-only — never re-executed — so neutralizing a stray marker in its
-// arguments is safe: escaping over the serialized form can only touch string values (the tag is
-// never a JSON key or structural token), and the escaped form introduces no `"` or `\`, so the JSON
-// stays valid and round-trips.
+// A replayed tool call is context-only — never re-executed — so neutralizing a stray marker in its arguments is safe: escaping over the serialized form can only touch string values (the tag is never a JSON key or structural token), and the escaped form introduces no `"` or `\`, so the JSON stays valid and round-trips.
 function escape_call_input(call_input: unknown): unknown {
   return JSON.parse(escape_shown_in_chat_markers(JSON.stringify(call_input)));
 }

@@ -8,8 +8,7 @@ import { person_information_tool_bundle } from "./person_information_tool";
 
 const tool_log = create_logger("tools");
 
-// A bundle with no dispatch carries dispatch-less native tools (e.g. web_search) — server-executed,
-// so a call to one never arrives as a tool_use block for us to route.
+// A bundle with no dispatch carries dispatch-less native tools (e.g. web_search) — server-executed, so a call to one never arrives as a tool_use block for us to route.
 export interface Tool_bundle {
   tools: Anthropic.ToolUnion[];
   dispatch?: Tool_dispatch;

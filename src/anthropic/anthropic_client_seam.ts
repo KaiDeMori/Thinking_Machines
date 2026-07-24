@@ -37,8 +37,7 @@ export async function verify_api_key_connection(
   return { status: "connection_ok" };
 }
 
-// On the error arm, `status` is the tool-specific resolved state — opaque here; the tool's renderer
-// interprets it — and `detail` carries a reason where one exists. A plain tool sets only `detail`.
+// On the error arm, `status` is the tool-specific resolved state — opaque here; the tool's renderer interprets it — and `detail` carries a reason where one exists. A plain tool sets only `detail`.
 export type Tool_entry_result =
   | { outcome: "ok"; record: Record<string, unknown> }
   | { outcome: "error"; status?: string; detail?: string };
@@ -49,11 +48,7 @@ export interface Tool_call_entry {
   result: Tool_entry_result;
 }
 
-// The main turn resolves into exactly one of these: a ready reply, or one of the nine failure
-// states (planning/otis/resolve_and_assemble.md). Every failure carries the tool entries
-// already dispatched — and already shown in chat — before the turn failed, so persistence and
-// replay reproduce the visible cards ahead of the failure notice. The tier-1 request failures
-// reuse Request_failure_outcome's payload verbatim, adding only the entries.
+// The main turn resolves into exactly one of these: a ready reply, or one of the nine failure states (planning/otis/resolve_and_assemble.md). Every failure carries the tool entries already dispatched — and already shown in chat — before the turn failed, so persistence and replay reproduce the visible cards ahead of the failure notice. The tier-1 request failures reuse Request_failure_outcome's payload verbatim, adding only the entries.
 export type Otis_reply_outcome =
   | { status: "reply_ready"; reply_text: string; entries: Tool_call_entry[] }
   | { status: "reply_truncated"; reply_text: string; entries: Tool_call_entry[]; output_tokens?: number }
@@ -68,9 +63,7 @@ export type Otis_reply_outcome =
   | { status: "tool_rounds_exhausted"; entries: Tool_call_entry[]; round_limit: number }
   | (Request_failure_outcome & { entries: Tool_call_entry[] });
 
-// A concise, technical summary of a resolved turn for the diagnostics log and meet-Otis's status
-// line — the two places that read a failed turn today. Deliberately not the authored chat notice
-// (that is the transparency rollout's later step); this stays terse English, free of persona.
+// A concise, technical summary of a resolved turn for the diagnostics log and meet-Otis's status line — the two places that read a failed turn today. Deliberately not the authored chat notice (that is the transparency rollout's later step); this stays terse English, free of persona.
 export function describe_reply_failure(outcome: Otis_reply_outcome): string {
   switch (outcome.status) {
     case "reply_ready":
@@ -99,10 +92,7 @@ export function describe_reply_failure(outcome: Otis_reply_outcome): string {
   }
 }
 
-// A single-shot reply (no tool loop): a refusal surfaces as its own outcome so a caller falls back
-// rather than answering with the provider's decline prose, which a 200 otherwise folds into reply
-// text. Every other 200 yields its extracted text exactly as before — side-calls do not loop on
-// tool_use, and a truncated reply is still usable.
+// A single-shot reply (no tool loop): a refusal surfaces as its own outcome so a caller falls back rather than answering with the provider's decline prose, which a 200 otherwise folds into reply text. Every other 200 yields its extracted text exactly as before — side-calls do not loop on tool_use, and a truncated reply is still usable.
 export function interpret_single_shot_reply(message: Anthropic.Message): Otis_reply_outcome {
   const classified = classify_model_response(message);
   if (classified.status === "refused") {
@@ -127,8 +117,7 @@ export async function request_otis_reply(
   }
 }
 
-// A dispatch either returns transient text (plain tools) or declares a persistent entry, from
-// which the loop derives the live text and error flag — the two can never disagree by construction.
+// A dispatch either returns transient text (plain tools) or declares a persistent entry, from which the loop derives the live text and error flag — the two can never disagree by construction.
 export interface Text_tool_result {
   text: string;
   is_error: boolean;
@@ -161,14 +150,11 @@ export async function drive_tool_loop(
     try {
       message = await create_message(messages);
     } catch (caught_error) {
-      // The request throw is caught here, inside the loop, so the entries accumulated (and already
-      // shown in chat) this turn ride the failure state instead of being lost one frame up.
+      // The request throw is caught here, inside the loop, so the entries accumulated (and already shown in chat) this turn ride the failure state instead of being lost one frame up.
       return { ...classify_request_failure(caught_error), entries };
     }
     const classified = classify_model_response(message);
-    // A native tool (e.g. web_search) can run long enough that Anthropic pauses the turn
-    // server-side. Resuming is a re-call with the assistant content re-appended and no new
-    // user message — the same shape the model already used to carry on.
+    // A native tool (e.g. web_search) can run long enough that Anthropic pauses the turn server-side. Resuming is a re-call with the assistant content re-appended and no new user message — the same shape the model already used to carry on.
     if (classified.status === "pause") {
       messages.push({ role: "assistant", content: message.content });
       continue;
@@ -200,8 +186,7 @@ export async function drive_tool_loop(
     }
     // Only classified.status === "tool_use" reaches here — the model asked to run tools.
     const tool_results: Anthropic.ToolResultBlockParam[] = [];
-    // Dispatched one at a time, not in parallel: tools in a round may write the same store (the
-    // notebook), and sequential dispatch keeps those writes from racing.
+    // Dispatched one at a time, not in parallel: tools in a round may write the same store (the notebook), and sequential dispatch keeps those writes from racing.
     for (const block of message.content) {
       if (block.type !== "tool_use") continue;
       const result = await dispatch(block);
@@ -210,8 +195,7 @@ export async function drive_tool_loop(
       if ("entry" in result) {
         const entry: Tool_call_entry = { tool_name: block.name, call_input: block.input, result: result.entry };
         entries.push(entry);
-        // The live tool_result and the stored entry's replay must be the same words; deriving
-        // the text through the injected renderer leaves no second source to drift.
+        // The live tool_result and the stored entry's replay must be the same words; deriving the text through the injected renderer leaves no second source to drift.
         text = render_entry(entry);
         is_error = result.entry.outcome === "error";
       } else {
@@ -240,8 +224,7 @@ export async function run_otis_tool_turn(
   render_entry: Render_tool_entry = no_renderer_injected,
 ): Promise<Otis_reply_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
-  // The request throw is caught inside drive_tool_loop now (so the accumulated entries survive it),
-  // leaving no outer catch to keep here.
+  // The request throw is caught inside drive_tool_loop now (so the accumulated entries survive it), leaving no outer catch to keep here.
   let round = 0;
   const create_and_log_message: Message_creator = async (messages) => {
     // The opening round logs the whole request; later rounds log only the appended tail, so the static request block is not repeated every round.

@@ -220,8 +220,7 @@ async function initialize_meet_otis_step(
         return;
       }
       const closes_meeting = pending_turn.wraps || otis_ended_meeting;
-      // A reply_ready reply always carries non-empty text now (an empty reply resolves to
-      // reply_empty, caught above), so no empty-reply fallback is reachable here.
+      // A reply_ready reply always carries non-empty text now (an empty reply resolves to reply_empty, caught above), so no empty-reply fallback is reachable here.
       const reply_to_store = outcome.reply_text;
       pending_turn.otis_reply = reply_to_store;
       await store_conversation_reply(

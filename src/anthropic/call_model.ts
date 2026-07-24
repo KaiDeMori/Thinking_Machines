@@ -64,9 +64,7 @@ export type Call_model_outcome =
   | { status: "refused"; category?: NonNullable<Anthropic.RefusalStopDetails["category"]>; explanation?: string }
   | { status: "request_failed"; detail: string };
 
-// Single request/response, deliberately not looping on stop_reason: "pause_turn" — that resume
-// behavior belongs to drive_tool_loop's multi-round tool_use pattern. A caller that gets back a
-// non-final stop_reason treats it as its own transient failure and retries with a fresh call.
+// Single request/response, deliberately not looping on stop_reason: "pause_turn" — that resume behavior belongs to drive_tool_loop's multi-round tool_use pattern. A caller that gets back a non-final stop_reason treats it as its own transient failure and retries with a fresh call.
 export async function call_model(
   api_key: string,
   options: Call_model_options,
@@ -80,10 +78,7 @@ export async function call_model(
     call_model_log.log(
       `call_model — ${options.model}${options.online ? " (online)" : ""} stop_reason=${message.stop_reason}`,
     );
-    // A refusal is a deterministic decline, not a transient fault — surfaced as its own outcome so
-    // callers never retry it or mistake the empty/partial content for an unparseable response. Every
-    // other classified status (tool_use, pause, truncated, context_exhausted) still falls through to
-    // message_ready — breaking those out into outcomes of their own is not this call's job.
+    // A refusal is a deterministic decline, not a transient fault — surfaced as its own outcome so callers never retry it or mistake the empty/partial content for an unparseable response. Every other classified status (tool_use, pause, truncated, context_exhausted) still falls through to message_ready — breaking those out into outcomes of their own is not this call's job.
     const classified = classify_model_response(message);
     if (classified.status === "refused") {
       return classified;
@@ -99,8 +94,7 @@ export async function call_model(
   }
 }
 
-// A thin, generic seam helper — parses the first text block as JSON. Callers validate the
-// resulting shape themselves, since each structured-output schema differs.
+// A thin, generic seam helper — parses the first text block as JSON. Callers validate the resulting shape themselves, since each structured-output schema differs.
 export function extract_structured_output(message: Anthropic.Message): unknown | null {
   const text_block = message.content.find(
     (block): block is Anthropic.TextBlock => block.type === "text",
