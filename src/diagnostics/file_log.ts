@@ -4,10 +4,10 @@ import { file_log_route } from "../dev/file_log_route";
 
 // The master switch for the whole feature; set to false to turn all file logging off.
 const file_logging_enabled = true;
-// Routes logging through the abbreviated path: the conversation is logged as events (each piece
-// once, from its source) and the static request envelope is shrunk. Set to false for the full
-// reference log that records every request and response verbatim. Only consulted while file logging
-// is active.
+// De-duplication is unconditional — the log records each message once, verbatim, never the re-sent
+// history. This flag governs only whether a logged envelope's content is shrunk: on, the system
+// prompt becomes its line count and tool descriptions a marker; off keeps them verbatim. Only
+// consulted while file logging is active.
 const create_abbreviated_logs = true;
 const default_log_key = "session";
 
@@ -22,13 +22,20 @@ interface Log_section {
   body: unknown;
 }
 
+export interface Logged_request_progress {
+  message_count: number;
+  envelope_json?: string;
+}
+
+// Per topic, how much of its request has already been logged, so each turn logs only what is new.
+const request_progress = new Map<string, Logged_request_progress>();
+
 export function log_turn_start(parts: {
   label: string;
   intent_id?: string;
   model: string;
   reasoning_effort?: string;
   thinking_type?: string;
-  user_prompt?: string;
 }): void {
   const summary = [
     `intent=${parts.intent_id ?? "—"}`,
@@ -38,61 +45,55 @@ export function log_turn_start(parts: {
   ]
     .filter(Boolean)
     .join(" ");
-  // In the abbreviated path the new user prompt is logged here once, from its source, so the request
-  // never has to carry the whole conversation. The full path keeps its verbatim messages instead.
-  const sections: Log_section[] =
-    create_abbreviated_logs && parts.user_prompt !== undefined
-      ? [{ title: "user_prompt", body: parts.user_prompt }]
-      : [];
-  append_log_entry(`turn_start · ${parts.label} · ${summary}`, sections);
+  append_log_entry(`turn_start · ${parts.label} · ${summary}`, []);
 }
 
 export function log_turn_outcome(detail: string): void {
   append_log_entry(`turn_outcome · ${detail}`, []);
 }
 
+// The tool loop logs incrementally: each round records only the messages new since the last log for
+// this topic, plus the envelope when it changed. A single-shot call (no incremental flag) has no
+// accumulating history, so it logs its whole request once and leaves the topic's progress untouched.
 export function log_model_request(parts: {
   round: number;
-  request?: Anthropic.MessageCreateParamsNonStreaming;
-  messages_tail?: Anthropic.MessageParam[];
-  messages_logged_elsewhere?: boolean;
+  request: Anthropic.MessageCreateParamsNonStreaming;
+  incremental?: boolean;
 }): void {
-  const sections = create_abbreviated_logs
-    ? abbreviated_request_sections(parts)
-    : full_request_sections(parts);
-  if (sections === null) return;
+  if (!parts.incremental) {
+    append_log_entry(`model → · round ${parts.round}`, [{ title: "request", body: parts.request }]);
+    return;
+  }
+  const previous = request_progress.get(current_log_key) ?? { message_count: 0 };
+  const { sections, progress } = plan_incremental_request(previous, parts.request);
+  request_progress.set(current_log_key, progress);
+  if (sections.length === 0) return;
   append_log_entry(`model → · round ${parts.round}`, sections);
 }
 
-function full_request_sections(parts: {
-  request?: Anthropic.MessageCreateParamsNonStreaming;
-  messages_tail?: Anthropic.MessageParam[];
-}): Log_section[] {
-  return parts.request !== undefined
-    ? [{ title: "request", body: parts.request }]
-    : [{ title: "messages (appended this round)", body: parts.messages_tail ?? [] }];
-}
-
-// The appended tool_result of a later round is already recorded by log_tool_call, so the abbreviated
-// path drops the tail. On the first round the request is logged as the envelope only when the prompt
-// is logged elsewhere (the turn path); a single-shot call keeps its messages, its only record.
-function abbreviated_request_sections(parts: {
-  request?: Anthropic.MessageCreateParamsNonStreaming;
-  messages_tail?: Anthropic.MessageParam[];
-  messages_logged_elsewhere?: boolean;
-}): Log_section[] | null {
-  if (parts.request === undefined) return null;
-  const body = parts.messages_logged_elsewhere
-    ? request_without_messages(parts.request)
-    : parts.request;
-  return [{ title: "request", body }];
-}
-
-function request_without_messages(
+/**
+ * Given what a topic's log already holds, works out what a request adds: the envelope when it differs
+ * from the last one logged, and only the messages appended since. Assistant messages are dropped —
+ * they are the model's responses, logged once already — so only new user prompts and tool results
+ * remain. Pure, so the increment logic is testable without touching the log transport.
+ */
+export function plan_incremental_request(
+  progress: Logged_request_progress,
   request: Anthropic.MessageCreateParamsNonStreaming,
-): Omit<Anthropic.MessageCreateParamsNonStreaming, "messages"> {
-  const { messages: _messages, ...envelope } = request;
-  return envelope;
+): { sections: Log_section[]; progress: Logged_request_progress } {
+  const { messages, ...envelope } = request;
+  const envelope_json = JSON.stringify(envelope);
+  const sections: Log_section[] = [];
+  if (envelope_json !== progress.envelope_json) {
+    sections.push({ title: "request envelope", body: envelope });
+  }
+  const new_user_messages = messages
+    .slice(progress.message_count)
+    .filter((message) => message.role === "user");
+  if (new_user_messages.length > 0) {
+    sections.push({ title: "messages", body: new_user_messages });
+  }
+  return { sections, progress: { message_count: messages.length, envelope_json } };
 }
 
 export function log_model_response(parts: { round: number; message: Anthropic.Message }): void {

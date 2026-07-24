@@ -71,7 +71,6 @@ export async function execute_pending_turn(
     model: otis_model,
     reasoning_effort: otis_reasoning_effort,
     thinking_type: otis_thinking_type,
-    user_prompt: pending_turn.user_prompt,
   });
 
   const outcome = await run_otis_turn({

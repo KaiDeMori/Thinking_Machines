@@ -1,7 +1,12 @@
 import { describe, it, expect } from "vitest";
+import type Anthropic from "@anthropic-ai/sdk";
 
 import { key_to_safe_filename_stem } from "@src/dev/file_log_dev_plugin";
-import { abbreviate_log_body, format_log_entry } from "@src/diagnostics/file_log";
+import {
+  abbreviate_log_body,
+  format_log_entry,
+  plan_incremental_request,
+} from "@src/diagnostics/file_log";
 
 describe("file_log — key_to_safe_filename_stem", () => {
   it("passes a UUID through unchanged", () => {
@@ -85,5 +90,59 @@ describe("file_log — abbreviate_log_body", () => {
   it("passes a body that is not a request object through unchanged", () => {
     const message = { role: "user", content: "how can you be sure?" };
     expect(abbreviate_log_body(message)).toEqual(message);
+  });
+});
+
+describe("file_log — plan_incremental_request", () => {
+  const make_request = (
+    messages: Anthropic.MessageParam[],
+  ): Anthropic.MessageCreateParamsNonStreaming => ({
+    model: "test-model",
+    max_tokens: 10,
+    system: "system text",
+    tools: [],
+    messages,
+  });
+
+  it("emits the envelope and the first user message from empty progress", () => {
+    const request = make_request([{ role: "user", content: "hello" }]);
+    const { sections, progress } = plan_incremental_request({ message_count: 0 }, request);
+    expect(sections.map((section) => section.title)).toEqual(["request envelope", "messages"]);
+    expect(sections[1].body).toEqual([{ role: "user", content: "hello" }]);
+    expect(progress.message_count).toBe(1);
+  });
+
+  it("skips the envelope when it has not changed and logs only the new user message", () => {
+    const first = plan_incremental_request(
+      { message_count: 0 },
+      make_request([{ role: "user", content: "u1" }]),
+    );
+    const { sections } = plan_incremental_request(
+      first.progress,
+      make_request([
+        { role: "user", content: "u1" },
+        { role: "assistant", content: "a1" },
+        { role: "user", content: "u2" },
+      ]),
+    );
+    expect(sections.map((section) => section.title)).toEqual(["messages"]);
+    expect(sections[0].body).toEqual([{ role: "user", content: "u2" }]);
+  });
+
+  it("drops assistant messages from the newly appended slice", () => {
+    const first = plan_incremental_request(
+      { message_count: 0 },
+      make_request([{ role: "user", content: "u1" }]),
+    );
+    const { sections } = plan_incremental_request(
+      first.progress,
+      make_request([
+        { role: "user", content: "u1" },
+        { role: "assistant", content: "tool_use" },
+        { role: "user", content: "tool_result" },
+      ]),
+    );
+    expect(sections.map((section) => section.title)).toEqual(["messages"]);
+    expect(sections[0].body).toEqual([{ role: "user", content: "tool_result" }]);
   });
 });
