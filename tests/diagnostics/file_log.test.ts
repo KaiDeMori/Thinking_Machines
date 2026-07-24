@@ -57,28 +57,12 @@ describe("file_log — format_log_entry", () => {
 });
 
 describe("file_log — abbreviate_log_body", () => {
-  it("collapses the system prompt to a placeholder carrying its length", () => {
-    const abbreviated = abbreviate_log_body({ system: "x".repeat(6000) }) as { system: string };
-    expect(abbreviated.system).toBe("[system · 6000 chars]");
-  });
-
-  it("collapses a thinking signature to a placeholder carrying its length", () => {
-    const abbreviated = abbreviate_log_body({
-      content: [{ type: "thinking", thinking: "", signature: "y".repeat(570) }],
-    }) as { content: { signature: string }[] };
-    expect(abbreviated.content[0].signature).toBe("[signature · 570 chars]");
-  });
-
-  it("replaces the tools array with a count and the tool names", () => {
-    const abbreviated = abbreviate_log_body({
-      tools: [{ name: "notebook_read_page", input_schema: {} }, { name: "web_search", type: "web_search_20260318" }],
-    }) as { tools: string };
-    expect(abbreviated.tools).toBe("2 tools: notebook_read_page, web_search");
-  });
-
-  it("leaves real conversation content untouched", () => {
-    const messages = [{ role: "user", content: "how can you be sure?" }];
-    const abbreviated = abbreviate_log_body({ messages }) as { messages: unknown[] };
-    expect(abbreviated.messages).toEqual(messages);
+  it("passes the body through unchanged while the seam holds no rules yet", () => {
+    const body = {
+      system: "x".repeat(6000),
+      messages: [{ role: "user", content: "how can you be sure?" }],
+      tools: [{ name: "notebook_read_page", input_schema: {} }],
+    };
+    expect(abbreviate_log_body(body)).toBe(body);
   });
 });

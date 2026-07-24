@@ -4,13 +4,11 @@ import { file_log_route } from "../dev/file_log_route";
 
 // The master switch for the whole feature; set to false to turn all file logging off.
 const file_logging_enabled = true;
-// When on, the single log file collapses the static, repeated bulk — the system prompt, the tool
-// definitions, and the thinking signatures — to short placeholders, leaving the real conversation
-// content intact. Only consulted while file logging is active; set to false to log everything in full.
+// Routes logging through the abbreviated path, which for now passes everything through unchanged, so
+// the file is still the full log. Specific parts get replaced there one at a time. Only consulted
+// while file logging is active.
 const create_abbreviated_logs = true;
 const default_log_key = "session";
-
-const abbreviated_placeholder_keys = new Set(["system", "signature"]);
 
 let current_log_key = default_log_key;
 
@@ -93,36 +91,12 @@ export function abbreviate_sections(sections: Log_section[]): Log_section[] {
 }
 
 /**
- * Collapses the repeated, static-in-source parts of a logged request or response to short
- * placeholders that keep their identity and size, so a single file stays readable across many turns.
- * Every other value — user prompts, replies, tool inputs and results — passes through untouched.
+ * The seam where the abbreviated log path will replace specific parts of a logged request or
+ * response. It passes everything through unchanged for now; each part is handled here on purpose,
+ * one at a time.
  */
 export function abbreviate_log_body(body: unknown): unknown {
-  return abbreviate_value(body, null);
-}
-
-function abbreviate_value(value: unknown, key: string | null): unknown {
-  if (typeof value === "string") {
-    return key !== null && abbreviated_placeholder_keys.has(key) ? `[${key} · ${value.length} chars]` : value;
-  }
-  if (Array.isArray(value)) {
-    return key === "tools" ? summarize_tool_definitions(value) : value.map((item) => abbreviate_value(item, null));
-  }
-  if (value !== null && typeof value === "object") {
-    const result: Record<string, unknown> = {};
-    for (const [child_key, child_value] of Object.entries(value)) {
-      result[child_key] = abbreviate_value(child_value, child_key);
-    }
-    return result;
-  }
-  return value;
-}
-
-function summarize_tool_definitions(tools: unknown[]): string {
-  const names = tools.map((tool) =>
-    tool !== null && typeof tool === "object" && "name" in tool ? String((tool as { name: unknown }).name) : "?",
-  );
-  return `${names.length} tools: ${names.join(", ")}`;
+  return body;
 }
 
 // The timestamp is passed in rather than read here, to keep this pure and testable.
