@@ -13,7 +13,7 @@ interface File_log_body {
   text: string;
 }
 
-export function sanitize_key(raw_key: unknown): string {
+export function key_to_safe_filename_stem(raw_key: unknown): string {
   if (typeof raw_key !== "string") return fallback_key;
   const cleaned = raw_key.replace(/[^A-Za-z0-9._-]/g, "").replace(/\.{2,}/g, "");
   return cleaned.length > 0 ? cleaned : fallback_key;
@@ -58,7 +58,7 @@ function read_request_body(request: IncomingMessage): Promise<File_log_body> {
           reject(new Error("Body must be { key: string, text: string }."));
           return;
         }
-        resolve({ key: sanitize_key(parsed.key), text: parsed.text });
+        resolve({ key: key_to_safe_filename_stem(parsed.key), text: parsed.text });
       } catch (error: unknown) {
         reject(new Error(describe_error(error)));
       }

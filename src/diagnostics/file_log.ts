@@ -11,7 +11,7 @@ export function set_log_key(key: string): void {
   current_log_key = key.trim() || default_log_key;
 }
 
-interface Record_section {
+interface Log_section {
   title: string;
   body: unknown;
 }
@@ -31,11 +31,11 @@ export function log_turn_start(parts: {
   ]
     .filter(Boolean)
     .join(" ");
-  append_record(`turn_start · ${parts.label} · ${summary}`, []);
+  append_log_entry(`turn_start · ${parts.label} · ${summary}`, []);
 }
 
 export function log_turn_outcome(detail: string): void {
-  append_record(`turn_outcome · ${detail}`, []);
+  append_log_entry(`turn_outcome · ${detail}`, []);
 }
 
 export function log_model_request(parts: {
@@ -43,11 +43,11 @@ export function log_model_request(parts: {
   request?: Anthropic.MessageCreateParamsNonStreaming;
   messages_tail?: Anthropic.MessageParam[];
 }): void {
-  const sections: Record_section[] =
+  const sections: Log_section[] =
     parts.request !== undefined
       ? [{ title: "request", body: parts.request }]
       : [{ title: "messages (appended this round)", body: parts.messages_tail ?? [] }];
-  append_record(`model → · round ${parts.round}`, sections);
+  append_log_entry(`model → · round ${parts.round}`, sections);
 }
 
 export function log_model_response(parts: { round: number; message: Anthropic.Message }): void {
@@ -55,32 +55,32 @@ export function log_model_response(parts: { round: number; message: Anthropic.Me
   const usage = message.usage
     ? ` · in=${message.usage.input_tokens} out=${message.usage.output_tokens} tok`
     : "";
-  append_record(`model ← · round ${parts.round} · stop_reason=${message.stop_reason}${usage}`, [
+  append_log_entry(`model ← · round ${parts.round} · stop_reason=${message.stop_reason}${usage}`, [
     { title: "response", body: message },
   ]);
 }
 
 export function log_model_error(parts: { round: number; error: unknown }): void {
-  append_record(`model ✗ · round ${parts.round}`, [{ title: "error", body: describe_error(parts.error) }]);
+  append_log_entry(`model ✗ · round ${parts.round}`, [{ title: "error", body: describe_error(parts.error) }]);
 }
 
 export function log_tool_call(parts: { tool_name: string; input: unknown; result: unknown }): void {
-  append_record(`tool · ${parts.tool_name}`, [
+  append_log_entry(`tool · ${parts.tool_name}`, [
     { title: "input", body: parts.input },
     { title: "result", body: parts.result },
   ]);
 }
 
 export function log_onboarding_step(step: string): void {
-  append_record(`onboarding · reached step: ${step}`, []);
+  append_log_entry(`onboarding · reached step: ${step}`, []);
 }
 
-function append_record(header: string, sections: Record_section[]): void {
+function append_log_entry(header: string, sections: Log_section[]): void {
   if (!logging_active()) return;
-  send_record(current_log_key, format_record(new Date().toISOString(), header, sections));
+  send_log_entry(current_log_key, format_log_entry(new Date().toISOString(), header, sections));
 }
 
-export function format_record(timestamp: string, header: string, sections: Record_section[]): string {
+export function format_log_entry(timestamp: string, header: string, sections: Log_section[]): string {
   const lines = [`## ${timestamp} · ${header}`];
   for (const section of sections) {
     lines.push("", `${section.title}:`);
@@ -109,7 +109,7 @@ function logging_active(): boolean {
   return file_logging_enabled && import.meta.env.DEV && import.meta.env.MODE !== "test";
 }
 
-function send_record(key: string, text: string): void {
+function send_log_entry(key: string, text: string): void {
   void fetch(file_log_route, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
