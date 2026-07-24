@@ -13,6 +13,7 @@ import {
 } from "./anthropic_models";
 import { classify_model_response } from "./model_response_outcome";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
+import { log_model_error, log_model_request, log_model_response } from "../diagnostics/file_log";
 
 const call_model_log = create_logger("call-model");
 
@@ -72,8 +73,10 @@ export async function call_model(
 ): Promise<Call_model_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
   const request = build_call_model_request(options);
+  log_model_request({ round: 0, request });
   try {
     const message = await anthropic_client.messages.create(request);
+    log_model_response({ round: 0, message });
     call_model_log.log(
       `call_model — ${options.model}${options.online ? " (online)" : ""} stop_reason=${message.stop_reason}`,
     );
@@ -87,6 +90,7 @@ export async function call_model(
     }
     return { status: "message_ready", message };
   } catch (caught_error) {
+    log_model_error({ round: 0, error: caught_error });
     const detail = describe_request_failure(caught_error);
     call_model_log.warn(`call_model failed — ${options.model}: ${detail}`, {
       instruction: preview_for_log(options.instruction, 120),

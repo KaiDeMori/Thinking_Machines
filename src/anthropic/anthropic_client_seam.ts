@@ -11,6 +11,7 @@ import {
   classify_request_failure,
   type Request_failure_outcome,
 } from "./model_response_outcome";
+import { log_model_error, log_model_request, log_model_response } from "../diagnostics/file_log";
 
 export function create_anthropic_client(api_key: string): Anthropic {
   return new Anthropic({
@@ -115,10 +116,13 @@ export async function request_otis_reply(
   request: Anthropic.MessageCreateParamsNonStreaming,
 ): Promise<Otis_reply_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
+  log_model_request({ round: 0, request });
   try {
     const message = await anthropic_client.messages.create(request);
+    log_model_response({ round: 0, message });
     return interpret_single_shot_reply(message);
   } catch (caught_error) {
+    log_model_error({ round: 0, error: caught_error });
     return { ...classify_request_failure(caught_error), entries: [] };
   }
 }
@@ -238,12 +242,28 @@ export async function run_otis_tool_turn(
   const anthropic_client = create_anthropic_client(api_key);
   // The request throw is caught inside drive_tool_loop now (so the accumulated entries survive it),
   // leaving no outer catch to keep here.
-  return drive_tool_loop(
-    (messages) => anthropic_client.messages.create({ ...request, messages }),
-    request.messages,
-    dispatch,
-    render_entry,
-  );
+  let round = 0;
+  const create_message: Message_creator = async (messages) => {
+    // Round 0 records the whole request (system, tools, params, opening messages) once; later rounds
+    // record only the tool-result message that triggered them — the prior assistant turn already rode
+    // that round's response.
+    if (round === 0) {
+      log_model_request({ round, request });
+    } else {
+      log_model_request({ round, messages_tail: messages.slice(-1) });
+    }
+    try {
+      const message = await anthropic_client.messages.create({ ...request, messages });
+      log_model_response({ round, message });
+      round += 1;
+      return message;
+    } catch (caught_error) {
+      log_model_error({ round, error: caught_error });
+      round += 1;
+      throw caught_error;
+    }
+  };
+  return drive_tool_loop(create_message, request.messages, dispatch, render_entry);
 }
 
 export async function fetch_available_models(

@@ -13,7 +13,6 @@ import { install_conversation_dump_console_helper } from "./dev/conversation_dum
 import { install_model_listing_console_helper } from "./dev/model_listing_console_helper";
 import { install_notebook_dump_console_helper } from "./dev/notebook_dump_console_helper";
 import { install_otis_console } from "./dev/otis_console";
-import { install_session_log_console_helper } from "./dev/session_log_console_helper";
 import { install_storage_reset_console_helper } from "./dev/storage_reset_console_helper";
 
 install_otis_console();
@@ -39,5 +38,4 @@ install_conversation_dump_console_helper();
 
 if (import.meta.env.DEV) {
   install_model_listing_console_helper();
-  install_session_log_console_helper();
 }

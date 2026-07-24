@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import type { Tool_dispatch } from "../anthropic/anthropic_client_seam";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
+import { log_tool_call } from "../diagnostics/file_log";
 import { notebook_tool_bundle } from "./notebook_tools";
 import { person_information_tool_bundle } from "./person_information_tool";
 
@@ -45,6 +46,7 @@ export function compose_tool_bundles(bundles: Tool_bundle[]): Composed_tools {
       return { text: `Unknown tool '${tool_use.name}'.`, is_error: true };
     }
     const result = await handler(tool_use);
+    log_tool_call({ tool_name: tool_use.name, input: tool_use.input, result });
     if ("entry" in result) {
       tool_log.log(
         `${tool_use.name}(${preview_for_log(tool_use.input, 80)}) — ${result.entry.outcome}`,

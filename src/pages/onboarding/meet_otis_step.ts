@@ -7,6 +7,7 @@ import {
   otis_thinking_type,
 } from "../../anthropic/anthropic_models";
 import type { Navigate } from "../../app_router";
+import { set_log_key } from "../../diagnostics/file_log";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
 import { realm_tool_bundle } from "../../otis/realm_tools";
@@ -179,6 +180,7 @@ async function initialize_meet_otis_step(
   }
 
   async function run_pending_turn(pending_turn: Stored_conversation_turn): Promise<void> {
+    set_log_key("meet_otis");
     set_in_flight(true);
     reply_container.replaceChildren();
     status_line.textContent = text.onboarding.meet_otis.waiting_for_otis_line;

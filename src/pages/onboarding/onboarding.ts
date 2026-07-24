@@ -1,4 +1,5 @@
 import type { Navigate, Onboarding_step } from "../../app_router";
+import { log_onboarding_step, set_log_key } from "../../diagnostics/file_log";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { save_onboarding_resume_step } from "../../storage/session_state_store";
 import { render_language_step } from "./language_step";
@@ -14,6 +15,8 @@ export function render_onboarding_step(
   step: Onboarding_step,
 ): void {
   mount_point.replaceChildren();
+  set_log_key("onboarding");
+  log_onboarding_step(step);
   if (step !== "language" && step !== "appearance" && step !== "name") {
     save_onboarding_resume_step(step);
   }
