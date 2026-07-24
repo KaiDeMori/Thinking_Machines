@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import { key_to_safe_filename_stem } from "@src/dev/file_log_dev_plugin";
-import { abbreviate_log_body, format_log_entry } from "@src/diagnostics/file_log";
+import { format_log_entry } from "@src/diagnostics/file_log";
 
 describe("file_log — key_to_safe_filename_stem", () => {
   it("passes a UUID through unchanged", () => {
@@ -53,16 +53,5 @@ describe("file_log — format_log_entry", () => {
   it("renders a header-only record when there are no sections", () => {
     const record = format_log_entry(timestamp, "turn_outcome · reply_ready", []);
     expect(record).toBe(`## ${timestamp} · turn_outcome · reply_ready\n\n`);
-  });
-});
-
-describe("file_log — abbreviate_log_body", () => {
-  it("passes the body through unchanged while the seam holds no rules yet", () => {
-    const body = {
-      system: "x".repeat(6000),
-      messages: [{ role: "user", content: "how can you be sure?" }],
-      tools: [{ name: "notebook_read_page", input_schema: {} }],
-    };
-    expect(abbreviate_log_body(body)).toBe(body);
   });
 });
