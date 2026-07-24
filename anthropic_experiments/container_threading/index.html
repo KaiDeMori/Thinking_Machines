@@ -43,11 +43,7 @@
       />
     </p>
     <p>
-      <label for="model_input">Model</label>
-      <input id="model_input" type="text" size="24" value="claude-sonnet-5" />
-      <span style="color: #666;">
-        (the _20260209 web tools are Sonnet/Opus-tier only)
-      </span>
+      Model: <code>claude-sonnet-5</code>, reasoning effort <code>low</code> — fixed.
     </p>
     <p>
       <label>
@@ -89,7 +85,6 @@
       import Anthropic from "https://esm.sh/@anthropic-ai/sdk";
 
       const API_key_input = document.getElementById("API_key_input");
-      const model_input = document.getElementById("model_input");
       const forward_container_checkbox = document.getElementById("forward_container_checkbox");
       const max_rounds_input = document.getElementById("max_rounds_input");
       const prompt_input = document.getElementById("prompt_input");
@@ -215,7 +210,7 @@
         const anthropic_client = make_anthropic_client();
         if (!anthropic_client) return;
 
-        const model = model_input.value.trim() || "claude-sonnet-5";
+        const model = "claude-sonnet-5";
         const forward_container = forward_container_checkbox.checked;
         const max_rounds = Number(max_rounds_input.value) || 12;
         const prompt = prompt_input.value.trim();
@@ -239,7 +234,13 @@
           while (round < max_rounds) {
             round += 1;
 
-            const request = { model, max_tokens: 4096, tools, messages };
+            const request = {
+              model,
+              max_tokens: 4096,
+              output_config: { effort: "low" },
+              tools,
+              messages,
+            };
             if (forward_container && current_container_id) {
               request.container = current_container_id;
             }
