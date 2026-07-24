@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
 
 import { interpret_single_shot_reply } from "@src/anthropic/anthropic_client_seam";
+import type { Message } from "@src/anthropic/anthropic_types";
 import { online_native_tools } from "@src/anthropic/anthropic_models";
 import { build_side_call_request, request_side_call } from "@src/anthropic/side_call";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
@@ -28,7 +28,7 @@ describe("interpret_single_shot_reply", () => {
       stop_reason: "refusal",
       content: [],
       stop_details: { type: "refusal", category: "cyber", explanation: "declined" },
-    } as unknown as Anthropic.Message;
+    } as unknown as Message;
     expect(interpret_single_shot_reply(refusal)).toEqual({
       status: "refused",
       entries: [],
@@ -41,7 +41,7 @@ describe("interpret_single_shot_reply", () => {
     const message = {
       stop_reason: "end_turn",
       content: [{ type: "text", text: "one word: tide" }],
-    } as unknown as Anthropic.Message;
+    } as unknown as Message;
     expect(interpret_single_shot_reply(message)).toEqual({
       status: "reply_ready",
       reply_text: "one word: tide",

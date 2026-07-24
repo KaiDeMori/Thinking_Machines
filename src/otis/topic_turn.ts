@@ -1,5 +1,3 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
 import { describe_reply_failure, type Otis_reply_outcome } from "../anthropic/anthropic_client_seam";
 import {
   code_execution_native_tools,
@@ -7,6 +5,7 @@ import {
   otis_reasoning_effort,
   otis_thinking_type,
 } from "../anthropic/anthropic_models";
+import type { Message_param } from "../anthropic/anthropic_types";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { log_turn_outcome, log_turn_start, set_log_key } from "../diagnostics/file_log";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
@@ -165,8 +164,8 @@ export function build_conversation(
   prior_turns: Stored_turn[],
   new_user_prompt: string,
   registry: Tool_entry_registry = tool_entry_registry,
-): Anthropic.MessageParam[] {
-  const conversation: Anthropic.MessageParam[] = [];
+): Message_param[] {
+  const conversation: Message_param[] = [];
   for (const turn of prior_turns) {
     if (!turn.otis_reply && !turn.resolved_status) continue;
     conversation.push({ role: "user", content: escape_shown_in_chat_markers(turn.user_prompt) });

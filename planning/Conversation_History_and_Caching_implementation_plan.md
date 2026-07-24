@@ -83,7 +83,7 @@ Neither exists. `assemble_otis_prompt` emits no `cache_control`, and calls go th
 
 Each step ends green — `npm test` and `tsc` both pass — and states how it is verified. Steps 1 through 4 are additive: the old path keeps working while the new data is written and read by nobody. Step 5 is the flip.
 
-- [ ] Step 1 — One model-call seam on the compaction-capable endpoint
+- [x] Step 1 — One model-call seam on the compaction-capable endpoint
 - [ ] Step 2 — The tool loop returns its own transcript
 - [ ] Step 3 — The request composes what gets stored
 - [ ] Step 4 — The turn stores its transcript

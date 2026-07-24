@@ -1,31 +1,36 @@
 import { describe, it, expect } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
 
 import { drive_tool_loop, type Render_tool_entry } from "@src/anthropic/anthropic_client_seam";
+import type {
+  Message,
+  Message_param,
+  Tool_result_block_param,
+  Tool_use_block_param,
+} from "@src/anthropic/anthropic_types";
 import { build_failure_block_to_otis } from "@src/otis/system_notices";
 import { build_conversation, to_stored_reply_status } from "@src/otis/topic_turn";
 import { render_entries_to_user, render_entry_to_otis } from "@src/otis/tool_entry_registry";
 import type { Tool_entry_registry } from "@src/otis/tool_entry_registry";
 import type { Stored_reply_status, Stored_turn } from "@src/storage/topic_store";
 
-function tool_use_message(id: string, name: string, input: unknown): Anthropic.Message {
+function tool_use_message(id: string, name: string, input: unknown): Message {
   return {
     stop_reason: "tool_use",
     content: [{ type: "tool_use", id, name, input }],
-  } as unknown as Anthropic.Message;
+  } as unknown as Message;
 }
 
-function final_text_message(text: string): Anthropic.Message {
+function final_text_message(text: string): Message {
   return {
     stop_reason: "end_turn",
     content: [{ type: "text", text }],
-  } as unknown as Anthropic.Message;
+  } as unknown as Message;
 }
 
-function scripted_creator(responses: Anthropic.Message[]) {
-  const seen_messages: Anthropic.MessageParam[][] = [];
+function scripted_creator(responses: Message[]) {
+  const seen_messages: Message_param[][] = [];
   let index = 0;
-  const create_message = async (messages: Anthropic.MessageParam[]) => {
+  const create_message = async (messages: Message_param[]) => {
     seen_messages.push([...messages]);
     const response = responses[Math.min(index, responses.length - 1)];
     index += 1;
@@ -34,7 +39,7 @@ function scripted_creator(responses: Anthropic.Message[]) {
   return { create_message, seen_messages };
 }
 
-const start: Anthropic.MessageParam[] = [{ role: "user", content: "hello" }];
+const start: Message_param[] = [{ role: "user", content: "hello" }];
 
 // Never exported from production code — proves the registry seam (build_conversation's third,
 // defaulted parameter) without a test-only tool ever having an import path into shipped code.
@@ -83,7 +88,7 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
     if (outcome.status !== "reply_ready") throw new Error("unreachable");
 
     // What the live loop actually sent the model in round 2.
-    const live_tool_result = (seen_messages[1][2].content as Anthropic.ToolResultBlockParam[])[0];
+    const live_tool_result = (seen_messages[1][2].content as Tool_result_block_param[])[0];
     expect(live_tool_result).toMatchObject({ content: "did the thing", is_error: false });
 
     const turn = stored_turn({
@@ -116,7 +121,7 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
     ]);
 
     // Replay's reconstructed tool_result matches what the live loop actually sent.
-    const replayed_tool_result = (conversation[2].content as Anthropic.ToolResultBlockParam[])[0];
+    const replayed_tool_result = (conversation[2].content as Tool_result_block_param[])[0];
     expect(replayed_tool_result.content).toBe(live_tool_result.content);
     expect(replayed_tool_result.is_error).toBe(live_tool_result.is_error);
 
@@ -150,7 +155,7 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
     });
 
     const conversation = build_conversation([turn], "next question", test_registry);
-    const replayed_tool_result = (conversation[2].content as Anthropic.ToolResultBlockParam[])[0];
+    const replayed_tool_result = (conversation[2].content as Tool_result_block_param[])[0];
     expect(replayed_tool_result).toMatchObject({
       tool_use_id: "turn-2_entry_0",
       content: "Failed: bad input",
@@ -176,7 +181,7 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
     // No raw marker survives anywhere the app composed untrusted text.
     expect(JSON.stringify(conversation)).not.toContain(open);
     expect(conversation[0]).toEqual({ role: "user", content: `before ${escaped_open} after` });
-    const tool_use = (conversation[1].content as Anthropic.ToolUseBlockParam[])[0];
+    const tool_use = (conversation[1].content as Tool_use_block_param[])[0];
     expect(tool_use.input).toEqual({ note: escaped_open });
     expect(conversation[3]).toEqual({ role: "assistant", content: `reply ${escaped_open} tail` });
     expect(conversation[4]).toEqual({ role: "user", content: `next ${escaped_open} prompt` });

@@ -4,6 +4,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { build_call_model_request, call_model } from "@src/anthropic/call_model";
 import { create_anthropic_client } from "@src/anthropic/anthropic_client_seam";
 import { online_native_tools } from "@src/anthropic/anthropic_models";
+import type { Message } from "@src/anthropic/anthropic_types";
 
 vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => {
   const actual = await import_original<typeof import("@src/anthropic/anthropic_client_seam")>();
@@ -133,12 +134,12 @@ describe("build_call_model_request", () => {
 });
 
 describe("call_model — refusal detection", () => {
-  function client_returning(message: Anthropic.Message): Anthropic {
-    return { messages: { create: async () => message } } as unknown as Anthropic;
+  function client_returning(message: Message): Anthropic {
+    return { beta: { messages: { create: async () => message } } } as unknown as Anthropic;
   }
 
   it("resolves a stop_reason of 'refusal' to a refused outcome, not a ready message", async () => {
-    const refusal = { stop_reason: "refusal", content: [] } as unknown as Anthropic.Message;
+    const refusal = { stop_reason: "refusal", content: [] } as unknown as Message;
     mocked_create_client.mockReturnValue(client_returning(refusal));
 
     const outcome = await call_model("key", {
@@ -155,7 +156,7 @@ describe("call_model — refusal detection", () => {
       stop_reason: "refusal",
       stop_details: { category: "cyber", explanation: "restricted category", type: "refusal" },
       content: [],
-    } as unknown as Anthropic.Message;
+    } as unknown as Message;
     mocked_create_client.mockReturnValue(client_returning(refusal));
 
     const outcome = await call_model("key", {
@@ -168,7 +169,7 @@ describe("call_model — refusal detection", () => {
   });
 
   it("resolves any other stop_reason to a ready message", async () => {
-    const message = { stop_reason: "end_turn", content: [] } as unknown as Anthropic.Message;
+    const message = { stop_reason: "end_turn", content: [] } as unknown as Message;
     mocked_create_client.mockReturnValue(client_returning(message));
 
     const outcome = await call_model("key", {

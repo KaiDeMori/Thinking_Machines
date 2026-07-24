@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
 
+import type { Tool, Tool_use_block } from "@src/anthropic/anthropic_types";
 import {
   parse_realm_file,
   build_realm_registry,
@@ -18,11 +18,11 @@ import {
   type Realm_entry,
 } from "@src/otis/realm_tools";
 
-function call(name: string, input: Record<string, unknown> = {}): Anthropic.ToolUseBlock {
-  return { type: "tool_use", id: "t", name, input } as unknown as Anthropic.ToolUseBlock;
+function call(name: string, input: Record<string, unknown> = {}): Tool_use_block {
+  return { type: "tool_use", id: "t", name, input } as unknown as Tool_use_block;
 }
 
-function realm_name_enum(tool: Anthropic.Tool): string[] {
+function realm_name_enum(tool: Tool): string[] {
   const schema = tool.input_schema as { properties?: { realm_name?: { enum?: string[] } } };
   return schema.properties?.realm_name?.enum ?? [];
 }
@@ -146,7 +146,7 @@ describe("build_realm_tool_bundle", () => {
   it("builds a bundle whose tool and dispatch both reflect the given registry", async () => {
     const registry: Realm_entry[] = [{ name: "tender", description: "d", body: "the tender stance" }];
     const bundle = build_realm_tool_bundle(registry);
-    expect(realm_name_enum(bundle.tools[0] as Anthropic.Tool)).toEqual(["tender"]);
+    expect(realm_name_enum(bundle.tools[0] as Tool)).toEqual(["tender"]);
     expect(await bundle.dispatch!(call("read_realm", { realm_name: "tender" }))).toEqual({
       text: "the tender stance",
       is_error: false,
@@ -182,7 +182,7 @@ describe("build_online_coupled_bundle — the online realm's tool coupling", () 
     const bundle = build_online_coupled_bundle(prose_realms, online_realm);
     const tool_names = bundle.tools.map((tool) => tool.name);
     expect(tool_names).toEqual(["read_realm", "web_search", "web_fetch"]);
-    expect(realm_name_enum(bundle.tools[0] as Anthropic.Tool)).toEqual(["tender", "online"]);
+    expect(realm_name_enum(bundle.tools[0] as Tool)).toEqual(["tender", "online"]);
     expect(await bundle.dispatch!(call("read_realm", { realm_name: "online" }))).toEqual({
       text: "the online stance",
       is_error: false,
@@ -192,7 +192,7 @@ describe("build_online_coupled_bundle — the online realm's tool coupling", () 
   it("carries neither the realm entry nor the native tools when the online realm is absent", () => {
     const bundle = build_online_coupled_bundle(prose_realms, undefined);
     expect(bundle.tools.map((tool) => tool.name)).toEqual(["read_realm"]);
-    expect(realm_name_enum(bundle.tools[0] as Anthropic.Tool)).toEqual(["tender"]);
+    expect(realm_name_enum(bundle.tools[0] as Tool)).toEqual(["tender"]);
   });
 });
 
@@ -203,7 +203,7 @@ describe("realm_tool_bundle — the real, online-mode-enabled export", () => {
       "web_search",
       "web_fetch",
     ]);
-    expect(realm_name_enum(realm_tool_bundle.tools[0] as Anthropic.Tool)).toContain("online");
+    expect(realm_name_enum(realm_tool_bundle.tools[0] as Tool)).toContain("online");
   });
 });
 
@@ -217,7 +217,7 @@ describe("the dynamic realm registry and the clouds-turn bundle", () => {
   });
 
   it("unions the base and dynamic registries into the clouds-turn bundle's enum", () => {
-    expect(realm_name_enum(clouds_realm_tool_bundle.tools[0] as Anthropic.Tool).sort()).toEqual(
+    expect(realm_name_enum(clouds_realm_tool_bundle.tools[0] as Tool).sort()).toEqual(
       ["clouds_in_the_sky", "enough", "online", "pirates", "scaffold_yield", "soundscape", "tender"],
     );
   });

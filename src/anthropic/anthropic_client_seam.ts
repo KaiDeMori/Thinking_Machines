@@ -1,6 +1,15 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 import { missing_configured_model_ids, remember_anthropic_models } from "./anthropic_models";
+import type {
+  Message,
+  Message_create_params,
+  Message_param,
+  Refusal_stop_details,
+  Text_block,
+  Tool_result_block_param,
+  Tool_use_block,
+} from "./anthropic_types";
 import {
   interpret_connection_failure,
   type Connection_failure,
@@ -56,7 +65,7 @@ export type Otis_reply_outcome =
   | {
       status: "refused";
       entries: Tool_call_entry[];
-      category?: NonNullable<Anthropic.RefusalStopDetails["category"]>;
+      category?: NonNullable<Refusal_stop_details["category"]>;
       explanation?: string;
     }
   | { status: "context_exhausted"; entries: Tool_call_entry[] }
@@ -93,7 +102,7 @@ export function describe_reply_failure(outcome: Otis_reply_outcome): string {
 }
 
 // A single-shot reply (no tool loop): a refusal surfaces as its own outcome so a caller falls back rather than answering with the provider's decline prose, which a 200 otherwise folds into reply text. Every other 200 yields its extracted text exactly as before — side-calls do not loop on tool_use, and a truncated reply is still usable.
-export function interpret_single_shot_reply(message: Anthropic.Message): Otis_reply_outcome {
+export function interpret_single_shot_reply(message: Message): Otis_reply_outcome {
   const classified = classify_model_response(message);
   if (classified.status === "refused") {
     return { ...classified, entries: [] };
@@ -103,12 +112,12 @@ export function interpret_single_shot_reply(message: Anthropic.Message): Otis_re
 
 export async function request_otis_reply(
   api_key: string,
-  request: Anthropic.MessageCreateParamsNonStreaming,
+  request: Message_create_params,
 ): Promise<Otis_reply_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
   log_model_request({ round: 0, request });
   try {
-    const message = await anthropic_client.messages.create(request);
+    const message = await anthropic_client.beta.messages.create(request);
     log_model_response({ round: 0, message });
     return interpret_single_shot_reply(message);
   } catch (caught_error) {
@@ -125,7 +134,7 @@ export interface Text_tool_result {
 
 export type Tool_result_payload = Text_tool_result | { entry: Tool_entry_result };
 
-export type Tool_dispatch = (tool_use: Anthropic.ToolUseBlock) => Promise<Tool_result_payload>;
+export type Tool_dispatch = (tool_use: Tool_use_block) => Promise<Tool_result_payload>;
 
 export type Render_tool_entry = (entry: Tool_call_entry) => string;
 
@@ -133,20 +142,20 @@ const no_renderer_injected: Render_tool_entry = (entry) => {
   throw new Error(`A dispatch declared a tool entry for '${entry.tool_name}' but no renderer was injected.`);
 };
 
-export type Message_creator = (messages: Anthropic.MessageParam[]) => Promise<Anthropic.Message>;
+export type Message_creator = (messages: Message_param[]) => Promise<Message>;
 
 const max_tool_rounds = 10;
 
 export async function drive_tool_loop(
   create_message: Message_creator,
-  initial_messages: Anthropic.MessageParam[],
+  initial_messages: Message_param[],
   dispatch: Tool_dispatch,
   render_entry: Render_tool_entry = no_renderer_injected,
 ): Promise<Otis_reply_outcome> {
-  const messages: Anthropic.MessageParam[] = [...initial_messages];
+  const messages: Message_param[] = [...initial_messages];
   const entries: Tool_call_entry[] = [];
   for (let round = 0; round < max_tool_rounds; round += 1) {
-    let message: Anthropic.Message;
+    let message: Message;
     try {
       message = await create_message(messages);
     } catch (caught_error) {
@@ -185,7 +194,7 @@ export async function drive_tool_loop(
       return { status: "context_exhausted", entries };
     }
     // Only classified.status === "tool_use" reaches here — the model asked to run tools.
-    const tool_results: Anthropic.ToolResultBlockParam[] = [];
+    const tool_results: Tool_result_block_param[] = [];
     // Dispatched one at a time, not in parallel: tools in a round may write the same store (the notebook), and sequential dispatch keeps those writes from racing.
     for (const block of message.content) {
       if (block.type !== "tool_use") continue;
@@ -219,7 +228,7 @@ export async function drive_tool_loop(
 
 export async function run_otis_tool_turn(
   api_key: string,
-  request: Anthropic.MessageCreateParamsNonStreaming,
+  request: Message_create_params,
   dispatch: Tool_dispatch,
   render_entry: Render_tool_entry = no_renderer_injected,
 ): Promise<Otis_reply_outcome> {
@@ -232,7 +241,7 @@ export async function run_otis_tool_turn(
       log_model_request({ round, request, incremental: true });
     }
     try {
-      const message = await anthropic_client.messages.create({ ...request, messages });
+      const message = await anthropic_client.beta.messages.create({ ...request, messages });
       log_model_response({ round, message });
       round += 1;
       return message;
@@ -256,9 +265,9 @@ export async function fetch_available_models(
   return models;
 }
 
-function extract_all_text(message: Anthropic.Message): string {
+function extract_all_text(message: Message): string {
   return message.content
-    .filter((block): block is Anthropic.TextBlock => block.type === "text")
+    .filter((block): block is Text_block => block.type === "text")
     .map((block) => block.text)
     .join("\n")
     .trim();

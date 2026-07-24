@@ -1,6 +1,5 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
 import type { Tool_dispatch, Text_tool_result } from "../anthropic/anthropic_client_seam";
+import type { Tool, Tool_use_block } from "../anthropic/anthropic_types";
 import type { Tool_bundle } from "./tool_composition";
 import {
   person_information_heading,
@@ -9,7 +8,7 @@ import {
 
 export const person_information_write_tool_name = "person_information_write";
 
-export const person_information_tool: Anthropic.Tool = {
+export const person_information_tool: Tool = {
   name: person_information_write_tool_name,
   description:
     `Replace your whole read of the person with full_content — your honest, lightly-held sense of ` +
@@ -33,7 +32,7 @@ export interface Person_information_tool_evaluation {
 }
 
 export function evaluate_person_information_tool(
-  tool_use: Anthropic.ToolUseBlock,
+  tool_use: Tool_use_block,
 ): Person_information_tool_evaluation {
   if (tool_use.name !== person_information_write_tool_name) {
     return {

@@ -1,29 +1,34 @@
 import { describe, it, expect } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
 
 import {
   drive_tool_loop,
   type Tool_result_payload,
 } from "@src/anthropic/anthropic_client_seam";
+import type {
+  Message,
+  Message_param,
+  Tool_result_block_param,
+  Tool_use_block,
+} from "@src/anthropic/anthropic_types";
 
-function tool_use_message(id: string, name: string, input: unknown): Anthropic.Message {
+function tool_use_message(id: string, name: string, input: unknown): Message {
   return {
     stop_reason: "tool_use",
     content: [{ type: "tool_use", id, name, input }],
-  } as unknown as Anthropic.Message;
+  } as unknown as Message;
 }
 
-function final_text_message(text: string): Anthropic.Message {
+function final_text_message(text: string): Message {
   return {
     stop_reason: "end_turn",
     content: [{ type: "text", text }],
-  } as unknown as Anthropic.Message;
+  } as unknown as Message;
 }
 
-function scripted_creator(responses: Anthropic.Message[]) {
-  const seen_messages: Anthropic.MessageParam[][] = [];
+function scripted_creator(responses: Message[]) {
+  const seen_messages: Message_param[][] = [];
   let index = 0;
-  const create_message = async (messages: Anthropic.MessageParam[]) => {
+  const create_message = async (messages: Message_param[]) => {
     seen_messages.push([...messages]);
     const response = responses[Math.min(index, responses.length - 1)];
     index += 1;
@@ -32,7 +37,7 @@ function scripted_creator(responses: Anthropic.Message[]) {
   return { create_message, seen_messages };
 }
 
-const start: Anthropic.MessageParam[] = [{ role: "user", content: "hello" }];
+const start: Message_param[] = [{ role: "user", content: "hello" }];
 
 describe("drive_tool_loop", () => {
   it("returns the text on the first round when the model uses no tools", async () => {
@@ -50,7 +55,7 @@ describe("drive_tool_loop", () => {
     const textless = {
       stop_reason: "end_turn",
       content: [{ type: "thinking", thinking: "…", signature: "s" }],
-    } as unknown as Anthropic.Message;
+    } as unknown as Message;
     const { create_message } = scripted_creator([textless]);
     const outcome = await drive_tool_loop(create_message, start, async () => ({
       text: "",
@@ -64,7 +69,7 @@ describe("drive_tool_loop", () => {
       tool_use_message("t1", "notebook_write_page", { page_title: "the novel" }),
       final_text_message("noted, and here is my reply"),
     ]);
-    const dispatched: Anthropic.ToolUseBlock[] = [];
+    const dispatched: Tool_use_block[] = [];
     const outcome = await drive_tool_loop(create_message, start, async (tool_use) => {
       dispatched.push(tool_use);
       return { text: "Wrote 'the novel'.", is_error: false };
@@ -85,7 +90,7 @@ describe("drive_tool_loop", () => {
     expect(second_round[1].role).toBe("assistant");
     const tool_result_turn = second_round[2];
     expect(tool_result_turn.role).toBe("user");
-    const result_block = (tool_result_turn.content as Anthropic.ToolResultBlockParam[])[0];
+    const result_block = (tool_result_turn.content as Tool_result_block_param[])[0];
     expect(result_block).toMatchObject({
       type: "tool_result",
       tool_use_id: "t1",
@@ -105,7 +110,7 @@ describe("drive_tool_loop", () => {
     };
     await drive_tool_loop(create_message, start, async () => error_result);
 
-    const result_block = (seen_messages[1][2].content as Anthropic.ToolResultBlockParam[])[0];
+    const result_block = (seen_messages[1][2].content as Tool_result_block_param[])[0];
     expect(result_block).toMatchObject({ tool_use_id: "t9", is_error: true, content: error_result.text });
   });
 
@@ -163,7 +168,7 @@ describe("drive_tool_loop", () => {
           { type: "tool_use", id: "a1", name: "tool_a", input: { n: 1 } },
           { type: "tool_use", id: "a2", name: "tool_b", input: { n: 2 } },
         ],
-      } as unknown as Anthropic.Message,
+      } as unknown as Message,
       tool_use_message("a3", "tool_c", { n: 3 }),
       final_text_message("done"),
     ]);
@@ -187,7 +192,7 @@ describe("drive_tool_loop", () => {
     const paused = {
       stop_reason: "pause_turn",
       content: [{ type: "text", text: "still searching…" }],
-    } as unknown as Anthropic.Message;
+    } as unknown as Message;
     const { create_message, seen_messages } = scripted_creator([
       paused,
       final_text_message("here is what I found"),
@@ -225,7 +230,7 @@ describe("drive_tool_loop", () => {
       stop_reason: "max_tokens",
       content: [{ type: "text", text: "as far as I got before the" }],
       usage: { output_tokens: 512 },
-    } as unknown as Anthropic.Message;
+    } as unknown as Message;
     const { create_message } = scripted_creator([truncated]);
     const outcome = await drive_tool_loop(create_message, start, async () => ({ text: "", is_error: false }));
     expect(outcome).toEqual({
@@ -241,7 +246,7 @@ describe("drive_tool_loop", () => {
       stop_reason: "refusal",
       content: [],
       stop_details: { type: "refusal", category: "cyber", explanation: "declined by policy" },
-    } as unknown as Anthropic.Message;
+    } as unknown as Message;
     const { create_message } = scripted_creator([refusal]);
     const outcome = await drive_tool_loop(create_message, start, async () => ({ text: "", is_error: false }));
     expect(outcome).toEqual({
@@ -254,7 +259,7 @@ describe("drive_tool_loop", () => {
 
   it("carries the entries already collected when a later round's request throws", async () => {
     let call = 0;
-    const create_message = async (): Promise<Anthropic.Message> => {
+    const create_message = async (): Promise<Message> => {
       call += 1;
       if (call === 1) return tool_use_message("t1", "ruse_generator", { correct_statement: "x" });
       throw new Error("network died");

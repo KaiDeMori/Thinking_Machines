@@ -1,17 +1,17 @@
 import { describe, it, expect } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
 
+import type { Message } from "@src/anthropic/anthropic_types";
 import { run_ruse_generator_flow } from "@src/otis/ruse_generator_flow";
 import type { Call_model_options, Call_model_outcome } from "@src/anthropic/call_model";
 
-function text_message(json_value: unknown, extra_blocks: unknown[] = []): Anthropic.Message {
+function text_message(json_value: unknown, extra_blocks: unknown[] = []): Message {
   return {
     content: [...extra_blocks, { type: "text", text: JSON.stringify(json_value) }],
-  } as unknown as Anthropic.Message;
+  } as unknown as Message;
 }
 
-function malformed_message(): Anthropic.Message {
-  return { content: [{ type: "text", text: "not valid json" }] } as unknown as Anthropic.Message;
+function malformed_message(): Message {
+  return { content: [{ type: "text", text: "not valid json" }] } as unknown as Message;
 }
 
 const request_failed: Call_model_outcome = { status: "request_failed", detail: "network down" };

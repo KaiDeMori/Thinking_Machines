@@ -1,5 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
+import type { Named_tool_union, Output_config, Thinking_config_param } from "./anthropic_types";
+
 /**
  * The Sonnet/Opus tier: carries online tools (web_search / web_fetch). Any call that needs
  * online tools takes this type, so a Haiku-plus-online request cannot be expressed.
@@ -33,7 +35,7 @@ export const enable_online_mode = true;
  * The one shared definition for every path that opts into online mode — a side-call, or the main
  * turn when the online realm is composed.
  */
-export const online_native_tools: Anthropic.ToolUnion[] = [
+export const online_native_tools: Named_tool_union[] = [
   { name: "web_search", type: "web_search_20260318" },
   { name: "web_fetch", type: "web_fetch_20260318" },
 ];
@@ -43,7 +45,7 @@ export const online_native_tools: Anthropic.ToolUnion[] = [
  * on every model tier (including Haiku), so nothing here restricts it to otis_model — access is
  * scoped instead by where it is composed (the topic turn only, see topic_turn.ts).
  */
-export const code_execution_native_tools: Anthropic.ToolUnion[] = [
+export const code_execution_native_tools: Named_tool_union[] = [
   { name: "code_execution", type: "code_execution_20260521" },
 ];
 
@@ -59,7 +61,7 @@ export const code_execution_native_tools: Anthropic.ToolUnion[] = [
  * - xhigh
  * - max
  */
-export type Otis_reasoning_effort = NonNullable<Anthropic.OutputConfig["effort"]>;
+export type Otis_reasoning_effort = NonNullable<Output_config["effort"]>;
 export const otis_reasoning_effort: Otis_reasoning_effort = "low";
 
 /**
@@ -70,7 +72,7 @@ export const otis_reasoning_effort: Otis_reasoning_effort = "low";
  * - adaptive
  * - disabled
  */
-export type Otis_thinking_type = Exclude<Anthropic.ThinkingConfigParam["type"], "enabled">;
+export type Otis_thinking_type = Exclude<Thinking_config_param["type"], "enabled">;
 export const otis_thinking_type: Otis_thinking_type = "adaptive";
 
 // The catalog fetched during the connection test, kept in memory for the session — not

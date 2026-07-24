@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
 
+import type { Tool_use_block } from "@src/anthropic/anthropic_types";
 import { evaluate_notebook_tool } from "@src/otis/notebook_tools";
 
-function call(name: string, input: Record<string, unknown> = {}): Anthropic.ToolUseBlock {
-  return { type: "tool_use", id: "t", name, input } as unknown as Anthropic.ToolUseBlock;
+function call(name: string, input: Record<string, unknown> = {}): Tool_use_block {
+  return { type: "tool_use", id: "t", name, input } as unknown as Tool_use_block;
 }
 
 describe("evaluate_notebook_tool", () => {

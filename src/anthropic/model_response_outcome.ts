@@ -1,5 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 
+import type { Message, Refusal_stop_details } from "./anthropic_types";
+
 // The shared resolve layer for model calls (planning/otis/resolve_and_assemble.md): detect once,
 // interpret per situation. classify_model_response owns tier 2 (HTTP 200, a non-answer stop_reason);
 // classify_request_failure owns tier 1 (the SDK call itself throwing). Content-tier distinctions
@@ -7,13 +9,13 @@ import Anthropic from "@anthropic-ai/sdk";
 
 export type Model_response_outcome =
   | { status: "completed" }
-  | { status: "refused"; category?: NonNullable<Anthropic.RefusalStopDetails["category"]>; explanation?: string }
+  | { status: "refused"; category?: NonNullable<Refusal_stop_details["category"]>; explanation?: string }
   | { status: "truncated" }
   | { status: "context_exhausted" }
   | { status: "tool_use" }
   | { status: "pause" };
 
-export function classify_model_response(message: Anthropic.Message): Model_response_outcome {
+export function classify_model_response(message: Message): Model_response_outcome {
   switch (message.stop_reason) {
     case "end_turn":
     case "stop_sequence":
@@ -32,17 +34,12 @@ export function classify_model_response(message: Anthropic.Message): Model_respo
       return { status: "tool_use" };
     case "pause_turn":
       return { status: "pause" };
-    default: {
-      // "model_context_window_exceeded" exists on the API's wire format but only on the SDK's
-      // BetaStopReason type — the stable StopReason this app's non-streaming, non-beta calls are
-      // typed against does not declare it, so it cannot be a `case` label above. Widened through a
-      // string-typed local so the comparison still type-checks.
-      const raw_stop_reason: string | null = message.stop_reason;
-      if (raw_stop_reason === "model_context_window_exceeded") {
-        return { status: "context_exhausted" };
-      }
+    case "model_context_window_exceeded":
+      return { status: "context_exhausted" };
+    default:
+      // "compaction" reaches here too — a real Stop_reason member now that the endpoint is beta,
+      // but unreachable until a later step ever sends context_management and the server can emit it.
       throw new Error(`classify_model_response: unrecognized stop_reason '${String(message.stop_reason)}'`);
-    }
   }
 }
 

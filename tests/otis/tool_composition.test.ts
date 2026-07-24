@@ -1,18 +1,18 @@
 import { describe, it, expect } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
 
+import type { Tool, Tool_use_block } from "@src/anthropic/anthropic_types";
 import { compose_tool_bundles, type Tool_bundle } from "@src/otis/tool_composition";
 
-function tool(name: string): Anthropic.Tool {
+function tool(name: string): Tool {
   return {
     name,
     description: name,
     input_schema: { type: "object", properties: {} },
-  } as Anthropic.Tool;
+  } as Tool;
 }
 
-function call(name: string): Anthropic.ToolUseBlock {
-  return { type: "tool_use", id: "t", name, input: {} } as unknown as Anthropic.ToolUseBlock;
+function call(name: string): Tool_use_block {
+  return { type: "tool_use", id: "t", name, input: {} } as unknown as Tool_use_block;
 }
 
 describe("compose_tool_bundles", () => {

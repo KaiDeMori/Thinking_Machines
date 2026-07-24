@@ -1,11 +1,10 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
 import { describe_reply_failure } from "../../anthropic/anthropic_client_seam";
 import {
   otis_model,
   otis_reasoning_effort,
   otis_thinking_type,
 } from "../../anthropic/anthropic_models";
+import type { Tool } from "../../anthropic/anthropic_types";
 import type { Navigate } from "../../app_router";
 import { set_log_key } from "../../diagnostics/file_log";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
@@ -39,7 +38,7 @@ import { build_continue_button } from "./onboarding";
 
 const meet_otis_conversation_kind = "meet_otis";
 
-const end_meeting_tool: Anthropic.Tool = {
+const end_meeting_tool: Tool = {
   name: "end_meeting",
   description:
     "End our first meeting. Call this in your closing turn, once you have set down your first " +

@@ -1,5 +1,4 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
+import type { Message, Message_create_params } from "../anthropic/anthropic_types";
 import { file_log_route } from "../dev/file_log_route";
 
 // The master switch for the whole feature; set to false to turn all file logging off.
@@ -58,7 +57,7 @@ export function log_turn_outcome(detail: string): void {
 // prompt in its messages and nothing logs it elsewhere, so it logs its whole request once.
 export function log_model_request(parts: {
   round: number;
-  request: Anthropic.MessageCreateParamsNonStreaming;
+  request: Message_create_params;
   incremental?: boolean;
 }): void {
   if (!parts.incremental) {
@@ -81,7 +80,7 @@ export function log_model_request(parts: {
  */
 export function plan_request_envelope(
   last_envelope_json: string | undefined,
-  request: Anthropic.MessageCreateParamsNonStreaming,
+  request: Message_create_params,
 ): { sections: Log_section[]; envelope_json: string } {
   const { messages: _messages, ...envelope } = request;
   const envelope_json = JSON.stringify(envelope);
@@ -90,7 +89,7 @@ export function plan_request_envelope(
   return { sections, envelope_json };
 }
 
-export function log_model_response(parts: { round: number; message: Anthropic.Message }): void {
+export function log_model_response(parts: { round: number; message: Message }): void {
   const { message } = parts;
   const usage = message.usage
     ? ` · in=${message.usage.input_tokens} out=${message.usage.output_tokens} tok`

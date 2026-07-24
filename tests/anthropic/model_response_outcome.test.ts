@@ -6,12 +6,13 @@ import {
   classify_model_response,
   classify_request_failure,
 } from "@src/anthropic/model_response_outcome";
+import type { Message, Refusal_stop_details } from "@src/anthropic/anthropic_types";
 
 function message_with(
   stop_reason: string | null,
-  stop_details: Anthropic.RefusalStopDetails | null = null,
-): Anthropic.Message {
-  return { stop_reason, stop_details, content: [] } as unknown as Anthropic.Message;
+  stop_details: Refusal_stop_details | null = null,
+): Message {
+  return { stop_reason, stop_details, content: [] } as unknown as Message;
 }
 
 describe("classify_model_response", () => {
@@ -28,10 +29,13 @@ describe("classify_model_response", () => {
   });
 
   it("carries category and explanation from stop_details when both are present", () => {
-    const details: Anthropic.RefusalStopDetails = {
+    const details: Refusal_stop_details = {
       category: "cyber",
       explanation: "This falls under a restricted category.",
       type: "refusal",
+      fallback_credit_token: null,
+      fallback_has_prefill_claim: null,
+      recommended_model: null,
     };
     expect(classify_model_response(message_with("refusal", details))).toEqual({
       status: "refused",
@@ -41,10 +45,13 @@ describe("classify_model_response", () => {
   });
 
   it("omits category or explanation individually when the SDK gives null for one of them", () => {
-    const only_category: Anthropic.RefusalStopDetails = {
+    const only_category: Refusal_stop_details = {
       category: "bio",
       explanation: null,
       type: "refusal",
+      fallback_credit_token: null,
+      fallback_has_prefill_claim: null,
+      recommended_model: null,
     };
     expect(classify_model_response(message_with("refusal", only_category))).toEqual({
       status: "refused",

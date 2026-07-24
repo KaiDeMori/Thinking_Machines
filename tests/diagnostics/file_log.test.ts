@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
 
+import type { Message_create_params } from "@src/anthropic/anthropic_types";
 import { key_to_safe_filename_stem } from "@src/dev/file_log_dev_plugin";
 import {
   abbreviate_log_body,
@@ -111,7 +111,7 @@ describe("file_log — abbreviate_log_body", () => {
 describe("file_log — plan_request_envelope", () => {
   const make_request = (
     system: string,
-  ): Anthropic.MessageCreateParamsNonStreaming => ({
+  ): Message_create_params => ({
     model: "test-model",
     max_tokens: 10,
     system,

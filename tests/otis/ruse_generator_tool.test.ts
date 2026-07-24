@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
 
+import type { Tool_use_block } from "@src/anthropic/anthropic_types";
 import {
   create_ruse_generator_dispatch,
   ruse_generator_entry_renderer,
@@ -9,13 +9,13 @@ import {
 import type { Ruse_generator_outcome } from "@src/otis/ruse_generator_flow";
 import type { Stored_tool_entry } from "@src/storage/topic_store";
 
-function tool_use(input: unknown): Anthropic.ToolUseBlock {
+function tool_use(input: unknown): Tool_use_block {
   return {
     type: "tool_use",
     id: "call-1",
     name: ruse_generator_tool_name,
     input,
-  } as Anthropic.ToolUseBlock;
+  } as Tool_use_block;
 }
 
 function flow_returning(outcome: Ruse_generator_outcome) {

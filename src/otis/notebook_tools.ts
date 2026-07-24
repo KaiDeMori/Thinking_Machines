@@ -1,6 +1,5 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
 import type { Tool_dispatch, Text_tool_result } from "../anthropic/anthropic_client_seam";
+import type { Tool, Tool_use_block } from "../anthropic/anthropic_types";
 import type { Tool_bundle } from "./tool_composition";
 import {
   delete_notebook_page,
@@ -8,7 +7,7 @@ import {
   write_notebook_page,
 } from "../storage/notebook_store";
 
-export const notebook_tools: Anthropic.Tool[] = [
+export const notebook_tools: Tool[] = [
   {
     name: "notebook_page_titles",
     description: "List the titles of every page in your notebook. Cheap orientation before acting.",
@@ -85,7 +84,7 @@ const missing_title: Notebook_tool_evaluation = {
 
 export function evaluate_notebook_tool(
   pages: Record<string, string>,
-  tool_use: Anthropic.ToolUseBlock,
+  tool_use: Tool_use_block,
 ): Notebook_tool_evaluation {
   const input = (tool_use.input ?? {}) as Record<string, unknown>;
   const page_title = typeof input.page_title === "string" ? input.page_title : "";

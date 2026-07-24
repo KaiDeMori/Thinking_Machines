@@ -1,6 +1,5 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
 import type { Tool_dispatch } from "../anthropic/anthropic_client_seam";
+import type { Tool } from "../anthropic/anthropic_types";
 import { ruse_generator_text } from "./ruse_generator_activity";
 import {
   run_ruse_generator_flow,
@@ -14,7 +13,7 @@ import type { Tool_entry_renderer } from "./tool_entry_registry";
 
 export const ruse_generator_tool_name = "ruse_generator";
 
-export const ruse_generator_tool: Anthropic.Tool = {
+export const ruse_generator_tool: Tool = {
   name: ruse_generator_tool_name,
   description: ruse_generator_text("tool_description"),
   strict: true,

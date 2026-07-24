@@ -1,5 +1,4 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
+import type { Message_param } from "../anthropic/anthropic_types";
 import {
   await_request,
   conversations_store_name,
@@ -44,8 +43,8 @@ export function build_conversation_turn_record(
 export function conversation_turns_to_messages(
   turns: Stored_conversation_turn[],
   escape_text: (text: string) => string = (text) => text,
-): Anthropic.MessageParam[] {
-  const messages: Anthropic.MessageParam[] = [];
+): Message_param[] {
+  const messages: Message_param[] = [];
   for (const turn of turns) {
     messages.push({ role: "user", content: escape_text(turn.user_message) });
     if (turn.otis_reply) {

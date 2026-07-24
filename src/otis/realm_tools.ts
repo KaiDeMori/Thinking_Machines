@@ -1,7 +1,6 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
 import type { Text_tool_result } from "../anthropic/anthropic_client_seam";
 import { enable_online_mode, online_native_tools } from "../anthropic/anthropic_models";
+import type { Tool, Tool_use_block } from "../anthropic/anthropic_types";
 import { create_logger } from "../diagnostics/otis_log";
 import type { Tool_bundle } from "./tool_composition";
 
@@ -52,7 +51,7 @@ export function build_realm_registry(raw_files: string[]): Realm_entry[] {
     .filter((entry): entry is Realm_entry => entry !== null);
 }
 
-export function build_read_realm_tool(registry: Realm_entry[]): Anthropic.Tool {
+export function build_read_realm_tool(registry: Realm_entry[]): Tool {
   const realm_listing = registry.map((realm) => `- ${realm.name}: ${realm.description}`).join("\n");
   const description =
     "Enter one of your realms — a mode of being, not a body of knowing. Pull one silently when a " +
@@ -77,7 +76,7 @@ export function build_read_realm_tool(registry: Realm_entry[]): Anthropic.Tool {
 
 export function evaluate_read_realm(
   registry: Realm_entry[],
-  tool_use: Anthropic.ToolUseBlock,
+  tool_use: Tool_use_block,
 ): Text_tool_result {
   const input = (tool_use.input ?? {}) as Record<string, unknown>;
   const realm_name = typeof input.realm_name === "string" ? input.realm_name : "";
@@ -123,7 +122,7 @@ realm_log.log(
     .join(", ")}`,
 );
 
-export const read_realm_tool: Anthropic.Tool = build_read_realm_tool(realm_registry);
+export const read_realm_tool: Tool = build_read_realm_tool(realm_registry);
 
 export function build_realm_tool_bundle(registry: Realm_entry[]): Tool_bundle {
   return {

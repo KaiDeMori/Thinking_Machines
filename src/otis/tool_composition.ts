@@ -1,6 +1,5 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
 import type { Tool_dispatch } from "../anthropic/anthropic_client_seam";
+import type { Named_tool_union } from "../anthropic/anthropic_types";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { log_tool_call } from "../diagnostics/file_log";
 import { notebook_tool_bundle } from "./notebook_tools";
@@ -10,12 +9,12 @@ const tool_log = create_logger("tools");
 
 // A bundle with no dispatch carries dispatch-less native tools (e.g. web_search) — server-executed, so a call to one never arrives as a tool_use block for us to route.
 export interface Tool_bundle {
-  tools: Anthropic.ToolUnion[];
+  tools: Named_tool_union[];
   dispatch?: Tool_dispatch;
 }
 
 export interface Composed_tools {
-  tools: Anthropic.ToolUnion[];
+  tools: Named_tool_union[];
   dispatch: Tool_dispatch;
 }
 
@@ -27,7 +26,7 @@ export function otis_tool_bundles(user_id: string): Tool_bundle[] {
 export function compose_tool_bundles(bundles: Tool_bundle[]): Composed_tools {
   const dispatch_by_tool_name = new Map<string, Tool_dispatch>();
   const seen_tool_names = new Set<string>();
-  const tools: Anthropic.ToolUnion[] = [];
+  const tools: Named_tool_union[] = [];
   for (const bundle of bundles) {
     for (const tool of bundle.tools) {
       if (seen_tool_names.has(tool.name)) {

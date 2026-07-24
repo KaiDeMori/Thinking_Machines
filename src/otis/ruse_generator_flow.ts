@@ -1,7 +1,6 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
 import { call_model, extract_structured_output } from "../anthropic/call_model";
 import { otis_model, type Otis_reasoning_effort } from "../anthropic/anthropic_models";
+import type { Message } from "../anthropic/anthropic_types";
 import { create_logger } from "../diagnostics/otis_log";
 
 const ruse_generator_log = create_logger("ruse-generator");
@@ -111,7 +110,7 @@ async function attempt_audit_input(
   return { kind: "ok", value: { sources: harvest_sources(outcome.message) } };
 }
 
-function harvest_sources(message: Anthropic.Message): Ruse_source[] {
+function harvest_sources(message: Message): Ruse_source[] {
   const sources: Ruse_source[] = [];
   for (const block of message.content) {
     if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {

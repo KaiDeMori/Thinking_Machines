@@ -1,5 +1,3 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
 import {
   create_anthropic_client,
   describe_request_failure,
@@ -11,6 +9,15 @@ import {
   type Otis_reasoning_effort,
   type Otis_thinking_type,
 } from "./anthropic_models";
+import type {
+  Json_output_format,
+  Message,
+  Message_create_params,
+  Output_config,
+  Refusal_stop_details,
+  Text_block,
+  Tool,
+} from "./anthropic_types";
 import { classify_model_response } from "./model_response_outcome";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { log_model_error, log_model_request, log_model_response } from "../diagnostics/file_log";
@@ -22,8 +29,8 @@ export interface Call_model_shared_options {
   context?: string;
   system?: string;
   max_tokens: number;
-  tools?: Anthropic.Tool[];
-  output_format?: Anthropic.JSONOutputFormat;
+  tools?: Tool[];
+  output_format?: Json_output_format;
 }
 
 export type Call_model_options = Call_model_shared_options &
@@ -39,11 +46,11 @@ export type Call_model_options = Call_model_shared_options &
 
 export function build_call_model_request(
   options: Call_model_options,
-): Anthropic.MessageCreateParamsNonStreaming {
+): Message_create_params {
   const user_content = options.context
     ? `${options.instruction}\n\n${options.context}`
     : options.instruction;
-  const request: Anthropic.MessageCreateParamsNonStreaming = {
+  const request: Message_create_params = {
     model: options.model,
     max_tokens: options.max_tokens,
     messages: [{ role: "user", content: user_content }],
@@ -51,7 +58,7 @@ export function build_call_model_request(
   if (options.system) request.system = options.system;
   const tools = [...(options.online ? online_native_tools : []), ...(options.tools ?? [])];
   if (tools.length > 0) request.tools = tools;
-  const output_config: Anthropic.OutputConfig = {};
+  const output_config: Output_config = {};
   if (options.effort) output_config.effort = options.effort;
   if (options.output_format) output_config.format = options.output_format;
   if (Object.keys(output_config).length > 0) request.output_config = output_config;
@@ -60,8 +67,8 @@ export function build_call_model_request(
 }
 
 export type Call_model_outcome =
-  | { status: "message_ready"; message: Anthropic.Message }
-  | { status: "refused"; category?: NonNullable<Anthropic.RefusalStopDetails["category"]>; explanation?: string }
+  | { status: "message_ready"; message: Message }
+  | { status: "refused"; category?: NonNullable<Refusal_stop_details["category"]>; explanation?: string }
   | { status: "request_failed"; detail: string };
 
 // Single request/response, deliberately not looping on stop_reason: "pause_turn" — that resume behavior belongs to drive_tool_loop's multi-round tool_use pattern. A caller that gets back a non-final stop_reason treats it as its own transient failure and retries with a fresh call.
@@ -73,7 +80,7 @@ export async function call_model(
   const request = build_call_model_request(options);
   log_model_request({ round: 0, request });
   try {
-    const message = await anthropic_client.messages.create(request);
+    const message = await anthropic_client.beta.messages.create(request);
     log_model_response({ round: 0, message });
     call_model_log.log(
       `call_model — ${options.model}${options.online ? " (online)" : ""} stop_reason=${message.stop_reason}`,
@@ -95,9 +102,9 @@ export async function call_model(
 }
 
 // A thin, generic seam helper — parses the first text block as JSON. Callers validate the resulting shape themselves, since each structured-output schema differs.
-export function extract_structured_output(message: Anthropic.Message): unknown | null {
+export function extract_structured_output(message: Message): unknown | null {
   const text_block = message.content.find(
-    (block): block is Anthropic.TextBlock => block.type === "text",
+    (block): block is Text_block => block.type === "text",
   );
   if (!text_block) return null;
   try {

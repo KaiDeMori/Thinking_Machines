@@ -1,7 +1,6 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
 import { request_otis_reply } from "./anthropic_client_seam";
 import { online_native_tools, type Model_id, type Online_model_id } from "./anthropic_models";
+import type { Message_create_params, Tool } from "./anthropic_types";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 
@@ -12,7 +11,7 @@ type Side_call_shared_options = {
   context?: string;
   system?: string;
   max_tokens: number;
-  tools?: Anthropic.Tool[];
+  tools?: Tool[];
 };
 
 export type Side_call_options = Side_call_shared_options &
@@ -20,11 +19,11 @@ export type Side_call_options = Side_call_shared_options &
 
 export function build_side_call_request(
   options: Side_call_options,
-): Anthropic.MessageCreateParamsNonStreaming {
+): Message_create_params {
   const user_content = options.context
     ? `${options.instruction}\n\n${options.context}`
     : options.instruction;
-  const request: Anthropic.MessageCreateParamsNonStreaming = {
+  const request: Message_create_params = {
     model: options.model,
     max_tokens: options.max_tokens,
     messages: [{ role: "user", content: user_content }],

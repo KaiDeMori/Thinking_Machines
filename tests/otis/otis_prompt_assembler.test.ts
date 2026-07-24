@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
 
+import type { Message_param, Tool_union } from "@src/anthropic/anthropic_types";
 import {
   assemble_otis_system_prompt,
   assemble_otis_prompt,
@@ -101,7 +101,7 @@ describe("assemble_otis_system_prompt", () => {
 });
 
 describe("assemble_otis_prompt", () => {
-  const conversation: Anthropic.MessageParam[] = [
+  const conversation: Message_param[] = [
     { role: "user", content: "Tell me about tides." },
   ];
   const base_input = {
@@ -130,7 +130,7 @@ describe("assemble_otis_prompt", () => {
   });
 
   it("includes the tools field when tools are passed alongside", () => {
-    const tools: NonNullable<Anthropic.MessageCreateParams["tools"]> = [
+    const tools: Tool_union[] = [
       { name: "play_sound_effect", input_schema: { type: "object" } },
     ];
     const request = assemble_otis_prompt({ ...base_input, tools });

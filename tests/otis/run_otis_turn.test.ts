@@ -1,13 +1,18 @@
 import { describe, it, expect } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
 
 import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
+import type {
+  Message_create_params,
+  Named_tool_union,
+  Tool,
+  Tool_use_block,
+} from "@src/anthropic/anthropic_types";
 import { otis_chat_legend_layer } from "@src/otis/otis_prose_layers";
 import { run_otis_turn, type Run_otis_turn_options } from "@src/otis/run_otis_turn";
 import { otis_tool_bundles, type Tool_bundle } from "@src/otis/tool_composition";
 
-function tool(name: string): Anthropic.Tool {
-  return { name, description: name, input_schema: { type: "object", properties: {} } } as Anthropic.Tool;
+function tool(name: string): Tool {
+  return { name, description: name, input_schema: { type: "object", properties: {} } } as Tool;
 }
 
 function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_options {
@@ -37,7 +42,7 @@ describe("run_otis_turn", () => {
     };
     let seen_tool_names: string[] = [];
     await run_otis_turn(base_options([extra]), async (_api_key, request) => {
-      seen_tool_names = (request.tools ?? []).map((each) => each.name);
+      seen_tool_names = ((request.tools ?? []) as Named_tool_union[]).map((each) => each.name);
       return reply_ready;
     });
     expect(seen_tool_names).toEqual([
@@ -52,7 +57,7 @@ describe("run_otis_turn", () => {
   });
 
   it("assembles the request from the prose layers, conversation, and model options", async () => {
-    let seen_request: Anthropic.MessageCreateParamsNonStreaming | null = null;
+    let seen_request: Message_create_params | null = null;
     await run_otis_turn(base_options(), async (_api_key, request) => {
       seen_request = request;
       return reply_ready;
@@ -76,7 +81,7 @@ describe("run_otis_turn", () => {
       },
     };
     await run_otis_turn(base_options([extra]), async (_api_key, _request, dispatch) => {
-      await dispatch({ type: "tool_use", id: "t1", name: "end_meeting", input: {} } as Anthropic.ToolUseBlock);
+      await dispatch({ type: "tool_use", id: "t1", name: "end_meeting", input: {} } as Tool_use_block);
       return reply_ready;
     });
     expect(dispatched).toEqual(["end_meeting"]);

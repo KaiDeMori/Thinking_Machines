@@ -1,6 +1,5 @@
-import type Anthropic from "@anthropic-ai/sdk";
-
 import type { Otis_reasoning_effort, Otis_thinking_type } from "../anthropic/anthropic_models";
+import type { Message_create_params, Message_param, Tool_union } from "../anthropic/anthropic_types";
 import { otis_chat_legend_layer } from "./otis_prose_layers";
 import { escape_shown_in_chat_markers } from "./shown_in_chat";
 import { person_information_heading } from "../storage/person_information_store";
@@ -20,12 +19,12 @@ export interface Otis_user_context {
 export interface Otis_prompt_input {
   prose_layers: Otis_prose_layers;
   user_context: Otis_user_context;
-  conversation: Anthropic.MessageParam[];
+  conversation: Message_param[];
   model: string;
   max_tokens: number;
   reasoning_effort: Otis_reasoning_effort;
   thinking_type: Otis_thinking_type;
-  tools: NonNullable<Anthropic.MessageCreateParams["tools"]>;
+  tools: Tool_union[];
 }
 
 // chat_legend defaults to the real, always-on layer — every real caller goes through
@@ -51,8 +50,8 @@ export function assemble_otis_system_prompt(
 
 export function assemble_otis_prompt(
   input: Otis_prompt_input,
-): Anthropic.MessageCreateParamsNonStreaming {
-  const request: Anthropic.MessageCreateParamsNonStreaming = {
+): Message_create_params {
+  const request: Message_create_params = {
     model: input.model,
     max_tokens: input.max_tokens,
     thinking: { type: input.thinking_type },
