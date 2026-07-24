@@ -3,6 +3,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import { build_call_model_request, call_model } from "@src/anthropic/call_model";
 import { create_anthropic_client } from "@src/anthropic/anthropic_client_seam";
+import { online_native_tools } from "@src/anthropic/anthropic_models";
 
 vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => {
   const actual = await import_original<typeof import("@src/anthropic/anthropic_client_seam")>();
@@ -56,10 +57,7 @@ describe("build_call_model_request", () => {
       instruction: "Verify this statement.",
       max_tokens: 128,
     });
-    expect(request.tools).toEqual([
-      { name: "web_search", type: "web_search_20260209" },
-      { name: "web_fetch", type: "web_fetch_20260209" },
-    ]);
+    expect(request.tools).toEqual(online_native_tools);
   });
 
   it("carries a caller's custom tools alongside the online ones", () => {
@@ -75,11 +73,7 @@ describe("build_call_model_request", () => {
       max_tokens: 128,
       tools: [custom_tool],
     });
-    expect(request.tools).toEqual([
-      { name: "web_search", type: "web_search_20260209" },
-      { name: "web_fetch", type: "web_fetch_20260209" },
-      custom_tool,
-    ]);
+    expect(request.tools).toEqual([...online_native_tools, custom_tool]);
   });
 
   it("stays offline by default, carrying no tools", () => {

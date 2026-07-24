@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 
 import { interpret_single_shot_reply } from "@src/anthropic/anthropic_client_seam";
+import { online_native_tools } from "@src/anthropic/anthropic_models";
 import { build_side_call_request, request_side_call } from "@src/anthropic/side_call";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
 
@@ -115,10 +116,7 @@ describe("build_side_call_request", () => {
       instruction: "Find today's tide chart.",
       max_tokens: 128,
     });
-    expect(request.tools).toEqual([
-      { name: "web_search", type: "web_search_20260209" },
-      { name: "web_fetch", type: "web_fetch_20260209" },
-    ]);
+    expect(request.tools).toEqual(online_native_tools);
   });
 
   it("carries a caller's custom tools alongside the online ones", () => {
@@ -134,11 +132,7 @@ describe("build_side_call_request", () => {
       max_tokens: 128,
       tools: [custom_tool],
     });
-    expect(request.tools).toEqual([
-      { name: "web_search", type: "web_search_20260209" },
-      { name: "web_fetch", type: "web_fetch_20260209" },
-      custom_tool,
-    ]);
+    expect(request.tools).toEqual([...online_native_tools, custom_tool]);
   });
 
   it("stays offline by default, carrying no tools", () => {
