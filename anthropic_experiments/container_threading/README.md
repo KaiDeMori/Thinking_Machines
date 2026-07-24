@@ -12,10 +12,6 @@ Seam under test: `../../src/anthropic/anthropic_client_seam.ts` (`drive_tool_loo
 
 A manual loop mirroring `drive_tool_loop` logs, per round: the request's `container` field, each replayed message's block types, and the response's `stop_reason`, top-level `container`, and any unresolved `server_tool_use` ids. The **forward container id** toggle: off omits `container` (current behaviour); on sends the prior response's `container.id` on the next request.
 
-## Run
-
-Start the Vite dev server (the `Go Otis` task in `.vscode/tasks.json`), then open `http://localhost:5173/anthropic_experiments/container_threading/index.html`. Paste a key; run once with the toggle off, once on.
-
 ## What the output answers
 
 - Toggle off: does a continuation after `pause_turn` fail with the 400, and did that paused response carry a non-null `container` and unresolved `server_tool_use` ids?

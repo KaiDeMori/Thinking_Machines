@@ -179,7 +179,7 @@
             "  → CRUX: this round left pending code execution; the continuation requires " +
               (message.container
                 ? "container id " + JSON.stringify(message.container.id) + "."
-                : "a container id, but the response carried NO container (cause 2)."),
+                : "a container id, but the response carried no container to forward."),
           );
         }
         message.content.forEach((block) => {
