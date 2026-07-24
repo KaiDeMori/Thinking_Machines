@@ -1,18 +1,3 @@
-/**
- * Always-on, append-only file logging of what actually happens during a session.
- *
- * The console stream ([otis_log.ts]) is ephemeral and truncated; this records the full flight data
- * — the request and response of every model round, every tool call, turn boundaries, and onboarding
- * steps — to per-key files under the log folder, so a bug can be read back after the session closes.
- * The browser cannot write files, so each record is POSTed to the dev-server receiver
- * ([file_log_dev_plugin.ts]); nothing here works in a production build, and it is not meant to.
- *
- * One `const file_logging_enabled` gates the whole stream. Records carry an ambient key — the topic
- * id for a chat, or a fixed stem for onboarding and meet-Otis — set by the turn's orchestrator; the
- * receiver turns that key into one append-only file, so two topics never share a file and nothing is
- * ever overwritten.
- */
-
 import type Anthropic from "@anthropic-ai/sdk";
 
 import { file_log_route } from "../dev/file_log_route";
@@ -92,14 +77,9 @@ export function log_onboarding_step(step: string): void {
 
 function append_record(header: string, sections: Record_section[]): void {
   if (!logging_active()) return;
-  const text = format_record(new Date().toISOString(), header, sections);
-  send_record(current_log_key, text);
+  send_record(current_log_key, format_record(new Date().toISOString(), header, sections));
 }
 
-/**
- * Renders one record: a scannable header line, then each section's payload as a fenced block —
- * raw when it is already a string, pretty JSON otherwise. Pure, so the timestamp is injected.
- */
 export function format_record(timestamp: string, header: string, sections: Record_section[]): string {
   const lines = [`## ${timestamp} · ${header}`];
   for (const section of sections) {
@@ -134,7 +114,5 @@ function send_record(key: string, text: string): void {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ key, text }),
-  }).catch(() => {
-    // The receiver only exists while `npm run dev` runs; a failed POST is silently ignored.
-  });
+  }).catch(() => {});
 }

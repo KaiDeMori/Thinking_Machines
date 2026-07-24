@@ -244,9 +244,6 @@ export async function run_otis_tool_turn(
   // leaving no outer catch to keep here.
   let round = 0;
   const create_message: Message_creator = async (messages) => {
-    // Round 0 records the whole request (system, tools, params, opening messages) once; later rounds
-    // record only the tool-result message that triggered them — the prior assistant turn already rode
-    // that round's response.
     if (round === 0) {
       log_model_request({ round, request });
     } else {

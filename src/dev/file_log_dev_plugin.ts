@@ -1,18 +1,3 @@
-/**
- * The dev-only bridge that lets a browser session append its actions to disk.
- *
- * The static client cannot touch the filesystem, so the file-log helper POSTs each record — a
- * turn boundary, a model exchange, a tool call, an onboarding step — to this middleware, which
- * appends it to a per-key file in the log folder. The client supplies only a key as data; the
- * server (never the client) sanitises it and mints the path, so the request cannot steer the
- * write outside the log folder.
- *
- * The whole filesystem vocabulary here is two calls — `mkdirSync` (recursive) and `appendFileSync`.
- * Neither can overwrite: append creates the file if absent and extends it if present, so a record
- * can never clobber another topic's log. It attaches only to the dev server (`apply: "serve"`), so
- * nothing reaches the build.
- */
-
 import type { IncomingMessage, ServerResponse } from "http";
 import { appendFileSync, mkdirSync } from "fs";
 import { join } from "path";
@@ -28,12 +13,6 @@ interface File_log_body {
   text: string;
 }
 
-/**
- * Reduces a client-supplied key to a safe filename stem: only word characters, dot, and dash
- * survive, and a key that empties out (or was only path-steering characters) falls back to a fixed
- * stem. A UUID passes through unchanged; `..`, `/`, and `\` cannot survive, so the path stays in
- * the log folder.
- */
 export function sanitize_key(raw_key: unknown): string {
   if (typeof raw_key !== "string") return fallback_key;
   const cleaned = raw_key.replace(/[^A-Za-z0-9._-]/g, "").replace(/\.{2,}/g, "");
