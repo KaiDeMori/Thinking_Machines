@@ -1,0 +1,266 @@
+Container threading spike (claude-sonnet-5) — forward_container=false
+
+--- round 1 — REQUEST ---
+  container field: (absent)
+  messages[0] user: [(string)]
+  --- RESPONSE ---
+  stop_reason: end_turn
+  container: (none)
+  content block types: [thinking, server_tool_use, web_fetch_tool_result, server_tool_use, web_fetch_tool_result, thinking, server_tool_use, web_search_tool_result, text, server_tool_use, web_fetch_tool_result, thinking, server_tool_use, web_fetch_tool_result, server_tool_use, web_fetch_tool_result, thinking, server_tool_use, web_fetch_tool_result, thinking, server_tool_use, web_fetch_tool_result, text]
+  pending server_tool_use ids: []
+  [thinking] {
+  "type": "thinking",
+  "thinking": "",
+  "signature": "Eo4CCokBCBAYAipAIlAsdtctj+0INIZu2uffecpeaxIaj1uDk6…(elided, 368 chars)"
+}
+  [server_tool_use] {
+  "type": "server_tool_use",
+  "id": "srvtoolu_01Q2XCZzxz9u2HohnN5hDvPK",
+  "name": "web_fetch",
+  "input": {
+    "params": {
+      "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/index.html"
+    }
+  }
+}
+  [web_fetch_tool_result] {
+  "type": "web_fetch_tool_result",
+  "tool_use_id": "srvtoolu_01Q2XCZzxz9u2HohnN5hDvPK",
+  "content": {
+    "type": "web_fetch_tool_result_error",
+    "error_code": "invalid_tool_input"
+  },
+  "caller": {
+    "type": "direct"
+  }
+}
+  [server_tool_use] {
+  "type": "server_tool_use",
+  "id": "srvtoolu_01Kyb5TjLvuMikW83JXYvUfi",
+  "name": "web_fetch",
+  "input": {
+    "params": {
+      "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/index.html"
+    }
+  }
+}
+  [web_fetch_tool_result] {
+  "type": "web_fetch_tool_result",
+  "tool_use_id": "srvtoolu_01Kyb5TjLvuMikW83JXYvUfi",
+  "content": {
+    "type": "web_fetch_tool_result_error",
+    "error_code": "invalid_tool_input"
+  },
+  "caller": {
+    "type": "direct"
+  }
+}
+  [thinking] {
+  "type": "thinking",
+  "thinking": "",
+  "signature": "EscCCokBCBAYAipAiYo0w+/BtFsN74cAckvT2Ws1YpTRvF5+Xc…(elided, 444 chars)"
+}
+  [server_tool_use] {
+  "type": "server_tool_use",
+  "id": "srvtoolu_01SMa93fmcxGajLFPkxftHM1",
+  "name": "web_search",
+  "input": {
+    "query": "Notes on a Quiet Universe peopleoftheprompt.org Shorts"
+  }
+}
+  [web_search_tool_result] {
+  "type": "web_search_tool_result",
+  "tool_use_id": "srvtoolu_01SMa93fmcxGajLFPkxftHM1",
+  "content": [
+    {
+      "type": "web_search_result",
+      "title": "Notes from the Universe — Daily Messages from Mike Dooley",
+      "url": "https://www.tut.com/",
+      "encrypted_content": "EtUQCioIEhgCIiRlYzdhY2JjOS00MGQzLTQxYTktOTU0Yi01NT…(elided, 2852 chars)",
+      "page_age": "March 17, 2020"
+    },
+    {
+      "type": "web_search_result",
+      "title": "Quiet Zone (film)",
+      "url": "https://en.wikipedia.org/wiki/Quiet_Zone_(film)",
+      "encrypted_content": "EuAQCioIEhgCIiRlYzdhY2JjOS00MGQzLTQxYTktOTU0Yi01NT…(elided, 2868 chars)",
+      "page_age": null
+    },
+    {
+      "type": "web_search_result",
+      "title": "BreakPoint: The Loud Message of a Quiet Universe",
+      "url": "https://breakpoint.org/breakpoint-the-loud-message-of-a-quiet-universe/",
+      "encrypted_content": "EuAQCioIEhgCIiRlYzdhY2JjOS00MGQzLTQxYTktOTU0Yi01NT…(elided, 2868 chars)",
+      "page_age": "January 22, 2020"
+    },
+    {
+      "type": "web_search_result",
+      "title": "Notes From The Universe - TUT",
+      "url": "https://www.tut.com/notes-from-the-universe/",
+      "encrypted_content": "EuAQCioIEhgCIiRlYzdhY2JjOS00MGQzLTQxYTktOTU0Yi01NT…(elided, 2868 chars)",
+      "page_age": "August 23, 2023"
+    },
+    {
+      "type": "web_search_result",
+      "title": "Quiet Part Loud",
+      "url": "https://en.wikipedia.org/wiki/Quiet_Part_Loud",
+      "encrypted_content": "EuAQCioIEhgCIiRlYzdhY2JjOS00MGQzLTQxYTktOTU0Yi01NT…(elided, 2868 chars)",
+      "page_age": null
+    },
+    {
+      "type": "web_search_result",
+      "title": "The Quiet Feather",
+      "url": "https://en.wikipedia.org/wiki/The_Quiet_Feather",
+      "encrypted_content": "EtwGCioIEhgCIiRlYzdhY2JjOS00MGQzLTQxYTktOTU0Yi01NT…(elided, 1156 chars)",
+      "page_age": null
+    },
+    {
+      "type": "web_search_result",
+      "title": "Full review on my channel - Washed Out - Notes from a Quiet ...",
+      "url": "https://www.youtube.com/shorts/6jtFIQfFn0k",
+      "encrypted_content": "EsUBCioIEhgCIiRlYzdhY2JjOS00MGQzLTQxYTktOTU0Yi01NT…(elided, 272 chars)",
+      "page_age": null
+    },
+    {
+      "type": "web_search_result",
+      "title": "Notes from the universe : new perspectives from an…(elided, 134 chars)",
+      "url": "https://archive.org/details/notesfromunivers00dool",
+      "encrypted_content": "EuoBCioIEhgCIiRlYzdhY2JjOS00MGQzLTQxYTktOTU0Yi01NT…(elided, 320 chars)",
+      "page_age": null
+    },
+    {
+      "type": "web_search_result",
+      "title": "Notes from the Universe by Mike Dooley #booktube #quotes",
+      "url": "https://www.youtube.com/shorts/Sk5op1AkAw4",
+      "encrypted_content": "Eo0CCioIEhgCIiRlYzdhY2JjOS00MGQzLTQxYTktOTU0Yi01NT…(elided, 368 chars)",
+      "page_age": null
+    }
+  ],
+  "caller": {
+    "type": "direct"
+  }
+}
+  [text] Not relevant. Let me try fetching directly again with a slightly different approach.
+  [server_tool_use] {
+  "type": "server_tool_use",
+  "id": "srvtoolu_01JUc2HdN6Tq8Hn4FpJMJFDD",
+  "name": "web_fetch",
+  "input": {
+    "params": {
+      "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/index.html"
+    }
+  }
+}
+  [web_fetch_tool_result] {
+  "type": "web_fetch_tool_result",
+  "tool_use_id": "srvtoolu_01JUc2HdN6Tq8Hn4FpJMJFDD",
+  "content": {
+    "type": "web_fetch_tool_result_error",
+    "error_code": "invalid_tool_input"
+  },
+  "caller": {
+    "type": "direct"
+  }
+}
+  [thinking] {
+  "type": "thinking",
+  "thinking": "",
+  "signature": "Er0CCokBCBAYAipA95rrqNSmhGivcl/9zpD/Ot2uISs9SXGbZV…(elided, 432 chars)"
+}
+  [server_tool_use] {
+  "type": "server_tool_use",
+  "id": "srvtoolu_01S4JrxKGEi51eas3w73GArp",
+  "name": "web_fetch",
+  "input": {
+    "params": {
+      "url": "http://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/index.html"
+    }
+  }
+}
+  [web_fetch_tool_result] {
+  "type": "web_fetch_tool_result",
+  "tool_use_id": "srvtoolu_01S4JrxKGEi51eas3w73GArp",
+  "content": {
+    "type": "web_fetch_tool_result_error",
+    "error_code": "invalid_tool_input"
+  },
+  "caller": {
+    "type": "direct"
+  }
+}
+  [server_tool_use] {
+  "type": "server_tool_use",
+  "id": "srvtoolu_011tQu2ByEDFEgb147YfwTPf",
+  "name": "web_fetch",
+  "input": {
+    "params": {
+      "url": "https://peopleoftheprompt.org/"
+    }
+  }
+}
+  [web_fetch_tool_result] {
+  "type": "web_fetch_tool_result",
+  "tool_use_id": "srvtoolu_011tQu2ByEDFEgb147YfwTPf",
+  "content": {
+    "type": "web_fetch_tool_result_error",
+    "error_code": "invalid_tool_input"
+  },
+  "caller": {
+    "type": "direct"
+  }
+}
+  [thinking] {
+  "type": "thinking",
+  "thinking": "",
+  "signature": "EooDCokBCBAYAipA4GwZeKL4l9a1GAYfpvFyaMMb8DrkH5Xb1N…(elided, 532 chars)"
+}
+  [server_tool_use] {
+  "type": "server_tool_use",
+  "id": "srvtoolu_01LF7nY7ZnwEg7JMSkH2siTt",
+  "name": "web_fetch",
+  "input": {
+    "params": {
+      "url": "https://en.wikipedia.org/wiki/Special:Random"
+    }
+  }
+}
+  [web_fetch_tool_result] {
+  "type": "web_fetch_tool_result",
+  "tool_use_id": "srvtoolu_01LF7nY7ZnwEg7JMSkH2siTt",
+  "content": {
+    "type": "web_fetch_tool_result_error",
+    "error_code": "invalid_tool_input"
+  },
+  "caller": {
+    "type": "direct"
+  }
+}
+  [thinking] {
+  "type": "thinking",
+  "thinking": "",
+  "signature": "EpwDCokBCBAYAipAh29h+y6z2KuSFNbUQduHgnTAv46w7GaD/j…(elided, 556 chars)"
+}
+  [server_tool_use] {
+  "type": "server_tool_use",
+  "id": "srvtoolu_013gn8CKrf3XNv1vCKiWjPNs",
+  "name": "web_fetch",
+  "input": {
+    "params": {
+      "url": "https://www.google.com"
+    }
+  }
+}
+  [web_fetch_tool_result] {
+  "type": "web_fetch_tool_result",
+  "tool_use_id": "srvtoolu_013gn8CKrf3XNv1vCKiWjPNs",
+  "content": {
+    "type": "web_fetch_tool_result_error",
+    "error_code": "invalid_tool_input"
+  },
+  "caller": {
+    "type": "direct"
+  }
+}
+  [text] I'm unable to fetch web pages right now — the fetch tool is returning an "Invalid tool input" error on every URL I try, including well-known sites, which indicates the tool itself isn't functioning at
+
+[done in 15346 ms, 1 round(s)]

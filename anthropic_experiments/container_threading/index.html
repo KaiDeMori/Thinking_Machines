@@ -27,8 +27,10 @@
       sends it as the next request's <code>container</code> field.
     </p>
     <p>
-      The default prompt asks for enough web operations in one turn to push the server-side
-      loop past its internal iteration cap, which is what makes it pause with pending work.
+      The default prompt mirrors the original failing turn: fetch one real page plus a page
+      it links to, and answer briefly, so total output stays well under max_tokens. That
+      keeps a max_tokens truncation from pre-empting a pause_turn — the earlier heavy prompt
+      truncated at 4096 with code execution still pending, so the continuation never ran.
       Paste a real key; nothing is stored or committed.
     </p>
 
@@ -62,7 +64,7 @@
         id="prompt_input"
         rows="5"
         style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 13px;"
-      >Research the history of the Voyager 1 and Voyager 2 missions in depth. Use web_search to find authoritative sources, then use web_fetch to read at least eight different pages in full — mission pages, instrument pages, and timeline pages — before you answer. Do not answer from memory or from search snippets alone; fetch and read the actual pages. Then produce a detailed dated timeline, citing which fetched page each entry came from.</textarea>
+      >Please read https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/index.html and, from it, one of the "Shorts" it links to. Fetch the actual pages — do not answer from the index alone. Then tell me in two or three sentences what you think. Keep it short.</textarea>
     </p>
 
     <p>
@@ -129,12 +131,11 @@
         const invoked = content
           .filter((block) => block.type === "server_tool_use")
           .map((block) => block.id);
+        // The web tools run as programmatic calls inside a code_execution block, so a
+        // server_tool_use is resolved by any *_tool_result carrying its id — web_fetch,
+        // web_search, or code_execution_tool_result.
         const resolved = content
-          .filter(
-            (block) =>
-              block.type === "web_search_tool_result" ||
-              block.type === "web_fetch_tool_result",
-          )
+          .filter((block) => typeof block.type === "string" && block.type.endsWith("_tool_result"))
           .map((block) => block.tool_use_id);
         return invoked.filter((id) => !resolved.includes(id));
       }
