@@ -5,7 +5,7 @@ import { key_to_safe_filename_stem } from "@src/dev/file_log_dev_plugin";
 import {
   abbreviate_log_body,
   format_log_entry,
-  plan_incremental_request,
+  plan_request_envelope,
 } from "@src/diagnostics/file_log";
 
 describe("file_log — key_to_safe_filename_stem", () => {
@@ -93,56 +93,34 @@ describe("file_log — abbreviate_log_body", () => {
   });
 });
 
-describe("file_log — plan_incremental_request", () => {
+describe("file_log — plan_request_envelope", () => {
   const make_request = (
-    messages: Anthropic.MessageParam[],
+    system: string,
   ): Anthropic.MessageCreateParamsNonStreaming => ({
     model: "test-model",
     max_tokens: 10,
-    system: "system text",
+    system,
     tools: [],
-    messages,
+    messages: [{ role: "user", content: "hello" }],
   });
 
-  it("emits the envelope and the first user message from empty progress", () => {
-    const request = make_request([{ role: "user", content: "hello" }]);
-    const { sections, progress } = plan_incremental_request({ message_count: 0 }, request);
-    expect(sections.map((section) => section.title)).toEqual(["request envelope", "messages"]);
-    expect(sections[1].body).toEqual([{ role: "user", content: "hello" }]);
-    expect(progress.message_count).toBe(1);
+  it("emits the envelope (without messages) when none was logged before", () => {
+    const { sections, envelope_json } = plan_request_envelope(undefined, make_request("system text"));
+    expect(sections.map((section) => section.title)).toEqual(["request envelope"]);
+    expect(sections[0].body).not.toHaveProperty("messages");
+    expect((sections[0].body as { system: string }).system).toBe("system text");
+    expect(envelope_json).toContain("system text");
   });
 
-  it("skips the envelope when it has not changed and logs only the new user message", () => {
-    const first = plan_incremental_request(
-      { message_count: 0 },
-      make_request([{ role: "user", content: "u1" }]),
-    );
-    const { sections } = plan_incremental_request(
-      first.progress,
-      make_request([
-        { role: "user", content: "u1" },
-        { role: "assistant", content: "a1" },
-        { role: "user", content: "u2" },
-      ]),
-    );
-    expect(sections.map((section) => section.title)).toEqual(["messages"]);
-    expect(sections[0].body).toEqual([{ role: "user", content: "u2" }]);
+  it("skips the envelope when it is unchanged", () => {
+    const first = plan_request_envelope(undefined, make_request("system text"));
+    const { sections } = plan_request_envelope(first.envelope_json, make_request("system text"));
+    expect(sections).toEqual([]);
   });
 
-  it("drops assistant messages from the newly appended slice", () => {
-    const first = plan_incremental_request(
-      { message_count: 0 },
-      make_request([{ role: "user", content: "u1" }]),
-    );
-    const { sections } = plan_incremental_request(
-      first.progress,
-      make_request([
-        { role: "user", content: "u1" },
-        { role: "assistant", content: "tool_use" },
-        { role: "user", content: "tool_result" },
-      ]),
-    );
-    expect(sections.map((section) => section.title)).toEqual(["messages"]);
-    expect(sections[0].body).toEqual([{ role: "user", content: "tool_result" }]);
+  it("emits the envelope again when the system prompt changes", () => {
+    const first = plan_request_envelope(undefined, make_request("system text"));
+    const { sections } = plan_request_envelope(first.envelope_json, make_request("different system"));
+    expect(sections.map((section) => section.title)).toEqual(["request envelope"]);
   });
 });

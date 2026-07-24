@@ -227,8 +227,10 @@ export async function run_otis_tool_turn(
   // The request throw is caught inside drive_tool_loop now (so the accumulated entries survive it), leaving no outer catch to keep here.
   let round = 0;
   const create_and_log_message: Message_creator = async (messages) => {
-    // Logged incrementally: each round records only the messages new since the last round, and the envelope only when it changed — never the re-sent history.
-    log_model_request({ round, request: { ...request, messages }, incremental: true });
+    // The conversation is logged as events (prompt at turn start, replies as responses, tool results as tool calls), so the request only contributes its envelope — logged once at the opening round, and only when it changed. Later rounds add no new envelope.
+    if (round === 0) {
+      log_model_request({ round, request, incremental: true });
+    }
     try {
       const message = await anthropic_client.messages.create({ ...request, messages });
       log_model_response({ round, message });

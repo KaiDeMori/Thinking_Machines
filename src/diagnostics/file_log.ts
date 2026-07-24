@@ -22,13 +22,8 @@ interface Log_section {
   body: unknown;
 }
 
-export interface Logged_request_progress {
-  message_count: number;
-  envelope_json?: string;
-}
-
-// Per topic, how much of its request has already been logged, so each turn logs only what is new.
-const request_progress = new Map<string, Logged_request_progress>();
+// The last request envelope logged per topic, so an unchanged system/tools set is not logged again.
+const logged_envelopes = new Map<string, string>();
 
 export function log_turn_start(parts: {
   label: string;
@@ -36,6 +31,7 @@ export function log_turn_start(parts: {
   model: string;
   reasoning_effort?: string;
   thinking_type?: string;
+  user_prompt?: string;
 }): void {
   const summary = [
     `intent=${parts.intent_id ?? "—"}`,
@@ -45,16 +41,21 @@ export function log_turn_start(parts: {
   ]
     .filter(Boolean)
     .join(" ");
-  append_log_entry(`turn_start · ${parts.label} · ${summary}`, []);
+  // The new user prompt is a conversation event, logged here once as it happens — so the re-sent
+  // history in the request never has to be logged to capture it.
+  const sections: Log_section[] =
+    parts.user_prompt !== undefined ? [{ title: "user_prompt", body: parts.user_prompt }] : [];
+  append_log_entry(`turn_start · ${parts.label} · ${summary}`, sections);
 }
 
 export function log_turn_outcome(detail: string): void {
   append_log_entry(`turn_outcome · ${detail}`, []);
 }
 
-// The tool loop logs incrementally: each round records only the messages new since the last log for
-// this topic, plus the envelope when it changed. A single-shot call (no incremental flag) has no
-// accumulating history, so it logs its whole request once and leaves the topic's progress untouched.
+// The turn path logs its conversation as events (the prompt at turn start, replies as responses,
+// tool results as tool calls), so a request only needs to contribute its envelope — and only when it
+// changed since the last one for this topic. A single-shot call (no incremental flag) carries its own
+// prompt in its messages and nothing logs it elsewhere, so it logs its whole request once.
 export function log_model_request(parts: {
   round: number;
   request: Anthropic.MessageCreateParamsNonStreaming;
@@ -64,36 +65,29 @@ export function log_model_request(parts: {
     append_log_entry(`model → · round ${parts.round}`, [{ title: "request", body: parts.request }]);
     return;
   }
-  const previous = request_progress.get(current_log_key) ?? { message_count: 0 };
-  const { sections, progress } = plan_incremental_request(previous, parts.request);
-  request_progress.set(current_log_key, progress);
+  const { sections, envelope_json } = plan_request_envelope(
+    logged_envelopes.get(current_log_key),
+    parts.request,
+  );
+  logged_envelopes.set(current_log_key, envelope_json);
   if (sections.length === 0) return;
   append_log_entry(`model → · round ${parts.round}`, sections);
 }
 
 /**
- * Given what a topic's log already holds, works out what a request adds: the envelope when it differs
- * from the last one logged, and only the messages appended since. Assistant messages are dropped —
- * they are the model's responses, logged once already — so only new user prompts and tool results
- * remain. Pure, so the increment logic is testable without touching the log transport.
+ * Works out whether a request's envelope (everything but the messages) needs logging: it does only
+ * when it differs from the last one logged for this topic, so an unchanged system/tools set is never
+ * rewritten. Pure, so the change decision is testable without touching the log transport.
  */
-export function plan_incremental_request(
-  progress: Logged_request_progress,
+export function plan_request_envelope(
+  last_envelope_json: string | undefined,
   request: Anthropic.MessageCreateParamsNonStreaming,
-): { sections: Log_section[]; progress: Logged_request_progress } {
-  const { messages, ...envelope } = request;
+): { sections: Log_section[]; envelope_json: string } {
+  const { messages: _messages, ...envelope } = request;
   const envelope_json = JSON.stringify(envelope);
-  const sections: Log_section[] = [];
-  if (envelope_json !== progress.envelope_json) {
-    sections.push({ title: "request envelope", body: envelope });
-  }
-  const new_user_messages = messages
-    .slice(progress.message_count)
-    .filter((message) => message.role === "user");
-  if (new_user_messages.length > 0) {
-    sections.push({ title: "messages", body: new_user_messages });
-  }
-  return { sections, progress: { message_count: messages.length, envelope_json } };
+  const sections: Log_section[] =
+    envelope_json === last_envelope_json ? [] : [{ title: "request envelope", body: envelope }];
+  return { sections, envelope_json };
 }
 
 export function log_model_response(parts: { round: number; message: Anthropic.Message }): void {
