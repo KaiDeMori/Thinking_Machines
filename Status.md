@@ -10,10 +10,16 @@ M6 (the ruse_generator) and M7 (the transparency rollout) are built and green. E
 
 ## Next step
 
-**M8 — Backup / Restore**, the roadmap's next and deliberately last of V1: gather persistence → zip → parse back, mirroring the whole per-user IndexedDB schema plus the per-install key, built once the schema has stopped moving. Open it the usual way — a milestone-opening architecture check first, then a throwaway spike if the API surface needs one. Design pointer: `planning/platform/data_and_storage.md` (§ backup/restore) and the roadmap's M8 entry.
+**The conversation-history and caching overhaul.** This is not a milestone and sits outside the roadmap. It replaces the reconstructed-at-replay conversation with the verbatim `MessageParam[]` exchanged with the model, persisted as the single source of truth, plus caching and server-side compaction on the same request path.
+
+`planning/Conversation_History_and_Caching_implementation_plan.md` is the de-facto roadmap for the duration and is standalone — read it and continue from its step checklist.
+
+While the overhaul runs, the rest of the planning cascade describes the design being replaced and is not to be trusted. Its final step re-writes the cascade and returns this file to a normal milestone baton. M8 (Backup / Restore) waits until then, since it mirrors the very schema this overhaul is moving.
 
 ## Pointers
 
+- **The overhaul (current work, supersedes the roadmap)** — `planning/Conversation_History_and_Caching_implementation_plan.md`
+- Everything else found along the way — `planning/misc_findings_during_redesign.md`
 - Roadmap & milestones (build status + the `[OPEN]` items) — `planning/roadmap_and_milestones.md`
 - The map of the cascade — `planning/INDEX.md`
 - HandOver protocol — `prompts/HandOver_protocol.md`
