@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
+import { otis_model } from "@src/anthropic/anthropic_models";
 import type {
   Message_create_params,
   Named_tool_union,
@@ -25,7 +26,7 @@ function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_opt
     },
     conversation: [{ role: "user", content: "Tell me about tides." }],
     tool_bundles: [...otis_tool_bundles("user-1"), ...extra_tool_bundles],
-    model: "claude-sonnet-5",
+    model: otis_model,
     max_tokens: 512,
     reasoning_effort: "low",
     thinking_type: "adaptive",
@@ -63,7 +64,7 @@ describe("run_otis_turn", () => {
       return reply_ready;
     });
     expect(seen_request).not.toBeNull();
-    expect(seen_request!.model).toBe("claude-sonnet-5");
+    expect(seen_request!.model).toBe(otis_model);
     expect(seen_request!.max_tokens).toBe(512);
     expect(seen_request!.system).toBe(
       `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT`,

@@ -3,7 +3,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import { build_call_model_request, call_model } from "@src/anthropic/call_model";
 import { create_anthropic_client } from "@src/anthropic/anthropic_client_seam";
-import { online_native_tools } from "@src/anthropic/anthropic_models";
+import { auxiliary_model, online_native_tools, otis_model } from "@src/anthropic/anthropic_models";
 import type { Message } from "@src/anthropic/anthropic_types";
 
 vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => {
@@ -16,12 +16,12 @@ const mocked_create_client = vi.mocked(create_anthropic_client);
 describe("build_call_model_request", () => {
   it("joins the instruction and context into one user message", () => {
     const request = build_call_model_request({
-      model: "claude-haiku-4-5-20251001",
+      model: auxiliary_model,
       instruction: "Audit this statement.",
       context: "The tide comes in at noon.",
       max_tokens: 128,
     });
-    expect(request.model).toBe("claude-haiku-4-5-20251001");
+    expect(request.model).toBe(auxiliary_model);
     expect(request.max_tokens).toBe(128);
     expect(request.messages).toEqual([
       { role: "user", content: "Audit this statement.\n\nThe tide comes in at noon." },
@@ -30,7 +30,7 @@ describe("build_call_model_request", () => {
 
   it("omits context, system, tools, output_config, and thinking entirely when none are given", () => {
     const request = build_call_model_request({
-      model: "claude-haiku-4-5-20251001",
+      model: auxiliary_model,
       instruction: "Audit this statement.",
       max_tokens: 128,
     });
@@ -43,7 +43,7 @@ describe("build_call_model_request", () => {
 
   it("carries the system prompt when given", () => {
     const request = build_call_model_request({
-      model: "claude-haiku-4-5-20251001",
+      model: auxiliary_model,
       instruction: "Audit this statement.",
       system: "You are terse.",
       max_tokens: 128,
@@ -53,7 +53,7 @@ describe("build_call_model_request", () => {
 
   it("attaches the native web_search and web_fetch tools when online", () => {
     const request = build_call_model_request({
-      model: "claude-sonnet-5",
+      model: otis_model,
       online: true,
       instruction: "Verify this statement.",
       max_tokens: 128,
@@ -68,7 +68,7 @@ describe("build_call_model_request", () => {
       input_schema: { type: "object" as const, properties: {} },
     };
     const request = build_call_model_request({
-      model: "claude-sonnet-5",
+      model: otis_model,
       online: true,
       instruction: "Verify this statement.",
       max_tokens: 128,
@@ -79,7 +79,7 @@ describe("build_call_model_request", () => {
 
   it("stays offline by default, carrying no tools", () => {
     const request = build_call_model_request({
-      model: "claude-sonnet-5",
+      model: otis_model,
       instruction: "Audit this statement.",
       max_tokens: 128,
     });
@@ -88,7 +88,7 @@ describe("build_call_model_request", () => {
 
   it("sets output_config.effort when effort is given", () => {
     const request = build_call_model_request({
-      model: "claude-sonnet-5",
+      model: otis_model,
       instruction: "Audit this statement.",
       max_tokens: 128,
       effort: "high",
@@ -99,7 +99,7 @@ describe("build_call_model_request", () => {
   it("sets output_config.format when output_format is given", () => {
     const schema = { type: "object", additionalProperties: false, properties: {}, required: [] };
     const request = build_call_model_request({
-      model: "claude-haiku-4-5-20251001",
+      model: auxiliary_model,
       instruction: "Audit this statement.",
       max_tokens: 128,
       output_format: { type: "json_schema", schema },
@@ -110,7 +110,7 @@ describe("build_call_model_request", () => {
   it("combines effort and output_format into one output_config", () => {
     const schema = { type: "object", additionalProperties: false, properties: {}, required: [] };
     const request = build_call_model_request({
-      model: "claude-sonnet-5",
+      model: otis_model,
       instruction: "Audit this statement.",
       max_tokens: 128,
       effort: "high",
@@ -124,7 +124,7 @@ describe("build_call_model_request", () => {
 
   it("sets thinking when given", () => {
     const request = build_call_model_request({
-      model: "claude-sonnet-5",
+      model: otis_model,
       instruction: "Audit this statement.",
       max_tokens: 128,
       thinking: "adaptive",
@@ -143,7 +143,7 @@ describe("call_model — refusal detection", () => {
     mocked_create_client.mockReturnValue(client_returning(refusal));
 
     const outcome = await call_model("key", {
-      model: "claude-haiku-4-5-20251001",
+      model: auxiliary_model,
       instruction: "Audit this statement.",
       max_tokens: 128,
     });
@@ -160,7 +160,7 @@ describe("call_model — refusal detection", () => {
     mocked_create_client.mockReturnValue(client_returning(refusal));
 
     const outcome = await call_model("key", {
-      model: "claude-haiku-4-5-20251001",
+      model: auxiliary_model,
       instruction: "Audit this statement.",
       max_tokens: 128,
     });
@@ -173,7 +173,7 @@ describe("call_model — refusal detection", () => {
     mocked_create_client.mockReturnValue(client_returning(message));
 
     const outcome = await call_model("key", {
-      model: "claude-haiku-4-5-20251001",
+      model: auxiliary_model,
       instruction: "Audit this statement.",
       max_tokens: 128,
     });
