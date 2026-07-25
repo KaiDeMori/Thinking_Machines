@@ -2,8 +2,6 @@ import { describe, it, expect } from "vitest";
 
 import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
 import type { Message_param } from "@src/anthropic/anthropic_types";
-import type { Otis_user_context } from "@src/otis/otis_user_context";
-import { person_information_heading } from "@src/storage/person_information_store";
 import {
   compose_new_user_message,
   compose_turn_transcript,
@@ -13,12 +11,6 @@ import {
   tool_use_ids_in_transcript_order,
 } from "@src/otis/topic_turn";
 import type { Stored_turn } from "@src/storage/topic_store";
-
-const empty_user_context: Otis_user_context = {
-  person_information: null,
-  notebook_page_titles: null,
-  language_hint: null,
-};
 
 function turn_with_messages(turn_id: string, messages: Message_param[]): Stored_turn {
   return {
@@ -139,40 +131,20 @@ describe("compose_turn_transcript — what a turn stores", () => {
 });
 
 describe("compose_new_user_message — the outgoing user message", () => {
-  it("stays a plain string when nothing is known about the person yet", () => {
-    expect(compose_new_user_message("Tell me about tides.", empty_user_context)).toEqual({
+  it("is a plain string message carrying the escaped prompt alone", () => {
+    expect(compose_new_user_message("Tell me about tides.")).toEqual({
       role: "user",
       content: "Tell me about tides.",
     });
   });
 
-  it("becomes a two-block message, context first, when the person is known", () => {
-    const message = compose_new_user_message("Tell me about tides.", {
-      person_information: "Likes first principles.",
-      notebook_page_titles: ["the novel"],
-      language_hint: "en-US",
-    });
-    expect(message.role).toBe("user");
-    const blocks = message.content as { type: string; text: string }[];
-    expect(blocks).toHaveLength(2);
-    expect(blocks[0].type).toBe("text");
-    expect(blocks[0].text).toContain(`# ${person_information_heading}`);
-    expect(blocks[0].text).toContain("Likes first principles.");
-    expect(blocks[0].text).toContain("the novel");
-    expect(blocks[0].text).toContain("en-US");
-    expect(blocks[1]).toEqual({ type: "text", text: "Tell me about tides." });
-  });
-
-  it("escapes a stray shown_in_chat marker in the prompt, inside the two-block form", () => {
+  it("escapes a stray shown_in_chat marker in the prompt", () => {
     const open = "<shown_in_chat>";
     const escaped_open = "`&lt;shown_in_chat&gt;`";
-    const message = compose_new_user_message(`before ${open} after`, {
-      person_information: "Likes first principles.",
-      notebook_page_titles: null,
-      language_hint: null,
+    expect(compose_new_user_message(`before ${open} after`)).toEqual({
+      role: "user",
+      content: `before ${escaped_open} after`,
     });
-    const blocks = message.content as { type: string; text: string }[];
-    expect(blocks[1]).toEqual({ type: "text", text: `before ${escaped_open} after` });
   });
 });
 

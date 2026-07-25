@@ -25,6 +25,7 @@ function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_opt
       notebook_stance: "",
     },
     language_hint: null,
+    standing_note: null,
     replayed_prefix: [],
     new_user_message: { role: "user", content: "Tell me about tides." },
     tool_bundles: [...otis_tool_bundles("user-1"), ...extra_tool_bundles],
@@ -78,6 +79,32 @@ describe("run_otis_turn", () => {
       `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT`,
     );
     expect(seen_request!.messages).toEqual([{ role: "user", content: "Tell me about tides." }]);
+  });
+
+  it("splices a given standing note in right before the new user message", async () => {
+    const standing_note = { role: "assistant" as const, content: "the note" };
+    let seen_request: Message_create_params | null = null;
+    await run_otis_turn({ ...base_options(), standing_note }, async (_api_key, request) => {
+      seen_request = request;
+      return reply_ready;
+    });
+    expect(seen_request!.messages).toEqual([
+      standing_note,
+      { role: "user", content: "Tell me about tides." },
+    ]);
+  });
+
+  it("leaves messages exactly as replayed_prefix + new_user_message when the note is null", async () => {
+    const replayed_prefix = [{ role: "user" as const, content: "earlier question" }];
+    let seen_request: Message_create_params | null = null;
+    await run_otis_turn({ ...base_options(), replayed_prefix }, async (_api_key, request) => {
+      seen_request = request;
+      return reply_ready;
+    });
+    expect(seen_request!.messages).toEqual([
+      ...replayed_prefix,
+      { role: "user", content: "Tell me about tides." },
+    ]);
   });
 
   it("carries a given language hint into the assembled system prompt", async () => {

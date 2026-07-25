@@ -211,6 +211,7 @@ async function initialize_meet_otis_step(
           notebook_stance: otis_notebook_stance_layer,
         },
         language_hint,
+        standing_note: null,
         replayed_prefix: conversation_turns_to_messages(turns.slice(0, -1), escape_shown_in_chat_markers),
         new_user_message: {
           role: "user",

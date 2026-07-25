@@ -16,6 +16,10 @@ export interface Run_otis_turn_options {
   // pre-merged array — so the caller can reuse the same new_user_message value for the stored
   // transcript, with no slicing back apart (planning/Conversation_History_and_Caching_implementation_plan.md, Step 4).
   replayed_prefix: Message_param[];
+  // Interim slot ahead of the real opening/note/turns composition
+  // (planning/Conversation_History_course_correction.md, C5): spliced in right before
+  // new_user_message, the only position available before the topic opening exists.
+  standing_note: Message_param | null;
   new_user_message: Message_param;
   tool_bundles: Tool_bundle[];
   model: Online_model_id;
@@ -37,7 +41,11 @@ export async function run_otis_turn(
   const request = assemble_otis_prompt({
     prose_layers: options.prose_layers,
     language_hint: options.language_hint,
-    conversation: [...options.replayed_prefix, options.new_user_message],
+    conversation: [
+      ...options.replayed_prefix,
+      ...(options.standing_note ? [options.standing_note] : []),
+      options.new_user_message,
+    ],
     model: options.model,
     max_tokens: options.max_tokens,
     reasoning_effort: options.reasoning_effort,
