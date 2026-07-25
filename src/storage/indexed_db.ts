@@ -1,5 +1,6 @@
 const database_name = "thinking_machines";
-const database_version = 4;
+
+const database_version = 1; //MUST NEVER BE CHANGED BY AND AGENT!!
 
 export const topics_store_name = "topics";
 export const topics_created_at_index_name = "by_created_at";

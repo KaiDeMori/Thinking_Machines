@@ -41,8 +41,8 @@ New `src/otis/standing_note.ts` exporting `render_standing_note(user_context: Ot
 
 ### C4 — The topic opening
 
-- `Stored_topic` gains a required `topic_opening: Message_param` — a user message rendered once from the topic selection when `create_topic` runs, static thereafter. A later `update_topic_intent` does not touch it: the opening records the original selection as an event.
-- The wording is **authored** and the tag question is open — **stop and settle both with the user before implementing this step** (proposal on the table: untagged, like the person's prompt). Substitute the topic's label through the string-templating mechanism, not by concatenation.
+- `Stored_topic` gains a required `topic_opening: Message_param` — a user message rendered once when the topic is created, static thereafter. A later `update_topic_intent` does not touch it: the opening records the original selection as an event.
+- Settled with the user: the message is one `<topic_label>` section, nothing around it, carrying the body `(no topic label yet)`. English regardless of the person's UI language — it is app-to-Otis text, not person-facing. Tagged rather than bare because a topic label is written in the same casual, direct voice the person uses, so an untagged one would read as their own words. The body is a placeholder because nothing is derived from the selection: the intent already reaches Otis as the system prompt's intent layer, and the person's own first prompt says what the topic is. The label substitutes through `fill_template`, so a real label later is a value change rather than a re-shape.
 - Replay prepends it: `execute_pending_turn` passes `[active_topic.topic_opening]` as the conversation opening, empty when there is no active topic (the current null-tolerance already allows this).
 
 ### C5 — The slot composition
@@ -58,7 +58,7 @@ New `src/otis/standing_note.ts` exporting `render_standing_note(user_context: Ot
 
 ### C7 — The storage reset
 
-- `database_version` in `src/storage/indexed_db.ts` goes 4 → 5. The `topics` reset on upgrade is already unconditional, so every old-shape transcript — context blocks in user messages, no `topic_opening` — is dropped, and `topic_opening` can be typed required. Pre-release storage, no migration.
+No code change, and no version bump. State is cleared with `tabula rasa` before testing (`prompts/Project_constraints.md`), which is what drops every old-shape transcript — context blocks in user messages, no `topic_opening` — and what lets C4 type `topic_opening` required.
 
 ### C8 — Tests
 

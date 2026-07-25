@@ -5,7 +5,7 @@
   - Language hint — `<language_hint>`
   - Carries no person or notebook state; byte-stable for the life of a conversation
 - User message
-  - The topic opening — the conversation's first message, rendered once from the topic selection, static thereafter (tag open)
+  - The topic opening — `<topic_label>`; the conversation's first message, rendered once when the topic is created, static thereafter. No label exists yet, so the body is a placeholder.
   - The person's prompt — untagged
   - Tool results
 - Assistant message

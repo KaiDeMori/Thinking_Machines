@@ -22,7 +22,7 @@ Context-window exhaustion is handled by server-side compaction, whose `compactio
 - **Transcript** — a turn's persisted `MessageParam[]` contribution. Named to stay distinct from the diagnostics logging system.
 - **Block** — one content-block unit within a message: `text`, `thinking`, `redacted_thinking`, `tool_use`, `tool_result`, `compaction`.
 - **Standing note** — the single assistant message carrying `<my_notes_on_this_person>` and `<my_notebook_pages>`, rendered from the person-information and notebook stores when the request is composed, never stored, swapped whole when a source changes.
-- **Topic opening** — the conversation's stored first user message, rendered once from the topic selection when the topic is created, static thereafter.
+- **Topic opening** — the conversation's stored first user message, rendered once when the topic is created, static thereafter.
 
 ## Verified API surface
 
@@ -65,7 +65,7 @@ Two further rules are documented endpoint behaviour rather than type-level facts
 
 ### Persistence
 
-A turn is `Stored_turn { turn_id, intent_id, user_prompt, otis_reply: string | null, turn_status, created_at, tool_entries?, resolved_status? }`, held inside the topic record in the `topics` object store (`src/storage/topic_store.ts`, IndexedDB version 2). Nothing wire-shaped is stored.
+A turn is `Stored_turn { turn_id, intent_id, user_prompt, otis_reply: string | null, turn_status, created_at, tool_entries?, resolved_status? }`, held inside the topic record in the `topics` object store (`src/storage/topic_store.ts`). Nothing wire-shaped is stored.
 
 ### Replay
 
@@ -135,7 +135,7 @@ Three changes to the outgoing messages, all of which must land before Step 4 sta
 
 **The user message is the prompt alone.** No context rides with the person's words: the person information and the notebook page titles become the standing note, rendered by the request composer as its own assistant message and never stored, and the language hint lives in the system prompt under `<language_hint>`. The user message is the person's escaped prompt, a single untagged block. Step 9 sets out the reasoning; the change belongs here because it fixes what a turn stores.
 
-**The topic opening becomes the first message.** Rendered once from the topic selection when the topic is created, stored with the conversation, static thereafter. It exists for two reasons: it gives the topic a home in the transcript, and it satisfies the placement rules in Message sequencing — the standing note is assistant-voiced and needs a stored user message ahead of it. Its wording is authored, not derived.
+**The topic opening becomes the first message.** Rendered once when the topic is created, stored with the conversation, static thereafter. It exists for two reasons: it gives the topic a home in the transcript, and it satisfies the placement rules in Message sequencing — the standing note is assistant-voiced and needs a stored user message ahead of it. Its wording is authored; nothing is derived from the topic selection, which reaches Otis as the system prompt's intent layer.
 
 `otis/notebook_stance.md` describes the person-information heading as always present in the system prompt. That authored prose must be re-written in this step to describe the standing note: one view, always current, in Otis's own voice.
 
@@ -147,7 +147,7 @@ Three changes to the outgoing messages, all of which must land before Step 4 sta
 
 The turn also stores the response `message.id`, which Step 10 needs.
 
-IndexedDB goes from version 2 to version 3, and `onupgradeneeded` drops and recreates `topics`. Pre-release storage is reset freely and there is no migration to preserve.
+No version bump and no migration: state is cleared with `tabula rasa` before testing (`prompts/Project_constraints.md`), so the new field simply appears.
 
 The new field is written and read by nobody.
 
@@ -245,7 +245,7 @@ meet-Otis runs through the same `run_otis_turn` seam, so it converges on the sam
 
 This is the step that fixes the loss described above, where the notebook and person-information writes Otis makes while forming its first impression are invisible when that same conversation is replayed to it.
 
-meet-Otis also gets its opening. There is no topic selection, so its first user message is a rendered meeting opening — the same structural role as the topic opening, authored separately. The standing note applies from the first request onward, rendering the empty state.
+meet-Otis also gets its opening: a rendered meeting opening as its first user message, the same structural role as the topic opening, authored separately. The standing note applies from the first request onward, rendering the empty state.
 
 ### Step 13 — Retire the dead machinery and re-document
 

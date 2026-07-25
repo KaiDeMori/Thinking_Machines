@@ -14,7 +14,7 @@ Keys owned by the app:
 
 ## IndexedDB
 
-Database `thinking_machines`, version 2 (`src/storage/indexed_db.ts`). Object stores:
+Database `thinking_machines`, version 1 — the only value it takes, since state is cleared with `tabula rasa` rather than migrated (`src/storage/indexed_db.ts`). Object stores:
 
 - `topics` — keyed by `topic_id`, with a `by_created_at` index.
 - `notebooks` — keyed by `user_id` (subject pages).
