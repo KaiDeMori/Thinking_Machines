@@ -89,8 +89,6 @@ Neither exists. `assemble_otis_prompt` emits no `cache_control`, and calls go th
 
 Each step ends green — `npm test` and `tsc` both pass — and states how it is verified. Steps 1 through 4 are additive: the old path keeps working while the new data is written and read by nobody. Step 5 is the flip.
 
-Where a checked step's as-built code diverges from its text here, `planning/Conversation_History_course_correction.md` records the delta and the code changes that restore the match; that document retires when they land.
-
 - [x] Step 1 — One model-call seam on the compaction-capable endpoint
 - [x] Step 2 — The tool loop returns its own transcript
 - [x] Step 3 — The request composes what gets stored
