@@ -90,7 +90,7 @@ Each step ends green — `npm test` and `tsc` both pass — and states how it is
 - [x] Step 5 — Replay concatenates, and failure turns take their final shape
 - [x] Step 6 — The tool-result side table
 - [x] Step 7 — The UI renders from the transcript
-- [ ] Step 8 — The cache breakpoint
+- [x] Step 8 — The cache breakpoint
 - [ ] Step 9 — A stable cached prefix
 - [ ] Step 10 — Cache diagnostics as the fidelity check
 - [ ] Step 11 — Compaction

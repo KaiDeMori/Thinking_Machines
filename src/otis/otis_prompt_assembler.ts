@@ -47,6 +47,9 @@ export function assemble_otis_prompt(
     output_config: { effort: input.reasoning_effort },
     system: assemble_otis_system_prompt(input.prose_layers),
     messages: input.conversation,
+    // 1h, not the 5m default: the breakpoint must outlive the model's own generation time
+    // plus the gap until the next human reply.
+    cache_control: { type: "ephemeral", ttl: "1h" },
   };
   if (input.tools.length > 0) {
     request.tools = input.tools;

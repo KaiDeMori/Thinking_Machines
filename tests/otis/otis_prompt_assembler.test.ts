@@ -75,4 +75,9 @@ describe("assemble_otis_prompt", () => {
     const request = assemble_otis_prompt({ ...base_input, tools });
     expect(request.tools).toEqual(tools);
   });
+
+  it("sets a top-level, 1h cache breakpoint on every request", () => {
+    const request = assemble_otis_prompt({ ...base_input, tools: [] });
+    expect(request.cache_control).toEqual({ type: "ephemeral", ttl: "1h" });
+  });
 });
