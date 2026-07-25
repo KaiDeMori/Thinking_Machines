@@ -62,3 +62,10 @@ As usual, we start by doing the following:
 Wait for the user to react.
 1. Create a new file `De-Commentification_plan.md` that splits the task into manageable "Areas" (usually folders). Use letters do identify the Areas. Also describe the task and explicitly state the rules and questions from this document verbatim in the plan.
 Let the user read it.
+
+## About "Areas"
+
+Each area contains only the folder names.
+Work on one area:
+1. create a todo list of all files that need checking.
+2. start working through the todo list and update after each file.
