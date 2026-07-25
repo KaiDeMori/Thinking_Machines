@@ -96,10 +96,7 @@ function strip_wrapping_quotes(value: string): string {
   return value;
 }
 
-// Every realm file directly in otis/realms/ is gathered at build time, so authoring a new
-// `<name>.realm.md` needs no registration here. Sorted by path for a stable, platform-independent
-// order. The glob is flat and does not recurse, so a realm kept in a subfolder is excluded
-// automatically.
+// Every realm file directly in otis/realms/ is gathered at build time, so authoring a new `<name>.realm.md` needs no registration here. Sorted by path for a stable, platform-independent order. The glob is flat and does not recurse, so a realm kept in a subfolder is excluded automatically.
 const realm_files = import.meta.glob<string>("../../otis/realms/*.realm.md", {
   query: "?raw",
   import: "default",
@@ -131,9 +128,7 @@ export function build_realm_tool_bundle(registry: Realm_entry[]): Tool_bundle {
   };
 }
 
-// The online realm is the one realm that carries tools: reading it is only worth anything
-// alongside the native web_search/web_fetch specs, so the two are composed as a single unit —
-// never one without the other — rather than left for the base glob to treat as pure prose.
+// The online realm is the one realm that carries tools: reading it is only worth anything alongside the native web_search/web_fetch specs, so the two are composed as a single unit — never one without the other — rather than left for the base glob to treat as pure prose.
 const online_realm_name = "online";
 
 export function split_online_realm(
@@ -167,8 +162,7 @@ export const realm_tool_bundle: Tool_bundle = build_online_coupled_bundle(
   gated_online_realm,
 );
 
-// Realms reachable only on one dynamic topic's turn, never through the base bundle above. Kept in
-// their own subfolder so the base glob's non-recursion excludes them without a manual exclude list.
+// Realms reachable only on one dynamic topic's turn, never through the base bundle above. Kept in their own subfolder so the base glob's non-recursion excludes them without a manual exclude list.
 const dynamic_realm_files = import.meta.glob<string>("../../otis/realms/dynamic/*.realm.md", {
   query: "?raw",
   import: "default",

@@ -25,10 +25,7 @@ export const ruse_generator_tool: Tool = {
   },
 };
 
-// A ruse_generator call always resolves to an entry — success, a flow failure, or an unusable
-// input alike — so the live tool_result and its replay stay identical and Otis's revise-and-re-call
-// is never left unexplained on replay. The resolved status travels on the entry; the dispatch itself
-// renders the wire text once, through the same renderer the entry would use if re-inspected later.
+// A ruse_generator call always resolves to an entry — success, a flow failure, or an unusable input alike — so the live tool_result and its replay stay identical and Otis's revise-and-re-call is never left unexplained on replay. The resolved status travels on the entry; the dispatch itself renders the wire text once, through the same renderer the entry would use if re-inspected later.
 export function create_ruse_generator_dispatch(
   api_key: string,
   run_flow: typeof run_ruse_generator_flow = run_ruse_generator_flow,
@@ -78,8 +75,7 @@ export function ruse_generator_tool_bundle(api_key: string): Tool_bundle {
 }
 
 // The activity sections that carry {{placeholders}}, each with the keys its values object supplies.
-// The derived value types keep the fill call sites honest; ruse_generator_templates.test.ts keeps
-// the markdown honest (every placeholder is one of these keys).
+// The derived value types keep the fill call sites honest; ruse_generator_templates.test.ts keeps the markdown honest (every placeholder is one of these keys).
 const to_otis_success_keys = ["correct_statement", "altered_fact"] as const;
 const source_line_keys = ["title", "url"] as const;
 const input_statement_faulty_keys = ["reason"] as const;
@@ -112,9 +108,7 @@ function render_sources(sources: Ruse_source[]): string {
   return [ruse_generator_text("sources_heading"), ...lines].join("\n");
 }
 
-// Each failure status renders its own authored section — input_statement_faulty carries the reason,
-// the rest are verbatim. A stored entry with no status (or an unknown one) predates this mapping, so
-// it falls back to the technical section and old history still replays instead of throwing.
+// Each failure status renders its own authored section — input_statement_faulty carries the reason, the rest are verbatim. A stored entry with no status (or an unknown one) predates this mapping, so it falls back to the technical section and old history still replays instead of throwing.
 function render_failure(result: { outcome: "error"; status?: string; detail?: string }): string {
   if (result.status === "input_statement_faulty") {
     const values: Input_statement_faulty_values = { reason: result.detail ?? "" };
@@ -140,9 +134,7 @@ export const ruse_generator_entry_renderer: Tool_entry_renderer = {
       altered_fact: record.altered_fact,
     };
     const briefing = fill_template(ruse_generator_text("to_otis_success"), success_values);
-    // The ruse statement rides a <shown_in_chat> block — verbatim to the to_user rendering (both
-    // project record.faulty_statement) — so the chat legend's "already shown, speak after it" rule
-    // governs it and Otis never restates it. The block goes last, right before Otis's reply.
+    // The ruse statement rides a <shown_in_chat> block — verbatim to the to_user rendering (both project record.faulty_statement) — so the chat legend's "already shown, speak after it" rule governs it and Otis never restates it. The block goes last, right before Otis's reply.
     const on_screen = wrap_shown_in_chat(record.faulty_statement);
     return [briefing, render_sources(record.sources), on_screen].filter(Boolean).join("\n\n");
   },

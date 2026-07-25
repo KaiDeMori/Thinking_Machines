@@ -26,10 +26,7 @@ export type Ruse_generator_outcome =
 // Mirrors run_otis_turn's injected Tool_turn_runner — unexported, only the shape matters to callers.
 type Call_model_fn = typeof call_model;
 
-// A step attempt's outcome: "ok", "semantic_failure", and "refused" all stop the retry loop
-// immediately — re-asking the same input won't flip a truth verdict or a deterministic decline.
-// Only "transient_failure" (malformed output, a non-final response, or call_model's own
-// request_failed) is retried.
+// A step attempt's outcome: "ok", "semantic_failure", and "refused" all stop the retry loop immediately — re-asking the same input won't flip a truth verdict or a deterministic decline. Only "transient_failure" (malformed output, a non-final response, or call_model's own request_failed) is retried.
 type Step_outcome<T> =
   | { kind: "ok"; value: T }
   | { kind: "semantic_failure"; reason: string }
@@ -184,8 +181,7 @@ async function attempt_manipulate(
   return { kind: "ok", value: parsed };
 }
 
-// audit_delta — exactly the declared fact differs; the faulty version is false; no secondary
-// inconsistencies.
+// audit_delta — exactly the declared fact differs; the faulty version is false; no secondary inconsistencies.
 
 interface Audit_delta_result {
   fact_differs_only: boolean;
@@ -276,8 +272,7 @@ async function attempt_audit_delta(
 
 // The flow — audit_input -> manipulate -> audit_delta -> Ruse_record.
 
-// The two audits resolve a real verdict to a step-specific status; the technical kinds resolve the
-// same way for every step. manipulate has no verdict of its own, so it maps its failures inline.
+// The two audits resolve a real verdict to a step-specific status; the technical kinds resolve the same way for every step. manipulate has no verdict of its own, so it maps its failures inline.
 function step_failure(
   outcome: Exclude<Step_outcome<unknown>, { kind: "ok" }>,
   semantic_status: "input_statement_faulty" | "audit_delta_failed",

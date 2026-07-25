@@ -13,13 +13,11 @@ export interface Run_otis_turn_options {
   api_key: string;
   prose_layers: Otis_prose_layers;
   language_hint: string | null;
-  // Three separate slots, not one pre-merged array, so the standing note's position is
-  // structural rather than something each caller has to compute correctly.
+  // Three separate slots, not one pre-merged array, so the standing note's position is structural rather than something each caller has to compute correctly.
   conversation_opening: Message_param[];
   standing_note: Message_param | null;
   replayed_turns: Message_param[];
-  // Its own argument, not folded into replayed_turns, so the caller can reuse the same value
-  // for the stored transcript with no slicing back apart.
+  // Its own argument, not folded into replayed_turns, so the caller can reuse the same value for the stored transcript with no slicing back apart.
   new_user_message: Message_param;
   tool_bundles: Tool_bundle[];
   model: Online_model_id;
@@ -28,8 +26,7 @@ export interface Run_otis_turn_options {
   thinking_type: Otis_thinking_type;
 }
 
-// The tool-turn runner is the one seam a test substitutes a stub for, in place of the real
-// network call, so the request- and tool-composition above it stays unit-testable.
+// The tool-turn runner is the one seam a test substitutes a stub for, in place of the real network call, so the request- and tool-composition above it stays unit-testable.
 type Tool_turn_runner = typeof run_otis_tool_turn;
 
 export async function run_otis_turn(

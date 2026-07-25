@@ -1,10 +1,7 @@
 const shown_in_chat_open = "<shown_in_chat>";
 const shown_in_chat_close = "</shown_in_chat>";
 
-// A marker embedded in wrapped content becomes a code-quoted, entity-escaped reference — still
-// legible as the marker, but no longer the literal tag, so it can never be taken for a real span
-// boundary. Entity-escaping the angle brackets (not just code-quoting) is what removes the literal
-// tag string entirely, even from inside backticks.
+// A marker embedded in wrapped content becomes a code-quoted, entity-escaped reference — still legible as the marker, but no longer the literal tag, so it can never be taken for a real span boundary. Entity-escaping the angle brackets (not just code-quoting) is what removes the literal tag string entirely, even from inside backticks.
 const escaped_open = "`&lt;shown_in_chat&gt;`";
 const escaped_close = "`&lt;/shown_in_chat&gt;`";
 const code_quoted_open = "`" + shown_in_chat_open + "`";
