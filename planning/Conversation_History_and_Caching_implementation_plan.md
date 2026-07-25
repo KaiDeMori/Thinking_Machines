@@ -234,7 +234,7 @@ meet-Otis also gets its opening: a rendered meeting opening as its first user me
 
 Deletions: `build_conversation`, `escape_call_input`, `build_failure_block_to_otis`, the `to_otis_framing` notice section, `render_entry_to_otis`, `Stored_tool_entry`, `tool_entries`, `otis_reply`, `conversation_turns_to_messages`.
 
-The planning cascade is then re-written against the built result — `planning/platform/data_and_storage.md`, `planning/platform/model_providers.md`, `planning/otis/prompt_composition.md`, `planning/otis/notebook.md`, `planning/otis/resolve_and_assemble.md`, and `planning/INDEX.md`, which also takes up `planning/message_decisions_overview.md`. `planning/Conversation_History_refactor_plan.md` is retired, having been consumed by this document. `Status.md` returns to a normal milestone baton pointing at the roadmap.
+The planning cascade is then re-written against the built result — `planning/platform/data_and_storage.md`, `planning/platform/model_providers.md`, `planning/otis/prompt_composition.md`, `planning/otis/notebook.md`, `planning/otis/resolve_and_assemble.md`, and `planning/INDEX.md`. `Status.md` returns to a normal milestone baton pointing at the roadmap.
 
 ## Test surface
 
