@@ -6,8 +6,7 @@ import {
 } from "./ruse_generator_tool";
 
 export interface Tool_entry_renderer {
-  // Transient — computed once by the dispatch that owns it, at call time, never persisted or
-  // re-rendered. Takes the live entry shape, call_input included.
+  // Transient — computed once by the dispatch that owns it, at call time, never persisted or re-rendered. Takes the live entry shape, call_input included.
   to_otis: (entry: Tool_call_entry) => string;
   // Re-derived every time a turn is displayed, from the stored side-table record.
   to_user: (stored: Stored_tool_result) => string | null;

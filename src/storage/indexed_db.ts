@@ -17,8 +17,7 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
     const open_request = indexedDB.open(database_name, database_version);
     open_request.onupgradeneeded = () => {
       const database = open_request.result;
-      // Storage is pre-release, so a schema change to topics resets it outright rather than
-      // migrating — unconditional, not the idempotent if-missing guard the other stores use below.
+      // Storage is pre-release, so a schema change to topics resets it outright rather than migrating — unconditional, not the idempotent if-missing guard the other stores use below.
       if (database.objectStoreNames.contains(topics_store_name)) {
         database.deleteObjectStore(topics_store_name);
       }
@@ -53,8 +52,7 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
   });
 }
 
-// Resolves on the transaction, not on the individual request: an IndexedDB transaction auto-commits
-// once it goes idle, so a get-then-put inside `operate` runs as one atomic read-modify-write.
+// Resolves on the transaction, not on the individual request: an IndexedDB transaction auto-commits once it goes idle, so a get-then-put inside `operate` runs as one atomic read-modify-write.
 export function run_write_transaction(
   database: IDBDatabase,
   store_name: string,

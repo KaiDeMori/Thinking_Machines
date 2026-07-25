@@ -5,10 +5,7 @@ import { escape_shown_in_chat_markers } from "./shown_in_chat";
 
 const empty_state_placeholder = "(empty — nothing written here yet)";
 
-// One assistant message carrying the current state of both mutable sources — person information
-// and notebook page titles — rendered fresh from the stores at request-composition time and never
-// persisted. Renders whenever a person record exists or at least one page title does; the
-// no-record case alone returns null.
+// One assistant message carrying the current state of both mutable sources — person information and notebook page titles — rendered fresh from the stores at request-composition time and never persisted. Renders whenever a person record exists or at least one page title does; the no-record case alone returns null.
 export function render_standing_note(user_context: Otis_user_context): Message_param | null {
   const page_titles = user_context.notebook_page_titles ?? [];
   if (user_context.person_information === null && page_titles.length === 0) return null;
@@ -35,10 +32,7 @@ function render_tag_section(tag: string, content: string): string {
   return `<${tag}>\n\n${content}\n\n</${tag}>`;
 }
 
-// The note's slot is logical, not positional: after the newest compaction block if one exists
-// anywhere in the replayed transcript (a note left before it would sit in the span the server
-// drops), else after the topic opening — today's behavior, unchanged before compaction has ever
-// happened.
+// The note's slot is logical, not positional: after the newest compaction block if one exists anywhere in the replayed transcript (a note left before it would sit in the span the server drops), else after the topic opening — today's behavior, unchanged before compaction has ever happened.
 export function place_standing_note(
   conversation_opening: Message_param[],
   replayed_turns: Message_param[],

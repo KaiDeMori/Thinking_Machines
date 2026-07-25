@@ -1,8 +1,6 @@
 import { read_current_user_id } from "./user_store";
 
-// localStorage, not IndexedDB, because both reads must be synchronous: the router reads the
-// active-topic pointer at boot before any async work runs, and the draft must survive a crash
-// mid-keystroke.
+// localStorage, not IndexedDB, because both reads must be synchronous: the router reads the active-topic pointer at boot before any async work runs, and the draft must survive a crash mid-keystroke.
 const session_state_key_prefix = "thinking_machines.session_state.";
 
 interface Stored_session_state {

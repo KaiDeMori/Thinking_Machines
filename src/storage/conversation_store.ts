@@ -66,9 +66,7 @@ export async function append_conversation_turn(
   });
 }
 
-// The wrapped flag and the closing reply are set in one mutate call (one transaction). Writing
-// them separately would let a reload land between the two — the closing reply shown, yet the
-// conversation reopened.
+// The wrapped flag and the closing reply are set in one mutate call (one transaction). Writing them separately would let a reload land between the two — the closing reply shown, yet the conversation reopened.
 export async function store_conversation_reply(
   user_id: string,
   conversation_kind: Conversation_kind,
