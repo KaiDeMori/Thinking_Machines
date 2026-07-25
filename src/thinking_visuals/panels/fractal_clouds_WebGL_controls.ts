@@ -3,17 +3,12 @@ import type { Meadow_settings } from "../visuals/meadow";
 import { meadow_panel_controls } from "./meadow_controls";
 import { widen_controls, type Panel_control_definition } from "./world_panels";
 
-/** The world's engine constants the readouts scale by, passed in by the world so the roster
- *  never duplicates engine values. */
+/** The world's engine constants the readouts scale by, passed in by the world so the roster never duplicates engine values. */
 export interface Fractal_clouds_WebGL_readout_metrics {
   base_cloud_width: number;
 }
 
-/** The Clouds panel roster of `fractal_clouds_WebGL` plus the shared Meadow roster. Unlike the
- *  SVG world's roster, this one exposes the whole parameter surface — including the values the
- *  SVG world hardcoded (blur, noise frequency, noise seed) — since the world is authored from
- *  scratch and nothing here is tuned yet. Every slider starts wide-open; narrowing them is a
- *  later authoring pass. */
+/** The Clouds panel roster of `fractal_clouds_WebGL` plus the shared Meadow roster. Unlike the SVG world's roster, this one exposes the whole parameter surface — including the values the SVG world hardcoded (blur, noise frequency, noise seed) — since the world is authored from scratch and nothing here is tuned yet. Every slider starts wide-open; narrowing them is a later authoring pass. */
 export function fractal_clouds_WebGL_panel_controls(
   metrics: Fractal_clouds_WebGL_readout_metrics,
 ): Panel_control_definition<Fractal_clouds_WebGL_settings>[] {

@@ -28,13 +28,10 @@ function shelf_image_url(image_name: string): string {
   return `${import.meta.env.BASE_URL}thinking_visuals/${image_name}.${shelf_image_extension}`;
 }
 
-// Every shipped button shares the placeholder image until the in-world controls exist to capture
-// clean per-style scenes.
+// Every shipped button shares the placeholder image until the in-world controls exist to capture clean per-style scenes.
 const placeholder_image_name = "Mode_placeholder";
 
-/** The shipped styles, one cluster per world in catalog order — the shelf's fixed top band, whose
- *  positions never move as the user saves styles. A world with shipped styles gets one button per
- *  style in fixed order; a world without styles is itself a single button. */
+/** The shipped styles, one cluster per world in catalog order — the shelf's fixed top band, whose positions never move as the user saves styles. A world with shipped styles gets one button per style in fixed order; a world without styles is itself a single button. */
 export function shipped_clusters(): Shelf_cluster[] {
   return thinking_visuals.map((world) => ({
     world_id: world.id,
@@ -68,9 +65,7 @@ function shipped_buttons_for_world(world: Thinking_visual): Shelf_button_definit
   }
 }
 
-/** The user's saved styles, all worlds intermixed in creation order — the shelf's bottom band. The
- *  world lives in the emblem, so mixing worlds keeps positions append-stable without losing which
- *  world a style belongs to. */
+/** The user's saved styles, all worlds intermixed in creation order — the shelf's bottom band. The world lives in the emblem, so mixing worlds keeps positions append-stable without losing which world a style belongs to. */
 export function user_style_buttons(): Shelf_button_definition[] {
   return all_custom_styles().flatMap((entry) => {
     const world = thinking_visuals.find((candidate) => candidate.id === entry.world_id);
@@ -125,8 +120,7 @@ function style_button(
   };
 }
 
-/** A shelf button for a user-saved style: its captured emblem as the image, its name as the
- *  caption, and a create() that mounts the world under that style's identity. */
+/** A shelf button for a user-saved style: its captured emblem as the image, its name as the caption, and a create() that mounts the world under that style's identity. */
 function custom_style_button(
   world: Thinking_visual,
   entry: Custom_style_entry,
@@ -193,8 +187,7 @@ export function build_thinking_visual_shelf(
     }
   }
 
-  // The shelf re-renders when the custom-style cache changes. It has no explicit teardown, so the
-  // subscription drops itself once the shelf has left the document.
+  // The shelf re-renders when the custom-style cache changes. It has no explicit teardown, so the subscription drops itself once the shelf has left the document.
   let unsubscribe: () => void = () => {};
   unsubscribe = subscribe_custom_styles(() => {
     if (!shelf.isConnected) {

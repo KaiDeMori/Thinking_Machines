@@ -3,15 +3,12 @@ import type { Meadow_settings } from "../visuals/meadow";
 import { meadow_panel_controls } from "./meadow_controls";
 import { widen_controls, type Panel_control_definition } from "./world_panels";
 
-/** The world's engine constants the readouts scale by, passed in by the world so the roster
- *  never duplicates engine values. */
+/** The world's engine constants the readouts scale by, passed in by the world so the roster never duplicates engine values. */
 export interface Fractal_clouds_readout_metrics {
   base_cloud_width: number;
 }
 
-/** The Clouds panel roster of `fractal_clouds` plus the shared Meadow roster. The noise-frame
- *  ranges come from the counter-drift lab, the entity-simulation ranges from the enhanced-clouds
- *  lab — the authoritative authoring ranges of the two sources this world synthesizes. */
+/** The Clouds panel roster of `fractal_clouds` plus the shared Meadow roster. The noise-frame ranges come from the counter-drift lab, the entity-simulation ranges from the enhanced-clouds lab — the authoritative authoring ranges of the two sources this world synthesizes. */
 export function fractal_clouds_panel_controls(
   metrics: Fractal_clouds_readout_metrics,
 ): Panel_control_definition<Fractal_clouds_settings>[] {

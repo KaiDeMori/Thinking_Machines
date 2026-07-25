@@ -8,8 +8,7 @@ import {
 } from "../storage/custom_style_store";
 import { resolve_custom_style_user_id } from "./custom_style_user";
 
-/** A cache view of one saved style: the persisted fields plus a live image URL for the shelf.
- *  `origin` marks it user-owned, which the shelf uses to separate it from the shipped styles. */
+/** A cache view of one saved style: the persisted fields plus a live image URL for the shelf. `origin` marks it user-owned, which the shelf uses to separate it from the shipped styles. */
 export interface Custom_style_entry {
   style_id: string;
   world_id: string;
@@ -25,9 +24,7 @@ interface Cache_item {
   image_url: string;
 }
 
-// Custom styles and their images load fully at startup and change only one style at a time, so
-// the whole user set lives here in memory; the shelf reads it synchronously and re-renders on
-// change. Each item keeps its record (Blob included) so an update or delete needs no re-read.
+// Custom styles and their images load fully at startup and change only one style at a time, so the whole user set lives here in memory; the shelf reads it synchronously and re-renders on change. Each item keeps its record (Blob included) so an update or delete needs no re-read.
 let items: Cache_item[] = [];
 const listeners = new Set<() => void>();
 
@@ -86,8 +83,7 @@ export function all_custom_styles(): Custom_style_entry[] {
     .sort((first, second) => first.created_at.localeCompare(second.created_at));
 }
 
-/** Loads a user's saved styles into the cache, replacing whatever was held and revoking its
- *  image URLs. The one asynchronous entry point; every reader afterwards is synchronous. */
+/** Loads a user's saved styles into the cache, replacing whatever was held and revoking its image URLs. The one asynchronous entry point; every reader afterwards is synchronous. */
 export async function load_custom_styles_for_user(user_id: string): Promise<void> {
   const records = await read_custom_styles_for_user(user_id);
   for (const item of items) revoke_object_url(item.image_url);
@@ -95,8 +91,7 @@ export async function load_custom_styles_for_user(user_id: string): Promise<void
   notify();
 }
 
-/** Loads the cache for whoever is current now — the app's convenience entry point, called at boot
- *  and whenever the current user changes (onboarding promotion, user switch). */
+/** Loads the cache for whoever is current now — the app's convenience entry point, called at boot and whenever the current user changes (onboarding promotion, user switch). */
 export function load_custom_styles_for_current_user(): Promise<void> {
   return load_custom_styles_for_user(resolve_custom_style_user_id());
 }

@@ -22,8 +22,7 @@ export interface Number_control_definition<T> extends Control_definition_base {
   max: number;
   step: number;
   unit?: string;
-  /** Multiplies the raw value for the readout only, so a stored factor reads as a real-world unit;
-   *  the control still drives the raw value. */
+  /** Multiplies the raw value for the readout only, so a stored factor reads as a real-world unit; the control still drives the raw value. */
   display_scale?: number;
   /** Overrides the readout text for the raw value (the unit is still appended). */
   format?: (value: number) => string;
@@ -48,8 +47,7 @@ export interface Dual_range_control_definition<T> extends Control_definition_bas
   max: number;
   step: number;
   unit?: string;
-  /** Multiplies the raw values for the readout only, so stored factors read as real-world units;
-   *  the controls still drive the raw values. */
+  /** Multiplies the raw values for the readout only, so stored factors read as real-world units; the controls still drive the raw values. */
   display_scale?: number;
   /** Overrides the readout text per raw value (the unit is still appended to the max side). */
   format?: (value: number) => string;
@@ -61,17 +59,14 @@ export type Panel_control_definition<T> =
   | Select_control_definition<T>
   | Dual_range_control_definition<T>;
 
-/** Widens a roster authored against a settings subset to a world's full settings type. Sound
- *  because the constraint runs in one direction only — the controls index nothing beyond the
- *  subset's own fields. */
+/** Widens a roster authored against a settings subset to a world's full settings type. Sound because the constraint runs in one direction only — the controls index nothing beyond the subset's own fields. */
 export function widen_controls<Subset extends object, Full extends Subset>(
   controls: readonly Panel_control_definition<Subset>[],
 ): Panel_control_definition<Full>[] {
   return controls as unknown as Panel_control_definition<Full>[];
 }
 
-/** A world-provided button, rendered in the actions panel unless it names a settings panel to
- *  live in. */
+/** A world-provided button, rendered in the actions panel unless it names a settings panel to live in. */
 export interface World_panel_action {
   label: string;
   hint?: string;
@@ -83,9 +78,7 @@ export interface World_panel_action {
   on_activate(): void;
 }
 
-/** A world-state switch rendered as a toggle button in a settings panel's actions row,
- *  independent of the settings object. Every toggle reads off when Author Mode is entered; the
- *  world resets its matching state itself in the on_author_mode_change handler. */
+/** A world-state switch rendered as a toggle button in a settings panel's actions row, independent of the settings object. Every toggle reads off when Author Mode is entered; the world resets its matching state itself in the on_author_mode_change handler. */
 export interface World_panel_toggle {
   label: string;
   hint?: string;
@@ -114,8 +107,7 @@ export interface World_panels {
   dispose(): void;
 }
 
-// Must equal --thumb-width on .world-panel__dual-range in the stylesheet; the resize math and
-// the CSS that reserves thumb space both depend on this being the same value.
+// Must equal --thumb-width on .world-panel__dual-range in the stylesheet; the resize math and the CSS that reserves thumb space both depend on this being the same value.
 const dual_range_thumb_width_pixels = 16;
 
 const text_entry_input_types = new Set(["text", "number", "search", "email", "url", "password", "tel"]);
@@ -128,8 +120,7 @@ function is_text_entry_target(target: EventTarget | null): boolean {
   return tag === "INPUT" && text_entry_input_types.has((target as HTMLInputElement).type);
 }
 
-/** The lab's readout rule: raw values read as they are, scaled values round to whole
- *  real-world units. */
+/** The lab's readout rule: raw values read as they are, scaled values round to whole real-world units. */
 function readout_text(
   raw: number,
   definition: { display_scale?: number; format?: (value: number) => string },
@@ -138,10 +129,7 @@ function readout_text(
   return definition.display_scale === undefined ? String(raw) : String(Math.round(raw * definition.display_scale));
 }
 
-/** The world's tuning UI: the Meadow and Clouds settings panels, the actions panel (only when
- *  an action lives there), and the `M`/`C`/`E` hotkeys. Panel visibility crossing between none
- *  and some is the Author Mode boundary, reported via `on_author_mode_change`; every control
- *  applies live. The expert flag is read from and persisted to the current user per world. */
+/** The world's tuning UI: the Meadow and Clouds settings panels, the actions panel (only when an action lives there), and the `M`/`C`/`E` hotkeys. Panel visibility crossing between none and some is the Author Mode boundary, reported via `on_author_mode_change`; every control applies live. The expert flag is read from and persisted to the current user per world. */
 export function create_world_panels<T extends object>(
   host: HTMLElement | ShadowRoot,
   config: World_panels_config<T>,
@@ -248,9 +236,7 @@ export function create_world_panels<T extends object>(
     region.append(min_input, max_input);
     combine_into_dual_range_input(min_input, max_input, dual_range_thumb_width_pixels);
 
-    // The min/dash/max cells sit in fixed grid tracks rather than one right-aligned text run,
-    // so a digit-count change in either number can never shift the dash — every row's dash
-    // lands on the same track boundary, lining them up down the whole panel.
+    // The min/dash/max cells sit in fixed grid tracks rather than one right-aligned text run, so a digit-count change in either number can never shift the dash — every row's dash lands on the same track boundary, lining them up down the whole panel.
     const readout = document.createElement("span");
     readout.className = "world-panel__value world-panel__value--range";
     const min_display = document.createElement("span");
@@ -403,8 +389,7 @@ export function create_world_panels<T extends object>(
 
   function handle_keydown(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
-    // Events crossing a shadow boundary are retargeted, so `event.target` would be the world's
-    // host element; the composed path still starts at the real element the key landed on.
+    // Events crossing a shadow boundary are retargeted, so `event.target` would be the world's host element; the composed path still starts at the real element the key landed on.
     if (is_text_entry_target(event.composedPath()[0] ?? event.target)) return;
     const key = event.key.toLowerCase();
     if (key === "m") toggle_panel(meadow_panel);

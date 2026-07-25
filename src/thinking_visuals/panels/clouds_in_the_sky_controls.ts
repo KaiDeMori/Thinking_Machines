@@ -3,8 +3,7 @@ import type { Meadow_settings } from "../visuals/meadow";
 import { meadow_panel_controls } from "./meadow_controls";
 import { widen_controls, type Panel_control_definition } from "./world_panels";
 
-/** The world's engine constants the readouts scale by, passed in by the world so the roster
- *  never duplicates engine values. */
+/** The world's engine constants the readouts scale by, passed in by the world so the roster never duplicates engine values. */
 export interface Clouds_in_the_sky_readout_metrics {
   base_cloud_width: number;
   fastest_cloud_drift_pixels_per_second: number;
@@ -29,8 +28,7 @@ const blend_options: readonly Cloud_blend[] = [
   "luminosity",
 ];
 
-/** The Clouds panel roster of `clouds_in_the_sky` plus the shared Meadow roster. Ranges and
- *  hints are lifted from the enhanced-clouds lab — the authoritative authoring ranges. */
+/** The Clouds panel roster of `clouds_in_the_sky` plus the shared Meadow roster. Ranges and hints are lifted from the enhanced-clouds lab — the authoritative authoring ranges. */
 export function clouds_in_the_sky_panel_controls(
   metrics: Clouds_in_the_sky_readout_metrics,
 ): Panel_control_definition<Clouds_in_the_sky_settings>[] {

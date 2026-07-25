@@ -7,8 +7,7 @@ import {
   update_custom_style,
 } from "./custom_styles";
 
-/** The style identity a world runs under. Held as mutable state: New adopts the minted id, Delete
- *  releases it, so a session started from a shipped style can become a user style and back. */
+/** The style identity a world runs under. Held as mutable state: New adopts the minted id, Delete releases it, so a session started from a shipped style can become a user style and back. */
 export type Style_context =
   | { origin: "shipped" }
   | { origin: "user"; style_id: string };

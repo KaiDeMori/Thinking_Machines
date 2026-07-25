@@ -15,8 +15,7 @@ export interface Thinking_visual_overlay_config {
   reveal_label: string;
   on_reveal: () => void;
   visual_context: Thinking_visual_context;
-  /** Fires once per watched visual, at teardown — never inside dev tooling that reuses this
-   *  overlay outside a real conversation. */
+  /** Fires once per watched visual, at teardown — never inside dev tooling that reuses this overlay outside a real conversation. */
   on_visual_watched?: (event: Visual_watched_event) => void;
 }
 
@@ -24,8 +23,7 @@ export interface Thinking_visual_overlay {
   readonly element: HTMLElement;
   activate(visual: Thinking_visual): void;
   finish(): void;
-  /** Returns the overlay to the waiting look after finish — for hosts that restart a scene
-   *  in place instead of activating a fresh one. */
+  /** Returns the overlay to the waiting look after finish — for hosts that restart a scene in place instead of activating a fresh one. */
   hide_reveal(): void;
   deactivate(): void;
   is_active(): boolean;

@@ -10,9 +10,7 @@ export interface Fps_counter {
 const sample_frame_count = 15;
 const max_displayed_fps = 999;
 
-/** A bottom-left readout, sampling only while a panel is open. The digits render as a fixed
- *  three-character, left-padded run in a monospace font, so the badge's footprint never changes
- *  with the digit count — no width or height is ever set on it. */
+/** A bottom-left readout, sampling only while a panel is open. The digits render as a fixed three-character, left-padded run in a monospace font, so the badge's footprint never changes with the digit count — no width or height is ever set on it. */
 export function create_fps_counter(): Fps_counter {
   const element = document.createElement("span");
   element.className = "fps-counter";

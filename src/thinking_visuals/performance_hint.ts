@@ -1,8 +1,7 @@
 /** The hint's stylesheet, exported for the worlds to carry into their shadow roots. */
 export { default as performance_hint_styles } from "../styles/performance_hint.css?inline";
 
-/** The world's second strain signal: the loop's step readout, complementing the frame cadence
- *  the hint samples itself. */
+/** The world's second strain signal: the loop's step readout, complementing the frame cadence the hint samples itself. */
 export interface Performance_hint_config {
   read_step_milliseconds(): number;
 }
@@ -12,27 +11,20 @@ export interface Performance_hint {
   dispose(): void;
 }
 
-// Sustained-strain detection with hysteresis: a single hitch never shows the badge and a
-// marginal machine never flickers it. The cadence thresholds sit below the world's frame-rate
-// cap, so a healthy machine stays clear on any display refresh rate.
+// Sustained-strain detection with hysteresis: a single hitch never shows the badge and a marginal machine never flickers it. The cadence thresholds sit below the world's frame-rate cap, so a healthy machine stays clear on any display refresh rate.
 const sample_window_seconds = 3;
 const warn_below_frames_per_second = 20;
 const clear_above_frames_per_second = 26;
 const warn_above_step_milliseconds = 24;
 const clear_below_step_milliseconds = 18;
 
-// A gap this long between frames is a suspension (hidden tab, sleeping machine), not strain;
-// even a badly struggling scene renders far more often than this.
+// A gap this long between frames is a suspension (hidden tab, sleeping machine), not strain; even a badly struggling scene renders far more often than this.
 const suspension_gap_milliseconds = 1000;
 
 const explanation_message =
   "That might have been a bit too much for this machine. Motion may look choppier than intended — closing other tabs or apps, or picking a lighter style, usually helps.";
 
-/** A quiet 🥵 in the scene's top corner while the machine is visibly struggling, with the
- *  explanation on mouseover and, since a badge like this invites a click, a dialog with the same
- *  explanation on activation. The frame cadence is measured from requestAnimationFrame itself —
- *  the one signal that includes the browser's rendering share, which step timings cannot see.
- *  The per-frame work is two counter updates; the verdict runs once per window. */
+/** A quiet 🥵 in the scene's top corner while the machine is visibly struggling, with the explanation on mouseover and, since a badge like this invites a click, a dialog with the same explanation on activation. The frame cadence is measured from requestAnimationFrame itself — the one signal that includes the browser's rendering share, which step timings cannot see. The per-frame work is two counter updates; the verdict runs once per window. */
 export function create_performance_hint(config: Performance_hint_config): Performance_hint {
   const element = document.createElement("span");
   element.className = "performance-hint";
@@ -60,9 +52,7 @@ export function create_performance_hint(config: Performance_hint_config): Perfor
   actions.append(close_button);
 
   dialog.append(message, actions);
-  // A click on the backdrop reports the dialog itself as the target (content clicks report the
-  // clicked descendant instead), the usual vanilla way to add click-outside-to-dismiss to a
-  // native dialog.
+  // A click on the backdrop reports the dialog itself as the target (content clicks report the clicked descendant instead), the usual vanilla way to add click-outside-to-dismiss to a native dialog.
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();
   });

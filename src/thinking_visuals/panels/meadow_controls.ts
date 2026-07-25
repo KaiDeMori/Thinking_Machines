@@ -1,8 +1,7 @@
 import type { Meadow_settings } from "../visuals/meadow";
 import type { Panel_control_definition } from "./world_panels";
 
-/** The Meadow panel roster shared by both cloud worlds. Ranges are lifted from the hills lab —
- *  the authoritative authoring ranges; meadow fields the lab never exposed stay style-data-only. */
+/** The Meadow panel roster shared by both cloud worlds. Ranges are lifted from the hills lab — the authoritative authoring ranges; meadow fields the lab never exposed stay style-data-only. */
 export function meadow_panel_controls(): Panel_control_definition<Meadow_settings>[] {
   return [
     { kind: "checkbox", field: "near_fringe_enabled", label: "Near fringe", panel: "meadow", friendly: true },
