@@ -26,6 +26,7 @@ And remember: foul language and some cursin' can be fun, but morbid metahphors a
 For every comment found clasify first:
 - **Delete** — restates the code, decorative XML/JSDoc that only repeats the function name, or otherwise adds nothing.
 - **Rewrite** — worth keeping but violates a rule as stated (a stray date, a project name, a concrete value that isn't needed, a "what" instead of a "why").
+- **Rename** — the name (method, property, etc.) is bad. This is a code change and not part of this task. Resolution: Remove the bad comment and replace with `// RENAME_NEEDED`. Reason: We do a targeted sparate session to find better names (which is really hard btw and therefore out-of-scope here).
 - **Keep** — already compliant, leave it.
 
 **reflow** (only removing the line-breaks) only makes sense for "Keep" cases.
@@ -39,9 +40,9 @@ For every comment found clasify first:
 * Delete anything that just restates the code, or a doc block that just * restates the function name.
 * Prefer a longer name over a comment at all.
   
-  ## The golden question
+## The golden question
   
-  What would a code change do to this comment? If a comment repeats a value, a name, or a fact that's already sitting right there in the code, a code change can make the comment silently wrong — nobody's forced to update prose when they update logic. That's the test for "is this concrete/value/fact actually necessary," not just "is it duplication."
+What would a code change do to this comment? If a comment repeats a value, a name, or a fact that's already sitting right there in the code, a code change can make the comment silently wrong — nobody's forced to update prose when they update logic. That's the test for "is this concrete/value/fact actually necessary," not just "is it duplication."
 
 ## Line-breaks (in comments)
 
