@@ -1,8 +1,4 @@
-/** The emblems draw their cloud through the worlds' own SVG filter kinds — feTurbulence +
- *  feDisplacementMap for turbulence, feGaussianBlur + feColorMatrix for goo — applied to the
- *  canvas via `context.filter = url(#id)`. The filter parameters now come from the thumbnail
- *  params layer (they vary per style), so the DOM filter elements are configured per capture
- *  rather than fixed. */
+/** The emblems draw their cloud through the worlds' own SVG filter kinds — feTurbulence + feDisplacementMap for turbulence, feGaussianBlur + feColorMatrix for goo — applied to the canvas via `context.filter = url(#id)`. The filter parameters come from the thumbnail params layer and vary per style, so the DOM filter elements are configured per capture rather than fixed. */
 
 export interface Turbulence_filter_spec {
   blur: number;
@@ -37,8 +33,7 @@ interface Filter_elements {
 
 let elements: Filter_elements | null = null;
 
-/** Injects the two filter skeletons once and keeps references to the primitives that carry the
- *  tunable parameters. A no-op without a document. */
+/** Injects the two filter skeletons once and keeps references to the primitives that carry the tunable parameters. A no-op without a document. */
 function ensure_filter_elements(): Filter_elements | null {
   if (elements || typeof document === "undefined") return elements;
   const markup = `<svg width="0" height="0" style="position: absolute" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -67,8 +62,7 @@ function ensure_filter_elements(): Filter_elements | null {
   return elements;
 }
 
-/** Resolves a cloud filter to the string for `context.filter`, configuring the DOM filter with
- *  this style's parameters where the effect is an SVG filter. */
+/** Resolves a cloud filter to the string for `context.filter`, configuring the DOM filter with this style's parameters where the effect is an SVG filter. */
 export function filter_css(filter: Thumbnail_cloud_filter): string {
   switch (filter.kind) {
     case "none":

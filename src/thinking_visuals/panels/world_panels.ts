@@ -101,8 +101,7 @@ export interface World_panels {
   /** The panels currently visible, so a host can keep the tuning UI in place across a remount. */
   read_open_panels(): Panel_id[];
   open_panels(open: readonly Panel_id[]): void;
-  /** Shows or hides a keyed action's button — a world reveals Update once a style is saved and
-   *  hides it again on delete. */
+  /** Shows or hides a keyed action's button — a world reveals Update once a style is saved and hides it again on delete. */
   set_action_hidden(key: string, hidden: boolean): void;
   dispose(): void;
 }
@@ -120,7 +119,7 @@ function is_text_entry_target(target: EventTarget | null): boolean {
   return tag === "INPUT" && text_entry_input_types.has((target as HTMLInputElement).type);
 }
 
-/** The lab's readout rule: raw values read as they are, scaled values round to whole real-world units. */
+/** This panel's readout rule: raw values read as they are, scaled values round to whole real-world units. */
 function readout_text(
   raw: number,
   definition: { display_scale?: number; format?: (value: number) => string },
@@ -366,7 +365,6 @@ export function create_world_panels<T extends object>(
     const active = !meadow_panel.hidden || !clouds_panel.hidden;
     if (active === author_mode_active) return;
     author_mode_active = active;
-    // Entry starts from the held posture: every world-state toggle reads off.
     if (active) {
       for (const button of toggle_buttons) {
         button.dataset.active = "false";

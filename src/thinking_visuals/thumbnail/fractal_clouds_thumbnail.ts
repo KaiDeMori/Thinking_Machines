@@ -15,8 +15,7 @@ import {
   type Fractal_thumbnail_params,
 } from "./thumbnail_params";
 
-/** One displaced blob: white lobes wider than tall over a faint grey underside. The fractal
- *  world's turbulence filter tears the edge; churn scatters the lobes. */
+/** One displaced blob: white lobes wider than tall over a faint grey underside. The fractal world's turbulence filter tears the edge; churn scatters the lobes. */
 function paint_one_blob(
   context: Flora_canvas_context,
   placement: Cloud_placement,

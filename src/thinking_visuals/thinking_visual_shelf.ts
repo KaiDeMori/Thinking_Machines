@@ -120,7 +120,6 @@ function style_button(
   };
 }
 
-/** A shelf button for a user-saved style: its captured emblem as the image, its name as the caption, and a create() that mounts the world under that style's identity. */
 function custom_style_button(
   world: Thinking_visual,
   entry: Custom_style_entry,

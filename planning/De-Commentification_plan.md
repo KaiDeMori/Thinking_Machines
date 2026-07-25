@@ -56,11 +56,11 @@ Rough comment-line counts were gathered with a blunt grep (catches false positiv
 
 ### `src/thinking_visuals/visuals/` — done
 
-15 files: `animated_typography`, `away`, `capped_frame_loop`, `clouds_in_the_sky`, `clouds_in_the_sky_enhanced`, `fractal_cloud_gl_renderer`, `fractal_cloud_population_engine`, `fractal_clouds`, `fractal_clouds_WebGL`, `meadow`, `meadow_flora`, `meadow_paint_protocol`, `meadow_paint_worker`, `seeded_random`, `soundscape`. The densest, richest area — real "why" prose (rationale for constants, pacing, geometry) mixed with the worst hard-wrap offenders. Mostly reflow, some rewrite; little outright deletion expected. Turned out: `animated_typography`, `away`, and `soundscape` had no comments at all; everything else was already good "why" content, just hard-wrapped — pure reflow, nothing deleted. `tsc --noEmit` clean afterward.
+15 files. The densest, richest area — real "why" prose (rationale for constants, pacing, geometry) mixed with the worst hard-wrap offenders. Turned out almost entirely reflow, nothing deleted. `tsc --noEmit` clean afterward.
 
-### `src/thinking_visuals/` root + `panels/` + `thumbnail/`
+### `src/thinking_visuals/` root + `panels/` + `thumbnail/` — done
 
-22 files: root — `custom_style_controller`, `custom_style_dialog`, `custom_style_user`, `custom_styles`, `fps_counter`, `performance_hint`, `thinking_visual`, `thinking_visual_catalog`, `thinking_visual_content`, `thinking_visual_overlay`, `thinking_visual_shelf`; `panels/` — `clouds_in_the_sky_controls`, `fractal_clouds_WebGL_controls`, `fractal_clouds_controls`, `meadow_controls`, `world_panels`; `thumbnail/` — `clouds_in_the_sky_thumbnail`, `fractal_clouds_thumbnail`, `thumbnail`, `thumbnail_filters`, `thumbnail_params`, `thumbnail_scene`. Heavier on JSDoc blocks — the first place to check for doc comments that just restate a function's name.
+22 files. Heavier on JSDoc blocks — the first place to check for doc comments that just restate a function's name. Turned out: almost everything was legitimate "why" prose, just hard-wrapped — mostly reflow, plus a couple of small deletes/rewrites for redundant or ambiguous doc comments. `tsc --noEmit` clean afterward.
 
 ### `src/otis/`
 

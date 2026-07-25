@@ -22,8 +22,7 @@ interface Puff {
   shade?: boolean;
 }
 
-// The cloud's puff layout, in per-cent of the cloud box, mirroring the world's own two silhouette
-// generators — a tidy symmetric stack, or an organic asymmetric one.
+// The cloud's puff layout, in per-cent of the cloud box, mirroring the world's own two silhouette generators — a tidy symmetric stack, or an organic asymmetric one.
 const symmetric_puffs: Puff[] = [
   { left: 52, top: 70, width: 80, shade: true },
   { left: 26, top: 64, width: 46 },
@@ -44,8 +43,7 @@ function varied_puffs(rng: Rng): Puff[] {
   ];
 }
 
-/** Fills the given puffs in one operation, so the active filter treats them as a single cloud;
- *  each puff is nudged by the churn jitter, standing in for the scene's churn deformation. */
+/** Fills the given puffs in one operation, so the active filter treats them as a single cloud; each puff is nudged by the churn jitter, standing in for the scene's churn deformation. */
 function fill_puffs(
   context: Flora_canvas_context,
   box_x: number,

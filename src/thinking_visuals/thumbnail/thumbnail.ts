@@ -9,8 +9,7 @@ export const thumbnail_size = 128;
 const thumbnail_blob_type = "image/webp";
 const thumbnail_blob_quality = 0.92;
 
-/** Paints one world's style emblem into a `size` square, driven only by the settings and the
- *  seed. The scene is never involved: the emblem is a separate offline rendering. */
+/** Paints one world's style emblem into a `size` square, driven only by the settings and the seed. The scene is never involved: the emblem is a separate offline rendering. */
 export type Thumbnail_painter = (
   context: Flora_canvas_context,
   settings: object,
@@ -21,8 +20,7 @@ export type Thumbnail_painter = (
 const thumbnail_painters: Record<string, Thumbnail_painter> = {
   clouds_in_the_sky: paint_clouds_in_the_sky_thumbnail,
   fractal_clouds: paint_fractal_clouds_thumbnail,
-  // The WebGL world's settings are a field-superset of the SVG world's, so the same painter
-  // (a canvas-2D approximation, fully decoupled from the real scene either way) applies as-is.
+  // The WebGL world's settings are a field-superset of the SVG world's, so the same painter (a canvas-2D approximation, fully decoupled from the real scene either way) applies as-is.
   fractal_clouds_WebGL: paint_fractal_clouds_thumbnail,
 };
 
@@ -31,8 +29,7 @@ export function world_has_thumbnail(world_id: string): boolean {
   return world_id in thumbnail_painters;
 }
 
-/** Paints a world's style emblem into a 2D context whose canvas is `thumbnail_size` square.
- *  Rerolling is the same call with a new seed. */
+/** Paints a world's style emblem into a 2D context whose canvas is `thumbnail_size` square. Rerolling is the same call with a new seed. */
 export function paint_thumbnail(
   context: Flora_canvas_context,
   world_id: string,

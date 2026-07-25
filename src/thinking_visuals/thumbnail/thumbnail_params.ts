@@ -4,11 +4,7 @@ import type { Meadow_settings } from "../visuals/meadow";
 import type { Color_jitter } from "../visuals/meadow_flora";
 import type { Thumbnail_cloud_filter } from "./thumbnail_filters";
 
-/** The intermediate parameters the emblem painters actually consume. The scene Settings are
- *  mapped into these once per capture, so the painters never scale anything themselves and every
- *  scaling constant lives in this one file. Nothing passes through untouched: the emblem is a
- *  tiny, curated view, so even ratio fields get a thumbnail-scale transfer. All values here start
- *  as sensible guesses and are meant to be dialled in by eye. */
+/** The intermediate parameters the emblem painters actually consume. The scene Settings are mapped into these once per capture, so the painters never scale anything themselves and every scaling constant lives in this one file. Nothing passes through untouched: the emblem is a tiny, curated view, so even ratio fields get a thumbnail-scale transfer. All values here start as sensible guesses and are meant to be dialled in by eye. */
 
 export interface Thumbnail_cloud_params {
   /** How many clouds to draw — the scene count compressed and clamped to a readable few. */
@@ -49,8 +45,7 @@ export interface Fractal_thumbnail_params {
 // Tuning constants — the whole point of this file. Grouped by what they control.
 // ===========================================================================================
 
-// The size a canvas coordinate is measured against, so px-based results scale if the emblem size
-// ever changes.
+// The size a canvas coordinate is measured against, so px-based results scale if the emblem size ever changes.
 const reference_thumbnail_size = 128;
 
 // Counts: scene populations compress toward a small, readable number, then clamp.
@@ -71,18 +66,15 @@ const flower_stem_min_fraction = 0.09;
 const flower_stem_max_fraction = 0.16;
 // The flower scale that reads as "unchanged"; the style's flowers_size_scale is relative to it.
 const reference_flower_size_scale = 0.35;
-// With only a handful of blooms, jitter reads as less variety than in a full field, so it can be
-// boosted here. Starts at 1 (honour as authored).
+// With only a handful of blooms, jitter reads as less variety than in a full field, so it can be boosted here. Starts at 1 (honour as authored).
 const color_jitter_boost = 1;
 
-// Cloud effect scaling: the emblem cloud is a fraction of a scene cloud, so the turbulence and
-// goo parameters scale with that size ratio to keep the same edge character.
+// Cloud effect scaling: the emblem cloud is a fraction of a scene cloud, so the turbulence and goo parameters scale with that size ratio to keep the same edge character.
 export const clouds_cloud_box_width_fraction = 0.5;
 export const fractal_cloud_width_fraction = 0.5;
 const scene_clouds_base_cloud_width = 210;
 const scene_fractal_base_cloud_width = 320;
-// The clouds world's turbulence and goo are world constants (the settings only flip the bool);
-// these are the scene values the emblem scales down by the cloud-size ratio.
+// The clouds world's turbulence and goo are world constants (the settings only flip the bool); these are the scene values the emblem scales down by the cloud-size ratio.
 const clouds_turbulence_scene_blur = 6;
 const clouds_turbulence_scene_displacement = 42;
 const clouds_turbulence_scene_base_frequency_x = 0.01;
@@ -90,8 +82,7 @@ const clouds_turbulence_scene_base_frequency_y = 0.014;
 const clouds_goo_scene_blur = 12;
 const clouds_goo_alpha_scale = 18;
 const clouds_goo_alpha_offset = -7;
-// The fractal world's noise base frequency is a module constant there too; displacement and
-// octaves are real settings, scaled below.
+// The fractal world's noise base frequency is a module constant there too; displacement and octaves are real settings, scaled below.
 const fractal_scene_blur = 6;
 const fractal_scene_base_frequency_x = 0.01;
 const fractal_scene_base_frequency_y = 0.014;
@@ -137,8 +128,7 @@ function churn_jitter(churn_pixels: number, size: number): number {
   return churn_pixels * churn_jitter_per_pixel * (size / reference_thumbnail_size);
 }
 
-/** The clouds world's cloud effect, scaled to the emblem cloud size. Turbulence and goo track the
- *  cloud-size ratio so they stay coherent as the cloud scales; otherwise the plain blur. */
+/** The clouds world's cloud effect, scaled to the emblem cloud size. Turbulence and goo track the cloud-size ratio so they stay coherent as the cloud scales; otherwise the plain blur. */
 function clouds_cloud_filter(settings: Clouds_in_the_sky_settings, size: number): Thumbnail_cloud_filter {
   const size_ratio = (size * clouds_cloud_box_width_fraction) / scene_clouds_base_cloud_width;
   if (settings.goo) {

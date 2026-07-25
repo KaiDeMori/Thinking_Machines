@@ -11,12 +11,9 @@ import {
 import { pick, random_between, type Rng } from "../visuals/seeded_random";
 import type { Thumbnail_cloud_params, Thumbnail_meadow_params } from "./thumbnail_params";
 
-/** The scaffolding both cloud emblems share: the worlds' daylight sky, the cloud layout, and a
- *  strip of meadow. The cloud drawing itself is what each world does for itself. */
+/** The scaffolding both cloud emblems share: the worlds' daylight sky, the cloud layout, and a strip of meadow. The cloud drawing itself is what each world does for itself. */
 
-/** Adds one circle as its own subpath, so several circles fill in a single operation — a canvas
- *  filter then applies to the merged shape rather than to each circle separately, which is what
- *  lets goo melt the puffs and turbulence displace them coherently. */
+/** Adds one circle as its own subpath, so several circles fill in a single operation — a canvas filter then applies to the merged shape rather than to each circle separately, which is what lets goo melt the puffs and turbulence displace them coherently. */
 export function add_circle_subpath(
   context: Flora_canvas_context,
   x: number,
@@ -27,8 +24,7 @@ export function add_circle_subpath(
   context.arc(x, y, radius, 0, Math.PI * 2);
 }
 
-/** The daylight sky the cloud worlds carry on their host background, matched here so the emblem
- *  reads as the same scene. */
+/** The daylight sky the cloud worlds carry on their host background, matched here so the emblem reads as the same scene. */
 export function paint_sky(context: Flora_canvas_context, size: number): void {
   const sky = context.createLinearGradient(0, 0, 0, size);
   sky.addColorStop(0, "#2f74cf");
@@ -57,8 +53,7 @@ const cloud_band_top_fraction = 0.1;
 const cloud_band_bottom_fraction = 0.42;
 const cloud_horizontal_margin_fraction = 0.18;
 
-/** Scatters the style's cloud count across the sky band, each cloud taking a scale from the
- *  range, ordered back-to-front so lower clouds overlap the ones behind. */
+/** Scatters the style's cloud count across the sky band, each cloud taking a scale from the range, ordered back-to-front so lower clouds overlap the ones behind. */
 export function place_clouds(rng: Rng, cloud: Thumbnail_cloud_params, size: number): Cloud_placement[] {
   const margin = size * cloud_horizontal_margin_fraction;
   const band_top = size * cloud_band_top_fraction;
@@ -127,8 +122,7 @@ function paint_fringe(
   }
 }
 
-/** A few blades clustered into one tuft, coloured with the meadow's own blade palette and sized
- *  by the style's grass height. */
+/** A few blades clustered into one tuft, coloured with the meadow's own blade palette and sized by the style's grass height. */
 function make_thumbnail_tuft(
   rng: Rng,
   root_x: number,
@@ -158,8 +152,7 @@ function make_thumbnail_tuft(
   return blades;
 }
 
-/** One flower, built from the meadow's ratios and palette so the emblem's blooms read as the real
- *  ones; the style's jitter, stem size, and leaf chance carry its character. */
+/** One flower, built from the meadow's ratios and palette so the emblem's blooms read as the real ones; the style's jitter, stem size, and leaf chance carry its character. */
 function make_thumbnail_flower(
   rng: Rng,
   root_x: number,
@@ -189,8 +182,7 @@ function make_thumbnail_flower(
   };
 }
 
-/** The far and near hills with the style's fringes, tufts, and flowers — densities, sizes, and
- *  colour spread all taken from the thumbnail meadow params. */
+/** The far and near hills with the style's fringes, tufts, and flowers — densities, sizes, and colour spread all taken from the thumbnail meadow params. */
 export function paint_meadow_strip(
   context: Flora_canvas_context,
   meadow: Thumbnail_meadow_params,
