@@ -158,12 +158,20 @@ function abbreviate_content_block(block: unknown): unknown {
   if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
     return { ...block, content: block.content.map(abbreviate_web_search_result) };
   }
+  if (block.type === "code_execution_tool_result" && is_plain_object(block.content)) {
+    return { ...block, content: abbreviate_code_execution_result(block.content) };
+  }
   return block;
 }
 
 function abbreviate_web_search_result(result: unknown): unknown {
   if (!is_plain_object(result) || typeof result.encrypted_content !== "string") return result;
   return { ...result, encrypted_content: "[encrypted_content removed in abbreviated log]" };
+}
+
+function abbreviate_code_execution_result(result: Record<string, unknown>): unknown {
+  if (typeof result.encrypted_stdout !== "string") return result;
+  return { ...result, encrypted_stdout: "[encrypted_stdout removed in abbreviated log]" };
 }
 
 function is_plain_object(value: unknown): value is Record<string, unknown> {

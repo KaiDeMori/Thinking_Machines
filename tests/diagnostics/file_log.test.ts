@@ -127,6 +127,31 @@ describe("file_log — abbreviate_log_body", () => {
       page_age: null,
     });
   });
+
+  it("removes an encrypted code execution result's encrypted_stdout while keeping the rest", () => {
+    const abbreviated = abbreviate_log_body({
+      content: [
+        {
+          type: "code_execution_tool_result",
+          tool_use_id: "c1",
+          content: {
+            type: "encrypted_code_execution_result",
+            content: [],
+            encrypted_stdout: "x",
+            return_code: 0,
+            stderr: "",
+          },
+        },
+      ],
+    }) as { content: [{ content: Record<string, unknown> }] };
+    expect(abbreviated.content[0].content).toEqual({
+      type: "encrypted_code_execution_result",
+      content: [],
+      encrypted_stdout: "[encrypted_stdout removed in abbreviated log]",
+      return_code: 0,
+      stderr: "",
+    });
+  });
 });
 
 describe("file_log — plan_request_envelope", () => {
