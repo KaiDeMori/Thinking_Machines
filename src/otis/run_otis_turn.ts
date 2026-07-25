@@ -12,13 +12,15 @@ export interface Run_otis_turn_options {
   api_key: string;
   prose_layers: Otis_prose_layers;
   language_hint: string | null;
-  // The replayed history and the new user message stay separate arguments — rather than one
-  // pre-merged array — so the caller can reuse the same new_user_message value for the stored
-  // transcript, with no slicing back apart (planning/Conversation_History_and_Caching_implementation_plan.md, Step 4).
-  replayed_prefix: Message_param[];
-  // Interim slot: spliced in right before new_user_message rather than into its real position
-  // after the conversation opening (planning/Conversation_History_course_correction.md, C5).
+  // The three slots that make up the replayed history stay separate arguments — rather than one
+  // pre-merged array — so the standing note's position (after the opening, before the replayed
+  // turns) is structural, not index arithmetic the caller has to get right
+  // (planning/Conversation_History_course_correction.md, C5). The new user message stays its own
+  // argument too, so the caller can reuse the same value for the stored transcript, with no slicing
+  // back apart (planning/Conversation_History_and_Caching_implementation_plan.md, Step 4).
+  conversation_opening: Message_param[];
   standing_note: Message_param | null;
+  replayed_turns: Message_param[];
   new_user_message: Message_param;
   tool_bundles: Tool_bundle[];
   model: Online_model_id;
@@ -41,8 +43,9 @@ export async function run_otis_turn(
     prose_layers: options.prose_layers,
     language_hint: options.language_hint,
     conversation: [
-      ...options.replayed_prefix,
+      ...options.conversation_opening,
       ...(options.standing_note ? [options.standing_note] : []),
+      ...options.replayed_turns,
       options.new_user_message,
     ],
     model: options.model,

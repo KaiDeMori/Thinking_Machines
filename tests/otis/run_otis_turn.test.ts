@@ -25,8 +25,9 @@ function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_opt
       notebook_stance: "",
     },
     language_hint: null,
+    conversation_opening: [],
     standing_note: null,
-    replayed_prefix: [],
+    replayed_turns: [],
     new_user_message: { role: "user", content: "Tell me about tides." },
     tool_bundles: [...otis_tool_bundles("user-1"), ...extra_tool_bundles],
     model: otis_model,
@@ -81,28 +82,43 @@ describe("run_otis_turn", () => {
     expect(seen_request!.messages).toEqual([{ role: "user", content: "Tell me about tides." }]);
   });
 
-  it("splices a given standing note in right before the new user message", async () => {
+  it("composes the conversation in slot order: opening, note, replayed turns, prompt", async () => {
+    const conversation_opening = [{ role: "user" as const, content: "topic opening" }];
     const standing_note = { role: "assistant" as const, content: "the note" };
+    const replayed_turns = [
+      { role: "user" as const, content: "earlier question" },
+      { role: "assistant" as const, content: "earlier reply" },
+    ];
     let seen_request: Message_create_params | null = null;
-    await run_otis_turn({ ...base_options(), standing_note }, async (_api_key, request) => {
-      seen_request = request;
-      return reply_ready;
-    });
+    await run_otis_turn(
+      { ...base_options(), conversation_opening, standing_note, replayed_turns },
+      async (_api_key, request) => {
+        seen_request = request;
+        return reply_ready;
+      },
+    );
     expect(seen_request!.messages).toEqual([
+      ...conversation_opening,
       standing_note,
+      ...replayed_turns,
       { role: "user", content: "Tell me about tides." },
     ]);
   });
 
-  it("leaves messages exactly as replayed_prefix + new_user_message when the note is null", async () => {
-    const replayed_prefix = [{ role: "user" as const, content: "earlier question" }];
+  it("omits the standing note's slot entirely, rather than leaving a gap, when it is null", async () => {
+    const conversation_opening = [{ role: "user" as const, content: "topic opening" }];
+    const replayed_turns = [{ role: "user" as const, content: "earlier question" }];
     let seen_request: Message_create_params | null = null;
-    await run_otis_turn({ ...base_options(), replayed_prefix }, async (_api_key, request) => {
-      seen_request = request;
-      return reply_ready;
-    });
+    await run_otis_turn(
+      { ...base_options(), conversation_opening, replayed_turns },
+      async (_api_key, request) => {
+        seen_request = request;
+        return reply_ready;
+      },
+    );
     expect(seen_request!.messages).toEqual([
-      ...replayed_prefix,
+      ...conversation_opening,
+      ...replayed_turns,
       { role: "user", content: "Tell me about tides." },
     ]);
   });

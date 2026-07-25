@@ -79,8 +79,9 @@ export async function execute_pending_turn(
     api_key,
     prose_layers: build_prose_layers(selected_intent),
     language_hint: user_context.language_hint,
+    conversation_opening,
     standing_note,
-    replayed_prefix: [...conversation_opening, ...replayed_prefix_from_turns(prior_complete_turns)],
+    replayed_turns: replayed_prefix_from_turns(prior_complete_turns),
     new_user_message,
     tool_bundles: [
       ...otis_tool_bundles(current_user.user_id),
