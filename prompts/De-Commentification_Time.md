@@ -61,6 +61,10 @@ It contains legitimate warngings that are neither clear from common knowledge, t
 Yes -> You are wrong and just getting lazy 😉
 But it really only needs a reflow -> Think again!
 
+### If you completely delete the comment, are we lost?
+
+No -> delete
+
 ## Line-breaks (in comments)
 
 * Never mechanically hard-wrap.
