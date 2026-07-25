@@ -16,9 +16,8 @@ export interface Run_otis_turn_options {
   // pre-merged array — so the caller can reuse the same new_user_message value for the stored
   // transcript, with no slicing back apart (planning/Conversation_History_and_Caching_implementation_plan.md, Step 4).
   replayed_prefix: Message_param[];
-  // Interim slot ahead of the real opening/note/turns composition
-  // (planning/Conversation_History_course_correction.md, C5): spliced in right before
-  // new_user_message, the only position available before the topic opening exists.
+  // Interim slot: spliced in right before new_user_message rather than into its real position
+  // after the conversation opening (planning/Conversation_History_course_correction.md, C5).
   standing_note: Message_param | null;
   new_user_message: Message_param;
   tool_bundles: Tool_bundle[];

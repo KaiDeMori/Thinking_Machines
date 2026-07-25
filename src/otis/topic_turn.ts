@@ -45,6 +45,7 @@ export async function execute_pending_turn(
   topic_id: string,
 ): Promise<Turn_execution_result> {
   const active_topic = await read_active_topic();
+  const conversation_opening = active_topic ? [active_topic.topic_opening] : [];
   const prior_complete_turns = (active_topic?.turns ?? []).filter(
     (turn) => turn.turn_status !== "awaiting_reply" && turn.turn_id !== pending_turn.turn_id,
   );
@@ -79,7 +80,7 @@ export async function execute_pending_turn(
     prose_layers: build_prose_layers(selected_intent),
     language_hint: user_context.language_hint,
     standing_note,
-    replayed_prefix: replayed_prefix_from_turns(prior_complete_turns),
+    replayed_prefix: [...conversation_opening, ...replayed_prefix_from_turns(prior_complete_turns)],
     new_user_message,
     tool_bundles: [
       ...otis_tool_bundles(current_user.user_id),
@@ -211,10 +212,9 @@ export function tool_use_ids_in_transcript_order(messages: Message_param[]): str
   });
 }
 
-// The request-time home of the outgoing user message: the escape that guarantees no stray
-// <shown_in_chat> marker survives. Person/notebook state and the language hint no longer ride
-// alongside it — they render into the standing note and the system prompt instead
-// (planning/message_decisions_overview.md).
+// The request-time home of the outgoing user message: the person's prompt alone, escaped so no
+// stray <shown_in_chat> marker survives. Person and notebook state ride the standing note, the
+// language hint the system prompt (planning/message_decisions_overview.md).
 export function compose_new_user_message(new_user_prompt: string): Message_param {
   return { role: "user", content: escape_shown_in_chat_markers(new_user_prompt) };
 }

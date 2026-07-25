@@ -54,6 +54,9 @@ export interface Stored_topic {
   intent_id: string;
   description: string;
   created_at: string;
+  // Rendered once at creation and static thereafter: a later intent change leaves the opening
+  // recording the original selection.
+  topic_opening: Message_param;
   turns: Stored_turn[];
 }
 
@@ -74,6 +77,7 @@ export async function create_topic(parts: {
   topic_id: string;
   user_id: string;
   intent_id: string;
+  topic_opening: Message_param;
 }): Promise<Stored_topic> {
   const topic: Stored_topic = {
     topic_id: parts.topic_id,
@@ -81,6 +85,7 @@ export async function create_topic(parts: {
     intent_id: parts.intent_id,
     description: "",
     created_at: new Date().toISOString(),
+    topic_opening: parts.topic_opening,
     turns: [],
   };
   const database = await open_thinking_machines_database();

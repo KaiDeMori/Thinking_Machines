@@ -1,4 +1,5 @@
 import type { Available_intent } from "../otis/otis_prose_layers";
+import { render_topic_opening } from "../otis/topic_opening";
 import { set_active_topic_pointer } from "../storage/session_state_store";
 import {
   create_topic,
@@ -29,7 +30,12 @@ export function begin_new_topic_session(user_id: string, intent: Available_inten
     },
     async persist_if_needed() {
       if (is_persisted) return;
-      await create_topic({ topic_id, user_id, intent_id: current_intent.intent_id });
+      await create_topic({
+        topic_id,
+        user_id,
+        intent_id: current_intent.intent_id,
+        topic_opening: render_topic_opening(),
+      });
       set_active_topic_pointer(topic_id);
       is_persisted = true;
     },
