@@ -15,3 +15,18 @@
 - Flat, non-cascading, lowercase snake_case
 - Blank lines inside, around the content
 - Markdown inside stays exactly as authored, headings included
+
+
+## Example block
+
+```
+
+<my_notes_on_this_person>
+
+# Who I'm thinking with
+
+Lorem Ipsum dolor sit amet…
+
+</my_notes_on_this_person>
+
+```
