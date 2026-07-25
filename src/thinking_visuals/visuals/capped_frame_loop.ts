@@ -1,12 +1,9 @@
-/** How a rendered frame advances the simulation: by real elapsed time (screen speed independent
- *  of frame rate) or by a fixed nominal step (a slow machine runs the world slower, never
- *  stuttering). */
+/** How a rendered frame advances the simulation: by real elapsed time (screen speed independent of frame rate) or by a fixed nominal step (a slow machine runs the world slower, never stuttering). */
 export type Motion_timing = "time_based" | "frame_based";
 
 export const capped_frames_per_second = 30;
 
-// Lets a frame arriving just short of the target interval render, so refresh rates that do not
-// divide evenly into the cap land just under it instead of overshooting.
+// Lets a frame arriving just short of the target interval render, so refresh rates that do not divide evenly into the cap land just under it instead of overshooting.
 const throttle_tolerance_milliseconds = 4;
 
 // Bounds the time_based step across a hitch or a suspended tab.
@@ -15,14 +12,12 @@ const max_step_seconds = 0.05;
 export interface Capped_frame_loop {
   set_motion_timing(next: Motion_timing): void;
   set_running(next: boolean): void;
-  /** Duration of the most recent `on_step` call — the JS share of a frame, as opposed to the
-   *  browser's rendering share, which this loop cannot see. */
+  /** Duration of the most recent `on_step` call — the JS share of a frame, as opposed to the browser's rendering share, which this loop cannot see. */
   last_step_milliseconds(): number;
   dispose(): void;
 }
 
-/** A requestAnimationFrame loop throttled to `capped_frames_per_second`, calling `on_step` once
- *  per rendered frame with the simulation step in seconds. */
+/** A requestAnimationFrame loop throttled to `capped_frames_per_second`, calling `on_step` once per rendered frame with the simulation step in seconds. */
 export function create_capped_frame_loop(
   on_step: (step_seconds: number) => void,
   initial_motion_timing: Motion_timing = "frame_based",
@@ -44,8 +39,7 @@ export function create_capped_frame_loop(
     if (has_rendered && since_last_render < target_interval_milliseconds - throttle_tolerance_milliseconds) {
       return;
     }
-    // A zero first step, so the delay between construction and the first frame never jumps
-    // the simulation.
+    // A zero first step, so the delay between construction and the first frame never jumps the simulation.
     const is_first_render = !has_rendered;
     last_rendered_time = now;
     has_rendered = true;
@@ -72,8 +66,7 @@ export function create_capped_frame_loop(
       if (running === next) return;
       running = next;
       if (next) {
-        // Resuming re-enters through the first-render path, so the pause gap never becomes
-        // a simulation step.
+        // Resuming re-enters through the first-render path, so the pause gap never becomes a simulation step.
         has_rendered = false;
         frame_handle = requestAnimationFrame(frame);
       } else {

@@ -5,8 +5,7 @@ import { blade_colors, flower_palette, nudge_flower_color, type Color_jitter } f
 /** The meadow's stylesheet, exported for the worlds to carry into their shadow roots. */
 export { default as meadow_styles } from "../../styles/meadow.css?inline";
 
-/** The flat meadow half of a world's settings. Lengths are fractions of the host height so the
- *  scene keeps its proportions across sizes; counts are per full width. */
+/** The flat meadow half of a world's settings. Lengths are fractions of the host height so the scene keeps its proportions across sizes; counts are per full width. */
 export interface Meadow_settings {
   grass_height_scale: number;
 
@@ -23,8 +22,7 @@ export interface Meadow_settings {
   far_fringe_height_min_fraction: number;
   far_fringe_height_max_fraction: number;
   far_fringe_base_width_fraction: number;
-  // Far blades only sprout where the far crest clears the near crest by this margin, so they
-  // live in the open sky band and never float over the nearer hill.
+  // Far blades only sprout where the far crest clears the near crest by this margin, so they live in the open sky band and never float over the nearer hill.
   far_fringe_clearance_fraction: number;
 
   field_tuft_count: number;
@@ -39,17 +37,14 @@ export interface Meadow_settings {
   field_far_scale: number;
   field_footprint_min_fraction: number;
   field_footprint_max_fraction: number;
-  // Vertical-to-horizontal axis ratio of a tuft's ground footprint ellipse: 1 is a circle,
-  // lower is flatter.
+  // Vertical-to-horizontal axis ratio of a tuft's ground footprint ellipse: 1 is a circle, lower is flatter.
   field_footprint_roundness: number;
-  // When true, a tuft's depth scale shrinks blade width and sideways curve as well as height,
-  // so distant blades recede uniformly instead of only getting shorter.
+  // When true, a tuft's depth scale shrinks blade width and sideways curve as well as height, so distant blades recede uniformly instead of only getting shorter.
   field_depth_scales_whole_blade: boolean;
 
   flowers_count: number;
   flowers_size_scale: number;
-  // Flowers may spawn this fraction of the width beyond each edge, so some peek in from just
-  // off-screen instead of leaving a bare margin.
+  // Flowers may spawn this fraction of the width beyond each edge, so some peek in from just off-screen instead of leaving a bare margin.
   flowers_spawn_overflow_fraction: number;
   flowers_stem_height_min_fraction: number;
   flowers_stem_height_max_fraction: number;
@@ -112,8 +107,7 @@ export function default_meadow_settings(): Meadow_settings {
 
 export type Flora_look_id = "natural" | "meadow" | "shycadelic";
 
-/** The named flora looks from the hills lab. They share the grass and differ only in their
- *  flowers — density, size, and above all the per-flower colour jitter. */
+/** The named flora looks from the hills lab. They share the grass and differ only in their flowers — density, size, and above all the per-flower colour jitter. */
 export function flora_look_settings(look: Flora_look_id): Meadow_settings {
   const natural = default_meadow_settings();
   switch (look) {
@@ -153,26 +147,20 @@ export interface Meadow {
   read_growth_elapsed_seconds(): number;
   /** Presents the finished growth without touching the growth clock. */
   complete_growth(): void;
-  /** Rewinds the growth clock and re-derives the scales, clamped to the current targets;
-   *  growth resumes if it is below them. */
+  /** Rewinds the growth clock and re-derives the scales, clamped to the current targets; growth resumes if it is below them. */
   restore_growth(elapsed_seconds: number): void;
   read_growth_complete(): boolean;
   dispose(): void;
 }
 
-// Pace: growth speeds and cadence are module constants, never style fields. Rates are fixed,
-// so bigger targets take proportionally longer. Growth state advances with simulation time;
-// growth updates are gated by wall clock at this interval, so accelerated time scales cannot
-// force one per frame. Painting lives in the paint worker, so the gate paces only the growth
-// messages posted to it — a cheap cadence, not a frame-budget concession.
+// Pace: growth speeds and cadence are module constants, never style fields. Rates are fixed, so bigger targets take proportionally longer. Growth state advances with simulation time; growth updates are gated by wall clock at this interval, so accelerated time scales cannot force one per frame. Painting lives in the paint worker, so the gate paces only the growth messages posted to it — a cheap cadence, not a frame-budget concession.
 const growth_update_interval_seconds = 0.15;
 const grass_growth_scale_per_second = 0.5 / 120;
 const flower_growth_scale_per_second = 0.1 / 360;
 const flowers_start_at_grass_scale = 0.5;
 const flower_start_seconds = flowers_start_at_grass_scale / grass_growth_scale_per_second;
 
-// Two standard deviations of the Gaussian scatter land on the footprint ellipse's rim, so the
-// bulk of a tuft's blades cluster near its centre and thin out toward the edge.
+// Two standard deviations of the Gaussian scatter land on the footprint ellipse's rim, so the bulk of a tuft's blades cluster near its centre and thin out toward the edge.
 const footprint_rim_sigmas = 2;
 
 const hills_markup = `
@@ -228,10 +216,7 @@ interface Flowers_spec {
   color_jitter: Color_jitter;
 }
 
-/** Walks a closed hill <path> from its start and collects the crest (the top edge) as an
- *  x-sorted polyline in the SVG's 0..100 space, stopping once the outline reaches the right
- *  edge and turns downward. This makes each hill's <path> the single source of truth for both
- *  its drawn shape and the line the grass roots on. */
+/** Walks a closed hill <path> from its start and collects the crest (the top edge) as an x-sorted polyline in the SVG's 0..100 space, stopping once the outline reaches the right edge and turns downward. This makes each hill's <path> the single source of truth for both its drawn shape and the line the grass roots on. */
 function sample_crest_polyline(path_element: SVGPathElement): Array<[number, number]> {
   const total_length = path_element.getTotalLength();
   const step = total_length / 500;
@@ -260,10 +245,7 @@ function crest_height_at(polyline: Array<[number, number]>, x_unit: number): num
   return polyline[polyline.length - 1][1];
 }
 
-/** Painting is delegated to a worker that owns the flora canvas via transferControlToOffscreen,
- *  so the growth repaint (draw calls plus raster) can never block the world's frame loop.
- *  Without Worker or OffscreenCanvas support (jsdom), the meadow paints nothing and crashes
- *  nothing. */
+/** Painting is delegated to a worker that owns the flora canvas via transferControlToOffscreen, so the growth repaint (draw calls plus raster) can never block the world's frame loop. Without Worker or OffscreenCanvas support (jsdom), the meadow paints nothing and crashes nothing. */
 function create_paint_worker(canvas: HTMLCanvasElement): Worker | null {
   if (typeof Worker === "undefined" || typeof canvas.transferControlToOffscreen !== "function") {
     return null;
@@ -299,8 +281,7 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
   let far_crest: Array<[number, number]> | null = null;
   let sprites: Sprite_record[] = [];
 
-  // Growth state lives beside the settings: rendering reads these scales, the settings hold
-  // the targets.
+  // Growth state lives beside the settings: rendering reads these scales, the settings hold the targets.
   let current_grass_scale = 0;
   let current_flower_scale = 0;
   let growth_running = false;
@@ -418,8 +399,7 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
       const blades: Blade_record[] = [];
       const count = random_int(rng, spec.blades_per_tuft_min, spec.blades_per_tuft_max);
       for (let step = 0; step < count; step += 1) {
-        // Gaussian offset within the footprint ellipse, clamped to its rim so a rare long tail
-        // can't fling a blade far outside the clump.
+        // Gaussian offset within the footprint ellipse, clamped to its rim so a rare long tail can't fling a blade far outside the clump.
         let unit_x = standard_normal(rng) / footprint_rim_sigmas;
         let unit_y = standard_normal(rng) / footprint_rim_sigmas;
         const unit_radius = Math.hypot(unit_x, unit_y);
@@ -428,8 +408,7 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
           unit_y /= unit_radius;
         }
         const base_x = root_x + unit_x * horizontal_radius;
-        // Grass roots on the ground, so tuck any blade whose offset lifted its base above the
-        // near crest back down onto the crest at that blade's own x.
+        // Grass roots on the ground, so tuck any blade whose offset lifted its base above the near crest back down onto the crest at that blade's own x.
         const base_y = Math.max(root_y + unit_y * vertical_radius, near_crest_y(base_x));
         const blade = make_blade(rng, base_x, base_y, spec, depth, false);
         blade.height *= scale;
@@ -493,8 +472,7 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
     return flowers;
   }
 
-  /** Builds every sprite for the current view and orders them back-to-front, so foreground
-   *  grass and flowers correctly overlap the ones behind them. */
+  /** Builds every sprite for the current view and orders them back-to-front, so foreground grass and flowers correctly overlap the ones behind them. */
   function build_sprites(rng: Rng): Sprite_record[] {
     const all: Sprite_record[] = [];
     if (settings.far_fringe_enabled) {
@@ -509,8 +487,7 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
     return all;
   }
 
-  // The canvas bitmap belongs to the paint worker (a transferred canvas rejects main-thread
-  // resizes); the main thread keeps only the element's CSS size in step with the host.
+  // The canvas bitmap belongs to the paint worker (a transferred canvas rejects main-thread resizes); the main thread keeps only the element's CSS size in step with the host.
   function resize_canvas(): void {
     canvas.style.width = `${view_width}px`;
     canvas.style.height = `${view_height}px`;
@@ -540,8 +517,7 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
     if (view_width <= 0 || view_height <= 0) {
       return;
     }
-    // Crest sampling needs the paths connected and laid out, which the first resize guarantees;
-    // the polylines live in the SVG's unit space, so one sampling serves every view size.
+    // Crest sampling needs the paths connected and laid out, which the first resize guarantees; the polylines live in the SVG's unit space, so one sampling serves every view size.
     near_crest ??= sample_crest_polyline(near_hill_path);
     far_crest ??= sample_crest_polyline(far_hill_path);
     sprites = build_sprites(create_rng(seed));
@@ -582,8 +558,7 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
       post_growth();
     },
     step(step_seconds: number) {
-      // A zero step (a paused world) cannot advance growth, and skipping it keeps the
-      // wall-clock gate from re-posting unchanged scalars to the paint worker.
+      // A zero step (a paused world) cannot advance growth, and skipping it keeps the wall-clock gate from re-posting unchanged scalars to the paint worker.
       if (!growth_running || step_seconds <= 0) {
         return;
       }
@@ -596,8 +571,7 @@ export function create_meadow(initial_settings: Meadow_settings, seed: number): 
     },
     apply_settings(next: Meadow_settings) {
       settings = structuredClone(next);
-      // Previews the finished look: the growth scales snap to the new targets, and growth
-      // runs again only via start() or restore_growth().
+      // Previews the finished look: the growth scales snap to the new targets, and growth runs again only via start() or restore_growth().
       growth_running = false;
       current_grass_scale = settings.grass_height_scale;
       current_flower_scale = settings.flowers_size_scale;

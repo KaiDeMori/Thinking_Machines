@@ -124,8 +124,7 @@ const sky_bottom_fraction = 0.4;
 const grace_pixels = 280;
 const max_frame_seconds = 0.05;
 
-// Durations of the population ramps between an empty sky and a full one; global and fixed,
-// deliberately not per-mode knobs.
+// Durations of the population ramps between an empty sky and a full one; global and fixed, deliberately not per-mode knobs.
 const start_ramp_seconds = 2;
 const finish_ramp_seconds = 2;
 
@@ -301,9 +300,7 @@ function create_cloud_simulation(
     return duration_seconds > 0 ? Math.min(phase_elapsed / duration_seconds, 1) : 1;
   }
 
-  /** The cloud population the current phase is steering toward: full while running, zero
-   *  while idle or stopped, and a linear interpolation between the count at the phase's start
-   *  and its endpoint while a ramp is in progress. */
+  /** The cloud population the current phase is steering toward: full while running, zero while idle or stopped, and a linear interpolation between the count at the phase's start and its endpoint while a ramp is in progress. */
   function effective_target(): number {
     switch (phase) {
       case "ramp_up":
@@ -396,8 +393,7 @@ function create_cloud_simulation(
     clouds = survivors;
 
     const target = effective_target();
-    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so a cloud
-    // that expires mid-clearing is not immediately replaced.
+    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so a cloud that expires mid-clearing is not immediately replaced.
     const may_spawn = phase === "ramp_up" || phase === "running";
     if (may_spawn) {
       while (clouds.length < target) {
@@ -468,8 +464,7 @@ function create_cloud_simulation(
   };
 }
 
-/** The enhanced clouds visual plus a live look-swap the lab uses to change modes without
- *  tearing down the running scene. Not part of the app-facing `Active_thinking_visual` contract. */
+/** The enhanced clouds visual plus a live look-swap the lab uses to change modes without tearing down the running scene. Not part of the app-facing `Active_thinking_visual` contract. */
 export interface Active_clouds_in_the_sky_enhanced extends Active_thinking_visual {
   set_mode(next_mode: Cloud_mode): void;
 }

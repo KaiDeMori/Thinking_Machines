@@ -1,23 +1,19 @@
 import { create_rng, random_between, type Rng } from "./seeded_random";
 
-/** The shared cloud geometry both fractal worlds size their clouds against; a settings-carried
- *  cloud-size range is a fraction of this. */
+/** The shared cloud geometry both fractal worlds size their clouds against; a settings-carried cloud-size range is a fraction of this. */
 export const base_cloud_width = 320;
 export const base_cloud_height = 130;
 
-// Each cloud draws its own drift multiplier from this range, so a shared drift speed still
-// gives every cloud its own pace.
+// Each cloud draws its own drift multiplier from this range, so a shared drift speed still gives every cloud its own pace.
 const drift_speed_factor_min = 0.6;
 const drift_speed_factor_max = 1.4;
 const sky_top_fraction = 0.06;
 const sky_bottom_fraction = 0.4;
 
-// The only knob against clumping: how wide a band beyond the off-screen line new clouds are
-// born across, so simultaneous spawns don't all land at the same point.
+// The only knob against clumping: how wide a band beyond the off-screen line new clouds are born across, so simultaneous spawns don't all land at the same point.
 const birth_spread_pixels = 220;
 
-// Pace: the population ramps between an empty sky and a full one are global and fixed,
-// deliberately not settings.
+// Pace: the population ramps between an empty sky and a full one are global and fixed, deliberately not settings.
 const start_ramp_seconds = 2;
 const finish_ramp_seconds = 2;
 
@@ -28,8 +24,7 @@ export interface Puff_spec {
   is_shade?: boolean;
 }
 
-/** The varied puff layout every fractal cloud shares, in percentages of the cloud's own box —
- *  renderer-agnostic; each adapter turns these into its own drawable payload. */
+/** The varied puff layout every fractal cloud shares, in percentages of the cloud's own box — renderer-agnostic; each adapter turns these into its own drawable payload. */
 export function generate_varied_puffs(rng: Rng): Puff_spec[] {
   const puffs: Puff_spec[] = [
     {
@@ -69,8 +64,7 @@ export function generate_varied_puffs(rng: Rng): Puff_spec[] {
 
 export type Sim_phase = "idle" | "ramp_up" | "running" | "ramp_down" | "stopped";
 
-/** The fields every fractal cloud carries regardless of how it renders; a renderer's own cloud
- *  type extends this with its drawable payload (an SVG element, GL circle geometry, ...). */
+/** The fields every fractal cloud carries regardless of how it renders; a renderer's own cloud type extends this with its drawable payload (an SVG element, GL circle geometry, ...). */
 export interface Cloud_core {
   center_x: number;
   base_center_y: number;
@@ -83,8 +77,7 @@ export interface Cloud_core {
   bob_phase: number;
 }
 
-/** The settings fields the population/phase math itself reads. Both worlds' real settings types
- *  are supersets of this, so they pass through untouched. */
+/** The settings fields the population/phase math itself reads. Both worlds' real settings types are supersets of this, so they pass through untouched. */
 export interface Population_settings {
   target_cloud_count: number;
   scale_min: number;
@@ -94,14 +87,9 @@ export interface Population_settings {
   bob_max_pixels: number;
 }
 
-/** The renderer-specific half of a fractal cloud world: how a cloud's drawable payload is built
- *  and placed, and how far its visual effect reaches past its geometric box (which differs by
- *  renderer — a fixed SVG blur constant versus a live GL blur setting — so it is supplied here
- *  rather than assumed by the shared engine). */
+/** The renderer-specific half of a fractal cloud world: how a cloud's drawable payload is built and placed, and how far its visual effect reaches past its geometric box (which differs by renderer — a fixed SVG blur constant versus a live GL blur setting — so it is supplied here rather than assumed by the shared engine). */
 export interface Fractal_cloud_population_adapter<TCloud extends Cloud_core, TSettings extends Population_settings> {
-  /** Builds the drawable payload for a cloud whose shared physical fields are already computed.
-   *  Must draw every random choice from `shape_rng`, not the population's own `rng`, so the
-   *  population sequence stays reproducible independent of what a renderer's shape needs. */
+  /** Builds the drawable payload for a cloud whose shared physical fields are already computed. Must draw every random choice from `shape_rng`, not the population's own `rng`, so the population sequence stays reproducible independent of what a renderer's shape needs. */
   build(core: Cloud_core, shape_rng: Rng): TCloud;
   place(cloud: TCloud): void;
   add(cloud: TCloud): void;
@@ -113,21 +101,15 @@ export interface Fractal_cloud_population_engine<TCloud extends Cloud_core, TSet
   begin_ramp_up(): void;
   begin_ramp_down(): void;
   set_settings(next: TSettings): void;
-  /** The world's current view size, so the engine can place spawns and gate stepping without
-   *  owning a `ResizeObserver` itself — the host world already observes its stage for its own
-   *  rendering concerns and forwards the size here. */
+  /** The world's current view size, so the engine can place spawns and gate stepping without owning a `ResizeObserver` itself — the host world already observes its stage for its own rendering concerns and forwards the size here. */
   resize(view_width: number, view_height: number): void;
-  /** Replaces the whole population with fresh clouds from the current settings, placed visibly
-   *  across the sky — held tuning gets instant feedback for fields that otherwise only show on
-   *  newly entering clouds. Deferred until a real size arrives if called before the first resize. */
+  /** Replaces the whole population with fresh clouds from the current settings, placed visibly across the sky — held tuning gets instant feedback for fields that otherwise only show on newly entering clouds. Deferred until a real size arrives if called before the first resize. */
   respawn_clouds(): void;
-  /** Brings the population to the current target by delta: new clouds appear across the sky,
-   *  excess clouds leave instantly, the rest stay untouched. */
+  /** Brings the population to the current target by delta: new clouds appear across the sky, excess clouds leave instantly, the rest stay untouched. */
   reconcile_population(): void;
   reset(): void;
   step(delta_seconds: number): void;
-  /** The live population, for a renderer that draws the whole set each frame instead of
-   *  maintaining its own per-cloud objects (the GL world) — read-only, do not mutate. */
+  /** The live population, for a renderer that draws the whole set each frame instead of maintaining its own per-cloud objects (the GL world) — read-only, do not mutate. */
   read_clouds(): readonly TCloud[];
   dispose(): void;
 }
@@ -156,9 +138,7 @@ export function create_fractal_cloud_population_engine<TCloud extends Cloud_core
     return duration_seconds > 0 ? Math.min(phase_elapsed / duration_seconds, 1) : 1;
   }
 
-  /** The cloud population the current phase is steering toward: full while running, zero while
-   *  idle or stopped, and a linear interpolation between the count at the phase's start and its
-   *  endpoint while a ramp is in progress. */
+  /** The cloud population the current phase is steering toward: full while running, zero while idle or stopped, and a linear interpolation between the count at the phase's start and its endpoint while a ramp is in progress. */
   function effective_target(): number {
     switch (phase) {
       case "ramp_up":
@@ -181,9 +161,7 @@ export function create_fractal_cloud_population_engine<TCloud extends Cloud_core
     on_phase_change(phase);
   }
 
-  /** `center_x_for` receives the cloud's own half-width (known only once its scale is drawn) and
-   *  returns its spawn position, so entering-off-screen and across-the-sky placement can share
-   *  every other draw. */
+  /** `center_x_for` receives the cloud's own half-width (known only once its scale is drawn) and returns its spawn position, so entering-off-screen and across-the-sky placement can share every other draw. */
   function build_cloud(center_x_for: (half_width: number) => number): TCloud {
     const scale = random_between(rng, settings.scale_min, settings.scale_max);
     const speed_factor = random_between(rng, drift_speed_factor_min, drift_speed_factor_max);
@@ -219,9 +197,7 @@ export function create_fractal_cloud_population_engine<TCloud extends Cloud_core
     );
   }
 
-  /** Author-mode placement: respawn and population reconciliation drop clouds across the
-   *  visible sky for instant tuning feedback, unlike the automatic path which only ever enters
-   *  clouds off-screen. */
+  /** Author-mode placement: respawn and population reconciliation drop clouds across the visible sky for instant tuning feedback, unlike the automatic path which only ever enters clouds off-screen. */
   function spawn_cloud_across_sky(): TCloud {
     return finalize_spawn(build_cloud((half_width) => random_between(rng, half_width, view_width - half_width)));
   }
@@ -237,8 +213,7 @@ export function create_fractal_cloud_population_engine<TCloud extends Cloud_core
       adapter.place(cloud);
 
       const outside_left = cloud.center_x < -cloud.half_width - reach;
-      // Clouds spawn no further out than the off-screen line, so only a viewport shrink can put
-      // a cloud past it on the right.
+      // Clouds spawn no further out than the off-screen line, so only a viewport shrink can put a cloud past it on the right.
       const outside_right = cloud.center_x - cloud.half_width > view_width + reach;
       if (outside_left || outside_right) {
         adapter.remove(cloud);
@@ -249,8 +224,7 @@ export function create_fractal_cloud_population_engine<TCloud extends Cloud_core
     clouds = survivors;
 
     const target = effective_target();
-    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so the sky
-    // drains by drift alone — clouds float out to the left and are not replaced.
+    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so the sky drains by drift alone — clouds float out to the left and are not replaced.
     const may_spawn = phase === "ramp_up" || phase === "running";
     if (may_spawn) {
       while (clouds.length < target) {

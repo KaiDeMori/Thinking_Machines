@@ -3,9 +3,7 @@ import { random_between, type Rng } from "./seeded_random";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// Power-of-two so the noise texture can wrap horizontally (`REPEAT` needs POT in WebGL 1); one
-// texel maps to one device pixel, and the baked field repeats every this-many device pixels of
-// phase drift.
+// Power-of-two so the noise texture can wrap horizontally (`REPEAT` needs POT in WebGL 1); one texel maps to one device pixel, and the baked field repeats every this-many device pixels of phase drift.
 export const noise_texture_size = 2048;
 
 const churn_frequency_min = 0.4;
@@ -25,16 +23,11 @@ export interface Gl_circle {
 
 export interface Gl_cloud extends Cloud_core {
   circles: Gl_circle[];
-  /** The bob-adjusted screen y, refreshed each step by `place_gl_cloud` alongside the shared
-   *  population engine's own mutation of `center_x` — the renderer's draw reads both directly,
-   *  mirroring the SVG world's own placement split. */
+  /** The bob-adjusted screen y, refreshed each step by `place_gl_cloud` alongside the shared population engine's own mutation of `center_x` — the renderer's draw reads both directly, mirroring the SVG world's own placement split. */
   screen_y: number;
 }
 
-/** Converts the shared percentage-based puff layout into GL circle geometry, centred on the
- *  cloud so the renderer can draw at `cloud.center_x/screen_y + local offset` directly — unlike
- *  the SVG adapter's top-left-relative circles inside a translated group. Every random draw
- *  comes from `shape_rng`, matching the population engine's adapter contract. */
+/** Converts the shared percentage-based puff layout into GL circle geometry, centred on the cloud so the renderer can draw at `cloud.center_x/screen_y + local offset` directly — unlike the SVG adapter's top-left-relative circles inside a translated group. Every random draw comes from `shape_rng`, matching the population engine's adapter contract. */
 export function build_gl_cloud(core: Cloud_core, shape_rng: Rng): Gl_cloud {
   const width = core.half_width * 2;
   const height = core.half_height * 2;
@@ -69,20 +62,14 @@ export interface Fractal_gl_renderer_settings {
 
 export interface Fractal_cloud_gl_renderer {
   resize(view_width: number, view_height: number, device_pixel_ratio: number): void;
-  /** Draws one frame: the sharp-circle pass, one blur composite, the cloud-texture upload, and
-   *  the full-screen displacement quad. A no-op whenever WebGL is unavailable (no context, or a
-   *  bake still in flight) so the caller never needs to check readiness itself. `phase_pixels`
-   *  is the wind's screen phase in device px — the caller owns its advance and wrap, mirroring
-   *  the SVG world's own `noise_screen_x`. */
+  /** Draws one frame: the sharp-circle pass, one blur composite, the cloud-texture upload, and the full-screen displacement quad. A no-op whenever WebGL is unavailable (no context, or a bake still in flight) so the caller never needs to check readiness itself. `phase_pixels` is the wind's screen phase in device px — the caller owns its advance and wrap, mirroring the SVG world's own `noise_screen_x`. */
   draw(clouds: readonly Gl_cloud[], phase_pixels: number, settings: Fractal_gl_renderer_settings): void;
   dispose(): void;
 }
 
 const vertex_source = "attribute vec2 a_position;" + "void main(){ gl_Position = vec4(a_position, 0.0, 1.0); }";
 
-// Straight-alpha cloud output only — no baked sky, unlike the proving trial. The shipped world
-// keeps the sky as the existing CSS gradient and the canvas transparent, so the CSS shows
-// through the gaps; `premultipliedAlpha: false` on the context keeps that composite correct.
+// Straight-alpha cloud output only — no baked sky, unlike the proving trial. The shipped world keeps the sky as the existing CSS gradient and the canvas transparent, so the CSS shows through the gaps; `premultipliedAlpha: false` on the context keeps that composite correct.
 const fragment_source =
   "precision highp float;" +
   "uniform sampler2D u_clouds;" +
@@ -172,9 +159,7 @@ export function create_fractal_cloud_gl_renderer(canvas: HTMLCanvasElement): Fra
     return texture;
   }
 
-  /** Rasterises the exact shipped `feTurbulence` field, once, through the platform filter, into
-   *  a power-of-two texture — never regenerated except when a bake knob changes; only its
-   *  translation animates, through the phase uniform. */
+  /** Rasterises the exact shipped `feTurbulence` field, once, through the platform filter, into a power-of-two texture — never regenerated except when a bake knob changes; only its translation animates, through the phase uniform. */
   function bake_noise(settings: Fractal_gl_renderer_settings, dpr: number): Promise<WebGLTexture> {
     const base_frequency_x = settings.base_frequency_x / dpr;
     const base_frequency_y = settings.base_frequency_y / dpr;
@@ -210,9 +195,7 @@ export function create_fractal_cloud_gl_renderer(canvas: HTMLCanvasElement): Fra
     return `${settings.base_frequency_x}|${settings.base_frequency_y}|${settings.noise_seed}|${settings.noise_octaves}|${dpr}`;
   }
 
-  /** Kicks off a re-bake exactly when a bake knob (or the device pixel ratio) actually changed,
-   *  guarded against a settings change landing mid-bake: a stale resolution (superseded by a
-   *  newer request before it lands) is discarded instead of overwriting a newer bake. */
+  /** Kicks off a re-bake exactly when a bake knob (or the device pixel ratio) actually changed, guarded against a settings change landing mid-bake: a stale resolution (superseded by a newer request before it lands) is discarded instead of overwriting a newer bake. */
   function ensure_baked(settings: Fractal_gl_renderer_settings): void {
     const key = bake_key_for(settings, device_pixel_ratio);
     if (key === baked_key) return;
@@ -228,8 +211,7 @@ export function create_fractal_cloud_gl_renderer(canvas: HTMLCanvasElement): Fra
         noise_texture = texture;
       },
       () => {
-        // A failed bake leaves the previous texture (or none) in place; the next settings
-        // change or resize tries again.
+        // A failed bake leaves the previous texture (or none) in place; the next settings change or resize tries again.
       },
     );
   }
@@ -238,9 +220,7 @@ export function create_fractal_cloud_gl_renderer(canvas: HTMLCanvasElement): Fra
     if (!source_context || !sharp_context) return;
     sharp_context.setTransform(1, 0, 0, 1, 0, 0);
     sharp_context.clearRect(0, 0, device_width, device_height);
-    // Churn runs on real wall-clock time, not the simulation's own delta, so it keeps shimmering
-    // through an author-mode hold — matching the SVG world's CSS-driven churn, which is likewise
-    // independent of the JS simulation clock.
+    // Churn runs on real wall-clock time, not the simulation's own delta, so it keeps shimmering through an author-mode hold — matching the SVG world's CSS-driven churn, which is likewise independent of the JS simulation clock.
     const now_seconds = performance.now() / 1000;
     const churn_amplitude_device = settings.churn_pixels * device_pixel_ratio;
     for (const cloud of clouds) {

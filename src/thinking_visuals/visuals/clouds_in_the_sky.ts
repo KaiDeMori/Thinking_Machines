@@ -66,8 +66,7 @@ export function shipped_cloud_modes(): Cloud_mode_preset[] {
     bob_max_pixels: 14,
     churn_pixels: 3,
   };
-  // The shipped flora pairings, chosen by mood: playful sky over colorful flowers, the calm and
-  // the naturalistic modes over the natural meadow, and the silly mode over the psychedelic one.
+  // The shipped flora pairings, chosen by mood: playful sky over colorful flowers, the calm and the naturalistic modes over the natural meadow, and the silly mode over the psychedelic one.
   return [
     { id: "cartoon", label: "Cartoon", settings: { silhouette: "symmetric", turbulence: false, goo: false, blend: "normal", blur_pixels: 0, ...motion, churn_pixels: 2, ...flora_look_settings("meadow"), field_tuft_count: 180, flowers_count: 122 } },
     { id: "fluffy", label: "Fluffy", settings: { silhouette: "varied", turbulence: false, goo: false, blend: "normal", blur_pixels: 8, ...motion, ...flora_look_settings("natural") } },
@@ -118,16 +117,11 @@ const fastest_cloud_drift_pixels_per_second = 25;
 const sky_top_fraction = 0.06;
 const sky_bottom_fraction = 0.4;
 
-// Off-screen reach: how far a cloud's paint spreads past its geometric box, so it can be
-// declared fully hidden before it spawns and fully hidden again before it despawns. The
-// turbulence and goo filters carry their own fixed stdDeviation/scale (set in filters_markup
-// above, not exposed as settings), so their reach is constant; blur_pixels scales the reach
-// directly since it drives a live CSS blur.
+// Off-screen reach: how far a cloud's paint spreads past its geometric box, so it can be declared fully hidden before it spawns and fully hidden again before it despawns. The turbulence and goo filters carry their own fixed stdDeviation/scale (set in filters_markup above, not exposed as settings), so their reach is constant; blur_pixels scales the reach directly since it drives a live CSS blur.
 const gaussian_blur_reach_factor = 1.5;
 const turbulence_filter_reach_pixels = 3 * 6 + 42 / 2;
 const goo_filter_reach_pixels = 3 * 12;
-// The only knob against clumping: how wide a band beyond the off-screen line new clouds are
-// born across, so simultaneous spawns don't all land at the same point.
+// The only knob against clumping: how wide a band beyond the off-screen line new clouds are born across, so simultaneous spawns don't all land at the same point.
 const birth_spread_pixels = 220;
 
 function cloud_effect_reach_pixels(settings: Cloud_settings): number {
@@ -138,8 +132,7 @@ function cloud_effect_reach_pixels(settings: Cloud_settings): number {
   return per_cloud_reach + layer_reach + settings.churn_pixels;
 }
 
-// Pace: the population ramps between an empty sky and a full one are global and fixed,
-// deliberately not settings.
+// Pace: the population ramps between an empty sky and a full one are global and fixed, deliberately not settings.
 const start_ramp_seconds = 2;
 const finish_ramp_seconds = 2;
 
@@ -196,9 +189,7 @@ function generate_varied_puffs(rng: Rng): Puff_spec[] {
   return puffs;
 }
 
-// Waits for a real paint before revealing, so the compositor-layer first-frame flash never
-// reaches the screen: the first callback fires before the next paint (the hidden state gets
-// painted), the second fires after it (safe to reveal).
+// Waits for a real paint before revealing, so the compositor-layer first-frame flash never reaches the screen: the first callback fires before the next paint (the hidden state gets painted), the second fires after it (safe to reveal).
 function reveal_after_first_paint(element: HTMLElement): void {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -211,10 +202,7 @@ function build_cloud_element(scale: number, puffs: Puff_spec[], rng: Rng): HTMLD
   const cloud = document.createElement("div");
   cloud.className = "clouds-scene__cloud";
   cloud.style.setProperty("--cloud-scale", String(scale));
-  // Hidden until its first paint completes: a freshly inserted, transformed, filtered element
-  // is promoted to its own compositor layer, and that layer's first composited frame can render
-  // black before the real content is rasterized. Not a fade — reveal_after_first_paint flips
-  // this back within one or two frames, well under perceptible.
+  // Hidden until its first paint completes: a freshly inserted, transformed, filtered element is promoted to its own compositor layer, and that layer's first composited frame can render black before the real content is rasterized. Not a fade — reveal_after_first_paint flips this back within one or two frames, well under perceptible.
   cloud.style.opacity = "0";
 
   for (const puff_spec of puffs) {
@@ -309,9 +297,7 @@ function create_cloud_simulation(
     return duration_seconds > 0 ? Math.min(phase_elapsed / duration_seconds, 1) : 1;
   }
 
-  /** The cloud population the current phase is steering toward: full while running, zero
-   *  while idle or stopped, and a linear interpolation between the count at the phase's start
-   *  and its endpoint while a ramp is in progress. */
+  /** The cloud population the current phase is steering toward: full while running, zero while idle or stopped, and a linear interpolation between the count at the phase's start and its endpoint while a ramp is in progress. */
   function effective_target(): number {
     switch (phase) {
       case "ramp_up":
@@ -391,8 +377,7 @@ function create_cloud_simulation(
       place_cloud(cloud);
 
       const outside_left = cloud.center_x < -cloud.half_width - reach;
-      // Clouds only drift left and spawn no further out than the off-screen line, so a cloud
-      // fully beyond it on the right exists only after a viewport shrink.
+      // Clouds only drift left and spawn no further out than the off-screen line, so a cloud fully beyond it on the right exists only after a viewport shrink.
       const outside_right = cloud.center_x - cloud.half_width > view_width + reach;
       if (outside_left || outside_right) {
         cloud.element.remove();
@@ -403,8 +388,7 @@ function create_cloud_simulation(
     clouds = survivors;
 
     const target = effective_target();
-    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so the sky
-    // drains by drift alone as it approaches the target.
+    // Only the growth phases add clouds; ramp_down, idle, and stopped never spawn, so the sky drains by drift alone as it approaches the target.
     const may_spawn = phase === "ramp_up" || phase === "running";
     if (may_spawn) {
       while (clouds.length < target) {
@@ -453,15 +437,10 @@ function create_cloud_simulation(
     },
     set_settings(next) {
       settings = next;
-      // The layer looks apply immediately, so a held scene shows them at once; motion fields
-      // take effect from the next step.
+      // The layer looks apply immediately, so a held scene shows them at once; motion fields take effect from the next step.
       apply_layer_styles();
     },
-    /** Replaces the whole population with fresh clouds from the current settings, placed
-     *  visibly across the sky, without touching the loop — held tuning gets instant feedback
-     *  for the fields that otherwise only show on newly entering clouds. Before the first
-     *  measurement (a respawn can precede the observer's first delivery) it runs as soon as
-     *  real dimensions arrive. */
+    /** Replaces the whole population with fresh clouds from the current settings, placed visibly across the sky, without touching the loop — held tuning gets instant feedback for the fields that otherwise only show on newly entering clouds. Before the first measurement (a respawn can precede the observer's first delivery) it runs as soon as real dimensions arrive. */
     respawn_clouds() {
       if (view_width <= 0 || view_height <= 0) {
         respawn_pending = true;
@@ -469,8 +448,7 @@ function create_cloud_simulation(
       }
       respawn_now();
     },
-    /** Brings the population to the current target by delta: new clouds appear across the sky,
-     *  excess clouds leave instantly, the rest stay untouched. */
+    /** Brings the population to the current target by delta: new clouds appear across the sky, excess clouds leave instantly, the rest stay untouched. */
     reconcile_population() {
       if (view_width <= 0 || view_height <= 0) {
         return;
@@ -513,11 +491,9 @@ export interface Active_clouds_in_the_sky extends Active_thinking_visual {
   /** The settings the world currently runs with, panel edits included. */
   read_settings(): Clouds_in_the_sky_settings;
   set_motion_timing(next: Motion_timing): void;
-  /** Compresses wall-clock time for the whole world (simulation and meadow alike) without
-   *  touching the pace constants or their relationships. */
+  /** Compresses wall-clock time for the whole world (simulation and meadow alike) without touching the pace constants or their relationships. */
   set_time_scale(factor: number): void;
-  /** Everything to the initial state: the population cleared, the simulation RNG recreated
-   *  from the seed, growth from zero — a pure function of seed and settings. */
+  /** Everything to the initial state: the population cleared, the simulation RNG recreated from the seed, growth from zero — a pure function of seed and settings. */
   reset_scene(): void;
   /** The scene's current state, in the code's own names, for the dev gallery's readout. */
   read_scene_state(): string;
@@ -539,9 +515,7 @@ export function create_clouds_in_the_sky(
   element.className = "thinking-visual thinking-visual--clouds-in-the-sky";
   element.dataset.sceneSeed = String(seed);
 
-  // The whole scene lives in a shadow root: document stylesheets cannot match inside it, so the
-  // world renders identically wherever it is mounted, styled by exactly the sheets it carries —
-  // its own plus those of the components it mounts.
+  // The whole scene lives in a shadow root: document stylesheets cannot match inside it, so the world renders identically wherever it is mounted, styled by exactly the sheets it carries — its own plus those of the components it mounts.
   const shadow_root = element.attachShadow({ mode: "open" });
   for (const sheet_text of [clouds_in_the_sky_styles, meadow_styles, world_panels_styles, performance_hint_styles, fps_counter_styles, custom_style_dialog_styles]) {
     const sheet = document.createElement("style");
@@ -580,10 +554,7 @@ export function create_clouds_in_the_sky(
   let author_mode_active = false;
   let clouds_animating = false;
   let stored_growth_elapsed_seconds = 0;
-  // A hold is a zero step, not a stopped loop: the world stays rendered live, so held tuning
-  // and respawns show immediately, and nothing resets on resume. Author Mode holds the whole
-  // timeline; the meadow's growth is managed by entry, edits, and exit, and the clouds step
-  // only while the author lets them animate.
+  // A hold is a zero step, not a stopped loop: the world stays rendered live, so held tuning and respawns show immediately, and nothing resets on resume. Author Mode holds the whole timeline; the meadow's growth is managed by entry, edits, and exit, and the clouds step only while the author lets them animate.
   const loop = create_capped_frame_loop((step_seconds) => {
     const scaled_step_seconds = step_seconds * time_scale;
     simulation.step(author_mode_active && !clouds_animating ? 0 : scaled_step_seconds);

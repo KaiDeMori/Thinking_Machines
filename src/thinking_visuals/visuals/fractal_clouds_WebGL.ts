@@ -22,8 +22,7 @@ import {
   type Gl_cloud,
 } from "./fractal_cloud_gl_renderer";
 
-/** The sky half of the world's settings. Authored from scratch, so every value the SVG world
- *  hardcoded (the noise bake, the blur) is a real, tunable field here too. */
+/** The sky half of the world's settings. Authored from scratch, so every value the SVG world hardcoded (the noise bake, the blur) is a real, tunable field here too. */
 export interface Fractal_WebGL_sky_settings {
   target_cloud_count: number;
   scale_min: number;
@@ -56,9 +55,7 @@ export function shipped_fractal_WebGL_styles(): Fractal_WebGL_style_preset[] {
 
 export function default_fractal_clouds_WebGL_settings(): Fractal_clouds_WebGL_settings {
   return {
-    // A provisional starting point, not a tuned one: the noise-bake values follow the proving
-    // trial's operating point (the values that removed the stutter); everything else mirrors the
-    // SVG world's shipped defaults where the two share a field.
+    // A provisional starting point, not a tuned one: the noise-bake values follow the proving trial's operating point (the values that removed the stutter); everything else mirrors the SVG world's shipped defaults where the two share a field.
     target_cloud_count: 2,
     scale_min: 0.55,
     scale_max: 1.45,
@@ -81,10 +78,7 @@ export function default_fractal_clouds_WebGL_settings(): Fractal_clouds_WebGL_se
   };
 }
 
-// Off-screen reach: how far the displacement shader's wisps spread past a cloud's geometric box,
-// so it can be declared fully hidden before it spawns and fully hidden again before it despawns.
-// Unlike the SVG world's fixed blur constant, the blur here is a live setting, so the reach
-// tracks it.
+// Off-screen reach: how far the displacement shader's wisps spread past a cloud's geometric box, so it can be declared fully hidden before it spawns and fully hidden again before it despawns. Unlike the SVG world's fixed blur constant, the blur here is a live setting, so the reach tracks it.
 function effect_reach_pixels(settings: Fractal_WebGL_sky_settings): number {
   return settings.displacement_scale / 2 + 3 * settings.blur_std_deviation;
 }
@@ -117,18 +111,14 @@ function create_fractal_cloud_gl_simulation(
   let view_width = 0;
   let view_height = 0;
   let device_pixel_ratio = window.devicePixelRatio || 1;
-  // The wind's screen phase in device px, wrapped by the baked texture's own repeat period; the
-  // renderer samples the noise at pixel − phase. Kept here, not in the shared engine, mirroring
-  // the SVG world's own `noise_screen_x` — the two worlds' phase mechanisms differ in kind (a
-  // shader uniform versus a CSS-driving float) so neither belongs in the renderer-agnostic engine.
+  // The wind's screen phase in device px, wrapped by the baked texture's own repeat period; the renderer samples the noise at pixel − phase. Kept here, not in the shared engine, mirroring the SVG world's own `noise_screen_x` — the two worlds' phase mechanisms differ in kind (a shader uniform versus a CSS-driving float) so neither belongs in the renderer-agnostic engine.
   let phase_pixels = 0;
 
   const adapter: Fractal_cloud_population_adapter<Gl_cloud, Fractal_WebGL_sky_settings> = {
     build: build_gl_cloud,
     place: place_gl_cloud,
     add() {
-      // The renderer reads the population engine's live cloud list each frame (`read_clouds`),
-      // so there is no per-cloud GPU object to attach here.
+      // The renderer reads the population engine's live cloud list each frame (`read_clouds`), so there is no per-cloud GPU object to attach here.
     },
     remove() {
       // Nothing to release per cloud — the renderer owns no per-cloud GPU resources.
@@ -194,11 +184,9 @@ export interface Active_fractal_clouds_WebGL extends Active_thinking_visual {
   /** The settings the world currently runs with, panel edits included. */
   read_settings(): Fractal_clouds_WebGL_settings;
   set_motion_timing(next: Motion_timing): void;
-  /** Compresses wall-clock time for the whole world (simulation and meadow alike) without
-   *  touching the pace constants or their relationships. */
+  /** Compresses wall-clock time for the whole world (simulation and meadow alike) without touching the pace constants or their relationships. */
   set_time_scale(factor: number): void;
-  /** Everything to the initial state: the population cleared, the simulation RNG recreated
-   *  from the seed, growth from zero — a pure function of seed and settings. */
+  /** Everything to the initial state: the population cleared, the simulation RNG recreated from the seed, growth from zero — a pure function of seed and settings. */
   reset_scene(): void;
   /** The scene's current state, in the code's own names, for the dev gallery's readout. */
   read_scene_state(): string;
@@ -220,9 +208,7 @@ export function create_fractal_clouds_WebGL(
   element.className = "thinking-visual thinking-visual--fractal-clouds-webgl";
   element.dataset.sceneSeed = String(seed);
 
-  // The whole scene lives in a shadow root: document stylesheets cannot match inside it, so the
-  // world renders identically wherever it is mounted, styled by exactly the sheets it carries —
-  // its own plus those of the components it mounts.
+  // The whole scene lives in a shadow root: document stylesheets cannot match inside it, so the world renders identically wherever it is mounted, styled by exactly the sheets it carries — its own plus those of the components it mounts.
   const shadow_root = element.attachShadow({ mode: "open" });
   for (const sheet_text of [fractal_clouds_WebGL_styles, meadow_styles, world_panels_styles, performance_hint_styles, fps_counter_styles, custom_style_dialog_styles]) {
     const sheet = document.createElement("style");
@@ -248,10 +234,7 @@ export function create_fractal_clouds_WebGL(
   let author_mode_active = false;
   let clouds_animating = false;
   let stored_growth_elapsed_seconds = 0;
-  // A hold is a zero step, not a stopped loop: the world stays rendered live, so held tuning
-  // and respawns show immediately, and nothing resets on resume. Author Mode holds the whole
-  // timeline; the meadow's growth is managed by entry, edits, and exit, and the clouds step
-  // only while the author lets them animate.
+  // A hold is a zero step, not a stopped loop: the world stays rendered live, so held tuning and respawns show immediately, and nothing resets on resume. Author Mode holds the whole timeline; the meadow's growth is managed by entry, edits, and exit, and the clouds step only while the author lets them animate.
   const loop = create_capped_frame_loop((step_seconds) => {
     const scaled_step_seconds = step_seconds * time_scale;
     simulation.step(author_mode_active && !clouds_animating ? 0 : scaled_step_seconds);

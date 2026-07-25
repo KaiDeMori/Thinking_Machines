@@ -1,8 +1,7 @@
 import type { Blade_colors, Blade_record, Flower_record } from "./meadow_paint_protocol";
 import { random_between, type Rng } from "./seeded_random";
 
-/** A 2D context from either a document canvas or an OffscreenCanvas: the same flora draws onto
- *  the paint worker's transferred canvas and the thumbnail's offscreen capture alike. */
+/** A 2D context from either a document canvas or an OffscreenCanvas: the same flora draws onto the paint worker's transferred canvas and the thumbnail's offscreen capture alike. */
 export type Flora_canvas_context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 export interface Color_jitter {
@@ -48,8 +47,7 @@ function hex_to_hsl(hex: string): { hue: number; saturation: number; lightness: 
   return { hue, saturation: saturation * 100, lightness: lightness * 100 };
 }
 
-/** A base flower colour with a small per-flower jitter in HSL, so many blooms sharing one
- *  palette swatch don't read as a single flat fill. */
+/** A base flower colour with a small per-flower jitter in HSL, so many blooms sharing one palette swatch don't read as a single flat fill. */
 export function nudge_flower_color(rng: Rng, hex: string, jitter: Color_jitter): string {
   const base = hex_to_hsl(hex);
   const hue = (base.hue + random_between(rng, -jitter.hue_degrees, jitter.hue_degrees) + 360) % 360;
@@ -62,9 +60,7 @@ function quantize(value: number, step: number): number {
   return Math.round(value / step) * step;
 }
 
-/** The base → tip colours for one blade, quantized to coarse steps so a field of thousands of
- *  blades resolves to a few dozen distinct colour keys — the paint worker caches one gradient
- *  per key. */
+/** The base → tip colours for one blade, quantized to coarse steps so a field of thousands of blades resolves to a few dozen distinct colour keys — the paint worker caches one gradient per key. */
 export function blade_colors(rng: Rng, depth: number, far: boolean): Blade_colors {
   const hue = quantize(96 + random_between(rng, -8, 14), 3);
   const saturation = far
@@ -78,9 +74,7 @@ export function blade_colors(rng: Rng, depth: number, far: boolean): Blade_color
   return { hue, saturation, base_light, tip_light };
 }
 
-/** Resolves a blade's base → tip gradient from the caller's cache, keyed by its quantized colour
- *  numbers so a field of thousands of blades reuses a few dozen entries. The gradient lives in a
- *  normalized 0..-1 space; draw_blade scales it onto the blade's real height. */
+/** Resolves a blade's base → tip gradient from the caller's cache, keyed by its quantized colour numbers so a field of thousands of blades reuses a few dozen entries. The gradient lives in a normalized 0..-1 space; draw_blade scales it onto the blade's real height. */
 function blade_gradient(
   context: Flora_canvas_context,
   blade: Blade_record,
@@ -97,8 +91,7 @@ function blade_gradient(
   return gradient;
 }
 
-/** Draws one blade at the given growth scale. The caller owns the gradient cache — the paint
- *  worker keeps one for the whole scene, a thumbnail one per capture. */
+/** Draws one blade at the given growth scale. The caller owns the gradient cache — the paint worker keeps one for the whole scene, a thumbnail one per capture. */
 export function draw_blade(
   context: Flora_canvas_context,
   blade: Blade_record,

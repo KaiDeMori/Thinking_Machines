@@ -1,10 +1,7 @@
 import type { Meadow_paint_message, Sprite_record } from "./meadow_paint_protocol";
 import { draw_blade, draw_flower } from "./meadow_flora";
 
-/** The paint half of the meadow. The worker owns the flora canvas (transferred at creation),
- *  holds the only 2D context, and repaints the baked sprites whenever the scene or the growth
- *  scalars change. A slow paint here delays only the meadow's next repaint — it can no longer
- *  block the world's frame loop, by construction. */
+/** The paint half of the meadow. The worker owns the flora canvas (transferred at creation), holds the only 2D context, and repaints the baked sprites whenever the scene or the growth scalars change. A slow paint here delays only the meadow's next repaint — it can no longer block the world's frame loop, by construction. */
 
 let canvas: OffscreenCanvas | null = null;
 let context: OffscreenCanvasRenderingContext2D | null = null;
@@ -18,9 +15,7 @@ let flower_scale = 0;
 
 let repaint_scheduled = false;
 
-// One gradient per distinct blade-colour key, reused across repaints for the scene's lifetime;
-// a field of thousands of blades resolves to a few dozen entries. Owned here and handed to the
-// shared draw_blade, which can serve a thumbnail's own cache the same way.
+// One gradient per distinct blade-colour key, reused across repaints for the scene's lifetime; a field of thousands of blades resolves to a few dozen entries. Owned here and handed to the shared draw_blade, which can serve a thumbnail's own cache the same way.
 const gradient_cache = new Map<string, CanvasGradient>();
 
 function repaint(): void {
@@ -49,8 +44,7 @@ function repaint(): void {
   }
 }
 
-/** Messages coalesce: however many arrive, the queue drains into the latest state first and a
- *  single paint runs on the next animation frame. */
+/** Messages coalesce: however many arrive, the queue drains into the latest state first and a single paint runs on the next animation frame. */
 function schedule_repaint(): void {
   if (repaint_scheduled) {
     return;

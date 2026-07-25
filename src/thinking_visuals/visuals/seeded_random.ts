@@ -1,7 +1,6 @@
 export type Rng = () => number;
 
-/** Seeded mulberry32 generator; same routine the project's visuals use, so a seed
- *  reproduces a scene exactly. */
+/** Seeded mulberry32 generator; same routine the project's visuals use, so a seed reproduces a scene exactly. */
 export function create_rng(seed_value: number): Rng {
   let state = seed_value >>> 0;
   return function next(): number {
@@ -24,9 +23,7 @@ export function pick<T>(rng: Rng, items: readonly T[]): T {
   return items[Math.floor(rng() * items.length)];
 }
 
-/** One draw from a standard normal distribution via the Box–Muller transform, so a tuft's
- *  blades can be scattered densest at its centre. Consumes two of the seeded RNG's uniforms,
- *  keeping a seed reproducible. */
+/** One draw from a standard normal distribution via the Box–Muller transform, so a tuft's blades can be scattered densest at its centre. Consumes two of the seeded RNG's uniforms, keeping a seed reproducible. */
 export function standard_normal(rng: Rng): number {
   const uniform_radius = Math.max(rng(), Number.EPSILON);
   const uniform_angle = rng();

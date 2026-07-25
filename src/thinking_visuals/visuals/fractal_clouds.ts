@@ -18,8 +18,7 @@ import {
 } from "./fractal_cloud_population_engine";
 import { random_between } from "./seeded_random";
 
-/** The sky half of the world's settings. Every cloud is displaced by the one whole-sky noise
- *  field; the silhouette is always the varied generator. */
+/** The sky half of the world's settings. Every cloud is displaced by the one whole-sky noise field; the silhouette is always the varied generator. */
 export interface Fractal_sky_settings {
   target_cloud_count: number;
   scale_min: number;
@@ -48,9 +47,7 @@ export function shipped_fractal_styles(): Fractal_style_preset[] {
 
 export function default_fractal_clouds_settings(): Fractal_clouds_settings {
   return {
-    // The look and motion values follow the lab's operating point exactly: no bob, no churn,
-    // no fades, opaque layer, flat drift. The one whole-sky filter pass is the entire frame
-    // budget, and every extra animated input inside it costs real frame rate.
+    // The look and motion values follow the lab's operating point exactly: no bob, no churn, no fades, opaque layer, flat drift. The one whole-sky filter pass is the entire frame budget, and every extra animated input inside it costs real frame rate.
     target_cloud_count: 2,
     scale_min: 0.55,
     scale_max: 1.45,
@@ -69,11 +66,7 @@ export function default_fractal_clouds_settings(): Fractal_clouds_settings {
   };
 }
 
-// The sky renders on the lab's SVG stage: native SVG content under a native SVG filter. The
-// lab's HTML stage existed only for visual comparison; a viewport-sized CSS reference filter is
-// far slower than this path. The filter ships with a zero-sized region, which disables
-// rendering entirely until the first simulation step writes the real window — otherwise the
-// placeholder region can paint a small box of raw dark noise at the origin.
+// The sky renders on the lab's SVG stage: native SVG content under a native SVG filter. The lab's HTML stage existed only for visual comparison; a viewport-sized CSS reference filter is far slower than this path. The filter ships with a zero-sized region, which disables rendering entirely until the first simulation step writes the real window — otherwise the placeholder region can paint a small box of raw dark noise at the origin.
 const stage_svg_markup = `
 <svg class="fractal-clouds__sky-svg" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -88,28 +81,19 @@ const stage_svg_markup = `
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// Diagnostic switch: rules the meadow in or out of the frame budget when bisecting rendering
-// cost.
+// Diagnostic switch: rules the meadow in or out of the frame budget when bisecting rendering cost.
 const fractal_meadow_enabled = true;
 
-// Off-screen reach: how far the displacement filter's wisps spread past a cloud's geometric
-// box, so it can be declared fully hidden before it spawns and fully hidden again before it
-// despawns. The filter's own blur stdDeviation is fixed by its SVG markup (not a setting);
-// only the displacement scale is user-tunable.
+// Off-screen reach: how far the displacement filter's wisps spread past a cloud's geometric box, so it can be declared fully hidden before it spawns and fully hidden again before it despawns. The filter's own blur stdDeviation is fixed by its SVG markup (not a setting); only the displacement scale is user-tunable.
 const fixed_blur_reach_pixels = 3 * 6;
 
-// The spec's Perlin lattice repeats every 256 cells, so the noise field is exactly periodic
-// every 256 / baseFrequency_x horizontal pixels. Wrapping the frame's accumulated translate by
-// whole periods keeps every coordinate bounded on endless runs, and each wrap teleports the
-// field by exactly one lattice period — invisible because the field is exactly periodic.
+// The spec's Perlin lattice repeats every 256 cells, so the noise field is exactly periodic every 256 / baseFrequency_x horizontal pixels. Wrapping the frame's accumulated translate by whole periods keeps every coordinate bounded on endless runs, and each wrap teleports the field by exactly one lattice period — invisible because the field is exactly periodic.
 const noise_base_frequency_x = 0.01;
 const noise_period_pixels = 256 / noise_base_frequency_x;
 
-// Margin around the visible sky band for the filter region: it must exceed the blur reach plus
-// half the largest displacement scale, so the region's hard clip stays off-screen.
+// Margin around the visible sky band for the filter region: it must exceed the blur reach plus half the largest displacement scale, so the region's hard clip stays off-screen.
 const region_margin_pixels = 160;
-// The sky stage is clipped to its upper two-thirds; the hills cover the band below, so the
-// filter region never has to compute the bottom third.
+// The sky stage is clipped to its upper two-thirds; the hills cover the band below, so the filter region never has to compute the bottom third.
 const sky_band_visible_fraction = 2 / 3;
 
 interface Cloud extends Cloud_core {
@@ -141,9 +125,7 @@ function create_fractal_cloud_simulation(
   let settings = initial_settings;
   let view_width = 0;
   let view_height = 0;
-  // The wind's screen phase: the one noise frame translates by this, and every cloud sits
-  // inside the frame at its screen position minus this value, so cloud placement and noise
-  // motion stay independent while sharing a single filter pass.
+  // The wind's screen phase: the one noise frame translates by this, and every cloud sits inside the frame at its screen position minus this value, so cloud placement and noise motion stay independent while sharing a single filter pass.
   let noise_screen_x = 0;
   let applied_churn = -1;
   let applied_opacity = -1;
@@ -170,10 +152,7 @@ function create_fractal_cloud_simulation(
     }
   }
 
-  /** Moves the noise frame to the wind's current phase and re-windows the filter region so it
-   *  follows the viewport in the frame's sliding local space. The region is the filter's data
-   *  window, kept deliberately generous so no primitive ever samples off the region edge and
-   *  the eroded band lands below the stage's clip. */
+  /** Moves the noise frame to the wind's current phase and re-windows the filter region so it follows the viewport in the frame's sliding local space. The region is the filter's data window, kept deliberately generous so no primitive ever samples off the region edge and the eroded band lands below the stage's clip. */
   function place_noise_frame(): void {
     noise_frame.setAttribute("transform", `translate(${noise_screen_x.toFixed(2)}, 0)`);
     const band_height = view_height * sky_band_visible_fraction + 2 * region_margin_pixels;
@@ -209,8 +188,7 @@ function create_fractal_cloud_simulation(
     },
     place(cloud) {
       const bob = cloud.bob_amplitude * Math.sin(cloud.age_seconds * cloud.bob_angular_speed + cloud.bob_phase);
-      // The sandwich subtraction: screen position minus the noise frame's translate, so the
-      // frame's wind motion never moves the cloud on screen.
+      // The sandwich subtraction: screen position minus the noise frame's translate, so the frame's wind motion never moves the cloud on screen.
       const left = cloud.center_x - cloud.half_width - noise_screen_x;
       const top = cloud.base_center_y + bob - cloud.half_height;
       cloud.element.setAttribute("transform", `translate(${left.toFixed(1)}, ${top.toFixed(1)})`);
@@ -247,8 +225,7 @@ function create_fractal_cloud_simulation(
     set_settings(next) {
       settings = next;
       engine.set_settings(next);
-      // The layer looks apply immediately, so a held scene shows them at once; motion fields
-      // take effect from the next step.
+      // The layer looks apply immediately, so a held scene shows them at once; motion fields take effect from the next step.
       apply_layer_styles();
     },
     respawn_clouds() {
@@ -288,11 +265,9 @@ export interface Active_fractal_clouds extends Active_thinking_visual {
   /** The settings the world currently runs with, panel edits included. */
   read_settings(): Fractal_clouds_settings;
   set_motion_timing(next: Motion_timing): void;
-  /** Compresses wall-clock time for the whole world (simulation and meadow alike) without
-   *  touching the pace constants or their relationships. */
+  /** Compresses wall-clock time for the whole world (simulation and meadow alike) without touching the pace constants or their relationships. */
   set_time_scale(factor: number): void;
-  /** Everything to the initial state: the population cleared, the simulation RNG recreated
-   *  from the seed, growth from zero — a pure function of seed and settings. */
+  /** Everything to the initial state: the population cleared, the simulation RNG recreated from the seed, growth from zero — a pure function of seed and settings. */
   reset_scene(): void;
   /** The scene's current state, in the code's own names, for the dev gallery's readout. */
   read_scene_state(): string;
@@ -314,9 +289,7 @@ export function create_fractal_clouds(
   element.className = "thinking-visual thinking-visual--fractal-clouds";
   element.dataset.sceneSeed = String(seed);
 
-  // The whole scene lives in a shadow root: document stylesheets cannot match inside it, so the
-  // world renders identically wherever it is mounted, styled by exactly the sheets it carries —
-  // its own plus those of the components it mounts.
+  // The whole scene lives in a shadow root: document stylesheets cannot match inside it, so the world renders identically wherever it is mounted, styled by exactly the sheets it carries — its own plus those of the components it mounts.
   const shadow_root = element.attachShadow({ mode: "open" });
   for (const sheet_text of [fractal_clouds_styles, meadow_styles, world_panels_styles, performance_hint_styles, fps_counter_styles, custom_style_dialog_styles]) {
     const sheet = document.createElement("style");
@@ -354,10 +327,7 @@ export function create_fractal_clouds(
   let author_mode_active = false;
   let clouds_animating = false;
   let stored_growth_elapsed_seconds = 0;
-  // A hold is a zero step, not a stopped loop: the world stays rendered live, so held tuning
-  // and respawns show immediately, and nothing resets on resume. Author Mode holds the whole
-  // timeline; the meadow's growth is managed by entry, edits, and exit, and the clouds step
-  // only while the author lets them animate.
+  // A hold is a zero step, not a stopped loop: the world stays rendered live, so held tuning and respawns show immediately, and nothing resets on resume. Author Mode holds the whole timeline; the meadow's growth is managed by entry, edits, and exit, and the clouds step only while the author lets them animate.
   const loop = create_capped_frame_loop((step_seconds) => {
     const scaled_step_seconds = step_seconds * time_scale;
     simulation.step(author_mode_active && !clouds_animating ? 0 : scaled_step_seconds);
