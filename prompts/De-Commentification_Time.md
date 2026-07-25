@@ -30,5 +30,21 @@ For every comment found clasify first:
 
 **reflow** (only removing the line-breaks) only makes sense for "Keep" cases.
 
+## Comments — the checklist
+
+* Say why/how. Never what.
+* No dates, no versions, no history ("previously", "used to").
+* No project/feature names unless truly needed.
+* No concrete values unless truly needed to understand the code.
+* Delete anything that just restates the code, or a doc block that just * restates the function name.
+* Prefer a longer name over a comment at all.
+* The golden question: What would a code change do to this comment? If a comment repeats a value, a name, or a fact that's already sitting right there in the code, a code change can make the comment silently wrong — nobody's forced to update prose when they update logic. That's the test for "is this concrete/value/fact actually necessary," not just "is it duplication."
+
+Line-breaks (in comments)
+
+* Never mechanically hard-wrap.
+* Never strip an intentional break.
+* Let the editor soft-wrap.
+
 As usual, we start by doing the following:
 Recite the rules for better comments, line-breaks and naming in a list (brief short sentences)
