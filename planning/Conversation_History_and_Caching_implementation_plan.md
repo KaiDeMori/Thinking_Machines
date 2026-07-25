@@ -100,7 +100,7 @@ Each step ends green — `npm test` and `tsc` both pass — and states how it is
 - [x] Step 9 — A stable cached prefix
 - [x] Step 10 — Compaction
 - [ ] Step 11 — meet-Otis on the same representation
-- [ ] Step 12 — Retire the dead machinery and re-document
+- [ ] Step 12 — Retire the removed machinery and re-document
 
 ### Step 1 — One model-call seam on the compaction-capable endpoint
 
@@ -230,7 +230,7 @@ This is the step that fixes the loss described above, where the notebook and per
 
 meet-Otis also gets its opening: a rendered meeting opening as its first user message, the same structural role as the topic opening, authored separately. The standing note applies from the first request onward, rendering the empty state.
 
-### Step 12 — Retire the dead machinery and re-document
+### Step 12 — Retire the removed machinery and re-document
 
 Deletions: `build_conversation`, `escape_call_input`, `build_failure_block_to_otis`, the `to_otis_framing` notice section, `render_entry_to_otis`, `Stored_tool_entry`, `tool_entries`, `otis_reply`, `conversation_turns_to_messages`.
 
