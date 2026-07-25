@@ -65,8 +65,8 @@ export interface Tool_call_entry {
   result: Tool_entry_result;
 }
 
-// The main turn resolves into exactly one of these: a ready reply, or one of the nine failure states. Every failure carries the tool entries already dispatched — and already shown in chat — before the turn failed, so persistence and replay reproduce the visible cards ahead of the failure notice. The tier-1 request failures reuse Request_failure_outcome's payload verbatim, adding only the entries.
-// `messages` carries the turn's own contribution — everything appended beyond the replayed prefix it was handed — so a caller can persist the verbatim wire transcript alongside the derived fields above. `message_id` is the terminal response's own id, null when no response came back (the four request-failure arms).
+// The main turn resolves into exactly one of these: a ready reply, or one of the failure states below. Every failure carries the tool entries already dispatched — and already shown in chat — before the turn failed, so persistence and replay reproduce the visible cards ahead of the failure notice. The tier-1 request failures reuse Request_failure_outcome's payload verbatim, adding only the entries.
+// `messages` carries the turn's own contribution — everything appended beyond the replayed prefix it was handed — so a caller can persist the verbatim wire transcript alongside the derived fields above. `message_id` is the terminal response's own id, null when no response came back (the request-failure arms).
 export type Otis_reply_outcome =
   | {
       status: "reply_ready";
@@ -113,7 +113,7 @@ export type Otis_reply_outcome =
     }
   | (Request_failure_outcome & { entries: Tool_call_entry[]; messages: Message_param[]; message_id: string | null });
 
-// A concise, technical summary of a resolved turn for the diagnostics log and meet-Otis's status line — the two places that read a failed turn today. Deliberately not the authored chat notice (that is the transparency rollout's later step); this stays terse English, free of persona.
+// A concise, technical summary of a resolved turn, for the diagnostics log and status line — deliberately not the authored chat notice, so it stays terse English, free of persona.
 export function describe_reply_failure(outcome: Otis_reply_outcome): string {
   switch (outcome.status) {
     case "reply_ready":
@@ -142,7 +142,7 @@ export function describe_reply_failure(outcome: Otis_reply_outcome): string {
   }
 }
 
-// A single-shot reply (no tool loop): a refusal surfaces as its own outcome so a caller falls back rather than answering with the provider's decline prose, which a 200 otherwise folds into reply text. Every other 200 yields its extracted text exactly as before — side-calls do not loop on tool_use, and a truncated reply is still usable.
+// A single-shot reply (no tool loop): a refusal surfaces as its own outcome so a caller falls back rather than answering with the provider's decline prose, which a 200 otherwise folds into reply text. Every other 200 yields its extracted text; side-calls do not loop on tool_use, and a truncated reply is still usable.
 export function interpret_single_shot_reply(message: Message): Otis_reply_outcome {
   const classified = classify_model_response(message);
   const messages: Message_param[] = [{ role: "assistant", content: message.content }];
@@ -195,7 +195,6 @@ export async function drive_tool_loop(
 ): Promise<Otis_reply_outcome> {
   const messages: Message_param[] = [...initial_messages];
   const entries: Tool_call_entry[] = [];
-  // Everything appended beyond the caller-supplied prefix — the turn's own contribution to the transcript.
   const own_contribution = (): Message_param[] => messages.slice(initial_messages.length);
   // Tracks the most recently received response's id outside the per-round `message` binding, for the fallback return after the loop (reached only if every round were a pause_turn resumption).
   let last_message_id: string | null = null;
@@ -253,7 +252,6 @@ export async function drive_tool_loop(
       messages.push({ role: "assistant", content: message.content });
       return { status: "context_exhausted", entries, messages: own_contribution(), message_id: message.id };
     }
-    // Only classified.status === "tool_use" reaches here — the model asked to run tools.
     // On the last permitted round, running the requested tools would produce results the model never sees, since the turn ends here regardless — so this round is captured, not dispatched. A tool_use with no matching tool_result is otherwise rejected by the API on any later request that replays this transcript, so each one gets a synthetic error result instead; it is the only synthetic content anywhere in this design.
     if (round === max_tool_rounds - 1) {
       messages.push({ role: "assistant", content: message.content });
@@ -315,7 +313,7 @@ export async function run_otis_tool_turn(
   dispatch: Tool_dispatch,
 ): Promise<Otis_reply_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
-  // The request throw is caught inside drive_tool_loop now (so the accumulated entries survive it), leaving no outer catch to keep here.
+  // The request throw is caught inside drive_tool_loop (so the accumulated entries survive it); no outer catch is needed here.
   let round = 0;
   const create_and_log_message: Message_creator = async (messages) => {
     // The conversation is logged as events (prompt at turn start, replies as responses, tool results as tool calls), so the request only contributes its envelope — logged once at the opening round, and only when it changed. Later rounds add no new envelope.

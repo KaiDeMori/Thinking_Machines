@@ -75,7 +75,7 @@ export const otis_reasoning_effort: Otis_reasoning_effort = "low";
 export type Otis_thinking_type = Exclude<Thinking_config_param["type"], "enabled">;
 export const otis_thinking_type: Otis_thinking_type = "adaptive";
 
-// The catalog fetched during the connection test, kept in memory for the session — not persisted. Held for later checks (e.g. on first page load); read nowhere else yet.
+// The catalog fetched during the connection test, kept in memory for the session only — not persisted across reloads.
 let remembered_anthropic_models: Anthropic.ModelInfo[] = [];
 
 export function remember_anthropic_models(models: Anthropic.ModelInfo[]): void {

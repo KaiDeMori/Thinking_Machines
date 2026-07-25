@@ -79,7 +79,7 @@ Hard rules for this task (from `prompts/De-Commentification_Time.md`):
 
 Each area is one (or a small group of directly related) folder. Work one area at a time: build a todo list of every in-scope file in the area, then work through it file by file, updating the todo list after each one.
 
-- **A** — `src/anthropic/`, `tests/anthropic/`
+- **A** — `src/anthropic/`, `tests/anthropic/` — done
 - **B** — `src/otis/`, `tests/otis/`
 - **C** — `src/pages/` (incl. `src/pages/onboarding/`)
 - **D** — `src/thinking_visuals/` (incl. `panels/`, `prompts/`, `thumbnail/`, `visuals/`), `tests/thinking_visuals/`

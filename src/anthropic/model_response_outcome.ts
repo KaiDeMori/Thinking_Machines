@@ -74,7 +74,7 @@ export function classify_request_failure(caught_error: unknown): Request_failure
   };
 }
 
-// Anthropic's documented error codes are exactly these eight, split across the three buckets below. Anything else is a status this app has never seen documented — bucketed by HTTP class, since 5xx is overwhelmingly the server's own fault (retryable) and anything else is ours.
+// Anthropic's documented error codes are split across the three buckets below. Anything else is a status this app has never seen documented — bucketed by HTTP class, since 5xx is overwhelmingly the server's own fault (retryable) and anything else is ours.
 function classify_http_status(
   http_status: number,
 ): "access_rejected" | "provider_transient" | "request_invalid" {
