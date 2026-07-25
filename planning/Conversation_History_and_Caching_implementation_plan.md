@@ -163,6 +163,8 @@ A new `tool_results` object store, keyed `[turn_id, tool_use_id]`, holds the str
 
 `Stored_tool_entry` and `tool_entries` retire. So does `render_entry_to_otis`: the `tool_result` text was captured verbatim at write time and is never re-rendered, which also removes the "no renderer registered" throw that `tool_entry_registry.ts` currently flags as a hazard for stored data outliving the code. `Tool_entry_renderer.to_user` survives, re-pointed at the side table.
 
+Verified by: a live three-turn `ruse_generator` topic, replaying and revealing correctly.
+
 ### Step 7 — The UI renders from the transcript
 
 `compose_turn_html` reads `otis_reply`, `tool_entries` and `resolved_status` today. It becomes: reply text from the `text` blocks of the turn's closing assistant message joined together, skipping `thinking`, `redacted_thinking`, `tool_use` and the server-tool blocks; tool statements from the side table in the order their `tool_use` blocks appear in the transcript; and the system notice still from `resolved_status`.
