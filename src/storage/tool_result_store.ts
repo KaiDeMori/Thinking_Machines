@@ -58,8 +58,7 @@ export async function read_tool_results_for_turns(
   try {
     const transaction = database.transaction(tool_results_store_name, "readonly");
     const index = transaction.objectStore(tool_results_store_name).index(tool_results_by_turn_index_name);
-    // Every request is issued synchronously, before the first await, so the transaction always has
-    // a pending request outstanding and cannot auto-commit mid-loop.
+    // Every request is issued synchronously, before the first await, so the transaction always has a pending request outstanding and cannot auto-commit mid-loop.
     const requests = turn_ids.map((turn_id) => ({
       turn_id,
       request: index.getAll(IDBKeyRange.only(turn_id)) as IDBRequest<Stored_tool_result[]>,

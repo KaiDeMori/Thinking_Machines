@@ -3,9 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { Message, Refusal_stop_details } from "./anthropic_types";
 
 // The shared resolve layer for model calls: detect once, interpret per situation.
-// classify_model_response owns tier 2 (HTTP 200, a non-answer stop_reason); classify_request_failure
-// owns tier 1 (the SDK call itself throwing). Content-tier distinctions (e.g. an end_turn reply with
-// no text) stay the caller's, since the API gives no signal for those.
+// classify_model_response owns tier 2 (HTTP 200, a non-answer stop_reason); classify_request_failure owns tier 1 (the SDK call itself throwing). Content-tier distinctions (e.g. an end_turn reply with no text) stay the caller's, since the API gives no signal for those.
 
 export type Model_response_outcome =
   | { status: "completed" }
@@ -76,9 +74,7 @@ export function classify_request_failure(caught_error: unknown): Request_failure
   };
 }
 
-// Anthropic's documented error codes are exactly these eight, split across the three buckets
-// below. Anything else is a status this app has never seen documented — bucketed by HTTP class,
-// since 5xx is overwhelmingly the server's own fault (retryable) and anything else is ours.
+// Anthropic's documented error codes are exactly these eight, split across the three buckets below. Anything else is a status this app has never seen documented — bucketed by HTTP class, since 5xx is overwhelmingly the server's own fault (retryable) and anything else is ours.
 function classify_http_status(
   http_status: number,
 ): "access_rejected" | "provider_transient" | "request_invalid" {

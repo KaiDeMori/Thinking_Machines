@@ -1,5 +1,4 @@
-// A missing HTTP status is the CORS / offline signature; any HTTP status means the request
-// actually reached Anthropic. (Established by the browser-direct-call spike in anthropic_experiments/.)
+// A missing HTTP status is the CORS / offline signature; any HTTP status means the request actually reached Anthropic. (Established by the browser-direct-call spike in anthropic_experiments/.)
 export type Connection_test_outcome =
   | { status: "connection_ok" }
   | { status: "models_missing"; missing_model_ids: string[] }

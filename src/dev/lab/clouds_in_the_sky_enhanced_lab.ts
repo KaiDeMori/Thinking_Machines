@@ -116,8 +116,7 @@ function add_mode_listbox(): void {
   });
 
   target_panel?.append(listbox);
-  // A dynamically created select is first laid out as a collapsed dropdown; setting
-  // its size once connected and forcing a reflow makes it render as a multi-row listbox.
+  // A dynamically created select is first laid out as a collapsed dropdown; setting its size once connected and forcing a reflow makes it render as a multi-row listbox.
   listbox.size = modes.length;
   void listbox.offsetHeight;
 }
@@ -209,8 +208,7 @@ interface Region_slider_spec {
   hint: string;
 }
 
-// Must equal --thumb-width on .lab-dual-range in the lab's stylesheet; the resize math and
-// the CSS that reserves thumb space both depend on this being the same value.
+// Must equal --thumb-width on .lab-dual-range in the lab's stylesheet; the resize math and the CSS that reserves thumb space both depend on this being the same value.
 const DUAL_RANGE_THUMB_WIDTH_PIXELS = 16;
 
 const scene_sliders: Slider_spec[] = [

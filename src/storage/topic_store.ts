@@ -18,11 +18,7 @@ interface Stored_request_failure_fields {
   request_id?: string;
 }
 
-// The persisted discriminant of a resolved failure — a loose-string mirror of the nine
-// Otis_reply_outcome failures in anthropic_client_seam.ts, minus the entries (they live in the
-// tool_results side table) and minus the reply text (it is recovered from the transcript at
-// render time — topic_turn.ts's reply_text_of_transcript). The renderer derives every notice and
-// background line from this; no rendered text is stored.
+// The persisted discriminant of a resolved failure — a loose-string mirror of the nine Otis_reply_outcome failures in anthropic_client_seam.ts, minus the entries (they live in the tool_results side table) and minus the reply text (it is recovered from the transcript at render time — topic_turn.ts's reply_text_of_transcript). The renderer derives every notice and background line from this; no rendered text is stored.
 export type Stored_reply_status =
   | { status: "reply_truncated"; output_tokens?: number }
   | { status: "reply_empty"; content_block_types: string[] }
@@ -40,10 +36,7 @@ export interface Stored_turn {
   turn_status: "awaiting_reply" | "ready_to_reveal" | "complete";
   created_at: string;
   resolved_status?: Stored_reply_status;
-  // The verbatim wire transcript this turn contributes — new_user_message plus everything
-  // exchanged with the model — and the terminal response's own id. Absent while the turn is
-  // awaiting_reply. Read by replay (topic_turn.ts's replayed_prefix_from_turns), the tool-result
-  // side table join, and the UI's transcript-derived rendering (conversation_page.ts).
+  // The verbatim wire transcript this turn contributes — new_user_message plus everything exchanged with the model — and the terminal response's own id. Absent while the turn is awaiting_reply. Read by replay (topic_turn.ts's replayed_prefix_from_turns), the tool-result side table join, and the UI's transcript-derived rendering (conversation_page.ts).
   messages?: Message_param[];
   message_id?: string | null;
 }
@@ -54,8 +47,7 @@ export interface Stored_topic {
   intent_id: string;
   description: string;
   created_at: string;
-  // Rendered once at creation and static thereafter: a later intent change leaves the opening
-  // recording the original selection.
+  // Rendered once at creation and static thereafter: a later intent change leaves the opening recording the original selection.
   topic_opening: Message_param;
   turns: Stored_turn[];
 }
@@ -170,10 +162,7 @@ export async function store_reply_awaiting_reveal(
   });
 }
 
-// A turn that resolved to a failure state persists straight to `complete` — never `ready_to_reveal`
-// — so it skips the deferred reveal and never re-runs on reload. The reply text, partial or not,
-// is recovered from the transcript at render time; the discriminant and its payload ride
-// resolved_status.
+// A turn that resolved to a failure state persists straight to `complete` — never `ready_to_reveal` — so it skips the deferred reveal and never re-runs on reload. The reply text, partial or not, is recovered from the transcript at render time; the discriminant and its payload ride resolved_status.
 export async function store_resolved_failure(
   topic_id: string,
   turn_id: string,

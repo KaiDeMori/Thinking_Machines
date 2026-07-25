@@ -1,5 +1,4 @@
-// Mounts the fractal clouds world alone — no overlay, no gallery, no controls strip — so its
-// frame rate can be compared 1:1 against the counter-drift lab page and against the gallery.
+// Mounts the fractal clouds world alone — no overlay, no gallery, no controls strip — so its frame rate can be compared 1:1 against the counter-drift lab page and against the gallery.
 // The cloud count comes from the query string: fractal_clouds_probe.html?count=4
 import "../styles/theme_tokens.css";
 import { create_fractal_clouds, default_fractal_clouds_settings } from "../thinking_visuals/visuals/fractal_clouds";

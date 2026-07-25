@@ -65,15 +65,8 @@ export interface Tool_call_entry {
   result: Tool_entry_result;
 }
 
-// The main turn resolves into exactly one of these: a ready reply, or one of the nine failure
-// states. Every failure carries the tool entries already dispatched — and already shown in chat —
-// before the turn failed, so persistence and replay reproduce the visible cards ahead of the
-// failure notice. The tier-1 request failures reuse Request_failure_outcome's payload verbatim,
-// adding only the entries.
-// `messages` carries the turn's own contribution — everything appended beyond the replayed prefix
-// it was handed — so a caller can persist the verbatim wire transcript alongside the derived fields
-// above. `message_id` is the terminal response's own id, null when no response came back (the four
-// request-failure arms).
+// The main turn resolves into exactly one of these: a ready reply, or one of the nine failure states. Every failure carries the tool entries already dispatched — and already shown in chat — before the turn failed, so persistence and replay reproduce the visible cards ahead of the failure notice. The tier-1 request failures reuse Request_failure_outcome's payload verbatim, adding only the entries.
+// `messages` carries the turn's own contribution — everything appended beyond the replayed prefix it was handed — so a caller can persist the verbatim wire transcript alongside the derived fields above. `message_id` is the terminal response's own id, null when no response came back (the four request-failure arms).
 export type Otis_reply_outcome =
   | {
       status: "reply_ready";
@@ -181,9 +174,7 @@ export async function request_otis_reply(
   }
 }
 
-// A dispatch always returns the wire text and error flag for the tool_result block; one that also
-// resolves to a persisted, structured record attaches it as `entry` — the wire text and the record
-// can never disagree by construction, since the dispatch renders both from the same outcome.
+// A dispatch always returns the wire text and error flag for the tool_result block; one that also resolves to a persisted, structured record attaches it as `entry` — the wire text and the record can never disagree by construction, since the dispatch renders both from the same outcome.
 export interface Text_tool_result {
   text: string;
   is_error: boolean;
@@ -206,8 +197,7 @@ export async function drive_tool_loop(
   const entries: Tool_call_entry[] = [];
   // Everything appended beyond the caller-supplied prefix — the turn's own contribution to the transcript.
   const own_contribution = (): Message_param[] => messages.slice(initial_messages.length);
-  // Tracks the most recently received response's id outside the per-round `message` binding, for the
-  // fallback return after the loop (reached only if every round were a pause_turn resumption).
+  // Tracks the most recently received response's id outside the per-round `message` binding, for the fallback return after the loop (reached only if every round were a pause_turn resumption).
   let last_message_id: string | null = null;
   for (let round = 0; round < max_tool_rounds; round += 1) {
     let message: Message;

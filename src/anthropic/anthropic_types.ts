@@ -1,10 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-// The one seam onto the compaction-capable endpoint. Every other module imports the
-// message/tool/content/stop-reason surface from here and never from the SDK directly, so the
-// eventual promotion out of beta is a one-file change. Transport/model-catalog concepts
-// (Anthropic.ModelInfo, Anthropic.APIError, Anthropic.ErrorType) are unaffected by the endpoint move
-// and stay direct SDK references at their call sites.
+// The one seam onto the compaction-capable endpoint. Every other module imports the message/tool/content/stop-reason surface from here and never from the SDK directly, so the eventual promotion out of beta is a one-file change. Transport/model-catalog concepts (Anthropic.ModelInfo, Anthropic.APIError, Anthropic.ErrorType) are unaffected by the endpoint move and stay direct SDK references at their call sites.
 
 export type Message_param = Anthropic.Beta.BetaMessageParam;
 export type Message = Anthropic.Beta.BetaMessage;
@@ -16,9 +12,7 @@ export type Stop_reason = Anthropic.Beta.BetaStopReason;
 
 export type Tool = Anthropic.Beta.BetaTool;
 export type Tool_union = Anthropic.Beta.BetaToolUnion;
-// This app never composes an MCP toolset — the one Tool_union member with no `name` field
-// (it carries `mcp_server_name` instead). Bundle-composition code reads `.name` generically
-// across every tool it holds, so it's typed against this narrower union instead.
+// This app never composes an MCP toolset — the one Tool_union member with no `name` field (it carries `mcp_server_name` instead). Bundle-composition code reads `.name` generically across every tool it holds, so it's typed against this narrower union instead.
 export type Named_tool_union = Exclude<Tool_union, Anthropic.Beta.BetaMCPToolset>;
 export type Tool_use_block = Anthropic.Beta.BetaToolUseBlock;
 export type Tool_use_block_param = Anthropic.Beta.BetaToolUseBlockParam;

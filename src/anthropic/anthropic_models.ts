@@ -75,8 +75,7 @@ export const otis_reasoning_effort: Otis_reasoning_effort = "low";
 export type Otis_thinking_type = Exclude<Thinking_config_param["type"], "enabled">;
 export const otis_thinking_type: Otis_thinking_type = "adaptive";
 
-// The catalog fetched during the connection test, kept in memory for the session — not
-// persisted. Held for later checks (e.g. on first page load); read nowhere else yet.
+// The catalog fetched during the connection test, kept in memory for the session — not persisted. Held for later checks (e.g. on first page load); read nowhere else yet.
 let remembered_anthropic_models: Anthropic.ModelInfo[] = [];
 
 export function remember_anthropic_models(models: Anthropic.ModelInfo[]): void {
@@ -93,9 +92,7 @@ export function missing_configured_model_ids(available_model_ids: readonly strin
   );
 }
 
-// Asserted at the moment a human is configuring the connection — the moment a model constant
-// changes — rather than gated at runtime (see the unconditional context_management in
-// otis_prompt_assembler.ts).
+// Asserted at the moment a human is configuring the connection — the moment a model constant changes — rather than gated at runtime (see the unconditional context_management in otis_prompt_assembler.ts).
 export function otis_model_supports_compaction(models: readonly Anthropic.ModelInfo[]): boolean {
   const configured_model = models.find((model) => model.id.startsWith(otis_model));
   return configured_model?.capabilities?.context_management.compact_20260112?.supported ?? false;
