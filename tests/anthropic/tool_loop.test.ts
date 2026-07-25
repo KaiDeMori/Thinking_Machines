@@ -142,18 +142,18 @@ describe("drive_tool_loop", () => {
     const tool_call = tool_use_message("t1", "ruse_generator", { correct_statement: "The tide comes in at noon." });
     const final_reply = final_text_message("here is a statement");
     const { create_message } = scripted_creator([tool_call, final_reply]);
-    const outcome = await drive_tool_loop(
-      create_message,
-      start,
-      async () => ({ entry: { outcome: "ok", record: { faulty_statement: "faulty statement" } } }),
-      () => "faulty statement",
-    );
+    const outcome = await drive_tool_loop(create_message, start, async () => ({
+      entry: { outcome: "ok", record: { faulty_statement: "faulty statement" } },
+      text: "faulty statement",
+      is_error: false,
+    }));
     expect(outcome).toEqual({
       status: "reply_ready",
       reply_text: "here is a statement",
       entries: [
         {
           tool_name: "ruse_generator",
+          tool_use_id: "t1",
           call_input: { correct_statement: "The tide comes in at noon." },
           result: { outcome: "ok", record: { faulty_statement: "faulty statement" } },
         },
@@ -175,17 +175,17 @@ describe("drive_tool_loop", () => {
       tool_use_message("t1", "ruse_generator", { correct_statement: "wrong on purpose" }),
       final_text_message("let me try again"),
     ]);
-    const outcome = await drive_tool_loop(
-      create_message,
-      start,
-      async () => ({ entry: { outcome: "error", detail: "audit_input failed" } }),
-      () => "That statement was not entirely true.",
-    );
+    const outcome = await drive_tool_loop(create_message, start, async () => ({
+      entry: { outcome: "error", detail: "audit_input failed" },
+      text: "That statement was not entirely true.",
+      is_error: true,
+    }));
     expect(outcome.status).toBe("reply_ready");
     if (outcome.status !== "reply_ready") throw new Error("unreachable");
     expect(outcome.entries).toEqual([
       {
         tool_name: "ruse_generator",
+        tool_use_id: "t1",
         call_input: { correct_statement: "wrong on purpose" },
         result: { outcome: "error", detail: "audit_input failed" },
       },
@@ -204,15 +204,15 @@ describe("drive_tool_loop", () => {
       tool_use_message("a3", "tool_c", { n: 3 }),
       final_text_message("done"),
     ]);
-    const outcome = await drive_tool_loop(
-      create_message,
-      start,
-      async (tool_use) => ({ entry: { outcome: "ok", record: { n: (tool_use.input as { n: number }).n } } }),
-      () => "ok",
-    );
+    const outcome = await drive_tool_loop(create_message, start, async (tool_use) => ({
+      entry: { outcome: "ok", record: { n: (tool_use.input as { n: number }).n } },
+      text: "ok",
+      is_error: false,
+    }));
     expect(outcome.status).toBe("reply_ready");
     if (outcome.status !== "reply_ready") throw new Error("unreachable");
     expect(outcome.entries.map((entry) => entry.tool_name)).toEqual(["tool_a", "tool_b", "tool_c"]);
+    expect(outcome.entries.map((entry) => entry.tool_use_id)).toEqual(["a1", "a2", "a3"]);
     expect(outcome.entries.map((entry) => entry.result)).toEqual([
       { outcome: "ok", record: { n: 1 } },
       { outcome: "ok", record: { n: 2 } },
@@ -358,18 +358,18 @@ describe("drive_tool_loop", () => {
       if (call === 1) return tool_use_message("t1", "ruse_generator", { correct_statement: "x" });
       throw new Error("network died");
     };
-    const outcome = await drive_tool_loop(
-      create_message,
-      start,
-      async () => ({ entry: { outcome: "ok", record: { faulty_statement: "f" } } }),
-      () => "f",
-    );
+    const outcome = await drive_tool_loop(create_message, start, async () => ({
+      entry: { outcome: "ok", record: { faulty_statement: "f" } },
+      text: "f",
+      is_error: false,
+    }));
     expect(outcome.status).toBe("request_unreachable");
     if (outcome.status !== "request_unreachable") throw new Error("unreachable");
     expect(outcome.message).toBe("network died");
     expect(outcome.entries).toEqual([
       {
         tool_name: "ruse_generator",
+        tool_use_id: "t1",
         call_input: { correct_statement: "x" },
         result: { outcome: "ok", record: { faulty_statement: "f" } },
       },

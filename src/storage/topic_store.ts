@@ -10,17 +10,6 @@ import { read_active_topic_pointer } from "./session_state_store";
 
 const max_topic_title_length = 60;
 
-// Mirrors Tool_entry_result in anthropic_client_seam.ts.
-export type Stored_tool_entry_result =
-  | { outcome: "ok"; record: Record<string, unknown> }
-  | { outcome: "error"; status?: string; detail?: string };
-
-export interface Stored_tool_entry {
-  tool_name: string;
-  call_input: unknown;
-  result: Stored_tool_entry_result;
-}
-
 // The tier-1 (request-level) failures share one shape; only their discriminant differs.
 interface Stored_request_failure_fields {
   http_status?: number;
@@ -30,9 +19,9 @@ interface Stored_request_failure_fields {
 }
 
 // The persisted discriminant of a resolved failure — a loose-string mirror of the nine
-// Otis_reply_outcome failures in anthropic_client_seam.ts, minus the entries (they live in
-// tool_entries) and minus the truncated partial reply (it rides otis_reply). The renderer derives
-// every notice and background line from this; no rendered text is stored.
+// Otis_reply_outcome failures in anthropic_client_seam.ts, minus the entries (they live in the
+// tool_results side table) and minus the truncated partial reply (it rides otis_reply). The renderer
+// derives every notice and background line from this; no rendered text is stored.
 export type Stored_reply_status =
   | { status: "reply_truncated"; output_tokens?: number }
   | { status: "reply_empty"; content_block_types: string[] }
@@ -50,7 +39,6 @@ export interface Stored_turn {
   otis_reply: string | null;
   turn_status: "awaiting_reply" | "ready_to_reveal" | "complete";
   created_at: string;
-  tool_entries?: Stored_tool_entry[];
   resolved_status?: Stored_reply_status;
   // The verbatim wire transcript this turn contributes — new_user_message plus everything
   // exchanged with the model — and the terminal response's own id. Absent while the turn is
@@ -80,7 +68,6 @@ export function build_pending_turn_record(parts: {
     otis_reply: null,
     turn_status: "awaiting_reply",
     created_at: new Date().toISOString(),
-    tool_entries: [],
   };
 }
 
@@ -166,7 +153,6 @@ export async function store_reply_awaiting_reveal(
   turn_id: string,
   parts: {
     otis_reply: string;
-    tool_entries: Stored_tool_entry[];
     messages: Message_param[];
     message_id: string | null;
   },
@@ -175,7 +161,6 @@ export async function store_reply_awaiting_reveal(
     const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
     if (turn) {
       turn.otis_reply = parts.otis_reply;
-      turn.tool_entries = parts.tool_entries;
       turn.messages = parts.messages;
       turn.message_id = parts.message_id;
       turn.turn_status = "ready_to_reveal";
@@ -191,7 +176,6 @@ export async function store_resolved_failure(
   turn_id: string,
   parts: {
     otis_reply: string | null;
-    tool_entries: Stored_tool_entry[];
     resolved_status: Stored_reply_status;
     messages: Message_param[];
     message_id: string | null;
@@ -201,7 +185,6 @@ export async function store_resolved_failure(
     const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
     if (turn) {
       turn.otis_reply = parts.otis_reply;
-      turn.tool_entries = parts.tool_entries;
       turn.resolved_status = parts.resolved_status;
       turn.messages = parts.messages;
       turn.message_id = parts.message_id;

@@ -88,7 +88,7 @@ Each step ends green — `npm test` and `tsc` both pass — and states how it is
 - [x] Step 3 — The request composes what gets stored
 - [x] Step 4 — The turn stores its transcript
 - [x] Step 5 — Replay concatenates, and failure turns take their final shape
-- [ ] Step 6 — The tool-result side table
+- [x] Step 6 — The tool-result side table
 - [ ] Step 7 — The UI renders from the transcript
 - [ ] Step 8 — The cache breakpoint
 - [ ] Step 9 — A stable cached prefix

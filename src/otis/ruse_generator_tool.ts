@@ -1,4 +1,4 @@
-import type { Tool_dispatch } from "../anthropic/anthropic_client_seam";
+import type { Tool_call_entry, Tool_dispatch, Tool_entry_result } from "../anthropic/anthropic_client_seam";
 import type { Tool } from "../anthropic/anthropic_types";
 import { ruse_generator_text } from "./ruse_generator_activity";
 import {
@@ -27,8 +27,9 @@ export const ruse_generator_tool: Tool = {
 
 // A ruse_generator call always resolves to an entry — success, a flow failure, or an unusable
 // input alike — so the live tool_result and its replay stay identical and Otis's revise-and-re-call
-// is never left unexplained on replay. The resolved status travels on the entry; the renderer below
-// is what turns it into words.
+// is never left unexplained on replay. The resolved status travels on the entry; the dispatch itself
+// renders the wire text once, through the same renderer the entry would use if re-inspected later
+// (planning/Conversation_History_and_Caching_implementation_plan.md, Step 6).
 export function create_ruse_generator_dispatch(
   api_key: string,
   run_flow: typeof run_ruse_generator_flow = run_ruse_generator_flow,
@@ -37,19 +38,37 @@ export function create_ruse_generator_dispatch(
     const input = (tool_use.input ?? {}) as Record<string, unknown>;
     const correct_statement =
       typeof input.correct_statement === "string" ? input.correct_statement.trim() : "";
-    if (!correct_statement) {
-      return { entry: { outcome: "error", status: "input_statement_empty" } };
-    }
-    const outcome = await run_flow(api_key, correct_statement);
-    if (outcome.status === "ok") {
-      const { faulty_statement, altered_fact, sources } = outcome.record;
-      return { entry: { outcome: "ok", record: { faulty_statement, altered_fact, sources } } };
-    }
-    if (outcome.status === "input_statement_faulty" || outcome.status === "audit_delta_failed") {
-      return { entry: { outcome: "error", status: outcome.status, detail: outcome.reason } };
-    }
-    return { entry: { outcome: "error", status: outcome.status } };
+    const result: Tool_entry_result = !correct_statement
+      ? { outcome: "error", status: "input_statement_empty" }
+      : await resolve_ruse_generator_result(api_key, correct_statement, run_flow);
+    const entry: Tool_call_entry = {
+      tool_name: ruse_generator_tool_name,
+      tool_use_id: tool_use.id,
+      call_input: input,
+      result,
+    };
+    return {
+      entry: result,
+      text: ruse_generator_entry_renderer.to_otis(entry),
+      is_error: result.outcome === "error",
+    };
   };
+}
+
+async function resolve_ruse_generator_result(
+  api_key: string,
+  correct_statement: string,
+  run_flow: typeof run_ruse_generator_flow,
+): Promise<Tool_entry_result> {
+  const outcome = await run_flow(api_key, correct_statement);
+  if (outcome.status === "ok") {
+    const { faulty_statement, altered_fact, sources } = outcome.record;
+    return { outcome: "ok", record: { faulty_statement, altered_fact, sources } };
+  }
+  if (outcome.status === "input_statement_faulty" || outcome.status === "audit_delta_failed") {
+    return { outcome: "error", status: outcome.status, detail: outcome.reason };
+  }
+  return { outcome: "error", status: outcome.status };
 }
 
 export function ruse_generator_tool_bundle(api_key: string): Tool_bundle {

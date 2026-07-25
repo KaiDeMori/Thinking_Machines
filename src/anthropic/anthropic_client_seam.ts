@@ -53,6 +53,7 @@ export type Tool_entry_result =
 
 export interface Tool_call_entry {
   tool_name: string;
+  tool_use_id: string;
   call_input: unknown;
   result: Tool_entry_result;
 }
@@ -166,21 +167,17 @@ export async function request_otis_reply(
   }
 }
 
-// A dispatch either returns transient text (plain tools) or declares a persistent entry, from which the loop derives the live text and error flag — the two can never disagree by construction.
+// A dispatch always returns the wire text and error flag for the tool_result block; one that also
+// resolves to a persisted, structured record attaches it as `entry` — the wire text and the record
+// can never disagree by construction, since the dispatch renders both from the same outcome.
 export interface Text_tool_result {
   text: string;
   is_error: boolean;
 }
 
-export type Tool_result_payload = Text_tool_result | { entry: Tool_entry_result };
+export type Tool_result_payload = Text_tool_result | (Text_tool_result & { entry: Tool_entry_result });
 
 export type Tool_dispatch = (tool_use: Tool_use_block) => Promise<Tool_result_payload>;
-
-export type Render_tool_entry = (entry: Tool_call_entry) => string;
-
-const no_renderer_injected: Render_tool_entry = (entry) => {
-  throw new Error(`A dispatch declared a tool entry for '${entry.tool_name}' but no renderer was injected.`);
-};
 
 export type Message_creator = (messages: Message_param[]) => Promise<Message>;
 
@@ -190,7 +187,6 @@ export async function drive_tool_loop(
   create_message: Message_creator,
   initial_messages: Message_param[],
   dispatch: Tool_dispatch,
-  render_entry: Render_tool_entry = no_renderer_injected,
 ): Promise<Otis_reply_outcome> {
   const messages: Message_param[] = [...initial_messages];
   const entries: Tool_call_entry[] = [];
@@ -279,23 +275,19 @@ export async function drive_tool_loop(
     for (const block of message.content) {
       if (block.type !== "tool_use") continue;
       const result = await dispatch(block);
-      let text: string;
-      let is_error: boolean;
       if ("entry" in result) {
-        const entry: Tool_call_entry = { tool_name: block.name, call_input: block.input, result: result.entry };
-        entries.push(entry);
-        // The live tool_result and the stored entry's replay must be the same words; deriving the text through the injected renderer leaves no second source to drift.
-        text = render_entry(entry);
-        is_error = result.entry.outcome === "error";
-      } else {
-        text = result.text;
-        is_error = result.is_error;
+        entries.push({
+          tool_name: block.name,
+          tool_use_id: block.id,
+          call_input: block.input,
+          result: result.entry,
+        });
       }
       tool_results.push({
         type: "tool_result",
         tool_use_id: block.id,
-        content: text,
-        is_error,
+        content: result.text,
+        is_error: result.is_error,
       });
     }
     messages.push(
@@ -317,7 +309,6 @@ export async function run_otis_tool_turn(
   api_key: string,
   request: Message_create_params,
   dispatch: Tool_dispatch,
-  render_entry: Render_tool_entry = no_renderer_injected,
 ): Promise<Otis_reply_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
   // The request throw is caught inside drive_tool_loop now (so the accumulated entries survive it), leaving no outer catch to keep here.
@@ -338,7 +329,7 @@ export async function run_otis_tool_turn(
       throw caught_error;
     }
   };
-  return drive_tool_loop(create_and_log_message, request.messages, dispatch, render_entry);
+  return drive_tool_loop(create_and_log_message, request.messages, dispatch);
 }
 
 export async function fetch_available_models(

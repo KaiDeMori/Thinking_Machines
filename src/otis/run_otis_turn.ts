@@ -7,7 +7,6 @@ import type {
 import type { Message_param } from "../anthropic/anthropic_types";
 import { assemble_otis_prompt, type Otis_prose_layers } from "./otis_prompt_assembler";
 import { compose_tool_bundles, type Tool_bundle } from "./tool_composition";
-import { render_entry_to_otis } from "./tool_entry_registry";
 
 export interface Run_otis_turn_options {
   api_key: string;
@@ -44,5 +43,5 @@ export async function run_otis_turn(
     tools,
   });
 
-  return run_tool_turn(options.api_key, request, dispatch, render_entry_to_otis);
+  return run_tool_turn(options.api_key, request, dispatch);
 }

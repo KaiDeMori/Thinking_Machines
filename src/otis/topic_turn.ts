@@ -26,6 +26,7 @@ import {
   type Stored_reply_status,
   type Stored_turn,
 } from "../storage/topic_store";
+import { write_tool_results_for_turn } from "../storage/tool_result_store";
 
 const otis_reply_max_tokens = 4096;
 
@@ -89,6 +90,7 @@ export async function execute_pending_turn(
     thinking_type: otis_thinking_type,
   });
   const turn_messages = compose_turn_transcript(new_user_message, outcome);
+  await write_tool_results_for_turn(pending_turn.turn_id, outcome.entries);
   if (outcome.status !== "reply_ready") {
     const failure_detail = describe_reply_failure(outcome);
     turn_log.error(`turn failed — ${failure_detail}`);
@@ -96,7 +98,6 @@ export async function execute_pending_turn(
     await apply_artificial_thinking_delay();
     await store_resolved_failure(topic_id, pending_turn.turn_id, {
       otis_reply: outcome.status === "reply_truncated" ? outcome.reply_text : null,
-      tool_entries: outcome.entries,
       resolved_status: to_stored_reply_status(outcome),
       messages: turn_messages,
       message_id: outcome.message_id,
@@ -110,7 +111,6 @@ export async function execute_pending_turn(
 
   await store_reply_awaiting_reveal(topic_id, pending_turn.turn_id, {
     otis_reply: outcome.reply_text,
-    tool_entries: outcome.entries,
     messages: turn_messages,
     message_id: outcome.message_id,
   });

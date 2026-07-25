@@ -35,6 +35,5 @@ describe("topic_store — build_pending_turn_record", () => {
     expect(turn.otis_reply).toBeNull();
     expect(turn.intent_id).toBe("discussion");
     expect(turn.user_prompt).toBe("Hello");
-    expect(turn.tool_entries).toEqual([]);
   });
 });

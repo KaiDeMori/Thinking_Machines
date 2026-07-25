@@ -14,6 +14,7 @@ import {
   read_active_topic,
   type Stored_turn,
 } from "../storage/topic_store";
+import { read_tool_results_for_turns, type Stored_tool_result } from "../storage/tool_result_store";
 import { create_prompt_box } from "./prompt_box";
 import { execute_pending_turn } from "../otis/topic_turn";
 import { chat_notice_for } from "../otis/system_notices";
@@ -123,6 +124,9 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   });
 
   let complete_turns = complete_turns_of(active_topic.turns);
+  let tool_results_by_turn = await read_tool_results_for_turns(
+    complete_turns.map((turn) => turn.turn_id),
+  );
   let viewing_index = complete_turns.length - 1;
 
   flip_back_button.addEventListener("click", () => {
@@ -152,7 +156,10 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     flip_forward_button.disabled = viewing_latest;
 
     const viewing_turn = has_replies ? complete_turns[viewing_index] : undefined;
-    reply_container.innerHTML = compose_turn_html(viewing_turn);
+    reply_container.innerHTML = compose_turn_html(
+      viewing_turn,
+      viewing_turn ? tool_results_by_turn.get(viewing_turn.turn_id) ?? [] : [],
+    );
 
     prompt_box.show_first_words_invitation(!has_replies);
 
@@ -210,7 +217,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       return;
     }
     pending_reveal_turn_id = ready_turn.turn_id;
-    pending_reveal_html = compose_turn_html(ready_turn);
+    const tool_results = await read_tool_results_for_turns([ready_turn.turn_id]);
+    pending_reveal_html = compose_turn_html(ready_turn, tool_results.get(ready_turn.turn_id) ?? []);
   }
 
   async function handle_reveal(): Promise<void> {
@@ -232,6 +240,9 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   async function reload_to_latest(): Promise<void> {
     const refreshed = await read_active_topic();
     complete_turns = complete_turns_of(refreshed?.turns ?? []);
+    tool_results_by_turn = await read_tool_results_for_turns(
+      complete_turns.map((turn) => turn.turn_id),
+    );
     viewing_index = complete_turns.length - 1;
     render_current_view();
   }
@@ -304,8 +315,8 @@ function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
 // One canonical projection of a turn to HTML — the tool-presented statement blocks (currently the
 // ruse) ahead of Otis's reply, and, on a resolved failure, the system notice spoken by the
 // machinery after it — so the live replay view and the reveal moment render identically.
-function compose_turn_html(turn: Stored_turn | undefined): string {
-  const statement_blocks = render_entries_to_user(turn?.tool_entries ?? [])
+function compose_turn_html(turn: Stored_turn | undefined, tool_results: Stored_tool_result[]): string {
+  const statement_blocks = render_entries_to_user(tool_results)
     .map((block) => `<div class="tool-statement">${render_markdown_to_safe_html(block)}</div>`)
     .join("");
   const reply_html = render_markdown_to_safe_html(turn?.otis_reply ?? "");
