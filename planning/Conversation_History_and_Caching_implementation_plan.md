@@ -144,7 +144,7 @@ Three changes to the outgoing messages, all of which must land before Step 4 sta
 
 The turn also stores the response `message.id` — Step 5 reads it as the discriminant between a real response and a request failure that exchanged nothing.
 
-No version bump and no migration: state is cleared with `tabula rasa` before testing (`prompts/Project_constraints.md`), so the new field simply appears.
+No version bump and no migration: state is cleared with `tabula rasa` before testing, so the new field simply appears.
 
 The new field is written and read by nobody.
 
