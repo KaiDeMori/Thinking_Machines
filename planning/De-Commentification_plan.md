@@ -20,7 +20,7 @@ Constraint carried over from `planning/misc/Project_constraints.md`: this is pre
 
 Split for manageable review, not by any hard rule — reorder or merge freely.
 
-1. **`src/thinking_visuals/visuals/`** (15 files: `animated_typography`, `away`, `capped_frame_loop`, `clouds_in_the_sky`, `clouds_in_the_sky_enhanced`, `fractal_cloud_gl_renderer`, `fractal_cloud_population_engine`, `fractal_clouds`, `fractal_clouds_WebGL`, `meadow`, `meadow_flora`, `meadow_paint_protocol`, `meadow_paint_worker`, `seeded_random`, `soundscape`). The densest, richest area — real "why" prose (rationale for constants, pacing, geometry) mixed with the worst hard-wrap offenders. Mostly reflow, some rewrite; little outright deletion expected.
+1. **[DONE]** **`src/thinking_visuals/visuals/`** (15 files: `animated_typography`, `away`, `capped_frame_loop`, `clouds_in_the_sky`, `clouds_in_the_sky_enhanced`, `fractal_cloud_gl_renderer`, `fractal_cloud_population_engine`, `fractal_clouds`, `fractal_clouds_WebGL`, `meadow`, `meadow_flora`, `meadow_paint_protocol`, `meadow_paint_worker`, `seeded_random`, `soundscape`). The densest, richest area — real "why" prose (rationale for constants, pacing, geometry) mixed with the worst hard-wrap offenders. Mostly reflow, some rewrite; little outright deletion expected. Turned out: `animated_typography`, `away`, and `soundscape` had no comments at all; everything else was already good "why" content, just hard-wrapped — pure reflow, nothing deleted. `tsc --noEmit` clean afterward.
 
 2. **`src/thinking_visuals/` root + `panels/` + `thumbnail/`** (22 files). Heavier on JSDoc blocks — the first place to check for doc comments that just restate a function's name.
 
