@@ -43,6 +43,10 @@ It contains legitimate warngings that are neither clear from common knowledge, t
 
 No -> delete
 
+### Is the content of the comment already contained in the following code and the name?
+
+Yes -> delete
+
 ## Line-breaks (in comments)
 
 * Never mechanically hard-wrap.
