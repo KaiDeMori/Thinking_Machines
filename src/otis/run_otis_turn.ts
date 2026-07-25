@@ -6,6 +6,7 @@ import type {
 } from "../anthropic/anthropic_models";
 import type { Message_param } from "../anthropic/anthropic_types";
 import { assemble_otis_prompt, type Otis_prose_layers } from "./otis_prompt_assembler";
+import { place_standing_note } from "./standing_note";
 import { compose_tool_bundles, type Tool_bundle } from "./tool_composition";
 
 export interface Run_otis_turn_options {
@@ -41,9 +42,7 @@ export async function run_otis_turn(
     prose_layers: options.prose_layers,
     language_hint: options.language_hint,
     conversation: [
-      ...options.conversation_opening,
-      ...(options.standing_note ? [options.standing_note] : []),
-      ...options.replayed_turns,
+      ...place_standing_note(options.conversation_opening, options.replayed_turns, options.standing_note),
       options.new_user_message,
     ],
     model: options.model,

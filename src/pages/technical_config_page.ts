@@ -69,6 +69,19 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
       return;
     }
 
+    if (outcome.status === "compaction_unsupported") {
+      alert(
+        `The API key works, but the configured otis_model does not support compaction ` +
+          `(context_management.compact_20260112). Otis will not run until anthropic_models.ts ` +
+          `points otis_model at a model that does.`,
+      );
+      outcome_line.textContent = text.technical_config.connection_failed(
+        "configured otis_model does not support compaction",
+      );
+      refresh_test_enabled();
+      return;
+    }
+
     outcome_line.textContent =
       outcome.status === "invalid_api_key"
         ? text.technical_config.invalid_key

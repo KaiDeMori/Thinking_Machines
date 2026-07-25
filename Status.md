@@ -8,11 +8,11 @@ The app runs end-to-end through M7. Onboarding → meet-Otis → Home → Topic 
 
 M6 (the ruse_generator) and M7 (the transparency rollout) are built and green. Each carries one open thread, both the user's: the authored Otis-facing wording is provisional (`otis/activities/ruse_generator.activity.md`, `otis/system_notices.md`). Live testing is a continuing background effort and looks good so far; the rarer failure states stay opportunistic to verify (offline forces `request_unreachable`).
 
-The conversation-history and caching overhaul (`planning/Conversation_History_and_Caching_implementation_plan.md`) replaces the reconstructed-at-replay conversation with the verbatim `MessageParam[]` exchanged with the model, persisted as the single source of truth, plus caching and server-side compaction on the same request path. It sits outside the roadmap and is not a milestone. Steps 1 through 9 are done; the plan doc's own step checklist is authoritative.
+The conversation-history and caching overhaul (`planning/Conversation_History_and_Caching_implementation_plan.md`) replaces the reconstructed-at-replay conversation with the verbatim `MessageParam[]` exchanged with the model, persisted as the single source of truth, plus caching and server-side compaction on the same request path. It sits outside the roadmap and is not a milestone. Steps 1 through 10 are done; the plan doc's own step checklist is authoritative.
 
 ## Next step
 
-Step 10 — Compaction, per the plan doc. No code written for it yet.
+Step 11 — meet-Otis on the same representation, per the plan doc. No code written for it yet.
 
 While the overhaul runs, the rest of the planning cascade describes the design being replaced and is not to be trusted. Its final step re-writes the cascade and returns this file to a normal milestone baton. M8 (Backup / Restore) waits until then, since it mirrors the very schema this overhaul is moving.
 

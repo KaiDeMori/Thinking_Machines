@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 
+import type { Message_param } from "@src/anthropic/anthropic_types";
 import type { Otis_user_context } from "@src/otis/otis_user_context";
-import { render_standing_note } from "@src/otis/standing_note";
+import { place_standing_note, render_standing_note } from "@src/otis/standing_note";
 import { person_information_heading } from "@src/storage/person_information_store";
 
 const empty_user_context: Otis_user_context = {
@@ -142,5 +143,70 @@ describe("render_standing_note — escaping", () => {
     expect(content).toContain("<my_notes_on_this_person>");
     expect(content).toContain("</my_notebook_pages>");
     expect(content).toContain(person_information_heading);
+  });
+});
+
+describe("place_standing_note", () => {
+  const conversation_opening: Message_param[] = [{ role: "user", content: "topic opening" }];
+  const standing_note: Message_param = { role: "assistant", content: "the note" };
+  const compaction_message: Message_param = {
+    role: "assistant",
+    content: [{ type: "compaction", content: "summary", encrypted_content: "opaque" }],
+  };
+
+  it("places the note right after the opening when no compaction block exists", () => {
+    const replayed_turns: Message_param[] = [
+      { role: "user", content: "earlier question" },
+      { role: "assistant", content: "earlier reply" },
+    ];
+    expect(place_standing_note(conversation_opening, replayed_turns, standing_note)).toEqual([
+      ...conversation_opening,
+      standing_note,
+      ...replayed_turns,
+    ]);
+  });
+
+  it("returns the opening and replayed turns unchanged when the note is null", () => {
+    const replayed_turns: Message_param[] = [{ role: "user", content: "earlier question" }];
+    expect(place_standing_note(conversation_opening, replayed_turns, null)).toEqual([
+      ...conversation_opening,
+      ...replayed_turns,
+    ]);
+  });
+
+  it("moves the note to right after the newest compaction-bearing message", () => {
+    const replayed_turns: Message_param[] = [
+      { role: "user", content: "earlier question" },
+      compaction_message,
+      { role: "user", content: "later question" },
+      { role: "assistant", content: "later reply" },
+    ];
+    expect(place_standing_note(conversation_opening, replayed_turns, standing_note)).toEqual([
+      ...conversation_opening,
+      replayed_turns[0],
+      compaction_message,
+      standing_note,
+      replayed_turns[2],
+      replayed_turns[3],
+    ]);
+  });
+
+  it("uses the newest of several compaction-bearing messages, not the first", () => {
+    const earlier_compaction: Message_param = {
+      role: "assistant",
+      content: [{ type: "compaction", content: "first summary", encrypted_content: "opaque-1" }],
+    };
+    const replayed_turns: Message_param[] = [
+      earlier_compaction,
+      { role: "user", content: "middle question" },
+      compaction_message,
+    ];
+    expect(place_standing_note(conversation_opening, replayed_turns, standing_note)).toEqual([
+      ...conversation_opening,
+      earlier_compaction,
+      replayed_turns[1],
+      compaction_message,
+      standing_note,
+    ]);
   });
 });

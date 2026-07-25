@@ -1,6 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-import { missing_configured_model_ids, remember_anthropic_models } from "./anthropic_models";
+import {
+  missing_configured_model_ids,
+  otis_model_supports_compaction,
+  remember_anthropic_models,
+} from "./anthropic_models";
 import type {
   Message,
   Message_create_params,
@@ -42,6 +46,9 @@ export async function verify_api_key_connection(
   const missing_model_ids = missing_configured_model_ids(models.map((model) => model.id));
   if (missing_model_ids.length > 0) {
     return { status: "models_missing", missing_model_ids };
+  }
+  if (!otis_model_supports_compaction(models)) {
+    return { status: "compaction_unsupported" };
   }
   return { status: "connection_ok" };
 }

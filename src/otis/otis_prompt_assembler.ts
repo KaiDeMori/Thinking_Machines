@@ -69,6 +69,9 @@ export function assemble_otis_prompt(
     // 1h, not the 5m default: the breakpoint must outlive the model's own generation time
     // plus the gap until the next human reply.
     cache_control: { type: "ephemeral", ttl: "1h" },
+    // trigger, pause_after_compaction and instructions all omitted, so the documented server
+    // defaults apply. Sent unconditionally — no runtime capability gate (see anthropic_models.ts).
+    context_management: { edits: [{ type: "compact_20260112" }] },
   };
   if (input.tools.length > 0) {
     request.tools = input.tools;

@@ -127,4 +127,9 @@ describe("assemble_otis_prompt", () => {
     const request = assemble_otis_prompt({ ...base_input, tools: [] });
     expect(request.cache_control).toEqual({ type: "ephemeral", ttl: "1h" });
   });
+
+  it("sends compaction unconditionally, with the documented server defaults", () => {
+    const request = assemble_otis_prompt({ ...base_input, tools: [] });
+    expect(request.context_management).toEqual({ edits: [{ type: "compact_20260112" }] });
+  });
 });

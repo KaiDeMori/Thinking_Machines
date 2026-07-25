@@ -1,11 +1,24 @@
 import { describe, it, expect } from "vitest";
+import type Anthropic from "@anthropic-ai/sdk";
 
 import {
   auxiliary_model,
   code_execution_native_tools,
   missing_configured_model_ids,
   otis_model,
+  otis_model_supports_compaction,
 } from "@src/anthropic/anthropic_models";
+
+function model_with_compaction_support(supported: boolean | null): Anthropic.ModelInfo {
+  return {
+    id: otis_model,
+    capabilities: {
+      context_management: {
+        compact_20260112: supported === null ? null : { supported },
+      },
+    },
+  } as unknown as Anthropic.ModelInfo;
+}
 
 describe("missing_configured_model_ids", () => {
   it("returns nothing when both configured models are present", () => {
@@ -20,6 +33,29 @@ describe("missing_configured_model_ids", () => {
 
   it("lists both when the catalog is empty", () => {
     expect(missing_configured_model_ids([])).toEqual([otis_model, auxiliary_model]);
+  });
+});
+
+describe("otis_model_supports_compaction", () => {
+  it("is true when the configured model reports compaction support", () => {
+    expect(otis_model_supports_compaction([model_with_compaction_support(true)])).toBe(true);
+  });
+
+  it("is false when the configured model reports compaction as unsupported", () => {
+    expect(otis_model_supports_compaction([model_with_compaction_support(false)])).toBe(false);
+  });
+
+  it("is false when compact_20260112 is null", () => {
+    expect(otis_model_supports_compaction([model_with_compaction_support(null)])).toBe(false);
+  });
+
+  it("is false when capabilities is null", () => {
+    const model = { id: otis_model, capabilities: null } as unknown as Anthropic.ModelInfo;
+    expect(otis_model_supports_compaction([model])).toBe(false);
+  });
+
+  it("is false when the configured model is absent from the catalog", () => {
+    expect(otis_model_supports_compaction([])).toBe(false);
   });
 });
 

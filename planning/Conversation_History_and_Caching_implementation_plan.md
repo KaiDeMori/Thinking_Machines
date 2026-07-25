@@ -98,7 +98,7 @@ Each step ends green — `npm test` and `tsc` both pass — and states how it is
 - [x] Step 7 — The UI renders from the transcript
 - [x] Step 8 — The cache markers
 - [x] Step 9 — A stable cached prefix
-- [ ] Step 10 — Compaction
+- [x] Step 10 — Compaction
 - [ ] Step 11 — meet-Otis on the same representation
 - [ ] Step 12 — Retire the dead machinery and re-document
 

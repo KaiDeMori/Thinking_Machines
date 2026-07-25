@@ -33,12 +33,11 @@ export function classify_model_response(message: Message): Model_response_outcom
     case "tool_use":
       return { status: "tool_use" };
     case "pause_turn":
+    case "compaction":
       return { status: "pause" };
     case "model_context_window_exceeded":
       return { status: "context_exhausted" };
     default:
-      // "compaction" reaches here too — a real Stop_reason member now that the endpoint is beta,
-      // but unreachable until a later step ever sends context_management and the server can emit it.
       throw new Error(`classify_model_response: unrecognized stop_reason '${String(message.stop_reason)}'`);
   }
 }
