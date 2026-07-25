@@ -8,6 +8,8 @@ import type { Tool } from "../../anthropic/anthropic_types";
 import type { Navigate } from "../../app_router";
 import { set_log_key } from "../../diagnostics/file_log";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
+import { language_hint_for_locale } from "../../localisation/language_hint";
+import { resolve_locale_id } from "../../localisation/locale";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
 import { realm_tool_bundle } from "../../otis/realm_tools";
 import { run_otis_turn } from "../../otis/run_otis_turn";
@@ -207,6 +209,7 @@ async function initialize_meet_otis_step(
           intent: otis_meet_otis_script_layer,
           notebook_stance: otis_notebook_stance_layer,
         },
+        language_hint: language_hint_for_locale(resolve_locale_id(current_user.language)),
         replayed_prefix: conversation_turns_to_messages(turns.slice(0, -1), escape_shown_in_chat_markers),
         new_user_message: {
           role: "user",

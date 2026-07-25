@@ -17,26 +17,46 @@ const character_only_layers: Otis_prose_layers = {
 
 describe("assemble_otis_system_prompt", () => {
   it("composes character then intent, in that order, with no legend override given", () => {
-    const system = assemble_otis_system_prompt(character_only_layers, "");
+    const system = assemble_otis_system_prompt(character_only_layers, null, "");
     expect(system).toBe("CHARACTER\n\nINTENT");
   });
 
   it("composes character then the chat legend then intent, in that order", () => {
-    const system = assemble_otis_system_prompt(character_only_layers, "CHAT_LEGEND");
+    const system = assemble_otis_system_prompt(character_only_layers, null, "CHAT_LEGEND");
     expect(system).toBe("CHARACTER\n\nCHAT_LEGEND\n\nINTENT");
   });
 
   it("carries the real chat legend layer by default, so a caller can never omit it", () => {
-    const system = assemble_otis_system_prompt(character_only_layers);
+    const system = assemble_otis_system_prompt(character_only_layers, null);
     expect(system).toContain(otis_chat_legend_layer.trim());
   });
 
   it("places the notebook stance after the intent", () => {
     const system = assemble_otis_system_prompt(
       { ...character_only_layers, notebook_stance: "NOTEBOOK_STANCE" },
+      null,
       "",
     );
     expect(system.indexOf("INTENT")).toBeLessThan(system.indexOf("NOTEBOOK_STANCE"));
+  });
+
+  it("appends nothing when the language hint is null or blank", () => {
+    expect(assemble_otis_system_prompt(character_only_layers, null, "")).toBe(
+      assemble_otis_system_prompt(character_only_layers, "   ", ""),
+    );
+    expect(assemble_otis_system_prompt(character_only_layers, "   ", "")).toBe(
+      "CHARACTER\n\nINTENT",
+    );
+  });
+
+  it("appends a <language_hint> section after the prose when a hint is given", () => {
+    const system = assemble_otis_system_prompt(character_only_layers, "German", "");
+    expect(system).toBe(
+      "CHARACTER\n\nINTENT\n\n" +
+        "<language_hint>\n\n" +
+        "Preferred reply language (a soft hint, mixed-mode welcome): German\n\n" +
+        "</language_hint>",
+    );
   });
 });
 
@@ -46,6 +66,7 @@ describe("assemble_otis_prompt", () => {
   ];
   const base_input = {
     prose_layers: character_only_layers,
+    language_hint: null,
     conversation,
     model: auxiliary_model,
     max_tokens: 1024,
@@ -61,6 +82,16 @@ describe("assemble_otis_prompt", () => {
       `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT`,
     );
     expect(request.messages).toEqual(conversation);
+  });
+
+  it("carries the language hint into the composed system prompt", () => {
+    const request = assemble_otis_prompt({ ...base_input, language_hint: "German", tools: [] });
+    expect(request.system).toBe(
+      `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT\n\n` +
+        "<language_hint>\n\n" +
+        "Preferred reply language (a soft hint, mixed-mode welcome): German\n\n" +
+        "</language_hint>",
+    );
   });
 
   it("omits the tools field when no tools are passed", () => {

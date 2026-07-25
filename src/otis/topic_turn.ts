@@ -76,6 +76,7 @@ export async function execute_pending_turn(
   const outcome = await run_otis_turn({
     api_key,
     prose_layers: build_prose_layers(selected_intent),
+    language_hint: user_context.language_hint,
     replayed_prefix: replayed_prefix_from_turns(prior_complete_turns),
     new_user_message,
     tool_bundles: [

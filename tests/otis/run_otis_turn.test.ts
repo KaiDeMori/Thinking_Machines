@@ -24,6 +24,7 @@ function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_opt
       intent: "INTENT",
       notebook_stance: "",
     },
+    language_hint: null,
     replayed_prefix: [],
     new_user_message: { role: "user", content: "Tell me about tides." },
     tool_bundles: [...otis_tool_bundles("user-1"), ...extra_tool_bundles],
@@ -77,6 +78,20 @@ describe("run_otis_turn", () => {
       `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT`,
     );
     expect(seen_request!.messages).toEqual([{ role: "user", content: "Tell me about tides." }]);
+  });
+
+  it("carries a given language hint into the assembled system prompt", async () => {
+    let seen_request: Message_create_params | null = null;
+    await run_otis_turn({ ...base_options(), language_hint: "German" }, async (_api_key, request) => {
+      seen_request = request;
+      return reply_ready;
+    });
+    expect(seen_request!.system).toBe(
+      `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT\n\n` +
+        "<language_hint>\n\n" +
+        "Preferred reply language (a soft hint, mixed-mode welcome): German\n\n" +
+        "</language_hint>",
+    );
   });
 
   it("routes a dispatched tool call to the bundle that owns it", async () => {

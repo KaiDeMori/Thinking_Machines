@@ -10,6 +10,7 @@ export interface Otis_prose_layers {
 
 export interface Otis_prompt_input {
   prose_layers: Otis_prose_layers;
+  language_hint: string | null;
   conversation: Message_param[];
   model: string;
   max_tokens: number;
@@ -23,6 +24,7 @@ export interface Otis_prompt_input {
 // The parameter exists only so tests can substitute a short synthetic string for the real prose.
 export function assemble_otis_system_prompt(
   prose_layers: Otis_prose_layers,
+  language_hint: string | null,
   chat_legend: string = otis_chat_legend_layer,
 ): string {
   const sections = [
@@ -31,10 +33,19 @@ export function assemble_otis_system_prompt(
     prose_layers.intent,
     prose_layers.notebook_stance,
   ];
-  return sections
+  const prose = sections
     .map((section) => section?.trim())
     .filter((section): section is string => Boolean(section))
     .join("\n\n");
+
+  const trimmed_hint = language_hint?.trim();
+  if (!trimmed_hint) return prose;
+
+  const language_hint_section =
+    "<language_hint>\n\n" +
+    `Preferred reply language (a soft hint, mixed-mode welcome): ${trimmed_hint}\n\n` +
+    "</language_hint>";
+  return `${prose}\n\n${language_hint_section}`;
 }
 
 export function assemble_otis_prompt(
@@ -45,7 +56,7 @@ export function assemble_otis_prompt(
     max_tokens: input.max_tokens,
     thinking: { type: input.thinking_type },
     output_config: { effort: input.reasoning_effort },
-    system: assemble_otis_system_prompt(input.prose_layers),
+    system: assemble_otis_system_prompt(input.prose_layers, input.language_hint),
     messages: input.conversation,
     // 1h, not the 5m default: the breakpoint must outlive the model's own generation time
     // plus the gap until the next human reply.

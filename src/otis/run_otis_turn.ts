@@ -11,6 +11,7 @@ import { compose_tool_bundles, type Tool_bundle } from "./tool_composition";
 export interface Run_otis_turn_options {
   api_key: string;
   prose_layers: Otis_prose_layers;
+  language_hint: string | null;
   // The replayed history and the new user message stay separate arguments — rather than one
   // pre-merged array — so the caller can reuse the same new_user_message value for the stored
   // transcript, with no slicing back apart (planning/Conversation_History_and_Caching_implementation_plan.md, Step 4).
@@ -35,6 +36,7 @@ export async function run_otis_turn(
 
   const request = assemble_otis_prompt({
     prose_layers: options.prose_layers,
+    language_hint: options.language_hint,
     conversation: [...options.replayed_prefix, options.new_user_message],
     model: options.model,
     max_tokens: options.max_tokens,
