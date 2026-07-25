@@ -15,4 +15,4 @@ Apart from our "Better Comments" rules, ther might be some necessary and project
 
 As usual, we start by dividing our "playing field" into manageable areas.
 
-Create a new file `De-Commentification_plan.md` that details the shenanigan we have ahead of us 🤭
+Create a new file `De-Commentification_plan.md` that details the shenanigans we have ahead of us 🤭
