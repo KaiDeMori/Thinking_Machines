@@ -24,7 +24,7 @@ export const otis_model: Online_model_id = "claude-sonnet-5";
 export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5-20251001";
 
 /**
- * Kill switch for the online-tools capability (server-side web_search / web_fetch) — edited by
+ * Toggle switch for the online-tools capability (server-side web_search / web_fetch) — edited by
  * hand, not exposed in the UI. Gates whether the online realm's tool specs are ever composed into
  * the main turn.
  */
