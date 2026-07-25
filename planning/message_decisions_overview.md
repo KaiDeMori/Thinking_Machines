@@ -1,7 +1,7 @@
 # Message decisions — overview
 
 - System message
-  - Placement: immediately after the user's message, at the end of the turn's messages
+  - Placement: As specified by the API
   - Language hint — `<language_hint>`
 - User message
   - The person's prompt — untagged
