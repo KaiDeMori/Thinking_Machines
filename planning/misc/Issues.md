@@ -62,3 +62,21 @@ We have to try what would work better, forcing line breaks (overflow) or widenin
 ### syntax highlighting
 
 We also have to investigate the option of syntax highlighting again.
+
+## Logging for Testers
+
+I just realized there is a second case we have to cover (not just the "i test local").
+
+During early testing, we need a way for our testers to send us a full chat history if something goes wrong. Otherwise we would have no idea what happened.
+
+The situation:
+The page is fully hosted on our server. no server-side code.
+The tester Bob opens the page and tries some stuff.
+Then Bob runs into a problem.
+Now we need a way for Bob to send us the full log.
+
+Ideally, we would present the log in a fullscreen debug text area with a "copy to clipboard" button that copies the content to the clipboard.
+This feature is accessed via a hotkey or similar. make a good suggestion.
+
+We currently have `file_logging_enabled` and need a new semantic for this.
+I suggest `browser_logging_enabled`.
