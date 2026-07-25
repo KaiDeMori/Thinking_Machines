@@ -13,58 +13,61 @@ Hard rules for this task (from `prompts/De-Commentification_Time.md`):
 
 ## Rules — verbatim from `prompts/De-Commentification_Time.md`
 
-> Remember: NO morbid or flowery metahphors!
-> Never use: "kill", "survive", "die", etc.
-> Use precise technical terms instead: "delete", "remove", "keep", etc.
+Remember: NO morbid or flowery metahphors!
+Never use: "kill", "survive", "die", etc.
+Use precise technical terms instead: "delete", "remove", "keep", etc.
 
 ### Per-file process
 
-> For every comment found clasify first:
-> - **Delete** — restates the code, decorative XML/JSDoc that only repeats the function name, or otherwise adds nothing.
-> - **Rewrite** — worth keeping but violates a rule as stated (a stray date, a project name, a concrete value that isn't needed, a "what" instead of a "why").
-> - **Rename** — the name (method, property, etc.) is bad. This is a code change and not part of this task. Resolution: Remove the bad comment and replace with `// RENAME_NEEDED`. Reason: We do a targeted sparate session to find better names (which is really hard btw and therefore out-of-scope here).
-> - **Keep** — already compliant, leave it.
+For every comment found clasify first:
+- **Delete** — restates the code, decorative XML/JSDoc that only repeats the function name, or otherwise adds nothing.
+- **Rewrite** — worth keeping but violates a rule as stated (a stray date, a project name, a concrete value that isn't needed, a "what" instead of a "why").
+- **Rename** — the name (method, property, etc.) is bad. This is a code change and not part of this task. Resolution: Remove the bad comment and replace with `// RENAME_NEEDED`. Reason: We do a targeted sparate session to find better names (which is really hard btw and therefore out-of-scope here).
+- **Keep** — already compliant, leave it.
 
 ### Comments — the checklist
 
-> * Say why/how. Never what.
-> * No dates, no versions, no history ("previously", "used to").
-> * No project/feature names unless truly needed.
-> * No concrete values unless truly needed to understand the code.
-> * Delete anything that just restates the code, or a doc block that just * restates the function name.
-> * Prefer a longer name over a comment at all.
+* Say why/how. Never what.
+* No dates, no versions, no history ("previously", "used to").
+* No project/feature names unless truly needed.
+* No concrete values unless truly needed to understand the code.
+* Delete anything that just restates the code, or a doc block that just * restates the function name.
+* Prefer a longer name over a comment at all.
 
 ### The golden questions
 
-> #### What code change would be needed to make this comment wrong?
->
-> Only very little -> bad comment
-> Massive structural change -> might be ok
->
-> #### Does the comment contain information that clearly is in the documentation (API, npm, online, etc)?
->
-> Yes -> bad comment
->
-> #### Does the comment contain the word "not" or a negation?
->
-> It contains negative pharsing without necessity -> bad comment
-> It contains legitimate warngings that are neither clear from common knowledge, the documentation or the code directly -> might be ok
->
-> #### If you completely delete the comment, are we lost?
->
-> No -> delete
+#### What code change would be needed to make this comment wrong?
 
+Only very little -> bad comment
+Massive structural change -> might be ok
+
+#### Does the comment contain information that clearly is in the documentation (API, npm, online, etc)?
+
+Yes -> bad comment
+
+#### Does the comment contain the word "not" or a negation?
+
+It contains negative pharsing without necessity -> bad comment
+It contains legitimate warngings that are neither clear from common knowledge, the documentation or the code directly -> might be ok
+
+#### If you completely delete the comment, are we lost?
+
+No -> delete
+
+### Is the content of the comment already contained in the following code and the name?
+
+Yes -> delete
 ### Line-breaks (in comments)
 
-> * Never mechanically hard-wrap.
-> * Never strip an intentional break.
-> * Let the editor soft-wrap.
+* Never mechanically hard-wrap.
+* Never strip an intentional break.
+* Let the editor soft-wrap.
 
 ### Hard Rules
 
-> - NO TYPE CHECKING
-> - NO TEST RUNNING (this should be obvious)
-> - NO Research runs! If something is not clear, ask the user. Never try to understand the context by researching it in the codebase or online.
+- NO TYPE CHECKING
+- NO TEST RUNNING (this should be obvious)
+- NO Research runs! If something is not clear, ask the user. Never try to understand the context by researching it in the codebase or online.
 
 ## Rules — Better Comments and naming (summary, from the global instruction files)
 
