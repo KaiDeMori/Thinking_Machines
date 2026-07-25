@@ -91,3 +91,5 @@ State which of Delete/Reflow/Rewrite/Keep each comment gets, as you go — don't
 The golden question for judging any Delete/Rewrite call on a concrete value, name, or fact: what would a code change do to this comment? If a nearby code change could make it quietly wrong without anyone touching it, it doesn't belong in prose (see the rules recap above).
 
 No subagents or workflows for this by default: workflow-agent claims about "is this comment redundant" would need the same manual verification as doing it directly, and adversarial review isn't a default here either (`prompts/Workflows_and_reviews.md`). If a specific area turns out large enough to want delegating, that's a separate ask — named agent(s), model, and why, before spawning anything.
+
+NO TYPE CHECKING OR TEST RUNNING (this should be obvious)

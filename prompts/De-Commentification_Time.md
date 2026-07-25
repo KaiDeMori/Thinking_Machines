@@ -52,3 +52,5 @@ What would a code change do to this comment? If a comment repeats a value, a nam
 
 As usual, we start by doing the following:
 Recite the rules for better comments, line-breaks and naming in a list (brief short sentences)
+
+NO TYPE CHECKING OR TEST RUNNING (this should be obvious)
