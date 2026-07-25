@@ -21,5 +21,14 @@ Create a new file `De-Commentification_plan.md` that details the shenanigans we 
 
 And remember: foul language and some cursin' can be fun, but morbid metahphors are a no-go.
 
+## Per-file process
+
+For every comment found clasify first:
+- **Delete** — restates the code, decorative XML/JSDoc that only repeats the function name, or otherwise adds nothing.
+- **Rewrite** — worth keeping but violates a rule as stated (a stray date, a project name, a concrete value that isn't needed, a "what" instead of a "why").
+- **Keep** — already compliant, leave it.
+
+**reflow** (only removing the line-breaks) only makes sense for "Keep" cases.
+
 As usual, we start by doing the following:
 Recite the rules for better comments, line-breaks and naming in a list (brief short sentences)
