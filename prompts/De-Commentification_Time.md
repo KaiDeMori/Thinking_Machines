@@ -13,6 +13,8 @@ Almost ZEN ☸
 
 Apart from our "Better Comments" rules, ther might be some necessary and project specific reading material attached too 😊.
 
+There are also a lot of comments that violate the "no hard line-breaks" rule and have line breaks mid-sentence all over them. As we both know that is unacceptable and becomes comical when a modern editor breaks those lines *again*.
+
 As usual, we start by dividing our "playing field" into manageable areas.
 
 Create a new file `De-Commentification_plan.md` that details the shenanigans we have ahead of us 🤭
