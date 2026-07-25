@@ -4,7 +4,9 @@ Apart from our "Better Comments" rules, there might be some necessary and projec
 
 We always divide our "playing field" into manageable areas before we start with the edits.
 
-Remember: foul language and some cursin' can be fun, but morbid metahphors are a no-go.
+Remember: NO morbid or flowery metahphors! 
+Never use: "kill", "survive", "die", etc.
+Use precise technical terms instead: "delete", "remove", "keep", etc.
 
 ## Per-file process
 
@@ -13,8 +15,6 @@ For every comment found clasify first:
 - **Rewrite** — worth keeping but violates a rule as stated (a stray date, a project name, a concrete value that isn't needed, a "what" instead of a "why").
 - **Rename** — the name (method, property, etc.) is bad. This is a code change and not part of this task. Resolution: Remove the bad comment and replace with `// RENAME_NEEDED`. Reason: We do a targeted sparate session to find better names (which is really hard btw and therefore out-of-scope here).
 - **Keep** — already compliant, leave it.
-
-**reflow** (only removing the line-breaks) only makes sense for "Keep" cases.
 
 ## Comments — the checklist
 
@@ -40,11 +40,6 @@ Yes -> bad comment
 
 It contains negative pharsing without necessity -> bad comment
 It contains legitimate warngings that are neither clear from common knowledge, the documentation or the code directly -> might be ok
-
-### Does the comment only needs a reflow?
-
-Yes -> You are wrong and just getting lazy 😉
-But it really only needs a reflow -> Think again!
 
 ### If you completely delete the comment, are we lost?
 
