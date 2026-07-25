@@ -169,8 +169,10 @@ export function build_prose_layers(selected_intent: Available_intent): Otis_pros
 // Replay is direct concatenation of each prior turn's own stored transcript, in order — nothing
 // rebuilt, nothing re-escaped or re-rendered. A turn that stored an empty transcript
 // (compose_turn_transcript below — a request failure with no response) contributes nothing and
-// drops out of the prefix for free.
-export function replayed_prefix_from_turns(prior_turns: Stored_turn[]): Message_param[] {
+// drops out of the prefix for free. Typed structurally rather than against Stored_turn so
+// meet-Otis's Stored_conversation_turn — which carries the same messages field but not the rest
+// of a topic turn's shape — replays through this same function rather than a duplicate.
+export function replayed_prefix_from_turns(prior_turns: { messages?: Message_param[] }[]): Message_param[] {
   return prior_turns.flatMap((turn) => turn.messages ?? []);
 }
 

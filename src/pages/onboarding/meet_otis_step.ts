@@ -8,13 +8,18 @@ import type { Tool } from "../../anthropic/anthropic_types";
 import type { Navigate } from "../../app_router";
 import { set_log_key } from "../../diagnostics/file_log";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
-import { language_hint_for_locale } from "../../localisation/language_hint";
-import { resolve_locale_id } from "../../localisation/locale";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
+import { render_meeting_opening } from "../../otis/meeting_opening";
+import { build_user_context_for_current_user } from "../../otis/otis_user_context";
 import { realm_tool_bundle } from "../../otis/realm_tools";
 import { run_otis_turn } from "../../otis/run_otis_turn";
-import { escape_shown_in_chat_markers } from "../../otis/shown_in_chat";
+import { render_standing_note } from "../../otis/standing_note";
 import { otis_tool_bundles, type Tool_bundle } from "../../otis/tool_composition";
+import {
+  compose_new_user_message,
+  compose_turn_transcript,
+  replayed_prefix_from_turns,
+} from "../../otis/topic_turn";
 import {
   otis_character_layer,
   otis_meet_otis_script_layer,
@@ -23,7 +28,6 @@ import {
 import {
   append_conversation_turn,
   build_conversation_turn_record,
-  conversation_turns_to_messages,
   read_conversation,
   store_conversation_reply,
   type Stored_conversation_turn,
@@ -83,7 +87,6 @@ async function initialize_meet_otis_step(
     return;
   }
   const user_id = current_user.user_id;
-  const language_hint = language_hint_for_locale(resolve_locale_id(current_user.language));
 
   const reply_container = document.createElement("div");
   reply_container.className = "otis-reply";
@@ -146,7 +149,7 @@ async function initialize_meet_otis_step(
     turn_in_flight = in_flight;
     send_button.disabled = in_flight;
     rather_not_say_button.disabled = in_flight;
-    rather_not_say_button.hidden = turns.length > 1;
+    rather_not_say_button.hidden = turns.length > 0;
     composer.hidden = in_flight || wrapped;
   }
 
@@ -156,7 +159,8 @@ async function initialize_meet_otis_step(
   }
 
   function render_latest_reply(): void {
-    const latest_reply = [...turns].reverse().find((turn) => turn.otis_reply)?.otis_reply ?? "";
+    const latest_from_turns = [...turns].reverse().find((turn) => turn.otis_reply)?.otis_reply;
+    const latest_reply = latest_from_turns ?? text.onboarding.meet_otis.otis_opening_paragraphs.join("\n\n");
     reply_container.innerHTML = render_markdown_to_safe_html(latest_reply);
   }
 
@@ -203,6 +207,8 @@ async function initialize_meet_otis_step(
           };
         },
       };
+      const user_context = await build_user_context_for_current_user();
+      const new_user_message = compose_new_user_message(pending_turn.user_message);
       const outcome = await run_otis_turn({
         api_key,
         prose_layers: {
@@ -210,14 +216,11 @@ async function initialize_meet_otis_step(
           intent: otis_meet_otis_script_layer,
           notebook_stance: otis_notebook_stance_layer,
         },
-        language_hint,
-        conversation_opening: [],
-        standing_note: null,
-        replayed_turns: conversation_turns_to_messages(turns.slice(0, -1), escape_shown_in_chat_markers),
-        new_user_message: {
-          role: "user",
-          content: escape_shown_in_chat_markers(pending_turn.user_message),
-        },
+        language_hint: user_context.language_hint,
+        conversation_opening: render_meeting_opening(text.onboarding.meet_otis),
+        standing_note: render_standing_note(user_context),
+        replayed_turns: replayed_prefix_from_turns(turns.slice(0, -1)),
+        new_user_message,
         tool_bundles: [...otis_tool_bundles(user_id), realm_tool_bundle, end_meeting_bundle],
         model: otis_model,
         max_tokens: reply_max_tokens,
@@ -231,12 +234,15 @@ async function initialize_meet_otis_step(
       const closes_meeting = pending_turn.wraps || otis_ended_meeting;
       // A reply_ready reply always carries non-empty text now (an empty reply resolves to reply_empty, caught above), so no empty-reply fallback is reachable here.
       const reply_to_store = outcome.reply_text;
+      const turn_messages = compose_turn_transcript(new_user_message, outcome);
       pending_turn.otis_reply = reply_to_store;
+      pending_turn.messages = turn_messages;
+      pending_turn.message_id = outcome.message_id;
       await store_conversation_reply(
         user_id,
         meet_otis_conversation_kind,
         pending_turn.turn_id,
-        reply_to_store,
+        { otis_reply: reply_to_store, messages: turn_messages, message_id: outcome.message_id },
         closes_meeting,
       );
       status_line.textContent = "";
@@ -271,14 +277,6 @@ async function initialize_meet_otis_step(
 
     const last_turn = turns[turns.length - 1];
     if (!last_turn) {
-      const opening_turn = build_conversation_turn_record(
-        text.onboarding.meet_otis.sit_down_message,
-        false,
-      );
-      opening_turn.otis_reply = text.onboarding.meet_otis.otis_opening_paragraphs.join("\n\n");
-      await append_conversation_turn(user_id, meet_otis_conversation_kind, opening_turn);
-      turns.push(opening_turn);
-      render_latest_reply();
       set_in_flight(false);
       prompt_input.focus();
     } else if (last_turn.otis_reply === null) {

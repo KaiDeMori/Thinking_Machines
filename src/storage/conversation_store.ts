@@ -14,6 +14,10 @@ export interface Stored_conversation_turn {
   otis_reply: string | null;
   wraps: boolean;
   created_at: string;
+  // The verbatim wire transcript this turn contributes, and the terminal response's own id —
+  // mirrors Stored_turn. Absent until the turn's reply is stored.
+  messages?: Message_param[];
+  message_id?: string | null;
 }
 
 export interface Stored_conversation {
@@ -35,23 +39,6 @@ export function build_conversation_turn_record(
     wraps,
     created_at: new Date().toISOString(),
   };
-}
-
-// escape_text is injected by the otis-layer caller (the shown_in_chat marker guarantee is an
-// otis-prompt concern; storage stays free of that dependency). It defaults to identity so this
-// pure storage→message mapping is unchanged for any caller that does not opt in.
-export function conversation_turns_to_messages(
-  turns: Stored_conversation_turn[],
-  escape_text: (text: string) => string = (text) => text,
-): Message_param[] {
-  const messages: Message_param[] = [];
-  for (const turn of turns) {
-    messages.push({ role: "user", content: escape_text(turn.user_message) });
-    if (turn.otis_reply) {
-      messages.push({ role: "assistant", content: escape_text(turn.otis_reply) });
-    }
-  }
-  return messages;
 }
 
 export async function read_conversation(
@@ -88,13 +75,15 @@ export async function store_conversation_reply(
   user_id: string,
   conversation_kind: Conversation_kind,
   turn_id: string,
-  otis_reply: string,
+  parts: { otis_reply: string; messages: Message_param[]; message_id: string | null },
   wraps_conversation: boolean = false,
 ): Promise<void> {
   await mutate_conversation(user_id, conversation_kind, (conversation) => {
     const turn = conversation.turns.find((candidate) => candidate.turn_id === turn_id);
     if (turn) {
-      turn.otis_reply = otis_reply;
+      turn.otis_reply = parts.otis_reply;
+      turn.messages = parts.messages;
+      turn.message_id = parts.message_id;
     }
     if (wraps_conversation) {
       conversation.wrapped = true;
