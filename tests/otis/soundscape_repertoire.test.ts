@@ -15,8 +15,7 @@ describe("soundscape_repertoire — the real, glob-assembled export", () => {
   });
 
   it("has exactly one source heading per repertoire file", () => {
-    // This count is the manual guard on repertoire discovery — update it whenever a file is
-    // added to or removed from otis/soundscapes/repertoire/.
+    // This count is the manual guard on repertoire discovery — update it whenever a file is added to or removed from otis/soundscapes/repertoire/.
     const heading_count = (soundscape_repertoire.match(/^# /gm) ?? []).length;
     expect(heading_count).toBe(6);
   });

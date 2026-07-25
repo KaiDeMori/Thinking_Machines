@@ -29,9 +29,7 @@ const example_record = {
   sources: [{ title: "Encyclopaedia", url: "https://source.example/eiffel" }],
 };
 
-// Shaped to satisfy both renderer parameter types at once — Tool_entry_renderer.to_otis takes the
-// transient Tool_call_entry (call_input included), to_user takes the persisted Stored_tool_result
-// (turn_id included, call_input dropped) — so one literal here covers both call sites below.
+// Shaped to satisfy both renderer parameter types at once — Tool_entry_renderer.to_otis takes the transient Tool_call_entry (call_input included), to_user takes the persisted Stored_tool_result (turn_id included, call_input dropped) — so one literal here covers both call sites below.
 type Test_entry = Tool_call_entry & Pick<Stored_tool_result, "turn_id">;
 
 function ok_entry(): Test_entry {
@@ -54,8 +52,7 @@ function error_entry(status: string, detail?: string): Test_entry {
   };
 }
 
-// The dispatch renders its own wire text by calling the renderer directly — this mirrors that
-// call exactly, so the dispatch tests below verify delegation rather than re-deriving content.
+// The dispatch renders its own wire text by calling the renderer directly — this mirrors that call exactly, so the dispatch tests below verify delegation rather than re-deriving content.
 function expected_text(call_input: unknown, result: Tool_entry_result): string {
   return ruse_generator_entry_renderer.to_otis({
     tool_name: ruse_generator_tool_name,

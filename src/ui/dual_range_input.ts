@@ -1,14 +1,9 @@
 // Combines two native <input type="range"> elements into one dual-thumb "region" slider.
 // Adapted from Stanko's dual-range-input (MIT): https://github.com/stanko/dual-range-input
 //
-// The two inputs sit side by side in a flex row. Their widths are resized via flex-basis so
-// their tracks meet at the midpoint between the two selected values, and each input's own
-// min/max attribute is pinned to that midpoint — so the thumbs can never cross.
+// The two inputs sit side by side in a flex row. Their widths are resized via flex-basis so their tracks meet at the midpoint between the two selected values, and each input's own min/max attribute is pinned to that midpoint — so the thumbs can never cross.
 //
-// Each input also gets a `--fill-pos` custom property marking where the selected region begins
-// on its track, so the stylesheet can paint the fill between the two thumbs. The value folds in
-// the thumb-width correction, so the colour boundary lands under the thumb centre rather than at
-// the track edge (the thumb travel is inset by half a thumb at each end).
+// Each input also gets a `--fill-pos` custom property marking where the selected region begins on its track, so the stylesheet can paint the fill between the two thumbs. The value folds in the thumb-width correction, so the colour boundary lands under the thumb centre rather than at the track edge (the thumb travel is inset by half a thumb at each end).
 
 export interface Dual_range_input {
   update(method?: "floor" | "ceil"): void;
@@ -58,8 +53,7 @@ export function combine_into_dual_range_input(
   }
 
   function set_values(min_value: number, max_value: number): void {
-    // Widen back to the full domain first so the assignments below can't get clamped by
-    // whatever midpoint was pinned from a previous interaction.
+    // Widen back to the full domain first so the assignments below can't get clamped by whatever midpoint was pinned from a previous interaction.
     min_input.max = String(domain_max);
     max_input.min = String(domain_min);
     min_input.value = String(min_value);

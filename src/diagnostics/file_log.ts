@@ -3,10 +3,7 @@ import { file_log_route } from "../dev/file_log_route";
 
 // The master switch for the whole feature; set to false to turn all file logging off.
 const file_logging_enabled = true;
-// De-duplication is unconditional — the log records each message once, verbatim, never the re-sent
-// history. This flag governs only whether a logged envelope's content is shrunk: on, the system
-// prompt becomes its line count and tool descriptions a marker; off keeps them verbatim. Only
-// consulted while file logging is active.
+// De-duplication is unconditional — the log records each message once, verbatim, never the re-sent history. This flag governs only whether a logged envelope's content is shrunk: on, the system prompt becomes its line count and tool descriptions a marker; off keeps them verbatim. Only consulted while file logging is active.
 const create_abbreviated_logs = true;
 const default_log_key = "session";
 
@@ -40,8 +37,7 @@ export function log_turn_start(parts: {
   ]
     .filter(Boolean)
     .join(" ");
-  // The new user prompt is a conversation event, logged here once as it happens — so the re-sent
-  // history in the request never has to be logged to capture it.
+  // The new user prompt is a conversation event, logged here once as it happens — so the re-sent history in the request never has to be logged to capture it.
   const sections: Log_section[] =
     parts.user_prompt !== undefined ? [{ title: "user_prompt", body: parts.user_prompt }] : [];
   append_log_entry(`turn_start · ${parts.label} · ${summary}`, sections);
@@ -51,10 +47,7 @@ export function log_turn_outcome(detail: string): void {
   append_log_entry(`turn_outcome · ${detail}`, []);
 }
 
-// The turn path logs its conversation as events (the prompt at turn start, replies as responses,
-// tool results as tool calls), so a request only needs to contribute its envelope — and only when it
-// changed since the last one for this topic. A single-shot call (no incremental flag) carries its own
-// prompt in its messages and nothing logs it elsewhere, so it logs its whole request once.
+// The turn path logs its conversation as events (the prompt at turn start, replies as responses, tool results as tool calls), so a request only needs to contribute its envelope — and only when it changed since the last one for this topic. A single-shot call (no incremental flag) carries its own prompt in its messages and nothing logs it elsewhere, so it logs its whole request once.
 export function log_model_request(parts: {
   round: number;
   request: Message_create_params;

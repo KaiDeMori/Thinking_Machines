@@ -99,10 +99,7 @@ interface Flower_render {
   leaf_color: string;
 }
 
-// The grass baseline shared by every built-in style. Lengths are fractions of viewport height so
-// the scene keeps its proportions across window sizes; counts are per full width. Styles differ
-// only in their flowers; clone_style deep-copies before the sliders mutate anything, so these
-// stay pristine.
+// The grass baseline shared by every built-in style. Lengths are fractions of viewport height so the scene keeps its proportions across window sizes; counts are per full width. Styles differ only in their flowers; clone_style deep-copies before the sliders mutate anything, so these stay pristine.
 const base_near_fringe: Fringe_spec = {
   enabled: false,
   spacing_pixels: 7,
@@ -119,8 +116,7 @@ const base_far_fringe: Fringe_spec = {
   height_min_fraction: 0.008,
   height_max_fraction: 0.018,
   base_width_fraction: 0.0035,
-  // Only sprout where the far crest clears the near crest by this margin, so far blades live in
-  // the open sky band and never float over the nearer hill.
+  // Only sprout where the far crest clears the near crest by this margin, so far blades live in the open sky band and never float over the nearer hill.
   clearance_fraction: 0.012,
 };
 
@@ -136,21 +132,16 @@ const base_field: Field_spec = {
   // Depth 0 (at the crest) to depth 1 (screen bottom) scales a tuft between these.
   near_scale: 0.6,
   far_scale: 1.7,
-  // Each tuft roots its blades inside an ellipse (its ground footprint). The horizontal
-  // semi-axis is a bounded random between these two fractions of viewport height; the vertical
-  // semi-axis is that value times footprint_roundness, faking a ground plane seen at a shallow
-  // angle. Both axes are then scaled by the tuft's depth.
+  // Each tuft roots its blades inside an ellipse (its ground footprint). The horizontal semi-axis is a bounded random between these two fractions of viewport height; the vertical semi-axis is that value times footprint_roundness, faking a ground plane seen at a shallow angle. Both axes are then scaled by the tuft's depth.
   footprint_min_fraction: 0.012,
   footprint_max_fraction: 0.032,
   // Vertical-to-horizontal axis ratio of the footprint ellipse: 1 is a circle, lower is flatter.
   footprint_roundness: 0.42,
-  // When true, a tuft's depth scale shrinks blade width and sideways curve as well as height,
-  // so distant blades recede uniformly instead of only getting shorter.
+  // When true, a tuft's depth scale shrinks blade width and sideways curve as well as height, so distant blades recede uniformly instead of only getting shorter.
   depth_scales_whole_blade: true,
 };
 
-// Named look packages. The grass is shared; each sets its own flower density, size and — the
-// reason these exist — its per-flower colour jitter (hue°, saturation%, lightness%).
+// Named look packages. The grass is shared; each sets its own flower density, size and — the reason these exist — its per-flower colour jitter (hue°, saturation%, lightness%).
 const flora_styles: Flora_style[] = [
   {
     name: "Natural",
@@ -161,8 +152,7 @@ const flora_styles: Flora_style[] = [
     flowers: {
       count: 120,
       size_scale: 0.3,
-      // Flowers may spawn this fraction of the width beyond each edge, so some peek in from just
-      // off-screen instead of leaving a bare margin.
+      // Flowers may spawn this fraction of the width beyond each edge, so some peek in from just off-screen instead of leaving a bare margin.
       spawn_overflow_fraction: 0.06,
       stem_height_min_fraction: 0.04,
       stem_height_max_fraction: 0.085,
@@ -222,11 +212,7 @@ function clone_style(style: Flora_style): Flora_style {
   return structuredClone(style);
 }
 
-// The live, mutable scene settings the sliders drive. Its style half starts as a clone of the
-// default style; seed and the growth animation are scene and runtime concerns, so they sit
-// outside the styles. Growth rises grass from 0 at a constant rate; once it reaches
-// flowers.start_at_grass_scale the flowers begin to open, slower. Everything stays static between
-// updates — only the two scale factors change over real time.
+// The live, mutable scene settings the sliders drive. Its style half starts as a clone of the default style; seed and the growth animation are scene and runtime concerns, so they sit outside the styles. Growth rises grass from 0 at a constant rate; once it reaches flowers.start_at_grass_scale the flowers begin to open, slower. Everything stays static between updates — only the two scale factors change over real time.
 const default_style = clone_style(flora_styles[0]);
 
 const config = {
@@ -264,12 +250,10 @@ const flower_palette = [
   { petal: "#b98ce0", center: "#ffce3d", petals: 6 },
 ];
 
-// Must equal --thumb-width on .panel-dual-range in the page stylesheet; the dual-range resize
-// math and the CSS that reserves thumb space both depend on this being the same value.
+// Must equal --thumb-width on .panel-dual-range in the page stylesheet; the dual-range resize math and the CSS that reserves thumb space both depend on this being the same value.
 const DUAL_RANGE_THUMB_WIDTH_PIXELS = 14;
 
-// Two standard deviations of the Gaussian scatter land on the footprint ellipse's rim, so the
-// bulk of a tuft's blades cluster near its centre and thin out toward the edge.
+// Two standard deviations of the Gaussian scatter land on the footprint ellipse's rim, so the bulk of a tuft's blades cluster near its centre and thin out toward the edge.
 const FOOTPRINT_RIM_SIGMAS = 2;
 
 function require_element<T extends Element>(selector: string): T {
@@ -289,8 +273,7 @@ let view_height = 0;
 let seed = config.seed;
 let sprites: Sprite[] = [];
 
-// Every bound control registers a function here that re-reads its value from config; applying a
-// style calls them all so the panel snaps to the new preset.
+// Every bound control registers a function here that re-reads its value from config; applying a style calls them all so the panel snaps to the new preset.
 const control_reloaders: Array<() => void> = [];
 
 /** Seeded mulberry32 generator; same routine the project's visuals use, so a seed
@@ -471,8 +454,7 @@ function make_field_tufts(rng: Rng): Sprite[] {
     const blades: Blade[] = [];
     const count = random_int(rng, spec.blades_per_tuft_min, spec.blades_per_tuft_max);
     for (let step = 0; step < count; step += 1) {
-      // Gaussian offset within the footprint ellipse, clamped to its rim so a rare long tail
-      // can't fling a blade far outside the clump.
+      // Gaussian offset within the footprint ellipse, clamped to its rim so a rare long tail can't fling a blade far outside the clump.
       let unit_x = standard_normal(rng) / FOOTPRINT_RIM_SIGMAS;
       let unit_y = standard_normal(rng) / FOOTPRINT_RIM_SIGMAS;
       const unit_radius = Math.hypot(unit_x, unit_y);
@@ -481,8 +463,7 @@ function make_field_tufts(rng: Rng): Sprite[] {
         unit_y /= unit_radius;
       }
       const base_x = root_x + unit_x * horizontal_radius;
-      // Grass roots on the ground, so tuck any blade whose offset lifted its base above the near
-      // crest back down onto the crest at that blade's own x — no blades left hanging over the horizon.
+      // Grass roots on the ground, so tuck any blade whose offset lifted its base above the near crest back down onto the crest at that blade's own x — no blades left hanging over the horizon.
       const base_y = Math.max(root_y + unit_y * vertical_radius, near_crest_y(base_x));
       const blade = make_blade(rng, base_x, base_y, spec, depth, false);
       blade.height *= scale;
@@ -686,8 +667,7 @@ function regenerate(): void {
   rebuild();
 }
 
-// Slider drags fire many events per second; a rAF gate collapses each burst into one
-// rebuild so tuning stays smooth even at high tuft counts.
+// Slider drags fire many events per second; a rAF gate collapses each burst into one rebuild so tuning stays smooth even at high tuft counts.
 let regenerate_scheduled = false;
 function schedule_regenerate(): void {
   if (regenerate_scheduled) {
@@ -881,8 +861,7 @@ grow_toggle.addEventListener("click", () => {
   growth_running = !growth_running;
   grow_toggle.textContent = growth_running ? "Pause" : "Grow";
   if (growth_running) {
-    // A fresh timestamp baseline (delta 0) so a long pause never jumps the timeline,
-    // and a full interval so the first frame applies growth immediately.
+    // A fresh timestamp baseline (delta 0) so a long pause never jumps the timeline, and a full interval so the first frame applies growth immediately.
     growth_last_timestamp = 0;
     growth_since_update = growth.update_interval_seconds;
     requestAnimationFrame(growth_frame);

@@ -103,8 +103,7 @@ describe("evaluate_read_realm", () => {
 });
 
 describe("the authored realm registry", () => {
-  // This list is the manual guard on realm discovery — update it whenever a realm file is added or
-  // removed. "pirates" is the in-vivo smoke-test realm, kept in the roster on purpose.
+  // This list is the manual guard on realm discovery — update it whenever a realm file is added or removed. "pirates" is the in-vivo smoke-test realm, kept in the roster on purpose.
   const expected_names = ["enough", "online", "pirates", "scaffold_yield", "soundscape", "tender"];
 
   it("loads the authored realms with non-empty descriptions and bodies", () => {
