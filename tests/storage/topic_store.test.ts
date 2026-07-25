@@ -29,10 +29,10 @@ describe("topic_store — derive_topic_title", () => {
 });
 
 describe("topic_store — build_pending_turn_record", () => {
-  it("starts a turn awaiting a reply with no reply text yet", () => {
+  it("starts a turn awaiting a reply with no transcript yet", () => {
     const turn = build_pending_turn_record({ intent_id: "discussion", user_prompt: "Hello" });
     expect(turn.turn_status).toBe("awaiting_reply");
-    expect(turn.otis_reply).toBeNull();
+    expect(turn.messages).toBeUndefined();
     expect(turn.intent_id).toBe("discussion");
     expect(turn.user_prompt).toBe("Hello");
   });

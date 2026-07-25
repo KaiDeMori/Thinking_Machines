@@ -20,8 +20,9 @@ interface Stored_request_failure_fields {
 
 // The persisted discriminant of a resolved failure — a loose-string mirror of the nine
 // Otis_reply_outcome failures in anthropic_client_seam.ts, minus the entries (they live in the
-// tool_results side table) and minus the truncated partial reply (it rides otis_reply). The renderer
-// derives every notice and background line from this; no rendered text is stored.
+// tool_results side table) and minus the reply text (it is recovered from the transcript at
+// render time — topic_turn.ts's reply_text_of_transcript). The renderer derives every notice and
+// background line from this; no rendered text is stored.
 export type Stored_reply_status =
   | { status: "reply_truncated"; output_tokens?: number }
   | { status: "reply_empty"; content_block_types: string[] }
@@ -36,14 +37,13 @@ export interface Stored_turn {
   turn_id: string;
   intent_id: string;
   user_prompt: string;
-  otis_reply: string | null;
   turn_status: "awaiting_reply" | "ready_to_reveal" | "complete";
   created_at: string;
   resolved_status?: Stored_reply_status;
   // The verbatim wire transcript this turn contributes — new_user_message plus everything
   // exchanged with the model — and the terminal response's own id. Absent while the turn is
-  // awaiting_reply; nothing reads either field yet
-  // (planning/Conversation_History_and_Caching_implementation_plan.md, Step 4).
+  // awaiting_reply. Read by replay (topic_turn.ts's replayed_prefix_from_turns), the tool-result
+  // side table join, and the UI's transcript-derived rendering (conversation_page.ts).
   messages?: Message_param[];
   message_id?: string | null;
 }
@@ -65,7 +65,6 @@ export function build_pending_turn_record(parts: {
     turn_id: crypto.randomUUID(),
     intent_id: parts.intent_id,
     user_prompt: parts.user_prompt,
-    otis_reply: null,
     turn_status: "awaiting_reply",
     created_at: new Date().toISOString(),
   };
@@ -152,7 +151,6 @@ export async function store_reply_awaiting_reveal(
   topic_id: string,
   turn_id: string,
   parts: {
-    otis_reply: string;
     messages: Message_param[];
     message_id: string | null;
   },
@@ -160,7 +158,6 @@ export async function store_reply_awaiting_reveal(
   await mutate_topic(topic_id, (topic) => {
     const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
     if (turn) {
-      turn.otis_reply = parts.otis_reply;
       turn.messages = parts.messages;
       turn.message_id = parts.message_id;
       turn.turn_status = "ready_to_reveal";
@@ -169,13 +166,13 @@ export async function store_reply_awaiting_reveal(
 }
 
 // A turn that resolved to a failure state persists straight to `complete` — never `ready_to_reveal`
-// — so it skips the deferred reveal and never re-runs on reload. The partial reply (truncation) or
-// null rides otis_reply; the discriminant and its payload ride resolved_status.
+// — so it skips the deferred reveal and never re-runs on reload. The reply text, partial or not,
+// is recovered from the transcript at render time; the discriminant and its payload ride
+// resolved_status.
 export async function store_resolved_failure(
   topic_id: string,
   turn_id: string,
   parts: {
-    otis_reply: string | null;
     resolved_status: Stored_reply_status;
     messages: Message_param[];
     message_id: string | null;
@@ -184,7 +181,6 @@ export async function store_resolved_failure(
   await mutate_topic(topic_id, (topic) => {
     const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
     if (turn) {
-      turn.otis_reply = parts.otis_reply;
       turn.resolved_status = parts.resolved_status;
       turn.messages = parts.messages;
       turn.message_id = parts.message_id;

@@ -1,5 +1,6 @@
 import { request_side_call } from "../anthropic/side_call";
 import { auxiliary_model } from "../anthropic/anthropic_models";
+import { reply_text_of_transcript } from "../otis/topic_turn";
 import { read_active_topic } from "../storage/topic_store";
 import { read_current_user_id } from "../storage/user_store";
 import { read_person_information } from "../storage/person_information_store";
@@ -69,7 +70,8 @@ async function read_conversation_excerpt(): Promise<string> {
   const parts: string[] = [];
   for (const turn of active_topic.turns) {
     if (turn.user_prompt.trim()) parts.push(turn.user_prompt.trim());
-    if (turn.otis_reply?.trim()) parts.push(turn.otis_reply.trim());
+    const reply_text = reply_text_of_transcript(turn.messages ?? []);
+    if (reply_text) parts.push(reply_text);
   }
   return parts.join("\n\n");
 }

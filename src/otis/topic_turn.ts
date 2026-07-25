@@ -5,7 +5,7 @@ import {
   otis_reasoning_effort,
   otis_thinking_type,
 } from "../anthropic/anthropic_models";
-import type { Message_param } from "../anthropic/anthropic_types";
+import type { Message_param, Text_block_param, Tool_use_block_param } from "../anthropic/anthropic_types";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { log_turn_outcome, log_turn_start, set_log_key } from "../diagnostics/file_log";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
@@ -97,7 +97,6 @@ export async function execute_pending_turn(
     log_turn_outcome(failure_detail);
     await apply_artificial_thinking_delay();
     await store_resolved_failure(topic_id, pending_turn.turn_id, {
-      otis_reply: outcome.status === "reply_truncated" ? outcome.reply_text : null,
       resolved_status: to_stored_reply_status(outcome),
       messages: turn_messages,
       message_id: outcome.message_id,
@@ -110,14 +109,15 @@ export async function execute_pending_turn(
   await apply_artificial_thinking_delay();
 
   await store_reply_awaiting_reveal(topic_id, pending_turn.turn_id, {
-    otis_reply: outcome.reply_text,
     messages: turn_messages,
     message_id: outcome.message_id,
   });
   return { kind: "reply_ready" };
 }
 
-// Maps a resolved failure Otis_reply_outcome to its persisted form — dropping the entries (they persist separately in tool_entries) and the truncated partial reply (it rides otis_reply).
+// Maps a resolved failure Otis_reply_outcome to its persisted form — dropping the entries (they
+// persist separately in the tool_results side table) and the reply text (it is recovered from the
+// transcript at render time, however partial).
 export function to_stored_reply_status(
   outcome: Exclude<Otis_reply_outcome, { status: "reply_ready" }>,
 ): Stored_reply_status {
@@ -178,6 +178,34 @@ export function compose_turn_transcript(
   outcome: Otis_reply_outcome,
 ): Message_param[] {
   return outcome.message_id === null ? [] : [new_user_message, ...outcome.messages];
+}
+
+// What the UI shows as Otis's reply: the text blocks of the turn's closing assistant message,
+// joined and trimmed the same way extract_all_text does in anthropic_client_seam.ts, so the
+// recovered string matches what was previously stored verbatim. The closing assistant message is
+// not always the transcript's last element — tool_rounds_exhausted trails it with a synthetic
+// user tool_result (Step 2) — so this searches from the end rather than reading the last entry.
+export function reply_text_of_transcript(messages: Message_param[]): string {
+  const closing_assistant_message = [...messages].reverse().find((message) => message.role === "assistant");
+  if (!closing_assistant_message) return "";
+  const content = closing_assistant_message.content;
+  if (typeof content === "string") return content.trim();
+  return content
+    .filter((block): block is Text_block_param => block.type === "text")
+    .map((block) => block.text)
+    .join("\n")
+    .trim();
+}
+
+// The order tool statements render in: the model's own call order, not the side table's storage
+// order (its key is the model's random tool_use_id, not a sequence).
+export function tool_use_ids_in_transcript_order(messages: Message_param[]): string[] {
+  return messages.flatMap((message) => {
+    if (typeof message.content === "string") return [];
+    return message.content
+      .filter((block): block is Tool_use_block_param => block.type === "tool_use")
+      .map((block) => block.id);
+  });
 }
 
 // The request-time home of the outgoing user message: the escape that guarantees no stray

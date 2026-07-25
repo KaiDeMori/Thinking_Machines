@@ -24,6 +24,7 @@ export type Tool_use_block = Anthropic.Beta.BetaToolUseBlock;
 export type Tool_use_block_param = Anthropic.Beta.BetaToolUseBlockParam;
 export type Tool_result_block_param = Anthropic.Beta.BetaToolResultBlockParam;
 export type Text_block = Anthropic.Beta.BetaTextBlock;
+export type Text_block_param = Anthropic.Beta.BetaTextBlockParam;
 export type Refusal_stop_details = Anthropic.Beta.BetaRefusalStopDetails;
 export type Output_config = Anthropic.Beta.BetaOutputConfig;
 export type Thinking_config_param = Anthropic.Beta.BetaThinkingConfigParam;

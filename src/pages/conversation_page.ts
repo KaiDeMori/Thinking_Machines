@@ -1,6 +1,7 @@
 import "../styles/conversation_page.css";
 import { render_markdown_to_safe_html } from "../markdown/render_markdown";
 
+import type { Message_param } from "../anthropic/anthropic_types";
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
@@ -16,7 +17,11 @@ import {
 } from "../storage/topic_store";
 import { read_tool_results_for_turns, type Stored_tool_result } from "../storage/tool_result_store";
 import { create_prompt_box } from "./prompt_box";
-import { execute_pending_turn } from "../otis/topic_turn";
+import {
+  execute_pending_turn,
+  reply_text_of_transcript,
+  tool_use_ids_in_transcript_order,
+} from "../otis/topic_turn";
 import { chat_notice_for } from "../otis/system_notices";
 import { render_entries_to_user } from "../otis/tool_entry_registry";
 import { resume_topic_session } from "./topic_session";
@@ -211,7 +216,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   async function prepare_reveal_from_storage(): Promise<void> {
     const refreshed = await read_active_topic();
     const ready_turn = latest_turn_with_status(refreshed?.turns ?? [], "ready_to_reveal");
-    if (!ready_turn?.otis_reply) {
+    if (!ready_turn?.messages?.length) {
       pending_reveal_html = null;
       pending_reveal_turn_id = null;
       return;
@@ -314,16 +319,32 @@ function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
 
 // One canonical projection of a turn to HTML — the tool-presented statement blocks (currently the
 // ruse) ahead of Otis's reply, and, on a resolved failure, the system notice spoken by the
-// machinery after it — so the live replay view and the reveal moment render identically.
+// machinery after it — so the live replay view and the reveal moment render identically. Reply
+// text and tool-statement order are both derived from the turn's own transcript, never stored
+// separately (planning/Conversation_History_and_Caching_implementation_plan.md, Step 7).
 function compose_turn_html(turn: Stored_turn | undefined, tool_results: Stored_tool_result[]): string {
-  const statement_blocks = render_entries_to_user(tool_results)
+  const messages = turn?.messages ?? [];
+  const statement_blocks = render_entries_to_user(order_tool_results_by_transcript(messages, tool_results))
     .map((block) => `<div class="tool-statement">${render_markdown_to_safe_html(block)}</div>`)
     .join("");
-  const reply_html = render_markdown_to_safe_html(turn?.otis_reply ?? "");
+  const reply_html = render_markdown_to_safe_html(reply_text_of_transcript(messages));
   const notice_html = turn?.resolved_status
     ? `<div class="system-notice">${render_markdown_to_safe_html(chat_notice_for(turn.resolved_status))}</div>`
     : "";
   return statement_blocks + reply_html + notice_html;
+}
+
+// The side table is keyed by the model's random tool_use_id, so its storage order carries no
+// meaning — this re-sorts to the order the calls actually happened in, dropping any tool_use with
+// no side-table row (tools that never produced a structured record render nothing, as before).
+function order_tool_results_by_transcript(
+  messages: Message_param[],
+  tool_results: Stored_tool_result[],
+): Stored_tool_result[] {
+  const result_by_tool_use_id = new Map(tool_results.map((result) => [result.tool_use_id, result]));
+  return tool_use_ids_in_transcript_order(messages)
+    .map((tool_use_id) => result_by_tool_use_id.get(tool_use_id))
+    .filter((result): result is Stored_tool_result => result !== undefined);
 }
 
 function initial_waiting_state(turns: Stored_turn[]): Waiting_state {

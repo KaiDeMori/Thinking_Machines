@@ -8,7 +8,9 @@ import {
   compose_new_user_message,
   compose_turn_transcript,
   replayed_prefix_from_turns,
+  reply_text_of_transcript,
   to_stored_reply_status,
+  tool_use_ids_in_transcript_order,
 } from "@src/otis/topic_turn";
 import type { Stored_turn } from "@src/storage/topic_store";
 
@@ -23,7 +25,6 @@ function turn_with_messages(turn_id: string, messages: Message_param[]): Stored_
     turn_id,
     intent_id: "discussion",
     user_prompt: "irrelevant to replay — the stored transcript is what replays",
-    otis_reply: null,
     turn_status: "complete",
     created_at: "2026-01-01T00:00:00.000Z",
     messages,
@@ -219,5 +220,100 @@ describe("to_stored_reply_status — outcome to persisted arm", () => {
       status: "refused",
       category: "bio",
     });
+  });
+});
+
+describe("reply_text_of_transcript — what the UI shows as Otis's reply", () => {
+  it("returns an empty string for an empty transcript", () => {
+    expect(reply_text_of_transcript([])).toBe("");
+  });
+
+  it("joins the text blocks of the closing assistant message", () => {
+    const messages: Message_param[] = [
+      { role: "user", content: "a question" },
+      {
+        role: "assistant",
+        content: [
+          { type: "text", text: "first part." },
+          { type: "text", text: "second part." },
+        ],
+      },
+    ];
+    expect(reply_text_of_transcript(messages)).toBe("first part.\nsecond part.");
+  });
+
+  it("skips thinking and tool_use blocks in the closing message", () => {
+    const messages: Message_param[] = [
+      { role: "user", content: "a question" },
+      {
+        role: "assistant",
+        content: [
+          { type: "thinking", thinking: "reasoning about it", signature: "sig" },
+          { type: "text", text: "the answer." },
+          { type: "tool_use", id: "toolu_1", name: "some_tool", input: {} },
+        ],
+      },
+    ];
+    expect(reply_text_of_transcript(messages)).toBe("the answer.");
+  });
+
+  it("finds the last assistant message, not the transcript's last element", () => {
+    const messages: Message_param[] = [
+      { role: "user", content: "a question" },
+      { role: "assistant", content: [{ type: "tool_use", id: "toolu_9", name: "x", input: {} }] },
+      {
+        role: "user",
+        content: [
+          {
+            type: "tool_result",
+            tool_use_id: "toolu_9",
+            content: "Tool round limit reached before this call could run.",
+            is_error: true,
+          },
+        ],
+      },
+    ];
+    expect(reply_text_of_transcript(messages)).toBe("");
+  });
+});
+
+describe("tool_use_ids_in_transcript_order — call order, not storage order", () => {
+  it("returns no ids for a transcript with no tool calls", () => {
+    expect(
+      tool_use_ids_in_transcript_order([
+        { role: "user", content: "a question" },
+        { role: "assistant", content: "an answer" },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("collects tool_use ids across rounds in appearance order", () => {
+    const messages: Message_param[] = [
+      { role: "user", content: "a question" },
+      {
+        role: "assistant",
+        content: [
+          { type: "tool_use", id: "toolu_2", name: "b", input: {} },
+          { type: "tool_use", id: "toolu_1", name: "a", input: {} },
+        ],
+      },
+      {
+        role: "user",
+        content: [
+          { type: "tool_result", tool_use_id: "toolu_2", content: "result b", is_error: false },
+          { type: "tool_result", tool_use_id: "toolu_1", content: "result a", is_error: false },
+        ],
+      },
+      {
+        role: "assistant",
+        content: [{ type: "tool_use", id: "toolu_3", name: "c", input: {} }],
+      },
+      {
+        role: "user",
+        content: [{ type: "tool_result", tool_use_id: "toolu_3", content: "result c", is_error: false }],
+      },
+      { role: "assistant", content: "done" },
+    ];
+    expect(tool_use_ids_in_transcript_order(messages)).toEqual(["toolu_2", "toolu_1", "toolu_3"]);
   });
 });
