@@ -169,7 +169,7 @@ export function build_prose_layers(selected_intent: Available_intent): Otis_pros
 // Replay is direct concatenation of each prior turn's own stored transcript, in order — nothing
 // rebuilt, nothing re-escaped or re-rendered. A turn that stored an empty transcript
 // (compose_turn_transcript below — a request failure with no response) contributes nothing and
-// drops out of the prefix for free (planning/Conversation_History_and_Caching_implementation_plan.md, Step 5).
+// drops out of the prefix for free.
 export function replayed_prefix_from_turns(prior_turns: Stored_turn[]): Message_param[] {
   return prior_turns.flatMap((turn) => turn.messages ?? []);
 }
@@ -189,7 +189,7 @@ export function compose_turn_transcript(
 // joined and trimmed the same way extract_all_text does in anthropic_client_seam.ts, so the
 // recovered string matches what was previously stored verbatim. The closing assistant message is
 // not always the transcript's last element — tool_rounds_exhausted trails it with a synthetic
-// user tool_result (Step 2) — so this searches from the end rather than reading the last entry.
+// user tool_result — so this searches from the end rather than reading the last entry.
 export function reply_text_of_transcript(messages: Message_param[]): string {
   const closing_assistant_message = [...messages].reverse().find((message) => message.role === "assistant");
   if (!closing_assistant_message) return "";
@@ -215,7 +215,7 @@ export function tool_use_ids_in_transcript_order(messages: Message_param[]): str
 
 // The request-time home of the outgoing user message: the person's prompt alone, escaped so no
 // stray <shown_in_chat> marker survives. Person and notebook state ride the standing note, the
-// language hint the system prompt (planning/message_decisions_overview.md).
+// language hint the system prompt.
 export function compose_new_user_message(new_user_prompt: string): Message_param {
   return { role: "user", content: escape_shown_in_chat_markers(new_user_prompt) };
 }

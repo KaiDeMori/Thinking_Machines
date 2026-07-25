@@ -58,8 +58,15 @@ export interface Tool_call_entry {
   result: Tool_entry_result;
 }
 
-// The main turn resolves into exactly one of these: a ready reply, or one of the nine failure states (planning/otis/resolve_and_assemble.md). Every failure carries the tool entries already dispatched — and already shown in chat — before the turn failed, so persistence and replay reproduce the visible cards ahead of the failure notice. The tier-1 request failures reuse Request_failure_outcome's payload verbatim, adding only the entries.
-// `messages` carries the turn's own contribution — everything appended beyond the replayed prefix it was handed — so a caller can persist the verbatim wire transcript alongside the derived fields above (planning/Conversation_History_and_Caching_implementation_plan.md, Step 4). `message_id` is the terminal response's own id, null when no response came back (the four request-failure arms) — Step 10's cache-diagnostics check needs it.
+// The main turn resolves into exactly one of these: a ready reply, or one of the nine failure
+// states. Every failure carries the tool entries already dispatched — and already shown in chat —
+// before the turn failed, so persistence and replay reproduce the visible cards ahead of the
+// failure notice. The tier-1 request failures reuse Request_failure_outcome's payload verbatim,
+// adding only the entries.
+// `messages` carries the turn's own contribution — everything appended beyond the replayed prefix
+// it was handed — so a caller can persist the verbatim wire transcript alongside the derived fields
+// above. `message_id` is the terminal response's own id, null when no response came back (the four
+// request-failure arms).
 export type Otis_reply_outcome =
   | {
       status: "reply_ready";

@@ -1,10 +1,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-// The one seam onto the compaction-capable endpoint (planning/Conversation_History_and_Caching_implementation_plan.md,
-// Step 1). Every other module imports the message/tool/content/stop-reason surface from here and never from the SDK
-// directly, so the eventual promotion out of beta is a one-file change. Transport/model-catalog concepts
-// (Anthropic.ModelInfo, Anthropic.APIError, Anthropic.ErrorType) are unaffected by the endpoint move and stay direct
-// SDK references at their call sites.
+// The one seam onto the compaction-capable endpoint. Every other module imports the
+// message/tool/content/stop-reason surface from here and never from the SDK directly, so the
+// eventual promotion out of beta is a one-file change. Transport/model-catalog concepts
+// (Anthropic.ModelInfo, Anthropic.APIError, Anthropic.ErrorType) are unaffected by the endpoint move
+// and stay direct SDK references at their call sites.
 
 export type Message_param = Anthropic.Beta.BetaMessageParam;
 export type Message = Anthropic.Beta.BetaMessage;

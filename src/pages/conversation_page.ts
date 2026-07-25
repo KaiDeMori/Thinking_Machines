@@ -321,7 +321,7 @@ function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
 // ruse) ahead of Otis's reply, and, on a resolved failure, the system notice spoken by the
 // machinery after it — so the live replay view and the reveal moment render identically. Reply
 // text and tool-statement order are both derived from the turn's own transcript, never stored
-// separately (planning/Conversation_History_and_Caching_implementation_plan.md, Step 7).
+// separately.
 function compose_turn_html(turn: Stored_turn | undefined, tool_results: Stored_tool_result[]): string {
   const messages = turn?.messages ?? [];
   const statement_blocks = render_entries_to_user(order_tool_results_by_transcript(messages, tool_results))

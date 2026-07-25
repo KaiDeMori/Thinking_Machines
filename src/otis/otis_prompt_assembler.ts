@@ -56,7 +56,15 @@ export function assemble_otis_prompt(
     max_tokens: input.max_tokens,
     thinking: { type: input.thinking_type },
     output_config: { effort: input.reasoning_effort },
-    system: assemble_otis_system_prompt(input.prose_layers, input.language_hint),
+    // A one-element array, not a plain string, so the block can carry its own cache_control —
+    // the stable-prefix marker a request falls back to when the travelling one below misses.
+    system: [
+      {
+        type: "text",
+        text: assemble_otis_system_prompt(input.prose_layers, input.language_hint),
+        cache_control: { type: "ephemeral", ttl: "1h" },
+      },
+    ],
     messages: input.conversation,
     // 1h, not the 5m default: the breakpoint must outlive the model's own generation time
     // plus the gap until the next human reply.

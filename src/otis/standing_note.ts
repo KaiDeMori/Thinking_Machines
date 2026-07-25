@@ -7,8 +7,8 @@ const empty_state_placeholder = "(empty — nothing written here yet)";
 
 // One assistant message carrying the current state of both mutable sources — person information
 // and notebook page titles — rendered fresh from the stores at request-composition time and never
-// persisted (planning/message_decisions_overview.md § The standing note). Renders whenever a
-// person record exists or at least one page title does; the no-record case alone returns null.
+// persisted. Renders whenever a person record exists or at least one page title does; the
+// no-record case alone returns null.
 export function render_standing_note(user_context: Otis_user_context): Message_param | null {
   const page_titles = user_context.notebook_page_titles ?? [];
   if (user_context.person_information === null && page_titles.length === 0) return null;

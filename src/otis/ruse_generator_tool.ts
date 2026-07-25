@@ -28,8 +28,7 @@ export const ruse_generator_tool: Tool = {
 // A ruse_generator call always resolves to an entry — success, a flow failure, or an unusable
 // input alike — so the live tool_result and its replay stay identical and Otis's revise-and-re-call
 // is never left unexplained on replay. The resolved status travels on the entry; the dispatch itself
-// renders the wire text once, through the same renderer the entry would use if re-inspected later
-// (planning/Conversation_History_and_Caching_implementation_plan.md, Step 6).
+// renders the wire text once, through the same renderer the entry would use if re-inspected later.
 export function create_ruse_generator_dispatch(
   api_key: string,
   run_flow: typeof run_ruse_generator_flow = run_ruse_generator_flow,

@@ -69,6 +69,13 @@ describe("file_log — abbreviate_log_body", () => {
     expect(abbreviated.system).toBe("[system prompt · 3 lines]");
   });
 
+  it("replaces an array-shaped (cache-marked) system prompt with its line count", () => {
+    const abbreviated = abbreviate_log_body({
+      system: [{ type: "text", text: "line one\nline two", cache_control: { type: "ephemeral" } }],
+    }) as { system: string };
+    expect(abbreviated.system).toBe("[system prompt · 2 lines]");
+  });
+
   it("removes each tool description while keeping name and input_schema", () => {
     const input_schema = { type: "object", properties: {} };
     const abbreviated = abbreviate_log_body({

@@ -12,9 +12,8 @@ export type Stored_tool_result_outcome =
   | { outcome: "error"; status?: string; detail?: string };
 
 // The structured record behind a tool call that never crossed the wire — everything else
-// (tool_name, call_input) is already recoverable, verbatim, from the turn's own transcript
-// (planning/Conversation_History_and_Caching_implementation_plan.md, Step 6). Keyed by the
-// model's own tool_use_id, not a synthetic index.
+// (tool_name, call_input) is already recoverable, verbatim, from the turn's own transcript.
+// Keyed by the model's own tool_use_id, not a synthetic index.
 export interface Stored_tool_result {
   turn_id: string;
   tool_use_id: string;

@@ -2,10 +2,10 @@ import Anthropic from "@anthropic-ai/sdk";
 
 import type { Message, Refusal_stop_details } from "./anthropic_types";
 
-// The shared resolve layer for model calls (planning/otis/resolve_and_assemble.md): detect once,
-// interpret per situation. classify_model_response owns tier 2 (HTTP 200, a non-answer stop_reason);
-// classify_request_failure owns tier 1 (the SDK call itself throwing). Content-tier distinctions
-// (e.g. an end_turn reply with no text) stay the caller's, since the API gives no signal for those.
+// The shared resolve layer for model calls: detect once, interpret per situation.
+// classify_model_response owns tier 2 (HTTP 200, a non-answer stop_reason); classify_request_failure
+// owns tier 1 (the SDK call itself throwing). Content-tier distinctions (e.g. an end_turn reply with
+// no text) stay the caller's, since the API gives no signal for those.
 
 export type Model_response_outcome =
   | { status: "completed" }

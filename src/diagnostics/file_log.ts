@@ -134,7 +134,9 @@ export function abbreviate_log_body(body: unknown): unknown {
   if (!is_plain_object(body)) return body;
   const result: Record<string, unknown> = { ...body };
   if (typeof body.system === "string") {
-    result.system = `[system prompt · ${body.system.split("\n").length} lines]`;
+    result.system = `[system prompt · ${line_count(body.system)} lines]`;
+  } else if (Array.isArray(body.system)) {
+    result.system = `[system prompt · ${system_block_array_line_count(body.system)} lines]`;
   }
   if (Array.isArray(body.tools)) {
     result.tools = body.tools.map(abbreviate_tool_definition);
@@ -143,6 +145,18 @@ export function abbreviate_log_body(body: unknown): unknown {
     result.content = body.content.map(abbreviate_content_block);
   }
   return result;
+}
+
+// system may be an array of text blocks rather than a plain string; sum the line count across them.
+function system_block_array_line_count(blocks: unknown[]): number {
+  return blocks.reduce((total: number, block) => {
+    if (!is_plain_object(block) || typeof block.text !== "string") return total;
+    return total + line_count(block.text);
+  }, 0);
+}
+
+function line_count(text: string): number {
+  return text.split("\n").length;
 }
 
 function abbreviate_tool_definition(tool: unknown): unknown {

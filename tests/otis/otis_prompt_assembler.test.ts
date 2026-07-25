@@ -78,20 +78,36 @@ describe("assemble_otis_prompt", () => {
     const request = assemble_otis_prompt({ ...base_input, tools: [] });
     expect(request.model).toBe(auxiliary_model);
     expect(request.max_tokens).toBe(1024);
-    expect(request.system).toBe(
-      `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT`,
-    );
+    expect(request.system).toEqual([
+      {
+        type: "text",
+        text: `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT`,
+        cache_control: { type: "ephemeral", ttl: "1h" },
+      },
+    ]);
     expect(request.messages).toEqual(conversation);
   });
 
   it("carries the language hint into the composed system prompt", () => {
     const request = assemble_otis_prompt({ ...base_input, language_hint: "German", tools: [] });
-    expect(request.system).toBe(
-      `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT\n\n` +
-        "<language_hint>\n\n" +
-        "Preferred reply language (a soft hint, mixed-mode welcome): German\n\n" +
-        "</language_hint>",
-    );
+    expect(request.system).toEqual([
+      {
+        type: "text",
+        text:
+          `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT\n\n` +
+          "<language_hint>\n\n" +
+          "Preferred reply language (a soft hint, mixed-mode welcome): German\n\n" +
+          "</language_hint>",
+        cache_control: { type: "ephemeral", ttl: "1h" },
+      },
+    ]);
+  });
+
+  it("sets the stable-prefix cache marker on the system block", () => {
+    const request = assemble_otis_prompt({ ...base_input, tools: [] });
+    const system = request.system as { cache_control?: unknown }[];
+    expect(system).toHaveLength(1);
+    expect(system[0].cache_control).toEqual({ type: "ephemeral", ttl: "1h" });
   });
 
   it("omits the tools field when no tools are passed", () => {

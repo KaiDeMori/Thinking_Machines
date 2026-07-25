@@ -16,6 +16,13 @@ function tool(name: string): Tool {
   return { name, description: name, input_schema: { type: "object", properties: {} } } as Tool;
 }
 
+// system is now a cache-marked text-block array; recover its text for readable assertions below.
+function system_text(request: Message_create_params): string {
+  const system = request.system;
+  if (typeof system === "string") return system;
+  return (system ?? []).map((block) => block.text).join("");
+}
+
 function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_options {
   return {
     api_key: "test-key",
@@ -76,9 +83,7 @@ describe("run_otis_turn", () => {
     expect(seen_request).not.toBeNull();
     expect(seen_request!.model).toBe(otis_model);
     expect(seen_request!.max_tokens).toBe(512);
-    expect(seen_request!.system).toBe(
-      `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT`,
-    );
+    expect(system_text(seen_request!)).toBe(`CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT`);
     expect(seen_request!.messages).toEqual([{ role: "user", content: "Tell me about tides." }]);
   });
 
@@ -129,7 +134,7 @@ describe("run_otis_turn", () => {
       seen_request = request;
       return reply_ready;
     });
-    expect(seen_request!.system).toBe(
+    expect(system_text(seen_request!)).toBe(
       `CHARACTER\n\n${otis_chat_legend_layer.trim()}\n\nINTENT\n\n` +
         "<language_hint>\n\n" +
         "Preferred reply language (a soft hint, mixed-mode welcome): German\n\n" +
