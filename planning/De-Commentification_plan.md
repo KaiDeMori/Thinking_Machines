@@ -42,6 +42,11 @@ Yes -> bad comment
 It contains negative pharsing without necessity -> bad comment
 It contains legitimate warngings that are neither clear from common knowledge, the documentation or the code directly -> might be ok
 
+### Does the comment only needs a reflow?
+
+Yes -> You are wrong and just getting lazy 😉
+But it really only needs a reflow -> Think again!
+
 ## Line-breaks (in comments)
 
 * Never mechanically hard-wrap.
