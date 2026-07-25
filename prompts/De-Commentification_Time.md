@@ -1,4 +1,4 @@
-# Comment Purge Time
+# De-Commentification Time
 
 It's that time of the year again 😅.
 I know you love it, we both do.
@@ -16,3 +16,5 @@ Apart from our "Better Comments" rules, ther might be some necessary and project
 As usual, we start by dividing our "playing field" into manageable areas.
 
 Create a new file `De-Commentification_plan.md` that details the shenanigans we have ahead of us 🤭
+
+And remember: foul language and some cursin' can be fun, but morbid metahphors are a no-go.
