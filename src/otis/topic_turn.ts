@@ -16,13 +16,7 @@ import { run_otis_turn } from "./run_otis_turn";
 import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
 import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
 import { escape_shown_in_chat_markers } from "./shown_in_chat";
-import { build_failure_block_to_otis } from "./system_notices";
 import { otis_tool_bundles } from "./tool_composition";
-import {
-  render_entry_to_otis,
-  tool_entry_registry,
-  type Tool_entry_registry,
-} from "./tool_entry_registry";
 import { read_current_user } from "../storage/user_store";
 import { person_information_heading } from "../storage/person_information_store";
 import {
@@ -81,7 +75,7 @@ export async function execute_pending_turn(
   const outcome = await run_otis_turn({
     api_key,
     prose_layers: build_prose_layers(selected_intent),
-    replayed_prefix: build_conversation(prior_complete_turns),
+    replayed_prefix: replayed_prefix_from_turns(prior_complete_turns),
     new_user_message,
     tool_bundles: [
       ...otis_tool_bundles(current_user.user_id),
@@ -94,9 +88,7 @@ export async function execute_pending_turn(
     reasoning_effort: otis_reasoning_effort,
     thinking_type: otis_thinking_type,
   });
-  // The stored transcript starts from the same new_user_message value sent in the request, so no
-  // slicing is needed to recover it back out of the request array.
-  const turn_messages = [new_user_message, ...outcome.messages];
+  const turn_messages = compose_turn_transcript(new_user_message, outcome);
   if (outcome.status !== "reply_ready") {
     const failure_detail = describe_reply_failure(outcome);
     turn_log.error(`turn failed — ${failure_detail}`);
@@ -169,50 +161,23 @@ export function build_prose_layers(selected_intent: Available_intent): Otis_pros
   };
 }
 
-// Reconstructs the replayed prefix from prior turns only — the new user message is a separate
-// value (compose_new_user_message), owned by the caller so it can be reused for both the request
-// and the stored transcript (planning/Conversation_History_and_Caching_implementation_plan.md, Step 4).
-export function build_conversation(
-  prior_turns: Stored_turn[],
-  registry: Tool_entry_registry = tool_entry_registry,
+// Replay is direct concatenation of each prior turn's own stored transcript, in order — nothing
+// rebuilt, nothing re-escaped or re-rendered. A turn that stored an empty transcript
+// (compose_turn_transcript below — a request failure with no response) contributes nothing and
+// drops out of the prefix for free (planning/Conversation_History_and_Caching_implementation_plan.md, Step 5).
+export function replayed_prefix_from_turns(prior_turns: Stored_turn[]): Message_param[] {
+  return prior_turns.flatMap((turn) => turn.messages ?? []);
+}
+
+// A turn's stored transcript is new_user_message followed by everything the model actually
+// exchanged — except when no response came back at all. message_id is null on exactly the four
+// request-failure arms of Otis_reply_outcome (anthropic_client_seam.ts); since nothing was
+// exchanged there, nothing is stored, and replay's concatenation skips the turn for free.
+export function compose_turn_transcript(
+  new_user_message: Message_param,
+  outcome: Otis_reply_outcome,
 ): Message_param[] {
-  const conversation: Message_param[] = [];
-  for (const turn of prior_turns) {
-    if (!turn.otis_reply && !turn.resolved_status) continue;
-    conversation.push({ role: "user", content: escape_shown_in_chat_markers(turn.user_prompt) });
-    (turn.tool_entries ?? []).forEach((entry, index) => {
-      const synthetic_id = `${turn.turn_id}_entry_${index}`;
-      conversation.push({
-        role: "assistant",
-        content: [
-          { type: "tool_use", id: synthetic_id, name: entry.tool_name, input: entry.call_input },
-        ],
-      });
-      conversation.push({
-        role: "user",
-        content: [
-          {
-            type: "tool_result",
-            tool_use_id: synthetic_id,
-            // The entry renderer owns its own escaping (it emits real markers via wrap_shown_in_chat), so its output is not re-escaped here — that would neutralize the very markers it produced.
-            content: render_entry_to_otis(entry, registry),
-            is_error: entry.result.outcome === "error",
-          },
-        ],
-      });
-    });
-    if (turn.resolved_status) {
-      // The failure block replaces otis_reply in the assistant slot — occupying the reply slot keeps the user/assistant alternation valid, and the framing line plus <shown_in_chat> mark it as machinery to Otis. A truncation's partial reply (Otis's real words) precedes the block.
-      const partial_reply = turn.otis_reply ? `${escape_shown_in_chat_markers(turn.otis_reply)}\n\n` : "";
-      conversation.push({
-        role: "assistant",
-        content: partial_reply + build_failure_block_to_otis(turn.resolved_status),
-      });
-    } else {
-      conversation.push({ role: "assistant", content: escape_shown_in_chat_markers(turn.otis_reply ?? "") });
-    }
-  }
-  return conversation;
+  return outcome.message_id === null ? [] : [new_user_message, ...outcome.messages];
 }
 
 // The request-time home of the outgoing user message: the escape that guarantees no stray

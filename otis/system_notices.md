@@ -1,7 +1,7 @@
 Authored system notices for resolved failure turns (M7 transparency rollout). Each `## name`
-section is the fixed chat sentence shown to the person for that failure state; `to_otis_framing`
-opens the block Otis receives on replay. Wording is provisional. English by design — never
-translated. Text before the first heading is ignored by the parser.
+section is the fixed chat sentence shown to the person for that failure state. Wording is
+provisional. English by design — never translated. Text before the first heading is ignored by the
+parser.
 
 ## refused
 
@@ -38,7 +38,3 @@ Anthropic's service could not handle the request right now (HTTP {{http_status}}
 ## request_invalid
 
 The app sent a request Anthropic could not accept — this is a bug in the app, not something re-sending will fix.
-
-## to_otis_framing
-
-This turn did not complete. The details below are visible only to you — answer questions about them if the person asks.
