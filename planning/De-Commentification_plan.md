@@ -26,9 +26,21 @@ For every comment found clasify first:
 * Delete anything that just restates the code, or a doc block that just * restates the function name.
 * Prefer a longer name over a comment at all.
 
-## The golden question
+## The golden questions
   
-  What would a code change do to this comment? If a comment repeats a value, a name, or a fact that's already sitting right there in the code, a code change can make the comment silently wrong — nobody's forced to update prose when they update logic. That's the test for "is this concrete/value/fact actually necessary," not just "is it duplication."
+### What code change would be needed to make this comment wrong?
+
+Only very little -> bad comment
+Massive structural change -> might be ok
+
+### Does the comment contain information that clearly is in the documentation (API, npm, online, etc)?
+
+Yes -> bad comment
+
+### Does the comment contain the word "not" or a negation?
+
+It contains negative pharsing without necessity -> bad comment
+It contains legitimate warngings that are neither clear from common knowledge, the documentation or the code directly -> might be ok
 
 ## Line-breaks (in comments)
 

@@ -19,8 +19,7 @@ export interface Otis_prompt_input {
   tools: Tool_union[];
 }
 
-// chat_legend defaults to the real, always-on layer — every real caller goes through
-// assemble_otis_prompt, which never overrides it, so both compositions carry it by construction.
+// chat_legend defaults to the real, always-on layer — every real caller goes through assemble_otis_prompt, which never overrides it, so both compositions carry it by construction.
 // The parameter exists only so tests can substitute a short synthetic string for the real prose.
 export function assemble_otis_system_prompt(
   prose_layers: Otis_prose_layers,
@@ -56,8 +55,7 @@ export function assemble_otis_prompt(
     max_tokens: input.max_tokens,
     thinking: { type: input.thinking_type },
     output_config: { effort: input.reasoning_effort },
-    // A one-element array, not a plain string, so the block can carry its own cache_control —
-    // the stable-prefix marker a request falls back to when the travelling one below misses.
+    // A one-element array, not a plain string, so the block can carry its own cache_control — the stable-prefix marker a request falls back to when the travelling one below misses.
     system: [
       {
         type: "text",
@@ -66,11 +64,10 @@ export function assemble_otis_prompt(
       },
     ],
     messages: input.conversation,
-    // 1h, not the 5m default: the breakpoint must outlive the model's own generation time
-    // plus the gap until the next human reply.
+    // 1h, not the 5m default: the breakpoint must outlive the model's own generation time plus the gap until the next human reply.
     cache_control: { type: "ephemeral", ttl: "1h" },
-    // trigger, pause_after_compaction and instructions all omitted, so the documented server
-    // defaults apply. Sent unconditionally — no runtime capability gate (see anthropic_models.ts).
+    // trigger, pause_after_compaction and instructions all omitted, so the documented server defaults apply.
+    // Sent unconditionally — no runtime capability gate (see anthropic_models.ts).
     context_management: { edits: [{ type: "compact_20260112" }] },
   };
   if (input.tools.length > 0) {
