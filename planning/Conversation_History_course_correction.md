@@ -64,7 +64,9 @@ No code change, and no version bump. State is cleared with `tabula rasa` before 
 
 Adjusted or rewritten: `tests/otis/topic_turn.test.ts` (the compose_new_user_message context cases die; standing-note cases arrive), `tests/otis/otis_prompt_assembler.test.ts` (system block array + marker + language-hint section), `tests/otis/run_otis_turn.test.ts` (three-part options, slot order), `tests/storage/topic_store.test.ts` (`topic_opening`).
 
-New coverage: the standing note byte-identical across a page-content write, and swapped by a person-information edit and by page creation; the null note in the no-record case; the request conversation ordered opening → note → turns → prompt; the stored transcript free of the note; the system block carrying the marker.
+New: `tests/otis/topic_opening.test.ts` — currently missing entirely (C4 landed with no test coverage for `render_topic_opening`).
+
+New coverage: the standing note byte-identical across a page-content write, and swapped by a person-information edit and by page creation; the null note in the no-record case; the request conversation ordered opening → note → turns → prompt; the stored transcript free of the note; the system block carrying the marker; the topic opening's `<topic_label>` shape and `(no topic label yet)` placeholder; `create_topic` persisting the required `topic_opening` field and `update_topic_intent` leaving it untouched.
 
 ## Verified by
 
