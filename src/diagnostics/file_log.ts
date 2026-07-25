@@ -151,10 +151,19 @@ function abbreviate_tool_definition(tool: unknown): unknown {
 }
 
 function abbreviate_content_block(block: unknown): unknown {
-  if (!is_plain_object(block) || block.type !== "thinking" || typeof block.signature !== "string") {
-    return block;
+  if (!is_plain_object(block)) return block;
+  if (block.type === "thinking" && typeof block.signature === "string") {
+    return { ...block, signature: "[signature removed in abbreviated log]" };
   }
-  return { ...block, signature: "[signature removed in abbreviated log]" };
+  if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
+    return { ...block, content: block.content.map(abbreviate_web_search_result) };
+  }
+  return block;
+}
+
+function abbreviate_web_search_result(result: unknown): unknown {
+  if (!is_plain_object(result) || typeof result.encrypted_content !== "string") return result;
+  return { ...result, encrypted_content: "[encrypted_content removed in abbreviated log]" };
 }
 
 function is_plain_object(value: unknown): value is Record<string, unknown> {

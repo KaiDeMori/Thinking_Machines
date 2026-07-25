@@ -106,6 +106,27 @@ describe("file_log — abbreviate_log_body", () => {
     });
     expect(abbreviated.content[1]).toEqual({ type: "text", text: "The answer is Alice." });
   });
+
+  it("removes each web search result's encrypted_content while keeping title and url", () => {
+    const abbreviated = abbreviate_log_body({
+      content: [
+        {
+          type: "web_search_tool_result",
+          tool_use_id: "s1",
+          content: [
+            { type: "web_search_result", title: "Source A", url: "https://a.example", encrypted_content: "x", page_age: null },
+          ],
+        },
+      ],
+    }) as { content: [{ content: Record<string, unknown>[] }] };
+    expect(abbreviated.content[0].content[0]).toEqual({
+      type: "web_search_result",
+      title: "Source A",
+      url: "https://a.example",
+      encrypted_content: "[encrypted_content removed in abbreviated log]",
+      page_age: null,
+    });
+  });
 });
 
 describe("file_log — plan_request_envelope", () => {
