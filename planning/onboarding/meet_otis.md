@@ -4,7 +4,7 @@ The final onboarding beat and the bootstrap of the person information (`Who I'm 
 
 ## The meeting
 
-Otis introduces itself first — anything else would be impolite. Its opening words are fixed interface copy per locale (`otis_opening_paragraphs`), persisted as Otis's opening turn of the conversation; the model speaks only from the user's first answer onward. The opening is a brief, honest self-introduction and one open question, "who are you?", held wide — anything counts, and the user decides what the answer means. The opening deliberately ends on the bare question, with no hint list.
+Otis introduces itself first — anything else would be impolite. Its opening words are fixed interface copy per locale (`otis_opening_paragraphs`), rendered fresh every request as the meeting's opening exchange (`render_meeting_opening`) rather than stored; the model speaks only from the user's first answer onward. The opening is a brief, honest self-introduction and one open question, "who are you?", held wide — anything counts, and the user decides what the answer means. The opening deliberately ends on the bare question, with no hint list.
 
 Under that opening question, and only there, sits an **"I'd rather not say at the moment"** button: the complete, costless no. Its label is sent verbatim as the closing message and wraps the meeting. Once the user has said something, the button retires (it hides once the conversation has more than one turn) and closing becomes Otis's job.
 
@@ -14,7 +14,7 @@ The scene shows Otis seated beside the user (`build_visual_representation_scene_
 
 ## Composition and tools
 
-The turn is composed as `character + meet_otis script + notebook_stance + user_context`, the script riding in the intent slot. The tools are the notebook bundle, the person-information bundle, the realm bundle, and an `end_meeting` bundle (onboarding-only). It runs through the same tool loop as a topic turn.
+The turn is composed as `character + chat_legend + meet_otis script + notebook_stance` for the system prompt, the script riding in the intent slot, with the standing note carrying the person information and notebook page titles (`otis/prompt_composition.md`). The tools are the notebook bundle, the person-information bundle, the realm bundle, and an `end_meeting` bundle (onboarding-only). It runs through the same tool loop as a topic turn.
 
 ## The close
 

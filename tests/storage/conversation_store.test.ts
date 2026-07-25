@@ -6,7 +6,6 @@ describe("conversation_store — build_conversation_turn_record", () => {
   it("persists the user's words immediately, with the reply still open", () => {
     const turn = build_conversation_turn_record("(I sit down on the rock beside you.)", false);
     expect(turn.user_message).toBe("(I sit down on the rock beside you.)");
-    expect(turn.otis_reply).toBeNull();
     expect(turn.wraps).toBe(false);
     expect(turn.turn_id).not.toBe("");
     expect(turn.created_at).not.toBe("");

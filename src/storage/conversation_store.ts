@@ -11,7 +11,6 @@ export type Conversation_kind = "meet_otis";
 export interface Stored_conversation_turn {
   turn_id: string;
   user_message: string;
-  otis_reply: string | null;
   wraps: boolean;
   created_at: string;
   // The verbatim wire transcript this turn contributes, and the terminal response's own id —
@@ -35,7 +34,6 @@ export function build_conversation_turn_record(
   return {
     turn_id: crypto.randomUUID(),
     user_message,
-    otis_reply: null,
     wraps,
     created_at: new Date().toISOString(),
   };
@@ -75,13 +73,12 @@ export async function store_conversation_reply(
   user_id: string,
   conversation_kind: Conversation_kind,
   turn_id: string,
-  parts: { otis_reply: string; messages: Message_param[]; message_id: string | null },
+  parts: { messages: Message_param[]; message_id: string | null },
   wraps_conversation: boolean = false,
 ): Promise<void> {
   await mutate_conversation(user_id, conversation_kind, (conversation) => {
     const turn = conversation.turns.find((candidate) => candidate.turn_id === turn_id);
     if (turn) {
-      turn.otis_reply = parts.otis_reply;
       turn.messages = parts.messages;
       turn.message_id = parts.message_id;
     }

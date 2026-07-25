@@ -4,6 +4,7 @@ import {
   open_thinking_machines_database,
 } from "../storage/indexed_db";
 import type { Stored_conversation } from "../storage/conversation_store";
+import { reply_text_of_transcript } from "../otis/topic_turn";
 import { read_named_users } from "../storage/user_store";
 import { register_otis_console } from "./otis_console";
 
@@ -28,7 +29,9 @@ async function format_all_conversations(): Promise<string> {
       const turns = conversation.turns
         .map(
           (turn) =>
-            `─── user ───\n${turn.user_message}\n─── otis ───\n${turn.otis_reply ?? "(awaiting reply)"}`,
+            `─── user ───\n${turn.user_message}\n─── otis ───\n${
+              turn.messages ? reply_text_of_transcript(turn.messages) : "(awaiting reply)"
+            }`,
         )
         .join("\n\n");
       return `${header}\n\n${turns}`;

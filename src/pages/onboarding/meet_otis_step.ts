@@ -19,6 +19,7 @@ import {
   compose_new_user_message,
   compose_turn_transcript,
   replayed_prefix_from_turns,
+  reply_text_of_transcript,
 } from "../../otis/topic_turn";
 import {
   otis_character_layer,
@@ -155,11 +156,14 @@ async function initialize_meet_otis_step(
 
   function trailing_pending_turn(): Stored_conversation_turn | null {
     const last_turn = turns[turns.length - 1];
-    return last_turn && last_turn.otis_reply === null ? last_turn : null;
+    return last_turn && last_turn.messages === undefined ? last_turn : null;
   }
 
   function render_latest_reply(): void {
-    const latest_from_turns = [...turns].reverse().find((turn) => turn.otis_reply)?.otis_reply;
+    const latest_from_turns = [...turns]
+      .reverse()
+      .map((turn) => (turn.messages ? reply_text_of_transcript(turn.messages) : ""))
+      .find((reply) => reply);
     const latest_reply = latest_from_turns ?? text.onboarding.meet_otis.otis_opening_paragraphs.join("\n\n");
     reply_container.innerHTML = render_markdown_to_safe_html(latest_reply);
   }
@@ -232,17 +236,14 @@ async function initialize_meet_otis_step(
         return;
       }
       const closes_meeting = pending_turn.wraps || otis_ended_meeting;
-      // A reply_ready reply always carries non-empty text now (an empty reply resolves to reply_empty, caught above), so no empty-reply fallback is reachable here.
-      const reply_to_store = outcome.reply_text;
       const turn_messages = compose_turn_transcript(new_user_message, outcome);
-      pending_turn.otis_reply = reply_to_store;
       pending_turn.messages = turn_messages;
       pending_turn.message_id = outcome.message_id;
       await store_conversation_reply(
         user_id,
         meet_otis_conversation_kind,
         pending_turn.turn_id,
-        { otis_reply: reply_to_store, messages: turn_messages, message_id: outcome.message_id },
+        { messages: turn_messages, message_id: outcome.message_id },
         closes_meeting,
       );
       status_line.textContent = "";
@@ -272,14 +273,14 @@ async function initialize_meet_otis_step(
     turns = stored_conversation?.turns ?? [];
     wrapped =
       (stored_conversation?.wrapped ?? false) ||
-      turns.some((turn) => turn.wraps && turn.otis_reply !== null);
+      turns.some((turn) => turn.wraps && turn.messages !== undefined);
     render_latest_reply();
 
     const last_turn = turns[turns.length - 1];
     if (!last_turn) {
       set_in_flight(false);
       prompt_input.focus();
-    } else if (last_turn.otis_reply === null) {
+    } else if (last_turn.messages === undefined) {
       await run_pending_turn(last_turn);
     } else if (wrapped) {
       show_wrapped_state();

@@ -22,9 +22,10 @@ export const templated_notice_keys: Record<string, readonly string[]> = {
   provider_transient: ["http_status"],
 };
 
-// The one authored chat sentence a resolved failure shows the person — and, wrapped in
-// <shown_in_chat>, the identical copy Otis replays. Both sides read this, so the on-screen sentence
-// and Otis's copy cannot drift.
+// The one authored chat sentence a resolved failure shows the person, rendered fresh from
+// resolved_status every time the turn is displayed. Otis never receives this text: a turn-level
+// failure's transcript entry is the model's own response (or, on tool_rounds_exhausted, the genuine
+// tool history) captured verbatim, with no notice framing added.
 export function chat_notice_for(status: Stored_reply_status): string {
   if (status.status === "provider_transient") {
     return fill_template(system_notice_text("provider_transient"), {

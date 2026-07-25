@@ -17,15 +17,21 @@ The connection test is a `GET /v1/models` call: it confirms both `otis_model` an
 
 ## The call seam
 
-`src/anthropic/anthropic_client_seam.ts` owns every call. The client is constructed with `dangerouslyAllowBrowser: true`.
+`src/anthropic/anthropic_client_seam.ts` owns every call, through the SDK's `beta.messages` namespace — the endpoint that carries `context_management` and the `model_context_window_exceeded` stop reason (see Caching and compaction, below). `src/anthropic/anthropic_types.ts` is the one seam every other module imports the message/tool/content/stop-reason surface from (`Message_param`, `Message`, `Tool_union`, `Message_create_params`, `Stop_reason`, …) rather than from the SDK directly, so the eventual promotion out of beta is a one-file change. The client is constructed with `dangerouslyAllowBrowser: true`.
 
 - `request_otis_reply` — a single non-tool request (the side-calls' single-shot path). It classifies the 200 through `interpret_single_shot_reply`: a provider refusal surfaces as its own `refused` outcome so a caller falls back rather than answering with the decline prose, and every other 200 yields its concatenated text. A thrown request resolves through `classify_request_failure` (see Response classification).
-- `run_otis_tool_turn` / `drive_tool_loop` — the hand-rolled, tool-agnostic tool loop: create the message, classify it, and while the model asks for tools run each `tool_use` block through the dispatch function (one at a time, so tools in a round that write the same store cannot race), append the `tool_result` blocks, and re-call. Capped at 10 rounds. It returns one resolved `Otis_reply_outcome` — a ready reply or one of the failure states — carrying the tool entries dispatched so far. Non-streaming.
-- `verify_api_key_connection` — the test-connection call: lists models via `GET /v1/models`, confirms `otis_model` and `auxiliary_model` are present (else `models_missing`), and remembers the catalog.
+- `run_otis_tool_turn` / `drive_tool_loop` — the hand-rolled, tool-agnostic tool loop: create the message, classify it, and while the model asks for tools run each `tool_use` block through the dispatch function (one at a time, so tools in a round that write the same store cannot race), append the `tool_result` blocks, and re-call. Capped at 10 rounds. It returns one resolved `Otis_reply_outcome` — a ready reply or one of the failure states — carrying the tool entries dispatched so far, plus `messages`: everything the loop appended beyond the caller-supplied prefix, and `message_id`: the terminal response's own id (`null` when no response came back at all). `pause_turn` and `compaction` are both non-final stop reasons handled the same way — re-append the assistant content and re-call with no new user message — so a native tool's server-side pause and a mid-turn compaction resume identically. Non-streaming.
+- `verify_api_key_connection` — the test-connection call: lists models via `GET /v1/models`, confirms `otis_model` and `auxiliary_model` are present (else `models_missing`), confirms `otis_model` reports `context_management.compact_20260112.supported` (else `compaction_unsupported`), and remembers the catalog.
 - `fetch_available_models` — lists models; backs both the connection test and the dev helper.
 - `call_model` (`src/anthropic/call_model.ts`, beside `side_call`) — one request/response for the deterministic ruse_generator steps; returns the full `Anthropic.Message`, or `refused`, or `request_failed`. It reuses the seam's `create_anthropic_client` and `describe_request_failure`, and deliberately does not loop on `pause_turn` — a non-final response is the caller's own transient failure.
 
 No streaming on the topic turn: the reply is hidden behind the thinking-time wait and the "Show me" gate, so the loop's round-trips run inside the wait and only the final text is stored and revealed.
+
+## Caching and compaction
+
+`assemble_otis_prompt` (`src/otis/otis_prompt_assembler.ts`) sets two `cache_control` markers on every request, both `{ type: "ephemeral", ttl: "1h" }` — the hour survives the model's own multi-minute generation plus the gap before the next human reply, which the 5-minute default would not. A per-block marker on the last `system` block is the stable-prefix marker: a recovery point behind the system prompt and tools, shared by every conversation whose tools and system prose are byte-identical. The top-level `cache_control` field is the travelling marker; the API places it on the last cacheable block of the request, so the next request reads the whole conversation from cache. Keeping that prefix stable — what moves it, and how rarely — is a prompt-composition concern (`otis/prompt_composition.md`).
+
+Compaction is sent unconditionally on every request, main turn and meet-Otis alike: `context_management: { edits: [{ type: "compact_20260112" }] }`, with `trigger`, `pause_after_compaction` and `instructions` all omitted so the documented server defaults apply (150,000 input tokens, no pause, no extra instructions). There is deliberately no runtime capability gate — the model catalog is only populated by the manual test-connection button, so it's empty on an ordinary boot, and a runtime gate would contradict the project's standing two-hand-edited-constants stance on models. The capability is instead asserted where the model constants are already validated: `otis_model_supports_compaction` (`anthropic_models.ts`), read by `verify_api_key_connection` above. The returned `compaction` content block (`content` plus `encrypted_content`, either possibly `null` for a failed compaction) arrives as part of an assistant message and is captured and round-tripped exactly like any other content — no special handling at replay. `usage.cache_read_input_tokens` / `cache_creation_input_tokens` and the beta endpoint's cache-diagnostics fields (`diagnostics.cache_miss_reason` etc.) are all available on every response but unread by this app — out of scope, the same as cost accounting.
 
 ## Response classification
 
@@ -36,7 +42,7 @@ No streaming on the topic turn: the reply is hidden behind the thinking-time wai
 
 Both are consumed across the seams: the main turn (`drive_tool_loop`) resolves into a ready reply or one of nine failure states, each carrying the tool entries already shown; the side-calls (`request_otis_reply` → `request_side_call`) map a refusal to their fallback. How those states become the person's chat notice and Otis's background is the transparency design (`otis/resolve_and_assemble.md`).
 
-One SDK gotcha: `context_exhausted`'s trigger, `stop_reason: "model_context_window_exceeded"`, is declared only on the SDK's `BetaStopReason`, not the stable `StopReason` this app's non-beta calls are typed against — so on this integration a context overrun more plausibly surfaces first as an HTTP 400 (`request_invalid`). The arm is implemented anyway, via a widened string check — forward-compatible at zero cost to a green build.
+`context_exhausted`'s trigger, `stop_reason: "model_context_window_exceeded"`, is declared on the SDK's `BetaStopReason` — the beta endpoint every call now goes through (see The call seam) — so `classify_model_response` reads it as a real discriminant, not a widened string check.
 
 ## Custom tools and structured outputs
 
@@ -72,4 +78,4 @@ Cost is controlled by provider-side budgets (a silent hard wall), never an in-ap
 
 ## Context window
 
-The 1M window is the default ("one big-fat context" — the whole conversation fits). When a conversation eventually needs trimming, Anthropic's server-side compaction (beta) does it natively.
+The 1M window is the default ("one big-fat context" — the whole conversation fits). When a conversation eventually needs trimming, the unconditional `context_management` edit (Caching and compaction, above) does it server-side.
