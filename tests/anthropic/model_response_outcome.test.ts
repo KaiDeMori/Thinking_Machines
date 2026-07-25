@@ -91,8 +91,7 @@ describe("classify_model_response", () => {
 });
 
 describe("classify_request_failure", () => {
-  // APIError.makeMessage prefixes the given message with the status code whenever status is
-  // truthy (see @anthropic-ai/sdk/core/error.js) — .message is never the bare string we pass in.
+  // APIError.makeMessage prefixes the given message with the status code whenever status is truthy (see @anthropic-ai/sdk/core/error.js) — .message is never the bare string we pass in.
   function api_error(
     status: number,
     raw_message: string,
