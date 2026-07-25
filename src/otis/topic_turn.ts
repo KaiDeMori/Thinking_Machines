@@ -76,11 +76,13 @@ export async function execute_pending_turn(
   });
 
   const user_context = await build_user_context_for_current_user();
+  const new_user_message = compose_new_user_message(pending_turn.user_prompt, user_context);
 
   const outcome = await run_otis_turn({
     api_key,
     prose_layers: build_prose_layers(selected_intent),
-    conversation: build_conversation(prior_complete_turns, pending_turn.user_prompt, user_context),
+    replayed_prefix: build_conversation(prior_complete_turns),
+    new_user_message,
     tool_bundles: [
       ...otis_tool_bundles(current_user.user_id),
       ruse_generator_tool_bundle(api_key),
@@ -92,18 +94,21 @@ export async function execute_pending_turn(
     reasoning_effort: otis_reasoning_effort,
     thinking_type: otis_thinking_type,
   });
+  // The stored transcript starts from the same new_user_message value sent in the request, so no
+  // slicing is needed to recover it back out of the request array.
+  const turn_messages = [new_user_message, ...outcome.messages];
   if (outcome.status !== "reply_ready") {
     const failure_detail = describe_reply_failure(outcome);
     turn_log.error(`turn failed — ${failure_detail}`);
     log_turn_outcome(failure_detail);
     await apply_artificial_thinking_delay();
-    await store_resolved_failure(
-      topic_id,
-      pending_turn.turn_id,
-      outcome.status === "reply_truncated" ? outcome.reply_text : null,
-      outcome.entries,
-      to_stored_reply_status(outcome),
-    );
+    await store_resolved_failure(topic_id, pending_turn.turn_id, {
+      otis_reply: outcome.status === "reply_truncated" ? outcome.reply_text : null,
+      tool_entries: outcome.entries,
+      resolved_status: to_stored_reply_status(outcome),
+      messages: turn_messages,
+      message_id: outcome.message_id,
+    });
     return { kind: "resolved_failure" };
   }
   turn_log.log(`turn ready — ${preview_for_log(outcome.reply_text, 120)}`);
@@ -111,12 +116,12 @@ export async function execute_pending_turn(
 
   await apply_artificial_thinking_delay();
 
-  await store_reply_awaiting_reveal(
-    topic_id,
-    pending_turn.turn_id,
-    outcome.reply_text,
-    outcome.entries,
-  );
+  await store_reply_awaiting_reveal(topic_id, pending_turn.turn_id, {
+    otis_reply: outcome.reply_text,
+    tool_entries: outcome.entries,
+    messages: turn_messages,
+    message_id: outcome.message_id,
+  });
   return { kind: "reply_ready" };
 }
 
@@ -164,10 +169,11 @@ export function build_prose_layers(selected_intent: Available_intent): Otis_pros
   };
 }
 
+// Reconstructs the replayed prefix from prior turns only — the new user message is a separate
+// value (compose_new_user_message), owned by the caller so it can be reused for both the request
+// and the stored transcript (planning/Conversation_History_and_Caching_implementation_plan.md, Step 4).
 export function build_conversation(
   prior_turns: Stored_turn[],
-  new_user_prompt: string,
-  user_context: Otis_user_context,
   registry: Tool_entry_registry = tool_entry_registry,
 ): Message_param[] {
   const conversation: Message_param[] = [];
@@ -206,7 +212,6 @@ export function build_conversation(
       conversation.push({ role: "assistant", content: escape_shown_in_chat_markers(turn.otis_reply ?? "") });
     }
   }
-  conversation.push(compose_new_user_message(new_user_prompt, user_context));
   return conversation;
 }
 

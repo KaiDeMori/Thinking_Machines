@@ -207,7 +207,11 @@ async function initialize_meet_otis_step(
           intent: otis_meet_otis_script_layer,
           notebook_stance: otis_notebook_stance_layer,
         },
-        conversation: conversation_turns_to_messages(turns, escape_shown_in_chat_markers),
+        replayed_prefix: conversation_turns_to_messages(turns.slice(0, -1), escape_shown_in_chat_markers),
+        new_user_message: {
+          role: "user",
+          content: escape_shown_in_chat_markers(pending_turn.user_message),
+        },
         tool_bundles: [...otis_tool_bundles(user_id), realm_tool_bundle, end_meeting_bundle],
         model: otis_model,
         max_tokens: reply_max_tokens,

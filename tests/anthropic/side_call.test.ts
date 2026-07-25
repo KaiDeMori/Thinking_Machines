@@ -25,6 +25,7 @@ describe("side_call — graceful degradation", () => {
 describe("interpret_single_shot_reply", () => {
   it("surfaces a refusal as its own outcome instead of folding it into reply text", () => {
     const refusal = {
+      id: "msg_1",
       stop_reason: "refusal",
       content: [],
       stop_details: { type: "refusal", category: "cyber", explanation: "declined" },
@@ -35,11 +36,13 @@ describe("interpret_single_shot_reply", () => {
       category: "cyber",
       explanation: "declined",
       messages: [{ role: "assistant", content: refusal.content }],
+      message_id: "msg_1",
     });
   });
 
   it("extracts the text of an ordinary reply", () => {
     const message = {
+      id: "msg_1",
       stop_reason: "end_turn",
       content: [{ type: "text", text: "one word: tide" }],
     } as unknown as Message;
@@ -48,6 +51,7 @@ describe("interpret_single_shot_reply", () => {
       reply_text: "one word: tide",
       entries: [],
       messages: [{ role: "assistant", content: message.content }],
+      message_id: "msg_1",
     });
   });
 });
@@ -61,7 +65,7 @@ describe("request_side_call — a refusal falls back to null", () => {
   it("returns null when the model refuses, so the caller's own fallback engages", async () => {
     const reply = await request_side_call(
       { model: auxiliary_model, instruction: "Pick one important word.", max_tokens: 128 },
-      async () => ({ status: "refused", entries: [], category: "cyber", messages: [] }),
+      async () => ({ status: "refused", entries: [], category: "cyber", messages: [], message_id: null }),
     );
     expect(reply).toBeNull();
   });
@@ -69,7 +73,7 @@ describe("request_side_call — a refusal falls back to null", () => {
   it("returns the reply text when the side call succeeds", async () => {
     const reply = await request_side_call(
       { model: auxiliary_model, instruction: "Pick one important word.", max_tokens: 128 },
-      async () => ({ status: "reply_ready", reply_text: "tide", entries: [], messages: [] }),
+      async () => ({ status: "reply_ready", reply_text: "tide", entries: [], messages: [], message_id: "msg_1" }),
     );
     expect(reply).toBe("tide");
   });

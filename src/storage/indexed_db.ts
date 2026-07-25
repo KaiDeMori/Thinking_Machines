@@ -1,5 +1,5 @@
 const database_name = "thinking_machines";
-const database_version = 2;
+const database_version = 3;
 
 export const topics_store_name = "topics";
 export const topics_created_at_index_name = "by_created_at";
@@ -14,10 +14,13 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
     const open_request = indexedDB.open(database_name, database_version);
     open_request.onupgradeneeded = () => {
       const database = open_request.result;
-      if (!database.objectStoreNames.contains(topics_store_name)) {
-        const topics = database.createObjectStore(topics_store_name, { keyPath: "topic_id" });
-        topics.createIndex(topics_created_at_index_name, "created_at");
+      // Storage is pre-release, so a schema change to topics resets it outright rather than
+      // migrating — unconditional, not the idempotent if-missing guard the other stores use below.
+      if (database.objectStoreNames.contains(topics_store_name)) {
+        database.deleteObjectStore(topics_store_name);
       }
+      const topics = database.createObjectStore(topics_store_name, { keyPath: "topic_id" });
+      topics.createIndex(topics_created_at_index_name, "created_at");
       if (!database.objectStoreNames.contains(notebooks_store_name)) {
         database.createObjectStore(notebooks_store_name, { keyPath: "user_id" });
       }

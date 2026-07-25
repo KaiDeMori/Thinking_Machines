@@ -106,7 +106,10 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
       tool_entries: outcome.entries,
     });
 
-    const conversation = build_conversation([turn], "next question", empty_user_context, test_registry);
+    const conversation = [
+      ...build_conversation([turn], test_registry),
+      compose_new_user_message("next question", empty_user_context),
+    ];
     expect(conversation).toEqual([
       { role: "user", content: "Tell me something" },
       {
@@ -162,7 +165,10 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
       tool_entries: outcome.entries,
     });
 
-    const conversation = build_conversation([turn], "next question", empty_user_context, test_registry);
+    const conversation = [
+      ...build_conversation([turn], test_registry),
+      compose_new_user_message("next question", empty_user_context),
+    ];
     const replayed_tool_result = (conversation[2].content as Tool_result_block_param[])[0];
     expect(replayed_tool_result).toMatchObject({
       tool_use_id: "turn-2_entry_0",
@@ -184,7 +190,10 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
         { tool_name: "test_tool", call_input: { note: open }, result: { outcome: "ok", record: { text: "clean" } } },
       ],
     });
-    const conversation = build_conversation([turn], `next ${open} prompt`, empty_user_context, test_registry);
+    const conversation = [
+      ...build_conversation([turn], test_registry),
+      compose_new_user_message(`next ${open} prompt`, empty_user_context),
+    ];
 
     expect(conversation[0]).toEqual({ role: "user", content: `before ${escaped_open} after` });
     const tool_use = (conversation[1].content as Tool_use_block_param[])[0];
@@ -200,7 +209,10 @@ describe("the tool-entry substrate — store, replay, and both renderings", () =
       otis_reply: "A plain reply",
       tool_entries: [],
     });
-    const conversation = build_conversation([turn], "next question", empty_user_context, test_registry);
+    const conversation = [
+      ...build_conversation([turn], test_registry),
+      compose_new_user_message("next question", empty_user_context),
+    ];
     expect(conversation).toEqual([
       { role: "user", content: "A plain question" },
       { role: "assistant", content: "A plain reply" },
@@ -237,7 +249,10 @@ describe("build_conversation — replaying a resolved failure turn to Otis", () 
       otis_reply: null,
       resolved_status: status,
     });
-    const conversation = build_conversation([turn], "next question", empty_user_context, test_registry);
+    const conversation = [
+      ...build_conversation([turn], test_registry),
+      compose_new_user_message("next question", empty_user_context),
+    ];
     expect(conversation).toEqual([
       { role: "user", content: "Say something forbidden" },
       { role: "assistant", content: build_failure_block_to_otis(status) },
@@ -253,7 +268,10 @@ describe("build_conversation — replaying a resolved failure turn to Otis", () 
       otis_reply: "As far as I got",
       resolved_status: status,
     });
-    const conversation = build_conversation([turn], "go on", empty_user_context, test_registry);
+    const conversation = [
+      ...build_conversation([turn], test_registry),
+      compose_new_user_message("go on", empty_user_context),
+    ];
     expect(conversation).toEqual([
       { role: "user", content: "Explain everything" },
       { role: "assistant", content: `As far as I got\n\n${build_failure_block_to_otis(status)}` },
@@ -303,7 +321,13 @@ describe("compose_new_user_message — the outgoing user message", () => {
 describe("to_stored_reply_status — outcome to persisted arm", () => {
   it("drops the entries, keeping the discriminant and payload", () => {
     expect(
-      to_stored_reply_status({ status: "tool_rounds_exhausted", entries: [], round_limit: 10, messages: [] }),
+      to_stored_reply_status({
+        status: "tool_rounds_exhausted",
+        entries: [],
+        round_limit: 10,
+        messages: [],
+        message_id: "msg_1",
+      }),
     ).toEqual({
       status: "tool_rounds_exhausted",
       round_limit: 10,
@@ -312,7 +336,13 @@ describe("to_stored_reply_status — outcome to persisted arm", () => {
 
   it("maps a request failure and omits absent fields", () => {
     expect(
-      to_stored_reply_status({ status: "request_unreachable", entries: [], message: "offline", messages: [] }),
+      to_stored_reply_status({
+        status: "request_unreachable",
+        entries: [],
+        message: "offline",
+        messages: [],
+        message_id: null,
+      }),
     ).toEqual({
       status: "request_unreachable",
       message: "offline",
@@ -320,7 +350,15 @@ describe("to_stored_reply_status — outcome to persisted arm", () => {
   });
 
   it("keeps only the present optional fields of a refusal", () => {
-    expect(to_stored_reply_status({ status: "refused", entries: [], category: "bio", messages: [] })).toEqual({
+    expect(
+      to_stored_reply_status({
+        status: "refused",
+        entries: [],
+        category: "bio",
+        messages: [],
+        message_id: "msg_1",
+      }),
+    ).toEqual({
       status: "refused",
       category: "bio",
     });

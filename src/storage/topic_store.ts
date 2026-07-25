@@ -1,3 +1,4 @@
+import type { Message_param } from "../anthropic/anthropic_types";
 import {
   await_request,
   open_thinking_machines_database,
@@ -51,6 +52,12 @@ export interface Stored_turn {
   created_at: string;
   tool_entries?: Stored_tool_entry[];
   resolved_status?: Stored_reply_status;
+  // The verbatim wire transcript this turn contributes — new_user_message plus everything
+  // exchanged with the model — and the terminal response's own id. Absent while the turn is
+  // awaiting_reply; nothing reads either field yet
+  // (planning/Conversation_History_and_Caching_implementation_plan.md, Step 4).
+  messages?: Message_param[];
+  message_id?: string | null;
 }
 
 export interface Stored_topic {
@@ -157,14 +164,20 @@ export function derive_topic_title(user_prompt: string): string {
 export async function store_reply_awaiting_reveal(
   topic_id: string,
   turn_id: string,
-  otis_reply: string,
-  tool_entries: Stored_tool_entry[] = [],
+  parts: {
+    otis_reply: string;
+    tool_entries: Stored_tool_entry[];
+    messages: Message_param[];
+    message_id: string | null;
+  },
 ): Promise<void> {
   await mutate_topic(topic_id, (topic) => {
     const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
     if (turn) {
-      turn.otis_reply = otis_reply;
-      turn.tool_entries = tool_entries;
+      turn.otis_reply = parts.otis_reply;
+      turn.tool_entries = parts.tool_entries;
+      turn.messages = parts.messages;
+      turn.message_id = parts.message_id;
       turn.turn_status = "ready_to_reveal";
     }
   });
@@ -176,16 +189,22 @@ export async function store_reply_awaiting_reveal(
 export async function store_resolved_failure(
   topic_id: string,
   turn_id: string,
-  otis_reply: string | null,
-  tool_entries: Stored_tool_entry[],
-  resolved_status: Stored_reply_status,
+  parts: {
+    otis_reply: string | null;
+    tool_entries: Stored_tool_entry[];
+    resolved_status: Stored_reply_status;
+    messages: Message_param[];
+    message_id: string | null;
+  },
 ): Promise<void> {
   await mutate_topic(topic_id, (topic) => {
     const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
     if (turn) {
-      turn.otis_reply = otis_reply;
-      turn.tool_entries = tool_entries;
-      turn.resolved_status = resolved_status;
+      turn.otis_reply = parts.otis_reply;
+      turn.tool_entries = parts.tool_entries;
+      turn.resolved_status = parts.resolved_status;
+      turn.messages = parts.messages;
+      turn.message_id = parts.message_id;
       turn.turn_status = "complete";
     }
   });

@@ -13,6 +13,7 @@ import type {
 
 function tool_use_message(id: string, name: string, input: unknown): Message {
   return {
+    id: "msg_1",
     stop_reason: "tool_use",
     content: [{ type: "tool_use", id, name, input }],
   } as unknown as Message;
@@ -20,6 +21,7 @@ function tool_use_message(id: string, name: string, input: unknown): Message {
 
 function final_text_message(text: string): Message {
   return {
+    id: "msg_1",
     stop_reason: "end_turn",
     content: [{ type: "text", text }],
   } as unknown as Message;
@@ -53,12 +55,14 @@ describe("drive_tool_loop", () => {
       reply_text: "just talking",
       entries: [],
       messages: [{ role: "assistant", content: reply.content }],
+      message_id: "msg_1",
     });
     expect(dispatched).toBe(0);
   });
 
   it("resolves reply_empty when the final message carries no text, naming the content blocks it did hold", async () => {
     const textless = {
+      id: "msg_1",
       stop_reason: "end_turn",
       content: [{ type: "thinking", thinking: "…", signature: "s" }],
     } as unknown as Message;
@@ -72,6 +76,7 @@ describe("drive_tool_loop", () => {
       entries: [],
       content_block_types: ["thinking"],
       messages: [{ role: "assistant", content: textless.content }],
+      message_id: "msg_1",
     });
   });
 
@@ -97,6 +102,7 @@ describe("drive_tool_loop", () => {
         },
         { role: "assistant", content: final_reply.content },
       ],
+      message_id: "msg_1",
     });
     expect(dispatched).toHaveLength(1);
     expect(dispatched[0].name).toBe("notebook_write_page");
@@ -160,6 +166,7 @@ describe("drive_tool_loop", () => {
         },
         { role: "assistant", content: final_reply.content },
       ],
+      message_id: "msg_1",
     });
   });
 
@@ -215,6 +222,7 @@ describe("drive_tool_loop", () => {
 
   it("resumes a pause_turn by re-sending the assistant content with no new user message", async () => {
     const paused = {
+      id: "msg_paused",
       stop_reason: "pause_turn",
       content: [{ type: "text", text: "still searching…" }],
     } as unknown as Message;
@@ -233,6 +241,7 @@ describe("drive_tool_loop", () => {
         { role: "assistant", content: paused.content },
         { role: "assistant", content: final_reply.content },
       ],
+      message_id: "msg_1",
     });
     expect(dispatched).toBe(0);
 
@@ -306,6 +315,7 @@ describe("drive_tool_loop", () => {
 
   it("resolves reply_truncated with the partial text and the output token count on a length-limit stop", async () => {
     const truncated = {
+      id: "msg_1",
       stop_reason: "max_tokens",
       content: [{ type: "text", text: "as far as I got before the" }],
       usage: { output_tokens: 512 },
@@ -318,11 +328,13 @@ describe("drive_tool_loop", () => {
       entries: [],
       output_tokens: 512,
       messages: [{ role: "assistant", content: truncated.content }],
+      message_id: "msg_1",
     });
   });
 
   it("resolves refused, carrying the provider's category and explanation", async () => {
     const refusal = {
+      id: "msg_1",
       stop_reason: "refusal",
       content: [],
       stop_details: { type: "refusal", category: "cyber", explanation: "declined by policy" },
@@ -335,6 +347,7 @@ describe("drive_tool_loop", () => {
       category: "cyber",
       explanation: "declined by policy",
       messages: [{ role: "assistant", content: refusal.content }],
+      message_id: "msg_1",
     });
   });
 
