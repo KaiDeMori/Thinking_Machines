@@ -84,3 +84,8 @@ I suggest `browser_logging_enabled`.
 # Output token "cost"
 
 Upon receiving a response, we need to log the token amounts in a good format to the console.
+
+# sitting notes
+
+I don't like the semantics of `standing_note` and it constantly confuses me.
+Please list all code entities that use this wording.
