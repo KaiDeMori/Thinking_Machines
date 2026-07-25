@@ -97,15 +97,14 @@ Each step ends green — `npm test` and `tsc` both pass — and states how it is
 - [x] Step 6 — The tool-result side table
 - [x] Step 7 — The UI renders from the transcript
 - [x] Step 8 — The cache markers
-- [ ] Step 9 — A stable cached prefix
-- [ ] Step 10 — Cache diagnostics as the fidelity check
-- [ ] Step 11 — Compaction
-- [ ] Step 12 — meet-Otis on the same representation
-- [ ] Step 13 — Retire the dead machinery and re-document
+- [x] Step 9 — A stable cached prefix
+- [ ] Step 10 — Compaction
+- [ ] Step 11 — meet-Otis on the same representation
+- [ ] Step 12 — Retire the dead machinery and re-document
 
 ### Step 1 — One model-call seam on the compaction-capable endpoint
 
-`context_management`, the cache diagnostics, and the `model_context_window_exceeded` stop reason all live on the `beta.messages` endpoint. Steps 10 and 11 depend on them, so the endpoint moves first and every later step is written against the final types exactly once.
+`context_management` and the `model_context_window_exceeded` stop reason both live on the `beta.messages` endpoint. Step 10 depends on them, so the endpoint moves first and every later step is written against the final types exactly once.
 
 A new `src/anthropic/anthropic_types.ts` declares the project's aliases — `Message_param`, `Message`, `Tool_union`, `Tool_use_block`, `Message_create_params`, `Content_block_param`, `Cache_control`, `Stop_reason`. Every other module imports from there and never from the SDK directly. The endpoint name and the `compact-2026-01-12` beta header are named in that one file, so the eventual promotion out of beta is a one-file change.
 
@@ -143,7 +142,7 @@ Three changes to the outgoing messages, all of which must land before Step 4 sta
 
 `run_otis_turn` takes the replayed prefix and the new user message as separate arguments, composing the request as the prefix with the standing note rendered into its slot, followed by the new user message. The turn's stored transcript is then `[new_user_message, ...outcome.messages]` — unambiguous, with no index arithmetic to get wrong, and the standing note never appears in it.
 
-The turn also stores the response `message.id`, which Step 10 needs.
+The turn also stores the response `message.id` — Step 5 reads it as the discriminant between a real response and a request failure that exchanged nothing.
 
 No version bump and no migration: state is cleared with `tabula rasa` before testing (`prompts/Project_constraints.md`), so the new field simply appears.
 
@@ -185,7 +184,7 @@ No denormalised display field is introduced. Deriving is cheap, and a stored sec
 
 `assemble_otis_prompt` sets two markers, both `{ type: "ephemeral", ttl: "1h" }`. A per-block `cache_control` on the last `system` block — the stable-prefix marker, a recovery point that survives a standing-note swap, shared by every conversation whose tools and system prose are byte-identical. And the top-level `cache_control` field — the travelling marker, which the API places on the last cacheable block of the request, so the next request reads the whole conversation from cache.
 
-Caching has a model-dependent minimum prefix length; tools plus system must exceed it for the stable-prefix marker to take effect, and Step 10's diagnostics confirm that it does.
+Caching has a model-dependent minimum prefix length; tools plus system must exceed it for the stable-prefix marker to take effect.
 
 The hour is chosen to survive the model's multi-minute generation plus the gap before the next human reply; the 5-minute default does not.
 
@@ -193,37 +192,21 @@ The breakpoint applies to the main turn and to meet-Otis. The side-calls are sin
 
 ### Step 9 — A stable cached prefix
 
-A cache marker is worthless as a fidelity signal if the prefix moves for unrelated reasons. Three movers exist, and each is handled differently.
+A cache marker is only useful if the prefix behind it moves for as few reasons as possible. Three movers exist, and each is handled differently.
 
 **The system prompt** carries no person or notebook state — that is the standing note's job — so it is byte-stable for the life of a conversation. Together with the tool set it forms the static prefix behind the stable-prefix marker.
 
-**The standing note** is the one deliberately moving part. Its slot is fixed — after the topic opening, or after the newest compaction block once one exists (Step 11). It is rendered once per turn and frozen while the tool loop runs: loop rounds stay cache-dense, several writes in one turn coalesce into a single swap, and Otis already sees the new content in its own `tool_use` blocks. A swap reprocesses everything after the stable-prefix marker exactly once — the bounded price of a single, always-current view.
+**The standing note** is the one deliberately moving part. Its slot is fixed — after the topic opening, or after the newest compaction block once one exists (Step 10). It is rendered once per turn and frozen while the tool loop runs: loop rounds stay cache-dense, several writes in one turn coalesce into a single swap, and Otis already sees the new content in its own `tool_use` blocks. A swap reprocesses everything after the stable-prefix marker exactly once — the bounded price of a single, always-current view.
 
 Swaps are rare by construction. The note carries the notebook's page *titles*, not its contents, so writing into an existing page leaves it byte-identical; only page creation, renaming and deletion — and person-information edits — swap it. Observed change is also heavily clustered: most conversations are topic-focused with rare, small updates, and the dense-update conversations are the few deeply personal ones, exactly where the token cost is best spent.
 
 The alternatives fail on their own terms. A snapshot stored into every turn duplicates the state across the transcript and demands a last-copy-wins reading from the model. A stored single message would either go stale or mutate the transcript, and verbatim capture permits neither. The tail cannot carry it — Message sequencing explains the merge. And `mid_conv_system` (Type surface) is the wrong author: the note must read as Otis's own writing, and a system-voiced block is precisely not that.
 
-When the rendered note differs from the previous request's, the composer records `standing_note_changed` on the turn, so Step 10 classifies the expected miss at its source.
+**The tool set** varies by intent and can change mid-topic. Tools sit between `system` and `messages`, so an intent change is a total miss. This one is accepted rather than fixed: it is rare and user-initiated.
 
-**The tool set** varies by intent and can change mid-topic. Tools sit between `system` and `messages`, so an intent change is a total miss. This one is accepted rather than fixed: it is rare, user-initiated, and — thanks to Step 10 — reports itself as `tools_changed` rather than masquerading as drift.
+Verified by: nothing new — covered by the existing test surface for Steps 3 through 8.
 
-Verified by: a topic conversation in which Otis writes into an existing notebook page, showing a full cache hit on the following turn; and one in which Otis updates the person information, showing a partial miss that recovers at the stable-prefix marker and carries the composer's `standing_note_changed` classification rather than raising the drift alarm.
-
-### Step 10 — Cache diagnostics as the fidelity check
-
-The verification is not an inference from a token count. The endpoint reports the cause directly.
-
-The request carries `diagnostics: { previous_message_id }` — the stored `message.id` of this conversation's previous response, or `null` on the first turn. The response carries `diagnostics.cache_miss_reason`.
-
-`messages_changed` is the alarm — unless the composer recorded `standing_note_changed` for this request, in which case the miss names its own cause the way `tools_changed` does. An unflagged `messages_changed` means the replayed transcript diverged from what was sent. `system_changed` and `tools_changed` are benign and name their own cause. `previous_message_not_found` and `unavailable` are infrastructural. A `null` reason means the server's background comparison had not finished when the response was serialised, and is not a failure.
-
-`model_changed` cannot occur in a released build: `otis_model` is a hand-edited constant compiled into the bundle, so changing it requires a rebuild. Seeing it at all means a developer swapped the constant and reloaded mid-conversation, which makes it a useful development-time signal and nothing more.
-
-The reason, together with `usage.cache_read_input_tokens` and `cache_creation_input_tokens`, is logged through `file_log` and surfaced in the dev console helper.
-
-This step is what closes the loop on the whole overhaul: it is the mechanism that proves Steps 2 through 7 actually captured the bytes, rather than merely appearing to.
-
-### Step 11 — Compaction
+### Step 10 — Compaction
 
 The main turn sends `context_management: { edits: [{ type: "compact_20260112" }] }`, with `trigger`, `pause_after_compaction` and `instructions` all omitted so the documented server defaults apply — 150,000 input tokens, no pause, no extra instructions.
 
@@ -233,11 +216,13 @@ The capability is asserted where the model constants are already validated. `ver
 
 The returned `compaction` block arrives as part of an assistant message, so Step 4's capture stores it verbatim with `content` and `encrypted_content` round-tripped unchanged. A block with `content: null` records a failed compaction, is a no-op server-side, and round-trips as-is.
 
+`BetaStopReason` (the installed SDK's actual type, independent of what the official docs happen to cover) carries `"compaction"` as its own stop reason, distinct from the content block above. `classify_model_response` (`model_response_outcome.ts`) has no case for it and falls into `default: throw` — a real crash once this step ships. It is treated exactly like `pause_turn`: a `case "compaction":` beside `case "pause_turn": return { status: "pause" };`, so `drive_tool_loop`'s existing pause/resume branch — re-append the assistant content, no new user message, loop again — handles it with no further change.
+
 Replay does not change. The full transcript, compaction block included, is sent on every subsequent request, and the server drops the superseded content itself.
 
 The standing note follows the compaction boundary. Its slot is logical, not positional: after the newest compaction block, else after the topic opening. A note left at the opening would sit in the superseded span and be dropped by the server with it. The move costs one prefix break per compaction, on the same terms as a swap.
 
-### Step 12 — meet-Otis on the same representation
+### Step 11 — meet-Otis on the same representation
 
 meet-Otis runs through the same `run_otis_turn` seam, so it converges on the same shape: `Stored_conversation_turn` gains `messages`, `conversation_turns_to_messages` is deleted, and replay concatenates. `wraps` and `wrapped` stay — they are flow control, not transcript.
 
@@ -245,7 +230,7 @@ This is the step that fixes the loss described above, where the notebook and per
 
 meet-Otis also gets its opening: a rendered meeting opening as its first user message, the same structural role as the topic opening, authored separately. The standing note applies from the first request onward, rendering the empty state.
 
-### Step 13 — Retire the dead machinery and re-document
+### Step 12 — Retire the dead machinery and re-document
 
 Deletions: `build_conversation`, `escape_call_input`, `build_failure_block_to_otis`, the `to_otis_framing` notice section, `render_entry_to_otis`, `Stored_tool_entry`, `tool_entries`, `otis_reply`, `conversation_turns_to_messages`.
 
@@ -257,10 +242,10 @@ Rewritten by this overhaul: `tests/otis/topic_turn.test.ts` (the `build_conversa
 
 Adjusted: `tests/otis/run_otis_turn.test.ts`, `tests/otis/otis_prompt_assembler.test.ts`, `tests/otis/tool_composition.test.ts`, `tests/anthropic/model_response_outcome.test.ts`, `tests/otis/ruse_generator_tool.test.ts`, `tests/diagnostics/file_log.test.ts`.
 
-New coverage: transcript concatenation across turns; the empty contribution of a no-response failure; the synthetic closing `tool_result` on `tool_rounds_exhausted`; the side-table join at render; the escape applied exactly once at request time; the standing note rendered into its slot — byte-identical across a page-content write, swapped by a person-information edit; the `standing_note_changed` classification reaching the diagnostics log.
+New coverage: transcript concatenation across turns; the empty contribution of a no-response failure; the synthetic closing `tool_result` on `tool_rounds_exhausted`; the side-table join at render; the escape applied exactly once at request time; the standing note rendered into its slot — byte-identical across a page-content write, swapped by a person-information edit.
 
 ## Out of scope
 
-Cost accounting. Step 10 reads `usage.cache_read_input_tokens` and `cache_creation_input_tokens`, but only as a fidelity signal — they are not a meter and nothing derives spend from them.
+Cost accounting. `usage.cache_read_input_tokens` and `cache_creation_input_tokens` are returned on every response regardless, but nothing in this app reads or derives spend from them.
 
 Backup and restore, which mirrors the schema and is deliberately built after it stops moving.

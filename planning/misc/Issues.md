@@ -80,3 +80,7 @@ This feature is accessed via a hotkey or similar. make a good suggestion.
 
 We currently have `file_logging_enabled` and need a new semantic for this.
 I suggest `browser_logging_enabled`.
+
+# Output token "cost"
+
+Upon receiving a response, we need to log the token amounts in a good format to the console.
