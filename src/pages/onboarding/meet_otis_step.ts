@@ -83,6 +83,7 @@ async function initialize_meet_otis_step(
     return;
   }
   const user_id = current_user.user_id;
+  const language_hint = language_hint_for_locale(resolve_locale_id(current_user.language));
 
   const reply_container = document.createElement("div");
   reply_container.className = "otis-reply";
@@ -209,7 +210,7 @@ async function initialize_meet_otis_step(
           intent: otis_meet_otis_script_layer,
           notebook_stance: otis_notebook_stance_layer,
         },
-        language_hint: language_hint_for_locale(resolve_locale_id(current_user.language)),
+        language_hint,
         replayed_prefix: conversation_turns_to_messages(turns.slice(0, -1), escape_shown_in_chat_markers),
         new_user_message: {
           role: "user",
