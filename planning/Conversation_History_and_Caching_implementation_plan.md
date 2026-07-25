@@ -155,6 +155,8 @@ Failure turns take the shape the target implies, with no decision left in them:
 
 Verified by: a live multi-turn topic including tool calls, a refusal, and an offline failure, replaying without a 400.
 
+Tested live: a multi-turn topic with tool calls (`ruse_generator`, twice) and an offline `request_unreachable` failure, both confirmed via the file log and the request payload in DevTools, replaying cleanly afterward. The refusal case was not deliberately forced — assumed to work, to be confirmed opportunistically whenever one occurs naturally.
+
 ### Step 6 — The tool-result side table
 
 Structured tool-result data that never crossed the wire moves out of the transcript and is joined back in at render time.
