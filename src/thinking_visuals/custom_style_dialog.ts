@@ -146,7 +146,7 @@ export function open_custom_style_dialog(
     dialog.addEventListener("click", (event) => {
       if (event.target === dialog) settle({ action: "cancel" });
     });
-    // The modal owns the keyboard while open: keep the world's M/C/E hotkeys from firing behind it.
+    // The modal owns the keyboard while open: keep the world's hotkeys from firing behind it.
     dialog.addEventListener("keydown", (event) => event.stopPropagation());
 
     if (delete_button) actions.append(delete_button);

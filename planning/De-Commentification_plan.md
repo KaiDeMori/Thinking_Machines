@@ -94,7 +94,7 @@ Each area is one (or a small group of directly related) folder. Work one area at
 - **A** — `src/anthropic/` — done
 - **B** — `src/otis/` — done
 - **C** — `src/pages/` (incl. `src/pages/onboarding/`) — done
-- **D** — `src/thinking_visuals/` (incl. `panels/`, `prompts/`, `thumbnail/`, `visuals/`)
+- **D** — `src/thinking_visuals/` (incl. `panels/`, `prompts/`, `thumbnail/`, `visuals/`)  — done
 - **E** — `src/storage/`
 - **F** — `src/localisation/`
 - **G** — `src/fonts/`
