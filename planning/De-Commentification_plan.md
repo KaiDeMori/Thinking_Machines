@@ -4,7 +4,7 @@
 
 Go through the codebase's comments folder by folder ("Areas", lettered below) and bring every comment in line with the project's comment rules. For each comment found, classify it as **Delete**, **Rewrite**, **Rename**, or **Keep** (see the classification below), and act on that classification. Renaming identifiers is explicitly out of scope for this pass — a bad name gets its comment replaced with `// RENAME_NEEDED` and is left for a dedicated future session.
 
-Scope : `.ts` files only.
+Scope : `.ts` files only. Ignore tests.
 
 Hard rules for this task:
 - No type checking.
