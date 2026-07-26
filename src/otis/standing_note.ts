@@ -32,27 +32,11 @@ function render_tag_section(tag: string, content: string): string {
   return `<${tag}>\n\n${content}\n\n</${tag}>`;
 }
 
-// The note's slot is logical, not positional: it goes after the newest compaction block, if any, because a note left before it would sit in the span the server drops.
 export function place_standing_note(
   conversation_opening: Message_param[],
   replayed_turns: Message_param[],
   standing_note: Message_param | null,
 ): Message_param[] {
   if (!standing_note) return [...conversation_opening, ...replayed_turns];
-  const boundary = last_compaction_boundary_index(replayed_turns);
-  if (boundary === null) return [...conversation_opening, standing_note, ...replayed_turns];
-  return [
-    ...conversation_opening,
-    ...replayed_turns.slice(0, boundary + 1),
-    standing_note,
-    ...replayed_turns.slice(boundary + 1),
-  ];
-}
-
-function last_compaction_boundary_index(messages: Message_param[]): number | null {
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const content = messages[i].content;
-    if (typeof content !== "string" && content.some((block) => block.type === "compaction")) return i;
-  }
-  return null;
+  return [...conversation_opening, standing_note, ...replayed_turns];
 }

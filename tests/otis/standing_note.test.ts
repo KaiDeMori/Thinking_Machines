@@ -149,12 +149,8 @@ describe("render_standing_note — escaping", () => {
 describe("place_standing_note", () => {
   const conversation_opening: Message_param[] = [{ role: "user", content: "topic opening" }];
   const standing_note: Message_param = { role: "assistant", content: "the note" };
-  const compaction_message: Message_param = {
-    role: "assistant",
-    content: [{ type: "compaction", content: "summary", encrypted_content: "opaque" }],
-  };
 
-  it("places the note right after the opening when no compaction block exists", () => {
+  it("places the note right after the opening", () => {
     const replayed_turns: Message_param[] = [
       { role: "user", content: "earlier question" },
       { role: "assistant", content: "earlier reply" },
@@ -171,42 +167,6 @@ describe("place_standing_note", () => {
     expect(place_standing_note(conversation_opening, replayed_turns, null)).toEqual([
       ...conversation_opening,
       ...replayed_turns,
-    ]);
-  });
-
-  it("moves the note to right after the newest compaction-bearing message", () => {
-    const replayed_turns: Message_param[] = [
-      { role: "user", content: "earlier question" },
-      compaction_message,
-      { role: "user", content: "later question" },
-      { role: "assistant", content: "later reply" },
-    ];
-    expect(place_standing_note(conversation_opening, replayed_turns, standing_note)).toEqual([
-      ...conversation_opening,
-      replayed_turns[0],
-      compaction_message,
-      standing_note,
-      replayed_turns[2],
-      replayed_turns[3],
-    ]);
-  });
-
-  it("uses the newest of several compaction-bearing messages, not the first", () => {
-    const earlier_compaction: Message_param = {
-      role: "assistant",
-      content: [{ type: "compaction", content: "first summary", encrypted_content: "opaque-1" }],
-    };
-    const replayed_turns: Message_param[] = [
-      earlier_compaction,
-      { role: "user", content: "middle question" },
-      compaction_message,
-    ];
-    expect(place_standing_note(conversation_opening, replayed_turns, standing_note)).toEqual([
-      ...conversation_opening,
-      earlier_compaction,
-      replayed_turns[1],
-      compaction_message,
-      standing_note,
     ]);
   });
 });

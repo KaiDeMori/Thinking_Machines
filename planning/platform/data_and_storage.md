@@ -45,7 +45,7 @@ Persistence moves ahead of the network call so neither a reload before sending n
 
 ## Context-window strategy
 
-One big-fat context: the 1M window fits the whole conversation, which is the default and, in practice, all that is needed. Server-side compaction is sent on every request as the built-in fallback for when a conversation eventually grows too large — the full transcript, compaction block included, is always what gets replayed; the server drops the superseded span itself (`platform/model_providers.md`).
+One big-fat context: the 1M window fits the whole conversation, which is the default and, in practice, all that is needed. The full transcript is always what gets replayed; if a conversation ever genuinely outgrows the window, that surfaces as `context_exhausted` and trimming is a design decision to make then — nothing is scheduled (`platform/model_providers.md`).
 
 ## Backup and restore (planned, M8)
 

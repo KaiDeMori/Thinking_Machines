@@ -31,7 +31,6 @@ export function classify_model_response(message: Message): Model_response_outcom
     case "tool_use":
       return { status: "tool_use" };
     case "pause_turn":
-    case "compaction":
       return { status: "pause" };
     case "model_context_window_exceeded":
       return { status: "context_exhausted" };

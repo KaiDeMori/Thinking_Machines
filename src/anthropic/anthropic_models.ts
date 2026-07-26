@@ -91,9 +91,3 @@ export function missing_configured_model_ids(available_model_ids: readonly strin
     (id) => !available_model_ids.some((available_id) => available_id.startsWith(id)),
   );
 }
-
-// Asserted at the moment a human is configuring the connection — the moment a model constant changes — rather than gated at runtime (see the unconditional context_management in otis_prompt_assembler.ts).
-export function otis_model_supports_compaction(models: readonly Anthropic.ModelInfo[]): boolean {
-  const configured_model = models.find((model) => model.id.startsWith(otis_model));
-  return configured_model?.capabilities?.context_management.clear_tool_uses_20250919?.supported ?? false;
-}

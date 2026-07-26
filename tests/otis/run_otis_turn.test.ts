@@ -128,36 +128,6 @@ describe("run_otis_turn", () => {
     ]);
   });
 
-  it("moves the standing note's slot to after a compaction block in the replayed turns", async () => {
-    const conversation_opening = [{ role: "user" as const, content: "topic opening" }];
-    const standing_note = { role: "assistant" as const, content: "the note" };
-    const compaction_message = {
-      role: "assistant" as const,
-      content: [{ type: "compaction" as const, content: "summary", encrypted_content: "opaque" }],
-    };
-    const replayed_turns = [
-      { role: "user" as const, content: "earlier question" },
-      compaction_message,
-      { role: "user" as const, content: "later question" },
-    ];
-    let seen_request: Message_create_params | null = null;
-    await run_otis_turn(
-      { ...base_options(), conversation_opening, standing_note, replayed_turns },
-      async (_api_key, request) => {
-        seen_request = request;
-        return reply_ready;
-      },
-    );
-    expect(seen_request!.messages).toEqual([
-      ...conversation_opening,
-      replayed_turns[0],
-      compaction_message,
-      standing_note,
-      replayed_turns[2],
-      { role: "user", content: "Tell me about tides." },
-    ]);
-  });
-
   it("carries a given language hint into the assembled system prompt", async () => {
     let seen_request: Message_create_params | null = null;
     await run_otis_turn({ ...base_options(), language_hint: "German" }, async (_api_key, request) => {

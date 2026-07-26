@@ -71,10 +71,6 @@ describe("classify_model_response", () => {
     expect(classify_model_response(message_with("pause_turn"))).toEqual({ status: "pause" });
   });
 
-  it("resolves compaction to pause, the same resume handling as pause_turn", () => {
-    expect(classify_model_response(message_with("compaction"))).toEqual({ status: "pause" });
-  });
-
   it("resolves the beta-only model_context_window_exceeded stop_reason to context_exhausted", () => {
     expect(classify_model_response(message_with("model_context_window_exceeded"))).toEqual({
       status: "context_exhausted",

@@ -2,7 +2,6 @@
 export type Connection_test_outcome =
   | { status: "connection_ok" }
   | { status: "models_missing"; missing_model_ids: string[] }
-  | { status: "compaction_unsupported" }
   | { status: "invalid_api_key" }
   | { status: "request_failed"; detail: string };
 
