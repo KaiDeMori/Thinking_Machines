@@ -57,9 +57,10 @@ No -> delete
 ### Is the content of the comment already contained in the following code and the name?
 
 Yes -> delete
-### Line-breaks (in comments)
 
-* Never mechanically hard-wrap.
+## Line-breaks (in comments)
+
+* Never mechanically hard-wrap mid-sentence.
 * Never strip an intentional break.
 * Let the editor soft-wrap.
 

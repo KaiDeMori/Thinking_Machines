@@ -49,7 +49,7 @@ Yes -> delete
 
 ## Line-breaks (in comments)
 
-* Never mechanically hard-wrap.
+* Never mechanically hard-wrap mid-sentence.
 * Never strip an intentional break.
 * Let the editor soft-wrap.
 
