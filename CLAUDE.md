@@ -50,6 +50,11 @@ Collaboration — brainstorm and design as one shared pile of ideas, sorted for 
 
 The other scripts (`dev`, `preview`, `launch`) start servers — the user's to run, not yours.
 
+## Testing
+
+A full test-suite run can take up to 5 minutes!
+Only run the necessary tests. If you want to run the full suite you must ask the user first.
+
 ## Environment
 
 Out-of-memory: under memory pressure the machine fails work that has nothing wrong with it — `tsc` reporting `Fatal process out of memory`, or many tests crashing at once with no real assertion behind them. That is the environment, not the code — stop and hand back to the user; don't debug, "fix", or retry, since retrying makes it worse. Prefer not to run vitest and `tsc` concurrently in the same directory.
