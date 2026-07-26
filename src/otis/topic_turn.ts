@@ -93,6 +93,7 @@ export async function execute_pending_turn(
     max_tokens: otis_reply_max_tokens,
     reasoning_effort: otis_reasoning_effort,
     thinking_type: otis_thinking_type,
+    usage_context: { purpose: "topic_turn", topic_id },
   });
   const turn_messages = compose_turn_transcript(new_user_message, outcome);
   await write_tool_results_for_turn(pending_turn.turn_id, outcome.entries);

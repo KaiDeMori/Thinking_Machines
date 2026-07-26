@@ -12,6 +12,7 @@ type Side_call_shared_options = {
   system?: string;
   max_tokens: number;
   tools?: Tool[];
+  purpose?: string;
 };
 
 export type Side_call_options = Side_call_shared_options &
@@ -42,7 +43,7 @@ export async function request_side_call(
   if (!api_key) return null;
 
   const request = build_side_call_request(options);
-  const outcome = await send(api_key, request);
+  const outcome = await send(api_key, request, { purpose: options.purpose ?? "side_call" });
   const reply = outcome.status === "reply_ready" ? outcome.reply_text : null;
   const result_note =
     outcome.status === "refused"

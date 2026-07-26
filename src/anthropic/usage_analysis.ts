@@ -1,0 +1,137 @@
+import type { Usage_record } from "../storage/usage_records_store";
+
+// A cache read is billed at a tenth of the input rate; a 1h cache write at twice it — the only TTL this app ever sets (platform/model_providers.md, Caching).
+export const cache_read_multiplier = 0.1;
+export const cache_creation_1h_multiplier = 2.0;
+
+interface Model_price {
+  input_usd_per_million: number;
+  output_usd_per_million: number;
+}
+
+// USD per million tokens, matched against a record's model id by prefix — the same convention anthropic_models.ts uses for catalog lookups. Updated by hand as pricing changes; this table is the only place that happens.
+const model_prices: Record<string, Model_price> = {
+  "claude-opus-4-8": { input_usd_per_million: 5, output_usd_per_million: 25 },
+  "claude-sonnet-5": { input_usd_per_million: 2, output_usd_per_million: 10 },
+  "claude-haiku-4-5": { input_usd_per_million: 1, output_usd_per_million: 5 },
+};
+
+function find_model_price(model: string): Model_price | null {
+  const matched_id = Object.keys(model_prices).find((id) => model.startsWith(id));
+  return matched_id ? model_prices[matched_id] : null;
+}
+
+interface Usage_token_counts {
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_creation_tokens: number;
+}
+
+function token_counts_of(record: Usage_record): Usage_token_counts {
+  return {
+    input_tokens: record.usage.input_tokens ?? 0,
+    output_tokens: record.usage.output_tokens ?? 0,
+    cache_read_tokens: record.usage.cache_read_input_tokens ?? 0,
+    cache_creation_tokens: record.usage.cache_creation_input_tokens ?? 0,
+  };
+}
+
+// The input-side counterfactual (baseline) and the input-side actual bill, kept apart from output cost: output is identical either way and excluded from the caching verdict, per the plan this implements.
+export type Record_cost =
+  | { priced: false }
+  | { priced: true; actual_input_usd: number; baseline_input_usd: number; output_usd: number };
+
+export function compute_record_cost(record: Usage_record): Record_cost {
+  const price = find_model_price(record.model);
+  if (!price) return { priced: false };
+
+  const counts = token_counts_of(record);
+  const input_rate = price.input_usd_per_million / 1_000_000;
+  return {
+    priced: true,
+    actual_input_usd:
+      (counts.input_tokens +
+        counts.cache_creation_tokens * cache_creation_1h_multiplier +
+        counts.cache_read_tokens * cache_read_multiplier) *
+      input_rate,
+    baseline_input_usd:
+      (counts.input_tokens + counts.cache_read_tokens + counts.cache_creation_tokens) * input_rate,
+    output_usd: counts.output_tokens * (price.output_usd_per_million / 1_000_000),
+  };
+}
+
+export interface Usage_aggregate {
+  request_count: number;
+  unpriced_request_count: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_creation_tokens: number;
+  hit_rate: number;
+  actual_input_usd: number;
+  baseline_input_usd: number;
+  savings_percentage: number;
+  total_usd: number;
+}
+
+export function aggregate_usage_records(records: Usage_record[]): Usage_aggregate {
+  let input_tokens = 0;
+  let output_tokens = 0;
+  let cache_read_tokens = 0;
+  let cache_creation_tokens = 0;
+  let unpriced_request_count = 0;
+  let actual_input_usd = 0;
+  let baseline_input_usd = 0;
+  let total_usd = 0;
+
+  for (const record of records) {
+    const counts = token_counts_of(record);
+    input_tokens += counts.input_tokens;
+    output_tokens += counts.output_tokens;
+    cache_read_tokens += counts.cache_read_tokens;
+    cache_creation_tokens += counts.cache_creation_tokens;
+
+    const cost = compute_record_cost(record);
+    if (!cost.priced) {
+      unpriced_request_count += 1;
+      continue;
+    }
+    actual_input_usd += cost.actual_input_usd;
+    baseline_input_usd += cost.baseline_input_usd;
+    total_usd += cost.actual_input_usd + cost.output_usd;
+  }
+
+  const cache_denominator = input_tokens + cache_read_tokens + cache_creation_tokens;
+  const hit_rate = cache_denominator === 0 ? 0 : cache_read_tokens / cache_denominator;
+  const savings_percentage =
+    baseline_input_usd === 0 ? 0 : ((baseline_input_usd - actual_input_usd) / baseline_input_usd) * 100;
+
+  return {
+    request_count: records.length,
+    unpriced_request_count,
+    input_tokens,
+    output_tokens,
+    cache_read_tokens,
+    cache_creation_tokens,
+    hit_rate,
+    actual_input_usd,
+    baseline_input_usd,
+    savings_percentage,
+    total_usd,
+  };
+}
+
+export interface Usage_report {
+  overall: Usage_aggregate;
+  by_topic: Record<string, Usage_aggregate>;
+}
+
+export function build_usage_report(records: Usage_record[]): Usage_report {
+  const topic_ids = [...new Set(records.flatMap((record) => (record.topic_id ? [record.topic_id] : [])))];
+  const by_topic: Record<string, Usage_aggregate> = {};
+  for (const topic_id of topic_ids) {
+    by_topic[topic_id] = aggregate_usage_records(records.filter((record) => record.topic_id === topic_id));
+  }
+  return { overall: aggregate_usage_records(records), by_topic };
+}

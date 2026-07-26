@@ -21,6 +21,7 @@ import type {
 import { classify_model_response } from "./model_response_outcome";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { log_model_error, log_model_request, log_model_response } from "../diagnostics/file_log";
+import { record_model_usage, type Usage_context } from "./record_model_usage";
 
 const call_model_log = create_logger("call-model");
 
@@ -75,6 +76,7 @@ export type Call_model_outcome =
 export async function call_model(
   api_key: string,
   options: Call_model_options,
+  usage_context?: Usage_context,
 ): Promise<Call_model_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
   const request = build_call_model_request(options);
@@ -82,6 +84,7 @@ export async function call_model(
   try {
     const message = await anthropic_client.beta.messages.create(request);
     log_model_response({ round: 0, message });
+    record_model_usage(message, { purpose: "call_model", ...usage_context, round: 0 });
     call_model_log.log(
       `call_model — ${options.model}${options.online ? " (online)" : ""} stop_reason=${message.stop_reason}`,
     );

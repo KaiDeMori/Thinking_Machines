@@ -5,6 +5,7 @@ import type {
   Otis_thinking_type,
 } from "../anthropic/anthropic_models";
 import type { Message_param } from "../anthropic/anthropic_types";
+import type { Usage_context } from "../anthropic/record_model_usage";
 import { assemble_otis_prompt, type Otis_prose_layers } from "./otis_prompt_assembler";
 import { place_standing_note } from "./standing_note";
 import { compose_tool_bundles, type Tool_bundle } from "./tool_composition";
@@ -24,6 +25,7 @@ export interface Run_otis_turn_options {
   max_tokens: number;
   reasoning_effort: Otis_reasoning_effort;
   thinking_type: Otis_thinking_type;
+  usage_context?: Usage_context;
 }
 
 // Tests substitute a stub here, keeping the request- and tool-composition above it unit-testable without a real network call.
@@ -49,5 +51,5 @@ export async function run_otis_turn(
     tools,
   });
 
-  return run_tool_turn(options.api_key, request, dispatch);
+  return run_tool_turn(options.api_key, request, dispatch, options.usage_context);
 }

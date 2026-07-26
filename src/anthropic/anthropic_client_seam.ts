@@ -21,6 +21,7 @@ import {
   type Request_failure_outcome,
 } from "./model_response_outcome";
 import { log_model_error, log_model_request, log_model_response } from "../diagnostics/file_log";
+import { record_model_usage, type Usage_context } from "./record_model_usage";
 
 export function create_anthropic_client(api_key: string): Anthropic {
   return new Anthropic({
@@ -154,12 +155,14 @@ export function interpret_single_shot_reply(message: Message): Otis_reply_outcom
 export async function request_otis_reply(
   api_key: string,
   request: Message_create_params,
+  usage_context?: Usage_context,
 ): Promise<Otis_reply_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
   log_model_request({ round: 0, request });
   try {
     const message = await anthropic_client.beta.messages.create(request);
     log_model_response({ round: 0, message });
+    record_model_usage(message, { purpose: "single_shot", ...usage_context, round: 0 });
     return interpret_single_shot_reply(message);
   } catch (caught_error) {
     log_model_error({ round: 0, error: caught_error });
@@ -304,6 +307,7 @@ export async function run_otis_tool_turn(
   api_key: string,
   request: Message_create_params,
   dispatch: Tool_dispatch,
+  usage_context?: Usage_context,
 ): Promise<Otis_reply_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
   // The request throw is caught inside drive_tool_loop (so the accumulated entries survive it); no outer catch is needed here.
@@ -316,6 +320,7 @@ export async function run_otis_tool_turn(
     try {
       const message = await anthropic_client.beta.messages.create({ ...request, messages });
       log_model_response({ round, message });
+      record_model_usage(message, { purpose: "tool_turn", ...usage_context, round });
       round += 1;
       return message;
     } catch (caught_error) {

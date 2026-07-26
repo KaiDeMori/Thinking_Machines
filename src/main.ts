@@ -14,6 +14,7 @@ import { install_model_listing_console_helper } from "./dev/model_listing_consol
 import { install_notebook_dump_console_helper } from "./dev/notebook_dump_console_helper";
 import { install_otis_console } from "./dev/otis_console";
 import { install_storage_reset_console_helper } from "./dev/storage_reset_console_helper";
+import { install_usage_report_console_helper } from "./dev/usage_report_console_helper";
 
 install_otis_console();
 install_otis_log_console_control();
@@ -38,4 +39,5 @@ install_conversation_dump_console_helper();
 
 if (import.meta.env.DEV) {
   install_model_listing_console_helper();
+  install_usage_report_console_helper();
 }

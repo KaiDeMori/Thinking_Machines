@@ -4,6 +4,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 export type Message_param = Anthropic.Beta.BetaMessageParam;
 export type Message = Anthropic.Beta.BetaMessage;
+export type Usage = Anthropic.Beta.BetaUsage;
 // The non-streaming variant — this app never streams.
 export type Message_create_params = Anthropic.Beta.MessageCreateParamsNonStreaming;
 export type Content_block_param = Anthropic.Beta.BetaContentBlockParam;

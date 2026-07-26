@@ -230,6 +230,7 @@ async function initialize_meet_otis_step(
         max_tokens: reply_max_tokens,
         reasoning_effort: otis_reasoning_effort,
         thinking_type: otis_thinking_type,
+        usage_context: { purpose: "meet_otis" },
       });
       if (outcome.status !== "reply_ready") {
         status_line.textContent = `${text.conversation.thinking_interrupted} ${describe_reply_failure(outcome)}`;
