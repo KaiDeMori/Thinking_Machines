@@ -9,6 +9,7 @@ Keys owned by the app:
 - `thinking_machines.users` — the array of user records (`Stored_user`: `user_id`, `username`, `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`, `expert_world_ids`, `watch_time_by_world`), owned by `src/storage/user_store.ts`.
 - `thinking_machines.current_user_id` — the chosen user.
 - `thinking_machines.anthropic_api_key` — per-install, owned by `src/storage/technical_config_storage.ts`.
+- `thinking_machines.usage_records` — the token-usage log (`{ recorded_at, purpose, topic_id?, round, model, message_id, usage }` per response, unbounded), owned by `src/storage/usage_records_store.ts` (`platform/model_providers.md`, Token usage tracking).
 - `thinking_machines.session_state.<user_id>` — per-user session state (`active_topic_id`, `turn_draft`, `onboarding_resume_step`), owned by `src/storage/session_state_store.ts`. localStorage rather than IndexedDB because both reads must be synchronous: the router reads the active-topic pointer at boot before any async work, and the draft must survive a crash mid-keystroke.
 - `thinking_machines.onboarding_user_id` (sessionStorage) — the per-tab pointer to an in-progress onboarding user, so an unfinished flow never disturbs the chosen user.
 

@@ -1,8 +1,6 @@
 import type { Usage } from "../anthropic/anthropic_types";
 
 const usage_records_storage_key = "thinking_machines.usage_records";
-// A running dev/tester log, not an audit trail — capped so it cannot grow localStorage without bound.
-const max_usage_records = 5000;
 
 export interface Usage_record {
   recorded_at: string;
@@ -17,9 +15,7 @@ export interface Usage_record {
 export function append_usage_record(record: Usage_record): void {
   const records = read_usage_records();
   records.push(record);
-  const capped =
-    records.length > max_usage_records ? records.slice(records.length - max_usage_records) : records;
-  window.localStorage.setItem(usage_records_storage_key, JSON.stringify(capped));
+  window.localStorage.setItem(usage_records_storage_key, JSON.stringify(records));
 }
 
 export function read_usage_records(): Usage_record[] {

@@ -53,15 +53,4 @@ describe("usage_records_store", () => {
     clear_usage_records();
     expect(read_usage_records()).toEqual([]);
   });
-
-  it("drops the oldest records once the cap is exceeded, keeping the most recent max_usage_records", () => {
-    const max_usage_records = 5000;
-    for (let index = 0; index < max_usage_records + 10; index += 1) {
-      append_usage_record(usage_record({ message_id: `msg_${index}` }));
-    }
-    const stored = read_usage_records();
-    expect(stored).toHaveLength(max_usage_records);
-    expect(stored[0].message_id).toBe("msg_10");
-    expect(stored[stored.length - 1].message_id).toBe(`msg_${max_usage_records + 9}`);
-  });
 });
