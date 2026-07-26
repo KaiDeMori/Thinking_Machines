@@ -4,6 +4,7 @@ import {
 } from "./anthropic_client_seam";
 import {
   online_native_tools,
+  otis_thinking_config,
   type Auxiliary_model_id,
   type Online_model_id,
   type Otis_reasoning_effort,
@@ -63,7 +64,7 @@ export function build_call_model_request(
   if (options.effort) output_config.effort = options.effort;
   if (options.output_format) output_config.format = options.output_format;
   if (Object.keys(output_config).length > 0) request.output_config = output_config;
-  if (options.thinking) request.thinking = { type: options.thinking };
+  if (options.thinking) request.thinking = otis_thinking_config(options.thinking);
   return request;
 }
 

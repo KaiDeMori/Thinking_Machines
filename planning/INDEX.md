@@ -7,6 +7,7 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 ## At the root
 
 - `roadmap_and_milestones.md` — what is built, what is next, and the only place `[OPEN]` items live.
+- `Redacted_thinking_handling_implementation_plan.md` — the plan for giving `redacted_thinking` blocks explicit typing and test coverage, tracked as an `[OPEN]` roadmap item.
 
 ## experience/ — the user-facing journey
 

@@ -127,4 +127,9 @@ describe("assemble_otis_prompt", () => {
     const request = assemble_otis_prompt({ ...base_input, tools: [] });
     expect(request.cache_control).toEqual({ type: "ephemeral", ttl: "1h" });
   });
+
+  it("sends an explicit thinking display, never left to the API's own default", () => {
+    const request = assemble_otis_prompt({ ...base_input, tools: [] });
+    expect(request.thinking).toEqual({ type: "adaptive", display: "omitted" });
+  });
 });

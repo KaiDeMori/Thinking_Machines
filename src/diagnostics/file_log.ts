@@ -157,6 +157,9 @@ function abbreviate_content_block(block: unknown): unknown {
   if (block.type === "thinking" && typeof block.signature === "string") {
     return { ...block, signature: "[signature removed in abbreviated log]" };
   }
+  if (block.type === "redacted_thinking" && typeof block.data === "string") {
+    return { ...block, data: "[data removed in abbreviated log]" };
+  }
   if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
     return { ...block, content: block.content.map(abbreviate_web_search_result) };
   }

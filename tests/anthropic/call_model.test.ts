@@ -129,7 +129,7 @@ describe("build_call_model_request", () => {
       max_tokens: 128,
       thinking: "adaptive",
     });
-    expect(request.thinking).toEqual({ type: "adaptive" });
+    expect(request.thinking).toEqual({ type: "adaptive", display: "omitted" });
   });
 });
 

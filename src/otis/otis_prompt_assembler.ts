@@ -1,4 +1,4 @@
-import type { Otis_reasoning_effort, Otis_thinking_type } from "../anthropic/anthropic_models";
+import { otis_thinking_config, type Otis_reasoning_effort, type Otis_thinking_type } from "../anthropic/anthropic_models";
 import type { Message_create_params, Message_param, Tool_union } from "../anthropic/anthropic_types";
 import { otis_chat_legend_layer } from "./otis_prose_layers";
 
@@ -53,7 +53,7 @@ export function assemble_otis_prompt(
   const request: Message_create_params = {
     model: input.model,
     max_tokens: input.max_tokens,
-    thinking: { type: input.thinking_type },
+    thinking: otis_thinking_config(input.thinking_type),
     output_config: { effort: input.reasoning_effort },
     // A one-element array, not a plain string, so the block can carry its own cache_control — the stable-prefix marker a request falls back to when the travelling one below misses.
     system: [

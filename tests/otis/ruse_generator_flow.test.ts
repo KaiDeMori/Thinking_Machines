@@ -104,6 +104,7 @@ describe("run_ruse_generator_flow", () => {
     });
     expect(seen_options).toHaveLength(3);
     expect(seen_api_keys).toEqual(["api-key", "api-key", "api-key"]);
+    expect(seen_options.map((options) => options.thinking)).toEqual(["adaptive", "adaptive", "adaptive"]);
   });
 
   it("fails immediately, without retrying or calling manipulate, when audit_input finds the statement untrue", async () => {

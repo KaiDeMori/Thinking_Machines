@@ -114,6 +114,20 @@ describe("file_log — abbreviate_log_body", () => {
     expect(abbreviated.content[1]).toEqual({ type: "text", text: "The answer is Alice." });
   });
 
+  it("removes a redacted_thinking block's data while keeping its other fields", () => {
+    const abbreviated = abbreviate_log_body({
+      content: [
+        { type: "redacted_thinking", data: "EmwKAhgBEgy..." },
+        { type: "text", text: "The answer is Alice." },
+      ],
+    }) as { content: Record<string, unknown>[] };
+    expect(abbreviated.content[0]).toEqual({
+      type: "redacted_thinking",
+      data: "[data removed in abbreviated log]",
+    });
+    expect(abbreviated.content[1]).toEqual({ type: "text", text: "The answer is Alice." });
+  });
+
   it("removes each web search result's encrypted_content while keeping title and url", () => {
     const abbreviated = abbreviate_log_body({
       content: [

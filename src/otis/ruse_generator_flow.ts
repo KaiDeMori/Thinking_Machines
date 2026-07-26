@@ -1,5 +1,5 @@
 import { call_model, extract_structured_output } from "../anthropic/call_model";
-import { otis_model, type Otis_reasoning_effort } from "../anthropic/anthropic_models";
+import { otis_model, otis_thinking_type, type Otis_reasoning_effort } from "../anthropic/anthropic_models";
 import type { Message } from "../anthropic/anthropic_types";
 import { create_logger } from "../diagnostics/otis_log";
 
@@ -85,6 +85,7 @@ async function attempt_audit_input(
     model: otis_model,
     online: true,
     effort: audit_input_effort,
+    thinking: otis_thinking_type,
     max_tokens: audit_input_max_tokens,
     instruction: audit_input_instruction,
     context: correct_statement,
@@ -160,6 +161,7 @@ async function attempt_manipulate(
   const outcome = await call(api_key, {
     model: otis_model,
     effort: manipulate_effort,
+    thinking: otis_thinking_type,
     max_tokens: manipulate_max_tokens,
     instruction: manipulate_instruction,
     context: correct_statement,
@@ -241,6 +243,7 @@ async function attempt_audit_delta(
     model: otis_model,
     online: true,
     effort: audit_delta_effort,
+    thinking: otis_thinking_type,
     max_tokens: audit_delta_max_tokens,
     instruction: audit_delta_instruction,
     context: audit_delta_context(correct_statement, faulty_statement, altered_fact),

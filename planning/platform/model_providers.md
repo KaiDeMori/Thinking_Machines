@@ -15,6 +15,12 @@ With the online-tools feature the model ids become a typed union rather than bar
 
 The connection test is a `GET /v1/models` call: it confirms both `otis_model` and `auxiliary_model` are available on the account — a missing one fails the test with a browser `alert` — and keeps the fetched catalog in memory for the session. Nothing is persisted (no store holds a model catalog). The dev helper `otis.list_anthropic_models()` prints the live list to the console; the endpoint carries context windows and capabilities but not pricing.
 
+## Thinking
+
+Every thinking-capable call — otis_model's own turns (`otis_prompt_assembler.ts`) and the ruse_generator's `call_model` steps (`ruse_generator_flow.ts`) alike — builds its `thinking` object through the one shared `otis_thinking_config` (`anthropic_models.ts`), never inline. It always stamps an explicit `display` value (`otis_thinking_display`, currently `"omitted"`) alongside adaptive thinking, rather than relying on the API's own per-model default — a future default change on Anthropic's side then has nothing to silently alter here. `display` has no meaning alongside `"disabled"`, so that branch carries no display field; `otis_thinking_config` is the one place that distinction is handled. The Haiku-only side-calls (`side_call.ts`, `call_model.ts`'s auxiliary-model branch) carry no thinking parameter at all — Haiku has no adaptive-thinking mode to configure.
+
+`redacted_thinking` blocks (safety-redacted reasoning, distinct from an `"omitted"`-display `thinking` block) already round-trip correctly today as a side effect of the transcript-replay path being block-type-agnostic, but giving them the same deliberate typing and test coverage as the rest of thinking is tracked separately: `planning/Redacted_thinking_handling_implementation_plan.md`.
+
 ## The call seam
 
 `src/anthropic/anthropic_client_seam.ts` owns every call, through the SDK's `beta.messages` namespace — the endpoint that carries the `model_context_window_exceeded` stop reason (see Response classification, below). `src/anthropic/anthropic_types.ts` is the one seam every other module imports the message/tool/content/stop-reason surface from (`Message_param`, `Message`, `Tool_union`, `Message_create_params`, `Stop_reason`, …) rather than from the SDK directly, so the eventual promotion out of beta is a one-file change. The client is constructed with `dangerouslyAllowBrowser: true`.

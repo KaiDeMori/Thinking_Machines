@@ -75,6 +75,29 @@ export const otis_reasoning_effort: Otis_reasoning_effort = "low";
 export type Otis_thinking_type = Exclude<Thinking_config_param["type"], "enabled">;
 export const otis_thinking_type: Otis_thinking_type = "adaptive";
 
+/**
+ * Thinking display for every thinking-capable call — always sent explicitly, never left to the
+ * API's own default, so a future change to that default cannot silently change what this app
+ * shows or stores. Derived from the SDK's own adaptive-mode display field.
+ *
+ * - summarized
+ * - omitted
+ */
+type Adaptive_thinking_config = Extract<Thinking_config_param, { type: "adaptive" }>;
+export type Otis_thinking_display = NonNullable<Adaptive_thinking_config["display"]>;
+export const otis_thinking_display: Otis_thinking_display = "omitted";
+
+/**
+ * The one place a thinking config object is built, for otis_model's own turns and for the
+ * ruse_generator's call_model steps alike. Display only applies — and is only valid — alongside
+ * "adaptive", never "disabled", so this is also the one place that distinction is handled.
+ */
+export function otis_thinking_config(thinking_type: Otis_thinking_type): Thinking_config_param {
+  return thinking_type === "adaptive"
+    ? { type: "adaptive", display: otis_thinking_display }
+    : { type: "disabled" };
+}
+
 // The catalog fetched during the connection test, kept in memory for the session only — not persisted across reloads.
 let remembered_anthropic_models: Anthropic.ModelInfo[] = [];
 
