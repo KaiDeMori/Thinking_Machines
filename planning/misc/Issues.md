@@ -89,3 +89,8 @@ Upon receiving a response, we need to log the token amounts in a good format to 
 
 I don't like the semantics of `standing_note` and it constantly confuses me.
 Please list all code entities that use this wording.
+
+# Error rendering
+
+We are showing some kinds of errors in chat. That is good, but they are currently badly formatted (= not at all formated).
+Ideally we would pretty-pring json and show all errors in fenced code blocks.
