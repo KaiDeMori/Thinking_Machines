@@ -69,6 +69,8 @@ export function assemble_otis_prompt(
     // trigger, pause_after_compaction and instructions all omitted, so the documented server defaults apply.
     // Sent unconditionally — no runtime capability gate.
     context_management: { edits: [{ type: "compact_20260112" }] },
+    // The SDK only attaches the anthropic-beta header when betas is populated — context_management is rejected as an unrecognized field without it.
+    betas: ["context-management-2025-06-27"],
   };
   if (input.tools.length > 0) {
     request.tools = input.tools;

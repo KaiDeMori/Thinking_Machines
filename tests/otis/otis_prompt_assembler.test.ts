@@ -132,4 +132,9 @@ describe("assemble_otis_prompt", () => {
     const request = assemble_otis_prompt({ ...base_input, tools: [] });
     expect(request.context_management).toEqual({ edits: [{ type: "compact_20260112" }] });
   });
+
+  it("opts into the context-management beta so the server accepts context_management", () => {
+    const request = assemble_otis_prompt({ ...base_input, tools: [] });
+    expect(request.betas).toEqual(["context-management-2025-06-27"]);
+  });
 });
