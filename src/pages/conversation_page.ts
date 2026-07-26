@@ -317,7 +317,7 @@ function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
   return turns.filter((turn) => turn.turn_status === "complete");
 }
 
-// One canonical projection of a turn to HTML — the tool-presented statement blocks (currently the ruse) ahead of Otis's reply, and, on a resolved failure, the system notice spoken by the machinery after it — so the live replay view and the reveal moment render identically. Reply text and tool-statement order are both derived from the turn's own transcript, never stored separately.
+// One canonical projection of a turn to HTML — tool-presented statement blocks ahead of Otis's reply, and, on a resolved failure, the system notice spoken by the machinery after it — so the live replay view and the reveal moment render identically. Reply text and tool-statement order are both derived from the turn's own transcript, never stored separately.
 function compose_turn_html(turn: Stored_turn | undefined, tool_results: Stored_tool_result[]): string {
   const messages = turn?.messages ?? [];
   const statement_blocks = render_entries_to_user(order_tool_results_by_transcript(messages, tool_results))
@@ -330,7 +330,7 @@ function compose_turn_html(turn: Stored_turn | undefined, tool_results: Stored_t
   return statement_blocks + reply_html + notice_html;
 }
 
-// The side table is keyed by the model's random tool_use_id, so its storage order carries no meaning — this re-sorts to the order the calls actually happened in, dropping any tool_use with no side-table row (tools that never produced a structured record render nothing, as before).
+// The side table is keyed by the model's random tool_use_id, so its storage order carries no meaning — this re-sorts to the order the calls actually happened in, dropping any tool_use with no side-table row.
 function order_tool_results_by_transcript(
   messages: Message_param[],
   tool_results: Stored_tool_result[],
