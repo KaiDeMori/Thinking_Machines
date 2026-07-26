@@ -67,6 +67,7 @@ Yes -> remove the links
 * Never mechanically hard-wrap mid-sentence.
 * Never strip an intentional break.
 * Let the editor soft-wrap.
+* Remove mid-sentence line breaks and put each sentence on its own line.
 
 ### Hard Rules
 

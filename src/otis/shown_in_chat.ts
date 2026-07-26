@@ -1,20 +1,14 @@
 const shown_in_chat_open = "<shown_in_chat>";
 const shown_in_chat_close = "</shown_in_chat>";
 
-// A marker embedded in wrapped content becomes a code-quoted, entity-escaped reference — still legible as the marker, but no longer the literal tag, so it can never be taken for a real span boundary. Entity-escaping the angle brackets (not just code-quoting) is what removes the literal tag string entirely, even from inside backticks.
 const escaped_open = "`&lt;shown_in_chat&gt;`";
 const escaped_close = "`&lt;/shown_in_chat&gt;`";
 const code_quoted_open = "`" + shown_in_chat_open + "`";
 const code_quoted_close = "`" + shown_in_chat_close + "`";
 
 /**
- * The shared chokepoint for the reserved-marker guarantee: any text handed to Otis passes through
- * here first, so a literal <shown_in_chat> tag can only ever appear as a real span marker produced
- * by wrap_shown_in_chat — never stray, whatever the source (Otis, a tool, the person). A marker in
- * the text becomes a code-quoted reference; the already-code-quoted forms are escaped before the
- * bare forms, so escaping a bare marker never wraps a second pair of backticks around ticks the
- * text already carried. Escaping inserts separating characters rather than pulling neighbours
- * together, so it cannot splice a fresh literal marker out of the surrounding text — one pass suffices.
+ * Escapes any marker already present in text, so a literal <shown_in_chat> tag can only ever appear as a real span boundary, never stray.
+ * Code-quoted forms are escaped before bare forms, so escaping a bare marker never doubles up on backticks the text already carried.
  */
 export function escape_shown_in_chat_markers(text: string): string {
   return text
@@ -25,13 +19,9 @@ export function escape_shown_in_chat_markers(text: string): string {
 }
 
 /**
- * Wraps content in the one reserved <shown_in_chat> span — the exclusive producer of the marker
- * (otis/chat_legend.md, string_templating.md § Reserved markers). The tags are only ever produced
- * here, never hand-written and never parsed back out of text.
- *
- * The markers sit on their own lines so the span boundary reads unambiguously and can't fuse onto
- * neighbouring prose. Content may be model-generated (e.g. the ruse's faulty_statement), so any
- * marker it already contains is escaped rather than trusted.
+ * Wraps content in the one reserved <shown_in_chat> span.
+ * Markers sit on their own lines so the boundary reads unambiguously and can't fuse onto neighbouring prose.
+ * Content is escaped first, since it may already contain a marker.
  */
 export function wrap_shown_in_chat(content: string): string {
   return `${shown_in_chat_open}\n${escape_shown_in_chat_markers(content)}\n${shown_in_chat_close}`;
