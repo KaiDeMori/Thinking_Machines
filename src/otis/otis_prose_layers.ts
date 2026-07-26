@@ -29,7 +29,9 @@ export interface Available_intent {
   intent_layer: string;
 }
 
-/** The static topic-start buttons, rendered every time. */
+/**
+ *  The static topic-start buttons, rendered every time. 
+ */
 export const available_intents: Available_intent[] = [
   {
     intent_id: "learn_about",
@@ -53,13 +55,17 @@ export const available_intents: Available_intent[] = [
   },
 ];
 
-/** Reached only through a dynamic topic, never a static button. */
+/**
+ * Reached only through a dynamic topic, never a static button.
+ */
 export const clouds_in_the_sky_intent: Available_intent = {
   intent_id: "clouds_in_the_sky",
   intent_layer: clouds_in_the_sky_intent_layer,
 };
 
-/** Every intent resumable via `find_intent_by_id`, whether or not it has a static button. */
+/** 
+ * Every intent resumable via `find_intent_by_id`, whether or not it has a static button. 
+ */
 const known_intents: Available_intent[] = [...available_intents, clouds_in_the_sky_intent];
 
 export function find_intent_by_id(intent_id: string): Available_intent | undefined {
