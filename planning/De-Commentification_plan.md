@@ -88,24 +88,22 @@ Yes -> remove the links
 
 Each area is one (or a small group of directly related) folder. Work one area at a time: build a todo list of every in-scope file in the area, then work through it file by file, updating the todo list after each one.
 
-- **A** — `src/anthropic/`, `tests/anthropic/` — done
-- **B** — `src/otis/`, `tests/otis/` — in progress
-  - Remaining in `src/otis/`: `shown_in_chat.ts`, `meeting_opening.ts`, `ruse_generator_tool.ts`, `ruse_generator_flow.ts`, `run_otis_turn.ts`, `realm_tools.ts`
-  - Remaining in `tests/otis/`: `otis_user_context.test.ts`, `dynamic_topics.test.ts`, `otis_prose_layers.test.ts`, `ruse_generator_activity.test.ts`, `ruse_generator_templates.test.ts`, `shown_in_chat.test.ts`, `notebook_tools.test.ts`, `person_information_tool.test.ts`, `ruse_generator_flow.test.ts`, `tool_composition.test.ts`, `system_notices.test.ts`, `topic_turn.test.ts`, `topic_opening.test.ts`, `otis_prompt_assembler.test.ts`, `standing_note.test.ts`, `run_otis_turn.test.ts`, `meeting_opening.test.ts`, `soundscape_repertoire.test.ts`, `ruse_generator_tool.test.ts`, `realm_tools.test.ts`
+- **A** — `src/anthropic/` — done
+- **B** — `src/otis/` — done
 - **C** — `src/pages/` (incl. `src/pages/onboarding/`)
-- **D** — `src/thinking_visuals/` (incl. `panels/`, `prompts/`, `thumbnail/`, `visuals/`), `tests/thinking_visuals/`
-- **E** — `src/storage/`, `tests/storage/`
-- **F** — `src/localisation/`, `tests/localisation/`
-- **G** — `src/fonts/`, `tests/fonts/`
-- **H** — `src/theme/`, `tests/theme/`
-- **I** — `src/visual_representation/`, `tests/visual_representation/`
-- **J** — `src/markdown/`, `tests/markdown/`
-- **K** — `src/diagnostics/`, `tests/diagnostics/`
+- **D** — `src/thinking_visuals/` (incl. `panels/`, `prompts/`, `thumbnail/`, `visuals/`)
+- **E** — `src/storage/`
+- **F** — `src/localisation/`
+- **G** — `src/fonts/`
+- **H** — `src/theme/`
+- **I** — `src/visual_representation/`
+- **J** — `src/markdown/`
+- **K** — `src/diagnostics/`
 - **L** — `src/dev/` (incl. `lab/` and its subfolders — code files only; the `.md`/`.txt` notes in `lab/` are prose, out of scope)
 - **M** — `src/preload/`
 - **N** — `src/ui/`
 - **O** — `src/styles/`
-- **P** — root app entry: `src/` root-level files (`app_router.ts`, `initial_route.ts`, `input_shortcuts.ts`, `main.ts`, `inline_css_modules.d.ts`), `tests/` root-level files (`initial_route.test.ts`, `input_shortcuts.test.ts`, `setup.ts`)
+- **P** — root app entry: `src/` root-level files (`app_router.ts`, `initial_route.ts`, `input_shortcuts.ts`, `main.ts`, `inline_css_modules.d.ts`)
 - **Q** — `scripts/`
 - **R** — `anthropic_experiments/` (the `index.html` / demo files only; the `README.md` files are prose, out of scope)
 - **S** — root config: `index.html`, `vite.config.ts`, `tsconfig.json`
