@@ -8,6 +8,9 @@ Use precise technical terms instead: "delete", "remove", "keep", etc.
 
 ## Per-file process
 
+Start by scanning the file for comments using this regex: `//|/\*`
+Reason: if the file has no comments, you don't have to read it at all and it can be ignored.
+
 For every comment found clasify first:
 - **Delete** — restates the code, decorative XML/JSDoc that only repeats the function name, or otherwise adds nothing.
 - **Rewrite** — worth keeping but violates a rule as stated (a stray date, a project name, a concrete value that isn't needed, a "what" instead of a "why").
