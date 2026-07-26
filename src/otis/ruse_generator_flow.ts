@@ -23,10 +23,10 @@ export type Ruse_generator_outcome =
   | { status: "retries_exhausted" }
   | { status: "refused" };
 
-// Mirrors run_otis_turn's injected Tool_turn_runner — unexported, only the shape matters to callers.
+// Not exported: callers only need a function matching this shape, not the type itself.
 type Call_model_fn = typeof call_model;
 
-// A step attempt's outcome: "ok", "semantic_failure", and "refused" all stop the retry loop immediately — re-asking the same input won't flip a truth verdict or a deterministic decline. Only "transient_failure" (malformed output, a non-final response, or call_model's own request_failed) is retried.
+// A step attempt's outcome: "ok", "semantic_failure", and "refused" all stop the retry loop immediately — re-asking the same input won't flip a truth verdict or a deterministic decline. Only "transient_failure" (malformed output, a non-final response, or call_model's own request_failed) triggers another attempt.
 type Step_outcome<T> =
   | { kind: "ok"; value: T }
   | { kind: "semantic_failure"; reason: string }
@@ -48,8 +48,6 @@ async function run_step_with_retries<T>(
   }
   return last;
 }
-
-// audit_input — is correct_statement entirely true? Doubles as the sources harvest.
 
 interface Audit_input_result {
   entirely_true: boolean;
@@ -77,6 +75,7 @@ function is_audit_input_result(value: unknown): value is Audit_input_result {
   return typeof record.entirely_true === "boolean" && typeof record.reason === "string";
 }
 
+// Doubles as the sources harvest, since the audit call's response already includes the web search results.
 async function attempt_audit_input(
   call: Call_model_fn,
   api_key: string,
@@ -126,8 +125,6 @@ function harvest_sources(message: Message): Ruse_source[] {
     return true;
   });
 }
-
-// manipulate — alter exactly one fact in correct_statement.
 
 interface Manipulate_result {
   faulty_statement: string;
@@ -180,8 +177,6 @@ async function attempt_manipulate(
   }
   return { kind: "ok", value: parsed };
 }
-
-// audit_delta — exactly the declared fact differs; the faulty version is false; no secondary inconsistencies.
 
 interface Audit_delta_result {
   fact_differs_only: boolean;
@@ -270,9 +265,7 @@ async function attempt_audit_delta(
   return { kind: "ok", value: null };
 }
 
-// The flow — audit_input -> manipulate -> audit_delta -> Ruse_record.
-
-// The two audits resolve a real verdict to a step-specific status; the technical kinds resolve the same way for every step. manipulate has no verdict of its own, so it maps its failures inline.
+// Maps a semantic_failure to its step-specific status; refused and transient_failure resolve the same way for every step.
 function step_failure(
   outcome: Exclude<Step_outcome<unknown>, { kind: "ok" }>,
   semantic_status: "input_statement_faulty" | "audit_delta_failed",
