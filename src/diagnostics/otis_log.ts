@@ -1,13 +1,11 @@
 /**
  * The single gate for Otis's diagnostic console logging.
  *
- * Every log line routes through one enable flag so the whole stream can be silenced or restored
- * centrally. The flag is resolved once at load: a persisted localStorage choice wins, otherwise the
- * shipped default applies (the test runner stays quiet regardless). Toggle it live from the browser
- * console via `otis.logging`.
+ * Every log line routes through one enable flag so the whole stream can be silenced or restored centrally.
+ * The flag is resolved once at load: a persisted localStorage choice wins, otherwise the shipped default applies (the test runner stays quiet regardless).
+ * Toggle it live from the browser console via `otis.logging`.
  *
- * Each line carries a channel tag (`[otis:realms]`, `[otis:tools]`, …) so the browser console's own
- * text filter does per-channel filtering — no channel bookkeeping lives here.
+ * Each line carries a channel tag (`[otis:realms]`, `[otis:tools]`, …) so the browser console's own text filter does per-channel filtering — no channel bookkeeping lives here.
  */
 
 import { register_otis_console } from "../dev/otis_console";

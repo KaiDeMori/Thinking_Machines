@@ -1,7 +1,6 @@
 import type { Message, Message_create_params } from "../anthropic/anthropic_types";
 import { file_log_route } from "../dev/file_log_route";
 
-// The master switch for the whole feature; set to false to turn all file logging off.
 const file_logging_enabled = true;
 // De-duplication is unconditional — the log records each message once, verbatim, never the re-sent history. This flag governs only whether a logged envelope's content is shrunk: on, the system prompt becomes its line count and tool descriptions a marker; off keeps them verbatim. Only consulted while file logging is active.
 const create_abbreviated_logs = true;
@@ -67,9 +66,8 @@ export function log_model_request(parts: {
 }
 
 /**
- * Works out whether a request's envelope (everything but the messages) needs logging: it does only
- * when it differs from the last one logged for this topic, so an unchanged system/tools set is never
- * rewritten. Pure, so the change decision is testable without touching the log transport.
+ * Works out whether a request's envelope (everything but the messages) needs logging: it does only when it differs from the last one logged for this topic, so an unchanged system/tools set is never rewritten.
+ * Pure, so the change decision is testable without touching the log transport.
  */
 export function plan_request_envelope(
   last_envelope_json: string | undefined,
@@ -118,10 +116,8 @@ export function abbreviate_sections(sections: Log_section[]): Log_section[] {
 }
 
 /**
- * Shrinks the static envelope of a logged request: the system prompt down to its line count, and
- * each tool definition's prose description down to a marker. Only the top-level `system` and `tools`
- * keys of a request-shaped object are touched, so responses, prompts, and message bodies — which
- * carry neither key — pass through unchanged.
+ * Shrinks the static envelope of a logged request: the system prompt down to its line count, and each tool definition's prose description down to a marker.
+ * Only the top-level `system` and `tools` keys of a request-shaped object are touched, so responses, prompts, and message bodies — which carry neither key — pass through unchanged.
  */
 export function abbreviate_log_body(body: unknown): unknown {
   if (!is_plain_object(body)) return body;
@@ -140,7 +136,6 @@ export function abbreviate_log_body(body: unknown): unknown {
   return result;
 }
 
-// system may be an array of text blocks rather than a plain string; sum the line count across them.
 function system_block_array_line_count(blocks: unknown[]): number {
   return blocks.reduce((total: number, block) => {
     if (!is_plain_object(block) || typeof block.text !== "string") return total;
@@ -211,7 +206,7 @@ function describe_error(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 }
 
-// Off under the test runner so nothing is POSTed during vitest.
+// Off under the test runner so nothing is POSTed during tests.
 function logging_active(): boolean {
   return file_logging_enabled && import.meta.env.DEV && import.meta.env.MODE !== "test";
 }
