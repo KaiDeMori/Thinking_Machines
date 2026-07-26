@@ -1,5 +1,5 @@
 {
-   "js/ts.validate.enabled": false,
+   "js/ts.validate.enabled": true,
    "files.watcherExclude": {
       "chrome_user_profile/**": true,
       "external_libs/**": true
