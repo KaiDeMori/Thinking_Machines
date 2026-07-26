@@ -136,8 +136,7 @@ export function write_expert_world_membership(world_id: string, is_member: boole
   update_effective_current_user({ expert_world_ids: next });
 }
 
-/** Pure add: returns totals with the given world's milliseconds increased by the duration,
- *  or the same reference when the duration is non-positive (an interrupted or zero-length watch). */
+/** Returns the same reference when the duration is non-positive (an interrupted or zero-length watch), so callers can skip writes via reference-equality checks. */
 export function accumulate_watch_time(
   totals: Record<string, number>,
   world_id: string,

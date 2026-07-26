@@ -13,8 +13,7 @@ export interface Stored_conversation_turn {
   user_message: string;
   wraps: boolean;
   created_at: string;
-  // The verbatim wire transcript this turn contributes, and the terminal response's own id —
-  // mirrors Stored_turn. Absent until the turn's reply is stored.
+  // Absent until the turn's reply is stored.
   messages?: Message_param[];
   message_id?: string | null;
 }
@@ -66,7 +65,8 @@ export async function append_conversation_turn(
   });
 }
 
-// The wrapped flag and the closing reply are set in one mutate call (one transaction). Writing them separately would let a reload land between the two — the closing reply shown, yet the conversation reopened.
+// The wrapped flag and the closing reply are set in a single mutate call so both commit in one transaction.
+// Setting them separately would allow a reload to land between the two writes, leaving the closing reply visible while the conversation still appears open.
 export async function store_conversation_reply(
   user_id: string,
   conversation_kind: Conversation_kind,

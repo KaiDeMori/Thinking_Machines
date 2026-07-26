@@ -6,9 +6,10 @@ import {
   run_write_transaction,
 } from "./indexed_db";
 
-/** One saved custom style. The captured image rides in the record as a Blob — structured clone
- *  carries it — so a style is one self-contained record with no separate image namespace. The
- *  settings stay the world's flat engine object; the loading world casts them to its own type. */
+/**
+ * The captured image rides in the record as a Blob — structured clone carries it — so a style is one self-contained record with no separate image namespace.
+ * The settings stay the world's flat engine object; the loading world casts them to its own type.
+ */
 export interface Stored_custom_style {
   style_id: string;
   user_id: string;

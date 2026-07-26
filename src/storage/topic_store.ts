@@ -18,7 +18,7 @@ interface Stored_request_failure_fields {
   request_id?: string;
 }
 
-// The persisted discriminant of a resolved failure — a loose-string mirror of the nine Otis_reply_outcome failures in anthropic_client_seam.ts, minus the entries (they live in the tool_results side table) and minus the reply text (it is recovered from the transcript at render time — topic_turn.ts's reply_text_of_transcript). The renderer derives every notice and background line from this; no rendered text is stored.
+// The persisted discriminant of a resolved failure — a loose-string mirror of the reply-outcome failures recognized elsewhere, minus the entries (they live in the tool_results side table) and minus the reply text (recovered from the transcript at render time). The renderer derives every notice and background line from this; no rendered text is stored.
 export type Stored_reply_status =
   | { status: "reply_truncated"; output_tokens?: number }
   | { status: "reply_empty"; content_block_types: string[] }
@@ -36,7 +36,7 @@ export interface Stored_turn {
   turn_status: "awaiting_reply" | "ready_to_reveal" | "complete";
   created_at: string;
   resolved_status?: Stored_reply_status;
-  // The verbatim wire transcript this turn contributes — new_user_message plus everything exchanged with the model — and the terminal response's own id. Absent while the turn is awaiting_reply. Read by replay (topic_turn.ts's replayed_prefix_from_turns), the tool-result side table join, and the UI's transcript-derived rendering (conversation_page.ts).
+  // The verbatim wire transcript this turn contributes — the user's message plus everything exchanged with the model — and the terminal response's own id. Absent while the turn is awaiting_reply. Read during replay, the tool-result side table join, and the UI's transcript-derived rendering.
   messages?: Message_param[];
   message_id?: string | null;
 }
