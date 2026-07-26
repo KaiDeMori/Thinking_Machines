@@ -4,6 +4,7 @@ import {
   aggregate_usage_records,
   build_usage_report,
   compute_record_cost,
+  weighted_cache_creation_tokens,
 } from "@src/anthropic/usage_analysis";
 import type { Usage } from "@src/anthropic/anthropic_types";
 import type { Usage_record } from "@src/storage/usage_records_store";
@@ -59,6 +60,43 @@ describe("compute_record_cost", () => {
   it("reports unpriced for a model absent from the price table, without throwing", () => {
     const record = usage_record({ model: "some-future-model", usage: { input_tokens: 100 } });
     expect(compute_record_cost(record)).toEqual({ priced: false });
+  });
+
+  it("splits a cache write's cost by its own TTL bucket when the response gives a breakdown, not a flat 1h assumption", () => {
+    const record = usage_record({
+      model: "claude-sonnet-5",
+      usage: {
+        input_tokens: 1000,
+        cache_creation_input_tokens: 6000,
+        cache_creation: { ephemeral_1h_input_tokens: 2000, ephemeral_5m_input_tokens: 4000 },
+      },
+    });
+    const cost = compute_record_cost(record);
+    expect(cost.priced).toBe(true);
+    if (!cost.priced) throw new Error("unreachable");
+    // 1000*1 + 2000*2 + 4000*1.25 tokens billed at $2/million — not 6000*2, the flat-1h assumption this replaces
+    expect(cost.actual_input_usd).toBeCloseTo((1000 + 4000 + 5000) * (2 / 1_000_000), 10);
+    // the baseline (uncached counterfactual) is unaffected by the TTL split — still the flat total at 1x
+    expect(cost.baseline_input_usd).toBeCloseTo(7000 * (2 / 1_000_000), 10);
+  });
+});
+
+describe("weighted_cache_creation_tokens — TTL-aware cache-write pricing", () => {
+  it("prices the 1h and 5m buckets at their own multipliers when the response gives a breakdown", () => {
+    const usage = {
+      cache_creation: { ephemeral_1h_input_tokens: 2000, ephemeral_5m_input_tokens: 4000 },
+    } as Usage;
+    expect(weighted_cache_creation_tokens(usage)).toBeCloseTo(2000 * 2.0 + 4000 * 1.25, 10);
+  });
+
+  it("falls back to treating the flat cache_creation_input_tokens as a 1h write when no breakdown is present", () => {
+    const usage = { cache_creation: null, cache_creation_input_tokens: 2000 } as Usage;
+    expect(weighted_cache_creation_tokens(usage)).toBeCloseTo(2000 * 2.0, 10);
+  });
+
+  it("treats a missing cache_creation_input_tokens as zero when there is also no breakdown", () => {
+    const usage = { cache_creation: null } as Usage;
+    expect(weighted_cache_creation_tokens(usage)).toBe(0);
   });
 });
 

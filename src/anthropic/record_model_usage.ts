@@ -1,4 +1,4 @@
-import { cache_creation_1h_multiplier, cache_read_multiplier } from "./usage_analysis";
+import { cache_read_multiplier, weighted_cache_creation_tokens } from "./usage_analysis";
 import type { Message } from "./anthropic_types";
 import { append_usage_record, type Usage_record } from "../storage/usage_records_store";
 
@@ -37,10 +37,10 @@ function format_usage_line(record: Usage_record): string {
   const cache_read_tokens = record.usage.cache_read_input_tokens ?? 0;
   const cache_creation_tokens = record.usage.cache_creation_input_tokens ?? 0;
 
-  // The counterfactual (uncached, billed at 1x) versus the actual bill (input x1, creation x2, read x0.1) — see the plan's opening framing.
+  // The counterfactual (uncached, billed at 1x) versus the actual bill (input x1, creation at its own TTL's rate, read x0.1) — see the plan's opening framing.
   const baseline = input_tokens + cache_read_tokens + cache_creation_tokens;
   const actual_equivalent =
-    input_tokens + cache_creation_tokens * cache_creation_1h_multiplier + cache_read_tokens * cache_read_multiplier;
+    input_tokens + weighted_cache_creation_tokens(record.usage) + cache_read_tokens * cache_read_multiplier;
   const hit_rate = baseline === 0 ? 0 : cache_read_tokens / baseline;
   const delta = actual_equivalent - baseline;
 

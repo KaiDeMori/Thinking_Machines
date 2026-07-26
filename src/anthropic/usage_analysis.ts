@@ -1,8 +1,21 @@
+import type { Usage } from "./anthropic_types";
 import type { Usage_record } from "../storage/usage_records_store";
 
-// A cache read is billed at a tenth of the input rate; a 1h cache write at twice it — the only TTL this app ever sets (platform/model_providers.md, Caching).
+// A cache read is billed at a tenth of the input rate, regardless of which TTL wrote the entry it hit. A cache write's rate depends on its own TTL — the response's cache_creation breakdown says how many of a record's write tokens went to each bucket; see weighted_cache_creation_tokens, below.
 export const cache_read_multiplier = 0.1;
 export const cache_creation_1h_multiplier = 2.0;
+export const cache_creation_5m_multiplier = 1.25;
+
+// The breakdown is the source of truth for which multiplier applies; a record with no breakdown at all (cache_creation absent) falls back to treating its whole flat cache_creation_input_tokens as a 1h write — every request this app has ever sent fixes that TTL, so this is exact today and only a fallback once the TTL becomes configurable.
+export function weighted_cache_creation_tokens(usage: Usage): number {
+  if (usage.cache_creation) {
+    return (
+      (usage.cache_creation.ephemeral_1h_input_tokens ?? 0) * cache_creation_1h_multiplier +
+      (usage.cache_creation.ephemeral_5m_input_tokens ?? 0) * cache_creation_5m_multiplier
+    );
+  }
+  return (usage.cache_creation_input_tokens ?? 0) * cache_creation_1h_multiplier;
+}
 
 interface Model_price {
   input_usd_per_million: number;
@@ -52,7 +65,7 @@ export function compute_record_cost(record: Usage_record): Record_cost {
     priced: true,
     actual_input_usd:
       (counts.input_tokens +
-        counts.cache_creation_tokens * cache_creation_1h_multiplier +
+        weighted_cache_creation_tokens(record.usage) +
         counts.cache_read_tokens * cache_read_multiplier) *
       input_rate,
     baseline_input_usd:

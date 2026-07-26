@@ -10,7 +10,7 @@ The conversation-history-and-caching overhaul (`planning/Conversation_History_an
 
 M6 (the ruse_generator) and M7 (the transparency rollout) each carry one open thread, both the user's: the authored Otis-facing wording is provisional (`otis/activities/ruse_generator.activity.md`, `otis/system_notices.md`). Live testing is a continuing background effort and looks good so far; the rarer failure states stay opportunistic to verify (offline forces `request_unreachable`).
 
-Token usage tracking (`planning/Token_usage_tracking_plan.md`) is complete: every response's `usage` block is recorded verbatim and printed as a one-line console verdict, with `otis.usage_report()` / `otis.usage_export()` / `otis.usage_reset()` for per-topic analysis (`platform/model_providers.md`, Token usage tracking).
+Token usage tracking is complete: every response's `usage` block is recorded verbatim and printed as a one-line console verdict, with `otis.usage_report()` / `otis.usage_export()` / `otis.usage_reset()` for per-topic analysis (`platform/model_providers.md`, Token usage tracking).
 
 ## Next step
 
