@@ -100,10 +100,10 @@ Each area is one (or a small group of directly related) folder. Work one area at
 - **G** — `src/fonts/` — done (no comments found)
 - **H** — `src/theme/` — done (no comments found)
 - **I** — `src/visual_representation/` — done (no comments found)
-- **J** — `src/markdown/`
+- **J** — `src/markdown/` — done (no comments found)
 - **K** — `src/diagnostics/` — done
 - **L** — `src/dev/` — done
-- **M** — `src/preload/`
+- **M** — `src/preload/` — done (no comments found)
 - **N** — `src/ui/`
 - **O** — `src/styles/`
 - **P** — root app entry: `src/` root-level files (`app_router.ts`, `initial_route.ts`, `input_shortcuts.ts`, `main.ts`, `inline_css_modules.d.ts`)
