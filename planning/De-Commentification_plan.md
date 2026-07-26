@@ -104,11 +104,11 @@ Each area is one (or a small group of directly related) folder. Work one area at
 - **K** — `src/diagnostics/` — done
 - **L** — `src/dev/` — done
 - **M** — `src/preload/` — done (no comments found)
-- **N** — `src/ui/`
-- **O** — `src/styles/`
-- **P** — root app entry: `src/` root-level files (`app_router.ts`, `initial_route.ts`, `input_shortcuts.ts`, `main.ts`, `inline_css_modules.d.ts`)
-- **Q** — `scripts/`
-- **R** — `anthropic_experiments/` (the `index.html` / demo files only; the `README.md` files are prose, out of scope)
+- **N** — `src/ui/` — done
+- **O** — `src/styles/` — done (no `.ts` files)
+- **P** — root app entry: `src/` root-level files (`app_router.ts`, `initial_route.ts`, `input_shortcuts.ts`, `main.ts`, `inline_css_modules.d.ts`) — done
+- **Q** — `scripts/` — done (no `.ts` files)
+- **R** — `anthropic_experiments/` — out of scope (skipped)
 - **S** — root config: `index.html`, `vite.config.ts`, `tsconfig.json`
 
 Not in scope (static assets / third-party / no code comments): `assets/`, `public/`, `mermaids/`, `external_libs/`, `otis/` (root — Otis persona prose), `.github/`, `.vscode/`, `.claude/`, `dist/`, `node_modules/`, `chrome_user_profile/`, `archive/`.
