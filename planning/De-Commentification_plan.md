@@ -96,10 +96,10 @@ Each area is one (or a small group of directly related) folder. Work one area at
 - **C** — `src/pages/` (incl. `src/pages/onboarding/`) — done
 - **D** — `src/thinking_visuals/` (incl. `panels/`, `prompts/`, `thumbnail/`, `visuals/`)  — done
 - **E** — `src/storage/` — done
-- **F** — `src/localisation/`
-- **G** — `src/fonts/`
-- **H** — `src/theme/`
-- **I** — `src/visual_representation/`
+- **F** — `src/localisation/` — done (no comments found)
+- **G** — `src/fonts/` — done (no comments found)
+- **H** — `src/theme/` — done (no comments found)
+- **I** — `src/visual_representation/` — done (no comments found)
 - **J** — `src/markdown/`
 - **K** — `src/diagnostics/`
 - **L** — `src/dev/` (incl. `lab/` and its subfolders — code files only; the `.md`/`.txt` notes in `lab/` are prose, out of scope)
