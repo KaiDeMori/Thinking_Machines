@@ -83,8 +83,6 @@ let last_active: Active_thinking_visual | null = null;
 let selected_motion_timing: Motion_timing = "frame_based";
 let selected_time_scale = 1;
 
-/** Applies the gallery's dev choices where the active visual supports them; visuals without
- *  these controls ignore them. */
 function apply_dev_controls(active: Active_thinking_visual): void {
   const clouds = active as Partial<Active_clouds_in_the_sky>;
   clouds.set_motion_timing?.(selected_motion_timing);
@@ -122,7 +120,7 @@ let active_settings_key: string | null = null;
 function activate_visual(visual: Thinking_visual, settings_key: string | null = null): void {
   last_activation = { visual, settings_key };
   active_settings_key = settings_key;
-  // Read the outgoing scene's panel visibility before it is torn down, so a mode switch carries it forward instead of resetting it — only the very first scene opens in the authoring posture; every later switch leaves visibility exactly where the user last put it.
+  // Read the outgoing scene's panel visibility before it is torn down, so a mode switch carries it forward instead of resetting it — only the very first scene opens in Author Mode; every later switch leaves visibility exactly where the user last put it.
   const carried_open_panels = (last_active as Partial<Active_clouds_in_the_sky> | null)?.read_open_panels?.() ?? ["meadow", "clouds"];
   overlay.activate(with_dev_controls(visual));
   if (settings_key) {
@@ -130,8 +128,10 @@ function activate_visual(visual: Thinking_visual, settings_key: string | null = 
   }
 }
 
-/** A scene: the world mounted with one of its settings. The button's latest tuned state is
- *  loaded at every (re)creation. */
+/**
+ * A scene: the world mounted with one of its settings.
+ * The button's latest tuned state is loaded at every (re)creation.
+ */
 function scene_visual(world: Gallery_world, style: Gallery_style): Thinking_visual {
   const storage_key = settings_storage_key(world.world_id, style.id);
   return {
@@ -225,7 +225,7 @@ function show_world_settings(world: Gallery_world): void {
   }
 }
 
-// The first world starts out selected and its first style starts immediately, so the page opens straight into a scene in the authoring posture.
+// The first world starts out selected and its first style starts immediately, so the page opens straight into a scene in Author Mode.
 world_buttons[0].dataset.selected = "true";
 show_world_settings(gallery_worlds[0]);
 style_buttons[0]?.click();
@@ -238,8 +238,7 @@ for (const visual of thinking_visuals) {
 
 add_group("Lifecycle");
 add_button("Finish", () => {
-  // The dev presses Finish to watch the reply-arrived moment, so leave Author Mode first —
-  // through the normal path — or the held driver would let nothing drain.
+  // The dev presses Finish to watch the reply-arrived moment, so leave Author Mode first — through the normal path — or the held driver would let nothing drain.
   (last_active as Partial<Active_clouds_in_the_sky> | null)?.open_panels?.([]);
   overlay.finish();
 });
@@ -251,7 +250,7 @@ add_button("Reset Scene", () => {
     active.reset_scene();
     return;
   }
-  // Visuals without the transport (animated_typography, away) restart by recreation.
+  // Visuals without the transport restart by recreation.
   if (last_activation) {
     activate_visual(last_activation.visual, last_activation.settings_key);
   }
@@ -349,7 +348,7 @@ for (const thumbnail_world of gallery_worlds) {
 }
 add_thumbnail_button("Reroll 🎲", () => repaint_thumbnail(Math.floor(Math.random() * 0xffffffff)));
 
-// Exports one PNG per shipped style, each at the seed last shown in the preview above (or a freshly minted one for a style never opened this session) — so the download always matches what was last eyeballed here. Filenames match the shelf's lookup (`world_id_style_id`); moving them into assets/thinking_visuals/ is the only step left outside the browser.
+// Exports one PNG per shipped style, each at the seed last shown in the preview above (or a freshly minted one for a style never opened this session) — so the download always matches what was last eyeballed here. Filenames match the shelf's lookup (`world_id_style_id`); moving them into the shipped assets directory is the only step left outside the browser.
 async function download_all_shipped_thumbnails(): Promise<void> {
   const capture_canvas = document.createElement("canvas");
   capture_canvas.width = thumbnail_size;

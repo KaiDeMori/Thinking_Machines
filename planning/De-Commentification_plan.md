@@ -102,7 +102,7 @@ Each area is one (or a small group of directly related) folder. Work one area at
 - **I** — `src/visual_representation/` — done (no comments found)
 - **J** — `src/markdown/`
 - **K** — `src/diagnostics/` — done
-- **L** — `src/dev/` (incl. `lab/` and its subfolders — code files only; the `.md`/`.txt` notes in `lab/` are prose, out of scope)
+- **L** — `src/dev/` (incl. `lab/` and its subfolders — code files only; the `.md`/`.txt` notes in `lab/` are prose, out of scope) — done (`lab/` itself left untouched per user decision)
 - **M** — `src/preload/`
 - **N** — `src/ui/`
 - **O** — `src/styles/`
