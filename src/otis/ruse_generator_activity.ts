@@ -1,8 +1,6 @@
 import activity_source from "../../otis/activities/ruse_generator.activity.md?raw";
 
-// The Otis-facing texts for the ruse_generator live in the authored activity markdown, never in
-// TypeScript. Each "## name" heading opens one named text; text before the first heading is ignored.
-// Mirrors how the prose layers keep Otis-facing content in markdown loaded at build time.
+// Otis-facing text for the ruse_generator lives in the authored activity markdown, never in TypeScript, mirroring how the prose layers keep Otis-facing content in markdown loaded at build time.
 export function parse_activity_sections(raw: string): Record<string, string> {
   const byte_order_mark = "﻿";
   const without_bom = raw.startsWith(byte_order_mark) ? raw.slice(byte_order_mark.length) : raw;

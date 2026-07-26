@@ -32,7 +32,7 @@ const otis_reply_max_tokens = 4096;
 
 const turn_log = create_logger("turn");
 
-// A ready reply runs the deferred reveal; a resolved failure is already a completed turn to re-render; a can't-start (no user) is the only genuine pre-flight failure the caller surfaces.
+// Only could_not_start is a genuine pre-flight failure; the other two are already-resolved turns to render.
 export type Turn_execution_result =
   | { kind: "reply_ready" }
   | { kind: "resolved_failure" }
@@ -120,7 +120,7 @@ export async function execute_pending_turn(
   return { kind: "reply_ready" };
 }
 
-// Maps a resolved failure Otis_reply_outcome to its persisted form — dropping the entries (they persist separately in the tool_results side table) and the reply text (it is recovered from the transcript at render time, however partial).
+// Entries and reply text are dropped here — they persist separately (tool_results side table) and are recovered from the transcript at render time.
 export function to_stored_reply_status(
   outcome: Exclude<Otis_reply_outcome, { status: "reply_ready" }>,
 ): Stored_reply_status {
@@ -164,12 +164,12 @@ export function build_prose_layers(selected_intent: Available_intent): Otis_pros
   };
 }
 
-// Replay is direct concatenation of each prior turn's own stored transcript, in order — nothing rebuilt, nothing re-escaped or re-rendered. A turn that stored an empty transcript (compose_turn_transcript below — a request failure with no response) contributes nothing and drops out of the prefix for free. Typed structurally rather than against Stored_turn so meet-Otis's Stored_conversation_turn — which carries the same messages field but not the rest of a topic turn's shape — replays through this same function rather than a duplicate.
+// Typed structurally, not against Stored_turn, so meet-Otis's Stored_conversation_turn — same messages field, different shape — replays through this same function.
 export function replayed_prefix_from_turns(prior_turns: { messages?: Message_param[] }[]): Message_param[] {
   return prior_turns.flatMap((turn) => turn.messages ?? []);
 }
 
-// A turn's stored transcript is new_user_message followed by everything the model actually exchanged — except when no response came back at all. message_id is null on exactly the four request-failure arms of Otis_reply_outcome (anthropic_client_seam.ts); since nothing was exchanged there, nothing is stored, and replay's concatenation skips the turn for free.
+// message_id is null only on the request-failure arms of Otis_reply_outcome — nothing was exchanged there, so replay skips the turn for free.
 export function compose_turn_transcript(
   new_user_message: Message_param,
   outcome: Otis_reply_outcome,
@@ -177,7 +177,7 @@ export function compose_turn_transcript(
   return outcome.message_id === null ? [] : [new_user_message, ...outcome.messages];
 }
 
-// What the UI shows as Otis's reply: the text blocks of the turn's closing assistant message, joined and trimmed the same way extract_all_text does in anthropic_client_seam.ts, so the recovered string matches what was previously stored verbatim. The closing assistant message is not always the transcript's last element — tool_rounds_exhausted trails it with a synthetic user tool_result — so this searches from the end rather than reading the last entry.
+// Must join/trim exactly like extract_all_text so the recovered string matches what was stored. Searches from the end because tool_rounds_exhausted trails the closing assistant message with a synthetic tool_result.
 export function reply_text_of_transcript(messages: Message_param[]): string {
   const closing_assistant_message = [...messages].reverse().find((message) => message.role === "assistant");
   if (!closing_assistant_message) return "";
@@ -190,7 +190,7 @@ export function reply_text_of_transcript(messages: Message_param[]): string {
     .trim();
 }
 
-// The order tool statements render in: the model's own call order, not the side table's storage order (its key is the model's random tool_use_id, not a sequence).
+// The side table is keyed by the model's random tool_use_id, not a sequence, so this reconstructs the model's actual call order.
 export function tool_use_ids_in_transcript_order(messages: Message_param[]): string[] {
   return messages.flatMap((message) => {
     if (typeof message.content === "string") return [];
@@ -200,7 +200,7 @@ export function tool_use_ids_in_transcript_order(messages: Message_param[]): str
   });
 }
 
-// The request-time home of the outgoing user message: the person's prompt alone, escaped so no stray <shown_in_chat> marker survives. Person and notebook state ride the standing note, the language hint the system prompt.
+// Escaped so no stray <shown_in_chat> marker survives. Person and notebook state ride the standing note, the language hint the system prompt — this carries only the prompt.
 export function compose_new_user_message(new_user_prompt: string): Message_param {
   return { role: "user", content: escape_shown_in_chat_markers(new_user_prompt) };
 }

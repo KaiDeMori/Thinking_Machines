@@ -29,7 +29,7 @@ export interface Available_intent {
   intent_layer: string;
 }
 
-/** The five static topic-start buttons, rendered every time. */
+/** The static topic-start buttons, rendered every time. */
 export const available_intents: Available_intent[] = [
   {
     intent_id: "learn_about",

@@ -9,8 +9,7 @@ export interface Dynamic_topic {
 const cloud_world_ids = ["clouds_in_the_sky", "fractal_clouds", "fractal_clouds_WebGL"];
 const cloud_watch_threshold_ms = 60_000;
 
-/** Topic-start buttons that earn their place, evaluated fresh on every page render — walked and
- *  shown after the static intent buttons. */
+/** Topic-start buttons that earn their place, evaluated fresh on every page render — walked and shown after the static intent buttons. */
 export const dynamic_topics: Dynamic_topic[] = [
   {
     intent: clouds_in_the_sky_intent,

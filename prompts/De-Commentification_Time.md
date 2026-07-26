@@ -47,6 +47,10 @@ No -> delete
 
 Yes -> delete
 
+## Does the comment contain links to other files?
+
+Yes -> remove the links
+
 ## Line-breaks (in comments)
 
 * Never mechanically hard-wrap mid-sentence.
