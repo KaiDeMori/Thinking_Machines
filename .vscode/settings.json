@@ -1,5 +1,9 @@
 {
    "js/ts.validate.enabled": false,
+   "files.watcherExclude": {
+      "chrome_user_profile/**": true,
+      "external_libs/**": true
+   },
    "liveServer.settings.port": 5500,
    "liveServer.settings.NoBrowser": true,
    "liveServer.settings.ignoreFiles": [
