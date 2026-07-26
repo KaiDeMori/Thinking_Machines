@@ -4,7 +4,7 @@
 
 Go through the codebase's comments folder by folder ("Areas", lettered below) and bring every comment in line with the project's comment rules. For each comment found, classify it as **Delete**, **Rewrite**, **Rename**, or **Keep** (see the classification below), and act on that classification. Renaming identifiers is explicitly out of scope for this pass — a bad name gets its comment replaced with `// RENAME_NEEDED` and is left for a dedicated future session.
 
-Scope is source and script files that actually carry code comments: `.ts`, `.d.ts`, `.css`, `.html`, `.mjs`, `.sh`. Markdown notes, READMEs, and persona prose are out of scope — they are prose, not code comments, and follow the two-register convention in `prompts/Otis_and_registers.md`.
+Scope : `.ts` files only.
 
 Hard rules for this task (from `prompts/De-Commentification_Time.md`):
 - No type checking.
