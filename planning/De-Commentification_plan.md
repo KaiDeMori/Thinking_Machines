@@ -6,12 +6,12 @@ Go through the codebase's comments folder by folder ("Areas", lettered below) an
 
 Scope : `.ts` files only.
 
-Hard rules for this task (from `prompts/De-Commentification_Time.md`):
+Hard rules for this task:
 - No type checking.
 - No test running.
 - No research runs — if something about a comment's context is unclear, ask the user; never dig through the codebase or online to reconstruct intent.
 
-## Rules — verbatim from `prompts/De-Commentification_Time.md`
+## Rules
 
 Remember: NO morbid or flowery metahphors!
 Never use: "kill", "survive", "die", etc.
