@@ -66,9 +66,10 @@ export function assemble_otis_prompt(
     messages: input.conversation,
     // 1h, not the 5m default: the breakpoint must outlive the model's own generation time plus the gap until the next human reply.
     cache_control: { type: "ephemeral", ttl: "1h" },
-    // trigger, pause_after_compaction and instructions all omitted, so the documented server defaults apply.
-    // Sent unconditionally — no runtime capability gate.
-    context_management: { edits: [{ type: "compact_20260112" }] },
+    // trigger, keep, clear_at_least, clear_tool_inputs and exclude_tools all omitted, so the documented server defaults apply.
+    // Sent unconditionally — no runtime capability gate. compact_20260112 is rejected by the live context-management-2025-06-27
+    // beta gate (only clear_thinking_20251015 / clear_tool_uses_20250919 are accepted), so this uses the older edit type.
+    context_management: { edits: [{ type: "clear_tool_uses_20250919" }] },
     // The SDK only attaches the anthropic-beta header when betas is populated — context_management is rejected as an unrecognized field without it.
     betas: ["context-management-2025-06-27"],
   };

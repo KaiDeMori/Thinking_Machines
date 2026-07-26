@@ -14,7 +14,7 @@ function model_with_compaction_support(supported: boolean | null): Anthropic.Mod
     id: otis_model,
     capabilities: {
       context_management: {
-        compact_20260112: supported === null ? null : { supported },
+        clear_tool_uses_20250919: supported === null ? null : { supported },
       },
     },
   } as unknown as Anthropic.ModelInfo;
@@ -45,7 +45,7 @@ describe("otis_model_supports_compaction", () => {
     expect(otis_model_supports_compaction([model_with_compaction_support(false)])).toBe(false);
   });
 
-  it("is false when compact_20260112 is null", () => {
+  it("is false when clear_tool_uses_20250919 is null", () => {
     expect(otis_model_supports_compaction([model_with_compaction_support(null)])).toBe(false);
   });
 

@@ -130,7 +130,7 @@ describe("assemble_otis_prompt", () => {
 
   it("sends compaction unconditionally, with the documented server defaults", () => {
     const request = assemble_otis_prompt({ ...base_input, tools: [] });
-    expect(request.context_management).toEqual({ edits: [{ type: "compact_20260112" }] });
+    expect(request.context_management).toEqual({ edits: [{ type: "clear_tool_uses_20250919" }] });
   });
 
   it("opts into the context-management beta so the server accepts context_management", () => {
