@@ -14,7 +14,7 @@ const decimal_display_fields: (keyof Usage_aggregate)[] = [
 function formatted_for_display(aggregate: Usage_aggregate): Record<string, unknown> {
   const formatted: Record<string, unknown> = { ...aggregate };
   for (const field of decimal_display_fields) {
-    formatted[field] = aggregate[field].toFixed(2);
+    formatted[field] = Number(aggregate[field].toFixed(2));
   }
   return formatted;
 }
