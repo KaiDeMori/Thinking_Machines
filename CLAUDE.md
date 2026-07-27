@@ -50,6 +50,14 @@ Collaboration — brainstorm and design as one shared pile of ideas, sorted for 
 
 The other scripts (`dev`, `preview`, `launch`) start servers — the user's to run, not yours.
 
+## Read-restricted `tests/` folder
+
+The workspace folder `tests/` need explicit permission from the user for any read opeations (incl `grep`, `glob`, etc).
+
+**Planning and reasoning is always based on actual code**
+
+Never use tests to reason for planning and architectural reasoning.
+
 ## Testing
 
 A full test-suite run can take up to 5 minutes!
