@@ -99,6 +99,20 @@ input {
   max-width: var(--measure);
 }
 
+select {
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-sm);
+  cursor: pointer;
+}
+
+select:hover {
+  background: var(--color-surface-hover);
+}
+
 textarea {
   display: block;
   resize: vertical;
