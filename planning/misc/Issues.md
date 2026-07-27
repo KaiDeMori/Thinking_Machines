@@ -36,14 +36,6 @@ The only real clean way i can come up with would be to somehow detect if mediati
 
 > Status: Seems fixed, will be tested more.
 
-## Major bug in web tools (server side)
-
-I tried to get otis to do some web fetches, but they fail.
-I think there is a major flaw in our code right now.
-No "quick-fixes"!!
-Analyse the problem thoroughly and tell me what you think is wrong.
-I saved one example in `logs/2026-07-23T19-26-09-788Z_session.raw.json`
-
 ## Better logging
 
 Our logging for topics (chats) is quite good now and especially the `otis.log_session()` has proven extremely helpful (readably to both human and agent, available after the debug session is closed).

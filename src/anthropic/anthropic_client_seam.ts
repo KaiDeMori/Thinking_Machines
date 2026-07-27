@@ -21,6 +21,7 @@ import {
   type Request_failure_outcome,
 } from "./model_response_outcome";
 import { log_model_error, log_model_request, log_model_response } from "../diagnostics/file_log";
+import { log_web_tool_hits } from "./log_web_tool_hits";
 import { record_model_usage, type Usage_context } from "./record_model_usage";
 
 export function create_anthropic_client(api_key: string): Anthropic {
@@ -163,6 +164,7 @@ export async function request_otis_reply(
     const message = await anthropic_client.beta.messages.create(request);
     log_model_response({ round: 0, message });
     record_model_usage(message, { purpose: "single_shot", ...usage_context, round: 0 });
+    log_web_tool_hits(message);
     return interpret_single_shot_reply(message);
   } catch (caught_error) {
     log_model_error({ round: 0, error: caught_error });
@@ -321,6 +323,7 @@ export async function run_otis_tool_turn(
       const message = await anthropic_client.beta.messages.create({ ...request, messages });
       log_model_response({ round, message });
       record_model_usage(message, { purpose: "tool_turn", ...usage_context, round });
+      log_web_tool_hits(message);
       round += 1;
       return message;
     } catch (caught_error) {
