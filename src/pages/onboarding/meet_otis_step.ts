@@ -97,7 +97,6 @@ async function initialize_meet_otis_step(
   const prompt_input = document.createElement("textarea");
   prompt_input.rows = 4;
   prompt_input.cols = 60;
-  prompt_input.spellcheck = false;
 
   const send_button = document.createElement("button");
   send_button.type = "button";

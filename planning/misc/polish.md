@@ -18,10 +18,6 @@ Currently it is always at a different position, depending on what page is shown.
 It needs to find its place in the UI. stable.
 Currently it shows up next to all kinds of buttons (since we ignored that so far 😁)
 
-## disable spellcheck
-
-We must disable spellcheck for **all** input fields.
-
 ## WebGL button
 
 - rename webgl button to "Natural (WebGL)"

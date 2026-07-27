@@ -45,7 +45,6 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   prompt_input.rows = 4;
   prompt_input.cols = 60;
   prompt_input.placeholder = text.prompt_box.first_words_placeholder;
-  prompt_input.spellcheck = false;
 
   const send_button = document.createElement("button");
   send_button.type = "button";
