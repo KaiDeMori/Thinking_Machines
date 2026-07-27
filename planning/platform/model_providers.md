@@ -19,9 +19,11 @@ The connection test is a `GET /v1/models` call: it confirms both `otis_model` an
 
 ### Configuration
 
-Every thinking-capable call — otis_model's own turns (`otis_prompt_assembler.ts`) and the ruse_generator's `call_model` steps (`ruse_generator_flow.ts`) alike — builds its `thinking` object through the one shared `otis_thinking_config` (`anthropic_models.ts`), never inline. `otis_thinking_type` selects `"adaptive"` or `"disabled"`; `display` only applies alongside `"adaptive"` and is always stamped explicitly (`otis_thinking_display`) rather than left to the API's own per-model default, so a future default change on Anthropic's side has nothing to silently alter here. `otis_thinking_config` is the one place that `display`-only-with-`"adaptive"` distinction is handled. The Haiku-only side-calls (`side_call.ts`, `call_model.ts`'s auxiliary-model branch) carry no thinking parameter at all — Haiku has no adaptive-thinking mode to configure.
-
-`otis_thinking_display` is hard-set to `"omitted"` — a deliberate, standing choice, not a placeholder, for reasons out of scope here.
+- `otis_thinking_config` (`anthropic_models.ts`) is the one shared builder for the `thinking` object — otis_model's own turns (`otis_prompt_assembler.ts`) and the ruse_generator's `call_model` steps (`ruse_generator_flow.ts`) alike go through it, never inline.
+- `otis_thinking_type` selects `"adaptive"` or `"disabled"`.
+- `display` only applies alongside `"adaptive"`, and is always stamped explicitly via `otis_thinking_display` rather than left to the API's own per-model default — a future default change on Anthropic's side then has nothing to silently alter here.
+- The Haiku-only side-calls (`side_call.ts`, `call_model.ts`'s auxiliary-model branch) carry no thinking parameter at all — Haiku has no adaptive-thinking mode to configure.
+- `otis_thinking_display` is hard-set to `"omitted"` — a deliberate, standing choice, not a placeholder, for reasons out of scope here.
 
 ### Round-trip handling
 
