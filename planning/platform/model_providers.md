@@ -17,9 +17,15 @@ The connection test is a `GET /v1/models` call: it confirms both `otis_model` an
 
 ## Thinking
 
-Every thinking-capable call — otis_model's own turns (`otis_prompt_assembler.ts`) and the ruse_generator's `call_model` steps (`ruse_generator_flow.ts`) alike — builds its `thinking` object through the one shared `otis_thinking_config` (`anthropic_models.ts`), never inline. It always stamps an explicit `display` value (`otis_thinking_display`, currently `"omitted"`) alongside adaptive thinking, rather than relying on the API's own per-model default — a future default change on Anthropic's side then has nothing to silently alter here. `display` has no meaning alongside `"disabled"`, so that branch carries no display field; `otis_thinking_config` is the one place that distinction is handled. The Haiku-only side-calls (`side_call.ts`, `call_model.ts`'s auxiliary-model branch) carry no thinking parameter at all — Haiku has no adaptive-thinking mode to configure.
+### Configuration
 
-`redacted_thinking` blocks (safety-redacted reasoning, distinct from an `"omitted"`-display `thinking` block) already round-trip correctly today as a side effect of the transcript-replay path being block-type-agnostic, but giving them the same deliberate typing and test coverage as the rest of thinking is tracked separately: `planning/Redacted_thinking_handling_implementation_plan.md`.
+Every thinking-capable call — otis_model's own turns (`otis_prompt_assembler.ts`) and the ruse_generator's `call_model` steps (`ruse_generator_flow.ts`) alike — builds its `thinking` object through the one shared `otis_thinking_config` (`anthropic_models.ts`), never inline. `otis_thinking_type` selects `"adaptive"` or `"disabled"`; `display` only applies alongside `"adaptive"` and is always stamped explicitly (`otis_thinking_display`) rather than left to the API's own per-model default, so a future default change on Anthropic's side has nothing to silently alter here. `otis_thinking_config` is the one place that `display`-only-with-`"adaptive"` distinction is handled. The Haiku-only side-calls (`side_call.ts`, `call_model.ts`'s auxiliary-model branch) carry no thinking parameter at all — Haiku has no adaptive-thinking mode to configure.
+
+`otis_thinking_display` is hard-set to `"omitted"` — a deliberate, standing choice, not a placeholder, for reasons out of scope here.
+
+### Round-trip handling
+
+`display` only gates whether the sibling `thinking` text field carries prose — the `signature` field (an opaque, Anthropic-verified token proving the block came from the model) is present either way and must still round-trip byte-identical. `redacted_thinking` blocks — safety-redacted reasoning with no plaintext field at all — are a separate block type from `thinking` and appear independently of the `display` setting; a `type === "thinking"` filter would silently drop them and break the round-trip. Both block types already round-trip correctly as a side effect of the transcript-replay path (`drive_tool_loop`, `replayed_prefix_from_turns`) being block-type-agnostic: response content is re-appended and re-stored as one opaque array, never filtered or rebuilt block-by-block.
 
 ## The call seam
 
