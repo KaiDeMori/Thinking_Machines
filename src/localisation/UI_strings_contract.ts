@@ -71,11 +71,12 @@ export interface UI_strings {
     intent_not_recognised: string;
   };
   technical_config: {
-    page_heading: string;
+    api_key_heading: string;
     test: string;
     testing_connection: string;
     invalid_key: string;
     connection_failed: (detail: string) => string;
+    caching_heading: string;
     cache_label: string;
     cache_option_5m: string;
     cache_option_1h: string;

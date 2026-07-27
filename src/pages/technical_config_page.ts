@@ -37,7 +37,10 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   const is_returning_user = read_current_user() !== null;
 
   const page_heading = document.createElement("h1");
-  page_heading.textContent = text.technical_config.page_heading;
+  page_heading.textContent = text.config_hub.technical_config;
+
+  const api_key_heading = document.createElement("h2");
+  api_key_heading.textContent = text.technical_config.api_key_heading;
 
   const api_key_input = document.createElement("input");
   api_key_input.id = "anthropic_api_key_input";
@@ -53,6 +56,9 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   test_button.dataset.submitShortcut = "";
 
   const outcome_line = document.createElement("p");
+
+  const caching_heading = document.createElement("h2");
+  caching_heading.textContent = text.technical_config.caching_heading;
 
   const cache_label = document.createElement("label");
   cache_label.textContent = text.technical_config.cache_label;
@@ -121,7 +127,15 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     refresh_test_enabled();
   }
 
-  mount_point.append(page_heading, api_key_input, test_button, outcome_line, cache_label);
+  mount_point.append(
+    page_heading,
+    api_key_heading,
+    api_key_input,
+    test_button,
+    outcome_line,
+    caching_heading,
+    cache_label,
+  );
 
   if (is_returning_user) {
     const back_button = document.createElement("button");

@@ -20,7 +20,7 @@ export const UI_strings_english = {
     page_heading: "Configuration",
     users: "Users",
     appearance: "Appearance",
-    technical_config: "Technical config",
+    technical_config: "Technical Configuration",
     reread_intro: "Re-read the intro",
   },
   users: {
@@ -79,11 +79,12 @@ export const UI_strings_english = {
     intent_not_recognised: "The saved intent is no longer recognised.",
   },
   technical_config: {
-    page_heading: "Anthropic API Key",
+    api_key_heading: "Anthropic API Key",
     test: "Test",
     testing_connection: "Testing connection to Anthropic…",
     invalid_key: "Anthropic rejected that key (HTTP 401). Check the key and try again.",
     connection_failed: (detail) => `Connection failed. ${detail}`,
+    caching_heading: "Caching",
     cache_label: "Prompt caching",
     cache_option_5m: "5 minutes",
     cache_option_1h: "1 hour",
