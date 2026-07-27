@@ -2,11 +2,6 @@
 
 Works, but could look, feel, or read better — small deliberate improvements, plus the deferred M3 polish backlog. Pull from here whenever the moment is right.
 
-## little space above continue
-
-## zeige es mir -> Weiter
-or better "Antwort zeigen"?
-
 ## back to home button
 
 the Back to Home sits at a strange position.
@@ -20,13 +15,7 @@ Currently it shows up next to all kinds of buttons (since we ignored that so far
 
 ## WebGL button
 
-- rename webgl button to "Natural (WebGL)"
 - ideally only show if webgl is available
-
-## first cloud is special
-
-In all cloud worlds, we spawn the first cloud outside the viewport (to the right). This works nicely, but it can take too long until the first cloud appears.
-This means we have to treat the very first cloud we spawn extra and make sure it spawns close to the viewport edge and not too far off to the right.
 
 ## Input box and column sizing
 

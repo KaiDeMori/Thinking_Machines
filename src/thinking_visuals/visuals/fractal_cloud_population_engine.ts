@@ -189,12 +189,11 @@ export function create_fractal_cloud_population_engine<TCloud extends Cloud_core
     return cloud;
   }
 
-  /** Steady-state replacements enter from just beyond the right edge; there are no fades. */
+  /** Steady-state replacements enter from just beyond the right edge with a de-clumping spread; there are no fades. The one exception is a currently empty sky, where the arriving cloud skips that spread and enters right at the edge, so a fresh sky doesn't sit empty any longer than it has to. */
   function spawn_cloud_entering(): TCloud {
     const reach = adapter.effect_reach_pixels(settings);
-    return finalize_spawn(
-      build_cloud((half_width) => view_width + half_width + random_between(rng, reach, reach + birth_spread_pixels)),
-    );
+    const entry_distance = clouds.length === 0 ? reach : random_between(rng, reach, reach + birth_spread_pixels);
+    return finalize_spawn(build_cloud((half_width) => view_width + half_width + entry_distance));
   }
 
   /** Author-mode placement: respawn and population reconciliation drop clouds across the visible sky for instant tuning feedback, unlike the automatic path which only ever enters clouds off-screen. */

@@ -327,10 +327,13 @@ function create_cloud_simulation(
     cloud.element.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scaleX(${cloud.flip})`;
   }
 
+  /** "edge" placement normally enters just beyond the right edge with a de-clumping spread; the one exception is a currently empty sky, where the arriving cloud skips that spread and enters right at the edge, so the sky doesn't sit empty any longer than it has to. */
   function spawn_cloud(placement: Spawn_placement): Cloud {
     const cloud = create_cloud(rng, view_width, view_height, settings);
     if (placement === "anywhere") {
       cloud.center_x = random_between(rng, cloud.half_width, view_width - cloud.half_width);
+    } else if (clouds.length === 0) {
+      cloud.center_x = view_width + cloud.half_width + cloud_effect_reach_pixels(settings);
     }
     place_cloud(cloud);
     container.append(cloud.element);

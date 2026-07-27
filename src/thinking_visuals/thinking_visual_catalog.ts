@@ -25,7 +25,7 @@ export const thinking_visuals: readonly Thinking_visual[] = [
     id: "fractal_clouds_WebGL",
     world_id: "fractal_clouds_WebGL",
     hint_icon: "⛅",
-    display_name: "Fractal clouds (WebGL)",
+    display_name: "Natural (WebGL)",
     create: () => create_fractal_clouds_WebGL(),
   },
   {

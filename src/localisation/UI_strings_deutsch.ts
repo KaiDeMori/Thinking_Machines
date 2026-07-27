@@ -73,7 +73,7 @@ export const UI_strings_deutsch = {
     page_heading: "Otis",
     thinking_state_line: "Lasse mich darüber nachdenken…",
     ready_state_line: "Dein Gedanke ist bereit, wenn du es bist.",
-    reveal_button: "Zeige es mir",
+    reveal_button: "Antwort zeigen",
     thinking_interrupted: "Das Nachdenken von Otis wurde unterbrochen. Lade neu, um es wieder aufzunehmen.",
     no_api_key_detail: "Kein API-Schlüssel — öffne zuerst die Konfiguration.",
     intent_not_recognised: "Die gespeicherte Absicht wird nicht mehr erkannt.",
