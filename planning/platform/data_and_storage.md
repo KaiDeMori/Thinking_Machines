@@ -9,6 +9,7 @@ Keys owned by the app:
 - `thinking_machines.users` — the array of user records (`Stored_user`: `user_id`, `username`, `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`, `expert_world_ids`, `watch_time_by_world`), owned by `src/storage/user_store.ts`.
 - `thinking_machines.current_user_id` — the chosen user.
 - `thinking_machines.anthropic_api_key` — per-install, owned by `src/storage/technical_config_storage.ts`.
+- `thinking_machines.cache_enabled` / `thinking_machines.cache_TTL` — per-install prompt-cache configuration (bool; `"5m" | "1h"`), owned by `src/storage/technical_config_storage.ts`, independent entries so toggling one never disturbs the other (`platform/model_providers.md`, Caching).
 - `thinking_machines.usage_records` — the token-usage log (`{ recorded_at, purpose, topic_id?, round, model, message_id, usage }` per response, unbounded), owned by `src/storage/usage_records_store.ts` (`platform/model_providers.md`, Token usage tracking).
 - `thinking_machines.session_state.<user_id>` — per-user session state (`active_topic_id`, `turn_draft`, `onboarding_resume_step`), owned by `src/storage/session_state_store.ts`. localStorage rather than IndexedDB because both reads must be synchronous: the router reads the active-topic pointer at boot before any async work, and the draft must survive a crash mid-keystroke.
 - `thinking_machines.onboarding_user_id` (sessionStorage) — the per-tab pointer to an in-progress onboarding user, so an unfinished flow never disturbs the chosen user.
@@ -50,4 +51,4 @@ One big-fat context: the 1M window fits the whole conversation, which is the def
 
 ## Backup and restore (planned, M8)
 
-A one-click export of all relevant data and config into a downloadable zip, with a matching restore, using a JS zip library. It must mirror both scopes: per-user IndexedDB (topics, notebooks, person information, conversations) plus the per-user session-state blob, and per-install localStorage (the API key). Deliberately last, because it mirrors the whole persistence schema and would resist every schema change; pre-release storage is reset freely, so there is no migration to preserve.
+A one-click export of all relevant data and config into a downloadable zip, with a matching restore, using a JS zip library. It must mirror both scopes: per-user IndexedDB (topics, notebooks, person information, conversations) plus the per-user session-state blob, and per-install localStorage (the API key, the cache configuration). Deliberately last, because it mirrors the whole persistence schema and would resist every schema change; pre-release storage is reset freely, so there is no migration to preserve.

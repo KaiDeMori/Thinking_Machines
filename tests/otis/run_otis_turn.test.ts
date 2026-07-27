@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 
 import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
 import { otis_model } from "@src/anthropic/anthropic_models";
@@ -11,6 +11,7 @@ import type {
 import { otis_chat_legend_layer } from "@src/otis/otis_prose_layers";
 import { run_otis_turn, type Run_otis_turn_options } from "@src/otis/run_otis_turn";
 import { otis_tool_bundles, type Tool_bundle } from "@src/otis/tool_composition";
+import { write_cache_enabled } from "@src/storage/technical_config_storage";
 
 function tool(name: string): Tool {
   return { name, description: name, input_schema: { type: "object", properties: {} } } as Tool;
@@ -53,6 +54,10 @@ const reply_ready: Otis_reply_outcome = {
 };
 
 describe("run_otis_turn", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it("composes the notebook and person-information tools alongside any extras, in order", async () => {
     const extra: Tool_bundle = {
       tools: [tool("end_meeting")],
@@ -156,6 +161,18 @@ describe("run_otis_turn", () => {
       return reply_ready;
     });
     expect(dispatched).toEqual(["end_meeting"]);
+  });
+
+  it("reads the cache configuration from storage and applies it to the assembled request", async () => {
+    write_cache_enabled(false);
+    let seen_request: Message_create_params | null = null;
+    await run_otis_turn(base_options(), async (_api_key, request) => {
+      seen_request = request;
+      return reply_ready;
+    });
+    const system = seen_request!.system as { cache_control?: unknown }[];
+    expect(system[0].cache_control).toBeUndefined();
+    expect(seen_request!.cache_control).toBeUndefined();
   });
 
   it("passes the api key through and returns the injected runner's outcome verbatim", async () => {

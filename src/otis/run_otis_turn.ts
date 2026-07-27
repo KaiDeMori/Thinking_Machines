@@ -6,6 +6,7 @@ import type {
 } from "../anthropic/anthropic_models";
 import type { Message_param } from "../anthropic/anthropic_types";
 import type { Usage_context } from "../anthropic/record_model_usage";
+import { read_cache_enabled, read_cache_TTL } from "../storage/technical_config_storage";
 import { assemble_otis_prompt, type Otis_prose_layers } from "./otis_prompt_assembler";
 import { place_standing_note } from "./standing_note";
 import { compose_tool_bundles, type Tool_bundle } from "./tool_composition";
@@ -48,6 +49,9 @@ export async function run_otis_turn(
     max_tokens: options.max_tokens,
     reasoning_effort: options.reasoning_effort,
     thinking_type: options.thinking_type,
+    // Read fresh per turn rather than threaded through options — cache config has no other caller-visible effect, unlike reasoning_effort/thinking_type.
+    cache_enabled: read_cache_enabled(),
+    cache_TTL: read_cache_TTL(),
     tools,
   });
 

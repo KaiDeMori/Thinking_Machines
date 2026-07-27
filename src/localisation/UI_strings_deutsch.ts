@@ -84,6 +84,10 @@ export const UI_strings_deutsch = {
     testing_connection: "Verbindung zu Anthropic wird getestet…",
     invalid_key: "Anthropic hat diesen Schlüssel abgelehnt (HTTP 401). Prüfe den Schlüssel und versuche es erneut.",
     connection_failed: (detail) => `Verbindung fehlgeschlagen. ${detail}`,
+    cache_label: "Prompt-Caching",
+    cache_option_5m: "5 Minuten",
+    cache_option_1h: "1 Stunde",
+    cache_option_no_caching: "Kein Caching",
   },
   preload: {
     message: "Lädt…",

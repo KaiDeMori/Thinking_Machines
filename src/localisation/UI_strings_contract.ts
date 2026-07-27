@@ -76,6 +76,10 @@ export interface UI_strings {
     testing_connection: string;
     invalid_key: string;
     connection_failed: (detail: string) => string;
+    cache_label: string;
+    cache_option_5m: string;
+    cache_option_1h: string;
+    cache_option_no_caching: string;
   };
   preload: {
     message: string;

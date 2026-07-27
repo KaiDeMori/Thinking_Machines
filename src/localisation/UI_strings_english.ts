@@ -84,6 +84,10 @@ export const UI_strings_english = {
     testing_connection: "Testing connection to Anthropic…",
     invalid_key: "Anthropic rejected that key (HTTP 401). Check the key and try again.",
     connection_failed: (detail) => `Connection failed. ${detail}`,
+    cache_label: "Prompt caching",
+    cache_option_5m: "5 minutes",
+    cache_option_1h: "1 hour",
+    cache_option_no_caching: "No caching",
   },
   preload: {
     message: "Loading…",

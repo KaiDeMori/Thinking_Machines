@@ -72,6 +72,8 @@ describe("assemble_otis_prompt", () => {
     max_tokens: 1024,
     reasoning_effort: "high" as const,
     thinking_type: "adaptive" as const,
+    cache_enabled: true,
+    cache_TTL: "1h" as const,
   };
 
   it("builds a Messages request carrying the composed system prompt and conversation", () => {
@@ -126,6 +128,20 @@ describe("assemble_otis_prompt", () => {
   it("sets a top-level, 1h cache breakpoint on every request", () => {
     const request = assemble_otis_prompt({ ...base_input, tools: [] });
     expect(request.cache_control).toEqual({ type: "ephemeral", ttl: "1h" });
+  });
+
+  it("uses the configured TTL for both cache markers", () => {
+    const request = assemble_otis_prompt({ ...base_input, cache_TTL: "5m", tools: [] });
+    const system = request.system as { cache_control?: unknown }[];
+    expect(system[0].cache_control).toEqual({ type: "ephemeral", ttl: "5m" });
+    expect(request.cache_control).toEqual({ type: "ephemeral", ttl: "5m" });
+  });
+
+  it("omits cache_control entirely, on both the system block and the top level, when caching is disabled", () => {
+    const request = assemble_otis_prompt({ ...base_input, cache_enabled: false, tools: [] });
+    const system = request.system as { cache_control?: unknown }[];
+    expect(system[0].cache_control).toBeUndefined();
+    expect(request.cache_control).toBeUndefined();
   });
 
   it("sends an explicit thinking display, never left to the API's own default", () => {

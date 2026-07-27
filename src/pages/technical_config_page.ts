@@ -3,8 +3,31 @@ import { verify_api_key_connection } from "../anthropic/anthropic_client_seam";
 import { is_well_formed_anthropic_api_key } from "../anthropic/api_key_format";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { preload_then_enter } from "../preload/asset_preloading";
-import { read_stored_api_key, write_stored_api_key } from "../storage/technical_config_storage";
+import {
+  read_cache_enabled,
+  read_cache_TTL,
+  read_stored_api_key,
+  write_cache_enabled,
+  write_cache_TTL,
+  write_stored_api_key,
+  type Cache_TTL,
+} from "../storage/technical_config_storage";
 import { read_current_user } from "../storage/user_store";
+
+type Cache_selection = "no_caching" | Cache_TTL;
+
+function current_cache_selection(): Cache_selection {
+  return read_cache_enabled() ? read_cache_TTL() : "no_caching";
+}
+
+function apply_cache_selection(selection: Cache_selection): void {
+  if (selection === "no_caching") {
+    write_cache_enabled(false);
+    return;
+  }
+  write_cache_enabled(true);
+  write_cache_TTL(selection);
+}
 
 export function render_technical_config_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
@@ -30,6 +53,28 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   test_button.dataset.submitShortcut = "";
 
   const outcome_line = document.createElement("p");
+
+  const cache_label = document.createElement("label");
+  cache_label.textContent = text.technical_config.cache_label;
+
+  const cache_select = document.createElement("select");
+  cache_select.id = "cache_config_select";
+  const cache_options: { value: Cache_selection; label: string }[] = [
+    { value: "5m", label: text.technical_config.cache_option_5m },
+    { value: "1h", label: text.technical_config.cache_option_1h },
+    { value: "no_caching", label: text.technical_config.cache_option_no_caching },
+  ];
+  for (const cache_option of cache_options) {
+    const option_element = document.createElement("option");
+    option_element.value = cache_option.value;
+    option_element.textContent = cache_option.label;
+    cache_select.append(option_element);
+  }
+  cache_select.value = current_cache_selection();
+  cache_label.append(cache_select);
+  cache_select.addEventListener("change", () => {
+    apply_cache_selection(cache_select.value as Cache_selection);
+  });
 
   const refresh_test_enabled = () => {
     test_button.disabled = !is_well_formed_anthropic_api_key(api_key_input.value);
@@ -76,7 +121,7 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     refresh_test_enabled();
   }
 
-  mount_point.append(page_heading, api_key_input, test_button, outcome_line);
+  mount_point.append(page_heading, api_key_input, test_button, outcome_line, cache_label);
 
   if (is_returning_user) {
     const back_button = document.createElement("button");
