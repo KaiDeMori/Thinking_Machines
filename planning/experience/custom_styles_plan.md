@@ -4,7 +4,7 @@ The user-saved thinking-visual styles: a person tunes a cloud world in Author Mo
 
 ## The wrapper
 
-One saved style is a self-contained record (`src/storage/custom_style_store.ts`, `Stored_custom_style`): `style_id` (a `crypto.randomUUID()`), `user_id`, `world_id`, `name`, `created_at` (ISO), the captured `image_blob` (a Blob, embedded — no separate image key or namespace), and `settings` (the world's flat engine object, stored opaque and cast back to the world's own type on load). The shipped/user distinction is not stored: the cache projects `origin: "user"` onto every saved style (`Custom_style_entry`), and shipped styles are the worlds' own `shipped_*_styles()` presets. Because settings is exactly the engine's flat shape, adding or removing a knob is a single change and a style stays one self-contained JSON object.
+One saved style is a self-contained record (`src/storage/custom_style_store.ts`, `Stored_custom_style`): `style_id` (a `crypto.randomUUID()`), `user_id`, `world_id`, `display_name`, `created_at` (ISO), the captured `image_blob` (a Blob, embedded — no separate image key or namespace), and `settings` (the world's flat engine object, stored opaque and cast back to the world's own type on load). The shipped/user distinction is not stored: the cache projects `origin: "user"` onto every saved style (`Custom_style_entry`), and shipped styles are the worlds' own `shipped_*_styles()` presets. Because settings is exactly the engine's flat shape, adding or removing a knob is a single change and a style stays one self-contained JSON object.
 
 The pace invariant holds here: pace fields never live in settings, so a save cannot capture them and no custom style can change how a world breathes.
 
