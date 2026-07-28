@@ -9,6 +9,7 @@ import type { Message_param, Text_block_param, Tool_use_block_param } from "../a
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { log_turn_outcome, log_turn_start, set_log_key } from "../diagnostics/file_log";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
+import { resolve_thinking_visuals_debug_outcome, thinking_visuals_debug_mode_active } from "../dev/thinking_visuals_debug_mode";
 import type { Otis_prose_layers } from "./otis_prompt_assembler";
 import { build_user_context_for_current_user } from "./otis_user_context";
 import { clouds_realm_tool_bundle, realm_tool_bundle } from "./realm_tools";
@@ -71,30 +72,35 @@ export async function execute_pending_turn(
     user_prompt: pending_turn.user_prompt,
   });
 
-  const user_context = await build_user_context_for_current_user();
   const new_user_message = compose_new_user_message(pending_turn.user_prompt);
-  const standing_note = render_standing_note(user_context);
 
-  const outcome = await run_otis_turn({
-    api_key,
-    prose_layers: build_prose_layers(selected_intent),
-    language_hint: user_context.language_hint,
-    conversation_opening,
-    standing_note,
-    replayed_turns: replayed_prefix_from_turns(prior_complete_turns),
-    new_user_message,
-    tool_bundles: [
-      ...otis_tool_bundles(current_user.user_id),
-      ruse_generator_tool_bundle(api_key),
-      realm_bundle_for_turn,
-      { tools: code_execution_native_tools },
-    ],
-    model: otis_model,
-    max_tokens: otis_reply_max_tokens,
-    reasoning_effort: otis_reasoning_effort,
-    thinking_type: otis_thinking_type,
-    usage_context: { purpose: "topic_turn", topic_id },
-  });
+  let outcome: Otis_reply_outcome;
+  if (thinking_visuals_debug_mode_active()) {
+    outcome = await resolve_thinking_visuals_debug_outcome();
+  } else {
+    const user_context = await build_user_context_for_current_user();
+    const standing_note = render_standing_note(user_context);
+    outcome = await run_otis_turn({
+      api_key,
+      prose_layers: build_prose_layers(selected_intent),
+      language_hint: user_context.language_hint,
+      conversation_opening,
+      standing_note,
+      replayed_turns: replayed_prefix_from_turns(prior_complete_turns),
+      new_user_message,
+      tool_bundles: [
+        ...otis_tool_bundles(current_user.user_id),
+        ruse_generator_tool_bundle(api_key),
+        realm_bundle_for_turn,
+        { tools: code_execution_native_tools },
+      ],
+      model: otis_model,
+      max_tokens: otis_reply_max_tokens,
+      reasoning_effort: otis_reasoning_effort,
+      thinking_type: otis_thinking_type,
+      usage_context: { purpose: "topic_turn", topic_id },
+    });
+  }
   const turn_messages = compose_turn_transcript(new_user_message, outcome);
   await write_tool_results_for_turn(pending_turn.turn_id, outcome.entries);
   if (outcome.status !== "reply_ready") {
@@ -112,7 +118,9 @@ export async function execute_pending_turn(
   turn_log.log(`turn ready — ${preview_for_log(outcome.reply_text, 120)}`);
   log_turn_outcome("reply_ready");
 
-  await apply_artificial_thinking_delay();
+  if (!thinking_visuals_debug_mode_active()) {
+    await apply_artificial_thinking_delay();
+  }
 
   await store_reply_awaiting_reveal(topic_id, pending_turn.turn_id, {
     messages: turn_messages,
