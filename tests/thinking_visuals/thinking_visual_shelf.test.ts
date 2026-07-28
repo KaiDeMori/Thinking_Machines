@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 
-import { shipped_clusters } from "@src/thinking_visuals/thinking_visual_shelf";
-import type { Thinking_visual_context } from "@src/thinking_visuals/thinking_visual";
+import { shipped_buttons_for_world } from "@src/thinking_visuals/thinking_visual_shelf";
+import { thinking_visuals } from "@src/thinking_visuals/thinking_visual_catalog";
+import type { Thinking_visual, Thinking_visual_context } from "@src/thinking_visuals/thinking_visual";
 
 const empty_visual_context: Thinking_visual_context = {
   request_salient_words: async () => [],
@@ -9,42 +10,44 @@ const empty_visual_context: Thinking_visual_context = {
   request_soundscape: async () => "",
 };
 
-describe("thinking_visual_shelf — shipped_clusters", () => {
-  it("keeps one cluster per world in catalog order", () => {
-    const world_ids = shipped_clusters().map((cluster) => cluster.world_id);
-    expect(world_ids).toEqual([
-      "clouds_in_the_sky",
-      "fractal_clouds",
-      "fractal_clouds_WebGL",
-      "animated_typography",
-      "away",
-      "soundscape",
-    ]);
-  });
+function world(world_id: string): Thinking_visual {
+  const found = thinking_visuals.find((candidate) => candidate.world_id === world_id);
+  if (!found) throw new Error(`Missing world: ${world_id}`);
+  return found;
+}
 
+describe("thinking_visual_shelf — shipped_buttons_for_world", () => {
   it("ships the styles of the cloud worlds in their fixed order", () => {
-    const clusters = shipped_clusters();
-    const clouds = clusters.find((cluster) => cluster.world_id === "clouds_in_the_sky");
-    expect(clouds?.buttons.map((button) => button.caption)).toEqual([
+    expect(shipped_buttons_for_world(world("clouds_in_the_sky")).map((button) => button.caption)).toEqual([
       "Cartoon",
       "Fluffy",
       "Turbulent",
       "Gooey",
     ]);
-    const fractal = clusters.find((cluster) => cluster.world_id === "fractal_clouds");
-    expect(fractal?.buttons.map((button) => button.caption)).toEqual(["Natural"]);
+    expect(shipped_buttons_for_world(world("fractal_clouds")).map((button) => button.caption)).toEqual(["Natural"]);
+    expect(shipped_buttons_for_world(world("fractal_clouds_WebGL")).map((button) => button.caption)).toEqual([
+      "Natural (WebGL)",
+    ]);
   });
 
-  it("gives a world without styles a single button named after the world", () => {
-    const away = shipped_clusters().find((cluster) => cluster.world_id === "away");
-    expect(away?.buttons).toHaveLength(1);
-    expect(away?.buttons[0]?.caption).toBe("Away");
-    expect(away?.buttons[0]?.button_id).toBe("away");
+  it("carries world_id and a style_id on every styled button", () => {
+    for (const button of shipped_buttons_for_world(world("clouds_in_the_sky"))) {
+      expect(button.world_id).toBe("clouds_in_the_sky");
+      expect(button.style_id).toBeTruthy();
+    }
+  });
+
+  it("gives a world without styles a single button named after the world, with no style_id", () => {
+    const buttons = shipped_buttons_for_world(world("away"));
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]?.caption).toBe("Away");
+    expect(buttons[0]?.world_id).toBe("away");
+    expect(buttons[0]?.style_id).toBeUndefined();
   });
 
   it("every button carries an image and creates a working visual", () => {
-    for (const cluster of shipped_clusters()) {
-      for (const definition of cluster.buttons) {
+    for (const world_entry of thinking_visuals) {
+      for (const definition of shipped_buttons_for_world(world_entry)) {
         expect(definition.image_url).toBeTruthy();
         const instance = definition.visual.create(empty_visual_context);
         expect(instance.element).toBeInstanceOf(HTMLElement);

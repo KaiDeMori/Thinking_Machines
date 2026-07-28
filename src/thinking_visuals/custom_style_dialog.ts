@@ -10,11 +10,11 @@ export interface Custom_style_dialog_options {
   settings: object;
   mode: Custom_style_dialog_mode;
   /** The starting name, pre-filled in edit mode. */
-  initial_name?: string;
+  initial_display_name?: string;
 }
 
 export type Custom_style_dialog_result =
-  | { action: "save"; name: string; image_blob: Blob }
+  | { action: "save"; display_name: string; image_blob: Blob }
   | { action: "delete" }
   | { action: "cancel" };
 
@@ -59,7 +59,7 @@ export function open_custom_style_dialog(
     name_input.type = "text";
     name_input.className = "custom-style-dialog__name";
     name_input.placeholder = name_placeholder;
-    name_input.value = options.initial_name ?? "";
+    name_input.value = options.initial_display_name ?? "";
 
     const actions = document.createElement("div");
     actions.className = "custom-style-dialog__actions";
@@ -126,7 +126,7 @@ export function open_custom_style_dialog(
     save_button.addEventListener("click", async () => {
       if (save_button.disabled) return;
       const image_blob = await canvas_to_blob(scratch);
-      settle({ action: "save", name: name_input.value.trim(), image_blob });
+      settle({ action: "save", display_name: name_input.value.trim(), image_blob });
     });
     delete_button?.addEventListener("click", () => {
       if (!delete_confirming) {

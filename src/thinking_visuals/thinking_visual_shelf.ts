@@ -11,15 +11,11 @@ import {
 import { all_custom_styles, subscribe as subscribe_custom_styles, type Custom_style_entry } from "./custom_styles";
 
 export interface Shelf_button_definition {
-  button_id: string;
+  world_id: string;
+  style_id?: string;
   caption: string;
   image_url: string;
   visual: Thinking_visual;
-}
-
-export interface Shelf_cluster {
-  world_id: string;
-  buttons: Shelf_button_definition[];
 }
 
 const shelf_image_extension = "avif";
@@ -31,32 +27,25 @@ function shelf_image_url(image_name: string): string {
 // Every shipped button shares the placeholder image until the in-world controls exist to capture clean per-style scenes.
 const placeholder_image_name = "Mode_placeholder";
 
-/** The shipped styles, one cluster per world in catalog order — the shelf's fixed top band, whose positions never move as the user saves styles. A world with shipped styles gets one button per style in fixed order; a world without styles is itself a single button. */
-export function shipped_clusters(): Shelf_cluster[] {
-  return thinking_visuals.map((world) => ({
-    world_id: world.id,
-    buttons: shipped_buttons_for_world(world),
-  }));
-}
-
-function shipped_buttons_for_world(world: Thinking_visual): Shelf_button_definition[] {
-  switch (world.id) {
+/** One world's shipped buttons in fixed order: a world with shipped styles gets one button per style, a world without styles is itself a single button. */
+export function shipped_buttons_for_world(world: Thinking_visual): Shelf_button_definition[] {
+  switch (world.world_id) {
     case "clouds_in_the_sky":
       return shipped_cloud_modes().map((mode) =>
-        style_button(world, mode.id, mode.label, () => create_clouds_in_the_sky(mode.settings)),
+        style_button(world, mode.style_id, mode.display_name, () => create_clouds_in_the_sky(mode.settings)),
       );
     case "fractal_clouds":
       return shipped_fractal_styles().map((style) =>
-        style_button(world, style.id, style.label, () => create_fractal_clouds(style.settings)),
+        style_button(world, style.style_id, style.display_name, () => create_fractal_clouds(style.settings)),
       );
     case "fractal_clouds_WebGL":
       return shipped_fractal_WebGL_styles().map((style) =>
-        style_button(world, style.id, style.label, () => create_fractal_clouds_WebGL(style.settings)),
+        style_button(world, style.style_id, style.display_name, () => create_fractal_clouds_WebGL(style.settings)),
       );
     default:
       return [
         {
-          button_id: world.id,
+          world_id: world.world_id,
           caption: world.display_name,
           image_url: shelf_image_url(placeholder_image_name),
           visual: world,
@@ -68,7 +57,7 @@ function shipped_buttons_for_world(world: Thinking_visual): Shelf_button_definit
 /** The user's saved styles, all worlds intermixed in creation order — the shelf's bottom band. The world lives in the emblem, so mixing worlds keeps positions append-stable without losing which world a style belongs to. */
 export function user_style_buttons(): Shelf_button_definition[] {
   return all_custom_styles().flatMap((entry) => {
-    const world = thinking_visuals.find((candidate) => candidate.id === entry.world_id);
+    const world = thinking_visuals.find((candidate) => candidate.world_id === entry.world_id);
     const create = create_from_entry(entry);
     return world && create ? [custom_style_button(world, entry, create)] : [];
   });
@@ -102,19 +91,18 @@ function create_from_entry(entry: Custom_style_entry): (() => Active_thinking_vi
 function style_button(
   world: Thinking_visual,
   style_id: string,
-  label: string,
+  display_name: string,
   create: () => Active_thinking_visual,
 ): Shelf_button_definition {
-  const button_id = `${world.id}/${style_id}`;
   return {
-    button_id,
-    caption: label,
-    image_url: shelf_image_url(`${world.id}_${style_id}`),
+    world_id: world.world_id,
+    style_id,
+    caption: display_name,
+    image_url: shelf_image_url(`${world.world_id}_${style_id}`),
     visual: {
-      id: button_id,
-      world_id: world.id,
+      world_id: world.world_id,
       hint_icon: world.hint_icon,
-      display_name: `${world.display_name} — ${label}`,
+      display_name: world.display_name,
       create,
     },
   };
@@ -125,16 +113,15 @@ function custom_style_button(
   entry: Custom_style_entry,
   create: () => Active_thinking_visual,
 ): Shelf_button_definition {
-  const button_id = `${world.id}/${entry.style_id}`;
   return {
-    button_id,
-    caption: entry.name,
+    world_id: world.world_id,
+    style_id: entry.style_id,
+    caption: entry.display_name,
     image_url: entry.image_url,
     visual: {
-      id: button_id,
-      world_id: world.id,
+      world_id: world.world_id,
       hint_icon: world.hint_icon,
-      display_name: `${world.display_name} — ${entry.name}`,
+      display_name: world.display_name,
       create,
     },
   };
@@ -150,6 +137,10 @@ export function build_thinking_visual_shelf(
     const button = document.createElement("button");
     button.type = "button";
     button.className = "thinking-visual-shelf__button";
+    const icon = document.createElement("span");
+    icon.className = "thinking-visual-shelf__icon";
+    icon.textContent = definition.visual.hint_icon;
+    icon.title = definition.visual.display_name;
     const image = document.createElement("img");
     image.className = "thinking-visual-shelf__image";
     image.src = definition.image_url;
@@ -157,7 +148,7 @@ export function build_thinking_visual_shelf(
     const caption = document.createElement("span");
     caption.className = "thinking-visual-shelf__caption";
     caption.textContent = definition.caption;
-    button.append(image, caption);
+    button.append(icon, image, caption);
     button.addEventListener("click", () => on_choose(definition.visual));
     return button;
   }
@@ -167,10 +158,10 @@ export function build_thinking_visual_shelf(
 
     const shipped_band = document.createElement("div");
     shipped_band.className = "thinking-visual-shelf__band";
-    for (const cluster of shipped_clusters()) {
+    for (const world of thinking_visuals) {
       const cluster_element = document.createElement("div");
       cluster_element.className = "thinking-visual-shelf__cluster";
-      for (const definition of cluster.buttons) cluster_element.append(build_button(definition));
+      for (const definition of shipped_buttons_for_world(world)) cluster_element.append(build_button(definition));
       shipped_band.append(cluster_element);
     }
     shelf.append(shipped_band);

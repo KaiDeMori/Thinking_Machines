@@ -12,7 +12,7 @@ import { resolve_custom_style_user_id } from "./custom_style_user";
 export interface Custom_style_entry {
   style_id: string;
   world_id: string;
-  name: string;
+  display_name: string;
   created_at: string;
   origin: "user";
   image_url: string;
@@ -43,7 +43,7 @@ function project(item: Cache_item): Custom_style_entry {
   return {
     style_id: item.record.style_id,
     world_id: item.record.world_id,
-    name: item.record.name,
+    display_name: item.record.display_name,
     created_at: item.record.created_at,
     origin: "user",
     image_url: item.image_url,
@@ -99,7 +99,7 @@ export function load_custom_styles_for_current_user(): Promise<void> {
 export async function save_new_custom_style(parts: {
   user_id: string;
   world_id: string;
-  name: string;
+  display_name: string;
   settings: object;
   image_blob: Blob;
 }): Promise<Custom_style_entry> {
@@ -107,7 +107,7 @@ export async function save_new_custom_style(parts: {
     style_id: mint_style_id(),
     user_id: parts.user_id,
     world_id: parts.world_id,
-    name: parts.name,
+    display_name: parts.display_name,
     created_at: new Date().toISOString(),
     image_blob: parts.image_blob,
     settings: parts.settings,
@@ -121,13 +121,13 @@ export async function save_new_custom_style(parts: {
 
 export async function update_custom_style(
   style_id: string,
-  changes: { name?: string; settings?: object; image_blob: Blob },
+  changes: { display_name?: string; settings?: object; image_blob: Blob },
 ): Promise<void> {
   const item = items.find((candidate) => candidate.record.style_id === style_id);
   if (!item) return;
   const next_record: Stored_custom_style = {
     ...item.record,
-    name: changes.name ?? item.record.name,
+    display_name: changes.display_name ?? item.record.display_name,
     settings: changes.settings ?? item.record.settings,
     image_blob: changes.image_blob,
   };

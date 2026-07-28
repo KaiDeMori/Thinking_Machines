@@ -50,8 +50,8 @@ export interface Cloud_settings {
 export interface Clouds_in_the_sky_settings extends Cloud_settings, Meadow_settings {}
 
 export interface Cloud_mode_preset {
-  id: string;
-  label: string;
+  style_id: string;
+  display_name: string;
   settings: Clouds_in_the_sky_settings;
 }
 
@@ -68,10 +68,10 @@ export function shipped_cloud_modes(): Cloud_mode_preset[] {
   };
   // The shipped flora pairings, chosen by mood: playful sky over colorful flowers, the calm and the naturalistic modes over the natural meadow, and the silly mode over the psychedelic one.
   return [
-    { id: "cartoon", label: "Cartoon", settings: { silhouette: "symmetric", turbulence: false, goo: false, blend: "normal", blur_pixels: 0, ...motion, churn_pixels: 2, ...flora_look_settings("meadow"), field_tuft_count: 180, flowers_count: 122 } },
-    { id: "fluffy", label: "Fluffy", settings: { silhouette: "varied", turbulence: false, goo: false, blend: "normal", blur_pixels: 8, ...motion, ...flora_look_settings("natural") } },
-    { id: "turbulent", label: "Turbulent", settings: { silhouette: "varied", turbulence: true, goo: false, blend: "normal", blur_pixels: 0, ...motion, ...flora_look_settings("natural") } },
-    { id: "gooey", label: "Gooey", settings: { silhouette: "varied", turbulence: false, goo: true, blend: "normal", blur_pixels: 0, ...motion, target_cloud_count: 7, scale_min: 0.8, scale_max: 1.9, ...flora_look_settings("shycadelic") } },
+    { style_id: "cartoon", display_name: "Cartoon", settings: { silhouette: "symmetric", turbulence: false, goo: false, blend: "normal", blur_pixels: 0, ...motion, churn_pixels: 2, ...flora_look_settings("meadow"), field_tuft_count: 180, flowers_count: 122 } },
+    { style_id: "fluffy", display_name: "Fluffy", settings: { silhouette: "varied", turbulence: false, goo: false, blend: "normal", blur_pixels: 8, ...motion, ...flora_look_settings("natural") } },
+    { style_id: "turbulent", display_name: "Turbulent", settings: { silhouette: "varied", turbulence: true, goo: false, blend: "normal", blur_pixels: 0, ...motion, ...flora_look_settings("natural") } },
+    { style_id: "gooey", display_name: "Gooey", settings: { silhouette: "varied", turbulence: false, goo: true, blend: "normal", blur_pixels: 0, ...motion, target_cloud_count: 7, scale_min: 0.8, scale_max: 1.9, ...flora_look_settings("shycadelic") } },
   ];
 }
 

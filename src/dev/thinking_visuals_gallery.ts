@@ -12,8 +12,8 @@ import { paint_thumbnail, thumbnail_size } from "../thinking_visuals/thumbnail/t
 const settings_storage_prefix = "thinking_visuals_gallery/settings/";
 
 interface Gallery_style {
-  id: string;
-  label: string;
+  style_id: string;
+  display_name: string;
   settings: object;
 }
 
@@ -133,12 +133,11 @@ function activate_visual(visual: Thinking_visual, settings_key: string | null = 
  * The button's latest tuned state is loaded at every (re)creation.
  */
 function scene_visual(world: Gallery_world, style: Gallery_style): Thinking_visual {
-  const storage_key = settings_storage_key(world.world_id, style.id);
+  const storage_key = settings_storage_key(world.world_id, style.style_id);
   return {
-    id: `${world.world_id}/${style.id}`,
     world_id: world.world_id,
     hint_icon: world.hint_icon,
-    display_name: `${world.label} — ${style.label}`,
+    display_name: `${world.label} — ${style.display_name}`,
     create: () => world.create_with_settings(load_stored_settings(storage_key, style.settings)),
   };
 }
@@ -212,13 +211,13 @@ function show_world_settings(world: Gallery_world): void {
   for (const style of world.styles) {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = style.label;
+    button.textContent = style.display_name;
     button.addEventListener("click", () => {
       for (const other of style_buttons) {
         other.dataset.selected = "false";
       }
       button.dataset.selected = "true";
-      activate_visual(scene_visual(world, style), settings_storage_key(world.world_id, style.id));
+      activate_visual(scene_visual(world, style), settings_storage_key(world.world_id, style.style_id));
     });
     style_buttons.push(button);
     settings_buttons_host.append(button);
@@ -232,7 +231,7 @@ style_buttons[0]?.click();
 
 add_group("Visuals");
 for (const visual of thinking_visuals) {
-  if (gallery_worlds.some((world) => world.world_id === visual.id)) continue;
+  if (gallery_worlds.some((world) => world.world_id === visual.world_id)) continue;
   add_button(`${visual.hint_icon} ${visual.display_name}`, () => activate_visual(visual));
 }
 
@@ -265,7 +264,7 @@ const copy_settings_button = add_button("Copy JSON", async () => {
   for (const world of gallery_worlds) {
     const world_settings: Record<string, object> = {};
     for (const style of world.styles) {
-      world_settings[style.id] = load_stored_settings(settings_storage_key(world.world_id, style.id), style.settings);
+      world_settings[style.style_id] = load_stored_settings(settings_storage_key(world.world_id, style.style_id), style.settings);
     }
     collected[world.world_id] = world_settings;
   }
@@ -333,12 +332,12 @@ function add_thumbnail_button(label: string, on_click: () => void): void {
 
 for (const thumbnail_world of gallery_worlds) {
   for (const style of thumbnail_world.styles) {
-    add_thumbnail_button(`${thumbnail_world.hint_icon} ${style.label}`, () => {
+    add_thumbnail_button(`${thumbnail_world.hint_icon} ${style.display_name}`, () => {
       thumbnail_choice = {
         world_id: thumbnail_world.world_id,
-        style_id: style.id,
+        style_id: style.style_id,
         settings: load_stored_settings(
-          settings_storage_key(thumbnail_world.world_id, style.id),
+          settings_storage_key(thumbnail_world.world_id, style.style_id),
           style.settings,
         ),
       };
@@ -358,17 +357,17 @@ async function download_all_shipped_thumbnails(): Promise<void> {
 
   for (const world of gallery_worlds) {
     for (const style of world.styles) {
-      const key = thumbnail_seed_key(world.world_id, style.id);
+      const key = thumbnail_seed_key(world.world_id, style.style_id);
       const seed = thumbnail_seeds.get(key) ?? Math.floor(Math.random() * 0xffffffff);
       thumbnail_seeds.set(key, seed);
-      const settings = load_stored_settings(settings_storage_key(world.world_id, style.id), style.settings);
+      const settings = load_stored_settings(settings_storage_key(world.world_id, style.style_id), style.settings);
       paint_thumbnail(capture_context, world.world_id, settings, seed);
       const blob = await new Promise<Blob | null>((resolve) => capture_canvas.toBlob(resolve, "image/png"));
       if (!blob) continue;
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${world.world_id}_${style.id}.png`;
+      link.download = `${world.world_id}_${style.style_id}.png`;
       link.click();
       URL.revokeObjectURL(url);
     }

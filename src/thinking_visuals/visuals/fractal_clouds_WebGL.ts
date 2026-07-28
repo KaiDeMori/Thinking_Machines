@@ -44,13 +44,13 @@ export interface Fractal_WebGL_sky_settings {
 export interface Fractal_clouds_WebGL_settings extends Fractal_WebGL_sky_settings, Meadow_settings {}
 
 export interface Fractal_WebGL_style_preset {
-  id: string;
-  label: string;
+  style_id: string;
+  display_name: string;
   settings: Fractal_clouds_WebGL_settings;
 }
 
 export function shipped_fractal_WebGL_styles(): Fractal_WebGL_style_preset[] {
-  return [{ id: "natural", label: "Natural", settings: default_fractal_clouds_WebGL_settings() }];
+  return [{ style_id: "natural", display_name: "Natural (WebGL)", settings: default_fractal_clouds_WebGL_settings() }];
 }
 
 export function default_fractal_clouds_WebGL_settings(): Fractal_clouds_WebGL_settings {

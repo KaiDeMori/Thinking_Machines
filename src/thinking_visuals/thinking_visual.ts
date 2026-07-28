@@ -12,7 +12,6 @@ export interface Thinking_visual_context {
 }
 
 export interface Thinking_visual {
-  readonly id: string;
   readonly world_id: string;
   readonly hint_icon: string;
   readonly display_name: string;

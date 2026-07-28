@@ -14,7 +14,7 @@ export interface Stored_custom_style {
   style_id: string;
   user_id: string;
   world_id: string;
-  name: string;
+  display_name: string;
   created_at: string;
   image_blob: Blob;
   settings: object;
@@ -28,7 +28,7 @@ export function build_custom_style_record(parts: {
   style_id: string;
   user_id: string;
   world_id: string;
-  name: string;
+  display_name: string;
   created_at: string;
   image_blob: Blob;
   settings: object;
@@ -37,7 +37,7 @@ export function build_custom_style_record(parts: {
     style_id: parts.style_id,
     user_id: parts.user_id,
     world_id: parts.world_id,
-    name: parts.name,
+    display_name: parts.display_name,
     created_at: parts.created_at,
     image_blob: parts.image_blob,
     settings: parts.settings,

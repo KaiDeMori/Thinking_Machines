@@ -190,12 +190,12 @@ describe("world_panels — create_world_panels", () => {
 describe("world_panels — the shipped rosters", () => {
   const rosters = [
     ...shipped_cloud_modes().map((mode) => ({
-      name: `clouds_in_the_sky/${mode.id}`,
+      name: `clouds_in_the_sky/${mode.style_id}`,
       settings: mode.settings as unknown as Record<string, unknown>,
       controls: clouds_in_the_sky_panel_controls({ base_cloud_width: 210, fastest_cloud_drift_pixels_per_second: 25 }),
     })),
     ...shipped_fractal_styles().map((style) => ({
-      name: `fractal_clouds/${style.id}`,
+      name: `fractal_clouds/${style.style_id}`,
       settings: style.settings as unknown as Record<string, unknown>,
       controls: fractal_clouds_panel_controls({ base_cloud_width: 320 }),
     })),

@@ -11,10 +11,10 @@ const empty_visual_context: Thinking_visual_context = {
 
 describe("thinking_visual_catalog — thinking_visuals", () => {
   it("includes clouds in the sky, animated typography, and away", () => {
-    const ids = thinking_visuals.map((visual) => visual.id);
-    expect(ids).toContain("clouds_in_the_sky");
-    expect(ids).toContain("animated_typography");
-    expect(ids).toContain("away");
+    const world_ids = thinking_visuals.map((visual) => visual.world_id);
+    expect(world_ids).toContain("clouds_in_the_sky");
+    expect(world_ids).toContain("animated_typography");
+    expect(world_ids).toContain("away");
   });
 
   it("every entry carries a button face and an accessible name", () => {

@@ -15,7 +15,6 @@ const empty_visual_context: Thinking_visual_context = {
 
 function stub_visual(world_id: string): Thinking_visual {
   return {
-    id: world_id,
     world_id,
     hint_icon: "x",
     display_name: world_id,

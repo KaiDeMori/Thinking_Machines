@@ -6,7 +6,7 @@ function entry(overrides: Partial<Custom_style_entry>): Custom_style_entry {
   return {
     style_id: "s",
     world_id: "clouds_in_the_sky",
-    name: "n",
+    display_name: "n",
     created_at: "2026-01-01T00:00:00.000Z",
     origin: "user",
     image_url: "",

@@ -29,7 +29,7 @@ export async function begin_save_new(
   const entry = await save_new_custom_style({
     user_id: resolve_custom_style_user_id(),
     world_id,
-    name: result.name,
+    display_name: result.display_name,
     settings,
     image_blob: result.image_blob,
   });
@@ -42,14 +42,15 @@ export async function begin_edit(
   world_id: string,
   settings: object,
 ): Promise<Custom_style_outcome> {
-  const initial_name = custom_styles_for_world(world_id).find((entry) => entry.style_id === style_id)?.name ?? "";
-  const result = await open_custom_style_dialog({ host, world_id, settings, mode: "edit", initial_name });
+  const initial_display_name =
+    custom_styles_for_world(world_id).find((entry) => entry.style_id === style_id)?.display_name ?? "";
+  const result = await open_custom_style_dialog({ host, world_id, settings, mode: "edit", initial_display_name });
   if (result.action === "delete") {
     await delete_custom_style(style_id);
     return { kind: "deleted" };
   }
   if (result.action === "save") {
-    await update_custom_style(style_id, { name: result.name, settings, image_blob: result.image_blob });
+    await update_custom_style(style_id, { display_name: result.display_name, settings, image_blob: result.image_blob });
     return { kind: "updated" };
   }
   return { kind: "cancelled" };
