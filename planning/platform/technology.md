@@ -49,6 +49,8 @@ Self-hosted fonts live under `public/fonts/`. `src/fonts/bundled_fonts.ts` regis
 
 To avoid a first-render font swap, first startup shows a brief preload screen (`src/preload/asset_preloading.ts`) that warms every bundled face via `document.fonts.load(...)` (best-effort, 8-second cap) after the connection test and before onboarding. There is no service worker — warming just fills the ordinary HTTP disk cache.
 
+Bundled reading fonts precede the system font stack in `--font-body`/`--font-mono`: for a Unicode symbol with both a text glyph and a color-emoji glyph (e.g. ☁ U+2601, ☕ U+2615), the bundled font's own glyph renders if present, not the system's color-emoji font. An element that requires the color-emoji rendering must force it with the `U+FE0F` variation selector or an explicit emoji-first `font-family`; inheriting `--font-body` does not guarantee it.
+
 ## Testing
 
 Vitest covers everything with a single correct answer: fast, offline, no API key. Test files live in `tests/`, mirroring `src/`, importing via the `@src` alias. Coverage includes the prompt assembler, storage round-trips, the tool loop and the notebook/realm/person-information tool handlers (asserting the exact plain-language result and error strings), and the localisation resolvers. Locale catalog completeness is a compile-time guarantee (each catalog is declared `satisfies UI_strings`), so tests cover behaviour, not completeness.

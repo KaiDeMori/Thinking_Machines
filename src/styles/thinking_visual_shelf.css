@@ -52,9 +52,7 @@
   border-color: var(--color-border);
 }
 
-/* Theme-independent by design: the icon must stay legible regardless of the active theme's ink
-   color, the active reading font (which can shadow the system emoji font for older dual-presentation
-   symbols), or the thumbnail image behind it. */
+/* Theme-independent by design: the icon must stay legible regardless of the active theme's ink color or the active reading font, which can shadow the system emoji font for older dual-presentation symbols. */
 .thinking-visual-shelf__icon {
   position: absolute;
   top: var(--space-xs);
