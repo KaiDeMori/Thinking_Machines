@@ -52,12 +52,24 @@
   border-color: var(--color-border);
 }
 
+/* Theme-independent by design: the icon must stay legible regardless of the active theme's ink
+   color, the active reading font (which can shadow the system emoji font for older dual-presentation
+   symbols), or the thumbnail image behind it. */
 .thinking-visual-shelf__icon {
   position: absolute;
   top: var(--space-xs);
   left: var(--space-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
   font-size: 1rem;
   line-height: 1;
+  color: #000;
+  /* background: #fff; */
+  /* border: 1px solid #000; */
 }
 
 .waiting-area .thinking-visual-shelf__button:hover:not(:disabled) {

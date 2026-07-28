@@ -2,7 +2,7 @@ import type { Otis_reply_outcome } from "../anthropic/anthropic_client_seam";
 
 export const thinking_visuals_debug_mode = true;
 
-const debug_reply_delay_milliseconds = 30_000;
+const debug_reply_delay_milliseconds = 120_000;
 const debug_reply_text = "foo bar";
 
 /** Additionally requires dev, so the mode can never activate outside a local development build regardless of the toggle's value. */

@@ -9,19 +9,19 @@ import type { Thinking_visual } from "./thinking_visual";
 export const thinking_visuals: readonly Thinking_visual[] = [
   {
     world_id: "clouds_in_the_sky",
-    hint_icon: "☁",
+    hint_icon: "☁️",
     display_name: "Clouds in the sky",
     create: () => create_clouds_in_the_sky(),
   },
   {
     world_id: "fractal_clouds",
-    hint_icon: "⛅",
+    hint_icon: "⛅️",
     display_name: "Fractal clouds",
     create: () => create_fractal_clouds(),
   },
   {
     world_id: "fractal_clouds_WebGL",
-    hint_icon: "⛅",
+    hint_icon: "⛅️",
     display_name: "Fractal clouds (WebGL)",
     create: () => create_fractal_clouds_WebGL(),
   },
@@ -33,7 +33,7 @@ export const thinking_visuals: readonly Thinking_visual[] = [
   },
   {
     world_id: "away",
-    hint_icon: "☕",
+    hint_icon: "☕️",
     display_name: "Away",
     create: create_away,
   },
