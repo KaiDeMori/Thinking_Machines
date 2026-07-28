@@ -8,6 +8,12 @@ export type Visual_representation_scene =
 
 const scene_image_extension = "avif";
 
+const scene_aspect_ratios: Record<Visual_representation_scene, string> = {
+  sit_with_me: "16 / 9",
+  create_user_character_sheet: "1 / 1",
+  visual_representation_picker: "1 / 1",
+};
+
 function scene_image_url(representation_id: string, scene: Visual_representation_scene): string {
   return `${import.meta.env.BASE_URL}visual_representations/${representation_id}/${scene}.${scene_image_extension}`;
 }
@@ -22,8 +28,19 @@ export function build_visual_representation_scene_image(
 
   const image = document.createElement("img");
   image.className = "visual-representation-scene";
+  image.style.aspectRatio = scene_aspect_ratios[scene];
   image.src = scene_image_url(representation.id, scene);
   image.alt = alt_text;
+  return image;
+}
+
+export async function build_visual_representation_scene_image_when_ready(
+  scene: Visual_representation_scene,
+  alt_text: string,
+): Promise<HTMLImageElement | null> {
+  const image = build_visual_representation_scene_image(scene, alt_text);
+  if (!image) return null;
+  await image.decode?.().catch(() => {});
   return image;
 }
 

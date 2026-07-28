@@ -40,7 +40,7 @@ import {
 import { clear_onboarding_resume_step } from "../../storage/session_state_store";
 import { read_stored_api_key } from "../../storage/technical_config_storage";
 import { read_current_user } from "../../storage/user_store";
-import { build_visual_representation_scene_image } from "../../visual_representation/visual_representation_scene_image";
+import { build_visual_representation_scene_image_when_ready } from "../../visual_representation/visual_representation_scene_image";
 import { build_continue_button } from "./onboarding";
 
 const meet_otis_conversation_kind = "meet_otis";
@@ -68,7 +68,7 @@ async function initialize_meet_otis_step(
 ): Promise<void> {
   const text = current_UI_strings();
 
-  const scene_image = build_visual_representation_scene_image(
+  const scene_image = await build_visual_representation_scene_image_when_ready(
     "create_user_character_sheet",
     "Otis sits beside the user, taking in who they are as their conversation begins.",
   );

@@ -1,6 +1,6 @@
 import type { Otis_reply_outcome } from "../anthropic/anthropic_client_seam";
 
-export const thinking_visuals_debug_mode = true;
+export const thinking_visuals_debug_mode = false;
 
 const debug_reply_delay_milliseconds = 120_000;
 const debug_reply_text = "foo bar";

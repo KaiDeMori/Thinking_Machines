@@ -5,9 +5,10 @@ Things we need to solve — concrete problems in the running app and decided-but
 ## General page creation
 
 Sometimes the page is rendered before it's completely loaded.
-The most striking example is during onboard in "All the time in the world."
-The page shows the text, no image (and no placeholder for the image), then the image pops-in suddenly which makes the whole text jump downs. This is extremely distracting and irritating and we need to find a solution that guarantees that such a "popping-in" of assets never happens.
 In the olden days, we never had this problem since all images and assets (flash-games 😂) had proper sizes set so even if the network was slow, there never was any kind of "jumping".
+
+> Status: Fixed for onboarding's `welcome`/`meet_otis` steps and the config-hub "re-read welcome" page — those now await each scene image's decode before showing the page at all (not just reserving its space), and every scene image carries its correct `aspect-ratio` as a backstop. `build_visual_representation_scene_image_when_ready` in `visual_representation_scene_image.ts` is the mechanism.
+> Not covered: anything outside onboarding — e.g. the thinking-visual shelf's thumbnails still load progressively. Revisit if the same pop-in shows up elsewhere.
 
 ## Not rendered emojis
 
