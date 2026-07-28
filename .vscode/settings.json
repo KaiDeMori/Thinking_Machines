@@ -1,5 +1,21 @@
 {
    "js/ts.validate.enabled": true,
+   "[typescript]": {
+      "editor.tabSize": 2,
+      "editor.insertSpaces": true
+   },
+   "[javascript]": {
+      "editor.tabSize": 2,
+      "editor.insertSpaces": true
+   },
+   "[typescriptreact]": {
+      "editor.tabSize": 2,
+      "editor.insertSpaces": true
+   },
+   "[javascriptreact]": {
+      "editor.tabSize": 2,
+      "editor.insertSpaces": true
+   },
    "files.watcherExclude": {
       "chrome_user_profile/**": true,
       "external_libs/**": true
