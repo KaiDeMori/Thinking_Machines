@@ -89,10 +89,31 @@ async function initialize_meet_otis_step(
   }
   const user_id = current_user.user_id;
 
+  let turns: Stored_conversation_turn[] = [];
+  let wrapped = false;
+  let initial_status_text = "";
+  try {
+    const person_information = await read_person_information(user_id);
+    if (person_information === null) {
+      await write_person_information(user_id, "");
+    }
+    const stored_conversation = await read_conversation(user_id, meet_otis_conversation_kind);
+    turns = stored_conversation?.turns ?? [];
+    wrapped =
+      (stored_conversation?.wrapped ?? false) ||
+      turns.some((turn) => turn.wraps && turn.messages !== undefined);
+  } catch (caught_error) {
+    initial_status_text = String(caught_error);
+  }
+
+  const last_turn = turns[turns.length - 1];
+  const initial_pending_turn = last_turn && last_turn.messages === undefined ? last_turn : null;
+
   const reply_container = document.createElement("div");
   reply_container.className = "otis-reply";
 
   const status_line = document.createElement("p");
+  status_line.textContent = initial_status_text;
 
   const prompt_input = document.createElement("textarea");
   prompt_input.rows = 4;
@@ -121,6 +142,7 @@ async function initialize_meet_otis_step(
   const rather_not_say_button = document.createElement("button");
   rather_not_say_button.type = "button";
   rather_not_say_button.textContent = text.onboarding.meet_otis.rather_not_say_button;
+  rather_not_say_button.hidden = turns.length > 0;
   rather_not_say_button.addEventListener("click", () => {
     if (turn_in_flight) return;
     const pending_turn = trailing_pending_turn();
@@ -133,16 +155,11 @@ async function initialize_meet_otis_step(
 
   const composer = document.createElement("div");
   composer.append(prompt_input, document.createElement("br"), send_button, rather_not_say_button);
-  composer.hidden = true;
+  composer.hidden = initial_pending_turn !== null || wrapped;
 
   const continue_button = build_continue_button(continue_to_next_step);
-  continue_button.hidden = true;
+  continue_button.hidden = !wrapped;
 
-  if (scene_image) mount_point.append(scene_image);
-  mount_point.append(page_heading, reply_container, status_line, composer, continue_button);
-
-  let turns: Stored_conversation_turn[] = [];
-  let wrapped = false;
   let turn_in_flight = false;
 
   function set_in_flight(in_flight: boolean): void {
@@ -154,8 +171,8 @@ async function initialize_meet_otis_step(
   }
 
   function trailing_pending_turn(): Stored_conversation_turn | null {
-    const last_turn = turns[turns.length - 1];
-    return last_turn && last_turn.messages === undefined ? last_turn : null;
+    const trailing_turn = turns[turns.length - 1];
+    return trailing_turn && trailing_turn.messages === undefined ? trailing_turn : null;
   }
 
   function render_latest_reply(): void {
@@ -263,32 +280,16 @@ async function initialize_meet_otis_step(
     }
   }
 
-  try {
-    const person_information = await read_person_information(user_id);
-    if (person_information === null) {
-      await write_person_information(user_id, "");
-    }
+  render_latest_reply();
 
-    const stored_conversation = await read_conversation(user_id, meet_otis_conversation_kind);
-    turns = stored_conversation?.turns ?? [];
-    wrapped =
-      (stored_conversation?.wrapped ?? false) ||
-      turns.some((turn) => turn.wraps && turn.messages !== undefined);
-    render_latest_reply();
+  if (scene_image) mount_point.append(scene_image);
+  mount_point.append(page_heading, reply_container, status_line, composer, continue_button);
 
-    const last_turn = turns[turns.length - 1];
-    if (!last_turn) {
-      set_in_flight(false);
-      prompt_input.focus();
-    } else if (last_turn.messages === undefined) {
-      await run_pending_turn(last_turn);
-    } else if (wrapped) {
-      show_wrapped_state();
-    } else {
-      set_in_flight(false);
-    }
-  } catch (caught_error) {
-    status_line.textContent = String(caught_error);
-    set_in_flight(false);
+  if (initial_pending_turn) {
+    await run_pending_turn(initial_pending_turn);
+  } else if (!last_turn) {
+    prompt_input.focus();
+  } else if (wrapped) {
+    show_wrapped_state();
   }
 }
