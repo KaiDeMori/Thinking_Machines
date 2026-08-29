@@ -28,6 +28,7 @@ import {
   type Stored_turn,
 } from "../storage/topic_store";
 import { write_tool_results_for_turn } from "../storage/tool_result_store";
+import { begin_unload_guard, end_unload_guard } from "../ui/unload_guard";
 
 const otis_reply_max_tokens = 4096;
 
@@ -39,7 +40,26 @@ export type Turn_execution_result =
   | { kind: "resolved_failure" }
   | { kind: "could_not_start"; detail: string };
 
+/**
+ * The guarded span covers the model request, the tool loop, the artificial thinking delay,
+ * and the persistence writes: leaving the page anywhere inside it discards an already-paid
+ * reply that is not yet stored, and the turn re-sends on the next load.
+ */
 export async function execute_pending_turn(
+  api_key: string,
+  pending_turn: Stored_turn,
+  selected_intent: Available_intent,
+  topic_id: string,
+): Promise<Turn_execution_result> {
+  begin_unload_guard();
+  try {
+    return await execute_pending_turn_unguarded(api_key, pending_turn, selected_intent, topic_id);
+  } finally {
+    end_unload_guard();
+  }
+}
+
+async function execute_pending_turn_unguarded(
   api_key: string,
   pending_turn: Stored_turn,
   selected_intent: Available_intent,

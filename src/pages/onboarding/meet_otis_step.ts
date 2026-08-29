@@ -40,6 +40,7 @@ import {
 import { clear_onboarding_resume_step } from "../../storage/session_state_store";
 import { read_stored_api_key } from "../../storage/technical_config_storage";
 import { read_current_user } from "../../storage/user_store";
+import { begin_unload_guard, end_unload_guard } from "../../ui/unload_guard";
 import { build_visual_representation_scene_image_when_ready } from "../../visual_representation/visual_representation_scene_image";
 import { build_continue_button } from "./onboarding";
 
@@ -163,6 +164,8 @@ async function initialize_meet_otis_step(
   let turn_in_flight = false;
 
   function set_in_flight(in_flight: boolean): void {
+    if (in_flight && !turn_in_flight) begin_unload_guard();
+    if (!in_flight && turn_in_flight) end_unload_guard();
     turn_in_flight = in_flight;
     send_button.disabled = in_flight;
     rather_not_say_button.disabled = in_flight;
