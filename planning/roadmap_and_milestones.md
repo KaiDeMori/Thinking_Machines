@@ -1,6 +1,6 @@
 # Roadmap and milestones
 
-The ordering of what is built and what is next. This is the one place that records build status, and the one place `[OPEN]` markers appear. The real source of truth for what exists is always the code itself. The forward milestones are an ordering of confidence and dependency, re-orderable as we learn — there are no dates.
+Future work only: the ordering of what's next, and the one place `[OPEN]` markers appear. What's already built is documented in its own file, never restated here — start at `INDEX.md` to find it. The real source of truth for what exists is always the code itself. The forward milestones are an ordering of confidence and dependency, re-orderable as we learn — there are no dates.
 
 ## Build principle
 
@@ -9,23 +9,6 @@ Two foundations meet at the prompt assembler: the technical spine (static client
 ## Milestone discipline
 
 Small, coherent milestones, each pinning its own dependencies. A milestone opens with just-in-time API learning (a throwaway spike recorded in `anthropic_experiments/`, so later milestones reuse the finding rather than re-spike), does its steps, and closes with a test-reconciliation step that restores green and re-asserts the intended behaviour. Architecture-checks live at milestone boundaries — each closes the milestone behind it and opens the one ahead. Tests are never a gate during restructuring; `tsc` and `build` are the safety net meanwhile.
-
-## Done
-
-Verified against code — `tsc` clean, suite green, build green.
-
-- **M0** — Skeleton (Vite + TypeScript + Vitest; repo layout; API-key config page).
-- **M1** — Walking skeleton (thinnest path through every layer; survives reload), with the router, the Home hub, the conversation view, the persist-early lifecycle, Config/Users/per-user namespacing, and the onboarding sequence.
-- **M2** — Real intent layers, welcome/intro copy, real Topic titles.
-- **M3** — Experience layer: the deferred reveal, hand-rolled theming (light/dark/pastel), all three thinking visuals (clouds in the sky, animated typography, away), and the shared appearance step (fonts, size, live preview).
-- **i18n** — English and Deutsch, interface only; the conversation and Otis's instructions stay English. Locale ids are the spelled-out `english`/`deutsch`.
-- **Preload** — the font-preload screen after the connection test, before onboarding.
-- **M4 — notebook mechanism + realm seam** — the `notebooks` and `person_information` stores, the tool-agnostic tool loop, the five `notebook_*` tools plus `person_information_write`, and meet-Otis seeding the person information. The realm seam: the `read_realm` tool, a registry gathered at build by a flat glob of the realms folder and parsed from each realm file's YAML frontmatter, and a generic tool-bundle composition seam (`compose_tool_bundles`). Both the topic turn and meet-Otis carry the realm bundle.
-- **Visual worlds — the thinking visuals, the shelf, custom styles, and the earned clouds topic.** Three cloud worlds (`clouds_in_the_sky`, `fractal_clouds` on SVG, `fractal_clouds_WebGL` on the GPU) over a shared worker-painted meadow and one capped frame loop, each sealed in its own shadow root; the two-band shelf of shipped and per-user custom styles (IndexedDB-backed, captured emblems); and per-world watch time that, past a threshold, surfaces the one earned `clouds_in_the_sky` topic and its gated realm. Design: `experience/thinking_visuals.md`, `experience/cloud_worlds_consolidation.md`, `experience/custom_styles_plan.md`, `experience/visuals_nomenclature.md`.
-- **Online tools — server-side `web_search` / `web_fetch`.** Otis reaches the web on the main turn through one coupled online realm (ground-rules prose plus the native tool specs, composed as a unit by `build_online_coupled_bundle`), gated by `enable_online_mode` and restricted to the Sonnet/Opus tier. Design: `platform/model_providers.md`, `otis/realms/realms.md`.
-- **M5 — Soundscapes.** The "How about music?" topic (write side — a Listening notebook page) and the read-side thinking-time visual that suggests one soundscape (audio + environment) during the wait, drawing on the always-available soundscape realm plus the notebook, offline on Haiku. Design: `soundscapes/Soundscapes.md`.
-- **M6 — the ruse_generator.** Otis presents an almost-true statement and the person hunts the one planted flaw; the tool's online audit steps verify it behind one atomic call, the flow resolves into six typed states, and the tool entry persists so live rendering and replay match. It rides the tool-entry persistence substrate (turn entries with to_otis / to_user renderings) and the `call_model` seam. Design: `otis/ruse_generator.md`; the pattern: `otis/resolve_and_assemble.md`, `otis/string_templating.md`.
-- **M7 — the transparency rollout.** The resolve/assemble pattern beyond the ruse flow: shared classification of model responses (`src/anthropic/model_response_outcome.ts`); transparent error states on the main turn (a resolved failure persists as a completed turn carrying its state, replays to Otis as a machinery block in the reply slot, and shows the person a muted system-notice card — one authored source, `otis/system_notices.md`, feeds both projections so they cannot drift; all variable API detail to Otis only; no retries); the `<shown_in_chat>` visibility convention (a standing chat legend plus `wrap_shown_in_chat`, source-agnostic escaping at every untrusted leaf); and refusal-to-fallback on the side-calls. Error notices are English by design (`platform/internationalisation.md`). Remaining: the provisional notice wording (Open, below). Design: `otis/resolve_and_assemble.md`, `otis/string_templating.md`.
 
 ## Forward
 
