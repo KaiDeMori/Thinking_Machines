@@ -4,7 +4,7 @@ The **M6 Part B spike** — citations × structured outputs, before the `call_mo
 
 Prior spikes (`../browser_direct_call/`, `../notebook_and_structured_output/`, `../online_tools/`) already proved browser-direct calls, the `output_config.format` shape and its schema limits (on Haiku only), and the native `web_search` tool round-tripping through a manual loop. This one answers the one open question that decides the `ruse_generator` flow's call count: **can an online tool (`web_search` / `web_fetch`) ride in the same call as `output_config.format`, or does it 400?**
 
-Design of record for the findings: `../../planning/platform/model_providers.md` (§ Server-side online tools, § Custom tools and structured outputs). The feature they unblocked: `../../planning/otis/ruse_generator.md`.
+Design of record for the findings: `../../documentation/platform/model_providers.md` (§ Server-side online tools, § Custom tools and structured outputs). The feature they unblocked: `../../documentation/otis/ruse_generator.md`.
 
 ---
 
@@ -62,7 +62,7 @@ Serve over http (don't rely on `file://`) — e.g. the VS Code **LiveServer** us
 1. State plainly, for both `web_search` and `web_fetch`: **single call or pair of calls** — with the exact status/error that decided it. → **Single call**, both tools, both citations states.
 2. State plainly: **do the schema constraints hold on Sonnet 5 and Opus 4.8**, same as the Haiku-only finding. → **Partially**: `additionalProperties: false` holds; `minLength`/`minItems` do not — now accepted on all three models tested (Haiku, Sonnet 5, Opus 4.8), correcting the earlier finding.
 3. Record the `web_fetch_tool_result` block shape (title/url/content fields), alongside the already-known `web_search_tool_result` shape. → Done, see Findings § 3.
-4. Record all of the above in *Findings* below, then fold the reusable facts into `../../planning/platform/model_providers.md` (§ Custom tools and structured outputs, § Server-side online tools). → Done; folded, and the ruse_generator flow was unblocked.
+4. Record all of the above in *Findings* below, then fold the reusable facts into `../../documentation/platform/model_providers.md` (§ Custom tools and structured outputs, § Server-side online tools). → Done; folded, and the ruse_generator flow was unblocked.
 
 ---
 
@@ -72,12 +72,12 @@ Serve over http (don't rely on `file://`) — e.g. the VS Code **LiveServer** us
 
 ### 1 — The decider: single call, not a pair — for both tools, both citations states
 
-**No 400 anywhere in T1–T4, on either model.** `web_search` + `output_config.format` returned HTTP 200 with schema-valid JSON on both Sonnet 5 and Opus 4.8. `web_fetch` + `output_config.format` also returned 200 with schema-valid JSON on both models, **with citations both off and on** — the toggle made no difference to compatibility. This means the documented document-citations 400 does not extend to `web_search` or `web_fetch`: each `ruse_generator` online audit step (`audit_input`, and any `web_fetch`-based check) is a **single call**, not a call pair. `../../planning/platform/model_providers.md` is updated on that basis.
+**No 400 anywhere in T1–T4, on either model.** `web_search` + `output_config.format` returned HTTP 200 with schema-valid JSON on both Sonnet 5 and Opus 4.8. `web_fetch` + `output_config.format` also returned 200 with schema-valid JSON on both models, **with citations both off and on** — the toggle made no difference to compatibility. This means the documented document-citations 400 does not extend to `web_search` or `web_fetch`: each `ruse_generator` online audit step (`audit_input`, and any `web_fetch`-based check) is a **single call**, not a call pair. `../../documentation/platform/model_providers.md` is updated on that basis.
 
 ### 2 — Schema constraints: `additionalProperties: false` still required; `minLength`/`minItems` are no longer rejected
 
 - **`additionalProperties: false` required** — confirmed on Haiku 4.5, Sonnet 5, and Opus 4.8: omitting it 400s with `"output_config.format.schema: For 'object' type, 'additionalProperties' must be explicitly set to false"`.
-- **`minLength` / `minItems` — accepted (200), not rejected, on all three models.** The first run's bug (below) invalidated Haiku's data; the clean re-run confirms Haiku behaves the same as Sonnet and Opus. This contradicts the `../../planning/platform/model_providers.md` claim as it stood before this spike ("`minLength` / `maxLength` / `minItems` are rejected"), established against Haiku only in `../notebook_and_structured_output/` (2026-07-01) — that finding no longer holds, on any of the three models tested. Whether the constraint value is actually *enforced* during generation (as opposed to the keyword being silently accepted but ignored) is untested — no probe forced a response that would violate it.
+- **`minLength` / `minItems` — accepted (200), not rejected, on all three models.** The first run's bug (below) invalidated Haiku's data; the clean re-run confirms Haiku behaves the same as Sonnet and Opus. This contradicts the `../../documentation/platform/model_providers.md` claim as it stood before this spike ("`minLength` / `maxLength` / `minItems` are rejected"), established against Haiku only in `../notebook_and_structured_output/` (2026-07-01) — that finding no longer holds, on any of the three models tested. Whether the constraint value is actually *enforced* during generation (as opposed to the keyword being silently accepted but ignored) is untested — no probe forced a response that would violate it.
 - **The effort bug (first run only):** all four Haiku probes 400'd with `"This model does not support the effort parameter"` — a bug in the spike script, not a finding about schema constraints. Fixed (`build_output_config` omits `effort` for Haiku) and reconfirmed by the second run.
 
 ### 3 — Result-block shapes

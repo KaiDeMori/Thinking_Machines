@@ -9,7 +9,7 @@ The shared minimum every session follows. Topic-specific detail lives in linked 
 ## Orientation (read first)
 
 All project knowledge lives in the workspace, never in agent memory — state, decisions, plans, and hand-overs are markdown files in this repo.
-**Always read `planning/INDEX.md`**; it routes to the rest of `planning/`, and experiment write-ups live next to their code (e.g. `anthropic_experiments/`).
+**Always read `documentation/INDEX.md`**; it routes to the rest of `documentation/`, and experiment write-ups live next to their code (e.g. `anthropic_experiments/`).
 
 Do not create memories. Agent memory is deliberately turned down here; before creating any memory, ask first in chat and get explicit approval — never write one proactively or "just in case." When you learn something worth keeping, write it to the appropriate workspace file.
 
@@ -33,7 +33,7 @@ Proper markdown — use real structure (headings, subheadings, paragraphs). Numb
 
 ## File references in docs
 
-- Filesystem paths in docs: backtick-fenced literal. Example: `planning/INDEX.md`
+- Filesystem paths in docs: backtick-fenced literal. Example: `documentation/INDEX.md`
 - Markdown links only for real external URLs.
 - Exception: chat replies use markdown links (IDE renders them clickable).
 
@@ -69,4 +69,4 @@ Out-of-memory: under memory pressure the machine fails work that has nothing wro
 
 Always ignore these folders: `chrome_user_profile` (thousands of irrelevant files — enumerating it will time out and fail), `dist`, `node_modules`, and `archive` (the user handles it).
 
-**Always read `planning/INDEX.md` at least once.**
+**Always read `documentation/INDEX.md` at least once.**

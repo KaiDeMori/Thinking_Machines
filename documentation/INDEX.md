@@ -1,6 +1,6 @@
-# Planning — the map
+# Documentation — the map
 
-This folder is the planning source of truth for *Thinking Machines* (the "Otis" app). Each doc covers one aspect and stands on its own; **this file is the only index** — the docs do not link to each other, so start here and open what you need.
+This folder is the documentation source of truth for *Thinking Machines* (the "Otis" app). Each doc covers one aspect and stands on its own; **this file is the only index** — the docs do not link to each other, so start here and open what you need.
 
 The code is the ground truth. Anything stated as fact in these docs is based on the actual code; where a doc and the code disagree, the code wins. Read `roadmap_and_milestones.md` first for what is built versus planned.
 
@@ -46,6 +46,6 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 
 ## Conventions
 
-- Plain, precise engineering English throughout. Persona prose (the voice-y, first-person register) lives only under `otis/` — the files that become Otis's actual prompt. When a planning doc must reference persona text, it quotes it as data, never adopts it as terminology.
+- Plain, precise engineering English throughout. Persona prose (the voice-y, first-person register) lives only under `otis/` — the files that become Otis's actual prompt. When a doc here must reference persona text, it quotes it as data, never adopts it as terminology.
 - Naming follows the project standard: `loose_snake_case` for files and most identifiers, `Loose_snake_head_case` for classes; standard abbreviations (`DB`, `SQL`, `JSON`, `UI`, `API`) stay normally cased; prefer full English words. (`INDEX.md` is a convention filename, exempt like `README`.)
 - No line numbers in any plan — refer to sections, functions, or concepts by name.

@@ -4,7 +4,7 @@ The **online-tools feasibility spike** — Step 1 of `../../Online_tools_impleme
 
 Prior spikes (`../browser_direct_call/`, `../notebook_and_structured_output/`) already proved browser-direct calls, the tool-loop shape, and structured output. This one goes one level up: **native server-side tools** (`web_search_20260209`) mixed with a custom client tool in the same loop.
 
-Design of record: `../../planning/platform/model_providers.md` (§ Server-side online tools), `../../planning/otis/realms/realms.md` (the online realm), `../../planning/otis/prompt_composition.md` (side-calls).
+Design of record: `../../documentation/platform/model_providers.md` (§ Server-side online tools), `../../documentation/otis/realms/realms.md` (the online realm), `../../documentation/otis/prompt_composition.md` (side-calls).
 
 ---
 
@@ -37,7 +37,7 @@ Serve over http (don't rely on `file://`) — e.g. the VS Code **LiveServer** us
 1. State plainly: **server tools round-trip through our loop shape** — yes/no, with the exact block sequence observed.
 2. State plainly: **`pause_turn` resume works** — yes/no/never-observed, with what the resume request looked like.
 3. State plainly: **what a citation contains**, and how its link would render.
-4. Record all three in *Findings* below, then fold the reusable facts into `../../planning/platform/model_providers.md` (§ Server-side online tools).
+4. Record all three in *Findings* below, then fold the reusable facts into `../../documentation/platform/model_providers.md` (§ Server-side online tools).
 
 ---
 

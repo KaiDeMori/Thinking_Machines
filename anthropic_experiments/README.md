@@ -8,12 +8,12 @@ Throwaway spikes that de-risk technical unknowns before any real app code is wri
 
 **Next task: build `browser_direct_call/index.html` and find out whether a static browser page can call the Anthropic API directly.**
 
-This is the single load-bearing `[open]` risk for the whole project. The app is a **static client with no server-side** (`../planning/technology.md`) and it talks **only to Anthropic** (`../planning/model_providers.md`). If the browser cannot reach the Anthropic API directly, the entire architecture needs rethinking — so we test this *first*, in isolation, before building anything else.
+This is the single load-bearing `[open]` risk for the whole project. The app is a **static client with no server-side** (`../documentation/technology.md`) and it talks **only to Anthropic** (`../documentation/model_providers.md`). If the browser cannot reach the Anthropic API directly, the entire architecture needs rethinking — so we test this *first*, in isolation, before building anything else.
 
 Before starting, skim:
-- `../planning/INDEX.md` — the map of the whole plan.
-- `../planning/model_providers.md` → §*SDK & static-client access* (the `[open]` item).
-- `../planning/technology.md` → §*The static-client constraint*.
+- `../documentation/INDEX.md` — the map of the whole plan.
+- `../documentation/model_providers.md` → §*SDK & static-client access* (the `[open]` item).
+- `../documentation/technology.md` → §*The static-client constraint*.
 
 When the experiment resolves, **update the `[open]` browser-access notes in both of those files** and fill in the *Findings* section below.
 
@@ -107,7 +107,7 @@ Paste a real Anthropic key, click **Send**.
 
 1. State plainly: **"a static page can / cannot call Anthropic directly from the browser,"** with the exact header/setup that made it work (or the exact error that blocked it).
 2. Record the result + gotchas in *Findings* below.
-3. Update the `[open]` browser-access notes in `../planning/model_providers.md` and `../planning/technology.md`.
+3. Update the `[open]` browser-access notes in `../documentation/model_providers.md` and `../documentation/technology.md`.
 
 ## Stretch (only after the above works)
 
@@ -132,6 +132,6 @@ The header is required *and* sufficient:
 
 Gotchas worth remembering:
 - A CORS block yields *no* HTTP status in JS. That's distinct from a 401 (bad/empty key) or 400 (malformed body), both of which mean the request *did* reach Anthropic — i.e. CORS is fine and only the request is wrong.
-- The API key lives in the browser. Accepted for this app (bring-your-own-key; cost capped by provider-side budgets) — see `../planning/model_providers.md`.
+- The API key lives in the browser. Accepted for this app (bring-your-own-key; cost capped by provider-side budgets) — see `../documentation/model_providers.md`.
 
 Stretch goals — **done (2026-06-21):** the official `@anthropic-ai/sdk` also works browser-direct, loaded as an ESM module from a CDN (no build step) with `dangerouslyAllowBrowser: true` (which is what makes the SDK send the required header). Both a non-streaming call (HTTP 200, reply rendered) and a streaming call (token-by-token, then `[stream complete]` with usage) succeeded against `claude-haiku-4-5`. Spike file: `sdk_and_streaming.html`. Streaming is confirmed functional but **Otis does not need it** — recorded only to show the path is open.
