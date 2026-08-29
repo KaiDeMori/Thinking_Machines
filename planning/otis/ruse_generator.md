@@ -52,7 +52,7 @@ The wrapped statement is the same field `to_user` projects, so the on-screen cop
 
 ## The authored texts
 
-The Otis-facing texts — the tool description, the per-round instructions, and the per-state render templates — live in `otis/activities/ruse_generator.activity.md`, loaded by `src/otis/ruse_generator_activity.ts` (`?raw`, a `##`-section parser, throw-on-missing accessor) and filled through `text_template.ts`. The wording there is still provisional and awaits authoring in Otis's voice.
+The Otis-facing texts — the tool description, the per-round instructions, and the per-state render templates — live in `otis/activities/ruse_generator.activity.md`, loaded by `src/otis/ruse_generator_activity.ts` (`?raw`, a `##`-section parser, throw-on-missing accessor) and filled through `text_template.ts`.
 
 ## Glossary
 
