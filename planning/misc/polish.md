@@ -49,7 +49,6 @@ When this lands, extend the warmer to preload the picker images too: today `prel
 ### Thinking visuals
 
 - Tune the authored copy that drives the visuals — `src/thinking_visuals/prompts/*.md` (the salient-words instruction and the away invitation). Hand-tuned, by feel.
-- Away personalization (via the quick Haiku call, drawing on the notebook) stays a static invitation until the notebook holds enough about the person. The architecture is ready for it.
 
 ### i18n
 

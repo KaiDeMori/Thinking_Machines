@@ -49,6 +49,10 @@ Deeper PDF handling (PDF → markdown conversion as a Otis tool, rendered-image 
 
 Users can be **created** (onboarding) but there is currently **no in-app way to remove one**. A real removal has to clear that user's whole namespace — notebook, Topics, the user profile (IndexedDB) and the `session_state` blob (localStorage) keyed by `user_id` — so it's a small data-lifecycle feature, not just a list edit. Ties into backup/restore, which already mirrors the per-user schema. Surfaced while manually testing the per-user session-state fix (see `data_and_storage.md`). Out of scope for now; parked so it isn't lost.
 
+## Away personalisation
+
+The away visual is architected to draw a personal line from the notebook (via the quick Haiku call), but returns a static line from `src/thinking_visuals/prompts/away_hints.md`. Dropped from V1 to simplify toward a testable, finished app: the static line is the shipped behaviour, not a placeholder awaiting the notebook. See `experience/thinking_time.md`.
+
 ## Share a sky
 
 A custom thinking-visual style is one self-contained wrapper JSON object plus a captured image (see `experience/thinking_visuals.md`), so exporting one from a user and importing it into another user or install is nearly free. It turns a saved style into a gift — "here, I made you a sky." Backup/restore (M8) already carries custom styles inside the per-user schema; this is the deliberate, single-style path between people.
