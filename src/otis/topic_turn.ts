@@ -22,6 +22,7 @@ import { read_current_user } from "../storage/user_store";
 import { render_standing_note } from "./standing_note";
 import {
   read_active_topic,
+  record_send_attempt,
   store_reply_awaiting_reveal,
   store_resolved_failure,
   type Stored_reply_status,
@@ -31,6 +32,8 @@ import { write_tool_results_for_turn } from "../storage/tool_result_store";
 import { begin_unload_guard, end_unload_guard } from "../ui/unload_guard";
 
 const otis_reply_max_tokens = 4096;
+
+const max_send_attempts = 3;
 
 const turn_log = create_logger("turn");
 
@@ -65,6 +68,19 @@ async function execute_pending_turn_unguarded(
   selected_intent: Available_intent,
   topic_id: string,
 ): Promise<Turn_execution_result> {
+  set_log_key(topic_id);
+  const attempt_number = await record_send_attempt(topic_id, pending_turn.turn_id);
+  if (attempt_number > max_send_attempts) {
+    turn_log.error(`turn abandoned — send attempts exhausted (limit ${max_send_attempts})`);
+    // Same empty-transcript shape as a request-level failure: nothing was ever exchanged, so replay skips the turn for free while the notice card explains the abandonment. No artificial thinking delay — no request was made, and an honest instant resolution beats a staged wait.
+    await store_resolved_failure(topic_id, pending_turn.turn_id, {
+      resolved_status: { status: "send_attempts_exhausted", attempt_limit: max_send_attempts },
+      messages: [],
+      message_id: null,
+    });
+    return { kind: "resolved_failure" };
+  }
+
   const active_topic = await read_active_topic();
   const conversation_opening = active_topic ? [active_topic.topic_opening] : [];
   const prior_complete_turns = (active_topic?.turns ?? []).filter(
@@ -79,7 +95,6 @@ async function execute_pending_turn_unguarded(
   const realm_bundle_for_turn =
     selected_intent.intent_id === "clouds_in_the_sky" ? clouds_realm_tool_bundle : realm_tool_bundle;
 
-  set_log_key(topic_id);
   turn_log.log(
     `turn start — intent=${selected_intent.intent_id} model=${otis_model} effort=${otis_reasoning_effort} thinking=${otis_thinking_type}`,
   );

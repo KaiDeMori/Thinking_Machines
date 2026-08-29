@@ -25,6 +25,7 @@ export type Stored_reply_status =
   | { status: "refused"; category?: string; explanation?: string }
   | { status: "context_exhausted" }
   | { status: "tool_rounds_exhausted"; round_limit: number }
+  | { status: "send_attempts_exhausted"; attempt_limit: number }
   | ({
       status: "request_unreachable" | "access_rejected" | "provider_transient" | "request_invalid";
     } & Stored_request_failure_fields);
@@ -35,6 +36,8 @@ export interface Stored_turn {
   user_prompt: string;
   turn_status: "awaiting_reply" | "ready_to_reveal" | "complete";
   created_at: string;
+  // How often this turn's request has been sent; absent before the first send. Recorded before the request leaves, so an interruption mid-flight still counts.
+  send_attempt_count?: number;
   resolved_status?: Stored_reply_status;
   // The verbatim wire transcript this turn contributes — the user's message plus everything exchanged with the model — and the terminal response's own id. Absent while the turn is awaiting_reply. Read during replay, the tool-result side table join, and the UI's transcript-derived rendering.
   messages?: Message_param[];
@@ -181,6 +184,23 @@ export async function store_resolved_failure(
       turn.turn_status = "complete";
     }
   });
+}
+
+/**
+ * Increments and persists the turn's send-attempt count, returning the new value. Persisting
+ * happens before the request leaves, so a page interruption mid-flight still counts the attempt
+ * and the cap cannot be dodged by never finishing one.
+ */
+export async function record_send_attempt(topic_id: string, turn_id: string): Promise<number> {
+  let recorded_attempt_count = 0;
+  await mutate_topic(topic_id, (topic) => {
+    const turn = topic.turns.find((candidate) => candidate.turn_id === turn_id);
+    if (turn) {
+      recorded_attempt_count = (turn.send_attempt_count ?? 0) + 1;
+      turn.send_attempt_count = recorded_attempt_count;
+    }
+  });
+  return recorded_attempt_count;
 }
 
 export async function mark_turn_revealed(topic_id: string, turn_id: string): Promise<void> {

@@ -20,6 +20,8 @@ More like "I'll be back shortly" or "Oh wow. That might take quite a while."
 I am not sure if that is even possible, but ideally, we would have a way to "survive" a page reload during thinking. Maybe even a browser close?
 Really not sure. we nee to inspect API docs and online to find out what the options (if any) are.
 
+> Progress: the `beforeunload` guard warns before unload while a turn is in flight, and a persisted send-attempt cap resolves a repeatedly interrupted topic turn into a transparent `send_attempts_exhausted` failure after the third send. Still open — the actual design decision: the reply persists only *after* the artificial thinking delay, so an interruption inside that window discards an already-paid reply. Persisting `ready_to_reveal` immediately and letting the reveal UI own the remaining wait would close the window, at the price of a reload during the delay showing "ready" at once instead of re-entering the thinking time.
+
 ## General architecture thought
 
 We can split all logic into two distinct parts:
