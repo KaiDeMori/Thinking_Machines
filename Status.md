@@ -4,11 +4,11 @@
 
 ## Where we are
 
-The app runs end-to-end: onboarding → meet-Otis → Home → Topic → deferred reveal, with the notebook and conversation persistence, realms pulled mid-conversation through `read_realm`, the visual worlds and their shelf, online tools on the main turn, the soundscape topic and its listening-suggestion visual, the ruse_generator activity, and transparent failure turns. Typecheck and test suite are green. Design pointers for each: `documentation/INDEX.md`.
+The app runs end-to-end: onboarding → meet-Otis → Home → Topic → deferred reveal, with the notebook and conversation persistence, realms pulled mid-conversation through `read_realm`, the visual worlds and their shelf, online tools on the main turn, the soundscape topic and its listening-suggestion visual, the ruse_generator activity, and transparent failure turns. The tester log export (browser-stored diagnostics log plus the export overlay) is built and typechecks; browser verification and a test-suite run are pending. Design pointers for each: `documentation/INDEX.md`.
 
 ## Next step
 
-M-Tester, step 1 — the tester log export. Steps and scope: `documentation/roadmap_and_milestones.md`.
+M-Tester, step 1 — the chat rendering defects. Steps and scope: `documentation/roadmap_and_milestones.md`.
 
 ## Postponed
 

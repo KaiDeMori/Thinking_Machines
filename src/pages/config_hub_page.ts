@@ -1,4 +1,5 @@
 import type { Navigate } from "../app_router";
+import { open_log_export_overlay } from "../diagnostics/log_export_overlay";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 
 export function render_config_hub_page(mount_point: HTMLElement, navigate: Navigate): void {
@@ -29,6 +30,13 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
   reread_intro_button.textContent = text.config_hub.reread_intro;
   reread_intro_button.addEventListener("click", () => navigate({ name: "reread_intro" }));
 
+  const diagnostics_log_button = document.createElement("button");
+  diagnostics_log_button.type = "button";
+  diagnostics_log_button.textContent = text.config_hub.diagnostics_log;
+  diagnostics_log_button.addEventListener("click", () => {
+    void open_log_export_overlay();
+  });
+
   const back_to_home_button = document.createElement("button");
   back_to_home_button.type = "button";
   back_to_home_button.textContent = text.common.back_to_home;
@@ -40,6 +48,7 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
     appearance_button,
     technical_config_button,
     reread_intro_button,
+    diagnostics_log_button,
     back_to_home_button,
   );
 }

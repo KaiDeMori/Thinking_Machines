@@ -27,6 +27,8 @@ Database `thinking_machines`, version 1 — the only value it takes, since state
 
 `run_write_transaction` resolves on the transaction (not the request), so a get-then-put runs as one atomic read-modify-write.
 
+A second database, `thinking_machines_log` (version 1, one store `log_entries` with auto-increment keys), holds the diagnostics log — not user data, never part of backup/restore; `tabula_rasa` deletes it with the rest (`platform/technology.md`, Diagnostics log).
+
 ## Data model
 
 Users are personalisation, not security — no auth. Several people can share one browser, each with their own namespace keyed by `user_id`. A new onboarding user is parked per-tab (sessionStorage) and becomes current only when the name step promotes it.

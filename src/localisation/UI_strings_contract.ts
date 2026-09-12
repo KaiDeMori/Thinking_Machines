@@ -18,6 +18,15 @@ export interface UI_strings {
     appearance: string;
     technical_config: string;
     reread_intro: string;
+    diagnostics_log: string;
+  };
+  log_export: {
+    page_heading: string;
+    copy: string;
+    copied: string;
+    copy_failed: string;
+    close: string;
+    empty: string;
   };
   users: {
     page_heading: string;

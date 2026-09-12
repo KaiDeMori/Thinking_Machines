@@ -26,6 +26,19 @@ Scripts (`package.json`):
 
 Dev and diagnostic browser helpers are unified under one `window.otis` namespace (`src/dev/otis_console.ts`): `otis.logging.on()` / `.off()` / `.status()` gates the diagnostic log stream (`src/diagnostics/otis_log.ts`); `otis.tabula_rasa()`, `otis.dump_notebook()`, and `otis.dump_conversations()` are installed unconditionally (from `src/dev/`); `otis.list_anthropic_models()` is installed behind `import.meta.env.DEV`.
 
+## Diagnostics log
+
+`src/diagnostics/file_log.ts` records the turn path as events: the turn start with its prompt, each model request envelope when it changed, each response, each tool call, the turn outcome, the onboarding steps, and uncaught errors (`window` `error` / `unhandledrejection`, installed by `src/diagnostics/uncaught_error_logging.ts`). Each entry is one formatted markdown block. The abbreviated format replaces the system prompt with its line count and replaces tool descriptions, thinking signatures, and encrypted payloads with markers, so the log never carries the persona prose.
+
+Two transports carry the same entries, each behind its own flag in `file_log.ts`:
+
+- File transport (`file_logging_enabled`, dev server only): POSTs each entry to the Vite plugin receiver (`src/dev/file_log_dev_plugin.ts`), which appends it to `logs/<key>.log.md` — one file per topic, plus `onboarding` and `meet_otis`.
+- Browser transport (`browser_logging_enabled`, every build including the hosted one): appends each entry to the `thinking_machines_log` IndexedDB database (`src/diagnostics/browser_log_store.ts`), capped at a fixed entry count with the oldest deleted first, so the log survives a reload and a crash mid-turn. Writes are queued in call order and a failed write is dropped silently.
+
+Both transports are off under the test runner.
+
+The export: Configuration → Diagnostics log, or `Ctrl+Shift+F` on any page, opens a fullscreen overlay (`src/diagnostics/log_export_overlay.ts`) showing the stored entries in a text area with a copy-to-clipboard button; a `# <key>` heading marks every change of log key. The overlay mounts on the body, not the app root, so it opens even when a page failed to render; `Escape` closes it. A tester pastes the copied text into a message. Copying uses the clipboard API and falls back to selecting the text and issuing the copy command, which also works over plain HTTP.
+
 ## Markdown rendering
 
 `src/markdown/render_markdown.ts` renders reply text with `markdown-it` (`typographer: true`, `linkify: true`, HTML passthrough left off) then sanitises with DOMPurify — model output is untrusted, so sanitisation is mandatory. Only Otis's replies are rendered as markdown; the user's own prompt is inserted as a text node.

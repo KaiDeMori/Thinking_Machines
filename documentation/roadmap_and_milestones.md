@@ -16,18 +16,9 @@ Small, coherent milestones. A milestone does its steps and closes with a test-re
 
 ### M-Tester — the first tester release
 
-External testers run the hosted static build and judge Otis by how it genuinely behaves — never by a bug or a half-finished interface. Nothing else enters this milestone. The steps run in this order; layout comes last because it can only settle once the functionality has.
+External testers run the hosted static build and judge Otis by how it genuinely behaves — never by a bug or a half-finished interface. Nothing else enters this milestone. The steps run in this order; layout comes last because it can only settle once the functionality has. The tester log export is built (`platform/technology.md`, Diagnostics log).
 
-#### Step 1 — Tester log export
-
-The hosted build has no log today. `src/diagnostics/file_log.ts` produces every entry as a finished markdown string but ships it only to the dev server's receiver route, and `logging_active()` is false outside `import.meta.env.DEV`. A tester's bug report without a log cannot be traced.
-
-- A second transport beside the file transport, gated by its own flag `browser_logging_enabled`: the same entries are appended to an IndexedDB object store, capped at a fixed entry count with the oldest trimmed, so the log survives a reload and a crash mid-turn.
-- An export surface: a hotkey opens a fullscreen text area holding the stored entries, with one copy-to-clipboard button. The tester pastes the text into a message to us. Proposed hotkey: `Ctrl+Shift+L`; verify it is unbound in the browser before settling on it.
-- The abbreviated format stays: the system prompt as its line count, tool descriptions and encrypted payloads as markers. The export never carries the persona prose.
-- The console diagnostics in `src/diagnostics/otis_log.ts` are untouched.
-
-#### Step 2 — Chat rendering defects
+#### Step 1 — Chat rendering defects
 
 Small, visible in every session, addressed without widening them.
 
@@ -36,7 +27,7 @@ Small, visible in every session, addressed without widening them.
 - Fenced code blocks often get a horizontal scrollbar. Try forced wrapping versus a wider box; keep whichever reads better.
 - Error detail: the failure detail shown in chat arrives unformatted. Structured detail is pretty-printed JSON inside a fenced code block.
 
-#### Step 3 — Layout stability
+#### Step 2 — Layout stability
 
 The same elements appear at the same positions with the same size, on every page. The app is currently close to the contrary of that.
 

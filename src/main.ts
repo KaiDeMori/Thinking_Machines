@@ -4,7 +4,9 @@ import "./styles/visual_representation.css";
 
 import { create_navigate } from "./app_router";
 import { determine_initial_route } from "./initial_route";
+import { install_log_export_hotkey } from "./diagnostics/log_export_overlay";
 import { install_otis_log_console_control } from "./diagnostics/otis_log";
+import { install_uncaught_error_logging } from "./diagnostics/uncaught_error_logging";
 import { install_submit_shortcuts } from "./input_shortcuts";
 import { register_bundled_fonts } from "./fonts/bundled_fonts";
 import { clear_onboarding_user_id } from "./storage/user_store";
@@ -18,8 +20,10 @@ import { install_usage_report_console_helper } from "./dev/usage_report_console_
 
 install_otis_console();
 install_otis_log_console_control();
+install_uncaught_error_logging();
 
 install_submit_shortcuts();
+install_log_export_hotkey();
 
 register_bundled_fonts();
 

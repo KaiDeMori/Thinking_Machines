@@ -1,7 +1,10 @@
 import type { Message, Message_create_params } from "../anthropic/anthropic_types";
 import { file_log_route } from "../dev/file_log_route";
+import { append_log_entry_to_browser_store } from "./browser_log_store";
 
+// Two transports carry the same entries: the file transport reaches the dev server's receiver and exists only there; the browser transport stores entries in the browser so a hosted build can export them.
 const file_logging_enabled = true;
+const browser_logging_enabled = true;
 // De-duplication is unconditional — the log records each message once, verbatim, never the re-sent history. This flag governs only whether a logged envelope's content is shrunk: on, the system prompt becomes its line count and tool descriptions a marker; off keeps them verbatim. Only consulted while file logging is active.
 const create_abbreviated_logs = true;
 const default_log_key = "session";
@@ -105,10 +108,18 @@ export function log_onboarding_step(step: string): void {
   append_log_entry(`onboarding · reached step: ${step}`, []);
 }
 
+export function log_uncaught_error(parts: { source: string; detail: string }): void {
+  append_log_entry(`uncaught · ${parts.source}`, [{ title: "detail", body: parts.detail }]);
+}
+
 function append_log_entry(header: string, sections: Log_section[]): void {
-  if (!logging_active()) return;
+  const file_transport = file_transport_active();
+  const browser_transport = browser_transport_active();
+  if (!file_transport && !browser_transport) return;
   const prepared = create_abbreviated_logs ? abbreviate_sections(sections) : sections;
-  send_log_entry(current_log_key, format_log_entry(new Date().toISOString(), header, prepared));
+  const entry_text = format_log_entry(new Date().toISOString(), header, prepared);
+  if (file_transport) send_log_entry_to_file_receiver(current_log_key, entry_text);
+  if (browser_transport) append_log_entry_to_browser_store(current_log_key, entry_text);
 }
 
 export function abbreviate_sections(sections: Log_section[]): Log_section[] {
@@ -209,12 +220,16 @@ function describe_error(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 }
 
-// Off under the test runner so nothing is POSTed during tests.
-function logging_active(): boolean {
+// Both transports are off under the test runner: nothing is POSTed and no browser database is touched during tests.
+function file_transport_active(): boolean {
   return file_logging_enabled && import.meta.env.DEV && import.meta.env.MODE !== "test";
 }
 
-function send_log_entry(key: string, text: string): void {
+function browser_transport_active(): boolean {
+  return browser_logging_enabled && import.meta.env.MODE !== "test";
+}
+
+function send_log_entry_to_file_receiver(key: string, text: string): void {
   // The receiver runs only under the dev server; a failed POST is expected and ignored.
   void fetch(file_log_route, {
     method: "POST",

@@ -22,6 +22,15 @@ export const UI_strings_deutsch = {
     appearance: "Darstellung",
     technical_config: "Technische Konfiguration",
     reread_intro: "Einführung erneut lesen",
+    diagnostics_log: "Diagnoseprotokoll",
+  },
+  log_export: {
+    page_heading: "Diagnoseprotokoll",
+    copy: "In die Zwischenablage kopieren",
+    copied: "Kopiert.",
+    copy_failed: "Kopieren fehlgeschlagen — markiere den Text und kopiere ihn von Hand.",
+    close: "Schließen",
+    empty: "Das Protokoll ist leer.",
   },
   users: {
     page_heading: "Benutzer",

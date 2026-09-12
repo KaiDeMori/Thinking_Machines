@@ -22,6 +22,15 @@ export const UI_strings_english = {
     appearance: "Appearance",
     technical_config: "Technical Configuration",
     reread_intro: "Re-read the intro",
+    diagnostics_log: "Diagnostics log",
+  },
+  log_export: {
+    page_heading: "Diagnostics log",
+    copy: "Copy to clipboard",
+    copied: "Copied.",
+    copy_failed: "Copying failed — select the text and copy it by hand.",
+    close: "Close",
+    empty: "The log is empty.",
   },
   users: {
     page_heading: "Users",

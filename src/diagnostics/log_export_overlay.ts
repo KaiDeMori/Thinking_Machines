@@ -1,0 +1,104 @@
+import "../styles/log_export_overlay.css";
+
+import { current_UI_strings } from "../localisation/current_UI_strings";
+import { read_browser_log_as_markdown } from "./browser_log_store";
+
+const hotkey_letter = "f";
+
+let open_overlay: HTMLElement | null = null;
+
+export function install_log_export_hotkey(): void {
+  document.addEventListener("keydown", (event) => {
+    if (!is_log_export_hotkey(event)) return;
+    event.preventDefault();
+    void open_log_export_overlay();
+  });
+}
+
+export function is_log_export_hotkey(
+  event: Pick<KeyboardEvent, "key" | "ctrlKey" | "shiftKey" | "altKey" | "metaKey">,
+): boolean {
+  return (
+    event.ctrlKey &&
+    event.shiftKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    event.key.toLowerCase() === hotkey_letter
+  );
+}
+
+// Mounted on the body, not the app root, so it opens even when a page failed to render.
+export async function open_log_export_overlay(): Promise<void> {
+  if (open_overlay) return;
+  const text = current_UI_strings();
+
+  const overlay = document.createElement("section");
+  overlay.className = "log-export-overlay";
+
+  const heading = document.createElement("h1");
+  heading.textContent = text.log_export.page_heading;
+
+  const actions = document.createElement("div");
+  actions.className = "log-export-overlay-actions";
+
+  const copy_button = document.createElement("button");
+  copy_button.type = "button";
+  copy_button.textContent = text.log_export.copy;
+
+  const close_button = document.createElement("button");
+  close_button.type = "button";
+  close_button.textContent = text.log_export.close;
+
+  const status_line = document.createElement("p");
+  status_line.className = "log-export-overlay-status";
+
+  actions.append(copy_button, close_button, status_line);
+
+  const log_area = document.createElement("textarea");
+  log_area.readOnly = true;
+  log_area.spellcheck = false;
+  log_area.wrap = "off";
+
+  overlay.append(heading, actions, log_area);
+  document.body.append(overlay);
+  open_overlay = overlay;
+
+  const close = () => {
+    document.removeEventListener("keydown", close_on_escape, true);
+    overlay.remove();
+    open_overlay = null;
+  };
+  function close_on_escape(event: KeyboardEvent): void {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    close();
+  }
+  document.addEventListener("keydown", close_on_escape, true);
+
+  close_button.addEventListener("click", close);
+  copy_button.addEventListener("click", () => {
+    void copy_to_clipboard(log_area).then((copied) => {
+      status_line.textContent = copied ? text.log_export.copied : text.log_export.copy_failed;
+    });
+  });
+
+  const markdown = await read_browser_log_as_markdown();
+  log_area.value = markdown || text.log_export.empty;
+  copy_button.focus();
+}
+
+// The clipboard API needs a secure context; selecting the text and issuing the copy command works over plain HTTP as well.
+async function copy_to_clipboard(log_area: HTMLTextAreaElement): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(log_area.value);
+    return true;
+  } catch {
+    try {
+      log_area.focus();
+      log_area.select();
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    }
+  }
+}
