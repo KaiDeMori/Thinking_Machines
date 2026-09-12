@@ -4,11 +4,14 @@ This tree holds the **static prose layers** Otis is assembled from. The layout m
 
 ```
 Otis.md             the always-on character core — who Otis is (read it first)
+chat_legend.md      the always-on chat visibility rules
 notebook_stance.md  the always-on notebook discipline — how Otis keeps its pages
-realms/             lazy-loaded "modes of being" — tender, scaffold_yield, enough (see realms/README.md)
+system_notices.md   the fixed chat sentences for resolved failure turns — never Otis's words
+realms/             lazy-loaded "modes of being", pulled through read_realm (see realms/README.md)
 intents/            one file per question button; exactly one active per call
-activities/         optional, transient — layered in only while active (ruse_generator)
+activities/         optional, transient — reached through their tool alone
 onboarding/         scripts used before/around the Topic loop (meet Otis)
+soundscapes/        the listening repertoire attached to the soundscape side-call
 ```
 
-**Status:** `Otis.md`, `notebook_stance.md`, the three realms (`tender`, `scaffold_yield`, `enough`), the four `intents/`, and the meet-Otis script are **authored** and refined by hand; their quality is proven only by real human use, never by reading transcripts (see `../CLAUDE.md` and `../documentation/prose/Why_is_Otis.md`). The core stands alone; realms only enrich. The `activities/` content (`ruse_generator`) is authored and built — see `../documentation/otis/ruse_generator.md`.
+Every file here is **authored** and refined by hand; its quality is proven only by real human use, never by reading transcripts (see `../CLAUDE.md` and `../documentation/prose/Why_is_Otis.md`). The core stands alone; realms only enrich.

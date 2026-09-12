@@ -29,8 +29,6 @@ This is the **single source**: the registry parsed from it drives the `read_real
 
 Realms load **one way — Otis pulls them.** Otis reads the moment (a turn toward something painful, a push for the answer, a session gone ripe) and calls `read_realm` to pull the realm's **body**. The round-trip folds into the thinking-time beat and stays **silent** — no "let me check my notes". A realm is only ever conversation-driven (there is no deterministic, app-state realm — the only candidates for one, the active intent and a running activity, are already their own layers).
 
-The realm listing and the reach-for-a-realm stance live **inside the `read_realm` tool** — realms are a pure tools concern, reached through the tool alone. Prompt composition stays clear of them.
+The realm listing and the reach-for-a-realm stance live **inside the `read_realm` tool** — realms are a pure tools concern, reached through the tool alone. Prompt composition stays clear of them. The roster is the folder: every well-formed `*.realm.md` here is a realm, and the registry is built from it at build time (`src/otis/realm_tools.ts`).
 
-## Status
-
-The behavioral realms — `tender`, `scaffold_yield`, `enough` — are authored (continuous craft, refined by hand), alongside `pirates`, an in-vivo smoke-test realm kept in the roster to make a successful realm-pull unmistakable. The one gated realm, `clouds_in_the_sky`, kept in `dynamic/`, is authored too. `soundscape`, the listening stance (its deep repertoire split out to the `otis/soundscapes/repertoire/` catalogue, assembled at build), is authored too — stance and catalogue both. The `read_realm` loading seam is **built** (`src/otis/realm_tools.ts` builds the base registry from a flat build-time glob of this folder, a second gated registry from a flat glob of `dynamic/`, and a `build_realm_tool_bundle` factory over either, composed via `compose_tool_bundles`); the base bundle rides both the topic-conversation turn and meet-Otis, the gated bundle only its own intent's turn. See `../../documentation/roadmap_and_milestones.md`.
+`pirates` is a smoke-test realm, kept in the roster to make a successful realm pull unmistakable.
