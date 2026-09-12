@@ -17,7 +17,7 @@ export type Model_id = Online_model_id | Auxiliary_model_id;
  * The only place models are selected — edited by hand.
  *
  * otis_model runs the main conversation turn and onboarding:
- * Opus in production, Sonnet in testing and development.
+ * TBD in production, Sonnet in testing and development.
  * auxiliary_model runs the connection test and the quick thinking-time side-calls: Haiku throughout.
  */
 export const otis_model: Online_model_id = "claude-sonnet-5";
