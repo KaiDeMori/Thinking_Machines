@@ -136,14 +136,6 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     caching_heading,
     cache_label,
   );
-
-  if (is_returning_user) {
-    const back_button = document.createElement("button");
-    back_button.type = "button";
-    back_button.textContent = text.common.back_to_configuration;
-    back_button.addEventListener("click", () => navigate(onward_route));
-    mount_point.append(back_button);
-  }
 }
 
 function continue_route(): Route {

@@ -37,11 +37,6 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
     void open_log_export_overlay();
   });
 
-  const back_to_home_button = document.createElement("button");
-  back_to_home_button.type = "button";
-  back_to_home_button.textContent = text.common.back_to_home;
-  back_to_home_button.addEventListener("click", () => navigate({ name: "home" }));
-
   mount_point.append(
     page_heading,
     users_button,
@@ -49,6 +44,5 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
     technical_config_button,
     reread_intro_button,
     diagnostics_log_button,
-    back_to_home_button,
   );
 }

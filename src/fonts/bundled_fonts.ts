@@ -28,6 +28,8 @@ export const bundled_faces: readonly Bundled_face[] = [
   { family: "DejaVu Sans Mono", weight: 700, style: "normal", file: "DejaVu/woff2/DejaVuSansMono-Bold.woff2" },
   { family: "DejaVu Sans Mono", weight: 400, style: "italic", file: "DejaVu/woff2/DejaVuSansMono-Oblique.woff2" },
   { family: "DejaVu Sans Mono", weight: 700, style: "italic", file: "DejaVu/woff2/DejaVuSansMono-BoldOblique.woff2" },
+
+  { family: "Noto Color Emoji", weight: 400, style: "normal", file: "Noto_Color_Emoji/woff2/Noto-COLRv1.woff2" },
 ];
 
 export function register_bundled_fonts(): void {

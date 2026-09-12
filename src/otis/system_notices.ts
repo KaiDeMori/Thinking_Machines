@@ -22,10 +22,19 @@ export const templated_notice_keys: Record<string, readonly string[]> = {
 
 // Otis never receives this text — a turn-level failure's transcript entry is the model's own response (or, on tool_rounds_exhausted, the genuine tool history) captured verbatim, with no notice framing added.
 export function chat_notice_for(status: Stored_reply_status): string {
-  if (status.status === "provider_transient") {
-    return fill_template(system_notice_text("provider_transient"), {
-      http_status: status.http_status === undefined ? "" : String(status.http_status),
-    });
-  }
-  return system_notice_text(status.status);
+  const sentence =
+    status.status === "provider_transient"
+      ? fill_template(system_notice_text("provider_transient"), {
+          http_status: status.http_status === undefined ? "" : String(status.http_status),
+        })
+      : system_notice_text(status.status);
+  const detail = technical_detail_of(status);
+  return detail === null ? sentence : `${sentence}\n\n${detail}`;
+}
+
+// The state's payload (an HTTP status, the provider's message, a request id) is technical truth for tracing a failure, rendered as a fenced JSON block beneath the sentence and omitted when the state carries none.
+export function technical_detail_of(status: Stored_reply_status): string | null {
+  const { status: _status_name, ...payload } = status;
+  if (Object.keys(payload).length === 0) return null;
+  return "```json\n" + JSON.stringify(payload, null, 2) + "\n```";
 }

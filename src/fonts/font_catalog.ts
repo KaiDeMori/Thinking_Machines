@@ -2,9 +2,11 @@ export type Font_category = "serif" | "sans" | "legibility";
 
 export const font_categories: readonly Font_category[] = ["serif", "sans", "legibility"];
 
-const system_sans = `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
-const system_serif = `ui-serif, Georgia, Cambria, "Times New Roman", Times, serif`;
-const system_mono = `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace`;
+// The bundled emoji font sits ahead of the generic family in every stack, so an emoji the system's own emoji font lacks still renders, and every emoji renders alike on every system.
+const emoji_fallback = `"Noto Color Emoji"`;
+const system_sans = `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, ${emoji_fallback}, sans-serif`;
+const system_serif = `ui-serif, Georgia, Cambria, "Times New Roman", Times, ${emoji_fallback}, serif`;
+const system_mono = `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", ${emoji_fallback}, monospace`;
 
 export interface Reading_font_option {
   readonly id: string;
@@ -61,6 +63,7 @@ export const bundled_font_families: readonly string[] = [
   "DejaVu Serif",
   "DejaVu Sans",
   "DejaVu Sans Mono",
+  "Noto Color Emoji",
 ];
 
 function reading_font_by_id(stored: string | null | undefined): Reading_font_option {

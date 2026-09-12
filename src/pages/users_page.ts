@@ -22,12 +22,7 @@ export function render_users_page(mount_point: HTMLElement, navigate: Navigate):
   create_user_button.textContent = text.users.create_new_user;
   create_user_button.addEventListener("click", () => navigate({ name: "onboarding", step: "language" }));
 
-  const back_to_home_button = document.createElement("button");
-  back_to_home_button.type = "button";
-  back_to_home_button.textContent = text.common.back_to_home;
-  back_to_home_button.addEventListener("click", () => navigate({ name: "home" }));
-
-  mount_point.append(page_heading, users_container, create_user_button, back_to_home_button);
+  mount_point.append(page_heading, users_container, create_user_button);
 }
 
 function build_user_entry(

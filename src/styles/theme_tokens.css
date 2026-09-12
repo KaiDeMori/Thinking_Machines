@@ -1,10 +1,11 @@
 :root {
-  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "Noto Color Emoji", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Noto Color Emoji", monospace;
   --font-size-base: 1.0625rem;
   --line-height-base: 1.65;
   --measure: 42rem;
   --radius: 0.5rem;
+  --app-header-height: 3.5rem;
 
   --space-xs: 0.375rem;
   --space-sm: 0.75rem;

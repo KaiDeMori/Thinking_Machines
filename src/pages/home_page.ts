@@ -25,11 +25,6 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.home.page_heading;
 
-  const config_button = document.createElement("button");
-  config_button.type = "button";
-  config_button.textContent = text.home.configuration;
-  config_button.addEventListener("click", () => navigate({ name: "config_hub" }));
-
   const start_new_topic_button = document.createElement("button");
   start_new_topic_button.type = "button";
   start_new_topic_button.textContent = text.home.start_new_topic;
@@ -44,7 +39,7 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
     shelf_container.append(build_shelf_entry(topic, text, navigate));
   }
 
-  mount_point.append(page_heading, config_button, start_new_topic_button, shelf_heading, shelf_container);
+  mount_point.append(page_heading, start_new_topic_button, shelf_heading, shelf_container);
 }
 
 function build_shelf_entry(topic: Stored_topic, text: UI_strings, navigate: Navigate): HTMLButtonElement {

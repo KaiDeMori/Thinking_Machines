@@ -16,24 +16,19 @@ Small, coherent milestones. A milestone does its steps and closes with a test-re
 
 ### M-Tester — the first tester release
 
-External testers run the hosted static build and judge Otis by how it genuinely behaves — never by a bug or a half-finished interface. Nothing else enters this milestone. The steps run in this order; layout comes last because it can only settle once the functionality has. The tester log export is built (`platform/technology.md`, Diagnostics log).
+External testers run the hosted static build and judge Otis by how it genuinely behaves — never by a bug or a half-finished interface. Nothing else enters this milestone. The steps run in this order; layout comes last because it can only settle once the functionality has. The tester log export and the chat rendering fixes (emoji font, HTML passthrough, wrapped code blocks, structured error detail) are built — `platform/technology.md`, Diagnostics log, Markdown rendering, and Fonts.
 
-#### Step 1 — Chat rendering defects
+#### Step 1 — Layout tuning
 
-Small, visible in every session, addressed without widening them.
+The structural part is built — the fixed app header with its two slots, the viewport reset on every transition, and the space-keeping flip controls (`experience/application_flow.md`). What remains is tuning in the browser, by the user, against the goal that the same elements appear at the same positions with the same size on every page:
 
-- Emoji: some emoji (the rock emoji among them) render as a box with a question mark. The bundled reading fonts precede the system stack and lack the glyph. Bundle an emoji font that covers the full set under `public/fonts/`, register it in `src/fonts/bundled_fonts.ts`, and append it to the font stacks.
-- Stray HTML: a reply once contained a literal `<br>` shown as text. markdown-it runs with HTML passthrough off, so any tag Otis emits is displayed verbatim. Keep passthrough off; decide at implementation whether known inline tags are stripped or converted.
-- Fenced code blocks often get a horizontal scrollbar. Try forced wrapping versus a wider box; keep whichever reads better.
-- Error detail: the failure detail shown in chat arrives unformatted. Structured detail is pretty-printed JSON inside a fenced code block.
+- The header height and the placement of its two actions.
+- The spacing of the conversation page's regions — reply, waiting area, prompt box — so a state change moves nothing around it.
+- Whatever else looks off in a real session.
 
-#### Step 2 — Layout stability
+#### Closing step — test reconciliation
 
-The same elements appear at the same positions with the same size, on every page. The app is currently close to the contrary of that.
-
-- One permanent position for the Back to Home button and one for the Configuration button, identical across all pages.
-- After any transition the viewport sits at the top of the page, so the first lines of the conversation are visible.
-- State changes on the conversation page (waiting area, prompt box, flip controls) do not move the surrounding elements.
+Full suite green, then browser verification of the milestone's changes in one real session: log export, emoji, code blocks, a provoked failure notice, and the header on every page.
 
 #### Out of scope for M-Tester
 

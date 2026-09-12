@@ -4,11 +4,11 @@
 
 ## Where we are
 
-The app runs end-to-end: onboarding → meet-Otis → Home → Topic → deferred reveal, with the notebook and conversation persistence, realms pulled mid-conversation through `read_realm`, the visual worlds and their shelf, online tools on the main turn, the soundscape topic and its listening-suggestion visual, the ruse_generator activity, and transparent failure turns. The tester log export (browser-stored diagnostics log plus the export overlay) is built and typechecks; browser verification and a test-suite run are pending. Design pointers for each: `documentation/INDEX.md`.
+The app runs end-to-end: onboarding → meet-Otis → Home → Topic → deferred reveal, with the notebook and conversation persistence, realms pulled mid-conversation through `read_realm`, the visual worlds and their shelf, online tools on the main turn, the soundscape topic and its listening-suggestion visual, the ruse_generator activity, and transparent failure turns. M-Tester is built up to its tuning: the tester log export (browser-stored diagnostics log plus the export overlay), the chat rendering fixes (bundled emoji font, HTML passthrough behind DOMPurify, wrapped code blocks, structured error detail), and the layout structure (router-owned fixed header with two slots, viewport reset on every transition, space-keeping flip controls). Typecheck, the full test suite, and the production build are green; browser verification is pending. Design pointers for each: `documentation/INDEX.md`.
 
 ## Next step
 
-M-Tester, step 1 — the chat rendering defects. Steps and scope: `documentation/roadmap_and_milestones.md`.
+M-Tester, step 1 — layout tuning in the browser, then the closing step: browser verification of the milestone's changes in one real session. Steps and scope: `documentation/roadmap_and_milestones.md`.
 
 ## Postponed
 

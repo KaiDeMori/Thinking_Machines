@@ -49,11 +49,6 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
     },
   );
 
-  const back_to_config_button = document.createElement("button");
-  back_to_config_button.type = "button";
-  back_to_config_button.textContent = text.common.back_to_configuration;
-  back_to_config_button.addEventListener("click", () => navigate({ name: "config_hub" }));
-
   mount_point.append(
     page_heading,
     build_appearance_layout([
@@ -62,7 +57,6 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
       build_appearance_controls(),
       visual_heading,
       visual_group,
-      back_to_config_button,
     ]),
   );
 }

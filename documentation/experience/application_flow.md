@@ -64,7 +64,9 @@ flowchart TD
 
 `src/app_router.ts` holds the route union and `create_navigate`, which applies the current user's theme and font then renders one `render_*` function into the mount point. Routes: `technical_config`, `preload`, `onboarding` (with a step), `home`, `config_hub`, `users`, `appearance`, `reread_intro`, `topic_start`, `conversation`.
 
-- **Home** — the landing once set up: the shelf of previous Topics and a config button. The only place a Topic is started or continued.
+Every route renders beneath a router-owned app header (`src/ui/app_header.ts`), fixed to the viewport, with two slots that never move: the back action on the left — Back to Home from the configuration hub, Topic start, and the Conversation; Back to Configuration from the configuration sub-pages — and Configuration on the right, on Home only. A page without an action keeps an invisible placeholder in that slot, so the other slot stays put. Pages carry no navigation buttons of their own. The router resets the viewport to the top on every navigation, and the conversation page does the same on every change of view.
+
+- **Home** — the landing once set up: the shelf of previous Topics; Configuration is reached through the header. The only place a Topic is started or continued.
 - **Config hub** — leads to Users (switch/create users; creating one triggers onboarding), Appearance (language, theme, visual representation, fonts, size), the Technical config page, and a link to re-read the intro.
 - **Technical config** — per-install: the API key field, a well-formedness guard, and a test-connection check. The same page is used at first startup.
 - **Preload** — a transient first-startup screen that warms the bundled fonts, shown after the connection test and before onboarding.
@@ -72,7 +74,7 @@ flowchart TD
 
 `src/initial_route.ts` decides the entry route on boot: no API key → technical config; no current user → onboarding at the language step; a resumable onboarding step saved (`visual_representation`, `welcome`, `meet_otis`) → resume it; an active-topic pointer set → conversation; otherwise Home. `main.ts` clears the per-tab onboarding pointer on every boot, so an abandoned flow never resumes.
 
-First startup is the only path that chains technical setup → preload → onboarding into Home; everything else is reached through Home's config button.
+First startup is the only path that chains technical setup → preload → onboarding into Home; everything else is reached through the header's Configuration action on Home.
 
 ## Structure
 
@@ -104,4 +106,4 @@ On reload a persisted draft is restored verbatim; a turn left in `awaiting_reply
 
 ## Conversation
 
-The page shows only Otis's latest reply — the user's own prompt is not echoed — rendered with markdown-it plus DOMPurify. It owns the wait and the reveal (see thinking time). `← N / M →` controls flip through past complete turns. The one navigation out of a Topic is a **Back to Home** button, which clears the active-topic pointer and the draft. To start a different Topic, return to Home first.
+The page shows only Otis's latest reply — the user's own prompt is not echoed — rendered with markdown-it plus DOMPurify. It owns the wait and the reveal (see thinking time). `← N / M →` controls flip through past complete turns. The one navigation out of a Topic is the header's **Back to Home** action, which clears the active-topic pointer and the draft. The flip controls keep their space while they do not apply, so the reply beneath them never moves. To start a different Topic, return to Home first.

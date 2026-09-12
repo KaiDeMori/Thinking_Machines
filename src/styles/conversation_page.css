@@ -41,6 +41,15 @@
   margin-bottom: 0;
 }
 
+/* Keeps its space while the controls do not apply, so the reply beneath never moves. */
+.conversation-flip-controls {
+  min-height: 2.75rem;
+}
+
+.conversation-flip-controls.is-invisible {
+  visibility: hidden;
+}
+
 .waiting-area {
   margin: var(--space-lg) 0;
   padding: var(--space-lg);
@@ -58,6 +67,20 @@
 
 .waiting-area p:last-child {
   margin-bottom: 0;
+}
+
+/* The technical detail of a turn that could not start, kept apart from the calm state line so it reads as machinery output. */
+.waiting-failure-detail {
+  margin: 0 0 var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: var(--color-ink-soft);
+  background: var(--color-surface-hover);
+  border-radius: var(--radius);
 }
 
 .waiting-area button {

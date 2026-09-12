@@ -41,7 +41,9 @@ The export: Configuration → Diagnostics log, or `Ctrl+Shift+F` on any page, op
 
 ## Markdown rendering
 
-`src/markdown/render_markdown.ts` renders reply text with `markdown-it` (`typographer: true`, `linkify: true`, HTML passthrough left off) then sanitises with DOMPurify — model output is untrusted, so sanitisation is mandatory. Only Otis's replies are rendered as markdown; the user's own prompt is inserted as a text node.
+`src/markdown/render_markdown.ts` renders reply text with `markdown-it` (`html: true`, `typographer: true`, `linkify: true`) then sanitises with DOMPurify — model output is untrusted, so sanitisation is mandatory and is the security boundary. HTML passthrough is on so an inline tag the model writes (a `<br>`, a `<sub>`) renders as intended instead of appearing as literal text; DOMPurify strips scripts, event handlers, and unknown tags while keeping their text. Only Otis's replies are rendered as markdown; the user's own prompt is inserted as a text node. Fenced code blocks wrap (`white-space: pre-wrap`) rather than scroll horizontally, so nothing is ever clipped in the reading column.
+
+A resolved failure turn renders its system notice (`otis/system_notices.md`) and, beneath it, the state's payload — an HTTP status, the provider's message, a request id — as a fenced JSON block (`technical_detail_of`, `src/otis/system_notices.ts`); a state without a payload shows the sentence alone. A turn that cannot start at all shows its detail in a monospace block under the waiting-area state line.
 
 ## Theming
 
@@ -52,13 +54,15 @@ Themes switch via a `data-theme` attribute on the root plus scoped CSS custom pr
 Stylesheets belong to exactly one of four domains:
 
 1. **Base** — `theme_tokens.css`: custom properties only, imported by every document (app, gallery, probe). The only sheet all domains may rely on.
-2. **App UI** — `app.css` holds only what is app-wide: the shell (`body`, `#app`) and the element design system (`button`, `input`, `label`, headings, focus ring, box-sizing reset). Feature styling lives in feature sheets imported by their owning modules: `conversation_page.css`, `otis_reply.css` (owned by the markdown renderer — every reply surface imports it transitively), `appearance_controls.css`, `preload_page.css`, `thinking_visual_overlay.css`, `animated_typography.css`, `away.css`, `thinking_visual_shelf.css`, `visual_representation.css`. The app-side visuals (`animated_typography`, `away`) and the overlay with its reveal button are theme-integrated app UI.
+2. **App UI** — `app.css` holds only what is app-wide: the shell (`body`, `#app`) and the element design system (`button`, `input`, `label`, headings, focus ring, box-sizing reset). Feature styling lives in feature sheets imported by their owning modules: `app_header.css`, `conversation_page.css`, `otis_reply.css` (owned by the markdown renderer — every reply surface imports it transitively), `appearance_controls.css`, `preload_page.css`, `thinking_visual_overlay.css`, `log_export_overlay.css`, `animated_typography.css`, `away.css`, `thinking_visual_shelf.css`, `visual_representation.css`. The app-side visuals (`animated_typography`, `away`) and the overlay with its reveal button are theme-integrated app UI.
 3. **Cloud worlds** — the worlds with their own distinct look, unrelated to the rest of the app: `clouds_in_the_sky`, `fractal_clouds`, and `fractal_clouds_WebGL`. Each mounts its whole scene in an open shadow root, so document CSS cannot match inside; the domain's sheets (`clouds_in_the_sky.css`, `fractal_clouds.css`, `fractal_clouds_WebGL.css`, `meadow.css`, `world_panels.css`, `performance_hint.css`, `fps_counter.css`) travel as `?inline` exports of their owning modules and are injected into the shadow root. They reference no theme tokens and pin the inherited properties (`color-scheme`, `color`, text rendering) on `:host`. Details and decisions: `experience/cloud_worlds_consolidation.md` (CSS — the shadow boundary).
 4. **Dev pages** — the gallery and probe style their own chrome inline in their HTML.
 
 ## Fonts and preloading
 
-Self-hosted fonts live under `public/fonts/`. `src/fonts/bundled_fonts.ts` registers them at startup as base-aware `@font-face` rules built from `import.meta.env.BASE_URL` (a CSS `url()` cannot read the deploy base), with `font-display: swap` so each woff2 loads lazily. Bundled families: Atkinson Hyperlegible, Fira Code, DejaVu Serif, DejaVu Sans, DejaVu Sans Mono.
+Self-hosted fonts live under `public/fonts/`, each family with a `ttf/` source folder (license file alongside) and a `woff2/` folder filled by `scripts/convert_ttf_fonts_to_woff2.mjs`. `src/fonts/bundled_fonts.ts` registers them at startup as base-aware `@font-face` rules built from `import.meta.env.BASE_URL` (a CSS `url()` cannot read the deploy base), with `font-display: swap` so each woff2 loads lazily. Bundled families: Atkinson Hyperlegible, Fira Code, DejaVu Serif, DejaVu Sans, DejaVu Sans Mono, and Noto Color Emoji (the COLRv1 build).
+
+Noto Color Emoji sits ahead of the generic family in every font stack (`src/fonts/font_catalog.ts`, mirrored by the defaults in `theme_tokens.css`), so an emoji the system's own emoji font lacks — an older Windows misses the newer ones — still renders, and every emoji renders alike on every system.
 
 To avoid a first-render font swap, first startup shows a brief preload screen (`src/preload/asset_preloading.ts`) that warms every bundled face via `document.fonts.load(...)` (best-effort, 8-second cap) after the connection test and before onboarding. There is no service worker — warming just fills the ordinary HTTP disk cache.
 

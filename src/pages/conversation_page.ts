@@ -7,10 +7,6 @@ import { current_UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import {
-  clear_active_topic_pointer,
-  clear_turn_draft,
-} from "../storage/session_state_store";
-import {
   mark_turn_revealed,
   read_active_topic,
   type Stored_turn,
@@ -30,6 +26,7 @@ import { build_thinking_visual_context } from "../thinking_visuals/thinking_visu
 import { build_thinking_visual_shelf } from "../thinking_visuals/thinking_visual_shelf";
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 import { add_watch_time } from "../storage/user_store";
+import { scroll_viewport_to_top } from "../ui/viewport";
 
 type Waiting_state =
   | { kind: "idle" }
@@ -53,7 +50,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
   const intent = find_intent_by_id(active_topic.intent_id);
   if (!intent) {
-    render_unrecoverable(mount_point, navigate, text.conversation.intent_not_recognised);
+    render_unrecoverable(mount_point, text.conversation.intent_not_recognised);
     return;
   }
 
@@ -63,19 +60,11 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.conversation.page_heading;
 
-  const back_to_home_button = document.createElement("button");
-  back_to_home_button.type = "button";
-  back_to_home_button.textContent = text.common.back_to_home;
-  back_to_home_button.addEventListener("click", () => {
-    clear_active_topic_pointer();
-    clear_turn_draft();
-    navigate({ name: "home" });
-  });
-
   const reply_container = document.createElement("div");
   reply_container.className = "otis-reply";
 
   const flip_controls = document.createElement("div");
+  flip_controls.className = "conversation-flip-controls";
   const flip_back_button = document.createElement("button");
   flip_back_button.type = "button";
   flip_back_button.textContent = "←";
@@ -88,6 +77,9 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   const waiting_area = document.createElement("section");
   waiting_area.className = "waiting-area";
   const waiting_state_line = document.createElement("p");
+  const waiting_failure_detail = document.createElement("pre");
+  waiting_failure_detail.className = "waiting-failure-detail";
+  waiting_failure_detail.hidden = true;
   const thinking_visual_shelf = build_thinking_visual_shelf(
     (visual) => activate_thinking_visual(visual),
   );
@@ -97,7 +89,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   reveal_button.addEventListener("click", () => {
     void handle_reveal();
   });
-  waiting_area.append(waiting_state_line, thinking_visual_shelf, reveal_button);
+  waiting_area.append(waiting_state_line, waiting_failure_detail, thinking_visual_shelf, reveal_button);
 
   const thinking_visual_overlay = create_thinking_visual_overlay({
     reveal_label: text.conversation.reveal_button,
@@ -169,6 +161,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     prompt_box.show_first_words_invitation(!has_replies);
 
     apply_waiting_visibility();
+    scroll_viewport_to_top();
   }
 
   function apply_waiting_visibility(): void {
@@ -182,13 +175,17 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     thinking_visual_shelf.hidden = !thinking;
     reveal_button.hidden = !ready;
     reply_container.hidden = replace_conversation_view;
-    flip_controls.hidden = replace_conversation_view || complete_turns.length === 0;
+    flip_controls.classList.toggle(
+      "is-invisible",
+      replace_conversation_view || complete_turns.length === 0,
+    );
     prompt_box.container.hidden = !(viewing_latest && state.kind === "idle");
   }
 
   function render_waiting_area(state: Waiting_state): void {
     current_waiting_state = state;
     waiting_area.dataset.waitingKind = state.kind;
+    waiting_failure_detail.hidden = true;
     switch (state.kind) {
       case "idle":
         thinking_visual_overlay.deactivate();
@@ -204,9 +201,9 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
         if (thinking_visual_overlay.is_active()) thinking_visual_overlay.finish();
         break;
       case "failed":
-        waiting_state_line.textContent = state.detail
-          ? `${text.conversation.thinking_interrupted} ${state.detail}`
-          : text.conversation.thinking_interrupted;
+        waiting_state_line.textContent = text.conversation.thinking_interrupted;
+        waiting_failure_detail.textContent = state.detail;
+        waiting_failure_detail.hidden = state.detail === "";
         thinking_visual_overlay.deactivate();
         break;
     }
@@ -301,7 +298,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
   mount_point.append(
     page_heading,
-    back_to_home_button,
     flip_controls,
     reply_container,
     waiting_area,
@@ -358,16 +354,8 @@ function latest_turn_with_status(
   return null;
 }
 
-function render_unrecoverable(mount_point: HTMLElement, navigate: Navigate, message: string): void {
+function render_unrecoverable(mount_point: HTMLElement, message: string): void {
   const status_line = document.createElement("p");
   status_line.textContent = message;
-  const back_to_home_button = document.createElement("button");
-  back_to_home_button.type = "button";
-  back_to_home_button.textContent = current_UI_strings().common.back_to_home;
-  back_to_home_button.addEventListener("click", () => {
-    clear_active_topic_pointer();
-    clear_turn_draft();
-    navigate({ name: "home" });
-  });
-  mount_point.append(status_line, back_to_home_button);
+  mount_point.append(status_line);
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import notices_source from "../../otis/system_notices.md?raw";
 import { parse_activity_sections } from "@src/otis/ruse_generator_activity";
-import { chat_notice_for, templated_notice_keys } from "@src/otis/system_notices";
+import { chat_notice_for, technical_detail_of, templated_notice_keys } from "@src/otis/system_notices";
 
 const sections = parse_activity_sections(notices_source);
 
@@ -47,13 +47,40 @@ describe("system notices — the authored markdown", () => {
 });
 
 describe("chat_notice_for", () => {
-  it("returns the verbatim authored sentence for a state with no slot", () => {
-    expect(chat_notice_for({ status: "reply_empty", content_block_types: [] })).toBe(sections.reply_empty);
+  it("returns the verbatim authored sentence for a state that carries no payload", () => {
+    expect(chat_notice_for({ status: "context_exhausted" })).toBe(sections.context_exhausted);
   });
 
   it("fills the http_status slot for provider_transient", () => {
     const notice = chat_notice_for({ status: "provider_transient", http_status: 529, message: "overloaded" });
     expect(notice).toContain("529");
     expect(notice).not.toContain("{{http_status}}");
+  });
+
+  it("appends the state's payload as a fenced JSON block beneath the sentence", () => {
+    const notice = chat_notice_for({
+      status: "provider_transient",
+      http_status: 529,
+      error_type: "overloaded_error",
+      message: "Overloaded",
+      request_id: "req_123",
+    });
+    expect(notice.startsWith(sections.provider_transient.replace("{{http_status}}", "529"))).toBe(true);
+    expect(notice).toContain("\n\n```json\n");
+    expect(notice).toContain('"request_id": "req_123"');
+    expect(notice).toContain('"error_type": "overloaded_error"');
+    expect(notice.endsWith("\n```")).toBe(true);
+  });
+});
+
+describe("technical_detail_of", () => {
+  it("is null for a state whose only field is its name", () => {
+    expect(technical_detail_of({ status: "context_exhausted" })).toBeNull();
+  });
+
+  it("renders every field but the name, pretty-printed", () => {
+    expect(technical_detail_of({ status: "reply_empty", content_block_types: ["thinking"] })).toBe(
+      '```json\n{\n  "content_block_types": [\n    "thinking"\n  ]\n}\n```',
+    );
   });
 });
