@@ -100,7 +100,7 @@ stateDiagram-v2
     complete --> [*]
 ```
 
-On reload a persisted draft is restored verbatim; a turn left in `awaiting_reply` (network dropped mid-wait) is re-run, and one left in `ready_to_reveal` resumes straight to the Show-me gate. A turn that resolved to a failure was persisted `complete`, so it simply shows its system notice and never re-runs. The re-run currently has no max-attempts guard (tracked in the roadmap).
+On reload a persisted draft is restored verbatim; a turn left in `awaiting_reply` (network dropped mid-wait) is re-run, and one left in `ready_to_reveal` resumes straight to the Show-me gate. A turn that resolved to a failure was persisted `complete`, so it simply shows its system notice and never re-runs. The re-run is bounded by a persisted per-turn send-attempt cap; past it the turn resolves as `send_attempts_exhausted` and never re-runs.
 
 ## Conversation
 

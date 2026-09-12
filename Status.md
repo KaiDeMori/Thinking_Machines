@@ -4,16 +4,15 @@
 
 ## Where we are
 
-The app runs end-to-end through M7. Onboarding → meet-Otis → Home → Topic → deferred reveal, with the notebook and conversation persistence, realms pulled mid-conversation through `read_realm`, the visual worlds and their shelf, online tools on the main turn, the soundscape topic and its listening-suggestion visual, the ruse_generator activity, and transparent failure turns. Design pointers for each: `documentation/INDEX.md`.
+The app runs end-to-end: onboarding → meet-Otis → Home → Topic → deferred reveal, with the notebook and conversation persistence, realms pulled mid-conversation through `read_realm`, the visual worlds and their shelf, online tools on the main turn, the soundscape topic and its listening-suggestion visual, the ruse_generator activity, and transparent failure turns. Typecheck and test suite are green. Design pointers for each: `documentation/INDEX.md`.
 
 ## Next step
 
-** A TON OF POLISHING **
-
+M-Tester, step 1 — the tester log export. Steps and scope: `documentation/roadmap_and_milestones.md`.
 
 ## Postponed
 
-M8 — Backup / Restore, per `documentation/roadmap_and_milestones.md`. Deliberately deferred until most of the polishing is done, since some shapes and requirements might still change.
+M8 — Backup / Restore, per `documentation/roadmap_and_milestones.md`. Deferred until M-Tester is done, since some shapes and requirements might still change.
 
 ## Pointers
 

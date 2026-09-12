@@ -17,10 +17,7 @@ More like "I'll be back shortly" or "Oh wow. That might take quite a while."
 
 ## page reload during thinking
 
-I am not sure if that is even possible, but ideally, we would have a way to "survive" a page reload during thinking. Maybe even a browser close?
-Really not sure. we nee to inspect API docs and online to find out what the options (if any) are.
-
-> Progress: the `beforeunload` guard warns before unload while a turn is in flight, and a persisted send-attempt cap resolves a repeatedly interrupted topic turn into a transparent `send_attempts_exhausted` failure after the third send. The question above — genuinely *surviving* the reload instead of guarding against it — remains open.
+Ideally the app would survive a page reload during thinking, maybe even a browser close. The `beforeunload` guard warns before unload and the send-attempt cap bounds the damage; genuinely surviving the reload is a different question. Inspect the API docs and online for what the options, if any, are.
 
 ## General architecture thought
 
@@ -34,14 +31,3 @@ Ideally we would be able to work on either of them without having to worry about
 ## weird URL behaviour
 
 it seems like the url in the browser is somewhat "detached" from the actual page. i do not understand how this framework works, but we might have some configuration options to make this more streamlined.
-
-## Flappy UI
-
-In a perfect UI, the same elements always appear at the same positions with the same size.
-Our app is currently almost the contrary of that.
-How could we make the layout more stable?
-
-## viewport
-
-The viewport after a transition is all over the place. Basically chaotic.
-We have to find a common solutions where to put the viewport after any kind of transition. I think the best solution is to always put it at the top of the page, so that the user can see the first lines of the conversation.

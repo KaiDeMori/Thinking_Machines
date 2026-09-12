@@ -47,7 +47,7 @@ Persistence moves ahead of the network call so neither a reload before sending n
 
 ## Context-window strategy
 
-One big-fat context: the 1M window fits the whole conversation, which is the default and, in practice, all that is needed. The full transcript is always what gets replayed; if a conversation ever genuinely outgrows the window, that surfaces as `context_exhausted` and trimming is a design decision to make then — nothing is scheduled (`platform/model_providers.md`).
+One big context: the full transcript is always what gets replayed, and in practice that is all that is needed. If a conversation ever genuinely outgrows the model's window, that surfaces as `context_exhausted` and trimming is a design decision to make then — nothing is scheduled (`platform/model_providers.md`).
 
 ## Backup and restore (planned, M8)
 
