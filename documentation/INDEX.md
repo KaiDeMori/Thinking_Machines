@@ -7,7 +7,6 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 ## At the root
 
 - `roadmap_and_milestones.md` — what is built, what is next, and the only place `[OPEN]` items live.
-- `Redacted_thinking_handling_implementation_plan.md` — done; reference for how/why `redacted_thinking` blocks got explicit typing in `anthropic_types.ts`.
 
 ## experience/ — the user-facing journey
 

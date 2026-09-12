@@ -8,9 +8,9 @@ Prior spike (`../browser_direct_call/`) already proved a static page can reach t
 
 ## The two questions
 
-1. **Schema-valid structured output.** The meet-Otis close is a structured-output call that seeds the notebook home page `about the user` (see `../../documentation/notebook.md`, `../../documentation/new_user_onboarding.md`, `../../documentation/model_providers.md`). Does `output_config.format` with a JSON schema work **browser-direct**, and does a realistic seed schema validate? Specifically: are the structured-output schema limits (no `minLength`/`maxLength`/`minItems`; `additionalProperties: false` required on every object; `enum` allowed) actually the binding constraints?
+1. **Schema-valid structured output.** The meet-Otis close is a structured-output call that seeds the notebook home page `about the user` (see `../../documentation/otis/notebook.md`, `../../documentation/onboarding/meet_otis.md`, `../../documentation/platform/model_providers.md`). Does `output_config.format` with a JSON schema work **browser-direct**, and does a realistic seed schema validate? Specifically: are the structured-output schema limits (no `minLength`/`maxLength`/`minItems`; `additionalProperties: false` required on every object; `enum` allowed) actually the binding constraints?
 
-2. **The `notebook_*` tool-call shape.** The five custom tools from `../../documentation/notebook.md`:
+2. **The `notebook_*` tool-call shape.** The five custom tools from `../../documentation/otis/notebook.md`:
 
    ```
    string[] notebook_page_titles()
@@ -52,7 +52,7 @@ Serve over http (don't rely on `file://`) — e.g. the VS Code **LiveServer** us
 1. State plainly: **structured output works / doesn't work browser-direct**, with the exact `output_config.format` shape that worked and which schema constraints were the real limits.
 2. State plainly: **the `notebook_*` string-result + `is_error` shape round-trips**, and whether `strict: true` is usable.
 3. Record both in *Findings* below.
-4. Fold the reusable findings into `../../documentation/model_providers.md` (structured-output / custom-tool notes) and, if the tool shape shifts, `../../documentation/notebook.md`.
+4. Fold the reusable findings into `../../documentation/platform/model_providers.md` (structured-output / custom-tool notes) and, if the tool shape shifts, `../../documentation/otis/notebook.md`.
 
 ---
 
@@ -85,7 +85,7 @@ The **`is_error` flag + plain-language string** (not a bool/enum) is confirmed a
 
 ### What this means for the build
 
-- No blockers. The `notebook_*` tools ship as the five signatures in `../../documentation/notebook.md`, with string + `is_error` results and the error-message copy taken straight from the handler here.
+- No blockers. The `notebook_*` tools ship as the five signatures in `../../documentation/otis/notebook.md`, with string + `is_error` results and the error-message copy taken straight from the handler here.
 - The onboarding seed call ships as `output_config.format` (or `messages.parse()`) with a schema in the family tested here.
 - Open, but **not gating** — decide cheaply during the build: seed as structured-fields-rendered vs a single markdown field; whether to enable `strict` in production.
 - Still worth a later look (not here): Opus vs Haiku behaviour on the loop, and whether dynamic pages ever tempt over-jotting once actually enabled.

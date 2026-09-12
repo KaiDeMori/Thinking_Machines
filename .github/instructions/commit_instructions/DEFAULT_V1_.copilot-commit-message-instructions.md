@@ -25,7 +25,6 @@ Planning work has priority over documentation. A markdown-only commit is not aut
 Use `plan` when any changed file or changed heading clearly refers to planning work. Strong signals include filenames or paths containing:
 
 - `plan`
-- `planning`
 - `task`
 - `tasks`
 - `todo`

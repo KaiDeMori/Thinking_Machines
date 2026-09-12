@@ -19,5 +19,4 @@ M8 — Backup / Restore, per `documentation/roadmap_and_milestones.md`. Delibera
 
 - Roadmap & milestones (forward work + the `[OPEN]` items) — `documentation/roadmap_and_milestones.md`
 - The map of the documentation — `documentation/INDEX.md`
-- The completed overhaul (reference, no longer the active work) — `documentation/Conversation_History_and_Caching_implementation_plan.md`
 - HandOver protocol — `prompts/HandOver_protocol.md`
