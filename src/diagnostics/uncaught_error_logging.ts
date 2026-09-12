@@ -9,13 +9,14 @@ export function install_uncaught_error_logging(): void {
   });
 }
 
-function describe_error_event(event: ErrorEvent): string {
+export function describe_error_event(event: ErrorEvent): string {
   const location = event.filename ? `${event.filename}:${event.lineno}:${event.colno}` : "";
-  const detail = event.error === undefined ? event.message : describe_thrown_value(event.error);
+  const has_error_object = event.error !== undefined && event.error !== null;
+  const detail = has_error_object ? describe_thrown_value(event.error) : event.message;
   return location ? `${detail}\n(at ${location})` : detail;
 }
 
-function describe_thrown_value(value: unknown): string {
+export function describe_thrown_value(value: unknown): string {
   if (value instanceof Error) {
     return value.stack ? value.stack : `${value.name}: ${value.message}`;
   }

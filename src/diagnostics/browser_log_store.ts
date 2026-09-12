@@ -6,7 +6,7 @@ const log_database_version = 1;
 const log_entries_store_name = "log_entries";
 const max_stored_log_entries = 500;
 
-interface Stored_log_entry {
+export interface Stored_log_entry {
   key: string;
   text: string;
 }
@@ -21,7 +21,11 @@ export function append_log_entry_to_browser_store(key: string, text: string): vo
 }
 
 export async function read_browser_log_as_markdown(): Promise<string> {
-  const entries = await read_all_entries();
+  return render_log_entries_as_markdown(await read_all_entries());
+}
+
+// Entries stay verbatim; a heading marks every change of log key, so a run of one topic's entries reads like that topic's own log file.
+export function render_log_entries_as_markdown(entries: readonly Stored_log_entry[]): string {
   const parts: string[] = [];
   let current_key: string | null = null;
   for (const entry of entries) {
