@@ -1,0 +1,66 @@
+/* One layer over the whole viewport that lets clicks through; only the slots themselves take
+   them. Each slot pins one viewport position, so an action is in the same place on every page. */
+.fixed-actions {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.fixed-actions-slot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  pointer-events: auto;
+}
+
+.fixed-actions-top-left {
+  top: var(--space-md);
+  left: var(--space-md);
+}
+
+.fixed-actions-top-right {
+  top: var(--space-md);
+  right: var(--space-md);
+}
+
+.fixed-actions-bottom-left {
+  bottom: var(--space-md);
+  left: var(--space-md);
+}
+
+.fixed-actions-bottom-right {
+  bottom: var(--space-md);
+  right: var(--space-md);
+}
+
+.fixed-actions-bottom-centre {
+  bottom: var(--space-md);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.fixed-actions button {
+  margin: 0;
+}
+
+.fixed-actions p {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.fixed-actions .fixed-action-forward-step,
+.fixed-actions .fixed-action-reveal {
+  color: var(--color-accent-ink);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.fixed-actions .fixed-action-forward-step:hover:not(:disabled),
+.fixed-actions .fixed-action-reveal:hover:not(:disabled) {
+  background: var(--color-accent);
+  opacity: 0.9;
+}

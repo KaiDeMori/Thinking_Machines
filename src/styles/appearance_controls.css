@@ -34,7 +34,7 @@
     grid-column: 2;
     grid-row: 1;
     position: sticky;
-    top: calc(var(--app-header-height) + var(--space-md));
+    top: var(--space-lg);
     margin-top: 0;
   }
 

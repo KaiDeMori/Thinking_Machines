@@ -4,11 +4,11 @@
 
 ## Where we are
 
-The app runs end-to-end: onboarding → meet-Otis → Home → Topic → deferred reveal, with the notebook and conversation persistence, realms pulled mid-conversation through `read_realm`, the visual worlds and their shelf, online tools on the main turn, the soundscape topic and its listening-suggestion visual, the ruse_generator activity, and transparent failure turns. M-Tester is built up to its tuning: the tester log export (browser-stored diagnostics log plus the export overlay), the chat rendering fixes (bundled emoji font, HTML passthrough behind DOMPurify, wrapped code blocks, structured error detail), and the layout structure (router-owned fixed header with two slots, viewport reset on every transition, space-keeping flip controls). Typecheck, the full test suite, and the production build are green; browser verification is pending. Design pointers for each: `documentation/INDEX.md`.
+The app runs end-to-end: onboarding → meet-Otis → Home → Topic → deferred reveal, with the notebook and conversation persistence, realms pulled mid-conversation through `read_realm`, the visual worlds and their shelf, online tools on the main turn, the soundscape topic and its listening-suggestion visual, the ruse_generator activity, and transparent failure turns. M-Tester is built up to its tuning: the tester log export (browser-stored diagnostics log plus the export overlay), the chat rendering fixes (bundled emoji font, HTML passthrough behind DOMPurify, wrapped code blocks, structured error detail), and the layout structure (fixed actions in the viewport corners — Home, Configuration, the forward step, Show me — with inline controls in the page flow; viewport reset on every transition and on in-place content changes; space-keeping flip controls; the mugshot picker; one field gap token). First browser round done by the user; the fixed-actions layer, the mugshots, and the field gap await their round. Design pointers for each: `documentation/INDEX.md`.
 
 ## Next step
 
-M-Tester, step 1 — layout tuning in the browser, then the closing step: browser verification of the milestone's changes in one real session. Steps and scope: `documentation/roadmap_and_milestones.md`.
+M-Tester, step 1 — browser round on the fixed actions and the picker, then layout tuning. Steps and scope: `documentation/roadmap_and_milestones.md`.
 
 ## Postponed
 

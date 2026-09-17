@@ -68,19 +68,24 @@ function output_relative_for_source(source_relative) {
   return source_relative.slice(0, -source_extension.length) + output_extension;
 }
 
+// An output counts as present only under its exact name: a case-insensitive file system would otherwise report a differently cased leftover as this source's output, and the web server that finally serves the file does not do the same.
 async function convert_changed_sources(source_root, output_root) {
   const source_relatives = (await list_relative_files(source_root)).filter((path) =>
     path.endsWith(source_extension),
   );
+  const existing_outputs = new Set(await list_relative_files(output_root));
 
   let converted = 0;
   let skipped = 0;
   for (const source_relative of source_relatives) {
     const source_path = join(source_root, source_relative);
-    const output_path = join(output_root, output_relative_for_source(source_relative));
+    const output_relative = output_relative_for_source(source_relative);
+    const output_path = join(output_root, output_relative);
 
     const source_modified = await modified_time_or_zero(source_path);
-    const output_modified = await modified_time_or_zero(output_path);
+    const output_modified = existing_outputs.has(output_relative)
+      ? await modified_time_or_zero(output_path)
+      : 0;
     if (output_modified >= source_modified) {
       skipped += 1;
       continue;
@@ -113,12 +118,13 @@ async function prune_orphaned_outputs(source_root, output_root) {
 let converted = 0;
 let skipped = 0;
 let pruned = 0;
+// Pruning runs first: writing an output over a differently cased leftover would keep the leftover's name on a case-insensitive file system.
 for (const tree_name of asset_tree_names) {
   const source_root = join(project_root, "assets", tree_name);
   const output_root = join(project_root, "public", tree_name);
+  pruned += await prune_orphaned_outputs(source_root, output_root);
   const counts = await convert_changed_sources(source_root, output_root);
   converted += counts.converted;
   skipped += counts.skipped;
-  pruned += await prune_orphaned_outputs(source_root, output_root);
 }
 console.log(`asset images: ${converted} converted, ${skipped} up to date, ${pruned} pruned.`);

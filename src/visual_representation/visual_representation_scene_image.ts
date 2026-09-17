@@ -5,6 +5,13 @@ export type Visual_representation_scene = "sit_with_me" | "create_user_character
 
 const scene_image_extension = "avif";
 
+// Asset file names are authored as they are; the scene id is the code-side name.
+const scene_image_file_stems: Record<Visual_representation_scene, string> = {
+  sit_with_me: "sit_with_me",
+  create_user_character_sheet: "create_user_character_sheet",
+  mugshot: "Mugshot",
+};
+
 const scene_aspect_ratios: Record<Visual_representation_scene, string> = {
   sit_with_me: "16 / 9",
   create_user_character_sheet: "1 / 1",
@@ -12,7 +19,7 @@ const scene_aspect_ratios: Record<Visual_representation_scene, string> = {
 };
 
 function scene_image_url(representation_id: string, scene: Visual_representation_scene): string {
-  return `${import.meta.env.BASE_URL}visual_representations/${representation_id}/${scene}.${scene_image_extension}`;
+  return `${import.meta.env.BASE_URL}visual_representations/${representation_id}/${scene_image_file_stems[scene]}.${scene_image_extension}`;
 }
 
 export function build_visual_representation_scene_image(

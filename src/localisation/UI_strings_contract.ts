@@ -8,8 +8,7 @@ export interface UI_strings {
     shelf_entry: (title: string, created_at: Date) => string;
   };
   common: {
-    back_to_home: string;
-    back_to_configuration: string;
+    home: string;
     continue: string;
   };
   config_hub: {

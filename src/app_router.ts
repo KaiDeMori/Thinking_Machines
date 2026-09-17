@@ -10,7 +10,7 @@ import { render_user_appearance_page } from "./pages/user_appearance_page";
 import { render_users_page } from "./pages/users_page";
 import { apply_current_user_theme } from "./theme/theme_application";
 import { apply_current_user_font } from "./fonts/font_application";
-import { build_app_header } from "./ui/app_header";
+import { mount_route_fixed_actions } from "./ui/fixed_actions";
 import { scroll_viewport_to_top } from "./ui/viewport";
 
 export type Onboarding_step =
@@ -49,32 +49,31 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
     route.name === "appearance" || (route.name === "onboarding" && route.step === "appearance");
   mount_point.classList.toggle("app-wide", wants_wide_layout);
 
-  // The header belongs to the router, never to a page: every page renders into its own root beneath it.
-  const page_root = document.createElement("main");
-  page_root.className = "app-page";
-  mount_point.replaceChildren(build_app_header(route, navigate), page_root);
+  // The route's own fixed actions are mounted before the page renders, so a page can add its forward step on top.
+  mount_route_fixed_actions(route, navigate);
+  mount_point.replaceChildren();
   scroll_viewport_to_top();
 
   switch (route.name) {
     case "technical_config":
-      return render_technical_config_page(page_root, navigate);
+      return render_technical_config_page(mount_point, navigate);
     case "preload":
-      return render_preload_page(page_root);
+      return render_preload_page(mount_point);
     case "onboarding":
-      return render_onboarding_step(page_root, navigate, route.step);
+      return render_onboarding_step(mount_point, navigate, route.step);
     case "home":
-      return render_home_page(page_root, navigate);
+      return render_home_page(mount_point, navigate);
     case "config_hub":
-      return render_config_hub_page(page_root, navigate);
+      return render_config_hub_page(mount_point, navigate);
     case "users":
-      return render_users_page(page_root, navigate);
+      return render_users_page(mount_point, navigate);
     case "appearance":
-      return render_user_appearance_page(page_root, navigate);
+      return render_user_appearance_page(mount_point, navigate);
     case "reread_intro":
-      return render_reread_intro_page(page_root);
+      return render_reread_intro_page(mount_point);
     case "topic_start":
-      return render_topic_start_page(page_root, navigate);
+      return render_topic_start_page(mount_point, navigate);
     case "conversation":
-      return render_conversation_page(page_root, navigate);
+      return render_conversation_page(mount_point, navigate);
   }
 }

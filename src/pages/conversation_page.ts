@@ -26,6 +26,7 @@ import { build_thinking_visual_context } from "../thinking_visuals/thinking_visu
 import { build_thinking_visual_shelf } from "../thinking_visuals/thinking_visual_shelf";
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 import { add_watch_time } from "../storage/user_store";
+import { fixed_action_slot } from "../ui/fixed_actions";
 import { scroll_viewport_to_top } from "../ui/viewport";
 
 type Waiting_state =
@@ -76,20 +77,24 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
   const waiting_area = document.createElement("section");
   waiting_area.className = "waiting-area";
-  const waiting_state_line = document.createElement("p");
+  const failure_line = document.createElement("p");
   const waiting_failure_detail = document.createElement("pre");
   waiting_failure_detail.className = "waiting-failure-detail";
-  waiting_failure_detail.hidden = true;
   const thinking_visual_shelf = build_thinking_visual_shelf(
     (visual) => activate_thinking_visual(visual),
   );
+  waiting_area.append(thinking_visual_shelf, failure_line, waiting_failure_detail);
+
+  // The state line and Show me are fixed actions at the bottom centre; the shelf and a failure stay in the page flow.
+  const waiting_state_line = document.createElement("p");
   const reveal_button = document.createElement("button");
   reveal_button.type = "button";
+  reveal_button.className = "fixed-action-reveal";
   reveal_button.textContent = text.conversation.reveal_button;
   reveal_button.addEventListener("click", () => {
     void handle_reveal();
   });
-  waiting_area.append(waiting_state_line, waiting_failure_detail, thinking_visual_shelf, reveal_button);
+  fixed_action_slot("bottom_centre").append(waiting_state_line, reveal_button);
 
   const thinking_visual_overlay = create_thinking_visual_overlay({
     reveal_label: text.conversation.reveal_button,
@@ -167,12 +172,16 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   function apply_waiting_visibility(): void {
     const viewing_latest = viewing_index >= complete_turns.length - 1;
     const state = current_waiting_state;
-    const show_area = viewing_latest && state.kind !== "idle";
-    const thinking = show_area && state.kind === "thinking";
-    const ready = show_area && state.kind === "ready";
+    const show_state = viewing_latest && state.kind !== "idle";
+    const thinking = show_state && state.kind === "thinking";
+    const ready = show_state && state.kind === "ready";
+    const failed = show_state && state.kind === "failed";
     const replace_conversation_view = state.kind === "thinking" || state.kind === "ready";
-    waiting_area.hidden = !show_area;
+    waiting_area.hidden = !(thinking || failed);
     thinking_visual_shelf.hidden = !thinking;
+    failure_line.hidden = !failed;
+    waiting_failure_detail.hidden = !failed || waiting_failure_detail.textContent === "";
+    waiting_state_line.hidden = !(thinking || ready);
     reveal_button.hidden = !ready;
     reply_container.hidden = replace_conversation_view;
     flip_controls.classList.toggle(
@@ -185,7 +194,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   function render_waiting_area(state: Waiting_state): void {
     current_waiting_state = state;
     waiting_area.dataset.waitingKind = state.kind;
-    waiting_failure_detail.hidden = true;
     switch (state.kind) {
       case "idle":
         thinking_visual_overlay.deactivate();
@@ -201,9 +209,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
         if (thinking_visual_overlay.is_active()) thinking_visual_overlay.finish();
         break;
       case "failed":
-        waiting_state_line.textContent = text.conversation.thinking_interrupted;
+        failure_line.textContent = text.conversation.thinking_interrupted;
         waiting_failure_detail.textContent = state.detail;
-        waiting_failure_detail.hidden = state.detail === "";
         thinking_visual_overlay.deactivate();
         break;
     }

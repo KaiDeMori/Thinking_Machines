@@ -12,8 +12,7 @@ export const UI_strings_english = {
     shelf_entry: (title, created_at) => `${title} — ${shelf_date_format.format(created_at)}`,
   },
   common: {
-    back_to_home: "Back to Home",
-    back_to_configuration: "Back to Configuration",
+    home: "Home",
     continue: "Continue",
   },
   config_hub: {

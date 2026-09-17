@@ -65,10 +65,6 @@
   color: var(--color-ink-soft);
 }
 
-.waiting-area p:last-child {
-  margin-bottom: 0;
-}
-
 /* The technical detail of a turn that could not start, kept apart from the calm state line so it reads as machinery output. */
 .waiting-failure-detail {
   margin: 0 0 var(--space-sm);
@@ -81,16 +77,4 @@
   color: var(--color-ink-soft);
   background: var(--color-surface-hover);
   border-radius: var(--radius);
-}
-
-.waiting-area button {
-  margin: var(--space-sm) 0 0;
-  color: var(--color-accent-ink);
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.waiting-area button:hover:not(:disabled) {
-  background: var(--color-accent);
-  opacity: 0.9;
 }

@@ -1,5 +1,6 @@
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
+import { place_forward_step } from "../../ui/fixed_actions";
 import { build_visual_representation_scene_image_when_ready } from "../../visual_representation/visual_representation_scene_image";
 
 export async function build_welcome_content(): Promise<HTMLElement> {
@@ -29,13 +30,9 @@ export function render_welcome_step(mount_point: HTMLElement, navigate: Navigate
 }
 
 async function initialize_welcome_step(mount_point: HTMLElement, navigate: Navigate): Promise<void> {
-  const take_a_seat_button = document.createElement("button");
-  take_a_seat_button.type = "button";
-  take_a_seat_button.textContent = current_UI_strings().onboarding.welcome.take_a_seat;
-  take_a_seat_button.addEventListener("click", () =>
+  const content = await build_welcome_content();
+  mount_point.append(content);
+  place_forward_step(current_UI_strings().onboarding.welcome.take_a_seat, () =>
     navigate({ name: "onboarding", step: "meet_otis" }),
   );
-
-  const content = await build_welcome_content();
-  mount_point.append(content, take_a_seat_button);
 }

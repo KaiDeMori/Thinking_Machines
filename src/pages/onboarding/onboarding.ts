@@ -1,6 +1,5 @@
 import type { Navigate, Onboarding_step } from "../../app_router";
 import { log_onboarding_step, set_log_key } from "../../diagnostics/file_log";
-import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { save_onboarding_resume_step } from "../../storage/session_state_store";
 import { render_language_step } from "./language_step";
 import { render_meet_otis_step } from "./meet_otis_step";
@@ -41,13 +40,5 @@ export function build_choice_button(label: string, on_choose: () => void): HTMLB
   button.type = "button";
   button.textContent = label;
   button.addEventListener("click", on_choose);
-  return button;
-}
-
-export function build_continue_button(on_continue: () => void): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = current_UI_strings().common.continue;
-  button.addEventListener("click", on_continue);
   return button;
 }

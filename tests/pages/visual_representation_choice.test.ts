@@ -16,8 +16,8 @@ describe("visual_representation_choice — build_visual_representation_choices",
 
   it("shows each representation's mugshot and an empty frame for none", () => {
     const [soki, hypa, none] = buttons_of(build_visual_representation_choices(none_label, null, () => {}));
-    expect(soki!.querySelector("img")?.src.endsWith("/visual_representations/soki/mugshot.avif")).toBe(true);
-    expect(hypa!.querySelector("img")?.src.endsWith("/visual_representations/hypa/mugshot.avif")).toBe(true);
+    expect(soki!.querySelector("img")?.src.endsWith("/visual_representations/soki/Mugshot.avif")).toBe(true);
+    expect(hypa!.querySelector("img")?.src.endsWith("/visual_representations/hypa/Mugshot.avif")).toBe(true);
     expect(none!.querySelector("img")).toBeNull();
     expect(none!.querySelector(".visual-representation-mugshot-none")).not.toBeNull();
   });

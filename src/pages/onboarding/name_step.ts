@@ -2,6 +2,7 @@ import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { promote_onboarding_user_to_current, update_onboarding_user } from "../../storage/user_store";
 import { load_custom_styles_for_current_user } from "../../thinking_visuals/custom_styles";
+import { place_forward_step } from "../../ui/fixed_actions";
 
 export function render_name_step(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
@@ -21,11 +22,7 @@ export function render_name_step(mount_point: HTMLElement, navigate: Navigate): 
 
   const status_line = document.createElement("p");
 
-  const create_button = document.createElement("button");
-  create_button.type = "button";
-  create_button.textContent = text.create_user.create;
-  create_button.dataset.submitShortcut = "";
-  create_button.addEventListener("click", () => {
+  const create_button = place_forward_step(text.create_user.create, () => {
     const username = username_input.value.trim();
     if (!username) {
       status_line.textContent = text.create_user.username_required;
@@ -36,6 +33,7 @@ export function render_name_step(mount_point: HTMLElement, navigate: Navigate): 
     void load_custom_styles_for_current_user();
     navigate({ name: "onboarding", step: "visual_representation" });
   });
+  create_button.dataset.submitShortcut = "";
 
-  mount_point.append(page_heading, username_label, username_input, create_button, status_line);
+  mount_point.append(page_heading, username_label, username_input, status_line);
 }

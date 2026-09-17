@@ -1,0 +1,111 @@
+import "../styles/fixed_actions.css";
+
+import type { Navigate, Route } from "../app_router";
+import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
+import { clear_active_topic_pointer, clear_turn_draft } from "../storage/session_state_store";
+import { read_current_user } from "../storage/user_store";
+
+export type Fixed_action_position = "top_left" | "top_right" | "bottom_left" | "bottom_centre" | "bottom_right";
+
+const positions: readonly Fixed_action_position[] = [
+  "top_left",
+  "top_right",
+  "bottom_left",
+  "bottom_centre",
+  "bottom_right",
+];
+
+interface Fixed_action {
+  label: string;
+  act: () => void;
+}
+
+let slots: Map<Fixed_action_position, HTMLElement> | null = null;
+
+/**
+ * Fixed actions are the app's own verbs, each in one fixed viewport position on every page it applies to; inline controls live in the page flow instead.
+ * The router remounts the layer on every navigation, so a page's own actions never outlive the page.
+ */
+export function mount_route_fixed_actions(route: Route, navigate: Navigate): void {
+  const text = current_UI_strings();
+  for (const slot of ensure_slots().values()) slot.replaceChildren();
+  const home = home_action_for(route, navigate, text);
+  if (home) fixed_action_slot("top_left").append(build_action_button(home));
+  const configuration = configuration_action_for(route, navigate, text);
+  if (configuration) fixed_action_slot("top_right").append(build_action_button(configuration));
+}
+
+export function fixed_action_slot(position: Fixed_action_position): HTMLElement {
+  return ensure_slots().get(position)!;
+}
+
+/** The forward step: the one action that moves the current page on. */
+export function place_forward_step(label: string, on_activate: () => void): HTMLButtonElement {
+  const button = build_action_button({ label, act: on_activate });
+  button.classList.add("fixed-action-forward-step");
+  fixed_action_slot("bottom_right").replaceChildren(button);
+  return button;
+}
+
+function ensure_slots(): Map<Fixed_action_position, HTMLElement> {
+  if (slots) return slots;
+  const layer = document.createElement("div");
+  layer.className = "fixed-actions";
+  slots = new Map();
+  for (const position of positions) {
+    const slot = document.createElement("div");
+    slot.className = `fixed-actions-slot fixed-actions-${position.replace("_", "-")}`;
+    slots.set(position, slot);
+    layer.append(slot);
+  }
+  document.body.append(layer);
+  return slots;
+}
+
+function build_action_button(action: Fixed_action): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = action.label;
+  button.addEventListener("click", action.act);
+  return button;
+}
+
+function home_action_for(route: Route, navigate: Navigate, text: UI_strings): Fixed_action | null {
+  switch (route.name) {
+    case "config_hub":
+    case "users":
+    case "appearance":
+    case "reread_intro":
+      return { label: text.common.home, act: () => navigate({ name: "home" }) };
+    case "technical_config":
+      return read_current_user() === null ? null : { label: text.common.home, act: () => navigate({ name: "home" }) };
+    case "topic_start":
+    case "conversation":
+      return {
+        label: text.common.home,
+        act: () => {
+          clear_active_topic_pointer();
+          clear_turn_draft();
+          navigate({ name: "home" });
+        },
+      };
+    default:
+      return null;
+  }
+}
+
+function configuration_action_for(route: Route, navigate: Navigate, text: UI_strings): Fixed_action | null {
+  switch (route.name) {
+    case "home":
+    case "users":
+    case "appearance":
+    case "reread_intro":
+      return { label: text.home.configuration, act: () => navigate({ name: "config_hub" }) };
+    case "technical_config":
+      return read_current_user() === null
+        ? null
+        : { label: text.home.configuration, act: () => navigate({ name: "config_hub" }) };
+    default:
+      return null;
+  }
+}

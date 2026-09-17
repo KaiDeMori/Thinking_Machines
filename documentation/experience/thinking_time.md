@@ -32,4 +32,4 @@ Away is architected for the same personalisation — drawing a line tailored fro
 
 ## The ambient readiness cue
 
-Readiness is discovered, not announced: no badges, no pings, no alerts. If a visual is active, its finish transition is the cue. At the same moment the Show me button appears in one fixed place (bottom centre for now). The Show me click is then a small, deliberate threshold — the user choosing to re-enter their attention.
+Readiness is discovered, not announced: no badges, no pings, no alerts. If a visual is active, its finish transition is the cue. At the same moment the Show me button appears in its one fixed place — a fixed action at the bottom centre of the viewport, the state line above it (`experience/application_flow.md`, Fixed actions and inline controls). The Show me click is then a small, deliberate threshold — the user choosing to re-enter their attention.

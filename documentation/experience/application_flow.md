@@ -64,7 +64,19 @@ flowchart TD
 
 `src/app_router.ts` holds the route union and `create_navigate`, which applies the current user's theme and font then renders one `render_*` function into the mount point. Routes: `technical_config`, `preload`, `onboarding` (with a step), `home`, `config_hub`, `users`, `appearance`, `reread_intro`, `topic_start`, `conversation`.
 
-Every route renders beneath a router-owned app header (`src/ui/app_header.ts`), fixed to the viewport, with two slots that never move: the back action on the left — Back to Home from the configuration hub, Topic start, and the Conversation; Back to Configuration from the configuration sub-pages — and Configuration on the right, on Home only. A page without an action keeps an invisible placeholder in that slot, so the other slot stays put. Pages carry no navigation buttons of their own. The router resets the viewport to the top on every navigation, and the conversation page does the same on every change of view.
+## Fixed actions and inline controls
+
+Every button is one of two kinds. **Fixed actions** are the app's own verbs: each owns one fixed viewport position and appears there on every page it applies to, never in the page flow. **Inline controls** are everything that only means something inside its page and sits in the flow: the option buttons, the topic shelf, the visual shelf, the flip controls, Send, Test. Same place always wins over seemingly expected place, so the positions are viewport corners, not anchored to the reading column.
+
+The fixed actions and their positions (`src/ui/fixed_actions.ts`, mounted by the router before each page renders, so a page's own actions never outlive the page):
+
+- top-left — **Home**, on every page except Home, onboarding, preload, and first-run technical config. From Topic start and the Conversation it also clears the active-topic pointer and the draft.
+- top-right — **Configuration**, on Home and on the configuration sub-pages (Users, Appearance, Technical configuration, re-read intro), never on the configuration hub itself.
+- bottom-right — the **forward step**: the one action that moves the current page on, labelled per page (Continue, Take a seat, Create). A page places it through `place_forward_step`.
+- bottom-centre — **Show me** with the waiting state line above it, on the Conversation while a turn is thinking or ready.
+- bottom-left — unused.
+
+The router resets the viewport to the top on every navigation; the conversation page and meet-Otis do the same whenever their main content changes in place.
 
 - **Home** — the landing once set up: the shelf of previous Topics; Configuration is reached through the header. The only place a Topic is started or continued.
 - **Config hub** — leads to Users (switch/create users; creating one triggers onboarding), Appearance (language, theme, visual representation, fonts, size), the Technical config page, and a link to re-read the intro.
@@ -106,4 +118,4 @@ On reload a persisted draft is restored verbatim; a turn left in `awaiting_reply
 
 ## Conversation
 
-The page shows only Otis's latest reply — the user's own prompt is not echoed — rendered with markdown-it plus DOMPurify. It owns the wait and the reveal (see thinking time). `← N / M →` controls flip through past complete turns. The one navigation out of a Topic is the header's **Back to Home** action, which clears the active-topic pointer and the draft. The flip controls keep their space while they do not apply, so the reply beneath them never moves. To start a different Topic, return to Home first.
+The page shows only Otis's latest reply — the user's own prompt is not echoed — rendered with markdown-it plus DOMPurify. It owns the wait and the reveal (see thinking time). `← N / M →` controls flip through past complete turns. The one navigation out of a Topic is the **Home** fixed action, which clears the active-topic pointer and the draft. The flip controls keep their space while they do not apply, so the reply beneath them never moves. To start a different Topic, return to Home first.

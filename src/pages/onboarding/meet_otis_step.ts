@@ -42,8 +42,8 @@ import { read_stored_api_key } from "../../storage/technical_config_storage";
 import { read_current_user } from "../../storage/user_store";
 import { begin_unload_guard, end_unload_guard } from "../../ui/unload_guard";
 import { scroll_viewport_to_top } from "../../ui/viewport";
+import { place_forward_step } from "../../ui/fixed_actions";
 import { build_visual_representation_scene_image_when_ready } from "../../visual_representation/visual_representation_scene_image";
-import { build_continue_button } from "./onboarding";
 
 const meet_otis_conversation_kind = "meet_otis";
 
@@ -86,7 +86,8 @@ async function initialize_meet_otis_step(
   const current_user = read_current_user();
   if (!current_user) {
     if (scene_image) mount_point.append(scene_image);
-    mount_point.append(page_heading, build_continue_button(continue_to_next_step));
+    mount_point.append(page_heading);
+    place_forward_step(text.common.continue, continue_to_next_step);
     return;
   }
   const user_id = current_user.user_id;
@@ -159,7 +160,7 @@ async function initialize_meet_otis_step(
   composer.append(prompt_input, send_button, rather_not_say_button);
   composer.hidden = initial_pending_turn !== null || wrapped;
 
-  const continue_button = build_continue_button(continue_to_next_step);
+  const continue_button = place_forward_step(text.common.continue, continue_to_next_step);
   continue_button.hidden = !wrapped;
 
   let turn_in_flight = false;
@@ -289,7 +290,7 @@ async function initialize_meet_otis_step(
   render_latest_reply();
 
   if (scene_image) mount_point.append(scene_image);
-  mount_point.append(page_heading, reply_container, status_line, composer, continue_button);
+  mount_point.append(page_heading, reply_container, status_line, composer);
 
   if (initial_pending_turn) {
     await run_pending_turn(initial_pending_turn);

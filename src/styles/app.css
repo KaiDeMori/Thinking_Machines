@@ -23,7 +23,7 @@ body {
 #app {
   max-width: var(--measure);
   margin: 0 auto;
-  padding: calc(var(--app-header-height) + var(--space-md)) var(--space-lg) var(--space-xl);
+  padding: var(--space-xl) var(--space-lg);
   min-height: 100vh;
 }
 
