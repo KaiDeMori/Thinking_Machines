@@ -9,7 +9,7 @@ Per-user, not per-install: onboarding runs each time a new user is created. It i
 1. **Language** — a deliberately bare page (just the language buttons), because it must come before any localised text. Choosing a language creates the new user's record up front, without a name, and sets the language on it. The record is parked per-tab (`sessionStorage` `onboarding_user_id`) and not made current, so an in-progress or abandoned flow never disturbs whoever is currently chosen. Both the catalog and the theme resolve through `read_effective_current_user()`, so the new user sees their own language immediately.
 2. **Appearance** — the shared appearance step: theme, reading and code fonts, and text size, with a live preview.
 3. **Name** — the last thing the record was missing; saving it promotes the parked record to the chosen user.
-4. **Visual representation** — the exchangeable image used to represent Otis.
+4. **Visual representation** — the exchangeable image used to represent Otis. Each choice is one button with the representation's mugshot above its name; "None" shows an empty frame of the same size. The Appearance page uses the same buttons (`src/pages/visual_representation_choice.ts`).
 5. **Welcome** — one page: the empty-seat invitation ("All the time in the world.") carrying the short what-this-is text. Static, shown once per new user, and re-readable later via a link on the config page. There is no separate "What this is" page, so the copy cannot drift.
 6. **Meet Otis** — a short conversation that seeds the person read; its Continue lands the user on Home. Detailed in `meet_otis.md`.
 

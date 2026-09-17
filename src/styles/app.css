@@ -87,6 +87,7 @@ button.selected {
   background: var(--color-surface-hover);
 }
 
+/* The bottom margin keeps the focus ring clear of whatever follows the field. */
 textarea,
 input {
   font: inherit;
@@ -95,6 +96,7 @@ input {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: var(--space-sm);
+  margin: 0 0 var(--field-gap);
   width: 100%;
   max-width: var(--measure);
 }

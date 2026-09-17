@@ -69,7 +69,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     void handle_send();
   });
 
-  container.append(prompt_input, document.createElement("br"), send_button, status_line);
+  container.append(prompt_input, send_button, status_line);
 
   async function autosave_draft(): Promise<void> {
     const text = prompt_input.value;

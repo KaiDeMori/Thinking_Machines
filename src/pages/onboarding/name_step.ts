@@ -37,12 +37,5 @@ export function render_name_step(mount_point: HTMLElement, navigate: Navigate): 
     navigate({ name: "onboarding", step: "visual_representation" });
   });
 
-  mount_point.append(
-    page_heading,
-    username_label,
-    document.createElement("br"),
-    username_input,
-    create_button,
-    status_line,
-  );
+  mount_point.append(page_heading, username_label, username_input, create_button, status_line);
 }

@@ -1,15 +1,16 @@
 import type { Navigate, Route } from "../app_router";
 import { bundled_faces } from "../fonts/bundled_fonts";
+import { preload_visual_representation_mugshots } from "../visual_representation/visual_representation_scene_image";
 
 const maximum_preload_wait_ms = 8000;
 
 export async function preload_then_enter(navigate: Navigate, target: Route): Promise<void> {
   navigate({ name: "preload" });
-  await load_bundled_fonts_or_timeout();
+  await warm_startup_assets_or_timeout();
   navigate(target);
 }
 
-function load_bundled_fonts_or_timeout(): Promise<void> {
+function warm_startup_assets_or_timeout(): Promise<void> {
   return new Promise((resolve) => {
     let done = false;
     const finish = () => {
@@ -19,7 +20,10 @@ function load_bundled_fonts_or_timeout(): Promise<void> {
       resolve();
     };
     const timer = setTimeout(finish, maximum_preload_wait_ms);
-    void load_every_bundled_face().then(finish, finish);
+    void Promise.allSettled([load_every_bundled_face(), preload_visual_representation_mugshots()]).then(
+      finish,
+      finish,
+    );
   });
 }
 

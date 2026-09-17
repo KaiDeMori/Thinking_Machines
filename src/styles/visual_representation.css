@@ -5,3 +5,30 @@
   margin: 0 0 var(--space-lg);
   border-radius: var(--radius);
 }
+
+.visual-representation-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin: 0 0 var(--space-md);
+}
+
+.visual-representation-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: var(--space-md);
+}
+
+.visual-representation-mugshot {
+  display: block;
+  width: 8rem;
+  height: 8rem;
+}
+
+.visual-representation-mugshot-none {
+  border: 1px dashed var(--color-border);
+  border-radius: 50%;
+}

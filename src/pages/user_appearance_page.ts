@@ -6,8 +6,8 @@ import {
   no_visual_representation_id,
   resolve_visual_representation,
 } from "../visual_representation/visual_representation_catalog";
-import { visual_representation_label, visual_representation_option_ids } from "./appearance_options";
 import { build_appearance_controls, build_appearance_layout } from "./appearance_controls";
+import { build_visual_representation_choices } from "./visual_representation_choice";
 
 export function render_user_appearance_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
@@ -38,11 +38,8 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
   visual_heading.textContent = text.appearance.visual_representation_heading;
   const selected_visual_id =
     resolve_visual_representation(current_user.visual_representation)?.id ?? no_visual_representation_id;
-  const visual_group = build_option_group(
-    visual_representation_option_ids.map((id) => ({
-      id,
-      label: visual_representation_label(id, text.appearance.visual_none_label),
-    })),
+  const visual_group = build_visual_representation_choices(
+    text.appearance.visual_none_label,
     selected_visual_id,
     (visual_representation) => {
       update_current_user({ visual_representation });

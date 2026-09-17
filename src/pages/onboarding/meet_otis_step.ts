@@ -41,6 +41,7 @@ import { clear_onboarding_resume_step } from "../../storage/session_state_store"
 import { read_stored_api_key } from "../../storage/technical_config_storage";
 import { read_current_user } from "../../storage/user_store";
 import { begin_unload_guard, end_unload_guard } from "../../ui/unload_guard";
+import { scroll_viewport_to_top } from "../../ui/viewport";
 import { build_visual_representation_scene_image_when_ready } from "../../visual_representation/visual_representation_scene_image";
 import { build_continue_button } from "./onboarding";
 
@@ -155,7 +156,7 @@ async function initialize_meet_otis_step(
   });
 
   const composer = document.createElement("div");
-  composer.append(prompt_input, document.createElement("br"), send_button, rather_not_say_button);
+  composer.append(prompt_input, send_button, rather_not_say_button);
   composer.hidden = initial_pending_turn !== null || wrapped;
 
   const continue_button = build_continue_button(continue_to_next_step);
@@ -185,6 +186,7 @@ async function initialize_meet_otis_step(
       .find((reply) => reply);
     const latest_reply = latest_from_turns ?? text.onboarding.meet_otis.otis_opening_paragraphs.join("\n\n");
     reply_container.innerHTML = render_markdown_to_safe_html(latest_reply);
+    scroll_viewport_to_top();
   }
 
   function show_wrapped_state(): void {
@@ -213,6 +215,7 @@ async function initialize_meet_otis_step(
     set_in_flight(true);
     reply_container.replaceChildren();
     status_line.textContent = text.onboarding.meet_otis.waiting_for_otis_line;
+    scroll_viewport_to_top();
     try {
       const api_key = read_stored_api_key();
       if (!api_key) {
