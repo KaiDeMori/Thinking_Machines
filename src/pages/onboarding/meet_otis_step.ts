@@ -274,8 +274,6 @@ async function initialize_meet_otis_step(
       if (closes_meeting) {
         wrapped = true;
         show_wrapped_state();
-      } else {
-        prompt_input.focus();
       }
     } catch (caught_error) {
       status_line.textContent = `${text.conversation.thinking_interrupted} ${
@@ -292,10 +290,9 @@ async function initialize_meet_otis_step(
   if (scene_image) mount_point.append(scene_image);
   mount_point.append(page_heading, reply_container, status_line, composer);
 
+  // The text area is deliberately left unfocused: the person reads the greeting first, then comes to the box on their own.
   if (initial_pending_turn) {
     await run_pending_turn(initial_pending_turn);
-  } else if (!last_turn) {
-    prompt_input.focus();
   } else if (wrapped) {
     show_wrapped_state();
   }
