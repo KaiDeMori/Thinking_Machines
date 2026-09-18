@@ -34,7 +34,7 @@ function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_opt
     },
     language_hint: null,
     conversation_opening: [],
-    standing_note: null,
+    recall_message: null,
     replayed_turns: [],
     new_user_message: { role: "user", content: "Tell me about tides." },
     tool_bundles: [...otis_tool_bundles("user-1"), ...extra_tool_bundles],
@@ -94,14 +94,14 @@ describe("run_otis_turn", () => {
 
   it("composes the conversation in slot order: opening, note, replayed turns, prompt", async () => {
     const conversation_opening = [{ role: "user" as const, content: "topic opening" }];
-    const standing_note = { role: "assistant" as const, content: "the note" };
+    const recall_message = { role: "assistant" as const, content: "the note" };
     const replayed_turns = [
       { role: "user" as const, content: "earlier question" },
       { role: "assistant" as const, content: "earlier reply" },
     ];
     let seen_request: Message_create_params | null = null;
     await run_otis_turn(
-      { ...base_options(), conversation_opening, standing_note, replayed_turns },
+      { ...base_options(), conversation_opening, recall_message, replayed_turns },
       async (_api_key, request) => {
         seen_request = request;
         return reply_ready;
@@ -109,13 +109,13 @@ describe("run_otis_turn", () => {
     );
     expect(seen_request!.messages).toEqual([
       ...conversation_opening,
-      standing_note,
+      recall_message,
       ...replayed_turns,
       { role: "user", content: "Tell me about tides." },
     ]);
   });
 
-  it("omits the standing note's slot entirely, rather than leaving a gap, when it is null", async () => {
+  it("omits the recall message's slot entirely, rather than leaving a gap, when it is null", async () => {
     const conversation_opening = [{ role: "user" as const, content: "topic opening" }];
     const replayed_turns = [{ role: "user" as const, content: "earlier question" }];
     let seen_request: Message_create_params | null = null;

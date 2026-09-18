@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import type { Message_param } from "@src/anthropic/anthropic_types";
 import type { Otis_user_context } from "@src/otis/otis_user_context";
-import { place_standing_note, render_standing_note } from "@src/otis/standing_note";
+import { place_recall_message, render_recall_message } from "@src/otis/recall_message";
 import { person_information_heading } from "@src/storage/person_information_store";
 
 const empty_user_context: Otis_user_context = {
@@ -11,21 +11,21 @@ const empty_user_context: Otis_user_context = {
   language_hint: null,
 };
 
-describe("render_standing_note — the no-record case", () => {
+describe("render_recall_message — the no-record case", () => {
   it("returns null when there is no person record and no page titles", () => {
-    expect(render_standing_note(empty_user_context)).toBeNull();
+    expect(render_recall_message(empty_user_context)).toBeNull();
   });
 
   it("returns null when notebook_page_titles is an empty array rather than null", () => {
     expect(
-      render_standing_note({ ...empty_user_context, notebook_page_titles: [] }),
+      render_recall_message({ ...empty_user_context, notebook_page_titles: [] }),
     ).toBeNull();
   });
 });
 
-describe("render_standing_note — content shape", () => {
+describe("render_recall_message — content shape", () => {
   it("renders both tagged sections with real content, in the overview's tag format", () => {
-    const message = render_standing_note({
+    const message = render_recall_message({
       person_information: "Likes first principles.",
       notebook_page_titles: ["the novel", "recipes"],
       language_hint: "en-US",
@@ -45,7 +45,7 @@ describe("render_standing_note — content shape", () => {
   });
 
   it("lists page titles in the order given", () => {
-    const message = render_standing_note({
+    const message = render_recall_message({
       person_information: "",
       notebook_page_titles: ["zeta", "alpha", "middle"],
       language_hint: null,
@@ -56,7 +56,7 @@ describe("render_standing_note — content shape", () => {
   });
 
   it("ignores language_hint entirely — it never appears in the rendered text", () => {
-    const message = render_standing_note({
+    const message = render_recall_message({
       person_information: "Some notes.",
       notebook_page_titles: null,
       language_hint: "Please reply in German, mixed-mode welcome.",
@@ -67,9 +67,9 @@ describe("render_standing_note — content shape", () => {
   });
 });
 
-describe("render_standing_note — empty sources still render, with a placeholder", () => {
+describe("render_recall_message — empty sources still render, with a placeholder", () => {
   it("renders a placeholder pages section when only the person record exists", () => {
-    const message = render_standing_note({
+    const message = render_recall_message({
       person_information: "",
       notebook_page_titles: null,
       language_hint: null,
@@ -84,7 +84,7 @@ describe("render_standing_note — empty sources still render, with a placeholde
   });
 
   it("renders a placeholder person section when only page titles exist and there is no person record", () => {
-    const message = render_standing_note({
+    const message = render_recall_message({
       person_information: null,
       notebook_page_titles: ["the novel"],
       language_hint: null,
@@ -97,7 +97,7 @@ describe("render_standing_note — empty sources still render, with a placeholde
   });
 
   it("treats a blank (whitespace-only) person_information the same as empty", () => {
-    const message = render_standing_note({
+    const message = render_recall_message({
       person_information: "   \n  ",
       notebook_page_titles: null,
       language_hint: null,
@@ -107,12 +107,12 @@ describe("render_standing_note — empty sources still render, with a placeholde
   });
 });
 
-describe("render_standing_note — escaping", () => {
+describe("render_recall_message — escaping", () => {
   const open = "<shown_in_chat>";
   const escaped_open = "`&lt;shown_in_chat&gt;`";
 
   it("escapes a stray shown_in_chat marker inside person_information", () => {
-    const message = render_standing_note({
+    const message = render_recall_message({
       person_information: `before ${open} after`,
       notebook_page_titles: null,
       language_hint: null,
@@ -123,7 +123,7 @@ describe("render_standing_note — escaping", () => {
   });
 
   it("escapes a stray shown_in_chat marker inside a page title", () => {
-    const message = render_standing_note({
+    const message = render_recall_message({
       person_information: null,
       notebook_page_titles: [`weird ${open} title`],
       language_hint: null,
@@ -134,7 +134,7 @@ describe("render_standing_note — escaping", () => {
   });
 
   it("does not escape the app-authored tag names, heading, or placeholder", () => {
-    const message = render_standing_note({
+    const message = render_recall_message({
       person_information: null,
       notebook_page_titles: ["a page"],
       language_hint: null,
@@ -146,25 +146,25 @@ describe("render_standing_note — escaping", () => {
   });
 });
 
-describe("place_standing_note", () => {
+describe("place_recall_message", () => {
   const conversation_opening: Message_param[] = [{ role: "user", content: "topic opening" }];
-  const standing_note: Message_param = { role: "assistant", content: "the note" };
+  const recall_message: Message_param = { role: "assistant", content: "the note" };
 
-  it("places the note right after the opening", () => {
+  it("places the recall message right after the opening", () => {
     const replayed_turns: Message_param[] = [
       { role: "user", content: "earlier question" },
       { role: "assistant", content: "earlier reply" },
     ];
-    expect(place_standing_note(conversation_opening, replayed_turns, standing_note)).toEqual([
+    expect(place_recall_message(conversation_opening, replayed_turns, recall_message)).toEqual([
       ...conversation_opening,
-      standing_note,
+      recall_message,
       ...replayed_turns,
     ]);
   });
 
-  it("returns the opening and replayed turns unchanged when the note is null", () => {
+  it("returns the opening and replayed turns unchanged when the recall message is null", () => {
     const replayed_turns: Message_param[] = [{ role: "user", content: "earlier question" }];
-    expect(place_standing_note(conversation_opening, replayed_turns, null)).toEqual([
+    expect(place_recall_message(conversation_opening, replayed_turns, null)).toEqual([
       ...conversation_opening,
       ...replayed_turns,
     ]);
