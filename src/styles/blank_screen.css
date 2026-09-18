@@ -24,7 +24,11 @@
   bottom: var(--space-md);
   z-index: 1;
   margin: 0;
-  transition: opacity 300ms ease;
+}
+
+/* Faded out with the veil it sits in, the control must not catch a stray click. */
+.thinking-visual--blank-screen[data-phase="lifted"] .blank-screen-color-control {
+  pointer-events: none;
 }
 
 .blank-screen-color-control input[type="color"] {

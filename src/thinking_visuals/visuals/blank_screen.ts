@@ -39,7 +39,9 @@ export function create_blank_screen(): Active_thinking_visual {
   veil.style.backgroundColor = read_blank_screen_color();
   veil.style.transitionDuration = `${veil_fade_in_milliseconds}ms`;
 
-  element.append(veil, build_color_control(veil));
+  // The control lives inside the veil, so it appears and fades with it: it has no purpose once the veil has lifted.
+  veil.append(build_color_control(veil));
+  element.append(veil);
 
   return {
     element,

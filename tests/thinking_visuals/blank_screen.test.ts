@@ -33,6 +33,11 @@ describe("blank_screen — create_blank_screen", () => {
     expect(visual.element.isConnected).toBe(false);
   });
 
+  it("keeps the colour control inside the veil, so it fades with it", () => {
+    const visual = create_blank_screen();
+    expect(color_input_of(visual.element).closest(".blank-screen-veil")).toBe(veil_of(visual.element));
+  });
+
   it("paints the veil in black until the person chooses a colour", () => {
     const visual = create_blank_screen();
     expect(read_blank_screen_color()).toBe("#000000");

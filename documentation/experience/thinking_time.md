@@ -18,7 +18,7 @@ The worlds, the shelf of styles, custom styles, and the earned topics are in `th
 
 The shelf offers (`thinking_visuals` in `src/thinking_visuals/thinking_visual_catalog.ts`, in shelf order):
 
-- **Blank screen** (🌑) — the base visual: a veil in the person's chosen colour fades in over the page and, when the reply lands, fades out again; the page itself is the rest state. A faint colour control in its bottom-left corner changes the colour, persisted per user. No panel, no styles.
+- **Blank screen** (🌑) — the base visual: a veil in the person's chosen colour fades in over the page and, when the reply lands, fades out again; the page itself is the rest state. A colour control in its bottom-left corner, part of the veil so it appears and fades with it, changes the colour, persisted per user. No panel, no styles.
 - **Clouds in the sky** (☁), **Fractal clouds**, and **Fractal clouds (WebGL)** — the cloud worlds: a calm drifting sky that pulls attention away.
 
 Three further visuals are built but parked out of the shelf for the tester release, held in `parked_thinking_visuals` and still reachable in the dev gallery: **Animated typography** (Aa) — salient words from the conversation, animated over the theme background; **Away** (☕) — the theme background plus a gentle suggestion to leave entirely; **Soundscape** (🎧) — one listening suggestion. Moving an entry back into `thinking_visuals` offers it again.
