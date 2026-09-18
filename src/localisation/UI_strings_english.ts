@@ -15,6 +15,8 @@ export const UI_strings_english = {
   common: {
     home: "Home",
     continue: "Continue",
+    wide_column: "Wide",
+    narrow_column: "Narrow",
     download_started: (filename) => `Download started: ${filename}`,
   },
   config_hub: {
@@ -104,6 +106,8 @@ export const UI_strings_english = {
   prompt_box: {
     first_words_placeholder: "Type your first words.",
     send: "Send",
+    maximize: "Maximize",
+    minimize: "Minimize",
     no_api_key: "No API key stored — open Configuration first.",
     choose_question_first: "Choose a question first.",
     type_something_first: "Type something first.",

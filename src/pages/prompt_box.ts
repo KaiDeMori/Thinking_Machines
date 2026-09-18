@@ -1,3 +1,4 @@
+import "../styles/prompt_box.css";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { execute_pending_turn } from "../otis/topic_turn";
 import { read_stored_api_key } from "../storage/technical_config_storage";
@@ -7,9 +8,13 @@ import {
   save_turn_draft,
 } from "../storage/session_state_store";
 import { append_turn_to_topic, build_pending_turn_record } from "../storage/topic_store";
+import { read_current_user, update_current_user } from "../storage/user_store";
 import type { Topic_session } from "./topic_session";
 
 const autosave_idle_milliseconds = 1000;
+
+const maximize_glyph = "⤢";
+const minimize_glyph = "⤡";
 
 export interface Prompt_box_config {
   get_session: () => Topic_session | null;
@@ -40,6 +45,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   const text = current_UI_strings();
 
   const container = document.createElement("div");
+  container.className = "prompt-box";
 
   const prompt_input = document.createElement("textarea");
   prompt_input.rows = 4;
@@ -51,7 +57,40 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   send_button.textContent = text.prompt_box.send;
   send_button.dataset.submitShortcut = "";
 
+  const size_toggle_button = document.createElement("button");
+  size_toggle_button.type = "button";
+  size_toggle_button.className = "prompt-box-size-toggle";
+
+  const actions_row = document.createElement("div");
+  actions_row.className = "prompt-box-actions";
+  actions_row.append(send_button, size_toggle_button);
+
   const status_line = document.createElement("p");
+
+  // Per user, so the box comes back the size the person left it, on both pages that compose it.
+  let maximized = read_current_user()?.prompt_box_maximized ?? false;
+
+  function apply_size(): void {
+    container.classList.toggle("prompt-box-maximized", maximized);
+    size_toggle_button.textContent = maximized ? minimize_glyph : maximize_glyph;
+    size_toggle_button.title = maximized ? text.prompt_box.minimize : text.prompt_box.maximize;
+  }
+
+  function set_maximized(next_maximized: boolean): void {
+    maximized = next_maximized;
+    update_current_user({ prompt_box_maximized: next_maximized });
+    apply_size();
+    prompt_input.focus();
+  }
+
+  size_toggle_button.addEventListener("click", () => set_maximized(!maximized));
+  prompt_input.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && maximized) {
+      event.preventDefault();
+      set_maximized(false);
+    }
+  });
+  apply_size();
 
   const saved_draft = read_turn_draft();
   if (saved_draft) prompt_input.value = saved_draft;
@@ -69,7 +108,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     void handle_send();
   });
 
-  container.append(prompt_input, send_button, status_line);
+  container.append(prompt_input, actions_row, status_line);
 
   async function autosave_draft(): Promise<void> {
     const text = prompt_input.value;

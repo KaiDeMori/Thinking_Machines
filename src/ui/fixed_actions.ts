@@ -4,6 +4,7 @@ import type { Navigate, Route } from "../app_router";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
 import { clear_active_topic_pointer, clear_turn_draft } from "../storage/session_state_store";
 import { read_current_user } from "../storage/user_store";
+import { column_width_applies_to, read_wide_column, toggle_wide_column } from "./column_width";
 
 export type Fixed_action_position = "top_left" | "top_right" | "bottom_left" | "bottom_centre" | "bottom_right";
 
@@ -33,6 +34,8 @@ export function mount_route_fixed_actions(route: Route, navigate: Navigate): voi
   if (home) fixed_action_slot("top_left").append(build_action_button(home));
   const configuration = configuration_action_for(route, navigate, text);
   if (configuration) fixed_action_slot("top_right").append(build_action_button(configuration));
+  const column_width = column_width_action_for(route, text);
+  if (column_width) fixed_action_slot("bottom_left").append(column_width);
 }
 
 export function fixed_action_slot(position: Fixed_action_position): HTMLElement {
@@ -93,6 +96,31 @@ function home_action_for(route: Route, navigate: Navigate, text: UI_strings): Fi
     default:
       return null;
   }
+}
+
+// The label names the width the click leads to, so the button reads as a verb like the other fixed actions. Both labels are rendered, the inactive one invisible, so the button keeps the width of its wider label when it flips.
+function column_width_action_for(route: Route, text: UI_strings): HTMLButtonElement | null {
+  if (!column_width_applies_to(route)) return null;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "fixed-action-toggle";
+  const wide_label = build_toggle_label(text.common.wide_column);
+  const narrow_label = build_toggle_label(text.common.narrow_column);
+  button.append(wide_label, narrow_label);
+  const reflect = (wide: boolean) => {
+    wide_label.classList.toggle("is-inactive", wide);
+    narrow_label.classList.toggle("is-inactive", !wide);
+  };
+  reflect(read_wide_column());
+  button.addEventListener("click", () => reflect(toggle_wide_column(route)));
+  return button;
+}
+
+function build_toggle_label(label: string): HTMLSpanElement {
+  const span = document.createElement("span");
+  span.className = "fixed-action-toggle-label";
+  span.textContent = label;
+  return span;
 }
 
 function configuration_action_for(route: Route, navigate: Navigate, text: UI_strings): Fixed_action | null {

@@ -4,6 +4,9 @@
   --font-size-base: 1.0625rem;
   --line-height-base: 1.65;
   --measure: 42rem;
+  --text-measure: var(--measure);
+  --wide-column-width: 85%;
+  --prompt-box-maximized-height: 75vh;
   --radius: 0.5rem;
   --field-gap: 0.5rem;
 

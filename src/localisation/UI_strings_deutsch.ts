@@ -15,6 +15,8 @@ export const UI_strings_deutsch = {
   common: {
     home: "Startseite",
     continue: "Weiter",
+    wide_column: "Breit",
+    narrow_column: "Schmal",
     download_started: (filename) => `Download gestartet: ${filename}`,
   },
   config_hub: {
@@ -107,6 +109,8 @@ export const UI_strings_deutsch = {
   prompt_box: {
     first_words_placeholder: "Schreibe deine ersten Worte.",
     send: "Senden",
+    maximize: "Vergrößern",
+    minimize: "Verkleinern",
     no_api_key: "Kein API-Schlüssel gespeichert — öffne zuerst die Konfiguration.",
     choose_question_first: "Wähle zuerst eine Frage.",
     type_something_first: "Schreibe zuerst etwas.",

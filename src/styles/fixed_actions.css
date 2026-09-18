@@ -57,6 +57,19 @@
   color: var(--color-ink-soft);
 }
 
+/* A toggle stacks both of its labels in one cell, so it keeps the width of the wider one. */
+.fixed-action-toggle {
+  display: grid;
+}
+
+.fixed-action-toggle-label {
+  grid-area: 1 / 1;
+}
+
+.fixed-action-toggle-label.is-inactive {
+  visibility: hidden;
+}
+
 .fixed-actions .fixed-action-forward-step,
 .fixed-actions .fixed-action-reveal {
   color: var(--color-accent-ink);

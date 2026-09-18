@@ -44,6 +44,17 @@ body {
   }
 }
 
+/* The wide column, a per-user preference on the reading pages (`column_width.ts`): the column
+   and the text caps inside it widen together, so the reply and the prompt box move as one. A
+   percentage of the body, not of the viewport, so the reserved gutter keeps it centred. */
+:root[data-wide-column] {
+  --text-measure: none;
+}
+
+:root[data-wide-column] #app {
+  max-width: var(--wide-column-width);
+}
+
 h1 {
   font-size: 1.6rem;
   font-weight: 600;
@@ -60,7 +71,7 @@ h2 {
 
 p {
   margin: 0 0 var(--space-md);
-  max-width: var(--measure);
+  max-width: var(--text-measure);
 }
 
 a {
@@ -109,7 +120,7 @@ input {
   padding: var(--space-sm);
   margin: 0 0 var(--field-gap);
   width: 100%;
-  max-width: var(--measure);
+  max-width: var(--text-measure);
 }
 
 select {

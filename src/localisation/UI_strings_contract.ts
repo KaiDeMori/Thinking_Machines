@@ -10,6 +10,8 @@ export interface UI_strings {
   common: {
     home: string;
     continue: string;
+    wide_column: string;
+    narrow_column: string;
     download_started: (filename: string) => string;
   };
   config_hub: {
@@ -92,6 +94,8 @@ export interface UI_strings {
   prompt_box: {
     first_words_placeholder: string;
     send: string;
+    maximize: string;
+    minimize: string;
     no_api_key: string;
     choose_question_first: string;
     type_something_first: string;

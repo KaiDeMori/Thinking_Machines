@@ -1,0 +1,27 @@
+/* Maximized, the box stays in the page flow and only grows tall, so its width is always the
+   column's and it never meets the corner actions. */
+.prompt-box-maximized textarea {
+  height: var(--prompt-box-maximized-height);
+}
+
+.prompt-box-actions {
+  display: flex;
+  align-items: center;
+}
+
+/* The size toggle is a small glyph at the box's bottom-right corner, kept visually apart from
+   Send so it reads as a control of the box, not as an action of the conversation. */
+.prompt-box-size-toggle {
+  margin: 0 0 var(--space-sm) auto;
+  padding: 0 var(--space-xs);
+  border-color: transparent;
+  background: none;
+  color: var(--color-ink-soft);
+  font-size: 1.1em;
+  line-height: 1.4;
+}
+
+.prompt-box-size-toggle:hover:not(:disabled) {
+  color: var(--color-ink);
+  background: var(--color-surface-hover);
+}

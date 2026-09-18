@@ -11,6 +11,7 @@ import { render_user_appearance_page } from "./pages/user_appearance_page";
 import { render_users_page } from "./pages/users_page";
 import { apply_current_user_theme } from "./theme/theme_application";
 import { apply_current_user_font } from "./fonts/font_application";
+import { apply_column_width } from "./ui/column_width";
 import { mount_route_fixed_actions } from "./ui/fixed_actions";
 import { scroll_viewport_to_top } from "./ui/viewport";
 
@@ -50,6 +51,7 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
   const wants_wide_layout =
     route.name === "appearance" || (route.name === "onboarding" && route.step === "appearance");
   mount_point.classList.toggle("app-wide", wants_wide_layout);
+  apply_column_width(route);
 
   // The route's own fixed actions are mounted before the page renders, so a page can add its forward step on top.
   mount_route_fixed_actions(route, navigate);

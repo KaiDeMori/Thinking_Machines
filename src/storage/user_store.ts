@@ -14,6 +14,8 @@ export interface Stored_user {
   expert_world_ids: string[];
   watch_time_by_world: Record<string, number>;
   blank_screen_color: string | null;
+  wide_column: boolean;
+  prompt_box_maximized: boolean;
 }
 
 export function read_all_users(): Stored_user[] {
@@ -119,6 +121,8 @@ function append_new_user(username: string): Stored_user {
     expert_world_ids: [],
     watch_time_by_world: {},
     blank_screen_color: null,
+    wide_column: false,
+    prompt_box_maximized: false,
   };
   write_all_users([...read_all_users(), user]);
   return user;
