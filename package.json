@@ -16,14 +16,13 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.115.0",
-    "@mdit/plugin-tex": "~1.0.2",
+    "@mdit/plugin-tex": "^1.1.1",
     "dompurify": "^3.4.11",
     "katex": "^0.18.7",
-    "markdown-it": "^14.2.0"
+    "markdown-it": "^15.0.2"
   },
   "devDependencies": {
     "@napi-rs/ttf2woff2": "^0.0.5",
-    "@types/markdown-it": "^14.1.2",
     "@types/node": "^26.0.0",
     "jsdom": "^29.1.1",
     "sharp": "^0.35.2",

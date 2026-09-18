@@ -40,3 +40,79 @@ describe("render_markdown_to_safe_html", () => {
     expect(render_markdown_to_safe_html("a < b and 3 > 2")).toContain("a &lt; b and 3 &gt; 2");
   });
 });
+
+describe("render_markdown_to_safe_html formulas", () => {
+  it("renders inline dollar formulas as KaTeX markup with the source gone", () => {
+    const html = render_markdown_to_safe_html("$1/x$: as $x \\to 0$,");
+    expect(html.match(/class="katex"/g)).toHaveLength(2);
+    expect(html).toContain("→");
+    expect(html).not.toContain("$1/x$");
+    expect(html).not.toContain("\\to");
+  });
+
+  it("emits the HTML branch only, without the MathML branch", () => {
+    const html = render_markdown_to_safe_html("$a^2$");
+    expect(html).toContain("katex-html");
+    expect(html).not.toContain("<math");
+  });
+
+  it("keeps a currency amount as text", () => {
+    const html = render_markdown_to_safe_html("Prices: $5 and $10 each.");
+    expect(html).not.toContain("katex");
+    expect(html).toContain("$5 and $10");
+  });
+
+  it("renders a display block on its own lines", () => {
+    const html = render_markdown_to_safe_html("Sum:\n\n$$\n\\sum_{i=1}^{n} i\n$$\n\nafter.");
+    expect(html).toContain("katex-display");
+    expect(html).toContain("after.");
+  });
+
+  it("renders a dollar pair written mid-sentence as display math", () => {
+    const html = render_markdown_to_safe_html("Energy $$E = mc^2$$ then text.");
+    expect(html).toContain("katex-display");
+    expect(html).toContain("then text.");
+    expect(html).not.toContain("$$");
+  });
+
+  it("renders a bracket pair written mid-sentence as display math", () => {
+    const html = render_markdown_to_safe_html("Ratio \\[\\frac{a}{b}\\] then text.");
+    expect(html).toContain("katex-display");
+    expect(html).toContain("then text.");
+    expect(html).not.toContain("\\frac");
+  });
+
+  it("renders a dollar pair opening a line with text after it as display math in the paragraph", () => {
+    const html = render_markdown_to_safe_html("Energy:\n$$E = mc^2$$ then text.\nnext line.");
+    expect(html).toContain("katex-display");
+    expect(html).toContain("then text.");
+    expect(html).toContain("next line.");
+    expect(html).not.toContain("$$");
+  });
+
+  it("renders a bracket inline formula", () => {
+    const html = render_markdown_to_safe_html("Inline \\(a_1 + b_2\\) here.");
+    expect(html).toContain('class="katex"');
+    expect(html).not.toContain("\\(");
+  });
+
+  it("falls back to the source text of a malformed formula instead of failing the reply", () => {
+    const html = render_markdown_to_safe_html("Broken $\\frac{a$ here");
+    expect(html).toContain("\\frac{a");
+    expect(html).toContain("here");
+  });
+
+  it("leaves underscores inside a formula alone while emphasis outside still applies", () => {
+    const html = render_markdown_to_safe_html("Take $x_1 y_2$ and *emphasis*.");
+    expect(html).toContain('class="katex"');
+    expect(html).toContain("<em>emphasis</em>");
+    expect(html).not.toContain("<em>1 y</em>");
+  });
+
+  it("does not render formulas inside code", () => {
+    const html = render_markdown_to_safe_html("A span `$$x$$` and a fence:\n\n```\n$y$\n```\n");
+    expect(html).not.toContain("katex");
+    expect(html).toContain("<code>$$x$$</code>");
+    expect(html).toContain("$y$");
+  });
+});
