@@ -7,6 +7,11 @@
   pointer-events: none;
 }
 
+/* A thinking visual owns the whole viewport; the page's actions wait beneath it until it is left. */
+:root[data-thinking-visual-active] .fixed-actions {
+  visibility: hidden;
+}
+
 .fixed-actions-slot {
   position: absolute;
   display: flex;

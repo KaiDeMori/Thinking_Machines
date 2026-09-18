@@ -37,12 +37,13 @@ describe("thinking_visual_shelf — shipped_buttons_for_world", () => {
     }
   });
 
-  it("gives a world without styles a single button named after the world, with no style_id", () => {
-    const buttons = shipped_buttons_for_world(world("away"));
+  it("gives the blank screen a single button named after the world, with no style_id and a swatch image", () => {
+    const buttons = shipped_buttons_for_world(world("blank_screen"));
     expect(buttons).toHaveLength(1);
-    expect(buttons[0]?.caption).toBe("Away");
-    expect(buttons[0]?.world_id).toBe("away");
+    expect(buttons[0]?.caption).toBe("Blank screen");
+    expect(buttons[0]?.world_id).toBe("blank_screen");
     expect(buttons[0]?.style_id).toBeUndefined();
+    expect(buttons[0]?.image_url.startsWith("data:image/svg+xml,")).toBe(true);
   });
 
   it("every button carries an image and creates a working visual", () => {

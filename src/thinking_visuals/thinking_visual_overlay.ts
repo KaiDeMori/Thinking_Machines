@@ -111,6 +111,8 @@ export function create_thinking_visual_overlay(
     element.hidden = false;
     set_background_inert(true);
     lock_document_scrolling();
+    // The mark lets the fixed actions hide themselves: a visual owns the whole viewport, and a transparent one would otherwise show them through.
+    document.documentElement.dataset.thinkingVisualActive = "";
     document.addEventListener("keydown", handle_keydown);
   }
 
@@ -128,6 +130,7 @@ export function create_thinking_visual_overlay(
     element.hidden = true;
     set_background_inert(false);
     unlock_document_scrolling();
+    delete document.documentElement.dataset.thinkingVisualActive;
     if (previously_focused_element?.isConnected) previously_focused_element.focus();
     previously_focused_element = null;
   }

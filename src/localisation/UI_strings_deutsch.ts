@@ -23,6 +23,9 @@ export const UI_strings_deutsch = {
     reread_intro: "Einführung erneut lesen",
     diagnostics_log: "Diagnoseprotokoll",
   },
+  thinking_visuals: {
+    blank_screen_color: "Farbe ändern",
+  },
   log_export: {
     page_heading: "Diagnoseprotokoll",
     copy: "In die Zwischenablage kopieren",

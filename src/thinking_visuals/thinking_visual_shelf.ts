@@ -9,6 +9,7 @@ import {
   type Fractal_clouds_WebGL_settings,
 } from "./visuals/fractal_clouds_WebGL";
 import { all_custom_styles, subscribe as subscribe_custom_styles, type Custom_style_entry } from "./custom_styles";
+import { blank_screen_swatch_image_url, blank_screen_world_id, read_blank_screen_color } from "./visuals/blank_screen";
 
 export interface Shelf_button_definition {
   world_id: string;
@@ -42,6 +43,15 @@ export function shipped_buttons_for_world(world: Thinking_visual): Shelf_button_
       return shipped_fractal_WebGL_styles().map((style) =>
         style_button(world, style.style_id, style.display_name, () => create_fractal_clouds_WebGL(style.settings)),
       );
+    case blank_screen_world_id:
+      return [
+        {
+          world_id: world.world_id,
+          caption: world.display_name,
+          image_url: blank_screen_swatch_image_url(read_blank_screen_color()),
+          visual: world,
+        },
+      ];
     default:
       return [
         {

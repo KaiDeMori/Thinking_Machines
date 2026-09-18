@@ -22,11 +22,13 @@ The driver/author vocabulary — Scene Time, the transport events, Author Mode, 
 
 ## The worlds
 
+- `blank_screen` — the base visual (`visuals/blank_screen.ts`): a veil in the person's colour, fading in on start and out on finish, with one control — the colour, persisted on the user record as `blank_screen_color`. No panel, no styles.
 - `clouds_in_the_sky` — the modes engine (`src/thinking_visuals/visuals/clouds_in_the_sky.ts`): the Bliss-style scene with the shipped modes. (`clouds_in_the_sky_enhanced.ts` is a lab-only artefact, unused in production.)
 - `fractal_clouds` — the SVG photoreal cloud engine (`visuals/fractal_clouds.ts`): whole-sky noise displacement and fractal cloud edges, drawn through the world's own SVG filters. Built and in the catalog.
 - `fractal_clouds_WebGL` — the GPU sibling of `fractal_clouds` (`visuals/fractal_clouds_WebGL.ts`): the same clouds and shared population engine, drawn on a baked noise texture, with the SVG world's hardcoded values exposed as real fields. Both fractal worlds ship. The engines and their shared substrate are in `cloud_worlds_consolidation.md`.
-- `animated_typography` — built, early; gains the shelf/panel treatment later.
-- `away` — built; no panel, no styles; its watch time is recorded but feeds no earned topic, by design — it accumulates while nobody watches.
+- `animated_typography` — built; parked out of the shelf (`parked_thinking_visuals` in the catalog).
+- `away` — built; parked out of the shelf; no panel, no styles.
+- `soundscape` — built; parked out of the shelf (`soundscapes/Soundscapes.md`).
 - `starfield` — finished in another workspace; parked.
 
 The meadow: the hills with growing grass and flowers (lab: `src/dev/lab/enhanced_hills.html`) become one shared component grounding both cloud worlds. The scene starts at an empty hill; grass grows almost imperceptibly; flowers start later and grow slower; both cap into a stable, complete scene that outlasts the clearing sky. Change too slow to watch rewards leaving and returning — the same register as the ambient readiness cue.
@@ -35,7 +37,7 @@ The meadow: the hills with growing grass and flowers (lab: `src/dev/lab/enhanced
 
 The shelf replaces the icon-only row on the waiting screen. Every selectable visual is one button — an image with a caption beneath — so selection happens on the waiting screen and the visual itself needs no selection UI. It has two bands: a top band of the shipped styles, clustered by world in fixed order, and a bottom band of the user's saved styles, all worlds intermixed in creation order, with a thin seam between them that appears only once the user has styles. The split freezes the shipped buttons' positions — saving a style only grows the bottom band, never reflows the top — and mixing worlds costs nothing, since each style's world is carried by its emblem. Custom styles are per-user; a saved style's image is its emblem (a 128px thumbnail painted offline from the settings, recognition over fidelity), while shipped buttons use a prepared image.
 
-Built. The shipped styles are the `clouds_in_the_sky` modes, `fractal_clouds`' one Natural style, `fractal_clouds_WebGL`'s one Natural (WebGL) style, and one button each for `animated_typography`, `away`, and `soundscape`. Every styled world's buttons carry their own per-style emblem image (`{world_id}_{style_id}`); the shared `Mode_placeholder` remains only for the styleless worlds (`animated_typography`, `away`, `soundscape`). Every button also shows its world's `hint_icon` in the corner, with the world's `display_name` as a hover tooltip. The icon pins its color and font-family rather than the usual theme tokens, and its glyph carries the emoji variation selector (`U+FE0F`) — otherwise a bundled reading font can render its own glyph for the symbol instead of the system's color-emoji one. Build details: `custom_styles_plan.md` and `cloud_worlds_consolidation.md`.
+Built. The shipped buttons are the blank screen's one button (its image an inline swatch of the current colour), the `clouds_in_the_sky` modes, `fractal_clouds`' one Natural style, and `fractal_clouds_WebGL`'s one Natural (WebGL) style. Every styled world's buttons carry their own per-style emblem image (`{world_id}_{style_id}`); the shared `Mode_placeholder` remains for any styleless world without an image of its own. Every button also shows its world's `hint_icon` in the corner, with the world's `display_name` as a hover tooltip. The icon pins its color and font-family rather than the usual theme tokens, and its glyph carries the emoji variation selector (`U+FE0F`) — otherwise a bundled reading font can render its own glyph for the symbol instead of the system's color-emoji one. Build details: `custom_styles_plan.md` and `cloud_worlds_consolidation.md`.
 
 ## In-visual tuning
 
@@ -87,7 +89,7 @@ Recording and evaluating are two separate steps. A visualization never knows abo
 
 Built.
 
-**Evaluate.** There is exactly one dynamic topic-button, and there will only ever be one. Its `should_appear` sums the three cloud worlds' totals (`clouds_in_the_sky`, `fractal_clouds`, `fractal_clouds_WebGL`) and compares against one threshold — both plain consts in `dynamic_topics.ts`, no group abstraction. `animated_typography` and `away` are recorded but feed no button. Crossing the threshold makes the clouds button appear on the topics page — a deterministic offer, never in-conversation behavior. Because totals only grow and durations are never negative, the sum is monotonic: once it crosses the threshold it stays crossed, so "earned forever" falls out of the sum with no separate flag to persist. The button label is a localized UI string, separate from the intent it opens. Otis is transparent about the measurement when asked: the app counts watch time and said so, understanding over magic.
+**Evaluate.** There is exactly one dynamic topic-button, and there will only ever be one. Its `should_appear` sums the three cloud worlds' totals (`clouds_in_the_sky`, `fractal_clouds`, `fractal_clouds_WebGL`) and compares against one threshold — both plain consts in `dynamic_topics.ts`, no group abstraction. `blank_screen` and the parked worlds are recorded but feed no button. Crossing the threshold makes the clouds button appear on the topics page — a deterministic offer, never in-conversation behavior. Because totals only grow and durations are never negative, the sum is monotonic: once it crosses the threshold it stays crossed, so "earned forever" falls out of the sum with no separate flag to persist. The button label is a localized UI string, separate from the intent it opens. Otis is transparent about the measurement when asked: the app counts watch time and said so, understanding over magic.
 
 ## The clouds realm
 

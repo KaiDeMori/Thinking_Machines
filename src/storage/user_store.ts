@@ -13,6 +13,7 @@ export interface Stored_user {
   font_size: string | null;
   expert_world_ids: string[];
   watch_time_by_world: Record<string, number>;
+  blank_screen_color: string | null;
 }
 
 export function read_all_users(): Stored_user[] {
@@ -117,6 +118,7 @@ function append_new_user(username: string): Stored_user {
     font_size: null,
     expert_world_ids: [],
     watch_time_by_world: {},
+    blank_screen_color: null,
   };
   write_all_users([...read_all_users(), user]);
   return user;

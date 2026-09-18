@@ -23,6 +23,9 @@ export const UI_strings_english = {
     reread_intro: "Re-read the intro",
     diagnostics_log: "Diagnostics log",
   },
+  thinking_visuals: {
+    blank_screen_color: "Change the colour",
+  },
   log_export: {
     page_heading: "Diagnostics log",
     copy: "Copy to clipboard",

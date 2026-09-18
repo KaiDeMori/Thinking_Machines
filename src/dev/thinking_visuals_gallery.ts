@@ -1,5 +1,5 @@
 import "../styles/theme_tokens.css";
-import { thinking_visuals } from "../thinking_visuals/thinking_visual_catalog";
+import { parked_thinking_visuals, thinking_visuals } from "../thinking_visuals/thinking_visual_catalog";
 import type { Active_thinking_visual, Thinking_visual, Thinking_visual_context } from "../thinking_visuals/thinking_visual";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
 import { create_clouds_in_the_sky, shipped_cloud_modes, type Active_clouds_in_the_sky, type Clouds_in_the_sky_settings } from "../thinking_visuals/visuals/clouds_in_the_sky";
@@ -230,7 +230,7 @@ show_world_settings(gallery_worlds[0]);
 style_buttons[0]?.click();
 
 add_group("Visuals");
-for (const visual of thinking_visuals) {
+for (const visual of [...thinking_visuals, ...parked_thinking_visuals]) {
   if (gallery_worlds.some((world) => world.world_id === visual.world_id)) continue;
   add_button(`${visual.hint_icon} ${visual.display_name}`, () => activate_visual(visual));
 }

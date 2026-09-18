@@ -19,6 +19,9 @@ export interface UI_strings {
     reread_intro: string;
     diagnostics_log: string;
   };
+  thinking_visuals: {
+    blank_screen_color: string;
+  };
   log_export: {
     page_heading: string;
     copy: string;

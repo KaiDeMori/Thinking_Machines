@@ -1,0 +1,54 @@
+.thinking-visual--blank-screen {
+  background: transparent;
+}
+
+.blank-screen-veil {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition-property: opacity;
+  transition-timing-function: ease-in-out;
+}
+
+.thinking-visual--blank-screen[data-phase="veiled"] .blank-screen-veil {
+  opacity: 1;
+}
+
+.thinking-visual--blank-screen[data-phase="lifted"] .blank-screen-veil {
+  opacity: 0;
+}
+
+/* Kept faint so it never competes with the emptiness; it shows itself on hover and focus. */
+.blank-screen-color-control {
+  position: absolute;
+  left: var(--space-md);
+  bottom: var(--space-md);
+  z-index: 1;
+  margin: 0;
+  transition: opacity 300ms ease;
+}
+
+.blank-screen-color-control:hover,
+.blank-screen-color-control:focus-within {
+  opacity: 1;
+}
+
+.blank-screen-color-control input[type="color"] {
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(128, 128, 128, 0.7);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.blank-screen-color-control input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.blank-screen-color-control input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
