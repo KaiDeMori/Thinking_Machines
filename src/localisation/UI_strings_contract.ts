@@ -74,7 +74,13 @@ export interface UI_strings {
     language_heading: string;
     theme_heading: string;
     visual_representation_heading: string;
-    theme_options: { light: string; dark: string; pastel: string };
+    theme_options: {
+      light: string;
+      black_on_white: string;
+      dark: string;
+      white_on_black: string;
+      pastel: string;
+    };
     visual_none_label: string;
     reading_font_heading: string;
     code_font_heading: string;

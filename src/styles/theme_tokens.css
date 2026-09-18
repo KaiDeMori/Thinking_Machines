@@ -37,6 +37,35 @@
   --color-accent-ink: #142019;
 }
 
+/* The two pure themes: canvas and ink at the extremes, the accent equal to the ink so the primary
+   actions invert, and greys only for the secondary roles (muted text, borders, hover and code
+   backgrounds). Surfaces equal the canvas, so nothing reads as an off-white card. */
+:root[data-theme="black_on_white"] {
+
+  color-scheme: light;
+  --color-canvas: #ffffff;
+  --color-ink: #000000;
+  --color-ink-soft: #444444;
+  --color-surface: #ffffff;
+  --color-surface-hover: #e6e6e6;
+  --color-border: #808080;
+  --color-accent: #000000;
+  --color-accent-ink: #ffffff;
+}
+
+:root[data-theme="white_on_black"] {
+
+  color-scheme: dark;
+  --color-canvas: #000000;
+  --color-ink: #ffffff;
+  --color-ink-soft: #bbbbbb;
+  --color-surface: #000000;
+  --color-surface-hover: #262626;
+  --color-border: #808080;
+  --color-accent: #ffffff;
+  --color-accent-ink: #000000;
+}
+
 :root[data-theme="pastel"] {
 
   color-scheme: light;

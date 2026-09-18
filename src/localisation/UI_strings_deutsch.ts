@@ -91,7 +91,9 @@ export const UI_strings_deutsch = {
     visual_representation_heading: "Visuelle Darstellung",
     theme_options: {
       light: "hell (positiv-bias)",
+      black_on_white: "schwarz auf weiß",
       dark: "dunkel (negativ-bias)",
+      white_on_black: "weiß auf schwarz",
       pastel: "pastell (niedlich-bias 😊)",
     },
     visual_none_label: "Keine",

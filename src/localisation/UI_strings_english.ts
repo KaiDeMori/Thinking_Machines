@@ -88,7 +88,9 @@ export const UI_strings_english = {
     visual_representation_heading: "Visual representation",
     theme_options: {
       light: "light (positive-bias)",
+      black_on_white: "black on white",
       dark: "dark (negative-bias)",
+      white_on_black: "white on black",
       pastel: "pastel (cute-bias 😊)",
     },
     visual_none_label: "None",

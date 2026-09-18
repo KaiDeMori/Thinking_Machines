@@ -49,7 +49,7 @@ A resolved failure turn renders its system notice (`otis/system_notices.md`) and
 
 ## Theming
 
-Themes switch via a `data-theme` attribute on the root plus scoped CSS custom properties, hand-rolled (`src/styles/theme_tokens.css`, applied by `src/theme/theme_application.ts`). Built themes: light, dark, pastel. `src/app_router.ts` re-applies the current user's theme on every navigation. Themes apply to the app only — never to the cloud worlds (see CSS domains).
+Themes switch via a `data-theme` attribute on the root plus scoped CSS custom properties, hand-rolled (`src/styles/theme_tokens.css`, applied by `src/theme/theme_application.ts`). Built themes, in the order the appearance controls offer them: light, black on white, dark, white on black, pastel. The `theme_ids` list in `theme_application.ts` is the single source — the resolver accepts exactly those ids and falls back to light, the option row reads the list, and the string catalogs carry one label per id. The two pure themes set canvas and ink to `#ffffff` and `#000000` (and the reverse), keep the accent equal to the ink so the primary actions invert, make the surfaces equal to the canvas, and use greys only for the secondary roles: muted text, borders, hover and code backgrounds. `src/app_router.ts` re-applies the current user's theme on every navigation. Themes apply to the app only — never to the cloud worlds (see CSS domains).
 
 ## CSS domains
 
