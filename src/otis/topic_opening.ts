@@ -6,7 +6,7 @@ const topic_opening_template = "<topic_label>\n\n{{topic_label}}\n\n</topic_labe
 
 const absent_topic_label = "(no topic label yet)";
 
-// The conversation's first message, rendered once when the topic is created and static thereafter. It gives the topic a home in the transcript and supplies the stored user message the assistant-voiced standing note must follow.
+// The conversation's first message, rendered once when the topic is created and static thereafter. It gives the topic a home in the transcript and supplies the stored user message the assistant-voiced recall message must follow.
 export function render_topic_opening(): Message_param {
   return {
     role: "user",

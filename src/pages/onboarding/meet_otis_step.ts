@@ -13,7 +13,7 @@ import { render_meeting_opening } from "../../otis/meeting_opening";
 import { build_user_context_for_current_user } from "../../otis/otis_user_context";
 import { realm_tool_bundle } from "../../otis/realm_tools";
 import { run_otis_turn } from "../../otis/run_otis_turn";
-import { render_standing_note } from "../../otis/standing_note";
+import { render_recall_message } from "../../otis/recall_message";
 import { otis_tool_bundles, type Tool_bundle } from "../../otis/tool_composition";
 import {
   compose_new_user_message,
@@ -245,7 +245,7 @@ async function initialize_meet_otis_step(
         },
         language_hint: user_context.language_hint,
         conversation_opening: render_meeting_opening(text.onboarding.meet_otis),
-        standing_note: render_standing_note(user_context),
+        recall_message: render_recall_message(user_context),
         replayed_turns: replayed_prefix_from_turns(turns.slice(0, -1)),
         new_user_message,
         tool_bundles: [...otis_tool_bundles(user_id), realm_tool_bundle, end_meeting_bundle],

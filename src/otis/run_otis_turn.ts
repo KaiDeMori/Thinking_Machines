@@ -8,16 +8,16 @@ import type { Message_param } from "../anthropic/anthropic_types";
 import type { Usage_context } from "../anthropic/record_model_usage";
 import { read_cache_enabled, read_cache_TTL } from "../storage/technical_config_storage";
 import { assemble_otis_prompt, type Otis_prose_layers } from "./otis_prompt_assembler";
-import { place_standing_note } from "./standing_note";
+import { place_recall_message } from "./recall_message";
 import { compose_tool_bundles, type Tool_bundle } from "./tool_composition";
 
 export interface Run_otis_turn_options {
   api_key: string;
   prose_layers: Otis_prose_layers;
   language_hint: string | null;
-  // Kept separate so place_standing_note alone positions the standing note in the conversation; callers just hand over the raw pieces.
+  // Kept separate so place_recall_message alone positions the recall message in the conversation; callers just hand over the raw pieces.
   conversation_opening: Message_param[];
-  standing_note: Message_param | null;
+  recall_message: Message_param | null;
   replayed_turns: Message_param[];
   // Kept separate so the caller can pass the same value straight through to the stored transcript.
   new_user_message: Message_param;
@@ -42,7 +42,7 @@ export async function run_otis_turn(
     prose_layers: options.prose_layers,
     language_hint: options.language_hint,
     conversation: [
-      ...place_standing_note(options.conversation_opening, options.replayed_turns, options.standing_note),
+      ...place_recall_message(options.conversation_opening, options.replayed_turns, options.recall_message),
       options.new_user_message,
     ],
     model: options.model,

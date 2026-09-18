@@ -6,7 +6,7 @@ import { escape_shown_in_chat_markers } from "./shown_in_chat";
 const empty_state_placeholder = "(empty — nothing written here yet)";
 
 // Rendered fresh from the stores at request-composition time and never persisted.
-export function render_standing_note(user_context: Otis_user_context): Message_param | null {
+export function render_recall_message(user_context: Otis_user_context): Message_param | null {
   const page_titles = user_context.notebook_page_titles ?? [];
   if (user_context.person_information === null && page_titles.length === 0) return null;
 
@@ -32,11 +32,11 @@ function render_tag_section(tag: string, content: string): string {
   return `<${tag}>\n\n${content}\n\n</${tag}>`;
 }
 
-export function place_standing_note(
+export function place_recall_message(
   conversation_opening: Message_param[],
   replayed_turns: Message_param[],
-  standing_note: Message_param | null,
+  recall_message: Message_param | null,
 ): Message_param[] {
-  if (!standing_note) return [...conversation_opening, ...replayed_turns];
-  return [...conversation_opening, standing_note, ...replayed_turns];
+  if (!recall_message) return [...conversation_opening, ...replayed_turns];
+  return [...conversation_opening, recall_message, ...replayed_turns];
 }

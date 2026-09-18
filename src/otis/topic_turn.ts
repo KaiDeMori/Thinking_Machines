@@ -19,7 +19,7 @@ import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
 import { escape_shown_in_chat_markers } from "./shown_in_chat";
 import { otis_tool_bundles } from "./tool_composition";
 import { read_current_user } from "../storage/user_store";
-import { render_standing_note } from "./standing_note";
+import { render_recall_message } from "./recall_message";
 import {
   read_active_topic,
   record_send_attempt,
@@ -114,13 +114,13 @@ async function execute_pending_turn_unguarded(
     outcome = await resolve_thinking_visuals_debug_outcome();
   } else {
     const user_context = await build_user_context_for_current_user();
-    const standing_note = render_standing_note(user_context);
+    const recall_message = render_recall_message(user_context);
     outcome = await run_otis_turn({
       api_key,
       prose_layers: build_prose_layers(selected_intent),
       language_hint: user_context.language_hint,
       conversation_opening,
-      standing_note,
+      recall_message,
       replayed_turns: replayed_prefix_from_turns(prior_complete_turns),
       new_user_message,
       tool_bundles: [
@@ -244,7 +244,7 @@ export function tool_use_ids_in_transcript_order(messages: Message_param[]): str
   });
 }
 
-// Escaped so no stray <shown_in_chat> marker survives. Person and notebook state ride the standing note, the language hint the system prompt — this carries only the prompt.
+// Escaped so no stray <shown_in_chat> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries only the prompt.
 export function compose_new_user_message(new_user_prompt: string): Message_param {
   return { role: "user", content: escape_shown_in_chat_markers(new_user_prompt) };
 }

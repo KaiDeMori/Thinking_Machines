@@ -4,7 +4,7 @@ Two separate stores that Otis maintains through narrow tools. The behavioural di
 
 ## The notebook
 
-Each user has one notebook: a set of named subject pages. A page is a title plus markdown content. Every page is a subject page; there are no reserved or special pages. Storage is one record per user in the `notebooks` IndexedDB store (`src/storage/notebook_store.ts`): `user_id` plus a map of page title → content. Page titles ride in the standing note every turn (`otis/prompt_composition.md`); bodies are read on demand.
+Each user has one notebook: a set of named subject pages. A page is a title plus markdown content. Every page is a subject page; there are no reserved or special pages. Storage is one record per user in the `notebooks` IndexedDB store (`src/storage/notebook_store.ts`): `user_id` plus a map of page title → content. Page titles ride in the recall message every turn (`otis/prompt_composition.md`); bodies are read on demand.
 
 Five tools (`src/otis/notebook_tools.ts`), each `strict`:
 
@@ -20,7 +20,7 @@ Every result is one line of plain language plus the `is_error` flag, and every e
 
 Otis's persistent read of the person — its honest, lightly-held model of who it is thinking with — is a single markdown string per user, kept outside the notebook, under the display heading `Who I'm thinking with`. Storage is one record per user in the `person_information` store (`src/storage/person_information_store.ts`): `user_id` plus `content`.
 
-Its full content rides in the standing note on every prompt, so Otis never reads it back through a tool. Because it is a permanent, always-present singleton, the only operation it needs is a write:
+Its full content rides in the recall message on every prompt, so Otis never reads it back through a tool. Because it is a permanent, always-present singleton, the only operation it needs is a write:
 
 - `person_information_write(full_content)` — replace the whole content (never an append). It always succeeds once the record exists; a missing `full_content` is the only error.
 
