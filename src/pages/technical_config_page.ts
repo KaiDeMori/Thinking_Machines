@@ -1,6 +1,8 @@
-import type { Navigate, Route } from "../app_router";
+import type { Navigate } from "../app_router";
 import { verify_api_key_connection } from "../anthropic/anthropic_client_seam";
 import { is_well_formed_anthropic_api_key } from "../anthropic/api_key_format";
+import { build_restore_backup_control } from "../backup/restore_backup_control";
+import { determine_initial_route } from "../initial_route";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { preload_then_enter } from "../preload/asset_preloading";
 import {
@@ -33,8 +35,9 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   mount_point.replaceChildren();
 
   const text = current_UI_strings();
-  const onward_route = continue_route();
-  const is_returning_user = read_current_user() !== null;
+  // No stored key means this install has not been through its first startup: the fonts are cold and there is no page to return to. That holds on a fresh install and after a backup is restored into one.
+  const is_first_startup = read_stored_api_key() === null;
+  const has_current_user = read_current_user() !== null;
 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.config_hub.technical_config;
@@ -102,8 +105,8 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     const outcome = await verify_api_key_connection(api_key_value);
     if (outcome.status === "connection_ok") {
       write_stored_api_key(api_key_value);
-      if (is_returning_user) navigate(onward_route);
-      else void preload_then_enter(navigate, onward_route);
+      if (is_first_startup) void preload_then_enter(navigate, determine_initial_route());
+      else navigate({ name: "config_hub" });
       return;
     }
 
@@ -136,8 +139,11 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     caching_heading,
     cache_label,
   );
-}
 
-function continue_route(): Route {
-  return read_current_user() === null ? { name: "onboarding", step: "language" } : { name: "config_hub" };
+  // A fresh install has nothing to overwrite and no other way to reach a restore; once a user exists, the backup page under Configuration takes over.
+  if (!has_current_user) {
+    const restore_heading = document.createElement("h2");
+    restore_heading.textContent = text.technical_config.restore_backup_heading;
+    mount_point.append(restore_heading, build_restore_backup_control());
+  }
 }

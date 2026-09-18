@@ -51,6 +51,28 @@ Persistence moves ahead of the network call so neither a reload before sending n
 
 One big context: the full transcript is always what gets replayed, and in practice that is all that is needed. If a conversation ever genuinely outgrows the model's window, that surfaces as `context_exhausted` and trimming is a design decision to make then — nothing is scheduled (`platform/model_providers.md`).
 
-## Backup and restore (planned, M8)
+## Backup and restore
 
-A one-click export of all relevant data and config into a downloadable zip, with a matching restore, using a JS zip library. It must mirror both scopes: per-user IndexedDB (topics, notebooks, person information, conversations) plus the per-user session-state blob, and per-install localStorage (the API key, the cache configuration). Deliberately last, because it mirrors the whole persistence schema and would resist every schema change; pre-release storage is reset freely, so there is no migration to preserve.
+Configuration → Backup and restore (`src/pages/backup_restore_page.ts`, modules under `src/backup/`). A backup is one zip archive of the whole install — every user, never a per-user cut — and a restore replaces everything with the archive's contents. There is no merging, and the user is warned before the overwrite. The zip is built and read with `fflate`.
+
+### What the backup holds
+
+The backup enumerates storage at runtime rather than naming each entry (`src/backup/persistence_sweep.ts`): every localStorage key with the `thinking_machines.` prefix, as its raw string, and every object store of the `thinking_machines` database, read whole. A key or store added later is picked up without the sweep knowing about it. Deliberately left out:
+
+- `thinking_machines.anthropic_api_key` — per install, never written to an archive, and untouched by a restore.
+- `thinking_machines_log` — the diagnostics log database.
+- `otis_logging_enabled` — the console log stream flag.
+- `thinking_machines.onboarding_user_id` in sessionStorage — the per-tab onboarding pointer.
+- The dev gallery's `thinking_visuals_gallery/…` keys.
+
+### The archive
+
+`src/backup/backup_archive.ts`. Layout: `manifest.json` (format name, format version, creation time), `local_storage.json` (key to raw string), `indexed_db/<store>.json` (the store's records as JSON), and `blobs/<index>.<extension>` (each Blob found inside a record, stored uncompressed; the record holds a typed reference in its place). Every record is walked completely: JSON values pass, a Blob is externalised, and any other value the structured clone could hold (a `Date`, a `Map`) fails the backup with the record's location, so a new kind of stored value is refused loudly rather than written out mangled. Today the only Blob is the custom style's `image_blob`.
+
+The archive is handed to the browser as an ordinary download named `OTIS_backup_<YYYY-MM-DD>_<HH-mm>.zip` in local time (`src/ui/file_download.ts`). Whether a save dialog appears or the file lands in the downloads folder is the browser's own setting; this is the one download route every browser offers, and no Chromium-only file-system API is used.
+
+### Restore
+
+`src/backup/restore_backup.ts`. The archive is parsed and checked in memory before the user is asked anything. An unreadable file — not a zip, no manifest, another format version, a missing blob — is refused as not a backup; an archive whose set of object stores differs from the live database's is refused as made with a different version of the app, with no migration, per the pre-release rule. A native confirm dialog then names the backup's creation time and states that everything currently stored will be replaced. On confirmation the object stores are cleared and refilled in one transaction across all of them, so the replacement lands whole or not at all; the localStorage keys are replaced only after that transaction has committed; then the page reloads, so every in-memory cache rebuilds from storage and the app comes back at the restored current user and active Topic.
+
+The restore control (`src/backup/restore_backup_control.ts`) also appears on the technical configuration page at first startup, so a fresh install can be restored before any key is entered — `experience/application_flow.md`.

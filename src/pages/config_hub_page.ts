@@ -25,6 +25,11 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
   technical_config_button.textContent = text.config_hub.technical_config;
   technical_config_button.addEventListener("click", () => navigate({ name: "technical_config" }));
 
+  const backup_restore_button = document.createElement("button");
+  backup_restore_button.type = "button";
+  backup_restore_button.textContent = text.config_hub.backup_restore;
+  backup_restore_button.addEventListener("click", () => navigate({ name: "backup_restore" }));
+
   const reread_intro_button = document.createElement("button");
   reread_intro_button.type = "button";
   reread_intro_button.textContent = text.config_hub.reread_intro;
@@ -42,6 +47,7 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
     users_button,
     appearance_button,
     technical_config_button,
+    backup_restore_button,
     reread_intro_button,
     diagnostics_log_button,
   );

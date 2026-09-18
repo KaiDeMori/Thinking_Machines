@@ -10,14 +10,31 @@ export interface UI_strings {
   common: {
     home: string;
     continue: string;
+    download_started: (filename: string) => string;
   };
   config_hub: {
     page_heading: string;
     users: string;
     appearance: string;
     technical_config: string;
+    backup_restore: string;
     reread_intro: string;
     diagnostics_log: string;
+  };
+  backup_restore: {
+    page_heading: string;
+    backup_heading: string;
+    backup_explanation: string;
+    create_backup: string;
+    backup_failed: (detail: string) => string;
+    restore_heading: string;
+    restore_explanation: string;
+    restore_from_file: string;
+    confirm_overwrite: (created_at: Date) => string;
+    restoring: string;
+    not_a_backup: string;
+    schema_mismatch: string;
+    restore_failed: (detail: string) => string;
   };
   thinking_visuals: {
     blank_screen_color: string;
@@ -27,6 +44,7 @@ export interface UI_strings {
     copy: string;
     copied: string;
     copy_failed: string;
+    save_to_file: string;
     close: string;
     empty: string;
   };
@@ -92,6 +110,7 @@ export interface UI_strings {
     cache_option_5m: string;
     cache_option_1h: string;
     cache_option_no_caching: string;
+    restore_backup_heading: string;
   };
   preload: {
     message: string;

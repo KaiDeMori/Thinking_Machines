@@ -1,6 +1,7 @@
 import type { UI_strings } from "./UI_strings_contract";
 
 const shelf_date_format = new Intl.DateTimeFormat("de", { dateStyle: "medium" });
+const backup_date_format = new Intl.DateTimeFormat("de", { dateStyle: "medium", timeStyle: "short" });
 
 export const UI_strings_deutsch = {
   home: {
@@ -14,14 +15,41 @@ export const UI_strings_deutsch = {
   common: {
     home: "Startseite",
     continue: "Weiter",
+    download_started: (filename) => `Download gestartet: ${filename}`,
   },
   config_hub: {
     page_heading: "Konfiguration",
     users: "Benutzer",
     appearance: "Darstellung",
     technical_config: "Technische Konfiguration",
+    backup_restore: "Sicherung und Wiederherstellung",
     reread_intro: "Einführung erneut lesen",
     diagnostics_log: "Diagnoseprotokoll",
+  },
+  backup_restore: {
+    page_heading: "Sicherung und Wiederherstellung",
+    backup_heading: "Sicherung",
+    backup_explanation:
+      "Eine Sicherung enthält alles, was Otis in diesem Browser speichert: jeden Benutzer mit seinen " +
+      "Themen, seinem Notizbuch, seinen Gesprächen, eigenen Stilen und Einstellungen. Der API-Schlüssel " +
+      "und das Diagnoseprotokoll sind nicht enthalten.",
+    create_backup: "Sicherung erstellen",
+    backup_failed: (detail) => `Die Sicherung konnte nicht erstellt werden. ${detail}`,
+    restore_heading: "Wiederherstellung",
+    restore_explanation:
+      "Die Wiederherstellung ersetzt alles, was Otis derzeit in diesem Browser speichert, durch den " +
+      "Inhalt der Sicherung. Der API-Schlüssel bleibt unverändert.",
+    restore_from_file: "Aus einer Sicherungsdatei wiederherstellen…",
+    confirm_overwrite: (created_at) =>
+      `Die Sicherung vom ${backup_date_format.format(created_at)} wiederherstellen?\n\n` +
+      "Alles, was Otis derzeit in diesem Browser speichert — jeder Benutzer, jedes Thema, Notizbuch, " +
+      "Gespräch, jeder eigene Stil und jede Einstellung — wird ersetzt. Das lässt sich nicht rückgängig " +
+      "machen.",
+    restoring: "Wird wiederhergestellt…",
+    not_a_backup: "Diese Datei ist keine OTIS-Sicherung.",
+    schema_mismatch:
+      "Diese Sicherung stammt aus einer anderen Version von Otis und kann nicht wiederhergestellt werden.",
+    restore_failed: (detail) => `Die Wiederherstellung ist fehlgeschlagen. ${detail}`,
   },
   thinking_visuals: {
     blank_screen_color: "Farbe ändern",
@@ -31,6 +59,7 @@ export const UI_strings_deutsch = {
     copy: "In die Zwischenablage kopieren",
     copied: "Kopiert.",
     copy_failed: "Kopieren fehlgeschlagen — markiere den Text und kopiere ihn von Hand.",
+    save_to_file: "Als Datei speichern",
     close: "Schließen",
     empty: "Das Protokoll ist leer.",
   },
@@ -100,6 +129,7 @@ export const UI_strings_deutsch = {
     cache_option_5m: "5 Minuten",
     cache_option_1h: "1 Stunde",
     cache_option_no_caching: "Kein Caching",
+    restore_backup_heading: "Eine Sicherung wiederherstellen",
   },
   preload: {
     message: "Lädt…",

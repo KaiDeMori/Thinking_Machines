@@ -1,3 +1,4 @@
+import { render_backup_restore_page } from "./pages/backup_restore_page";
 import { render_conversation_page } from "./pages/conversation_page";
 import { render_config_hub_page } from "./pages/config_hub_page";
 import { render_home_page } from "./pages/home_page";
@@ -30,6 +31,7 @@ export type Route =
   | { name: "users" }
   | { name: "appearance" }
   | { name: "reread_intro" }
+  | { name: "backup_restore" }
   | { name: "topic_start" }
   | { name: "conversation" };
 
@@ -71,6 +73,8 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
       return render_user_appearance_page(mount_point, navigate);
     case "reread_intro":
       return render_reread_intro_page(mount_point);
+    case "backup_restore":
+      return render_backup_restore_page(mount_point);
     case "topic_start":
       return render_topic_start_page(mount_point, navigate);
     case "conversation":

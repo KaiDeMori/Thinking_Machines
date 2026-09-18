@@ -12,7 +12,7 @@ The app is a plain static site: no server-side code, opens in any common browser
 
 ## Build stack
 
-Vite plus TypeScript (strict), Vitest for tests. Runtime dependencies are the Anthropic SDK (`@anthropic-ai/sdk`), `markdown-it`, `@mdit/plugin-tex`, `katex`, and `dompurify`. Dev dependencies include `sharp` and `@napi-rs/ttf2woff2` (asset and font conversion) and `jsdom` (test DOM).
+Vite plus TypeScript (strict), Vitest for tests. Runtime dependencies are the Anthropic SDK (`@anthropic-ai/sdk`), `markdown-it`, `@mdit/plugin-tex`, `katex`, `dompurify`, and `fflate` (the backup archive). Dev dependencies include `sharp` and `@napi-rs/ttf2woff2` (asset and font conversion) and `jsdom` (test DOM).
 
 `vite.config.ts` sets `base: "./"` and the `@src` → `src` alias, and configures Vitest (`jsdom`, globals, `tests/**/*.test.ts`). `tsconfig.json` is strict, ES2022, bundler resolution, `noUnusedLocals`/`noUnusedParameters`/`noFallthroughCasesInSwitch`, `resolveJsonModule`.
 
@@ -37,7 +37,7 @@ Two transports carry the same entries, each behind its own flag in `file_log.ts`
 
 Both transports are off under the test runner.
 
-The export: Configuration → Diagnostics log, or `Ctrl+Shift+F` on any page, opens a fullscreen overlay (`src/diagnostics/log_export_overlay.ts`) showing the stored entries in a text area with a copy-to-clipboard button; a `# <key>` heading marks every change of log key. The overlay mounts on the body, not the app root, so it opens even when a page failed to render; `Escape` closes it. A tester pastes the copied text into a message. Copying uses the clipboard API and falls back to selecting the text and issuing the copy command, which also works over plain HTTP.
+The export: Configuration → Diagnostics log, or `Ctrl+Shift+F` on any page, opens a fullscreen overlay (`src/diagnostics/log_export_overlay.ts`) showing the stored entries in a text area with a copy-to-clipboard button and a save-to-file button; a `# <key>` heading marks every change of log key. The overlay mounts on the body, not the app root, so it opens even when a page failed to render; `Escape` closes it. A tester pastes the copied text into a message or attaches the saved file. Copying uses the clipboard API and falls back to selecting the text and issuing the copy command, which also works over plain HTTP. Saving hands the text to the browser as an ordinary download named `OTIS_diagnostics_log_<YYYY-MM-DD>_<HH-mm>.md` in local time (`src/ui/file_download.ts`); whether a save dialog appears or the file lands in the downloads folder is the browser's own setting. This is the one download route every browser offers, and no Chromium-only file-system API is used.
 
 ## Markdown rendering
 

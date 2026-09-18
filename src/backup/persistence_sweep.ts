@@ -1,0 +1,115 @@
+import { await_request, open_thinking_machines_database } from "../storage/indexed_db";
+import { anthropic_api_key_storage_key } from "../storage/technical_config_storage";
+
+/**
+ * The backup enumerates storage at runtime rather than naming each entry: every localStorage key the app owns carries one prefix, and every object store of the database is read whole. A store or key added later is picked up without this module knowing about it.
+ */
+
+const backed_up_local_storage_prefix = "thinking_machines.";
+
+// Per install, never part of an archive, and untouched by a restore.
+const local_storage_keys_left_alone: readonly string[] = [anthropic_api_key_storage_key];
+
+/** The archive names a set of object stores the live database does not have, or lacks one it has. */
+export class Persistence_schema_error extends Error {
+  constructor(detail: string) {
+    super(detail);
+    this.name = "Persistence_schema_error";
+  }
+}
+
+export function read_backed_up_local_storage(): Record<string, string> {
+  const entries: Record<string, string> = {};
+  for (const key of backed_up_local_storage_keys()) {
+    const value = window.localStorage.getItem(key);
+    if (value !== null) entries[key] = value;
+  }
+  return entries;
+}
+
+// Entries outside the backed-up set are skipped, so an archive can never plant a value the sweep would not have taken.
+export function replace_backed_up_local_storage(entries: Record<string, string>): void {
+  for (const key of backed_up_local_storage_keys()) window.localStorage.removeItem(key);
+  for (const [key, value] of Object.entries(entries)) {
+    if (is_backed_up_local_storage_key(key)) window.localStorage.setItem(key, value);
+  }
+}
+
+export async function read_all_object_stores(): Promise<Record<string, unknown[]>> {
+  const database = await open_thinking_machines_database();
+  try {
+    const store_names = Array.from(database.objectStoreNames);
+    const transaction = database.transaction(store_names, "readonly");
+    // Every request is issued before the first await, so the transaction never goes idle mid-read.
+    const requests = store_names.map((store_name) => ({
+      store_name,
+      request: transaction.objectStore(store_name).getAll() as IDBRequest<unknown[]>,
+    }));
+    const object_stores: Record<string, unknown[]> = {};
+    for (const { store_name, request } of requests) object_stores[store_name] = await await_request(request);
+    return object_stores;
+  } finally {
+    database.close();
+  }
+}
+
+export async function read_live_object_store_names(): Promise<string[]> {
+  const database = await open_thinking_machines_database();
+  try {
+    return Array.from(database.objectStoreNames);
+  } finally {
+    database.close();
+  }
+}
+
+export function assert_store_sets_match(live_store_names: readonly string[], archived_store_names: readonly string[]): void {
+  const live = new Set(live_store_names);
+  const archived = new Set(archived_store_names);
+  const missing = live_store_names.filter((name) => !archived.has(name));
+  const unknown = archived_store_names.filter((name) => !live.has(name));
+  if (missing.length === 0 && unknown.length === 0) return;
+  throw new Persistence_schema_error(
+    `Object stores missing from the archive: [${missing.join(", ")}]; unknown to this app: [${unknown.join(", ")}].`,
+  );
+}
+
+// One transaction across every store: each is cleared and refilled, and the whole replacement lands or none of it does.
+export async function replace_all_object_stores(object_stores: Record<string, unknown[]>): Promise<void> {
+  const database = await open_thinking_machines_database();
+  try {
+    const store_names = Array.from(database.objectStoreNames);
+    assert_store_sets_match(store_names, Object.keys(object_stores));
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(store_names, "readwrite");
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+      try {
+        for (const store_name of store_names) {
+          const store = transaction.objectStore(store_name);
+          store.clear();
+          for (const record of object_stores[store_name]) store.put(record);
+        }
+      } catch (error) {
+        // A record the store cannot key throws synchronously; without the abort the clears issued so far would commit on their own.
+        transaction.abort();
+        reject(error);
+      }
+    });
+  } finally {
+    database.close();
+  }
+}
+
+function backed_up_local_storage_keys(): string[] {
+  const keys: string[] = [];
+  for (let index = 0; index < window.localStorage.length; index += 1) {
+    const key = window.localStorage.key(index);
+    if (key !== null && is_backed_up_local_storage_key(key)) keys.push(key);
+  }
+  return keys;
+}
+
+function is_backed_up_local_storage_key(key: string): boolean {
+  return key.startsWith(backed_up_local_storage_prefix) && !local_storage_keys_left_alone.includes(key);
+}

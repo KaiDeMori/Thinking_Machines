@@ -1,9 +1,13 @@
 import "../styles/log_export_overlay.css";
 
 import { current_UI_strings } from "../localisation/current_UI_strings";
+import { build_download_filename, trigger_file_download } from "../ui/file_download";
 import { read_browser_log_as_markdown } from "./browser_log_store";
 
 const hotkey_letter = "f";
+const log_filename_subject = "diagnostics_log";
+const log_file_extension = "md";
+const log_media_type = "text/markdown";
 
 let open_overlay: HTMLElement | null = null;
 
@@ -45,6 +49,10 @@ export async function open_log_export_overlay(): Promise<void> {
   copy_button.type = "button";
   copy_button.textContent = text.log_export.copy;
 
+  const save_button = document.createElement("button");
+  save_button.type = "button";
+  save_button.textContent = text.log_export.save_to_file;
+
   const close_button = document.createElement("button");
   close_button.type = "button";
   close_button.textContent = text.log_export.close;
@@ -52,7 +60,7 @@ export async function open_log_export_overlay(): Promise<void> {
   const status_line = document.createElement("p");
   status_line.className = "log-export-overlay-status";
 
-  actions.append(copy_button, close_button, status_line);
+  actions.append(copy_button, save_button, close_button, status_line);
 
   const log_area = document.createElement("textarea");
   log_area.readOnly = true;
@@ -80,6 +88,11 @@ export async function open_log_export_overlay(): Promise<void> {
     void copy_to_clipboard(log_area).then((copied) => {
       status_line.textContent = copied ? text.log_export.copied : text.log_export.copy_failed;
     });
+  });
+  save_button.addEventListener("click", () => {
+    const filename = build_download_filename(log_filename_subject, log_file_extension, new Date());
+    trigger_file_download(filename, new Blob([log_area.value], { type: log_media_type }));
+    status_line.textContent = text.common.download_started(filename);
   });
 
   const markdown = await read_browser_log_as_markdown();

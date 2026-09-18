@@ -1,6 +1,7 @@
 import type { UI_strings } from "./UI_strings_contract";
 
 const shelf_date_format = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
+const backup_date_format = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
 export const UI_strings_english = {
   home: {
@@ -14,14 +15,38 @@ export const UI_strings_english = {
   common: {
     home: "Home",
     continue: "Continue",
+    download_started: (filename) => `Download started: ${filename}`,
   },
   config_hub: {
     page_heading: "Configuration",
     users: "Users",
     appearance: "Appearance",
     technical_config: "Technical Configuration",
+    backup_restore: "Backup and restore",
     reread_intro: "Re-read the intro",
     diagnostics_log: "Diagnostics log",
+  },
+  backup_restore: {
+    page_heading: "Backup and restore",
+    backup_heading: "Backup",
+    backup_explanation:
+      "A backup holds everything Otis stores in this browser: every user with their Topics, notebook, " +
+      "conversations, custom styles, and settings. The API key and the diagnostics log are not included.",
+    create_backup: "Create backup",
+    backup_failed: (detail) => `Creating the backup failed. ${detail}`,
+    restore_heading: "Restore",
+    restore_explanation:
+      "Restoring replaces everything Otis currently stores in this browser with the contents of the " +
+      "backup. The API key stays as it is.",
+    restore_from_file: "Restore from a backup file…",
+    confirm_overwrite: (created_at) =>
+      `Restore the backup from ${backup_date_format.format(created_at)}?\n\n` +
+      "Everything Otis currently stores in this browser — every user, Topic, notebook, conversation, " +
+      "custom style, and setting — will be replaced. This cannot be undone.",
+    restoring: "Restoring…",
+    not_a_backup: "That file is not an OTIS backup.",
+    schema_mismatch: "That backup was made with a different version of Otis and cannot be restored.",
+    restore_failed: (detail) => `Restoring failed. ${detail}`,
   },
   thinking_visuals: {
     blank_screen_color: "Change the colour",
@@ -31,6 +56,7 @@ export const UI_strings_english = {
     copy: "Copy to clipboard",
     copied: "Copied.",
     copy_failed: "Copying failed — select the text and copy it by hand.",
+    save_to_file: "Save to file",
     close: "Close",
     empty: "The log is empty.",
   },
@@ -100,6 +126,7 @@ export const UI_strings_english = {
     cache_option_5m: "5 minutes",
     cache_option_1h: "1 hour",
     cache_option_no_caching: "No caching",
+    restore_backup_heading: "Restore a backup",
   },
   preload: {
     message: "Loading…",

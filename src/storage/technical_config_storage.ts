@@ -1,6 +1,6 @@
 import type { Cache_control } from "../anthropic/anthropic_types";
 
-const anthropic_api_key_storage_key = "thinking_machines.anthropic_api_key";
+export const anthropic_api_key_storage_key = "thinking_machines.anthropic_api_key";
 
 export function read_stored_api_key(): string | null {
   return window.localStorage.getItem(anthropic_api_key_storage_key);

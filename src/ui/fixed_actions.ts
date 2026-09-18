@@ -76,6 +76,7 @@ function home_action_for(route: Route, navigate: Navigate, text: UI_strings): Fi
     case "users":
     case "appearance":
     case "reread_intro":
+    case "backup_restore":
       return { label: text.common.home, act: () => navigate({ name: "home" }) };
     case "technical_config":
       return read_current_user() === null ? null : { label: text.common.home, act: () => navigate({ name: "home" }) };
@@ -100,6 +101,7 @@ function configuration_action_for(route: Route, navigate: Navigate, text: UI_str
     case "users":
     case "appearance":
     case "reread_intro":
+    case "backup_restore":
       return { label: text.home.configuration, act: () => navigate({ name: "config_hub" }) };
     case "technical_config":
       return read_current_user() === null

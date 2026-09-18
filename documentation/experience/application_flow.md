@@ -12,6 +12,7 @@ flowchart TD
     HASKEY -- "No — first startup" --> TECH["Technical config page"]
     TECH --> PRELOAD["Preload — warm fonts into cache"]
     PRELOAD --> ONB
+    TECH -. "Restore a backup → reload" .-> OPEN
     HASKEY -- "Yes" --> HASUSER{"Current user?"}
     HASUSER -- "No" --> ONB
     HASUSER -- "Yes" --> RESUMEONB{"Onboarding resume step?"}
@@ -62,7 +63,7 @@ flowchart TD
 
 ## Pages and the router
 
-`src/app_router.ts` holds the route union and `create_navigate`, which applies the current user's theme and font then renders one `render_*` function into the mount point. Routes: `technical_config`, `preload`, `onboarding` (with a step), `home`, `config_hub`, `users`, `appearance`, `reread_intro`, `topic_start`, `conversation`.
+`src/app_router.ts` holds the route union and `create_navigate`, which applies the current user's theme and font then renders one `render_*` function into the mount point. Routes: `technical_config`, `preload`, `onboarding` (with a step), `home`, `config_hub`, `users`, `appearance`, `reread_intro`, `backup_restore`, `topic_start`, `conversation`.
 
 ## Fixed actions and inline controls
 
@@ -71,7 +72,7 @@ Every button is one of two kinds. **Fixed actions** are the app's own verbs: eac
 The fixed actions and their positions (`src/ui/fixed_actions.ts`, mounted by the router before each page renders, so a page's own actions never outlive the page):
 
 - top-left — **Home**, on every page except Home, onboarding, preload, and first-run technical config. From Topic start and the Conversation it also clears the active-topic pointer and the draft.
-- top-right — **Configuration**, on Home and on the configuration sub-pages (Users, Appearance, Technical configuration, re-read intro), never on the configuration hub itself.
+- top-right — **Configuration**, on Home and on the configuration sub-pages (Users, Appearance, Technical configuration, re-read intro, Backup and restore), never on the configuration hub itself.
 - bottom-right — the **forward step**: the one action that moves the current page on, labelled per page (Continue, Take a seat, Create). A page places it through `place_forward_step`.
 - bottom-centre — **Show me** with the waiting state line above it, on the Conversation while a turn is thinking or ready.
 - bottom-left — unused.
@@ -79,14 +80,14 @@ The fixed actions and their positions (`src/ui/fixed_actions.ts`, mounted by the
 The router resets the viewport to the top on every navigation; the conversation page and meet-Otis do the same whenever their main content changes in place.
 
 - **Home** — the landing once set up: the shelf of previous Topics; Configuration is reached through the header. The only place a Topic is started or continued.
-- **Config hub** — leads to Users (switch/create users; creating one triggers onboarding), Appearance (language, theme, visual representation, fonts, size), the Technical config page, and a link to re-read the intro.
-- **Technical config** — per-install: the API key field, a well-formedness guard, and a test-connection check. The same page is used at first startup.
+- **Config hub** — leads to Users (switch/create users; creating one triggers onboarding), Appearance (language, theme, visual representation, fonts, size), the Technical config page, Backup and restore (`platform/data_and_storage.md`), a link to re-read the intro, and the Diagnostics log overlay.
+- **Technical config** — per-install: the API key field, a well-formedness guard, and a test-connection check. The same page is used at first startup. After a successful test, a page that opened without a stored key runs the preload and then enters at the initial route — onboarding on a fresh install, Home or the active Topic after a backup was restored into one; a page that opened with a key returns to the Config hub. While no current user exists the page also offers Restore a backup, so a fresh install can be restored before any key is entered; a completed restore reloads the page.
 - **Preload** — a transient first-startup screen that warms the bundled fonts, shown after the connection test and before onboarding.
 - **Topic start** and **Conversation** — below.
 
 `src/initial_route.ts` decides the entry route on boot: no API key → technical config; no current user → onboarding at the language step; a resumable onboarding step saved (`visual_representation`, `welcome`, `meet_otis`) → resume it; an active-topic pointer set → conversation; otherwise Home. `main.ts` clears the per-tab onboarding pointer on every boot, so an abandoned flow never resumes.
 
-First startup is the only path that chains technical setup → preload → onboarding into Home; everything else is reached through the header's Configuration action on Home.
+First startup is the only path that chains technical setup → preload → the initial route (onboarding, or the restored state) into Home; everything else is reached through the header's Configuration action on Home.
 
 ## Structure
 
