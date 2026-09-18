@@ -60,6 +60,9 @@ export interface Fractal_gl_renderer_settings {
   churn_pixels: number;
 }
 
+/** Whether the renderer can draw: `unavailable` when the browser offers no usable WebGL context at creation, `lost` when the browser withdraws the context later. */
+export type Gl_context_state = "ready" | "unavailable" | "lost";
+
 export interface Fractal_cloud_gl_renderer {
   resize(view_width: number, view_height: number, device_pixel_ratio: number): void;
   /** Draws one frame: the sharp-circle pass, one blur composite, the cloud-texture upload, and the full-screen displacement quad. A no-op whenever WebGL is unavailable (no context, or a bake still in flight) so the caller never needs to check readiness itself. `phase_pixels` is the wind's screen phase in device px — the caller owns its advance and wrap, mirroring the SVG world's own `noise_screen_x`. */
@@ -85,7 +88,11 @@ const fragment_source =
   "  gl_FragColor = texture2D(u_clouds, (px + offset) / u_resolution);" +
   "}";
 
-export function create_fractal_cloud_gl_renderer(canvas: HTMLCanvasElement): Fractal_cloud_gl_renderer {
+/** `on_context_state_change` reports the one fact the caller cannot see from outside: whether the context request succeeded, and later whether the browser withdrew it. The context request itself is the test — no separate probe exists. */
+export function create_fractal_cloud_gl_renderer(
+  canvas: HTMLCanvasElement,
+  on_context_state_change: (state: Gl_context_state) => void = () => {},
+): Fractal_cloud_gl_renderer {
   let gl = canvas.getContext("webgl", { antialias: false, premultipliedAlpha: false }) as WebGLRenderingContext | null;
 
   const source_canvas = document.createElement("canvas");
@@ -248,9 +255,16 @@ export function create_fractal_cloud_gl_renderer(canvas: HTMLCanvasElement): Fra
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
       gl = null;
+      on_context_state_change("lost");
     });
-    build_program(gl);
+    // A context that cannot compile the shaders is as unusable as no context at all.
+    try {
+      build_program(gl);
+    } catch {
+      gl = null;
+    }
   }
+  on_context_state_change(gl ? "ready" : "unavailable");
 
   return {
     resize(view_width, view_height, next_device_pixel_ratio) {

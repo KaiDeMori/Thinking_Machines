@@ -20,7 +20,15 @@ import {
   noise_texture_size,
   place_gl_cloud,
   type Gl_cloud,
+  type Gl_context_state,
 } from "./fractal_cloud_gl_renderer";
+import { log_thinking_visual_notice } from "../../diagnostics/file_log";
+
+// Technical notices in the world's own voice, like the performance hint — never Otis's. Shown in the scene when the renderer reports it cannot draw, so the sky and the meadow alone are never mistaken for the finished visual.
+const context_notice_messages: Record<Exclude<Gl_context_state, "ready">, string> = {
+  unavailable: "WebGL is not available in this browser, so the clouds cannot be drawn.",
+  lost: "The browser withdrew WebGL from this visual, so the clouds cannot be drawn.",
+};
 
 /** The sky half of the world's settings. Authored from scratch, so every value the SVG world hardcoded (the noise bake, the blur) is a real, tunable field here too. */
 export interface Fractal_WebGL_sky_settings {
@@ -99,13 +107,14 @@ function create_fractal_cloud_gl_simulation(
   seed: number,
   initial_settings: Fractal_WebGL_sky_settings,
   on_phase_change: (phase: Sim_phase) => void,
+  on_context_state_change: (state: Gl_context_state) => void,
 ): Fractal_cloud_gl_simulation {
   const canvas = document.createElement("canvas");
   canvas.className = "fractal-clouds__canvas";
   canvas.style.opacity = String(initial_settings.layer_opacity);
   stage.append(canvas);
 
-  const renderer = create_fractal_cloud_gl_renderer(canvas);
+  const renderer = create_fractal_cloud_gl_renderer(canvas, on_context_state_change);
 
   let settings = initial_settings;
   let view_width = 0;
@@ -223,12 +232,32 @@ export function create_fractal_clouds_WebGL(
   const meadow = create_meadow(settings, seed);
   shadow_root.append(meadow.element);
 
+  const context_notice = document.createElement("p");
+  context_notice.className = "fractal-clouds__context-notice";
+  context_notice.hidden = true;
+  shadow_root.append(context_notice);
+
   element.dataset.phase = "idle";
   let current_phase: Sim_phase = "idle";
-  const simulation = create_fractal_cloud_gl_simulation(stage, seed, settings, (phase) => {
-    current_phase = phase;
-    element.dataset.phase = phase;
-  });
+  const simulation = create_fractal_cloud_gl_simulation(
+    stage,
+    seed,
+    settings,
+    (phase) => {
+      current_phase = phase;
+      element.dataset.phase = phase;
+    },
+    (state) => {
+      element.dataset.contextState = state;
+      if (state === "ready") {
+        context_notice.hidden = true;
+        return;
+      }
+      context_notice.textContent = context_notice_messages[state];
+      context_notice.hidden = false;
+      log_thinking_visual_notice({ world_id: "fractal_clouds_WebGL", detail: context_notice_messages[state] });
+    },
+  );
 
   let time_scale = 1;
   let author_mode_active = false;

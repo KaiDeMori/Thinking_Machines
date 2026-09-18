@@ -108,6 +108,10 @@ export function log_onboarding_step(step: string): void {
   append_log_entry(`onboarding · reached step: ${step}`, []);
 }
 
+export function log_thinking_visual_notice(parts: { world_id: string; detail: string }): void {
+  append_log_entry(`visual · ${parts.world_id}`, [{ title: "notice", body: parts.detail }]);
+}
+
 export function log_uncaught_error(parts: { source: string; detail: string }): void {
   append_log_entry(`uncaught · ${parts.source}`, [{ title: "detail", body: parts.detail }]);
 }
