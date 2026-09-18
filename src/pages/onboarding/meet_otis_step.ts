@@ -71,7 +71,7 @@ async function initialize_meet_otis_step(
   const text = current_UI_strings();
 
   const scene_image = await build_visual_representation_scene_image_when_ready(
-    "create_user_character_sheet",
+    "thinking_on_a_rock",
     "Otis sits beside the user, taking in who they are as their conversation begins.",
   );
 

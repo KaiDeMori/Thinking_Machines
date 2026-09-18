@@ -1,20 +1,21 @@
 import { read_current_user } from "../storage/user_store";
 import { resolve_visual_representation, visual_representations } from "./visual_representation_catalog";
 
-export type Visual_representation_scene = "sit_with_me" | "create_user_character_sheet" | "mugshot";
+// Scenes are named after what the picture shows, never after the page that shows it.
+export type Visual_representation_scene = "sit_with_me" | "thinking_on_a_rock" | "mugshot";
 
 const scene_image_extension = "avif";
 
 // Asset file names are authored as they are; the scene id is the code-side name.
 const scene_image_file_stems: Record<Visual_representation_scene, string> = {
   sit_with_me: "sit_with_me",
-  create_user_character_sheet: "create_user_character_sheet",
+  thinking_on_a_rock: "thinking_on_a_rock",
   mugshot: "Mugshot",
 };
 
 const scene_aspect_ratios: Record<Visual_representation_scene, string> = {
   sit_with_me: "16 / 9",
-  create_user_character_sheet: "1 / 1",
+  thinking_on_a_rock: "1 / 1",
   mugshot: "1 / 1",
 };
 
@@ -57,7 +58,7 @@ export function build_visual_representation_mugshot_image(representation_id: str
   return image;
 }
 
-const preloadable_scenes: readonly Visual_representation_scene[] = ["sit_with_me", "create_user_character_sheet"];
+const preloadable_scenes: readonly Visual_representation_scene[] = ["sit_with_me", "thinking_on_a_rock"];
 
 export function preload_representation_scenes(stored_value: string): void {
   const representation = resolve_visual_representation(stored_value);
