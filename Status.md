@@ -4,11 +4,11 @@
 
 ## Where we are
 
-The app runs end-to-end: onboarding → meet-Otis → Home → Topic → deferred reveal, with the notebook and conversation persistence, realms pulled mid-conversation through `read_realm`, the visual worlds and their shelf, online tools on the main turn, the soundscape topic and its listening-suggestion visual, the ruse_generator activity, and transparent failure turns. M-Tester is built up to its tuning: the tester log export (browser-stored diagnostics log plus the export overlay), the chat rendering fixes (bundled emoji font, HTML passthrough behind DOMPurify, wrapped code blocks, structured error detail), and the layout structure (fixed actions in the viewport corners — Home, Configuration, the forward step, Show me — with inline controls in the page flow; viewport reset on every transition and on in-place content changes; space-keeping flip controls; the mugshot picker; one field gap token). The shelf is cut to the blank screen (the base visual: a veil in a persisted colour, fading in and out) and the cloud worlds; animated typography, away, and soundscape are parked. Two browser rounds done by the user; the blank screen awaits its round. Design pointers for each: `documentation/INDEX.md`.
+M-Tester is built and verified by the user in real sessions: the tester log export (browser-stored diagnostics log plus the export overlay), the chat rendering fixes (bundled emoji font, HTML passthrough behind DOMPurify, wrapped code blocks, structured error detail), the fixed actions in the viewport corners (Home, Configuration, the forward step, Show me) with inline controls in the page flow, the viewport reset on every transition and on in-place content changes, the mugshot picker, the field gap token, and the shelf cut to the blank screen (the base visual: a veil in a persisted colour, fading in and out) and the cloud worlds, with animated typography, away, and soundscape parked. Typecheck, the full test suite, and the production build are green as of the end of the last session. Design pointers for each: `documentation/INDEX.md`.
 
 ## Next step
 
-M-Tester, step 1 — browser round on the fixed actions and the picker, then layout tuning. Steps and scope: `documentation/roadmap_and_milestones.md`.
+M-Tester closing step — the release: `documentation/roadmap_and_milestones.md`. Layout tuning by eye continues alongside (Step 1 there). One thing not yet seen in the browser: a provoked failure notice.
 
 ## Postponed
 

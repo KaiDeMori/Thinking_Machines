@@ -20,15 +20,16 @@ External testers run the hosted static build and judge Otis by how it genuinely 
 
 #### Step 1 — Layout tuning
 
-The structural part is built — the fixed app header with its two slots, the viewport reset on every transition, and the space-keeping flip controls (`experience/application_flow.md`). What remains is tuning in the browser, by the user, against the goal that the same elements appear at the same positions with the same size on every page:
+The structural part is built and verified in real sessions — the fixed actions in the viewport corners, the viewport reset on every transition, the space-keeping flip controls, the mugshot picker, and the blank screen (`experience/application_flow.md`, `experience/thinking_time.md`). What remains is tuning in the browser, by the user, against the goal that the same elements appear at the same positions with the same size on every page:
 
-- The header height and the placement of its two actions.
+- The corner offsets and sizes of the fixed actions.
 - The spacing of the conversation page's regions — reply, waiting area, prompt box — so a state change moves nothing around it.
+- The overlay's Show me appears at once when a reply lands while a visual is still finishing; a short opacity transition on that button would soften it, for every visual alike.
 - Whatever else looks off in a real session.
 
-#### Closing step — test reconciliation
+#### Closing step — release
 
-Full suite green, then browser verification of the milestone's changes in one real session: log export, emoji, code blocks, a provoked failure notice, and the header on every page.
+Full suite and production build green, then the release itself: build, upload to the hosting server, a `tabula_rasa` on every tester install, and the URL plus the log-export instructions (Configuration → Diagnostics log, or `Ctrl+Shift+F`) handed to the testers. A provoked failure notice has not been seen in the browser yet; it is worth one look before the release.
 
 #### Out of scope for M-Tester
 
