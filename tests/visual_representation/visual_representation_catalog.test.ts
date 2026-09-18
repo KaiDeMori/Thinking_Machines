@@ -9,11 +9,21 @@ describe("visual_representation_catalog — resolve_visual_representation", () =
   it("maps each representation's stored id to its entry", () => {
     expect(resolve_visual_representation("soki")?.id).toBe("soki");
     expect(resolve_visual_representation("hypa")?.id).toBe("hypa");
+    expect(resolve_visual_representation("anacron")?.id).toBe("anacron");
   });
 
   it("still accepts the legacy display label for back-compat", () => {
     expect(resolve_visual_representation("Soki")?.id).toBe("soki");
     expect(resolve_visual_representation("Hypa")?.id).toBe("hypa");
+    expect(resolve_visual_representation("Anacron")?.id).toBe("anacron");
+  });
+
+  it("offers Soki, Hypa, and Anacron in that order", () => {
+    expect(visual_representations.map((representation) => representation.display_label)).toEqual([
+      "Soki",
+      "Hypa",
+      "Anacron",
+    ]);
   });
 
   it("has no representation for none/None, an unset choice, or an unrecognised value", () => {

@@ -6,6 +6,7 @@ export interface Visual_representation {
 export const visual_representations: readonly Visual_representation[] = [
   { id: "soki", display_label: "Soki" },
   { id: "hypa", display_label: "Hypa" },
+  { id: "anacron", display_label: "Anacron" },
 ];
 
 export const no_visual_representation_id = "none";
