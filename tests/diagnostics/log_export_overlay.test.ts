@@ -1,10 +1,18 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
+
+vi.mock("@src/ui/file_download", async (import_original) => {
+  const actual = await import_original<typeof import("@src/ui/file_download")>();
+  return { ...actual, trigger_file_download: vi.fn() };
+});
 
 import {
   is_log_export_hotkey,
   open_log_export_overlay,
 } from "@src/diagnostics/log_export_overlay";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
+import { trigger_file_download } from "@src/ui/file_download";
+
+const download_mock = vi.mocked(trigger_file_download);
 
 const overlay_selector = ".log-export-overlay";
 
@@ -77,5 +85,20 @@ describe("log_export_overlay — open_log_export_overlay", () => {
     await open_log_export_overlay();
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(find_overlays()).toHaveLength(0);
+  });
+
+  it("hands the shown text to the browser as a dated markdown download and reports the filename", async () => {
+    download_mock.mockReset();
+    await open_log_export_overlay();
+    const overlay = find_overlays()[0]!;
+    click_button_labelled(overlay, UI_strings_english.log_export.save_to_file);
+    expect(download_mock).toHaveBeenCalledTimes(1);
+    const [filename, content] = download_mock.mock.calls[0]!;
+    expect(filename).toMatch(/^OTIS_diagnostics_log_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}\.md$/);
+    expect(content.type).toBe("text/markdown");
+    expect(await content.text()).toBe(overlay.querySelector("textarea")!.value);
+    expect(overlay.querySelector(".log-export-overlay-status")?.textContent).toBe(
+      UI_strings_english.common.download_started(filename),
+    );
   });
 });

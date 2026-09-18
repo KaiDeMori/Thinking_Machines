@@ -32,7 +32,7 @@ describe("fixed_actions — mount_route_fixed_actions", () => {
   });
 
   it("on the configuration sub-pages offers both Home and Configuration", () => {
-    for (const name of ["users", "appearance", "reread_intro"] as const) {
+    for (const name of ["users", "appearance", "reread_intro", "backup_restore"] as const) {
       mount_route_fixed_actions({ name }, () => {});
       expect(labels_at("top_left")).toEqual([home_label]);
       expect(labels_at("top_right")).toEqual([configuration_label]);
