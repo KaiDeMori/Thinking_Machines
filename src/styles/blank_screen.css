@@ -28,11 +28,6 @@
   transition: opacity 300ms ease;
 }
 
-.blank-screen-color-control:hover,
-.blank-screen-color-control:focus-within {
-  opacity: 1;
-}
-
 .blank-screen-color-control input[type="color"] {
   width: 2rem;
   height: 2rem;
