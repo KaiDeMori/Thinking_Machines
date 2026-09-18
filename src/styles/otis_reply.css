@@ -60,3 +60,9 @@
 .otis-reply a {
   word-break: break-word;
 }
+
+/* A formula cannot wrap, so a display formula wider than the reading column scrolls sideways instead of being clipped. */
+.otis-reply .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}

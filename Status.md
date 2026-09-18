@@ -4,7 +4,7 @@
 
 ## Where we are
 
-M-Tester is built and verified by the user in real sessions: the tester log export (browser-stored diagnostics log plus the export overlay), the chat rendering fixes (bundled emoji font, HTML passthrough behind DOMPurify, wrapped code blocks, structured error detail), the fixed actions in the viewport corners (Home, Configuration, the forward step, Show me) with inline controls in the page flow, the viewport reset on every transition and on in-place content changes, the mugshot picker, the field gap token, and the shelf cut to the blank screen (the base visual: a veil in a persisted colour, fading in and out) and the cloud worlds, with animated typography, away, and soundscape parked. Typecheck, the full test suite, and the production build are green as of the end of the last session. Design pointers for each: `documentation/INDEX.md`.
+M-Tester is built and verified by the user in real sessions: the tester log export (browser-stored diagnostics log plus the export overlay), the chat rendering fixes (bundled emoji font, HTML passthrough behind DOMPurify, wrapped code blocks, structured error detail, KaTeX math rendering), the fixed actions in the viewport corners (Home, Configuration, the forward step, Show me) with inline controls in the page flow, the viewport reset on every transition and on in-place content changes, the mugshot picker, the field gap token, and the shelf cut to the blank screen (the base visual: a veil in a persisted colour, fading in and out) and the cloud worlds, with animated typography, away, and soundscape parked. Typecheck, the full test suite, and the production build are green as of the end of the last session. Design pointers for each: `documentation/INDEX.md`.
 
 ## Next step
 

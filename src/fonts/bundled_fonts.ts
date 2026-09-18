@@ -1,7 +1,10 @@
-interface Bundled_face {
+export interface Font_face_selector {
   readonly family: string;
   readonly weight: 400 | 700;
   readonly style: "normal" | "italic";
+}
+
+interface Bundled_face extends Font_face_selector {
   readonly file: string;
 }
 
