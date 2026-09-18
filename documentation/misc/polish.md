@@ -17,18 +17,4 @@ The prompt box itself wants a maximize/minimize(normal) toggle button that maxim
 
 ## Themes
 
-Three new themes, added in one go:
-
-- `minimal black-on-white` (positive-bias) — true white `#FFF`, true black `#000`.
-- `minimal white-on-black` (negative-bias) — true black `#000`, true white `#FFF`.
 - `ancient` — currently named only in a code comment and falling back to the default; build it for real.
-
-The two minimal ones are intended to be the first options in the list. Themes are chosen on the shared appearance step, which hosts the fonts and size too, with a live preview and an OK to continue, identical in onboarding and Config → Appearance; the new themes slot into that existing chooser.
-
-## Thinking visuals
-
-- Tune the authored copy that drives the visuals — `src/thinking_visuals/prompts/*.md` (the salient-words instruction and the away invitation). Hand-tuned, by feel.
-
-## i18n
-
-German authored prose native-speaker review — the onboarding intro/welcome copy, the whimsical theme/greeting labels, and the four Topic-start intent questions are a first-pass draft. Continuous craft, not a gate.
