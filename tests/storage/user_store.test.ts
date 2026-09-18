@@ -37,6 +37,14 @@ describe("user_store", () => {
     expect(read_current_user()?.username).toBe("Robin");
   });
 
+  it("creates a user with the reading column and the normal prompt box", () => {
+    const created = create_user("Robin");
+    expect(created.wide_column).toBe(false);
+    expect(created.prompt_box_maximized).toBe(false);
+    expect(read_current_user()?.wide_column).toBe(false);
+    expect(read_current_user()?.prompt_box_maximized).toBe(false);
+  });
+
   it("reads the current user's id alone, without loading the record", () => {
     expect(read_current_user_id()).toBeNull();
     const created = create_user("Robin");

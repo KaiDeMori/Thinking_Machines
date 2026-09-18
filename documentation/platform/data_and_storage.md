@@ -6,7 +6,7 @@ What is stored and where. All client-side. The boundary is explicit: small confi
 
 Keys owned by the app:
 
-- `thinking_machines.users` — the array of user records (`Stored_user`: `user_id`, `username`, `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`, `expert_world_ids`, `watch_time_by_world`, `blank_screen_color`), owned by `src/storage/user_store.ts`.
+- `thinking_machines.users` — the array of user records (`Stored_user`: `user_id`, `username`, `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`, `expert_world_ids`, `watch_time_by_world`, `blank_screen_color`, `wide_column`, `prompt_box_maximized`), owned by `src/storage/user_store.ts`.
 - `thinking_machines.current_user_id` — the chosen user.
 - `thinking_machines.anthropic_api_key` — per-install, owned by `src/storage/technical_config_storage.ts`.
 - `thinking_machines.cache_enabled` / `thinking_machines.cache_TTL` — per-install prompt-cache configuration (bool; `"5m" | "1h"`), owned by `src/storage/technical_config_storage.ts`, independent entries so toggling one never disturbs the other (`platform/model_providers.md`, Caching).

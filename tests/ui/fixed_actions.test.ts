@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
 import type { Route } from "@src/app_router";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
+import { create_user, read_current_user, update_current_user } from "@src/storage/user_store";
 import {
   fixed_action_slot,
   mount_route_fixed_actions,
@@ -15,8 +16,24 @@ function labels_at(position: Fixed_action_position): string[] {
   );
 }
 
+function column_width_button(): HTMLButtonElement | null {
+  return fixed_action_slot("bottom_left").querySelector("button");
+}
+
+function visible_label_of(button: HTMLButtonElement): string {
+  return (
+    button.querySelector<HTMLElement>(".fixed-action-toggle-label:not(.is-inactive)")?.textContent ?? ""
+  );
+}
+
+function root_is_wide(): boolean {
+  return "wideColumn" in document.documentElement.dataset;
+}
+
 const home_label = UI_strings_english.common.home;
 const configuration_label = UI_strings_english.home.configuration;
+const wide_label = UI_strings_english.common.wide_column;
+const narrow_label = UI_strings_english.common.narrow_column;
 
 describe("fixed_actions — mount_route_fixed_actions", () => {
   it("on Home offers Configuration top-right and nothing top-left", () => {
@@ -39,7 +56,7 @@ describe("fixed_actions — mount_route_fixed_actions", () => {
     }
   });
 
-  it("on Topic start and the conversation offers Home only", () => {
+  it("on Topic start and the conversation offers Home top-left and nothing top-right", () => {
     for (const name of ["topic_start", "conversation"] as const) {
       mount_route_fixed_actions({ name }, () => {});
       expect(labels_at("top_left")).toEqual([home_label]);
@@ -74,6 +91,61 @@ describe("fixed_actions — mount_route_fixed_actions", () => {
     mount_route_fixed_actions({ name: "home" }, () => {});
     expect(labels_at("bottom_right")).toEqual([]);
     expect(fixed_action_slot("bottom_centre").childElementCount).toBe(0);
+  });
+});
+
+describe("fixed_actions — the column-width toggle", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    delete document.documentElement.dataset.wideColumn;
+    create_user("Robin");
+  });
+
+  it("sits bottom-left on Topic start and the conversation, offering Wide while the column is narrow", () => {
+    for (const name of ["topic_start", "conversation"] as const) {
+      mount_route_fixed_actions({ name }, () => {});
+      expect(visible_label_of(column_width_button()!)).toBe(wide_label);
+    }
+  });
+
+  it("offers Narrow while the current user prefers the wide column", () => {
+    update_current_user({ wide_column: true });
+    mount_route_fixed_actions({ name: "conversation" }, () => {});
+    expect(visible_label_of(column_width_button()!)).toBe(narrow_label);
+  });
+
+  it("is absent on every other page", () => {
+    const routes: Route[] = [
+      { name: "home" },
+      { name: "config_hub" },
+      { name: "users" },
+      { name: "appearance" },
+      { name: "reread_intro" },
+      { name: "backup_restore" },
+      { name: "technical_config" },
+      { name: "onboarding", step: "language" },
+    ];
+    for (const route of routes) {
+      mount_route_fixed_actions(route, () => {});
+      expect(column_width_button()).toBeNull();
+    }
+  });
+
+  it("flips the preference, the root attribute, and its label on click, keeping both labels in the button", () => {
+    mount_route_fixed_actions({ name: "conversation" }, () => {});
+    const button = column_width_button()!;
+    expect(button.querySelectorAll(".fixed-action-toggle-label")).toHaveLength(2);
+
+    button.click();
+    expect(read_current_user()?.wide_column).toBe(true);
+    expect(root_is_wide()).toBe(true);
+    expect(visible_label_of(button)).toBe(narrow_label);
+    expect(button.querySelectorAll(".fixed-action-toggle-label")).toHaveLength(2);
+
+    button.click();
+    expect(read_current_user()?.wide_column).toBe(false);
+    expect(root_is_wide()).toBe(false);
+    expect(visible_label_of(button)).toBe(wide_label);
   });
 });
 

@@ -75,7 +75,7 @@ The fixed actions and their positions (`src/ui/fixed_actions.ts`, mounted by the
 - top-right — **Configuration**, on Home and on the configuration sub-pages (Users, Appearance, Technical configuration, re-read intro, Backup and restore), never on the configuration hub itself.
 - bottom-right — the **forward step**: the one action that moves the current page on, labelled per page (Continue, Take a seat, Create). A page places it through `place_forward_step`.
 - bottom-centre — **Show me** with the waiting state line above it, on the Conversation while a turn is thinking or ready.
-- bottom-left — unused.
+- bottom-left — **Wide** / **Narrow**, on Topic start and the Conversation: the column-width toggle (Column width and prompt box size, below).
 
 The router resets the viewport to the top on every navigation; the conversation page and meet-Otis do the same whenever their main content changes in place.
 
@@ -91,7 +91,7 @@ First startup is the only path that chains technical setup → preload → the i
 
 ## Structure
 
-One `render_*` function per step in its own file under `src/pages/`; the router swaps it into the mount point. The prompt box (draft autosave, send, lifecycle) is shared, so it lives in its own module (`src/pages/prompt_box.ts`) that both Topic start and Conversation compose.
+One `render_*` function per step in its own file under `src/pages/`; the router swaps it into the mount point. The prompt box (draft autosave, send, lifecycle) is shared, so it lives in its own module (`src/pages/prompt_box.ts`) that both Topic start and Conversation compose. It carries its own size toggle (Column width and prompt box size, below).
 
 ## Topic start
 
@@ -120,3 +120,12 @@ On reload a persisted draft is restored verbatim; a turn left in `awaiting_reply
 ## Conversation
 
 The page shows only Otis's latest reply — the user's own prompt is not echoed — rendered with markdown-it plus DOMPurify. It owns the wait and the reveal (see thinking time). `← N / M →` controls flip through past complete turns. The one navigation out of a Topic is the **Home** fixed action, which clears the active-topic pointer and the draft. The flip controls keep their space while they do not apply, so the reply beneath them never moves. To start a different Topic, return to Home first.
+
+## Column width and prompt box size
+
+Two per-user sizing preferences, both fields on the user record and both off by default, apply on Topic start and the Conversation only; every other page keeps the reading measure.
+
+- **Column width** — the bottom-left fixed action, labelled with the width a click leads to (Wide while narrow, Narrow while wide). Wide sets a root attribute (`src/ui/column_width.ts`; the router applies the preference on every navigation, the button toggles it live) that `app.css` reads: the column grows to `--wide-column-width`, and the caps on paragraphs and the textarea lift with it, so the reply and the prompt box widen together. The button renders both labels, the inactive one invisible, so it keeps its width when it flips.
+- **Prompt box size** — a chevron at the box's bottom-right corner, below the textarea and apart from Send (`prompt_box.css`; the icons are `assets/icons/chevron_down.svg` and `chevron_up.svg`, inlined). Maximized, the box stays in the page flow and only grows tall, to `--prompt-box-maximized-height`; its width is always the column's, so it never meets the corner actions. Escape in the textarea minimizes, and focus returns to the textarea after every toggle. The state is remembered per user, so the box comes back the size the person left it, on both pages.
+
+Both sizes are tokens in `theme_tokens.css`.

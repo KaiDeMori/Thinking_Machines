@@ -33,7 +33,7 @@ Full suite and production build green, then the release itself: build, upload to
 
 #### Out of scope for M-Tester
 
-Model and effort selection, API-key handling, new themes, the input-box toggles, syntax highlighting, and any new realm, topic, or feature.
+Model and effort selection, API-key handling, new themes, syntax highlighting, and any new realm, topic, or feature.
 
 ## Open
 
