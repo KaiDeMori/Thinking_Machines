@@ -13,12 +13,17 @@
    Send so it reads as a control of the box, not as an action of the conversation. */
 .prompt-box-size-toggle {
   margin: 0 0 var(--space-sm) auto;
-  padding: 0 var(--space-xs);
+  padding: var(--space-xs);
   border-color: transparent;
   background: none;
   color: var(--color-ink-soft);
-  font-size: 1.1em;
-  line-height: 1.4;
+}
+
+/* The icon is inline SVG stroked in currentColor, so it takes the button's ink and hover colour. */
+.prompt-box-size-toggle svg {
+  display: block;
+  width: 1.25em;
+  height: 1.25em;
 }
 
 .prompt-box-size-toggle:hover:not(:disabled) {

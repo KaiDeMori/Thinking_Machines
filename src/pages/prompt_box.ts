@@ -1,4 +1,6 @@
 import "../styles/prompt_box.css";
+import chevron_down_icon from "../../assets/icons/chevron_down.svg?raw";
+import chevron_up_icon from "../../assets/icons/chevron_up.svg?raw";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { execute_pending_turn } from "../otis/topic_turn";
 import { read_stored_api_key } from "../storage/technical_config_storage";
@@ -12,9 +14,6 @@ import { read_current_user, update_current_user } from "../storage/user_store";
 import type { Topic_session } from "./topic_session";
 
 const autosave_idle_milliseconds = 1000;
-
-const maximize_glyph = "⤢";
-const minimize_glyph = "⤡";
 
 export interface Prompt_box_config {
   get_session: () => Topic_session | null;
@@ -72,7 +71,8 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
   function apply_size(): void {
     container.classList.toggle("prompt-box-maximized", maximized);
-    size_toggle_button.textContent = maximized ? minimize_glyph : maximize_glyph;
+    // Bundled icon markup, not model output, so it needs no sanitising.
+    size_toggle_button.innerHTML = maximized ? chevron_up_icon : chevron_down_icon;
     size_toggle_button.title = maximized ? text.prompt_box.minimize : text.prompt_box.maximize;
   }
 
