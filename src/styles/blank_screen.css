@@ -18,7 +18,6 @@
   opacity: 0;
 }
 
-/* Kept faint so it never competes with the emptiness; it shows itself on hover and focus. */
 .blank-screen-color-control {
   position: absolute;
   left: var(--space-md);
