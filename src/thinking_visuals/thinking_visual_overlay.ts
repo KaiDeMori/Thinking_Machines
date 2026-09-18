@@ -106,9 +106,10 @@ export function create_thinking_visual_overlay(
     active_world_id = visual.world_id;
     shown_at = Date.now();
     visual_host.append(created.element);
-    created.start();
     reveal_button.hidden = true;
+    // Shown before the visual starts, so an opening transition has a rendered start state and a measuring visual sees its real size.
     element.hidden = false;
+    created.start();
     set_background_inert(true);
     lock_document_scrolling();
     // The mark lets the fixed actions hide themselves: a visual owns the whole viewport, and a transparent one would otherwise show them through.
