@@ -1,10 +1,7 @@
-import { theme_ids, type Theme_id } from "../theme/theme_application";
 import {
   no_visual_representation_id,
   visual_representations,
 } from "../visual_representation/visual_representation_catalog";
-
-export const theme_option_ids: readonly Theme_id[] = theme_ids;
 
 export const visual_representation_option_ids: readonly string[] = [
   ...visual_representations.map((representation) => representation.id),

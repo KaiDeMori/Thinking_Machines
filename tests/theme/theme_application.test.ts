@@ -1,10 +1,17 @@
 import { describe, it, expect } from "vitest";
 
-import { resolve_theme_id, theme_ids } from "@src/theme/theme_application";
+import { resolve_theme_id, theme_ids, theme_option_lines } from "@src/theme/theme_application";
 
-describe("theme_application — theme_ids", () => {
-  it("offers the built themes grouped by polarity, the pure variant beside its softer sibling", () => {
-    expect(theme_ids).toEqual(["light", "black_on_white", "dark", "white_on_black", "pastel"]);
+describe("theme_application — theme_option_lines", () => {
+  it("offers the soft themes on one line and the two pure themes on a line of their own, positive polarity first", () => {
+    expect(theme_option_lines).toEqual([
+      ["light", "dark", "pastel"],
+      ["black_on_white", "white_on_black"],
+    ]);
+  });
+
+  it("flattens into theme_ids in the same order", () => {
+    expect(theme_ids).toEqual(["light", "dark", "pastel", "black_on_white", "white_on_black"]);
   });
 });
 

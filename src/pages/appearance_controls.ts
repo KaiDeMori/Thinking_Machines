@@ -1,7 +1,7 @@
 import "../styles/appearance_controls.css";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
 import { read_effective_current_user, update_effective_current_user } from "../storage/user_store";
-import { apply_current_user_theme, resolve_theme_id } from "../theme/theme_application";
+import { apply_current_user_theme, resolve_theme_id, theme_option_lines } from "../theme/theme_application";
 import { apply_current_user_font } from "../fonts/font_application";
 import {
   bundled_font_families,
@@ -16,7 +16,6 @@ import {
   size_steps,
   type Font_category,
 } from "../fonts/font_catalog";
-import { theme_option_ids } from "./appearance_options";
 import { render_markdown_to_safe_html } from "../markdown/render_markdown";
 import example_markdown from "../../example_text.md?raw";
 
@@ -31,7 +30,13 @@ export function build_appearance_controls(): HTMLElement {
   };
 
   const theme_group = build_choice_row(
-    theme_option_ids.map((id) => ({ id, label: text.appearance.theme_options[id] })),
+    theme_option_lines.flatMap((line, line_index) =>
+      line.map((id, index) => ({
+        id,
+        label: text.appearance.theme_options[id],
+        starts_new_line: line_index > 0 && index === 0,
+      })),
+    ),
     resolve_theme_id(read_effective_current_user()?.theme ?? null),
     (id) => {
       update_effective_current_user({ theme: id });
@@ -90,6 +95,7 @@ interface Choice {
   readonly label: string;
   readonly css_font_family?: string;
   readonly check_font_name?: string;
+  readonly starts_new_line?: boolean;
 }
 
 function build_choice_row(
@@ -105,6 +111,7 @@ function build_choice_row(
   };
 
   for (const choice of choices) {
+    if (choice.starts_new_line) row.append(document.createElement("br"));
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = choice.label;

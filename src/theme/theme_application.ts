@@ -1,9 +1,14 @@
 import { read_effective_current_user } from "../storage/user_store";
 
-/** Every built theme, in the order the appearance controls offer them: grouped by polarity, the pure variant beside its softer sibling. */
-export const theme_ids = ["light", "black_on_white", "dark", "white_on_black", "pastel"] as const;
+/** The built themes as the appearance controls offer them: the soft themes on one line, the two pure themes on a line of their own, positive polarity first on each. */
+export const theme_option_lines = [
+  ["light", "dark", "pastel"],
+  ["black_on_white", "white_on_black"],
+] as const;
 
-export type Theme_id = (typeof theme_ids)[number];
+export type Theme_id = (typeof theme_option_lines)[number][number];
+
+export const theme_ids: readonly Theme_id[] = theme_option_lines.flat();
 
 const default_theme_id: Theme_id = "light";
 
