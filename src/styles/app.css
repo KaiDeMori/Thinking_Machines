@@ -9,6 +9,17 @@
   box-sizing: border-box;
 }
 
+/* The gutter is always reserved, so the centred column and the fixed actions sit at the same
+   viewport position whether or not a page scrolls. A thinking visual owns the whole viewport
+   with document scrolling locked, so it gives the gutter back. */
+html {
+  scrollbar-gutter: stable;
+}
+
+:root[data-thinking-visual-active] {
+  scrollbar-gutter: auto;
+}
+
 body {
   margin: 0;
   background: var(--color-canvas);

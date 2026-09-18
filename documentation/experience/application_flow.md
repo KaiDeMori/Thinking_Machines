@@ -67,7 +67,7 @@ flowchart TD
 
 ## Fixed actions and inline controls
 
-Every button is one of two kinds. **Fixed actions** are the app's own verbs: each owns one fixed viewport position and appears there on every page it applies to, never in the page flow. **Inline controls** are everything that only means something inside its page and sits in the flow: the option buttons, the topic shelf, the visual shelf, the flip controls, Send, Test. Same place always wins over seemingly expected place, so the positions are viewport corners, not anchored to the reading column.
+Every button is one of two kinds. **Fixed actions** are the app's own verbs: each owns one fixed viewport position and appears there on every page it applies to, never in the page flow. **Inline controls** are everything that only means something inside its page and sits in the flow: the option buttons, the topic shelf, the visual shelf, the flip controls, Send, Test. Same place always wins over seemingly expected place, so the positions are viewport corners, not anchored to the reading column. The scrollbar gutter is always reserved (`scrollbar-gutter: stable` on the root, `app.css`), so neither the corners nor the centred reading column shift when a page starts to scroll; the one exception is a running thinking visual, which locks document scrolling and takes the whole viewport, gutter included. The appearance pages are the only wide layout: the two-column appearance layout spans the viewport, while the page heading above it keeps the reading column's width and position (`appearance_controls.css`).
 
 The fixed actions and their positions (`src/ui/fixed_actions.ts`, mounted by the router before each page renders, so a page's own actions never outlive the page):
 
