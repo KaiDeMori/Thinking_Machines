@@ -29,7 +29,7 @@ The structural part is built and verified in real sessions — the fixed actions
 
 #### Closing step — release
 
-Full suite and production build green, then the release itself: build, upload to the hosting server, a `tabula_rasa` on every tester install, and the URL plus the log-export instructions (Configuration → Diagnostics log, or `Ctrl+Shift+F`) handed to the testers. A provoked failure notice has not been seen in the browser yet; it is worth one look before the release.
+Full suite and production build green, then the release itself: build, upload to the hosting server, a `tabula_rasa` on every tester install, and the URL plus the log-export instructions (Configuration → Diagnostics log, or `Ctrl+Shift+F`) handed to the testers.
 
 #### Out of scope for M-Tester
 

@@ -10,7 +10,7 @@ Built and verified by the user in real sessions since, including a restore into 
 
 ## Next step
 
-M-Tester closing step — the release: `documentation/roadmap_and_milestones.md`. Layout tuning by eye continues alongside (Step 1 there). One thing not yet seen in the browser: a provoked failure notice.
+M-Tester closing step — the release: `documentation/roadmap_and_milestones.md`. Layout tuning by eye continues alongside (Step 1 there).
 
 ## Pointers
 
