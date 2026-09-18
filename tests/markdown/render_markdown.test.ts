@@ -41,6 +41,24 @@ describe("render_markdown_to_safe_html", () => {
   });
 });
 
+describe("render_markdown_to_safe_html bare links", () => {
+  it("links a bare address with an explicit http or https scheme", () => {
+    const html = render_markdown_to_safe_html("See https://somafm.com/ and http://example.org/page.");
+    expect(html).toContain('href="https://somafm.com/"');
+    expect(html).toContain('href="http://example.org/page"');
+  });
+
+  it("leaves a bare domain, an email, and a protocol-relative path as text", () => {
+    const html = render_markdown_to_safe_html("Visit somafm.com, write to kai@example.com, or try //cdn.example.com/x.");
+    expect(html).not.toContain("<a ");
+  });
+
+  it("leaves ftp and mailto forms without markdown link syntax as text", () => {
+    const html = render_markdown_to_safe_html("Use ftp://files.example.com or mailto:kai@example.com instead.");
+    expect(html).not.toContain("<a ");
+  });
+});
+
 describe("render_markdown_to_safe_html formulas", () => {
   it("renders inline dollar formulas as KaTeX markup with the source gone", () => {
     const html = render_markdown_to_safe_html("$1/x$: as $x \\to 0$,");

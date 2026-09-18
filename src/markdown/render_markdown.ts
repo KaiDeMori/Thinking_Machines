@@ -9,6 +9,9 @@ import { display_math_within_paragraph } from "./display_math_within_paragraph";
 // HTML in the reply passes through the markdown renderer so an inline tag the model writes (a line break, a subscript) renders as intended; DOMPurify below is the security boundary that makes this safe.
 const markdown_renderer = new MarkdownIt({ html: true, typographer: true, linkify: true });
 
+// A string becomes a link only when it starts with an explicit http or https scheme: a guessed link on ordinary text is a visible defect, a missed link costs nothing. The fuzzy email detection and the remaining schemas are the guesses.
+markdown_renderer.linkify.set({ fuzzyEmail: false }).add("ftp:", null).add("mailto:", null).add("//", null);
+
 // A malformed formula renders as its source text instead of failing the whole reply. HTML-only output leaves out KaTeX's MathML accessibility branch, whose wrappers DOMPurify strips anyway; it returns together with the app's accessibility work.
 function render_formula(content: string, display_mode: boolean): string {
   return katex.renderToString(content, { displayMode: display_mode, output: "html", throwOnError: false });
