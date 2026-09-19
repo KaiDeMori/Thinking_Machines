@@ -11,18 +11,59 @@
   }
 }
 
-/* One row per conversation: the date column takes the width of the longest formatted date, so every
+/* The shelf's two regions: one native details per category, then the unsorted rows under a plain
+   heading. A subgrid cannot cross the details boundary, so every row is its own grid; the date column
+   takes one width for the whole shelf, measured from the widest formatted date (home_page.ts), so every
    title starts at the same x whatever the locale's date format produces. */
 .home-shelf {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  --home-shelf-date-width: max-content;
 }
 
-/* Quiet rows: no surface and no visible border, the hover surface alone marks the row. The border
-   stays in the box as transparent, so the row keeps the size of an ordinary button. */
+.home-shelf__category {
+  margin: 0 0 var(--space-sm);
+}
+
+.home-shelf__category-name {
+  cursor: pointer;
+  padding: var(--space-xs) var(--space-sm);
+  font-weight: 600;
+}
+
+.home-shelf__count {
+  color: var(--color-ink-soft);
+  font-weight: 400;
+}
+
+/* The count only while the group is folded and its rows cannot be seen. */
+.home-shelf__category[open] .home-shelf__count {
+  display: none;
+}
+
+.home-shelf__unsorted-heading {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: inherit;
+  font-weight: 600;
+}
+
+/* One row per conversation: the row button over the date and title columns, the delete control in the
+   third. Quiet rows: no surface and no visible border, the hover surface alone marks the row, delete
+   control included. The buttons keep their borders in the box as transparent, so the row keeps the
+   size of an ordinary button. */
+.home-shelf__row {
+  display: grid;
+  grid-template-columns: var(--home-shelf-date-width) minmax(0, 1fr) auto;
+  align-items: baseline;
+  border-radius: var(--radius);
+}
+
+.home-shelf__row:hover {
+  background: var(--color-surface-hover);
+}
+
 .home-shelf__entry {
   display: grid;
-  grid-column: 1 / -1;
+  grid-column: 1 / 3;
   grid-template-columns: subgrid;
   column-gap: var(--space-md);
   align-items: baseline;
@@ -35,7 +76,7 @@
 }
 
 .home-shelf__entry:hover:not(:disabled) {
-  background: var(--color-surface-hover);
+  background: transparent;
 }
 
 .home-shelf__date {
@@ -48,5 +89,28 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Always present, so the row's width never changes: soft ink at rest, the danger colour on hover. */
+.home-shelf__delete {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-ink-soft);
+}
+
+.home-shelf__delete:hover:not(:disabled) {
+  background: transparent;
+  color: var(--color-danger);
+}
+
+/* The measuring probe: laid out with the page's font, never seen, removed once read. */
+.home-shelf__date-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
   white-space: nowrap;
 }

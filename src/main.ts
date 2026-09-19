@@ -11,6 +11,7 @@ import { install_submit_shortcuts } from "./input_shortcuts";
 import { register_bundled_fonts } from "./fonts/bundled_fonts";
 import { clear_onboarding_user_id } from "./storage/user_store";
 import { load_custom_styles_for_current_user } from "./thinking_visuals/custom_styles";
+import { install_conversation_history_console_helper } from "./dev/conversation_history_console_helper";
 import { install_meeting_dump_console_helper } from "./dev/meeting_dump_console_helper";
 import { install_model_listing_console_helper } from "./dev/model_listing_console_helper";
 import { install_notebook_dump_console_helper } from "./dev/notebook_dump_console_helper";
@@ -44,4 +45,5 @@ install_meeting_dump_console_helper();
 if (import.meta.env.DEV) {
   install_model_listing_console_helper();
   install_usage_report_console_helper();
+  install_conversation_history_console_helper();
 }

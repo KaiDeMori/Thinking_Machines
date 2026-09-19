@@ -25,6 +25,7 @@
   --color-border: #ddd6c8;
   --color-accent: #4f7d70;
   --color-accent-ink: #ffffff;
+  --color-danger: #b4473c;
 }
 
 :root[data-theme="dark"] {
@@ -38,11 +39,12 @@
   --color-border: #3c443e;
   --color-accent: #8fb3a4;
   --color-accent-ink: #142019;
+  --color-danger: #e08a7e;
 }
 
-/* The two pure themes: canvas and ink at the extremes, the accent equal to the ink so the primary
-   actions invert, and greys only for the secondary roles (muted text, borders, hover and code
-   backgrounds). Surfaces equal the canvas, so nothing reads as an off-white card. */
+/* The two pure themes: canvas and ink at the extremes, the accent and the danger colour equal to the
+   ink so the primary actions invert, and greys only for the secondary roles (muted text, borders,
+   hover and code backgrounds). Surfaces equal the canvas, so nothing reads as an off-white card. */
 :root[data-theme="black_on_white"] {
 
   color-scheme: light;
@@ -54,6 +56,7 @@
   --color-border: #808080;
   --color-accent: #000000;
   --color-accent-ink: #ffffff;
+  --color-danger: #000000;
 }
 
 :root[data-theme="white_on_black"] {
@@ -67,6 +70,7 @@
   --color-border: #808080;
   --color-accent: #ffffff;
   --color-accent-ink: #000000;
+  --color-danger: #ffffff;
 }
 
 :root[data-theme="pastel"] {
@@ -81,4 +85,5 @@
   --color-border: #ecd6e6;
   --color-accent: #c081b2;
   --color-accent-ink: #ffffff;
+  --color-danger: #d4707f;
 }

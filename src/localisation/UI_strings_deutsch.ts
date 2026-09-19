@@ -9,8 +9,11 @@ export const UI_strings_deutsch = {
     configuration: "Konfiguration",
     start_new_conversation: "Neues Thema beginnen",
     previous_conversations_heading: "Frühere Themen",
+    unsorted_heading: "Unsorted",
     untitled_conversation: "Unbenanntes Thema",
     shelf_date: (created_at) => shelf_date_format.format(created_at),
+    delete_conversation: "Delete conversation",
+    confirm_delete_conversation: (shelf_title) => `Delete “${shelf_title}”? This cannot be undone.`,
   },
   common: {
     home: "Startseite",
