@@ -24,6 +24,12 @@ describe("otis_prose_layers — known vs rendered intents", () => {
     expect(available_intents.map((intent) => intent.intent_id)).not.toContain("clouds_in_the_sky");
   });
 
+  it("resolves the talked_about intent even though it has no static button", () => {
+    expect(find_intent_by_id("talked_about")?.intent_id).toBe("talked_about");
+    expect(find_intent_by_id("talked_about")?.intent_layer.length).toBeGreaterThan(0);
+    expect(available_intents.map((intent) => intent.intent_id)).not.toContain("talked_about");
+  });
+
   it("returns undefined for an unknown id", () => {
     expect(find_intent_by_id("not_a_real_intent")).toBeUndefined();
   });

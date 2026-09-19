@@ -122,6 +122,17 @@ export async function read_conversations_for_user(user_id: string): Promise<Stor
   }
 }
 
+export async function count_conversations_for_user(user_id: string): Promise<number> {
+  const database = await open_thinking_machines_database();
+  try {
+    const transaction = database.transaction(conversations_store_name, "readonly");
+    const index = transaction.objectStore(conversations_store_name).index(conversations_by_user_index_name);
+    return await await_request(index.count(user_id));
+  } finally {
+    database.close();
+  }
+}
+
 export function compare_by_created_at(first: { created_at: string }, second: { created_at: string }): number {
   if (first.created_at < second.created_at) return -1;
   if (first.created_at > second.created_at) return 1;

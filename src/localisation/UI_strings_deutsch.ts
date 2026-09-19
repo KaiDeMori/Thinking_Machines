@@ -81,6 +81,7 @@ export const UI_strings_deutsch = {
       discuss: "Worüber möchtest du dich unterhalten?",
       clouds_in_the_sky: "Was hat es mit den Wolken im Himmel auf sich?",
       soundscape: "Wie wär's mit Musik?",
+      talked_about: "What have we talked about?",
     },
   },
   create_user: {
@@ -126,6 +127,31 @@ export const UI_strings_deutsch = {
     thinking_interrupted: "Das Nachdenken von Otis wurde unterbrochen. Lade neu, um es wieder aufzunehmen.",
     no_api_key_detail: "Kein API-Schlüssel — öffne zuerst die Konfiguration.",
     intent_not_recognised: "Die gespeicherte Absicht wird nicht mehr erkannt.",
+    sort_conversation: "Sort conversation",
+  },
+  sort_dialog: {
+    heading: "Sort this conversation",
+    title_label: "Title",
+    summary_label: "Summary",
+    category_label: "Category",
+    new_category_option: "New category…",
+    new_category_name_label: "Name",
+    waiting_line: "Asking for a proposal…",
+    failure_line: "No proposal came. Fill in the fields yourself.",
+    cancel: "Cancel",
+    propose_again: "Propose again",
+    sort: "Sort conversation",
+    title_required: "A title is needed.",
+    category_required: "Choose a category, or name a new one.",
+  },
+  conversation_history: {
+    sorted_into: (title, category_name) => `Sorted “${title}” into ${category_name}.`,
+    sorted_into_new_category: (title, category_name) => `Sorted “${title}” into the new category ${category_name}.`,
+    moved_into: (conversation_count, category_name) =>
+      `Moved ${conversation_count} ${conversation_count === 1 ? "conversation" : "conversations"} into ${category_name}.`,
+    moved_into_new_category: (conversation_count, category_name) =>
+      `Moved ${conversation_count} ${conversation_count === 1 ? "conversation" : "conversations"} into the new category ${category_name}.`,
+    renamed_category: (previous_name, new_name) => `Renamed the category ${previous_name} to ${new_name}.`,
   },
   technical_config: {
     api_key_heading: "Anthropic-API-Schlüssel",

@@ -72,7 +72,7 @@ Every button is one of two kinds. **Fixed actions** are the app's own verbs: eac
 The fixed actions and their positions (`src/ui/fixed_actions.ts`, mounted by the router before each page renders, so a page's own actions never outlive the page):
 
 - top-left — **Home**, on every page except Home, onboarding, preload, and first-run technical config. From Conversation start and the Conversation it also clears the active-conversation pointer and the draft.
-- top-right — **Configuration**, on Home and on the configuration sub-pages (Users, Appearance, Technical configuration, re-read intro, Backup and restore), never on the configuration hub itself.
+- top-right — **Configuration**, on Home and on the configuration sub-pages (Users, Appearance, Technical configuration, re-read intro, Backup and restore), never on the configuration hub itself. On the Conversation the corner holds **Sort conversation** instead, appended by the page and shown while no turn is in flight and at least one complete turn carries a reply (Conversation, below).
 - bottom-right — the **forward step**: the one action that moves the current page on, labelled per page (Continue, Take a seat, Create). A page places it through `place_forward_step`.
 - bottom-centre — **Show me** with the waiting state line above it, on the Conversation while a turn is thinking or ready.
 - bottom-left — **Wide** / **Narrow**, on Conversation start and the Conversation: the column-width toggle (Column width and prompt box size, below).
@@ -120,6 +120,10 @@ On reload a persisted draft is restored verbatim; a turn left in `awaiting_reply
 ## Conversation
 
 The page shows only Otis's latest reply — the user's own prompt is not echoed — rendered with markdown-it plus DOMPurify. It owns the wait and the reveal (see thinking time). `← N / M →` controls flip through past complete turns. The one navigation out of a conversation is the **Home** fixed action, which clears the active-conversation pointer and the draft. The flip controls keep their space while they do not apply, so the reply beneath them never moves. To start a different conversation, return to Home first.
+
+### Sorting a conversation
+
+The Sort conversation fixed action opens a modal dialog on the document (`src/conversation_history/sort_conversation_dialog.ts`, `sort_conversation_dialog.css`; the flow around it is `sort_conversation_flow.ts`): a title field, a summary field, a category select listing the existing categories in creation order plus "New category…" as the last entry, which reveals a name field. On a conversation without a category the dialog opens at once with a waiting line and the fields disabled, then fills in when the sort proposal lands. The proposal is one structured-output call on the auxiliary model (`sort_proposal.ts`, usage purpose `sort_proposal`): the instruction is `src/conversation_history/prompts/sort_proposal_instruction.md`, in the technical register; the context is the conversation history overview without this conversation, then this conversation's abbreviated transcript. A proposal that fails or is refused leaves the fields empty and editable with one quiet line saying so, so sorting works without the model. A conversation that already has a category opens prefilled from its stored fields and makes no call; "Propose again" runs one in either case. Sorting requires a title and a category; the summary may be empty. A new name that matches an existing category by the matching rule selects that category instead of creating a duplicate. Escape and a backdrop click cancel through one teardown path; Enter in a text field submits. On "Sort conversation" the flow creates the category if it is new, calls `sort_conversation`, and closes the dialog. The dialog only reports its outcome; persistence stays with the flow.
 
 ## Column width and prompt box size
 

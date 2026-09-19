@@ -24,7 +24,7 @@ Database `thinking_machines`, version 1 — the only value it takes, since state
 - `person_information` — keyed by `user_id` (the `Who I'm thinking with` string).
 - `meetings` — keyed by `[user_id, meeting_kind]`; `meeting_kind` is currently only `"meet_otis"`.
 - `custom_styles` — keyed by `style_id`, with a `by_user` index on `user_id` (the user-saved styles for the visual worlds).
-- `tool_results` — keyed `[turn_id, tool_use_id]`, with a `by_turn_id` index; the structured record of a tool call that never crossed the wire (today only `ruse_generator`'s `faulty_statement`, `altered_fact` and `sources`), joined back in at render time by the transcript's own `tool_use_id`. Deleting a conversation removes its rows through that index, turn by turn.
+- `tool_results` — keyed `[turn_id, tool_use_id]`, with a `by_turn_id` index; the structured record of a tool call that never crossed the wire (the `ruse_generator`'s `faulty_statement`, `altered_fact` and `sources`; the conversation-history write tools' record of what they changed), joined back in at render time by the transcript's own `tool_use_id`. Deleting a conversation removes its rows through that index, turn by turn.
 
 `run_write_transaction` resolves on the transaction (not the request), so a get-then-put runs as one atomic read-modify-write. `run_multi_store_write_transaction` is its sibling for a write across several stores: it opens one `readwrite` transaction over them and hands the callback the transaction. Inside, every follow-up request is issued from a previous request's `onsuccess` handler and nothing is awaited, because the transaction auto-commits the moment no request is pending; a chain built that way lands whole or not at all.
 

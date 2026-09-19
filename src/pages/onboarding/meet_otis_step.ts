@@ -19,8 +19,8 @@ import {
   compose_new_user_message,
   compose_turn_transcript,
   replayed_prefix_from_turns,
-  reply_text_of_transcript,
 } from "../../otis/conversation_turn";
+import { reply_text_of_transcript } from "../../otis/transcript_text";
 import {
   otis_character_layer,
   otis_meet_otis_script_layer,

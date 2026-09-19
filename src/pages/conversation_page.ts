@@ -3,6 +3,7 @@ import { render_markdown_to_safe_html } from "../markdown/render_markdown";
 
 import type { Message_param } from "../anthropic/anthropic_types";
 import type { Navigate } from "../app_router";
+import { run_sort_conversation_flow } from "../conversation_history/sort_conversation_flow";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
 import { read_stored_api_key } from "../storage/technical_config_storage";
@@ -13,11 +14,8 @@ import {
 } from "../storage/conversation_store";
 import { read_tool_results_for_turns, type Stored_tool_result } from "../storage/tool_result_store";
 import { create_prompt_box } from "./prompt_box";
-import {
-  execute_pending_turn,
-  reply_text_of_transcript,
-  tool_use_ids_in_transcript_order,
-} from "../otis/conversation_turn";
+import { execute_pending_turn } from "../otis/conversation_turn";
+import { reply_text_of_transcript, tool_use_ids_in_transcript_order } from "../otis/transcript_text";
 import { chat_notice_for } from "../otis/system_notices";
 import { render_entries_to_user } from "../otis/tool_entry_registry";
 import { resume_conversation_session } from "./conversation_session";
@@ -95,6 +93,15 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     void handle_reveal();
   });
   fixed_action_slot("bottom_centre").append(waiting_state_line, reveal_button);
+
+  // The sort action takes the free top-right corner. It follows the waiting state, since a turn in flight may change what there is to sort.
+  const sort_button = document.createElement("button");
+  sort_button.type = "button";
+  sort_button.textContent = text.conversation.sort_conversation;
+  sort_button.addEventListener("click", () => {
+    void handle_sort();
+  });
+  fixed_action_slot("top_right").append(sort_button);
 
   const thinking_visual_overlay = create_thinking_visual_overlay({
     reveal_label: text.conversation.reveal_button,
@@ -189,6 +196,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       replace_conversation_view || complete_turns.length === 0,
     );
     prompt_box.container.hidden = !(viewing_latest && state.kind === "idle");
+    // A conversation whose only complete turns are resolved failures has nothing to sort.
+    sort_button.hidden = !(state.kind === "idle" && complete_turns.some(turn_has_reply));
   }
 
   function render_waiting_area(state: Waiting_state): void {
@@ -243,6 +252,15 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       await reload_to_latest();
     } finally {
       reveal_button.disabled = false;
+    }
+  }
+
+  async function handle_sort(): Promise<void> {
+    sort_button.disabled = true;
+    try {
+      await run_sort_conversation_flow(active_conversation_id);
+    } finally {
+      sort_button.disabled = false;
     }
   }
 
@@ -318,6 +336,10 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
 function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
   return turns.filter((turn) => turn.turn_status === "complete");
+}
+
+function turn_has_reply(turn: Stored_turn): boolean {
+  return reply_text_of_transcript(turn.messages ?? []) !== "";
 }
 
 // One canonical projection of a turn to HTML — tool-presented statement blocks ahead of Otis's reply, and, on a resolved failure, the system notice spoken by the machinery after it — so the live replay view and the reveal moment render identically. Reply text and tool-statement order are both derived from the turn's own transcript, never stored separately.

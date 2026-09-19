@@ -1,0 +1,90 @@
+/* The sort dialog is app chrome, so it wears the app theme — unlike the custom style dialog, which lives
+   inside a cloud world and wears the world look. */
+.sort-conversation-dialog {
+  width: min(38rem, calc(100vw - 2 * var(--space-lg)));
+  max-height: calc(100vh - 2 * var(--space-lg));
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.sort-conversation-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.sort-conversation-dialog__card {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+}
+
+.sort-conversation-dialog__card h2 {
+  margin: 0 0 var(--space-xs);
+}
+
+/* One label column for every field: the fields are subgrids of this grid, so the longest label sets
+   the column for all of them. */
+.sort-conversation-dialog__fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  row-gap: var(--space-sm);
+  column-gap: var(--space-md);
+}
+
+.sort-conversation-dialog__field {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+
+.sort-conversation-dialog__field[hidden] {
+  display: none;
+}
+
+.sort-conversation-dialog__field label {
+  margin: 0;
+}
+
+.sort-conversation-dialog__field input,
+.sort-conversation-dialog__field textarea,
+.sort-conversation-dialog__field select {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.sort-conversation-dialog__field textarea {
+  min-height: 4.5rem;
+}
+
+/* Keeps its height while empty, so the buttons never move when a line appears. */
+.sort-conversation-dialog__state {
+  min-height: calc(var(--line-height-base) * 1em);
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.sort-conversation-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+
+.sort-conversation-dialog__actions button {
+  margin: 0;
+}
+
+.sort-conversation-dialog__sort {
+  color: var(--color-accent-ink);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.sort-conversation-dialog__sort:hover:not(:disabled) {
+  background: var(--color-accent);
+  opacity: 0.9;
+}

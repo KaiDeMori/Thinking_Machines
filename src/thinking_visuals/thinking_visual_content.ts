@@ -1,6 +1,6 @@
 import { request_side_call } from "../anthropic/side_call";
 import { auxiliary_model } from "../anthropic/anthropic_models";
-import { reply_text_of_transcript } from "../otis/conversation_turn";
+import { reply_text_of_transcript } from "../otis/transcript_text";
 import { read_active_conversation } from "../storage/conversation_store";
 import { read_current_user_id } from "../storage/user_store";
 import { read_person_information } from "../storage/person_information_store";

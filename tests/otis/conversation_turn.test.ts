@@ -6,10 +6,9 @@ import {
   compose_new_user_message,
   compose_turn_transcript,
   replayed_prefix_from_turns,
-  reply_text_of_transcript,
   to_stored_reply_status,
-  tool_use_ids_in_transcript_order,
 } from "@src/otis/conversation_turn";
+import { reply_text_of_transcript, tool_use_ids_in_transcript_order } from "@src/otis/transcript_text";
 import type { Stored_turn } from "@src/storage/conversation_store";
 
 function turn_with_messages(turn_id: string, messages: Message_param[]): Stored_turn {

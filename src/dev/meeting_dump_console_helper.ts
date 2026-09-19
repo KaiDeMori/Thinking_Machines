@@ -4,7 +4,7 @@ import {
   open_thinking_machines_database,
 } from "../storage/indexed_db";
 import type { Stored_meeting } from "../storage/meeting_store";
-import { reply_text_of_transcript } from "../otis/conversation_turn";
+import { reply_text_of_transcript } from "../otis/transcript_text";
 import { read_named_users } from "../storage/user_store";
 import { register_otis_console } from "./otis_console";
 

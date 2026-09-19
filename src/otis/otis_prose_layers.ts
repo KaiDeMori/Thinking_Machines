@@ -8,6 +8,7 @@ import on_your_mind_intent_layer from "../../otis/intents/on_your_mind.intent.md
 import discuss_intent_layer from "../../otis/intents/discuss.intent.md?raw";
 import clouds_in_the_sky_intent_layer from "../../otis/intents/clouds_in_the_sky.intent.md?raw";
 import soundscape_intent_layer from "../../otis/intents/soundscape.intent.md?raw";
+import talked_about_intent_layer from "../../otis/intents/talked_about.intent.md?raw";
 
 export {
   otis_character_layer,
@@ -22,7 +23,8 @@ export type Intent_id =
   | "on_your_mind"
   | "discuss"
   | "clouds_in_the_sky"
-  | "soundscape";
+  | "soundscape"
+  | "talked_about";
 
 export interface Available_intent {
   intent_id: Intent_id;
@@ -63,10 +65,18 @@ export const clouds_in_the_sky_intent: Available_intent = {
   intent_layer: clouds_in_the_sky_intent_layer,
 };
 
-/** 
- * Every intent resumable via `find_intent_by_id`, whether or not it has a static button. 
+/**
+ * The conversation history's intent: earned once the user has a conversation to look back on.
  */
-const known_intents: Available_intent[] = [...available_intents, clouds_in_the_sky_intent];
+export const talked_about_intent: Available_intent = {
+  intent_id: "talked_about",
+  intent_layer: talked_about_intent_layer,
+};
+
+/**
+ * Every intent resumable via `find_intent_by_id`, whether or not it has a static button.
+ */
+const known_intents: Available_intent[] = [...available_intents, clouds_in_the_sky_intent, talked_about_intent];
 
 export function find_intent_by_id(intent_id: string): Available_intent | undefined {
   return known_intents.find((intent) => intent.intent_id === intent_id);

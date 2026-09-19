@@ -348,8 +348,8 @@ Defaults the plan sets and the user judges in the browser. Each is one small cha
 
 - [x] M-Rename
 - [x] M-History, Step 1 — Storage
-- [ ] M-History, Step 2 — Home
-- [ ] M-History, Step 3 — Sort
-- [ ] M-History, Step 4 — Otis reads
-- [ ] M-History, Step 5 — Otis restructures
+- [x] M-History, Step 2 — Home
+- [ ] M-History, Step 3 — Sort — built and unit-tested; the user's browser session is pending
+- [ ] M-History, Step 4 — Otis reads — built and unit-tested; the user's browser session is pending
+- [ ] M-History, Step 5 — Otis restructures — built and unit-tested; the user's browser session is pending
 - [ ] M-History, Closing step

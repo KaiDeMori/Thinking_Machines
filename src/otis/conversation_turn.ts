@@ -5,7 +5,9 @@ import {
   otis_reasoning_effort,
   otis_thinking_type,
 } from "../anthropic/anthropic_models";
-import type { Message_param, Text_block_param, Tool_use_block_param } from "../anthropic/anthropic_types";
+import type { Message_param } from "../anthropic/anthropic_types";
+import { conversation_history_read_tool_bundle } from "../conversation_history/conversation_history_read_tools";
+import { conversation_history_write_tool_bundle } from "../conversation_history/conversation_history_write_tools";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { log_turn_outcome, log_turn_start, set_log_key } from "../diagnostics/file_log";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
@@ -94,6 +96,11 @@ async function execute_pending_turn_unguarded(
 
   const realm_bundle_for_turn =
     selected_intent.intent_id === "clouds_in_the_sky" ? clouds_realm_tool_bundle : realm_tool_bundle;
+  // The read tools ride every conversation turn on their descriptions alone; the write tools ride only the history intent's turn, whose prose asks for them.
+  const history_write_bundles =
+    selected_intent.intent_id === "talked_about"
+      ? [conversation_history_write_tool_bundle(current_user.user_id, conversation_id)]
+      : [];
 
   turn_log.log(
     `turn start — intent=${selected_intent.intent_id} model=${otis_model} effort=${otis_reasoning_effort} thinking=${otis_thinking_type}`,
@@ -125,6 +132,8 @@ async function execute_pending_turn_unguarded(
       new_user_message,
       tool_bundles: [
         ...otis_tool_bundles(current_user.user_id),
+        conversation_history_read_tool_bundle(current_user.user_id, conversation_id),
+        ...history_write_bundles,
         ruse_generator_tool_bundle(api_key),
         realm_bundle_for_turn,
         { tools: code_execution_native_tools },
@@ -219,29 +228,6 @@ export function compose_turn_transcript(
   outcome: Otis_reply_outcome,
 ): Message_param[] {
   return outcome.message_id === null ? [] : [new_user_message, ...outcome.messages];
-}
-
-// Must join/trim exactly like extract_all_text so the recovered string matches what was stored. Searches from the end because tool_rounds_exhausted trails the closing assistant message with a synthetic tool_result.
-export function reply_text_of_transcript(messages: Message_param[]): string {
-  const closing_assistant_message = [...messages].reverse().find((message) => message.role === "assistant");
-  if (!closing_assistant_message) return "";
-  const content = closing_assistant_message.content;
-  if (typeof content === "string") return content.trim();
-  return content
-    .filter((block): block is Text_block_param => block.type === "text")
-    .map((block) => block.text)
-    .join("\n")
-    .trim();
-}
-
-// The side table is keyed by the model's random tool_use_id, not a sequence, so this reconstructs the model's actual call order.
-export function tool_use_ids_in_transcript_order(messages: Message_param[]): string[] {
-  return messages.flatMap((message) => {
-    if (typeof message.content === "string") return [];
-    return message.content
-      .filter((block): block is Tool_use_block_param => block.type === "tool_use")
-      .map((block) => block.id);
-  });
 }
 
 // Escaped so no stray <shown_in_chat> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries only the prompt.
