@@ -14,15 +14,11 @@ Small, coherent milestones. A milestone does its steps and closes with a test-re
 
 ## Forward
 
-One milestone now precedes the M-Tester release. The reason is the storage shape: the database version never changes and a restore refuses an archive whose object stores differ from the live database, so a store or a persisted field name can only change before the first tester install. The conversation history needs a new store and new fields. It follows one plan, `experience/conversation_history_plan.md`, which holds the vocabulary, the design, the step detail, and the progress.
-
-### M-History — the conversation history
-
-The shelf on Home grouped into conversation categories above the unsorted conversations, positions stable in creation order; a delete control per row; a sort action on the Conversation page that proposes a title, a summary, and a category through one auxiliary-model call and confirms them in a dialog; a read-only tool bundle that lets Otis see, open, and search previous conversations on every turn; and a second earned intent, "What have we talked about?", on whose turn alone Otis may sort, move, and rename through tools that show their effect in chat. Five steps and a closing step, each sized for one session, in the plan. Closes with the full suite, the production build, and the plan's design sections becoming `experience/conversation_history.md`.
+The storage shape is settled: the database version never changes and a restore refuses an archive whose object stores differ from the live database, so every store and persisted field name is frozen at the first tester install. The conversation history, the last feature that needed the shape to move, is built (`experience/conversation_history.md`).
 
 ### M-Tester — the first tester release
 
-External testers run the hosted static build and judge Otis by how it genuinely behaves — never by a bug or a half-finished interface. Beyond M-History above, nothing else enters this milestone. The steps run in this order; layout comes last because it can only settle once the functionality has. The tester log export (copy and save to file) and the chat rendering fixes (emoji font, HTML passthrough, wrapped code blocks, structured error detail, math rendering) are built — `platform/technology.md`, Diagnostics log, Markdown rendering, and Fonts. Backup and restore is built — `platform/data_and_storage.md`. The shelf is cut to the blank screen and the cloud worlds; the other visuals are parked (`experience/thinking_time.md`).
+External testers run the hosted static build and judge Otis by how it genuinely behaves — never by a bug or a half-finished interface. Nothing else enters this milestone. The steps run in this order; layout comes last because it can only settle once the functionality has. The tester log export (copy and save to file) and the chat rendering fixes (emoji font, HTML passthrough, wrapped code blocks, structured error detail, math rendering) are built — `platform/technology.md`, Diagnostics log, Markdown rendering, and Fonts. Backup and restore is built — `platform/data_and_storage.md`. The conversation history is built — `experience/conversation_history.md`. The shelf is cut to the blank screen and the cloud worlds; the other visuals are parked (`experience/thinking_time.md`).
 
 #### Step 1 — Layout tuning
 
@@ -39,7 +35,7 @@ Full suite and production build green, then the release itself: build, upload to
 
 #### Out of scope for M-Tester
 
-Model and effort selection, API-key handling, new themes, syntax highlighting, and any new realm, intent, or feature beyond M-History.
+Model and effort selection, API-key handling, new themes, syntax highlighting, the German pass over the placeholder strings, and any new realm, intent, or feature.
 
 ## Open
 

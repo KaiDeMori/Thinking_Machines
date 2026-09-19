@@ -1,0 +1,167 @@
+# Conversation history
+
+The shelf of previous conversations on Home grouped into categories, the sorting of a conversation, its deletion, and Otis's access to the previous conversations through tools. The feature lives in `src/conversation_history/`; its stores are in `src/storage/` (`platform/data_and_storage.md`).
+
+## Vocabulary
+
+One name per thing, two to four words where a single word is ambiguous. The same name in code, docs, and UI.
+
+- **conversation** — one exchange between the person and Otis, started from an intent button. The record, the store, the page.
+- **intent** — one of the buttons on the conversation start page. The intent sets the initial direction; the subject of the conversation drifts freely (`intent_id`).
+- **earned intent** — an intent whose button appears only when a condition holds: the clouds intent, and the history intent.
+- **topic** — plain English only: the subject of a conversation. Never an identifier, a heading, or a term of art.
+- **conversation category** — the one-level container a conversation is sorted into. In UI text the short form "category" is allowed where the context is the shelf.
+- **unsorted conversation** — a conversation without a category. The exception carries the word; a conversation with a category is simply a conversation.
+- **sort** — the verb for giving a conversation its title, summary, and category. "Sort conversation" is the action label, `sort_conversation` the store function.
+- **sort proposal** — what the model call returns: a title, a summary, and a category name.
+- **the shelf** — the list of previous conversations on Home.
+- **categories region** and **unsorted region** — the two parts of the shelf.
+- **shelf title** — what a row shows: the title if the conversation has one, else its first prompt line. A computed value (`shelf_title_of`), not a field.
+- **abbreviated transcript** — a conversation rendered as text with every prompt whole and every reply cut to its head.
+- **conversation history overview** — one text rendering of the shelf: every category with its conversations, then the unsorted conversations. Used as the sort proposal's context and as a tool result.
+- **meeting** — the meet-Otis conversation, in its own store.
+
+## Principles
+
+Distilled from the chat history of WinGPT (`https://github.com/KaiDeMori/WinGPT`, the `Taxonomy/` folder), which worked for years.
+
+- **Positions are stable.** An entry never moves once it is placed. The only ordering is creation order. People remember the approximate position of an item and the position of the scrollbar; reordering by activity destroys that memory.
+- **Every conversation starts unsorted.** A conversation leaves the unsorted region only through the person's act, never automatically.
+- **The person judges, the machine files.** Only the person decides that a conversation is worth sorting, and whether it is worth keeping at all. Naming, summarising, and placing are model work.
+- **Name late.** Title and summary are generated at sorting, from the whole conversation. A title from the first prompt is a guess about a conversation that has not happened yet.
+- **The structure is emergent.** No predefined categories. A category is created by the sorting step when no existing one fits. An emptied category vanishes.
+- **The classifier sees the structure.** The proposal call receives every category with the titles and summaries of its conversations.
+- **Propose, confirm, edit.** One proposal, one dialog, three exits: sort, propose again, cancel. A wrong proposal costs one edit.
+- **Categories are stable too.** Category order is creation order.
+- **The store is readable outside the app.** The backup archive carries every store as plain data.
+- **Mark the exception, never the norm.** Only "unsorted" carries a word.
+
+## Data model
+
+`Stored_conversation` (object store `conversations`) carries, beside its existing fields, the four sort fields written together by `sort_conversation`: `title`, `summary` (may be empty), `category_id` (present exactly while the conversation has a category, which is what the `by_category` index relies on), and `sorted_at` (the ISO time of the last sort; nothing is ordered by it). `first_prompt_line` is the first non-empty line of the first prompt and the shelf title of an unsorted conversation.
+
+`Stored_conversation_category` (object store `conversation_categories`, `src/storage/conversation_category_store.ts`): `category_id`, `user_id`, `name`, `created_at`. One level, no nesting, no description: the titles and summaries of the conversations inside describe a category better than a stored line could. Names are unique per user under the one matching rule, `find_category_by_name` — trimmed, inner whitespace collapsed, compared case-insensitively — applied by every caller that takes a name; the store writes the name it is given, trimmed and collapsed.
+
+The store functions and the emptied-category rule — `sort_conversation`, `move_conversations`, and `delete_conversation` each count the categories the conversations left and delete the empty ones in the same transaction — are described in `platform/data_and_storage.md`, with the multi-store write helper they run on. `delete_conversation` also removes the conversation's `tool_results` rows.
+
+Session state (`session_state_store.ts`, per user): `folded_category_ids`, the categories the person folded shut on Home. Default open, so only the exceptions are stored.
+
+## Home — the shelf
+
+`src/pages/home_page.ts`, `home.css`; the grouping is the pure `build_shelf_regions` in `src/conversation_history/shelf.ts`, which sorts its inputs itself and treats a conversation whose category is unknown as unsorted, so nothing is ever hidden.
+
+```
+Otis                                                      Configuration
+[Start new conversation]
+
+Previous conversations
+
+▾ Physics
+    Mar 12, 2026, 9:14 PM    Black holes and what falls in            ×
+    Jun 3, 2026, 10:40 PM    Entropy, and why the coffee cools        ×
+▸ Cooking (4)
+▾ Family
+    Jul 21, 2026, 8:02 PM    Grandma's garden, as she told it         ×
+
+Unsorted
+    Sep 18, 2026, 1:12 AM    what is the difference between a…        ×
+    Sep 17, 2026, 11:05 PM   I keep thinking about the sea            ×
+```
+
+- **Categories region.** One native `<details>` per category, in creation order, the name in its `<summary>`. Inside, the category's conversations in creation order, oldest first, so a category reads as a timeline and a newly sorted conversation lands at its chronological place. The count shows in the summary line only while the group is folded. The fold state is remembered per user; the `toggle` event writes it, and only on a real change, since the browser also fires it for the open state set at render. A category with no conversation in it is not shown.
+- **Unsorted region.** A plain heading "Unsorted" and the rows beneath, newest first, so the pile has new things on top and old things sink to the end of the page. Never folded. Absent when empty, as is the categories region.
+- **The row.** The quiet row: the date column, then the shelf title cut with an ellipsis. The tooltip carries the whole title and, below it, the summary. A subgrid cannot cross the `<details>` boundary, so every row is its own grid and the date column's width is measured once from the widest formatted date, with a hidden probe after the shelf is in the document, and set as a custom property on the shelf. The hover surface marks the whole row, delete control included.
+- **The delete control.** A "×" at the row's end, a sibling of the row button in a third grid column, since a button cannot nest a button. Always present, so the row's width never changes; soft ink at rest, `--color-danger` on hover — a token in every palette, equal to the ink in the two pure themes. A native `confirm` names the shelf title and states that deletion cannot be undone. On confirmation `delete_conversation` runs and Home re-renders in place. Deletion is the person's own act; Otis has no tool for it.
+
+## Sorting a conversation
+
+**The action.** The fixed action "Sort conversation" in the top-right corner of the Conversation page, appended by the page the way it appends Show me to the bottom centre. Shown while no turn is in flight and at least one complete turn carries a reply; a conversation whose only complete turns are resolved failures has nothing to sort. On a conversation that already has a category the same action opens the dialog prefilled from the stored fields and makes no model call; "Propose again" then runs one. The flow around the dialog is `sort_conversation_flow.ts`: it reads the conversation and the categories, opens the dialog, and on "Sort conversation" creates the category if it is new and calls `sort_conversation`.
+
+**The dialog.** `sort_conversation_dialog.ts` with `sort_conversation_dialog.css`. A native `<dialog>` on the document, modal, in the app theme: Escape and a backdrop click cancel through one teardown path, and the dialog only reports its outcome while persistence stays with the flow.
+
+```
+┌ Sort this conversation ────────────────────────────────────┐
+│ Title      [ Black holes and what falls in               ] │
+│ Summary    [ What crosses the event horizon, why nothing ] │
+│            [ comes back, and where the information goes. ] │
+│ Category   [ Physics                                   ▾ ] │
+│ Name       [                                             ] │   only with "New category…"
+│                                                            │
+│              [Cancel]   [Propose again]   [Sort conversation] │
+└────────────────────────────────────────────────────────────┘
+```
+
+- Without stored fields it opens at once with a quiet waiting line, the fields disabled and Cancel enabled, then fills in when the proposal lands.
+- The category select lists the existing categories in creation order plus "New category…" as the last entry, which reveals the name field. Opened without stored fields, the select starts on "New category…", so a failed proposal never leaves a category chosen by default. A new name that matches an existing category by the matching rule selects that category instead of creating a duplicate.
+- Sorting requires a title and a category; a missing one shows its validation line. The summary may be empty.
+- If the proposal call fails or is refused, the fields open empty and editable with one quiet line saying so. Sorting works without the model.
+- The Sort button carries the submit-shortcut marker, so Enter in a text field and Ctrl+Enter in the summary submit.
+
+**The proposal call.** `sort_proposal.ts`, `request_sort_proposal`. One `call_model` request on `auxiliary_model` with a JSON schema `output_format` — `{ title, summary, category }`, all required, `additionalProperties: false` — parsed with `extract_structured_output` and validated by `parse_sort_proposal` (a title and a category are required, every field trimmed). Usage purpose `sort_proposal` with the `conversation_id`. The instruction lives in `src/conversation_history/prompts/sort_proposal_instruction.md`, in the technical register. The context has two labelled sections: the conversation history overview without the conversation being sorted, and the abbreviated transcript of that conversation with a reply head of 400 characters. The returned category name goes through the matching rule; an unmatched name means a new category. The instruction says nothing about language; the model decides.
+
+## The renderers
+
+Shared by the proposal call and the tools, in `src/conversation_history/`:
+
+- `render_conversation_history_overview(conversations, categories, { exclude_conversation_id })` — the overview: one `## <category>` heading per category with its conversations as `- [date] title (conversation_id: …)` and the summary on the line beneath, then `## Unsorted` with the unsorted conversations by date and first prompt line. "No categories yet." stands in for an empty categories region, "No previous conversations." for an empty shelf.
+- `render_abbreviated_transcript(conversation, reply_head_length)` — `Person:` and `Otis:` lines per turn, every prompt whole, every reply cut to the head with an ellipsis; "(no reply)" for a turn without one.
+- `format_history_date` — the local calendar date in ISO order, unambiguous across languages.
+
+Every foreign text in a rendering — prompts, replies, titles, summaries, category names — has its `<shown_in_chat>` markers escaped, so a tool result can never claim something was shown.
+
+## Otis reads the history
+
+`conversation_history_read_tools.ts`: a read-only tool bundle composed into every conversation turn, beside the notebook, person-information, ruse_generator, and realm bundles. Not composed into the meeting: a new person has no history. Built like the notebook tools: strict definitions, a pure evaluate function over a snapshot of the user's conversations and categories (`conversation_history_snapshot.ts`, read once per call), the active conversation left out of everything.
+
+- `conversation_history_overview()` — the conversation history overview.
+- `conversation_history_read(conversation_id)` — one previous conversation: date, title, category (or "unsorted"), summary if any, then the abbreviated transcript with a reply head of 800 characters. Errors: a missing id, the active conversation itself, an unknown id.
+- `conversation_history_search(query)` — a case-insensitive search of the query as a phrase over titles, summaries, first prompt lines, prompts, and reply texts of every previous conversation. Hits are listed newest first as date, shelf title, category, `conversation_id`, and up to three excerpts around the matches, sixty characters to each side. Capped at twenty conversations; the result says when the cap cut something.
+
+Rules:
+
+- Silent in chat. The tools return text to Otis only; Otis mentions a lookup only when it has a reason to. Every call lands in the diagnostics log through the tool-composition logging.
+- No standing prose layer. Otis reaches for the tools when the tool descriptions make it fitting, the way it reaches for a realm.
+- Nothing rides in the recall message.
+
+## Otis restructures the history
+
+The seventh intent and the second earned one, "What have we talked about?", `talked_about`: its button appears once the user has at least one conversation. The check is asynchronous — it counts the user's conversations in IndexedDB (`count_conversations_for_user`) — so every earned intent's `should_appear` returns a promise and the conversation start page awaits them all before it renders any button. Its intent file `otis/intents/talked_about.intent.md` is persona prose and carries the discipline: read the overview first, answer like a friend with a good memory, propose before filing, confirm, then act; never delete, never tidy uninvited.
+
+`conversation_history_write_tools.ts`: a write bundle composed only on the `talked_about` turn, added by its own condition beside the realm ternary in `execute_pending_turn_unguarded`. Categories are addressed by name through the matching rule, since names are unique per user and are what the overview shows; conversations by id. A pure evaluate function resolves each call to a result and an effect; the dispatch applies the effect through the store functions.
+
+- `conversation_history_sort(conversation_id, title, summary, category_name)` — the same effect as the dialog. An unmatched category name creates the category.
+- `conversation_history_move(conversation_ids, category_name)` — a list, deduplicated, so a merge does not run into the tool-round cap. An emptied category vanishes; an unmatched name creates one.
+- `conversation_history_rename_category(category_name, new_name)` — refuses an unknown category (listing the existing ones), an unchanged name, and a name another category holds; allows a change of case.
+
+Every write shows in chat as a statement block ahead of Otis's reply, the way the ruse_generator's entries do: the dispatch returns an `entry`, the record lands in `tool_results`, and the renderer registered in `tool_entry_registry` turns it into one sentence for the person. The text to Otis wraps the same sentence in `<shown_in_chat>`, so Otis never restates it; an error's detail goes to Otis alone. The sentences are UI strings (`conversation_history` in the catalog):
+
+- `Sorted “<title>” into <category>.` — "into the new category <category>" when one was created.
+- `Moved <count> conversations into <category>.` — the same variant for a new category.
+- `Renamed the category <old> to <new>.`
+
+Deletion stays the person's own act on Home. Otis never deletes.
+
+## Strings
+
+English only; the German catalog carries the English text as placeholders (`platform/internationalisation.md`, Known gaps).
+
+- `home` — the unsorted heading, the delete tooltip, the delete confirmation with the shelf title.
+- `conversation.sort_conversation` — the action label.
+- `sort_dialog` — heading, field labels, the "New category…" entry, the waiting line, the failure line, the three buttons, the two validation lines.
+- `conversation_history` — the three statement sentences.
+- `conversation_start.intent_questions.talked_about` — "What have we talked about?".
+
+## Decisions judged in the browser
+
+Defaults set in the design and kept after the user's sessions. Each is one small change to flip.
+
+- The sort action on the Conversation page only; no per-row control on Home.
+- Categories region above the unsorted region.
+- Within a category, creation order oldest first.
+- One label "Sort conversation" whether or not the conversation has a category.
+- The count in a folded category's summary line only.
+- The delete control's colour: soft ink at rest, `--color-danger` on hover.
+- The "Unsorted" heading shown even when no category exists yet.
+- The proposal's language: left to the model.
+- The read tools stay silent in chat.
+- The reply head lengths: 400 characters for the proposal, 800 for the read tool; the search cap of twenty.
