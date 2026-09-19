@@ -22,7 +22,7 @@ The term of art "Topic" retires. The record, the store, the page, and the string
 
 ### M-History — the conversation history
 
-The shelf on Home grouped into conversation categories above the unsorted conversations, positions stable in creation order; a delete control per row; a sort action on the Conversation page that proposes a title, a summary, and a category through one auxiliary-model call and confirms them in a dialog; a read-only tool bundle that lets Otis see, open, and search previous conversations on every turn; and a sixth, earned intent, "What have we talked about?", on whose turn alone Otis may sort, move, and rename through tools that show their effect in chat. Five steps and a closing step, each sized for one session, in the plan. Closes with the full suite, the production build, and the plan's design sections becoming `experience/conversation_history.md`.
+The shelf on Home grouped into conversation categories above the unsorted conversations, positions stable in creation order; a delete control per row; a sort action on the Conversation page that proposes a title, a summary, and a category through one auxiliary-model call and confirms them in a dialog; a read-only tool bundle that lets Otis see, open, and search previous conversations on every turn; and a second earned intent, "What have we talked about?", on whose turn alone Otis may sort, move, and rename through tools that show their effect in chat. Five steps and a closing step, each sized for one session, in the plan. Closes with the full suite, the production build, and the plan's design sections becoming `experience/conversation_history.md`.
 
 ### M-Tester — the first tester release
 

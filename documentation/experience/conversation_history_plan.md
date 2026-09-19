@@ -50,7 +50,7 @@ Distilled from the chat history of WinGPT (`https://github.com/KaiDeMori/WinGPT`
 
 Additive fields on the conversation record and one new object store. All of it lands before the first tester install, because the database version never changes and the restore check refuses an archive whose set of object stores differs from the live database (`platform/data_and_storage.md`).
 
-`Stored_conversation` — object store `conversations`, key `conversation_id`, indexes `by_created_at` and `by_user`:
+`Stored_conversation` — object store `conversations`, key `conversation_id`, indexes `by_created_at`, `by_user`, and `by_category` on `category_id` (a conversation without the field is absent from that index, so the index holds exactly the conversations with a category):
 
 - Existing fields, renamed in M-Rename: `conversation_id`, `user_id`, `intent_id`, `first_prompt_line` (today `description`), `created_at`, `conversation_opening`, `turns[]`.
 - `title?: string` — set at sorting. Required by the dialog, so present on every conversation with a category.
@@ -69,7 +69,7 @@ No description on a category: the proposal call gets a better description from t
 
 Session state (`session_state_store.ts`, localStorage, per user): `folded_category_ids?: string[]` — the categories the person folded shut on Home. Default open, so only the exceptions are stored.
 
-`tool_results` stays keyed by `turn_id`; deleting a conversation deletes its rows.
+`tool_results` keeps its compound key `[turn_id, tool_use_id]` and its `by_turn_id` index; deleting a conversation finds its rows through that index, per turn, and deletes them.
 
 ### Store functions
 
@@ -84,7 +84,7 @@ In `conversation_store.ts` (the renamed `topic_store.ts`) and a new `conversatio
 - `delete_conversation(conversation_id)` — the record, its `tool_results` rows (by the `by_turn_id` index, per turn), then the emptied-category rule. One transaction across three stores.
 - `find_category_by_name(categories, name)` — pure. Trim, collapse whitespace, compare case-insensitively. The one matching rule for the dialog and the tools.
 
-`run_write_transaction` takes one store name today; the multi-store writes need a sibling that takes several.
+`run_write_transaction` takes one store name today. The multi-store writes need a sibling that opens one `readwrite` transaction over several stores and hands the callback the transaction. Inside it, every follow-up request is issued from the previous request's `onsuccess` handler and nothing is awaited, the way `mutate_conversation` (today `mutate_topic`) chains its get and its put: a transaction stays open while a request issued from a callback is pending and auto-commits the moment none is. The emptied-category rule is one `count` on the `by_category` index for the previous `category_id`, issued after the conversation's own write, followed by a `delete` on `conversation_categories` when the count is zero. `delete_conversation` finds the `tool_results` rows with `getAllKeys` on the `by_turn_id` index for each turn and deletes them in the same chain.
 
 ### Home
 
@@ -115,7 +115,7 @@ Unsorted
 
 ### Sorting a conversation
 
-**The action.** A fixed action "Sort conversation" in the free top-right corner of the Conversation page, appended by the page the way it already appends Show me to the bottom centre. Shown while the conversation has at least one complete turn and no turn is in flight. On a conversation that already has a category the same action opens the dialog prefilled from the stored fields and makes no model call; "Propose again" then runs one. A per-row sort control on Home is a possible later addition, not part of M-History.
+**The action.** A fixed action "Sort conversation" in the free top-right corner of the Conversation page, appended by the page the way it already appends Show me to the bottom centre. Shown while no turn is in flight and at least one complete turn carries a reply; a conversation whose only complete turns are resolved failures has nothing to sort. On a conversation that already has a category the same action opens the dialog prefilled from the stored fields and makes no model call; "Propose again" then runs one. A per-row sort control on Home is a possible later addition, not part of M-History.
 
 **The dialog.** `src/conversation_history/sort_conversation_dialog.ts` with its CSS. A native `<dialog>` on the document, modal, built like the custom style dialog: Escape and backdrop click cancel through one teardown path, and the dialog only reports its outcome while persistence stays with the caller.
 
@@ -141,7 +141,7 @@ Unsorted
 
 ### Otis reads the history
 
-A read-only tool bundle composed into every conversation turn, beside the notebook, person-information, ruse_generator, and realm bundles. Not composed into the meeting: a new person has no history. Built like the notebook tools: strict definitions, a pure evaluate function over a snapshot of the user's conversations and categories, a dispatch that reads the snapshot once per call.
+A read-only tool bundle composed into every conversation turn, beside the notebook, person-information, ruse_generator, and realm bundles. Not composed into the meeting: a new person has no history. Built like the notebook tools: strict definitions, a pure evaluate function over a snapshot of the user's conversations and categories, a dispatch that reads the snapshot once per call. The bundle factory takes the user id and the active conversation id; both are in scope where the per-turn bundles are assembled, `execute_pending_turn_unguarded` in `conversation_turn.ts` (today `topic_turn.ts`), the one place the composition changes.
 
 - `conversation_history_overview()` — the conversation history overview: every category with its conversations as date, title, summary, and `conversation_id`; then the unsorted conversations as date and first prompt line. The active conversation is left out.
 - `conversation_history_read(conversation_id)` — the abbreviated transcript of one previous conversation with its date, title, and category. Errors: unknown id, or the active conversation itself.
@@ -153,13 +153,13 @@ Rules:
 - No standing prose layer. Otis reaches for the tools when the tool descriptions make it fitting, the way it reaches for a realm.
 - Nothing rides in the recall message. Whether the overview should ride there every turn is judged once the tools are in use.
 
-The shared helpers live in `src/conversation_history/`: `render_conversation_history_overview` and `render_abbreviated_transcript`, the latter with the reply head length as a parameter, since the proposal call and the read tool want different lengths.
+The shared helpers live in `src/conversation_history/`: `render_conversation_history_overview` and `render_abbreviated_transcript`, the latter with the reply head length as a parameter, since the proposal call and the read tool want different lengths. It builds on the existing `reply_text_of_transcript` for each turn's reply text.
 
 ### Otis restructures the history
 
-A sixth intent, "What have we talked about?", `talked_about`, as an earned intent: its button appears once the user has at least one conversation. Its intent file `otis/intents/talked_about.intent.md` is persona prose, drafted in the build step and judged by the user in a real session. The prose carries the discipline: read the overview first, propose before writing, confirm, then act.
+A seventh intent and the second earned one, "What have we talked about?", `talked_about`: its button appears once the user has at least one conversation. Its intent file `otis/intents/talked_about.intent.md` is persona prose, drafted in the build step and judged by the user in a real session. The prose carries the discipline: read the overview first, propose before writing, confirm, then act.
 
-A write bundle composed only on the `talked_about` turn, mirroring the clouds realm's gating. Categories are addressed by name, since names are unique per user and are what the overview shows; conversations by id.
+A write bundle composed only on the `talked_about` turn, added by its own condition beside the realm ternary in `execute_pending_turn_unguarded`; the ternary that picks the realm bundle for the clouds intent stays as it is. Categories are addressed by name, since names are unique per user and are what the overview shows; conversations by id.
 
 - `conversation_history_sort(conversation_id, title, summary, category_name)` — the same effect as the dialog. An unmatched category name creates the category.
 - `conversation_history_move(conversation_ids, category_name)` — a list, so a merge does not run into the tool-round cap. An emptied category vanishes; an unmatched name creates one.
@@ -213,7 +213,7 @@ Five steps and a closing step. Steps 1 and 2 pair well in one session, as do ste
 #### Step 1 — Storage
 
 - `first_prompt_line` replaces `description` on the record, `derive_first_prompt_line` its deriving function. Decide at the start of the step; the alternative is to keep `description`.
-- The four sort fields on `Stored_conversation`, the `by_user` index on `conversations`.
+- The four sort fields on `Stored_conversation`, the `by_user` and `by_category` indexes on `conversations`.
 - The `conversation_categories` store and `conversation_category_store.ts`.
 - The multi-store write helper beside `run_write_transaction`.
 - The store functions listed under Store functions, including `delete_conversation` with its `tool_results` cleanup and the emptied-category rule.
@@ -275,7 +275,7 @@ The inventory as of the plan's writing: 33 files under `src/` with 233 occurrenc
 - Object store `topics` → `conversations`, after the meeting store has moved to `meetings`. Index `by_created_at` keeps its name.
 - Record field `topic_id` → `conversation_id`; `topic_opening` → `conversation_opening`.
 - Session state field `active_topic_id` → `active_conversation_id`.
-- Usage record field `topic_id` → `conversation_id`; usage purpose `topic_turn` → `conversation_turn`.
+- Usage record field `topic_id` → `conversation_id` (`usage_records_store.ts`, `record_model_usage.ts`); usage purpose `topic_turn` → `conversation_turn`.
 - Meeting record: `conversation_kind` → `meeting_kind`; the compound key stays.
 
 ### Files
@@ -286,6 +286,7 @@ The inventory as of the plan's writing: 33 files under `src/` with 233 occurrenc
 - `src/pages/topic_session.ts` → `conversation_session.ts`; `src/pages/topic_start_page.ts` → `conversation_start_page.ts`.
 - `src/otis/dynamic_topics.ts` → `dynamic_intents.ts`, with `Dynamic_topic` → `Dynamic_intent` and `dynamic_topics` → `dynamic_intents`.
 - `src/dev/conversation_dump_console_helper.ts` → `meeting_dump_console_helper.ts`, `dump_conversations` → `dump_meetings`.
+- Not renamed, but opened by the sweep for what is inside them: `src/app_router.ts` (the route and the page import), `src/localisation/UI_strings_contract.ts`, `UI_strings_english.ts`, and `UI_strings_deutsch.ts` (the keys and values), `src/otis/otis_prose_layers.ts` (the comments).
 
 ### Identifiers
 
@@ -295,7 +296,9 @@ The inventory as of the plan's writing: 33 files under `src/` with 233 occurrenc
 - Session: `Topic_session` → `Conversation_session`, `begin_new_topic_session` → `begin_new_conversation_session`, `resume_topic_session` → `resume_conversation_session`.
 - Opening: `render_topic_opening` → `render_conversation_opening`, `topic_opening_template` → `conversation_opening_template`, `absent_topic_label` → `absent_conversation_label`.
 - Route `topic_start` → `conversation_start`; `render_topic_start_page` → `render_conversation_start_page`; every `switch` and `column_width_applies_to` case.
-- Function parameters and locals named `topic_id`, `active_topic`, `topic` across `conversation_page.ts`, `home_page.ts`, `prompt_box.ts`, `fixed_actions.ts`, `initial_route.ts`, `file_log.ts`, `record_model_usage.ts`, `usage_analysis.ts`, `usage_report_console_helper.ts`, `thinking_visual_content.ts`, `meet_otis_step.ts`, `realm_tools.ts`, `system_notices.ts`, `browser_log_store.ts`, and the comments in `tool_composition.ts`, `anthropic_models.ts`, `indexed_db.ts`, `home.css`.
+- Function parameters and locals named `topic_id`, `active_topic`, `topic` in `conversation_page.ts`, `home_page.ts`, `prompt_box.ts`, `file_log.ts`, `record_model_usage.ts`, `usage_analysis.ts`, `usage_report_console_helper.ts`, `thinking_visual_content.ts`, `meet_otis_step.ts`.
+- The callers of renamed functions and the single occurrences in `fixed_actions.ts`, `initial_route.ts`, `realm_tools.ts`, `system_notices.ts`, `browser_log_store.ts`.
+- The comments in `tool_composition.ts`, `anthropic_models.ts`, `indexed_db.ts`, `otis_prose_layers.ts`, `home.css`.
 - Log labels: `topic ${topic_id}` in `file_log.ts` and the diagnostics loggers.
 
 ### UI strings
@@ -317,6 +320,7 @@ Not mechanical. Each occurrence is a wording decision.
 - The wire text `<topic_label>` and `(no topic label yet)` in the conversation opening: recommended kept verbatim. In the prompt, topic means the subject in plain English, and the opening is a stored message.
 - `documentation/prose/Philosophy.md` — one occurrence.
 - `documentation/misc/misc_ideas.md` — "new Topics", "Topic ideas", "topic button" all mean intents.
+- `CLAUDE.md` ("Topic-specific detail") and the letter to the next session use the word in plain English. Untouched.
 
 ### Documentation
 
