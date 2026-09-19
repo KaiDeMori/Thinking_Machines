@@ -4,6 +4,10 @@ const database_version = 1; //MUST NEVER BE CHANGED BY AND AGENT!!
 
 export const conversations_store_name = "conversations";
 export const conversations_created_at_index_name = "by_created_at";
+export const conversations_by_user_index_name = "by_user";
+export const conversations_by_category_index_name = "by_category";
+export const conversation_categories_store_name = "conversation_categories";
+export const conversation_categories_by_user_index_name = "by_user";
 export const notebooks_store_name = "notebooks";
 export const person_information_store_name = "person_information";
 export const meetings_store_name = "meetings";
@@ -23,6 +27,15 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
       }
       const conversations = database.createObjectStore(conversations_store_name, { keyPath: "conversation_id" });
       conversations.createIndex(conversations_created_at_index_name, "created_at");
+      conversations.createIndex(conversations_by_user_index_name, "user_id");
+      // A conversation without a category carries no category_id and is absent from this index, so it holds exactly the conversations with a category and a count on it tells whether a category is empty.
+      conversations.createIndex(conversations_by_category_index_name, "category_id");
+      if (!database.objectStoreNames.contains(conversation_categories_store_name)) {
+        const conversation_categories = database.createObjectStore(conversation_categories_store_name, {
+          keyPath: "category_id",
+        });
+        conversation_categories.createIndex(conversation_categories_by_user_index_name, "user_id");
+      }
       if (!database.objectStoreNames.contains(notebooks_store_name)) {
         database.createObjectStore(notebooks_store_name, { keyPath: "user_id" });
       }
@@ -61,6 +74,21 @@ export function run_write_transaction(
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(store_name, "readwrite");
     operate(transaction.objectStore(store_name));
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+// The multi-store sibling: one readwrite transaction over several stores, and the callback receives the transaction itself. Inside it, every follow-up request must be issued from a previous request's onsuccess handler and nothing awaited, because the transaction auto-commits the moment no request is pending; a chain built that way lands whole or not at all.
+export function run_multi_store_write_transaction(
+  database: IDBDatabase,
+  store_names: string[],
+  operate: (transaction: IDBTransaction) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(store_names, "readwrite");
+    operate(transaction);
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => reject(transaction.error);
     transaction.onabort = () => reject(transaction.error);

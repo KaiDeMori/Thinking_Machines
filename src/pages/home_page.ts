@@ -36,7 +36,8 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
 
   const shelf_container = document.createElement("div");
   shelf_container.className = "home-shelf";
-  const conversations = await read_conversations_for_user(current_user.user_id);
+  // The store reads in creation order; the shelf shows the newest first.
+  const conversations = (await read_conversations_for_user(current_user.user_id)).reverse();
   for (const conversation of conversations) {
     shelf_container.append(build_shelf_entry(conversation, text, navigate));
   }
@@ -71,7 +72,7 @@ function build_shelf_entry(conversation: Stored_conversation, text: UI_strings, 
 }
 
 function shelf_title_for(conversation: Stored_conversation, text: UI_strings): string {
-  const title = conversation.description.trim();
+  const title = conversation.first_prompt_line.trim();
   if (title) return title;
   const intent = find_intent_by_id(conversation.intent_id);
   return intent ? text.conversation_start.intent_questions[intent.intent_id] : text.home.untitled_conversation;

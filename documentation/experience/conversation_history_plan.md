@@ -52,7 +52,7 @@ Additive fields on the conversation record and one new object store. All of it l
 
 `Stored_conversation` — object store `conversations`, key `conversation_id`, indexes `by_created_at`, `by_user`, and `by_category` on `category_id` (a conversation without the field is absent from that index, so the index holds exactly the conversations with a category):
 
-- Existing fields: `conversation_id`, `user_id`, `intent_id`, `first_prompt_line` (today `description`, renamed in Step 1), `created_at`, `conversation_opening`, `turns[]`.
+- Existing fields: `conversation_id`, `user_id`, `intent_id`, `first_prompt_line`, `created_at`, `conversation_opening`, `turns[]`.
 - `title?: string` — set at sorting. Required by the dialog, so present on every conversation with a category.
 - `summary?: string` — set at sorting. May be empty.
 - `category_id?: string` — present exactly when the conversation has a category.
@@ -347,7 +347,7 @@ Defaults the plan sets and the user judges in the browser. Each is one small cha
 ## Progress
 
 - [x] M-Rename
-- [ ] M-History, Step 1 — Storage
+- [x] M-History, Step 1 — Storage
 - [ ] M-History, Step 2 — Home
 - [ ] M-History, Step 3 — Sort
 - [ ] M-History, Step 4 — Otis reads

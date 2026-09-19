@@ -7,6 +7,7 @@ interface Stored_session_state {
   active_conversation_id?: string;
   turn_draft?: string;
   onboarding_resume_step?: string;
+  folded_category_ids?: string[];
 }
 
 function session_state_key(user_id: string): string {
@@ -87,5 +88,24 @@ export function save_turn_draft(text: string): void {
 export function clear_turn_draft(): void {
   update_current_session_state((state) => {
     delete state.turn_draft;
+  });
+}
+
+export function read_folded_category_ids(): string[] {
+  const user_id = read_current_user_id();
+  if (!user_id) return [];
+  return read_session_state(user_id).folded_category_ids ?? [];
+}
+
+// Categories are open by default, so only the folded ones are stored and the field goes with the last of them.
+export function set_category_folded(category_id: string, folded: boolean): void {
+  update_current_session_state((state) => {
+    const folded_ids = (state.folded_category_ids ?? []).filter((id) => id !== category_id);
+    if (folded) folded_ids.push(category_id);
+    if (folded_ids.length === 0) {
+      delete state.folded_category_ids;
+    } else {
+      state.folded_category_ids = folded_ids;
+    }
   });
 }

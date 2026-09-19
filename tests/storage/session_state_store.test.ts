@@ -4,9 +4,11 @@ import {
   clear_active_conversation_pointer,
   clear_turn_draft,
   read_active_conversation_pointer,
+  read_folded_category_ids,
   read_turn_draft,
   save_turn_draft,
   set_active_conversation_pointer,
+  set_category_folded,
 } from "@src/storage/session_state_store";
 import { create_user, set_current_user } from "@src/storage/user_store";
 
@@ -61,5 +63,57 @@ describe("session_state_store — per-user pointer and draft", () => {
     set_current_user(bob.user_id);
     expect(read_active_conversation_pointer()).toBeNull();
     expect(read_turn_draft()).toBeNull();
+  });
+});
+
+describe("session_state_store — folded categories", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("reads an empty list when no user is chosen and ignores writes", () => {
+    set_category_folded("c1", true);
+    expect(read_folded_category_ids()).toEqual([]);
+  });
+
+  it("stores only the folded categories, in the order they were folded", () => {
+    create_user("Robin");
+    expect(read_folded_category_ids()).toEqual([]);
+    set_category_folded("c2", true);
+    set_category_folded("c1", true);
+    expect(read_folded_category_ids()).toEqual(["c2", "c1"]);
+  });
+
+  it("folding an already folded category keeps it once", () => {
+    create_user("Robin");
+    set_category_folded("c1", true);
+    set_category_folded("c1", true);
+    expect(read_folded_category_ids()).toEqual(["c1"]);
+  });
+
+  it("unfolding removes the category and the last unfold clears the field", () => {
+    const robin = create_user("Robin");
+    set_category_folded("c1", true);
+    set_category_folded("c2", true);
+    set_category_folded("c1", false);
+    expect(read_folded_category_ids()).toEqual(["c2"]);
+    set_category_folded("c2", false);
+    expect(read_folded_category_ids()).toEqual([]);
+    expect(window.localStorage.getItem("thinking_machines.session_state." + robin.user_id)).toBeNull();
+  });
+
+  it("unfolding a category that was never folded changes nothing", () => {
+    create_user("Robin");
+    set_category_folded("c1", false);
+    expect(read_folded_category_ids()).toEqual([]);
+  });
+
+  it("keeps each user's folded categories separate", () => {
+    const alice = create_user("Alice");
+    set_category_folded("c1", true);
+    create_user("Bob");
+    expect(read_folded_category_ids()).toEqual([]);
+    set_current_user(alice.user_id);
+    expect(read_folded_category_ids()).toEqual(["c1"]);
   });
 });

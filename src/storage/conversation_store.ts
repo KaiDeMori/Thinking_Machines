@@ -1,15 +1,20 @@
 import type { Message_param } from "../anthropic/anthropic_types";
 import {
   await_request,
-  open_thinking_machines_database,
-  run_write_transaction,
-  conversations_created_at_index_name,
+  conversation_categories_store_name,
+  conversations_by_category_index_name,
+  conversations_by_user_index_name,
   conversations_store_name,
+  open_thinking_machines_database,
+  run_multi_store_write_transaction,
+  run_write_transaction,
+  tool_results_by_turn_index_name,
+  tool_results_store_name,
 } from "./indexed_db";
 import { read_active_conversation_pointer } from "./session_state_store";
 
-// Generous on purpose: the shelf row cuts the title to its own width and shows the whole of it on hover, so the stored title only needs a ceiling against a pasted document as the first line.
-const max_conversation_description_length = 300;
+// Generous on purpose: the shelf row cuts the line to its own width and shows the whole of it on hover, so the stored line only needs a ceiling against a pasted document as the first line.
+const max_first_prompt_line_length = 300;
 
 // The tier-1 (request-level) failures share one shape; only their discriminant differs.
 interface Stored_request_failure_fields {
@@ -49,11 +54,22 @@ export interface Stored_conversation {
   conversation_id: string;
   user_id: string;
   intent_id: string;
-  description: string;
+  first_prompt_line: string;
   created_at: string;
   // Rendered once at creation and static thereafter: a later intent change leaves the opening recording the original selection.
   conversation_opening: Message_param;
   turns: Stored_turn[];
+  // The sort fields, written together by sort_conversation. category_id is present exactly while the conversation has a category, which is what the by_category index relies on.
+  title?: string;
+  summary?: string;
+  category_id?: string;
+  sorted_at?: string;
+}
+
+export interface Sort_fields {
+  title: string;
+  summary: string;
+  category_id: string;
 }
 
 export function build_pending_turn_record(parts: {
@@ -79,7 +95,7 @@ export async function create_conversation(parts: {
     conversation_id: parts.conversation_id,
     user_id: parts.user_id,
     intent_id: parts.intent_id,
-    description: "",
+    first_prompt_line: "",
     created_at: new Date().toISOString(),
     conversation_opening: parts.conversation_opening,
     turns: [],
@@ -93,16 +109,23 @@ export async function create_conversation(parts: {
   return conversation;
 }
 
+// Creation order, oldest first; callers order further. The index hands back the user's records in primary-key order, so the sort restores creation order.
 export async function read_conversations_for_user(user_id: string): Promise<Stored_conversation[]> {
   const database = await open_thinking_machines_database();
   try {
     const transaction = database.transaction(conversations_store_name, "readonly");
-    const index = transaction.objectStore(conversations_store_name).index(conversations_created_at_index_name);
-    const all_conversations = await await_request(index.getAll() as IDBRequest<Stored_conversation[]>);
-    return all_conversations.filter((conversation) => conversation.user_id === user_id).reverse();
+    const index = transaction.objectStore(conversations_store_name).index(conversations_by_user_index_name);
+    const conversations = await await_request(index.getAll(user_id) as IDBRequest<Stored_conversation[]>);
+    return conversations.sort(compare_by_created_at);
   } finally {
     database.close();
   }
+}
+
+export function compare_by_created_at(first: { created_at: string }, second: { created_at: string }): number {
+  if (first.created_at < second.created_at) return -1;
+  if (first.created_at > second.created_at) return 1;
+  return 0;
 }
 
 export async function read_conversation_by_id(conversation_id: string): Promise<Stored_conversation | null> {
@@ -132,22 +155,22 @@ export async function update_conversation_intent(conversation_id: string, intent
 
 export async function append_turn_to_conversation(conversation_id: string, turn: Stored_turn): Promise<void> {
   await mutate_conversation(conversation_id, (conversation) => {
-    if (!conversation.description && turn.user_prompt.trim()) {
-      conversation.description = derive_conversation_description(turn.user_prompt);
+    if (!conversation.first_prompt_line && turn.user_prompt.trim()) {
+      conversation.first_prompt_line = derive_first_prompt_line(turn.user_prompt);
     }
     conversation.turns.push(turn);
   });
 }
 
-export function derive_conversation_description(user_prompt: string): string {
+export function derive_first_prompt_line(user_prompt: string): string {
   const first_line =
     user_prompt
       .split("\n")
       .map((line) => line.trim())
       .find((line) => line.length > 0) ?? "";
   const collapsed = first_line.replace(/\s+/g, " ");
-  if (collapsed.length <= max_conversation_description_length) return collapsed;
-  return collapsed.slice(0, max_conversation_description_length).trimEnd() + "…";
+  if (collapsed.length <= max_first_prompt_line_length) return collapsed;
+  return collapsed.slice(0, max_first_prompt_line_length).trimEnd() + "…";
 }
 
 export async function store_reply_awaiting_reveal(
@@ -215,28 +238,139 @@ export async function mark_turn_revealed(conversation_id: string, turn_id: strin
   });
 }
 
+export async function sort_conversation(conversation_id: string, sort_fields: Sort_fields): Promise<void> {
+  await write_across_stores([conversations_store_name, conversation_categories_store_name], (transaction) => {
+    const conversations = transaction.objectStore(conversations_store_name);
+    const previous_category_ids = new Set<string>();
+    mutate_conversations_in_transaction(
+      conversations,
+      [conversation_id],
+      (conversation) => {
+        if (conversation.category_id) previous_category_ids.add(conversation.category_id);
+        conversation.title = sort_fields.title;
+        conversation.summary = sort_fields.summary;
+        conversation.category_id = sort_fields.category_id;
+        conversation.sorted_at = new Date().toISOString();
+      },
+      () => delete_categories_left_empty(transaction, previous_category_ids, sort_fields.category_id),
+    );
+  });
+}
+
+// The category only; title and summary stay as they were.
+export async function move_conversations(conversation_ids: string[], category_id: string): Promise<void> {
+  await write_across_stores([conversations_store_name, conversation_categories_store_name], (transaction) => {
+    const conversations = transaction.objectStore(conversations_store_name);
+    const previous_category_ids = new Set<string>();
+    mutate_conversations_in_transaction(
+      conversations,
+      conversation_ids,
+      (conversation) => {
+        if (conversation.category_id) previous_category_ids.add(conversation.category_id);
+        conversation.category_id = category_id;
+      },
+      () => delete_categories_left_empty(transaction, previous_category_ids, category_id),
+    );
+  });
+}
+
+// The record, its tool_results rows, and the category it leaves empty, in one transaction across the three stores.
+export async function delete_conversation(conversation_id: string): Promise<void> {
+  await write_across_stores(
+    [conversations_store_name, conversation_categories_store_name, tool_results_store_name],
+    (transaction) => {
+      const conversations = transaction.objectStore(conversations_store_name);
+      const get_request = conversations.get(conversation_id);
+      get_request.onsuccess = () => {
+        const conversation = get_request.result as Stored_conversation | undefined;
+        if (!conversation) return;
+        conversations.delete(conversation_id);
+        delete_tool_results_of_turns(
+          transaction,
+          conversation.turns.map((turn) => turn.turn_id),
+        );
+        const previous_category_ids = new Set(conversation.category_id ? [conversation.category_id] : []);
+        delete_categories_left_empty(transaction, previous_category_ids);
+      };
+    },
+  );
+}
+
 async function mutate_conversation(
   conversation_id: string,
   change: (conversation: Stored_conversation) => void,
 ): Promise<void> {
+  await write_across_stores([conversations_store_name], (transaction) => {
+    mutate_conversations_in_transaction(transaction.objectStore(conversations_store_name), [conversation_id], change);
+  });
+}
+
+async function write_across_stores(
+  store_names: string[],
+  operate: (transaction: IDBTransaction) => void,
+): Promise<void> {
   const database = await open_thinking_machines_database();
   try {
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction(conversations_store_name, "readwrite");
-      const store = transaction.objectStore(conversations_store_name);
-      const get_request = store.get(conversation_id);
-      get_request.onsuccess = () => {
-        const conversation = get_request.result as Stored_conversation | undefined;
-        if (conversation) {
-          change(conversation);
-          store.put(conversation);
-        }
-      };
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () => reject(transaction.error);
-    });
+    await run_multi_store_write_transaction(database, store_names, operate);
   } finally {
     database.close();
+  }
+}
+
+/**
+ * Reads, changes, and writes back each conversation in turn, one get-then-put after the other, all inside the open transaction.
+ * A conversation that does not exist is skipped. The follow-up runs once the last put has been issued, so requests it issues execute after every write.
+ */
+function mutate_conversations_in_transaction(
+  conversations: IDBObjectStore,
+  conversation_ids: string[],
+  change: (conversation: Stored_conversation) => void,
+  after_all_writes: () => void = () => {},
+): void {
+  const remaining_ids = [...conversation_ids];
+  const mutate_next = (): void => {
+    const conversation_id = remaining_ids.shift();
+    if (conversation_id === undefined) {
+      after_all_writes();
+      return;
+    }
+    const get_request = conversations.get(conversation_id);
+    get_request.onsuccess = () => {
+      const conversation = get_request.result as Stored_conversation | undefined;
+      if (conversation) {
+        change(conversation);
+        conversations.put(conversation);
+      }
+      mutate_next();
+    };
+  };
+  mutate_next();
+}
+
+// The emptied-category rule. Issued after the conversations' own writes, so each count on the by_category index sees the new state; a category with no conversation left is deleted in the same transaction. The kept category is the one the conversations moved into and is never counted.
+function delete_categories_left_empty(
+  transaction: IDBTransaction,
+  previous_category_ids: Set<string>,
+  kept_category_id?: string,
+): void {
+  const by_category = transaction.objectStore(conversations_store_name).index(conversations_by_category_index_name);
+  const conversation_categories = transaction.objectStore(conversation_categories_store_name);
+  for (const category_id of previous_category_ids) {
+    if (category_id === kept_category_id) continue;
+    const count_request = by_category.count(IDBKeyRange.only(category_id));
+    count_request.onsuccess = () => {
+      if (count_request.result === 0) conversation_categories.delete(category_id);
+    };
+  }
+}
+
+function delete_tool_results_of_turns(transaction: IDBTransaction, turn_ids: string[]): void {
+  const tool_results = transaction.objectStore(tool_results_store_name);
+  const by_turn = tool_results.index(tool_results_by_turn_index_name);
+  for (const turn_id of turn_ids) {
+    const keys_request = by_turn.getAllKeys(IDBKeyRange.only(turn_id));
+    keys_request.onsuccess = () => {
+      for (const key of keys_request.result) tool_results.delete(key);
+    };
   }
 }
