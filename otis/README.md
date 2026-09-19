@@ -10,7 +10,7 @@ system_notices.md   the fixed chat sentences for resolved failure turns — neve
 realms/             lazy-loaded "modes of being", pulled through read_realm (see realms/README.md)
 intents/            one file per question button; exactly one active per call
 activities/         optional, transient — reached through their tool alone
-onboarding/         scripts used before/around the Topic loop (meet Otis)
+onboarding/         scripts used before/around the conversation loop (meet Otis)
 soundscapes/        the listening repertoire attached to the soundscape side-call
 ```
 

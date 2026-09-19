@@ -11,7 +11,7 @@ import {
 function usage_record(overrides: Partial<Usage_record> = {}): Usage_record {
   return {
     recorded_at: "2026-01-01T00:00:00.000Z",
-    purpose: "topic_turn",
+    purpose: "conversation_turn",
     round: 0,
     model: "claude-sonnet-5",
     message_id: "msg_1",

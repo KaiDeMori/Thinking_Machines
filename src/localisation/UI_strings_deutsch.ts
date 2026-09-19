@@ -7,9 +7,9 @@ export const UI_strings_deutsch = {
   home: {
     page_heading: "Otis",
     configuration: "Konfiguration",
-    start_new_topic: "Neues Thema beginnen",
-    previous_topics_heading: "Frühere Themen",
-    untitled_topic: "Unbenanntes Thema",
+    start_new_conversation: "Neues Thema beginnen",
+    previous_conversations_heading: "Frühere Themen",
+    untitled_conversation: "Unbenanntes Thema",
     shelf_date: (created_at) => shelf_date_format.format(created_at),
   },
   common: {
@@ -69,7 +69,7 @@ export const UI_strings_deutsch = {
     page_heading: "Benutzer",
     create_new_user: "Neuen Benutzer erstellen",
   },
-  topic_start: {
+  conversation_start: {
     page_heading: "Neues Thema beginnen",
     intent_questions: {
       learn_about: "Worüber möchtest du etwas lernen?",

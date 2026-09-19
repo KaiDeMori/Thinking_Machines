@@ -1,6 +1,6 @@
 # Soundscapes
 
-The music topic and its thinking-time listening suggestions. The app makes no sound of its own — Otis suggests, the person presses play.
+The music intent and its thinking-time listening suggestions. The app makes no sound of its own — Otis suggests, the person presses play.
 
 ## What a soundscape is
 
@@ -8,7 +8,7 @@ A soundscape is one unit: the **audio** (a concrete piece, or the kind of noise 
 
 ## The two sides
 
-**The soundscape topic** (write side) — a fifth static session-start button, "How about music?". The four other intents are goals (learn / interest / mind / discuss), subject-neutral; this one is a subject, an accepted exception. The button reads "How about music?" because music is a special word (a goal, a task, a subject, a feeling at once) and the warmest way in — even though the room behind it is wider than music, opening onto the whole listening space (ambient, nature sound, noise, a room's own quiet). It is the occasion for Otis to get to know the person as a listener — how they listen, what they like, whether they play — and to write that onto a **Listening** notebook page. Doorways, not templates: nothing is pre-filled; Otis reads the listener from how they talk and asks lightly.
+**The soundscape intent** (write side) — a fifth static session-start button, "How about music?". The four other intents are goals (learn / interest / mind / discuss), subject-neutral; this one is a subject, an accepted exception. The button reads "How about music?" because music is a special word (a goal, a task, a subject, a feeling at once) and the warmest way in — even though the room behind it is wider than music, opening onto the whole listening space (ambient, nature sound, noise, a room's own quiet). It is the occasion for Otis to get to know the person as a listener — how they listen, what they like, whether they play — and to write that onto a **Listening** notebook page. Doorways, not templates: nothing is pre-filled; Otis reads the listener from how they talk and asks lightly.
 
 **The soundscape visual** (read side) — a thinking-time visual that, during the wait, surfaces one suggestion the person acts on themselves (Spotify, YouTube, a web-radio tab, a record on the shelf). Otis names something concrete and hands it over; starting it is the person's move. This sidesteps audio, licensing, and autoplay, and keeps the calm.
 
@@ -37,12 +37,12 @@ The write side learns the listener; the read side spends what is known, degradin
 
 ## Terminology
 
-The write side is the **soundscape topic** (a session-start intent, its button "How about music?"); the read side is the **soundscape visual** (a thinking-time visual). A soundscape = audio + environment, one unit.
+The write side is the **soundscape intent** (a session-start intent, its button "How about music?"); the read side is the **soundscape visual** (a thinking-time visual). A soundscape = audio + environment, one unit.
 
 ## Where it lives
 
 - Realm (stance) — `otis/realms/soundscape.realm.md` (pure prose; the registry glob picks it up; reached only through `read_realm`).
 - Catalogue (repertoire) — `otis/soundscapes/repertoire/` (one prose file per source, outside the realm glob; assembled at build by `src/otis/soundscape_repertoire.ts`, a flat raw glob, path-sorted and blank-line joined, attached by the read-side side-call).
-- Topic — `otis/intents/soundscape.intent.md`, registered in `src/otis/otis_prose_layers.ts`; the button label in `intent_questions` (localisation).
+- Intent — `otis/intents/soundscape.intent.md`, registered in `src/otis/otis_prose_layers.ts`; the button label in `intent_questions` (localisation).
 - Read side — `request_soundscape` in `src/thinking_visuals/thinking_visual_content.ts`, composing the catalogue body, the listener's taste, and the conversation over Haiku via `request_side_call`, with `src/thinking_visuals/prompts/soundscape.md`.
-- Visual — `src/thinking_visuals/visuals/soundscape.ts`, parked out of the shelf for the tester release (`parked_thinking_visuals` in `thinking_visual_catalog.ts`); the topic stays.
+- Visual — `src/thinking_visuals/visuals/soundscape.ts`, parked out of the shelf for the tester release (`parked_thinking_visuals` in `thinking_visual_catalog.ts`); the intent stays.

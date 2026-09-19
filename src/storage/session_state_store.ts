@@ -1,10 +1,10 @@
 import { read_current_user_id } from "./user_store";
 
-// localStorage, not IndexedDB, because both reads must be synchronous: the router reads the active-topic pointer at boot before any async work runs, and the draft must survive a crash mid-keystroke.
+// localStorage, not IndexedDB, because both reads must be synchronous: the router reads the active-conversation pointer at boot before any async work runs, and the draft must survive a crash mid-keystroke.
 const session_state_key_prefix = "thinking_machines.session_state.";
 
 interface Stored_session_state {
-  active_topic_id?: string;
+  active_conversation_id?: string;
   turn_draft?: string;
   onboarding_resume_step?: string;
 }
@@ -36,21 +36,21 @@ function update_current_session_state(change: (state: Stored_session_state) => v
   window.localStorage.setItem(session_state_key(user_id), JSON.stringify(state));
 }
 
-export function read_active_topic_pointer(): string | null {
+export function read_active_conversation_pointer(): string | null {
   const user_id = read_current_user_id();
   if (!user_id) return null;
-  return read_session_state(user_id).active_topic_id ?? null;
+  return read_session_state(user_id).active_conversation_id ?? null;
 }
 
-export function set_active_topic_pointer(topic_id: string): void {
+export function set_active_conversation_pointer(conversation_id: string): void {
   update_current_session_state((state) => {
-    state.active_topic_id = topic_id;
+    state.active_conversation_id = conversation_id;
   });
 }
 
-export function clear_active_topic_pointer(): void {
+export function clear_active_conversation_pointer(): void {
   update_current_session_state((state) => {
-    delete state.active_topic_id;
+    delete state.active_conversation_id;
   });
 }
 

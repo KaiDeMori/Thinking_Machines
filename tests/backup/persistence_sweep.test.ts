@@ -30,14 +30,14 @@ describe("persistence_sweep — read_backed_up_local_storage", () => {
   it("takes every entry with the app prefix, as its raw string, and nothing else", () => {
     window.localStorage.setItem(users_key, '[{"user_id":"u1"}]');
     window.localStorage.setItem(current_user_key, "u1");
-    window.localStorage.setItem(session_state_key, '{"active_topic_id":"t1"}');
+    window.localStorage.setItem(session_state_key, '{"active_conversation_id":"t1"}');
     window.localStorage.setItem(console_logging_key, "false");
     window.localStorage.setItem(gallery_key, "{}");
     window.localStorage.setItem("unrelated", "x");
     expect(read_backed_up_local_storage()).toEqual({
       [users_key]: '[{"user_id":"u1"}]',
       [current_user_key]: "u1",
-      [session_state_key]: '{"active_topic_id":"t1"}',
+      [session_state_key]: '{"active_conversation_id":"t1"}',
     });
   });
 
@@ -78,15 +78,15 @@ describe("persistence_sweep — replace_backed_up_local_storage", () => {
 });
 
 describe("persistence_sweep — assert_store_sets_match", () => {
-  const live = ["topics", "notebooks", "custom_styles"];
+  const live = ["conversations", "notebooks", "custom_styles"];
 
   it("accepts the same set in any order", () => {
-    expect(() => assert_store_sets_match(live, ["custom_styles", "topics", "notebooks"])).not.toThrow();
+    expect(() => assert_store_sets_match(live, ["custom_styles", "conversations", "notebooks"])).not.toThrow();
   });
 
   it("refuses an archive missing a store the app has, naming it", () => {
-    expect(() => assert_store_sets_match(live, ["topics", "notebooks"])).toThrow(Persistence_schema_error);
-    expect(() => assert_store_sets_match(live, ["topics", "notebooks"])).toThrow("custom_styles");
+    expect(() => assert_store_sets_match(live, ["conversations", "notebooks"])).toThrow(Persistence_schema_error);
+    expect(() => assert_store_sets_match(live, ["conversations", "notebooks"])).toThrow("custom_styles");
   });
 
   it("refuses an archive carrying a store the app does not have, naming it", () => {
@@ -95,7 +95,7 @@ describe("persistence_sweep — assert_store_sets_match", () => {
   });
 
   it("names both sides when both differ", () => {
-    expect(() => assert_store_sets_match(live, ["topics", "notebooks", "soundscapes"])).toThrow(
+    expect(() => assert_store_sets_match(live, ["conversations", "notebooks", "soundscapes"])).toThrow(
       /custom_styles[\s\S]*soundscapes/,
     );
   });

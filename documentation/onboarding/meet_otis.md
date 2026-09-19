@@ -16,10 +16,10 @@ The text area is never focused by the page, neither on arrival nor after a reply
 
 ## Composition and tools
 
-The turn is composed as `character + chat_legend + meet_otis script + notebook_stance` for the system prompt, the script riding in the intent slot, with the recall message carrying the person information and notebook page titles (`otis/prompt_composition.md`). The tools are the notebook bundle, the person-information bundle, the realm bundle, and an `end_meeting` bundle (onboarding-only). It runs through the same tool loop as a topic turn.
+The turn is composed as `character + chat_legend + meet_otis script + notebook_stance` for the system prompt, the script riding in the intent slot, with the recall message carrying the person information and notebook page titles (`otis/prompt_composition.md`). The tools are the notebook bundle, the person-information bundle, the realm bundle, and an `end_meeting` bundle (onboarding-only). It runs through the same tool loop as a conversation turn.
 
 ## The close
 
-The person information is created empty as the conversation opens (an empty record is written if none exists). At the close, Otis writes its first sense of the person through `person_information_write` — its first write, through the same tool it uses ever after — and calls its `end_meeting` tool in the same turn. `end_meeting` is a real mechanism, not a hint: without it the model has no way out of the meeting and drifts into topic-thinking. If no write lands, the person information stays empty — honest, never broken.
+The person information is created empty as the conversation opens (an empty record is written if none exists). At the close, Otis writes its first sense of the person through `person_information_write` — its first write, through the same tool it uses ever after — and calls its `end_meeting` tool in the same turn. `end_meeting` is a real mechanism, not a hint: without it the model has no way out of the meeting and drifts into an ordinary conversation. If no write lands, the person information stays empty — honest, never broken.
 
 Either party can wrap: the user's button (which marks the turn as wrapping) or Otis's `end_meeting`. On close the composer hides and the Continue forward step appears, which clears the resume step and lands on Home. The whole conversation is persisted in full in the `conversations` store under the kind `meet_otis`.

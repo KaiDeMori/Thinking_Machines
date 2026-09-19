@@ -6,7 +6,7 @@ import { render_onboarding_step } from "./pages/onboarding/onboarding";
 import { render_preload_page } from "./pages/preload_page";
 import { render_reread_intro_page } from "./pages/reread_intro_page";
 import { render_technical_config_page } from "./pages/technical_config_page";
-import { render_topic_start_page } from "./pages/topic_start_page";
+import { render_conversation_start_page } from "./pages/conversation_start_page";
 import { render_user_appearance_page } from "./pages/user_appearance_page";
 import { render_users_page } from "./pages/users_page";
 import { apply_current_user_theme } from "./theme/theme_application";
@@ -33,7 +33,7 @@ export type Route =
   | { name: "appearance" }
   | { name: "reread_intro" }
   | { name: "backup_restore" }
-  | { name: "topic_start" }
+  | { name: "conversation_start" }
   | { name: "conversation" };
 
 export type Navigate = (route: Route) => void;
@@ -78,8 +78,8 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
       return render_reread_intro_page(mount_point);
     case "backup_restore":
       return render_backup_restore_page(mount_point);
-    case "topic_start":
-      return render_topic_start_page(mount_point, navigate);
+    case "conversation_start":
+      return render_conversation_start_page(mount_point, navigate);
     case "conversation":
       return render_conversation_page(mount_point, navigate);
   }

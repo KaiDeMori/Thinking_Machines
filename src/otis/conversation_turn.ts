@@ -21,13 +21,13 @@ import { otis_tool_bundles } from "./tool_composition";
 import { read_current_user } from "../storage/user_store";
 import { render_recall_message } from "./recall_message";
 import {
-  read_active_topic,
+  read_active_conversation,
   record_send_attempt,
   store_reply_awaiting_reveal,
   store_resolved_failure,
   type Stored_reply_status,
   type Stored_turn,
-} from "../storage/topic_store";
+} from "../storage/conversation_store";
 import { write_tool_results_for_turn } from "../storage/tool_result_store";
 import { begin_unload_guard, end_unload_guard } from "../ui/unload_guard";
 
@@ -52,11 +52,11 @@ export async function execute_pending_turn(
   api_key: string,
   pending_turn: Stored_turn,
   selected_intent: Available_intent,
-  topic_id: string,
+  conversation_id: string,
 ): Promise<Turn_execution_result> {
   begin_unload_guard();
   try {
-    return await execute_pending_turn_unguarded(api_key, pending_turn, selected_intent, topic_id);
+    return await execute_pending_turn_unguarded(api_key, pending_turn, selected_intent, conversation_id);
   } finally {
     end_unload_guard();
   }
@@ -66,14 +66,14 @@ async function execute_pending_turn_unguarded(
   api_key: string,
   pending_turn: Stored_turn,
   selected_intent: Available_intent,
-  topic_id: string,
+  conversation_id: string,
 ): Promise<Turn_execution_result> {
-  set_log_key(topic_id);
-  const attempt_number = await record_send_attempt(topic_id, pending_turn.turn_id);
+  set_log_key(conversation_id);
+  const attempt_number = await record_send_attempt(conversation_id, pending_turn.turn_id);
   if (attempt_number > max_send_attempts) {
     turn_log.error(`turn abandoned — send attempts exhausted (limit ${max_send_attempts})`);
     // Same empty-transcript shape as a request-level failure: nothing was ever exchanged, so replay skips the turn for free while the notice card explains the abandonment. No artificial thinking delay — no request was made, and an honest instant resolution beats a staged wait.
-    await store_resolved_failure(topic_id, pending_turn.turn_id, {
+    await store_resolved_failure(conversation_id, pending_turn.turn_id, {
       resolved_status: { status: "send_attempts_exhausted", attempt_limit: max_send_attempts },
       messages: [],
       message_id: null,
@@ -81,9 +81,9 @@ async function execute_pending_turn_unguarded(
     return { kind: "resolved_failure" };
   }
 
-  const active_topic = await read_active_topic();
-  const conversation_opening = active_topic ? [active_topic.topic_opening] : [];
-  const prior_complete_turns = (active_topic?.turns ?? []).filter(
+  const active_conversation = await read_active_conversation();
+  const conversation_opening = active_conversation ? [active_conversation.conversation_opening] : [];
+  const prior_complete_turns = (active_conversation?.turns ?? []).filter(
     (turn) => turn.turn_status !== "awaiting_reply" && turn.turn_id !== pending_turn.turn_id,
   );
 
@@ -99,7 +99,7 @@ async function execute_pending_turn_unguarded(
     `turn start — intent=${selected_intent.intent_id} model=${otis_model} effort=${otis_reasoning_effort} thinking=${otis_thinking_type}`,
   );
   log_turn_start({
-    label: `topic ${topic_id}`,
+    label: `conversation ${conversation_id}`,
     intent_id: selected_intent.intent_id,
     model: otis_model,
     reasoning_effort: otis_reasoning_effort,
@@ -133,7 +133,7 @@ async function execute_pending_turn_unguarded(
       max_tokens: otis_reply_max_tokens,
       reasoning_effort: otis_reasoning_effort,
       thinking_type: otis_thinking_type,
-      usage_context: { purpose: "topic_turn", topic_id },
+      usage_context: { purpose: "conversation_turn", conversation_id },
     });
   }
   const turn_messages = compose_turn_transcript(new_user_message, outcome);
@@ -143,7 +143,7 @@ async function execute_pending_turn_unguarded(
     turn_log.error(`turn failed — ${failure_detail}`);
     log_turn_outcome(failure_detail);
     await apply_artificial_thinking_delay();
-    await store_resolved_failure(topic_id, pending_turn.turn_id, {
+    await store_resolved_failure(conversation_id, pending_turn.turn_id, {
       resolved_status: to_stored_reply_status(outcome),
       messages: turn_messages,
       message_id: outcome.message_id,
@@ -157,7 +157,7 @@ async function execute_pending_turn_unguarded(
     await apply_artificial_thinking_delay();
   }
 
-  await store_reply_awaiting_reveal(topic_id, pending_turn.turn_id, {
+  await store_reply_awaiting_reveal(conversation_id, pending_turn.turn_id, {
     messages: turn_messages,
     message_id: outcome.message_id,
   });
@@ -208,7 +208,7 @@ export function build_prose_layers(selected_intent: Available_intent): Otis_pros
   };
 }
 
-// Typed structurally, not against Stored_turn, so meet-Otis's Stored_conversation_turn — same messages field, different shape — replays through this same function.
+// Typed structurally, not against Stored_turn, so meet-Otis's Stored_meeting_turn — same messages field, different shape — replays through this same function.
 export function replayed_prefix_from_turns(prior_turns: { messages?: Message_param[] }[]): Message_param[] {
   return prior_turns.flatMap((turn) => turn.messages ?? []);
 }

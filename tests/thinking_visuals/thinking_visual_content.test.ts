@@ -31,7 +31,7 @@ describe("thinking_visual_content — graceful degradation", () => {
     window.localStorage.clear();
   });
 
-  it("yields no salient words with no API key or active topic", async () => {
+  it("yields no salient words with no API key or active conversation", async () => {
     const context = build_thinking_visual_context();
     expect(await context.request_salient_words()).toEqual([]);
   });

@@ -20,7 +20,7 @@ The transparent error notices are the one user-*facing* string that also stays E
 - `locale.ts` — `Locale_id` (`"english" | "deutsch"`, default `english`) and `resolve_locale_id(stored_language)`, which normalises case/whitespace and matches a known id exactly, falling back to the default. The id is the spelled-out language name, never an abbreviation. `locale_options` carries the endonyms (`English`, `Deutsch`), shared with the onboarding language step.
 - `UI_strings_contract.ts` — the `UI_strings` interface, the single source of truth. It doubles as the compile-time completeness check.
 - `UI_strings_english.ts` / `UI_strings_deutsch.ts` — one value object per locale, each declared `satisfies UI_strings`, so TypeScript refuses to build if a locale omits a key. Any string needing a variable is a typed function on the contract (for example `shelf_entry(title, created_at)`), so there is no placeholder parsing and no runtime format step.
-- `current_UI_strings.ts` — `current_UI_strings()` resolves the effective current user's locale (`active_locale_id()`) and returns the matching catalog. Pages read `current_UI_strings().home.start_new_topic` with full autocomplete, no magic-string keys.
+- `current_UI_strings.ts` — `current_UI_strings()` resolves the effective current user's locale (`active_locale_id()`) and returns the matching catalog. Pages read `current_UI_strings().home.start_new_conversation` with full autocomplete, no magic-string keys.
 - `language_hint.ts` — `language_hint_for_locale(locale_id)` derives the model-facing hint (`english → "English"`, `deutsch → "German"`), so the hint and the catalog flow from one source.
 
 ## Reactivity

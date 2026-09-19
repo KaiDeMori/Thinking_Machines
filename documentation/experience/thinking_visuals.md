@@ -1,4 +1,4 @@
-# Thinking visuals — worlds, the shelf, and the earned topics
+# Thinking visuals — worlds, the shelf, and the earned intents
 
 The design for the thinking visuals as a full feature: selectable worlds with tunable styles, user-saved custom styles, and a discovery path that turns tinkering into conversations with Otis. The wait-and-reveal mechanics (deferred reveal, lifecycle contract, quick Haiku call, ambient readiness cue) stay in `thinking_time.md`; this doc covers what the visuals are and how they are chosen, tuned, saved, and understood.
 
@@ -8,7 +8,7 @@ Status: design ahead of code except where marked built. Build order lives in `ro
 
 The single vocabulary, used verbatim across code labels, this doc, and the clouds realm.
 
-- World — an engine/scene with one settings vocabulary. A world owns its panels and their hotkeys. Watch time is recorded per world, but a world does not own a threshold or an earned topic-button — those belong to the one dynamic topic (see Watch time).
+- World — an engine/scene with one settings vocabulary. A world owns its panels and their hotkeys. Watch time is recorded per world, but a world does not own a threshold or an earned intent button — those belong to the one earned intent (see Watch time).
 - Settings — the flat object of a world's engine values, its own type per world (`Clouds_in_the_sky_settings`, `Fractal_clouds_settings`, `Fractal_clouds_WebGL_settings`; each a sky half plus the shared `Meadow_settings`). Pure look/motion knobs; carries no identity and no pace fields.
 - Style — a world's Settings, named (and, when saved, with an image): World + Settings, named = Style. Shipped or user-saved.
 - Mode — a style we shipped (cartoon, fluffy, turbulent, gooey). Every mode is a style; not every style is a mode.
@@ -81,7 +81,7 @@ One wrapper shape for shipped and saved styles — the wrapper owns identity and
 
 `style_id` is a `crypto.randomUUID()`; `origin` is projected by the cache, not stored; the emblem rides the record as a Blob, not in this JSON; and `settings` shows only the sky half — the shared meadow fields (`Meadow_settings`) are omitted here. Note what is absent from `settings`: no pace fields — the pace invariant, visible. (`silhouette` picks the cloud shape generator: `symmetric` is the fixed identical-puff layout, the cartoon look; `varied` generates a unique layout per cloud.) The full data model and control flow are in `custom_styles_plan.md`.
 
-## Watch time: recorded per world, summed for the one dynamic topic
+## Watch time: recorded per world, summed for the one earned intent
 
 Recording and evaluating are two separate steps. A visualization never knows about either — both live outside `Thinking_visual`/`Active_thinking_visual`, at the overlay that hosts them.
 
@@ -89,9 +89,9 @@ Recording and evaluating are two separate steps. A visualization never knows abo
 
 Built.
 
-**Evaluate.** There is exactly one dynamic topic-button, and there will only ever be one. Its `should_appear` sums the three cloud worlds' totals (`clouds_in_the_sky`, `fractal_clouds`, `fractal_clouds_WebGL`) and compares against one threshold — both plain consts in `dynamic_topics.ts`, no group abstraction. `blank_screen` and the parked worlds are recorded but feed no button. Crossing the threshold makes the clouds button appear on the topics page — a deterministic offer, never in-conversation behavior. Because totals only grow and durations are never negative, the sum is monotonic: once it crosses the threshold it stays crossed, so "earned forever" falls out of the sum with no separate flag to persist. The button label is a localized UI string, separate from the intent it opens. Otis is transparent about the measurement when asked: the app counts watch time and said so, understanding over magic.
+**Evaluate.** There is exactly one earned intent button, and there will only ever be one. Its `should_appear` sums the three cloud worlds' totals (`clouds_in_the_sky`, `fractal_clouds`, `fractal_clouds_WebGL`) and compares against one threshold — both plain consts in `dynamic_intents.ts`, no group abstraction. `blank_screen` and the parked worlds are recorded but feed no button. Crossing the threshold makes the clouds button appear on the conversation start page — a deterministic offer, never in-conversation behavior. Because totals only grow and durations are never negative, the sum is monotonic: once it crosses the threshold it stays crossed, so "earned forever" falls out of the sum with no separate flag to persist. The button label is a localized UI string, separate from the intent it opens. Otis is transparent about the measurement when asked: the app counts watch time and said so, understanding over magic.
 
 ## The clouds realm
 
-Built. There is exactly one realm behind the earned topic — the `clouds_in_the_sky` realm — and there will only ever be one: it is Otis's manual for the clouds visual, spanning all three cloud worlds. It is not one-per-world; a world does not own a realm. The realm mechanism stays untouched: realms remain tool-only, pulled through `read_realm`. This one realm is kept out of the base registry and added to the roster only on the earned topic's turn (via `compose_tool_bundles`); the topic's own intent markdown carries the authored prose directing Otis on that turn. The pull's round-trip folds into the thinking-time beat like every realm pull. Regular conversations never see it in the roster, so no meta-topic about the app leaks into them.
+Built. There is exactly one realm behind the earned intent — the `clouds_in_the_sky` realm — and there will only ever be one: it is Otis's manual for the clouds visual, spanning all three cloud worlds. It is not one-per-world; a world does not own a realm. The realm mechanism stays untouched: realms remain tool-only, pulled through `read_realm`. This one realm is kept out of the base registry and added to the roster only on the earned intent's turn (via `compose_tool_bundles`); the intent's own markdown carries the authored prose directing Otis on that turn. The pull's round-trip folds into the thinking-time beat like every realm pull. Regular conversations never see it in the roster, so no meta-topic about the app leaks into them.
 

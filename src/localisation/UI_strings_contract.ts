@@ -2,9 +2,9 @@ export interface UI_strings {
   home: {
     page_heading: string;
     configuration: string;
-    start_new_topic: string;
-    previous_topics_heading: string;
-    untitled_topic: string;
+    start_new_conversation: string;
+    previous_conversations_heading: string;
+    untitled_conversation: string;
     shelf_date: (created_at: Date) => string;
   };
   common: {
@@ -54,7 +54,7 @@ export interface UI_strings {
     page_heading: string;
     create_new_user: string;
   };
-  topic_start: {
+  conversation_start: {
     page_heading: string;
     intent_questions: {
       learn_about: string;

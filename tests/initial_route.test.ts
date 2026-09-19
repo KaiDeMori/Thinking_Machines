@@ -4,7 +4,7 @@ import { determine_initial_route } from "@src/initial_route";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
 import {
   save_onboarding_resume_step,
-  set_active_topic_pointer,
+  set_active_conversation_pointer,
 } from "@src/storage/session_state_store";
 import { create_user } from "@src/storage/user_store";
 
@@ -22,16 +22,16 @@ describe("determine_initial_route", () => {
     expect(determine_initial_route()).toEqual({ name: "onboarding", step: "language" });
   });
 
-  it("lands on Home with a key and a user but no active Topic", () => {
+  it("lands on Home with a key and a user but no active conversation", () => {
     write_stored_api_key("sk-ant-test");
     create_user("Robin");
     expect(determine_initial_route()).toEqual({ name: "home" });
   });
 
-  it("resumes the conversation when the active-Topic pointer is set", () => {
+  it("resumes the conversation when the active-conversation pointer is set", () => {
     write_stored_api_key("sk-ant-test");
     create_user("Robin");
-    set_active_topic_pointer("topic-123");
+    set_active_conversation_pointer("conversation-123");
     expect(determine_initial_route()).toEqual({ name: "conversation" });
   });
 
@@ -42,10 +42,10 @@ describe("determine_initial_route", () => {
     expect(determine_initial_route()).toEqual({ name: "onboarding", step: "meet_otis" });
   });
 
-  it("prefers the unfinished onboarding step over an active Topic", () => {
+  it("prefers the unfinished onboarding step over an active conversation", () => {
     write_stored_api_key("sk-ant-test");
     create_user("Robin");
-    set_active_topic_pointer("topic-123");
+    set_active_conversation_pointer("conversation-123");
     save_onboarding_resume_step("meet_otis");
     expect(determine_initial_route()).toEqual({ name: "onboarding", step: "meet_otis" });
   });

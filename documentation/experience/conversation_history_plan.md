@@ -52,7 +52,7 @@ Additive fields on the conversation record and one new object store. All of it l
 
 `Stored_conversation` — object store `conversations`, key `conversation_id`, indexes `by_created_at`, `by_user`, and `by_category` on `category_id` (a conversation without the field is absent from that index, so the index holds exactly the conversations with a category):
 
-- Existing fields, renamed in M-Rename: `conversation_id`, `user_id`, `intent_id`, `first_prompt_line` (today `description`), `created_at`, `conversation_opening`, `turns[]`.
+- Existing fields: `conversation_id`, `user_id`, `intent_id`, `first_prompt_line` (today `description`, renamed in Step 1), `created_at`, `conversation_opening`, `turns[]`.
 - `title?: string` — set at sorting. Required by the dialog, so present on every conversation with a category.
 - `summary?: string` — set at sorting. May be empty.
 - `category_id?: string` — present exactly when the conversation has a category.
@@ -73,7 +73,7 @@ Session state (`session_state_store.ts`, localStorage, per user): `folded_catego
 
 ### Store functions
 
-In `conversation_store.ts` (the renamed `topic_store.ts`) and a new `conversation_category_store.ts`:
+In `conversation_store.ts` and a new `conversation_category_store.ts`:
 
 - `read_conversations_for_user(user_id)` — every conversation of the user in creation order, ascending. Callers order further.
 - `read_categories_for_user(user_id)` — creation order, ascending.
@@ -84,7 +84,7 @@ In `conversation_store.ts` (the renamed `topic_store.ts`) and a new `conversatio
 - `delete_conversation(conversation_id)` — the record, its `tool_results` rows (by the `by_turn_id` index, per turn), then the emptied-category rule. One transaction across three stores.
 - `find_category_by_name(categories, name)` — pure. Trim, collapse whitespace, compare case-insensitively. The one matching rule for the dialog and the tools.
 
-`run_write_transaction` takes one store name today. The multi-store writes need a sibling that opens one `readwrite` transaction over several stores and hands the callback the transaction. Inside it, every follow-up request is issued from the previous request's `onsuccess` handler and nothing is awaited, the way `mutate_conversation` (today `mutate_topic`) chains its get and its put: a transaction stays open while a request issued from a callback is pending and auto-commits the moment none is. The emptied-category rule is one `count` on the `by_category` index for the previous `category_id`, issued after the conversation's own write, followed by a `delete` on `conversation_categories` when the count is zero. `delete_conversation` finds the `tool_results` rows with `getAllKeys` on the `by_turn_id` index for each turn and deletes them in the same chain.
+`run_write_transaction` takes one store name today. The multi-store writes need a sibling that opens one `readwrite` transaction over several stores and hands the callback the transaction. Inside it, every follow-up request is issued from the previous request's `onsuccess` handler and nothing is awaited, the way `mutate_conversation` chains its get and its put: a transaction stays open while a request issued from a callback is pending and auto-commits the moment none is. The emptied-category rule is one `count` on the `by_category` index for the previous `category_id`, issued after the conversation's own write, followed by a `delete` on `conversation_categories` when the count is zero. `delete_conversation` finds the `tool_results` rows with `getAllKeys` on the `by_turn_id` index for each turn and deletes them in the same chain.
 
 ### Home
 
@@ -141,7 +141,7 @@ Unsorted
 
 ### Otis reads the history
 
-A read-only tool bundle composed into every conversation turn, beside the notebook, person-information, ruse_generator, and realm bundles. Not composed into the meeting: a new person has no history. Built like the notebook tools: strict definitions, a pure evaluate function over a snapshot of the user's conversations and categories, a dispatch that reads the snapshot once per call. The bundle factory takes the user id and the active conversation id; both are in scope where the per-turn bundles are assembled, `execute_pending_turn_unguarded` in `conversation_turn.ts` (today `topic_turn.ts`), the one place the composition changes.
+A read-only tool bundle composed into every conversation turn, beside the notebook, person-information, ruse_generator, and realm bundles. Not composed into the meeting: a new person has no history. Built like the notebook tools: strict definitions, a pure evaluate function over a snapshot of the user's conversations and categories, a dispatch that reads the snapshot once per call. The bundle factory takes the user id and the active conversation id; both are in scope where the per-turn bundles are assembled, `execute_pending_turn_unguarded` in `conversation_turn.ts`, the one place the composition changes.
 
 - `conversation_history_overview()` — the conversation history overview: every category with its conversations as date, title, summary, and `conversation_id`; then the unsorted conversations as date and first prompt line. The active conversation is left out.
 - `conversation_history_read(conversation_id)` — the abbreviated transcript of one previous conversation with its date, title, and category. Errors: unknown id, or the active conversation itself.
@@ -346,7 +346,7 @@ Defaults the plan sets and the user judges in the browser. Each is one small cha
 
 ## Progress
 
-- [ ] M-Rename
+- [x] M-Rename
 - [ ] M-History, Step 1 — Storage
 - [ ] M-History, Step 2 — Home
 - [ ] M-History, Step 3 — Sort

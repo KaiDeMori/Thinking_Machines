@@ -2,11 +2,11 @@ const database_name = "thinking_machines";
 
 const database_version = 1; //MUST NEVER BE CHANGED BY AND AGENT!!
 
-export const topics_store_name = "topics";
-export const topics_created_at_index_name = "by_created_at";
+export const conversations_store_name = "conversations";
+export const conversations_created_at_index_name = "by_created_at";
 export const notebooks_store_name = "notebooks";
 export const person_information_store_name = "person_information";
-export const conversations_store_name = "conversations";
+export const meetings_store_name = "meetings";
 export const custom_styles_store_name = "custom_styles";
 export const custom_styles_by_user_index_name = "by_user";
 export const tool_results_store_name = "tool_results";
@@ -17,21 +17,21 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
     const open_request = indexedDB.open(database_name, database_version);
     open_request.onupgradeneeded = () => {
       const database = open_request.result;
-      // Storage is pre-release, so a schema change to topics resets it outright rather than migrating — unconditional, not the idempotent if-missing guard the other stores use below.
-      if (database.objectStoreNames.contains(topics_store_name)) {
-        database.deleteObjectStore(topics_store_name);
+      // Storage is pre-release, so a schema change to conversations resets it outright rather than migrating — unconditional, not the idempotent if-missing guard the other stores use below.
+      if (database.objectStoreNames.contains(conversations_store_name)) {
+        database.deleteObjectStore(conversations_store_name);
       }
-      const topics = database.createObjectStore(topics_store_name, { keyPath: "topic_id" });
-      topics.createIndex(topics_created_at_index_name, "created_at");
+      const conversations = database.createObjectStore(conversations_store_name, { keyPath: "conversation_id" });
+      conversations.createIndex(conversations_created_at_index_name, "created_at");
       if (!database.objectStoreNames.contains(notebooks_store_name)) {
         database.createObjectStore(notebooks_store_name, { keyPath: "user_id" });
       }
       if (!database.objectStoreNames.contains(person_information_store_name)) {
         database.createObjectStore(person_information_store_name, { keyPath: "user_id" });
       }
-      if (!database.objectStoreNames.contains(conversations_store_name)) {
-        database.createObjectStore(conversations_store_name, {
-          keyPath: ["user_id", "conversation_kind"],
+      if (!database.objectStoreNames.contains(meetings_store_name)) {
+        database.createObjectStore(meetings_store_name, {
+          keyPath: ["user_id", "meeting_kind"],
         });
       }
       if (!database.objectStoreNames.contains(custom_styles_store_name)) {

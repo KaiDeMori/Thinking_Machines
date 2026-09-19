@@ -1,6 +1,6 @@
 # Application flow, pages, and navigation
 
-How a person moves through the app, and the top-level screens they move between. Everything joins at **Home**: first startup arrives there after onboarding, a returning user lands there directly (or resumes straight into an in-progress Topic), and a new Topic can be started only from there.
+How a person moves through the app, and the top-level screens they move between. Everything joins at **Home**: first startup arrives there after onboarding, a returning user lands there directly (or resumes straight into an in-progress conversation), and a new conversation can be started only from there.
 
 The guiding rule: technical setup (per-install) is strictly separate from new-user onboarding (per-user).
 
@@ -17,13 +17,13 @@ flowchart TD
     HASUSER -- "No" --> ONB
     HASUSER -- "Yes" --> RESUMEONB{"Onboarding resume step?"}
     RESUMEONB -- "Yes" --> ONB
-    RESUMEONB -- "No" --> RESUME{"Active Topic?"}
+    RESUMEONB -- "No" --> RESUME{"Active conversation?"}
     RESUME -- "Yes — resume" --> RENDER
     RESUME -- "No" --> HOME
 
-    HOME["Home — previous Topics + config"] -- "Config → Users → New user" --> ONB
-    HOME -- "Start new Topic" --> Q
-    HOME -- "Continue a Topic" --> RENDER
+    HOME["Home — previous conversations + config"] -- "Config → Users → New user" --> ONB
+    HOME -- "Start new conversation" --> Q
+    HOME -- "Continue a conversation" --> RENDER
 
     subgraph ONB["New-user onboarding"]
       direction TB
@@ -35,15 +35,15 @@ flowchart TD
     end
     ONB --> HOME
 
-    subgraph TS["Topic start — one file"]
+    subgraph TS["Conversation start — one file"]
       direction TB
-      Q["5 topic buttons — none selected"]
+      Q["5 intent buttons — none selected"]
       Q --> CLICK["User clicks one"]
-      CLICK --> MEM["New Topic in memory<br/>intent set — not persisted"]
+      CLICK --> MEM["New conversation in memory<br/>intent set — not persisted"]
       MEM --> ACT["Prompt box revealed + focused"]
     end
     ACT --> TYPE["User types"]
-    TYPE -. "non-empty + 1s idle" .-> SAVE[("Persist Topic + draft")]
+    TYPE -. "non-empty + 1s idle" .-> SAVE[("Persist conversation + draft")]
     TYPE --> SEND["Send"]
     SEND --> PUSER[("Persist turn: awaiting_reply<br/>clear draft")]
     PUSER --> RENDER
@@ -58,46 +58,46 @@ flowchart TD
       RENDER -- "← flip back" --> HIST["View past reply — N / M"]
       HIST -- "flip forward →" --> RENDER
     end
-    RENDER -- "Back to Home — only exit from a Topic" --> HOME
+    RENDER -- "Back to Home — only exit from a conversation" --> HOME
 ```
 
 ## Pages and the router
 
-`src/app_router.ts` holds the route union and `create_navigate`, which applies the current user's theme and font then renders one `render_*` function into the mount point. Routes: `technical_config`, `preload`, `onboarding` (with a step), `home`, `config_hub`, `users`, `appearance`, `reread_intro`, `backup_restore`, `topic_start`, `conversation`.
+`src/app_router.ts` holds the route union and `create_navigate`, which applies the current user's theme and font then renders one `render_*` function into the mount point. Routes: `technical_config`, `preload`, `onboarding` (with a step), `home`, `config_hub`, `users`, `appearance`, `reread_intro`, `backup_restore`, `conversation_start`, `conversation`.
 
 ## Fixed actions and inline controls
 
-Every button is one of two kinds. **Fixed actions** are the app's own verbs: each owns one fixed viewport position and appears there on every page it applies to, never in the page flow. **Inline controls** are everything that only means something inside its page and sits in the flow: the option buttons, the topic shelf, the visual shelf, the flip controls, Send, Test. Same place always wins over seemingly expected place, so the positions are viewport corners, not anchored to the reading column. The scrollbar gutter is always reserved (`scrollbar-gutter: stable` on the root, `app.css`), so neither the corners nor the centred reading column shift when a page starts to scroll; the one exception is a running thinking visual, which locks document scrolling and takes the whole viewport, gutter included. The appearance pages are the only wide layout: the two-column appearance layout spans the viewport, while the page heading above it keeps the reading column's width and position (`appearance_controls.css`).
+Every button is one of two kinds. **Fixed actions** are the app's own verbs: each owns one fixed viewport position and appears there on every page it applies to, never in the page flow. **Inline controls** are everything that only means something inside its page and sits in the flow: the option buttons, the conversation shelf, the visual shelf, the flip controls, Send, Test. Same place always wins over seemingly expected place, so the positions are viewport corners, not anchored to the reading column. The scrollbar gutter is always reserved (`scrollbar-gutter: stable` on the root, `app.css`), so neither the corners nor the centred reading column shift when a page starts to scroll; the one exception is a running thinking visual, which locks document scrolling and takes the whole viewport, gutter included. The appearance pages are the only wide layout: the two-column appearance layout spans the viewport, while the page heading above it keeps the reading column's width and position (`appearance_controls.css`).
 
 The fixed actions and their positions (`src/ui/fixed_actions.ts`, mounted by the router before each page renders, so a page's own actions never outlive the page):
 
-- top-left — **Home**, on every page except Home, onboarding, preload, and first-run technical config. From Topic start and the Conversation it also clears the active-topic pointer and the draft.
+- top-left — **Home**, on every page except Home, onboarding, preload, and first-run technical config. From Conversation start and the Conversation it also clears the active-conversation pointer and the draft.
 - top-right — **Configuration**, on Home and on the configuration sub-pages (Users, Appearance, Technical configuration, re-read intro, Backup and restore), never on the configuration hub itself.
 - bottom-right — the **forward step**: the one action that moves the current page on, labelled per page (Continue, Take a seat, Create). A page places it through `place_forward_step`.
 - bottom-centre — **Show me** with the waiting state line above it, on the Conversation while a turn is thinking or ready.
-- bottom-left — **Wide** / **Narrow**, on Topic start and the Conversation: the column-width toggle (Column width and prompt box size, below).
+- bottom-left — **Wide** / **Narrow**, on Conversation start and the Conversation: the column-width toggle (Column width and prompt box size, below).
 
 The router resets the viewport to the top on every navigation; the conversation page and meet-Otis do the same whenever their main content changes in place.
 
-- **Home** — the landing once set up: the shelf of previous Topics; Configuration is reached through the header. The only place a Topic is started or continued. The shelf lists the user's Topics newest first by creation time, one row each (`home.css`): the creation date and time in a first column sized to the longest formatted date, then the title on the same line, cut with an ellipsis to the row's width and shown whole in the row's tooltip. The rows are quiet — no surface, no border, the hover surface alone marks a row. The title is the first line of the first prompt (`derive_topic_title`, capped at a generous ceiling), else the intent's question, else Untitled Topic. Above the breakpoint the shelf and its heading span `--wide-column-width` while the page heading and the Start button keep the reading column (the `app-home` class the router sets on the mount point); this is the page's own layout, not the per-user column-width preference.
+- **Home** — the landing once set up: the shelf of previous conversations; Configuration is reached through the header. The only place a conversation is started or continued. The shelf lists the user's conversations newest first by creation time, one row each (`home.css`): the creation date and time in a first column sized to the longest formatted date, then the title on the same line, cut with an ellipsis to the row's width and shown whole in the row's tooltip. The rows are quiet — no surface, no border, the hover surface alone marks a row. The title is the first line of the first prompt (`derive_conversation_description`, capped at a generous ceiling), else the intent's question, else Untitled conversation. Above the breakpoint the shelf and its heading span `--wide-column-width` while the page heading and the Start button keep the reading column (the `app-home` class the router sets on the mount point); this is the page's own layout, not the per-user column-width preference.
 - **Config hub** — leads to Users (switch/create users; creating one triggers onboarding), Appearance (language, theme, visual representation, fonts, size), the Technical config page, Backup and restore (`platform/data_and_storage.md`), a link to re-read the intro, and the Diagnostics log overlay.
-- **Technical config** — per-install: the API key field, a well-formedness guard, and a test-connection check. The same page is used at first startup. After a successful test, a page that opened without a stored key runs the preload and then enters at the initial route — onboarding on a fresh install, Home or the active Topic after a backup was restored into one; a page that opened with a key returns to the Config hub. While no current user exists the page also offers Restore a backup, so a fresh install can be restored before any key is entered; a completed restore reloads the page.
+- **Technical config** — per-install: the API key field, a well-formedness guard, and a test-connection check. The same page is used at first startup. After a successful test, a page that opened without a stored key runs the preload and then enters at the initial route — onboarding on a fresh install, Home or the active conversation after a backup was restored into one; a page that opened with a key returns to the Config hub. While no current user exists the page also offers Restore a backup, so a fresh install can be restored before any key is entered; a completed restore reloads the page.
 - **Preload** — a transient first-startup screen that warms the bundled fonts, shown after the connection test and before onboarding.
-- **Topic start** and **Conversation** — below.
+- **Conversation start** and **Conversation** — below.
 
-`src/initial_route.ts` decides the entry route on boot: no API key → technical config; no current user → onboarding at the language step; a resumable onboarding step saved (`visual_representation`, `welcome`, `meet_otis`) → resume it; an active-topic pointer set → conversation; otherwise Home. `main.ts` clears the per-tab onboarding pointer on every boot, so an abandoned flow never resumes.
+`src/initial_route.ts` decides the entry route on boot: no API key → technical config; no current user → onboarding at the language step; a resumable onboarding step saved (`visual_representation`, `welcome`, `meet_otis`) → resume it; an active-conversation pointer set → conversation; otherwise Home. `main.ts` clears the per-tab onboarding pointer on every boot, so an abandoned flow never resumes.
 
 First startup is the only path that chains technical setup → preload → the initial route (onboarding, or the restored state) into Home; everything else is reached through the header's Configuration action on Home.
 
 ## Structure
 
-One `render_*` function per step in its own file under `src/pages/`; the router swaps it into the mount point. The prompt box (draft autosave, send, lifecycle) is shared, so it lives in its own module (`src/pages/prompt_box.ts`) that both Topic start and Conversation compose. It carries its own size toggle (Column width and prompt box size, below).
+One `render_*` function per step in its own file under `src/pages/`; the router swaps it into the mount point. The prompt box (draft autosave, send, lifecycle) is shared, so it lives in its own module (`src/pages/prompt_box.ts`) that both Conversation start and Conversation compose. It carries its own size toggle (Column width and prompt box size, below).
 
-## Topic start
+## Conversation start
 
-The five topic buttons are a radio group with nothing selected. The prompt box is hidden until a button is clicked — the textarea is never toggled `disabled` (re-enabling a disabled textarea can leave it non-editable in Chromium until a reflow), so the whole box is hidden and an always-enabled one revealed. Clicking a button creates a new Topic in memory (`begin_new_topic_session`) with the intent set, and reveals and focuses the prompt box; clicking another button just switches the intent. The button click itself persists nothing.
+The five intent buttons are a radio group with nothing selected. The prompt box is hidden until a button is clicked — the textarea is never toggled `disabled` (re-enabling a disabled textarea can leave it non-editable in Chromium until a reflow), so the whole box is hidden and an always-enabled one revealed. Clicking a button creates a new conversation in memory (`begin_new_conversation_session`) with the intent set, and reveals and focuses the prompt box; clicking another button just switches the intent. The button click itself persists nothing.
 
-On Send, Topic start hands off to the Conversation page (it does not run the request itself), which fires the request exactly once.
+On Send, Conversation start hands off to the Conversation page (it does not run the request itself), which fires the request exactly once.
 
 ## Persist-early lifecycle
 
@@ -119,11 +119,11 @@ On reload a persisted draft is restored verbatim; a turn left in `awaiting_reply
 
 ## Conversation
 
-The page shows only Otis's latest reply — the user's own prompt is not echoed — rendered with markdown-it plus DOMPurify. It owns the wait and the reveal (see thinking time). `← N / M →` controls flip through past complete turns. The one navigation out of a Topic is the **Home** fixed action, which clears the active-topic pointer and the draft. The flip controls keep their space while they do not apply, so the reply beneath them never moves. To start a different Topic, return to Home first.
+The page shows only Otis's latest reply — the user's own prompt is not echoed — rendered with markdown-it plus DOMPurify. It owns the wait and the reveal (see thinking time). `← N / M →` controls flip through past complete turns. The one navigation out of a conversation is the **Home** fixed action, which clears the active-conversation pointer and the draft. The flip controls keep their space while they do not apply, so the reply beneath them never moves. To start a different conversation, return to Home first.
 
 ## Column width and prompt box size
 
-Two per-user sizing preferences, both fields on the user record and both off by default, apply on Topic start and the Conversation only; every other page keeps the reading measure. Home's wide shelf and Appearance's wide layout are fixed page layouts, not preferences.
+Two per-user sizing preferences, both fields on the user record and both off by default, apply on Conversation start and the Conversation only; every other page keeps the reading measure. Home's wide shelf and Appearance's wide layout are fixed page layouts, not preferences.
 
 - **Column width** — the bottom-left fixed action, labelled with the width a click leads to (Wide while narrow, Narrow while wide). Wide sets a root attribute (`src/ui/column_width.ts`; the router applies the preference on every navigation, the button toggles it live) that `app.css` reads: the column grows to `--wide-column-width`, and the caps on paragraphs and the textarea lift with it, so the reply and the prompt box widen together. The button renders both labels, the inactive one invisible, so it keeps its width when it flips.
 - **Prompt box size** — a chevron at the box's bottom-right corner, below the textarea and apart from Send (`prompt_box.css`; the icons are `assets/icons/chevron_down.svg` and `chevron_up.svg`, inlined). Maximized, the box stays in the page flow and only grows tall, to `--prompt-box-maximized-height`; its width is always the column's, so it never meets the corner actions. Escape in the textarea minimizes, and focus returns to the textarea after every toggle. The state is remembered per user, so the box comes back the size the person left it, on both pages.

@@ -14,7 +14,7 @@ function usage_record(
 ): Usage_record {
   return {
     recorded_at: "2026-01-01T00:00:00.000Z",
-    purpose: "topic_turn",
+    purpose: "conversation_turn",
     round: 0,
     model: "claude-sonnet-5",
     message_id: "msg_1",
@@ -151,28 +151,28 @@ describe("aggregate_usage_records", () => {
   });
 });
 
-describe("build_usage_report — per-topic grouping", () => {
-  it("groups records by topic_id, leaving topic-less records (side calls, meet_otis) out of by_topic but in overall", () => {
-    const topic_a_record = usage_record({ topic_id: "topic-a", usage: { input_tokens: 100 } });
-    const topic_b_record = usage_record({ topic_id: "topic-b", usage: { input_tokens: 200 } });
-    const topic_less_record = usage_record({ purpose: "meet_otis", usage: { input_tokens: 300 } });
+describe("build_usage_report — per-conversation grouping", () => {
+  it("groups records by conversation_id, leaving conversation-less records (side calls, meet_otis) out of by_conversation but in overall", () => {
+    const conversation_a_record = usage_record({ conversation_id: "conversation-a", usage: { input_tokens: 100 } });
+    const conversation_b_record = usage_record({ conversation_id: "conversation-b", usage: { input_tokens: 200 } });
+    const conversation_less_record = usage_record({ purpose: "meet_otis", usage: { input_tokens: 300 } });
 
-    const report = build_usage_report([topic_a_record, topic_b_record, topic_less_record]);
+    const report = build_usage_report([conversation_a_record, conversation_b_record, conversation_less_record]);
 
-    expect(Object.keys(report.by_topic).sort()).toEqual(["topic-a", "topic-b"]);
-    expect(report.by_topic["topic-a"].input_tokens).toBe(100);
-    expect(report.by_topic["topic-b"].input_tokens).toBe(200);
+    expect(Object.keys(report.by_conversation).sort()).toEqual(["conversation-a", "conversation-b"]);
+    expect(report.by_conversation["conversation-a"].input_tokens).toBe(100);
+    expect(report.by_conversation["conversation-b"].input_tokens).toBe(200);
     expect(report.overall.input_tokens).toBe(600);
     expect(report.overall.request_count).toBe(3);
   });
 
-  it("keeps two turns of the same topic together under one aggregate", () => {
-    const first_turn = usage_record({ topic_id: "topic-a", usage: { input_tokens: 100 } });
-    const second_turn = usage_record({ topic_id: "topic-a", usage: { input_tokens: 50 } });
+  it("keeps two turns of the same conversation together under one aggregate", () => {
+    const first_turn = usage_record({ conversation_id: "conversation-a", usage: { input_tokens: 100 } });
+    const second_turn = usage_record({ conversation_id: "conversation-a", usage: { input_tokens: 50 } });
 
     const report = build_usage_report([first_turn, second_turn]);
 
-    expect(report.by_topic["topic-a"].request_count).toBe(2);
-    expect(report.by_topic["topic-a"].input_tokens).toBe(150);
+    expect(report.by_conversation["conversation-a"].request_count).toBe(2);
+    expect(report.by_conversation["conversation-a"].input_tokens).toBe(150);
   });
 });

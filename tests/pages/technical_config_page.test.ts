@@ -10,7 +10,7 @@ import { verify_api_key_connection } from "@src/anthropic/anthropic_client_seam"
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
 import { render_technical_config_page } from "@src/pages/technical_config_page";
 import { preload_then_enter } from "@src/preload/asset_preloading";
-import { set_active_topic_pointer } from "@src/storage/session_state_store";
+import { set_active_conversation_pointer } from "@src/storage/session_state_store";
 import { read_stored_api_key, write_stored_api_key } from "@src/storage/technical_config_storage";
 import { create_user } from "@src/storage/user_store";
 
@@ -64,7 +64,7 @@ describe("technical_config_page — render_technical_config_page", () => {
 
   it("after a backup was restored into a fresh install, preloads into the restored state", async () => {
     create_user("Robin");
-    set_active_topic_pointer("topic-123");
+    set_active_conversation_pointer("conversation-123");
     const { page, navigate } = render();
     expect(has_restore_section(page)).toBe(false);
     enter_key_and_test(page);

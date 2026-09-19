@@ -5,7 +5,7 @@ import { append_usage_record, type Usage_record } from "../storage/usage_records
 // The caller-facing shape: what a seam entry function accepts from its caller. The round is not the caller's to supply — it is threaded in by the seam call site that already tracks it.
 export interface Usage_context {
   purpose: string;
-  topic_id?: string;
+  conversation_id?: string;
 }
 
 // Records a response's usage verbatim and prints the one-line cache verdict. Guarded end to end — including the storage write — so a recording failure (a full localStorage quota, say) never affects the turn it observes.
@@ -17,7 +17,7 @@ export function record_model_usage(message: Message, usage_context: Usage_contex
     const record: Usage_record = {
       recorded_at: new Date().toISOString(),
       purpose: usage_context.purpose,
-      ...(usage_context.topic_id ? { topic_id: usage_context.topic_id } : {}),
+      ...(usage_context.conversation_id ? { conversation_id: usage_context.conversation_id } : {}),
       round: usage_context.round,
       model: message.model,
       message_id: message.id,
@@ -46,7 +46,7 @@ function format_usage_line(record: Usage_record): string {
 
   return [
     `[usage] ${record.purpose}`,
-    record.topic_id ? `topic=${record.topic_id}` : null,
+    record.conversation_id ? `conversation=${record.conversation_id}` : null,
     `round=${record.round}`,
     record.model,
     `in=${input_tokens} out=${output_tokens} cache_read=${cache_read_tokens} cache_creation=${cache_creation_tokens}`,

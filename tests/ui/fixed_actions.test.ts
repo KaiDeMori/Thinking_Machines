@@ -56,8 +56,8 @@ describe("fixed_actions — mount_route_fixed_actions", () => {
     }
   });
 
-  it("on Topic start and the conversation offers Home top-left and nothing top-right", () => {
-    for (const name of ["topic_start", "conversation"] as const) {
+  it("on Conversation start and the conversation offers Home top-left and nothing top-right", () => {
+    for (const name of ["conversation_start", "conversation"] as const) {
       mount_route_fixed_actions({ name }, () => {});
       expect(labels_at("top_left")).toEqual([home_label]);
       expect(labels_at("top_right")).toEqual([]);
@@ -101,8 +101,8 @@ describe("fixed_actions — the column-width toggle", () => {
     create_user("Robin");
   });
 
-  it("sits bottom-left on Topic start and the conversation, offering Wide while the column is narrow", () => {
-    for (const name of ["topic_start", "conversation"] as const) {
+  it("sits bottom-left on Conversation start and the conversation, offering Wide while the column is narrow", () => {
+    for (const name of ["conversation_start", "conversation"] as const) {
       mount_route_fixed_actions({ name }, () => {});
       expect(visible_label_of(column_width_button()!)).toBe(wide_label);
     }

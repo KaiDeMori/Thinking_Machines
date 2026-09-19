@@ -24,7 +24,7 @@ export async function read_browser_log_as_markdown(): Promise<string> {
   return render_log_entries_as_markdown(await read_all_entries());
 }
 
-// Entries stay verbatim; a heading marks every change of log key, so a run of one topic's entries reads like that topic's own log file.
+// Entries stay verbatim; a heading marks every change of log key, so a run of one conversation's entries reads like that conversation's own log file.
 export function render_log_entries_as_markdown(entries: readonly Stored_log_entry[]): string {
   const parts: string[] = [];
   let current_key: string | null = null;

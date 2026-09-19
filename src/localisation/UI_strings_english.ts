@@ -7,9 +7,9 @@ export const UI_strings_english = {
   home: {
     page_heading: "Otis",
     configuration: "Configuration",
-    start_new_topic: "Start new Topic",
-    previous_topics_heading: "Previous Topics",
-    untitled_topic: "Untitled Topic",
+    start_new_conversation: "Start new conversation",
+    previous_conversations_heading: "Previous conversations",
+    untitled_conversation: "Untitled conversation",
     shelf_date: (created_at) => shelf_date_format.format(created_at),
   },
   common: {
@@ -32,8 +32,8 @@ export const UI_strings_english = {
     page_heading: "Backup and restore",
     backup_heading: "Backup",
     backup_explanation:
-      "A backup holds everything Otis stores in this browser: every user with their Topics, notebook, " +
-      "conversations, custom styles, and settings. The API key and the diagnostics log are not included.",
+      "A backup holds everything Otis stores in this browser: every user with their conversations, " +
+      "notebook, custom styles, and settings. The API key and the diagnostics log are not included.",
     create_backup: "Create backup",
     backup_failed: (detail) => `Creating the backup failed. ${detail}`,
     restore_heading: "Restore",
@@ -43,8 +43,8 @@ export const UI_strings_english = {
     restore_from_file: "Restore from a backup file…",
     confirm_overwrite: (created_at) =>
       `Restore the backup from ${backup_date_format.format(created_at)}?\n\n` +
-      "Everything Otis currently stores in this browser — every user, Topic, notebook, conversation, " +
-      "custom style, and setting — will be replaced. This cannot be undone.",
+      "Everything Otis currently stores in this browser — every user, conversation, notebook, custom " +
+      "style, and setting — will be replaced. This cannot be undone.",
     restoring: "Restoring…",
     not_a_backup: "That file is not an OTIS backup.",
     schema_mismatch: "That backup was made with a different version of Otis and cannot be restored.",
@@ -66,8 +66,8 @@ export const UI_strings_english = {
     page_heading: "Users",
     create_new_user: "Create new user",
   },
-  topic_start: {
-    page_heading: "Start a new Topic",
+  conversation_start: {
+    page_heading: "Start a new conversation",
     intent_questions: {
       learn_about: "What do you want to learn about?",
       interests: "What interests you?",

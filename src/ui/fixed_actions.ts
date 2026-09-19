@@ -2,7 +2,7 @@ import "../styles/fixed_actions.css";
 
 import type { Navigate, Route } from "../app_router";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
-import { clear_active_topic_pointer, clear_turn_draft } from "../storage/session_state_store";
+import { clear_active_conversation_pointer, clear_turn_draft } from "../storage/session_state_store";
 import { read_current_user } from "../storage/user_store";
 import { column_width_applies_to, read_wide_column, toggle_wide_column } from "./column_width";
 
@@ -83,12 +83,12 @@ function home_action_for(route: Route, navigate: Navigate, text: UI_strings): Fi
       return { label: text.common.home, act: () => navigate({ name: "home" }) };
     case "technical_config":
       return read_current_user() === null ? null : { label: text.common.home, act: () => navigate({ name: "home" }) };
-    case "topic_start":
+    case "conversation_start":
     case "conversation":
       return {
         label: text.common.home,
         act: () => {
-          clear_active_topic_pointer();
+          clear_active_conversation_pointer();
           clear_turn_draft();
           navigate({ name: "home" });
         },

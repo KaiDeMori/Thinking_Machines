@@ -10,7 +10,7 @@ import {
 } from "@src/ui/column_width";
 
 const conversation: Route = { name: "conversation" };
-const topic_start: Route = { name: "topic_start" };
+const conversation_start: Route = { name: "conversation_start" };
 const home: Route = { name: "home" };
 
 function root_is_wide(): boolean {
@@ -23,8 +23,8 @@ describe("column_width", () => {
     delete document.documentElement.dataset.wideColumn;
   });
 
-  it("applies to Topic start and the conversation only", () => {
-    expect(column_width_applies_to(topic_start)).toBe(true);
+  it("applies to Conversation start and the conversation only", () => {
+    expect(column_width_applies_to(conversation_start)).toBe(true);
     expect(column_width_applies_to(conversation)).toBe(true);
     const others: Route[] = [
       home,
@@ -56,7 +56,7 @@ describe("column_width", () => {
     expect(root_is_wide()).toBe(true);
     apply_column_width(home);
     expect(root_is_wide()).toBe(false);
-    apply_column_width(topic_start);
+    apply_column_width(conversation_start);
     expect(root_is_wide()).toBe(true);
   });
 

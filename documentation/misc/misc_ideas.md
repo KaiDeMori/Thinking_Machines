@@ -1,6 +1,6 @@
 # Misc ideas
 
-Bigger creative directions — new realms and new Topics — not scheduled work.
+Bigger creative directions — new realms and new intents — not scheduled work.
 
 ## Potential new realms
 
@@ -10,7 +10,7 @@ Deliberate inner-state work: meditation, quantified self, and the experimental e
 
 Notes for whenever this gets built: effects are real but modest and highly conditional per meta-analysis (Garcia-Argibay, Santed & Reales 2019); individual variance extends to the session's shape (some respond to smooth linear ramps, others need distinct stepped plateaus); headphones mandatory. Staged tools: myNoise's Binaural Beat Machine runs in the browser (brainwave-band presets, headphone calibration); the deep end is Gnaural, a small open-source programmable binaural synthesizer (schedules, ramps), old but maintained in its Java form.
 Not sure if this is one or two realms.
-The idea is to use the scientific method and apply it to the current Topic.
+The idea is to use the scientific method and apply it to the current conversation.
 We could help by doing some research and "pre-computing" useful tokens 😊
 
 I think "How do we know?" is an undervalued category of questioning that can easily lead to an elevated discussion.
@@ -28,10 +28,10 @@ One reasoning behind this is: We already know the user wants to "think about stu
 So it seems reasonable to assume that situations will come up along the lines of: "So what **is** thinking then?" or "How can i think better?". which usually present a massive problem to answer for any decent agent 😉
 But since we already know that the user wants to think, we might as well encourage it by at least telling them that this is "an actual thing" that can be studied, trained, etc. pp.
 
-## Topic ideas
+## Intent ideas
 
 ### Talk about me
 
-How about a simple "I want to talk about me" topic button?
+How about a simple "I want to talk about me" intent button?
 This would give otis a good way to get more information about the person (although that of course is not the intent of the following conversation, but more of an inevitable side effect).
 But it might also play into that old human vanity of "linking to talk about oneself".

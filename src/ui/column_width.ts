@@ -7,7 +7,7 @@ import { read_current_user, update_current_user } from "../storage/user_store";
  * The preference rides on the root element, so the stylesheet and the pages need no wiring.
  */
 export function column_width_applies_to(route: Route): boolean {
-  return route.name === "topic_start" || route.name === "conversation";
+  return route.name === "conversation_start" || route.name === "conversation";
 }
 
 export function read_wide_column(): boolean {

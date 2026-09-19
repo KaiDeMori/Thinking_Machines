@@ -20,9 +20,9 @@ function sample_state(): Persisted_state {
       "thinking_machines.current_user_id": "u1",
     },
     object_stores: {
-      topics: [
+      conversations: [
         {
-          topic_id: "t1",
+          conversation_id: "t1",
           user_id: "u1",
           turns: [{ turn_id: "x", messages: [{ role: "user", content: "hi ☁ 😀" }], message_id: null }],
         },
@@ -81,9 +81,9 @@ describe("backup_archive — build_backup_archive", () => {
     expect(Object.keys(files).sort()).toEqual([
       "blobs/0001.png",
       "blobs/0002.bin",
+      "indexed_db/conversations.json",
       "indexed_db/custom_styles.json",
       "indexed_db/notebooks.json",
-      "indexed_db/topics.json",
       "local_storage.json",
       "manifest.json",
     ]);
@@ -126,20 +126,20 @@ describe("backup_archive — build_backup_archive", () => {
   it("refuses a Date inside a record, naming where it sits", async () => {
     const state: Persisted_state = {
       local_storage: {},
-      object_stores: { topics: [{ topic_id: "t", created: new Date() }] },
+      object_stores: { conversations: [{ conversation_id: "t", created: new Date() }] },
     };
     const error = expect_archive_error(await caught(() => build_backup_archive(state, created_at)), "unsupported_value");
-    expect(error.message).toContain("topics[0].created");
+    expect(error.message).toContain("conversations[0].created");
     expect(error.message).toContain("Date");
   });
 
   it("refuses a Map nested deep inside a record, naming the path", async () => {
     const state: Persisted_state = {
       local_storage: {},
-      object_stores: { topics: [{ nested: { list: [new Map()] } }] },
+      object_stores: { conversations: [{ nested: { list: [new Map()] } }] },
     };
     const error = expect_archive_error(await caught(() => build_backup_archive(state, created_at)), "unsupported_value");
-    expect(error.message).toContain("topics[0].nested.list[0]");
+    expect(error.message).toContain("conversations[0].nested.list[0]");
   });
 });
 
@@ -150,7 +150,7 @@ describe("backup_archive — parse_backup_archive", () => {
     expect(parsed.created_at.getTime()).toBe(created_at.getTime());
     expect(parsed.state.local_storage).toEqual(state.local_storage);
     expect(Object.keys(parsed.state.object_stores).sort()).toEqual(Object.keys(state.object_stores).sort());
-    expect(parsed.state.object_stores.topics).toEqual(state.object_stores.topics);
+    expect(parsed.state.object_stores.conversations).toEqual(state.object_stores.conversations);
     expect(parsed.state.object_stores.notebooks).toEqual([]);
   });
 
@@ -167,12 +167,12 @@ describe("backup_archive — parse_backup_archive", () => {
   it("reads only top-level store files and ignores anything else in the archive", () => {
     const parsed = parse_backup_archive(
       archive_with({
-        "indexed_db/topics.json": strToU8("[]"),
+        "indexed_db/conversations.json": strToU8("[]"),
         "indexed_db/nested/other.json": strToU8("[]"),
         "readme.txt": strToU8("hello"),
       }),
     );
-    expect(Object.keys(parsed.state.object_stores)).toEqual(["topics"]);
+    expect(Object.keys(parsed.state.object_stores)).toEqual(["conversations"]);
   });
 
   it("refuses a file that is not a zip", async () => {
@@ -220,12 +220,12 @@ describe("backup_archive — parse_backup_archive", () => {
   });
 
   it("refuses a store file that does not hold a list", async () => {
-    const archive = archive_with({ "indexed_db/topics.json": strToU8("{}") });
+    const archive = archive_with({ "indexed_db/conversations.json": strToU8("{}") });
     expect_archive_error(await caught(() => parse_backup_archive(archive)), "unreadable");
   });
 
   it("refuses a store file that is not valid JSON", async () => {
-    const archive = archive_with({ "indexed_db/topics.json": strToU8("[not json") });
+    const archive = archive_with({ "indexed_db/conversations.json": strToU8("[not json") });
     expect_archive_error(await caught(() => parse_backup_archive(archive)), "unreadable");
   });
 

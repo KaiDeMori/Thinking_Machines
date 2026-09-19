@@ -13,7 +13,7 @@ Otis's reply was cut off at the length limit.
 
 ## context_exhausted
 
-This conversation has outgrown the model's context window. A new topic is the way forward.
+This conversation has outgrown the model's context window. A new conversation is the way forward.
 
 ## reply_empty
 

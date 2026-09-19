@@ -9,11 +9,11 @@ describe("browser_log_store — render_log_entries_as_markdown", () => {
 
   it("puts one heading before a run of entries sharing a key and keeps the entries verbatim", () => {
     const markdown = render_log_entries_as_markdown([
-      { key: "topic-1", text: "## t1 · turn_start\n\n" },
-      { key: "topic-1", text: "## t2 · turn_outcome · reply_ready\n\n" },
+      { key: "conversation-1", text: "## t1 · turn_start\n\n" },
+      { key: "conversation-1", text: "## t2 · turn_outcome · reply_ready\n\n" },
     ]);
     expect(markdown).toBe(
-      "# topic-1\n\n## t1 · turn_start\n\n## t2 · turn_outcome · reply_ready\n\n",
+      "# conversation-1\n\n## t1 · turn_start\n\n## t2 · turn_outcome · reply_ready\n\n",
     );
   });
 

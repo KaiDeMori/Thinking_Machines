@@ -137,14 +137,18 @@ export function aggregate_usage_records(records: Usage_record[]): Usage_aggregat
 
 export interface Usage_report {
   overall: Usage_aggregate;
-  by_topic: Record<string, Usage_aggregate>;
+  by_conversation: Record<string, Usage_aggregate>;
 }
 
 export function build_usage_report(records: Usage_record[]): Usage_report {
-  const topic_ids = [...new Set(records.flatMap((record) => (record.topic_id ? [record.topic_id] : [])))];
-  const by_topic: Record<string, Usage_aggregate> = {};
-  for (const topic_id of topic_ids) {
-    by_topic[topic_id] = aggregate_usage_records(records.filter((record) => record.topic_id === topic_id));
+  const conversation_ids = [
+    ...new Set(records.flatMap((record) => (record.conversation_id ? [record.conversation_id] : []))),
+  ];
+  const by_conversation: Record<string, Usage_aggregate> = {};
+  for (const conversation_id of conversation_ids) {
+    by_conversation[conversation_id] = aggregate_usage_records(
+      records.filter((record) => record.conversation_id === conversation_id),
+    );
   }
-  return { overall: aggregate_usage_records(records), by_topic };
+  return { overall: aggregate_usage_records(records), by_conversation };
 }

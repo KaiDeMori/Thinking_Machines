@@ -43,7 +43,7 @@ export const online_native_tools: Named_tool_union[] = [
 /**
  * The native code-execution tool: server-executed and dispatch-less, like the online tools. Runs
  * on every model tier (including Haiku), so nothing here restricts it to otis_model — access is
- * scoped instead by where it is composed (the topic turn only, see topic_turn.ts).
+ * scoped instead by where it is composed (the conversation turn only, see conversation_turn.ts).
  */
 export const code_execution_native_tools: Named_tool_union[] = [
   { name: "code_execution", type: "code_execution_20260521" },

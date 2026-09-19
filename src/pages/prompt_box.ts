@@ -2,21 +2,21 @@ import "../styles/prompt_box.css";
 import chevron_down_icon from "../../assets/icons/chevron_down.svg?raw";
 import chevron_up_icon from "../../assets/icons/chevron_up.svg?raw";
 import { current_UI_strings } from "../localisation/current_UI_strings";
-import { execute_pending_turn } from "../otis/topic_turn";
+import { execute_pending_turn } from "../otis/conversation_turn";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import {
   clear_turn_draft,
   read_turn_draft,
   save_turn_draft,
 } from "../storage/session_state_store";
-import { append_turn_to_topic, build_pending_turn_record } from "../storage/topic_store";
+import { append_turn_to_conversation, build_pending_turn_record } from "../storage/conversation_store";
 import { read_current_user, update_current_user } from "../storage/user_store";
-import type { Topic_session } from "./topic_session";
+import type { Conversation_session } from "./conversation_session";
 
 const autosave_idle_milliseconds = 1000;
 
 export interface Prompt_box_config {
-  get_session: () => Topic_session | null;
+  get_session: () => Conversation_session | null;
   on_turn_sent: () => void;
   on_reply_ready?: () => Promise<void>;
   on_reply_resolved?: () => Promise<void>;
@@ -143,9 +143,9 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
     await session.persist_if_needed();
     const intent = session.get_intent();
-    const topic_id = session.get_topic_id();
+    const conversation_id = session.get_conversation_id();
     const pending_turn = build_pending_turn_record({ intent_id: intent.intent_id, user_prompt });
-    await append_turn_to_topic(topic_id, pending_turn);
+    await append_turn_to_conversation(conversation_id, pending_turn);
     prompt_input.value = "";
     clear_turn_draft();
 
@@ -157,7 +157,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     }
 
     try {
-      const result = await execute_pending_turn(api_key, pending_turn, intent, topic_id);
+      const result = await execute_pending_turn(api_key, pending_turn, intent, conversation_id);
       if (result.kind === "reply_ready") {
         await on_reply_ready?.();
       } else if (result.kind === "resolved_failure") {

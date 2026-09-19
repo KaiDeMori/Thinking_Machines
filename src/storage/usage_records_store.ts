@@ -5,7 +5,7 @@ const usage_records_storage_key = "thinking_machines.usage_records";
 export interface Usage_record {
   recorded_at: string;
   purpose: string;
-  topic_id?: string;
+  conversation_id?: string;
   round: number;
   model: string;
   message_id: string;

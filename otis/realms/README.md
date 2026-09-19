@@ -8,7 +8,7 @@ The stance/knowledge line is blurry, so this is a soft rule: a realm may lean to
 
 A realm `X` is a single prose file `X.realm.md` living directly in this folder — realms are pure prose. Discovery is flat: the loader gathers every top-level `*.realm.md` and does not scan subfolders, so a realm is one file, not a folder of companions. The `.realm.md` suffix marks the entry and mirrors the sibling layers (`../intents/*.intent.md`, `../activities/*.activity.md`) — deliberately our own convention, distinct from Anthropic's code-bearing "skills".
 
-One exception: a realm gated behind a single dynamic topic — reachable only on that topic's intent turn, never through the base bundle and never in meet-Otis — lives in `dynamic/` instead. The base loader's non-recursion excludes it automatically; a second, equally flat glob scoped to that subfolder builds its own registry. See `../../documentation/otis/realms/realms.md` (Gated realms) for the mechanism.
+One exception: a realm gated behind a single earned intent — reachable only on that intent's turn, never through the base bundle and never in meet-Otis — lives in `dynamic/` instead. The base loader's non-recursion excludes it automatically; a second, equally flat glob scoped to that subfolder builds its own registry. See `../../documentation/otis/realms/realms.md` (Gated realms) for the mechanism.
 
 ## Frontmatter
 

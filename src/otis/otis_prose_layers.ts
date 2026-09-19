@@ -30,7 +30,7 @@ export interface Available_intent {
 }
 
 /**
- *  The static topic-start buttons, rendered every time. 
+ *  The static conversation-start buttons, rendered every time.
  */
 export const available_intents: Available_intent[] = [
   {
@@ -56,7 +56,7 @@ export const available_intents: Available_intent[] = [
 ];
 
 /**
- * Reached only through a dynamic topic, never a static button.
+ * Reached only through an earned intent, never a static button.
  */
 export const clouds_in_the_sky_intent: Available_intent = {
   intent_id: "clouds_in_the_sky",

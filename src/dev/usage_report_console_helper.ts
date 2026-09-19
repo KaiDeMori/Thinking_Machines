@@ -25,11 +25,14 @@ function usage_report(): Usage_report {
   console.log("Overall:");
   console.table([formatted_for_display(report.overall)]);
 
-  const topic_ids = Object.keys(report.by_topic);
-  if (topic_ids.length > 0) {
-    console.log("By topic:");
+  const conversation_ids = Object.keys(report.by_conversation);
+  if (conversation_ids.length > 0) {
+    console.log("By conversation:");
     console.table(
-      topic_ids.map((topic_id) => ({ topic_id, ...formatted_for_display(report.by_topic[topic_id]) })),
+      conversation_ids.map((conversation_id) => ({
+        conversation_id,
+        ...formatted_for_display(report.by_conversation[conversation_id]),
+      })),
     );
   }
 

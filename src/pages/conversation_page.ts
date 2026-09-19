@@ -8,19 +8,19 @@ import { find_intent_by_id } from "../otis/otis_prose_layers";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import {
   mark_turn_revealed,
-  read_active_topic,
+  read_active_conversation,
   type Stored_turn,
-} from "../storage/topic_store";
+} from "../storage/conversation_store";
 import { read_tool_results_for_turns, type Stored_tool_result } from "../storage/tool_result_store";
 import { create_prompt_box } from "./prompt_box";
 import {
   execute_pending_turn,
   reply_text_of_transcript,
   tool_use_ids_in_transcript_order,
-} from "../otis/topic_turn";
+} from "../otis/conversation_turn";
 import { chat_notice_for } from "../otis/system_notices";
 import { render_entries_to_user } from "../otis/tool_entry_registry";
-import { resume_topic_session } from "./topic_session";
+import { resume_conversation_session } from "./conversation_session";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
 import { build_thinking_visual_context } from "../thinking_visuals/thinking_visual_content";
 import { build_thinking_visual_shelf } from "../thinking_visuals/thinking_visual_shelf";
@@ -41,22 +41,22 @@ export function render_conversation_page(mount_point: HTMLElement, navigate: Nav
 }
 
 async function initialize_conversation_page(mount_point: HTMLElement, navigate: Navigate): Promise<void> {
-  const active_topic = await read_active_topic();
-  if (!active_topic) {
+  const active_conversation = await read_active_conversation();
+  if (!active_conversation) {
     navigate({ name: "home" });
     return;
   }
 
   const text = current_UI_strings();
 
-  const intent = find_intent_by_id(active_topic.intent_id);
+  const intent = find_intent_by_id(active_conversation.intent_id);
   if (!intent) {
     render_unrecoverable(mount_point, text.conversation.intent_not_recognised);
     return;
   }
 
-  const session = resume_topic_session(active_topic, intent);
-  const active_topic_id = active_topic.topic_id;
+  const session = resume_conversation_session(active_conversation, intent);
+  const active_conversation_id = active_conversation.conversation_id;
 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.conversation.page_heading;
@@ -109,7 +109,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
   let pending_reveal_html: string | null = null;
   let pending_reveal_turn_id: string | null = null;
-  let current_waiting_state: Waiting_state = initial_waiting_state(active_topic.turns);
+  let current_waiting_state: Waiting_state = initial_waiting_state(active_conversation.turns);
 
   const prompt_box = create_prompt_box({
     get_session: () => session,
@@ -125,7 +125,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     on_reply_failed: (detail) => render_waiting_area({ kind: "failed", detail }),
   });
 
-  let complete_turns = complete_turns_of(active_topic.turns);
+  let complete_turns = complete_turns_of(active_conversation.turns);
   let tool_results_by_turn = await read_tool_results_for_turns(
     complete_turns.map((turn) => turn.turn_id),
   );
@@ -218,7 +218,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   }
 
   async function prepare_reveal_from_storage(): Promise<void> {
-    const refreshed = await read_active_topic();
+    const refreshed = await read_active_conversation();
     const ready_turn = latest_turn_with_status(refreshed?.turns ?? [], "ready_to_reveal");
     if (!ready_turn?.messages?.length) {
       pending_reveal_html = null;
@@ -235,7 +235,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     thinking_visual_overlay.deactivate();
     reveal_button.disabled = true;
     try {
-      await mark_turn_revealed(active_topic_id, pending_reveal_turn_id);
+      await mark_turn_revealed(active_conversation_id, pending_reveal_turn_id);
       reply_container.innerHTML = pending_reveal_html;
       pending_reveal_html = null;
       pending_reveal_turn_id = null;
@@ -247,7 +247,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   }
 
   async function reload_to_latest(): Promise<void> {
-    const refreshed = await read_active_topic();
+    const refreshed = await read_active_conversation();
     complete_turns = complete_turns_of(refreshed?.turns ?? []);
     tool_results_by_turn = await read_tool_results_for_turns(
       complete_turns.map((turn) => turn.turn_id),
@@ -257,7 +257,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   }
 
   async function resume_unfinished_turn(): Promise<void> {
-    const refreshed = await read_active_topic();
+    const refreshed = await read_active_conversation();
     const turns = refreshed?.turns ?? [];
 
     if (latest_turn_with_status(turns, "ready_to_reveal")) {
@@ -283,7 +283,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     prompt_box.set_send_enabled(false);
     render_waiting_area({ kind: "thinking" });
     try {
-      const result = await execute_pending_turn(api_key, pending_turn, pending_intent, active_topic_id);
+      const result = await execute_pending_turn(api_key, pending_turn, pending_intent, active_conversation_id);
       if (result.kind === "reply_ready") {
         await prepare_reveal_from_storage();
         render_waiting_area({ kind: "ready" });

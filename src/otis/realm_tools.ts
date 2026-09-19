@@ -163,7 +163,7 @@ export const realm_tool_bundle: Tool_bundle = build_online_coupled_bundle(
   gated_online_realm,
 );
 
-// Reachable only on one dynamic topic's turn, kept in their own subfolder so the base bundle's non-recursive glob skips them automatically.
+// Reachable only on one earned intent's turn, kept in their own subfolder so the base bundle's non-recursive glob skips them automatically.
 const dynamic_realm_files = import.meta.glob<string>("../../otis/realms/dynamic/*.realm.md", {
   query: "?raw",
   import: "default",

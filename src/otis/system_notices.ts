@@ -1,6 +1,6 @@
 import notices_source from "../../otis/system_notices.md?raw";
 
-import type { Stored_reply_status } from "../storage/topic_store";
+import type { Stored_reply_status } from "../storage/conversation_store";
 import { parse_activity_sections } from "./ruse_generator_activity";
 import { fill_template } from "./text_template";
 

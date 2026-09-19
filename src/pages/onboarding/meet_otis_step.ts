@@ -20,19 +20,19 @@ import {
   compose_turn_transcript,
   replayed_prefix_from_turns,
   reply_text_of_transcript,
-} from "../../otis/topic_turn";
+} from "../../otis/conversation_turn";
 import {
   otis_character_layer,
   otis_meet_otis_script_layer,
   otis_notebook_stance_layer,
 } from "../../otis/otis_prose_layers";
 import {
-  append_conversation_turn,
-  build_conversation_turn_record,
-  read_conversation,
-  store_conversation_reply,
-  type Stored_conversation_turn,
-} from "../../storage/conversation_store";
+  append_meeting_turn,
+  build_meeting_turn_record,
+  read_meeting,
+  store_meeting_reply,
+  type Stored_meeting_turn,
+} from "../../storage/meeting_store";
 import {
   read_person_information,
   write_person_information,
@@ -45,7 +45,7 @@ import { scroll_viewport_to_top } from "../../ui/viewport";
 import { place_forward_step } from "../../ui/fixed_actions";
 import { build_visual_representation_scene_image_when_ready } from "../../visual_representation/visual_representation_scene_image";
 
-const meet_otis_conversation_kind = "meet_otis";
+const meet_otis_meeting_kind = "meet_otis";
 
 const end_meeting_tool: Tool = {
   name: "end_meeting",
@@ -92,7 +92,7 @@ async function initialize_meet_otis_step(
   }
   const user_id = current_user.user_id;
 
-  let turns: Stored_conversation_turn[] = [];
+  let turns: Stored_meeting_turn[] = [];
   let wrapped = false;
   let initial_status_text = "";
   try {
@@ -100,10 +100,10 @@ async function initialize_meet_otis_step(
     if (person_information === null) {
       await write_person_information(user_id, "");
     }
-    const stored_conversation = await read_conversation(user_id, meet_otis_conversation_kind);
-    turns = stored_conversation?.turns ?? [];
+    const stored_meeting = await read_meeting(user_id, meet_otis_meeting_kind);
+    turns = stored_meeting?.turns ?? [];
     wrapped =
-      (stored_conversation?.wrapped ?? false) ||
+      (stored_meeting?.wrapped ?? false) ||
       turns.some((turn) => turn.wraps && turn.messages !== undefined);
   } catch (caught_error) {
     initial_status_text = String(caught_error);
@@ -175,7 +175,7 @@ async function initialize_meet_otis_step(
     composer.hidden = in_flight || wrapped;
   }
 
-  function trailing_pending_turn(): Stored_conversation_turn | null {
+  function trailing_pending_turn(): Stored_meeting_turn | null {
     const trailing_turn = turns[turns.length - 1];
     return trailing_turn && trailing_turn.messages === undefined ? trailing_turn : null;
   }
@@ -198,10 +198,10 @@ async function initialize_meet_otis_step(
 
   async function submit_new_turn(user_message: string, wraps: boolean): Promise<void> {
     set_in_flight(true);
-    const turn = build_conversation_turn_record(user_message, wraps);
+    const turn = build_meeting_turn_record(user_message, wraps);
     turns.push(turn);
     try {
-      await append_conversation_turn(user_id, meet_otis_conversation_kind, turn);
+      await append_meeting_turn(user_id, meet_otis_meeting_kind, turn);
     } catch (caught_error) {
       turns.pop();
       status_line.textContent = String(caught_error);
@@ -211,7 +211,7 @@ async function initialize_meet_otis_step(
     await run_pending_turn(turn);
   }
 
-  async function run_pending_turn(pending_turn: Stored_conversation_turn): Promise<void> {
+  async function run_pending_turn(pending_turn: Stored_meeting_turn): Promise<void> {
     set_log_key("meet_otis");
     set_in_flight(true);
     reply_container.replaceChildren();
@@ -263,9 +263,9 @@ async function initialize_meet_otis_step(
       const turn_messages = compose_turn_transcript(new_user_message, outcome);
       pending_turn.messages = turn_messages;
       pending_turn.message_id = outcome.message_id;
-      await store_conversation_reply(
+      await store_meeting_reply(
         user_id,
-        meet_otis_conversation_kind,
+        meet_otis_meeting_kind,
         pending_turn.turn_id,
         { messages: turn_messages, message_id: outcome.message_id },
         closes_meeting,

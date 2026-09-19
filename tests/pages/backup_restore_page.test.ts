@@ -59,13 +59,13 @@ describe("backup_restore_page — render_backup_restore_page", () => {
   });
 
   it("reports a failed backup with its detail", async () => {
-    create_backup_mock.mockRejectedValue(new Error("topics[3].created holds a Date, which the backup cannot carry."));
+    create_backup_mock.mockRejectedValue(new Error("conversations[3].created holds a Date, which the backup cannot carry."));
     const page = render();
     const create_button = button_labelled(page, text.backup_restore.create_backup);
     create_button.click();
     await vi.waitFor(() =>
       expect(status_after(create_button).textContent).toBe(
-        text.backup_restore.backup_failed("topics[3].created holds a Date, which the backup cannot carry."),
+        text.backup_restore.backup_failed("conversations[3].created holds a Date, which the backup cannot carry."),
       ),
     );
     expect(create_button.disabled).toBe(false);

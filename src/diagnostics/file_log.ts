@@ -20,7 +20,7 @@ interface Log_section {
   body: unknown;
 }
 
-// The last request envelope logged per topic, so an unchanged system/tools set is not logged again.
+// The last request envelope logged per conversation, so an unchanged system/tools set is not logged again.
 const logged_envelopes = new Map<string, string>();
 
 export function log_turn_start(parts: {
@@ -49,7 +49,7 @@ export function log_turn_outcome(detail: string): void {
   append_log_entry(`turn_outcome · ${detail}`, []);
 }
 
-// The turn path logs its conversation as events (the prompt at turn start, replies as responses, tool results as tool calls), so a request only needs to contribute its envelope — and only when it changed since the last one for this topic. A single-shot call (no incremental flag) carries its own prompt in its messages and nothing logs it elsewhere, so it logs its whole request once.
+// The turn path logs its conversation as events (the prompt at turn start, replies as responses, tool results as tool calls), so a request only needs to contribute its envelope — and only when it changed since the last one for this conversation. A single-shot call (no incremental flag) carries its own prompt in its messages and nothing logs it elsewhere, so it logs its whole request once.
 export function log_model_request(parts: {
   round: number;
   request: Message_create_params;
@@ -69,7 +69,7 @@ export function log_model_request(parts: {
 }
 
 /**
- * Works out whether a request's envelope (everything but the messages) needs logging: it does only when it differs from the last one logged for this topic, so an unchanged system/tools set is never rewritten.
+ * Works out whether a request's envelope (everything but the messages) needs logging: it does only when it differs from the last one logged for this conversation, so an unchanged system/tools set is never rewritten.
  * Pure, so the change decision is testable without touching the log transport.
  */
 export function plan_request_envelope(

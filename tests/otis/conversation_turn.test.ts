@@ -9,8 +9,8 @@ import {
   reply_text_of_transcript,
   to_stored_reply_status,
   tool_use_ids_in_transcript_order,
-} from "@src/otis/topic_turn";
-import type { Stored_turn } from "@src/storage/topic_store";
+} from "@src/otis/conversation_turn";
+import type { Stored_turn } from "@src/storage/conversation_store";
 
 function turn_with_messages(turn_id: string, messages: Message_param[]): Stored_turn {
   return {

@@ -1,7 +1,7 @@
 import { request_side_call } from "../anthropic/side_call";
 import { auxiliary_model } from "../anthropic/anthropic_models";
-import { reply_text_of_transcript } from "../otis/topic_turn";
-import { read_active_topic } from "../storage/topic_store";
+import { reply_text_of_transcript } from "../otis/conversation_turn";
+import { read_active_conversation } from "../storage/conversation_store";
 import { read_current_user_id } from "../storage/user_store";
 import { read_person_information } from "../storage/person_information_store";
 import { read_notebook } from "../storage/notebook_store";
@@ -65,10 +65,10 @@ function labelled_section(label: string, body: string): string {
 }
 
 async function read_conversation_excerpt(): Promise<string> {
-  const active_topic = await read_active_topic();
-  if (!active_topic) return "";
+  const active_conversation = await read_active_conversation();
+  if (!active_conversation) return "";
   const parts: string[] = [];
-  for (const turn of active_topic.turns) {
+  for (const turn of active_conversation.turns) {
     if (turn.user_prompt.trim()) parts.push(turn.user_prompt.trim());
     const reply_text = reply_text_of_transcript(turn.messages ?? []);
     if (reply_text) parts.push(reply_text);

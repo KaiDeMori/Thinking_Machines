@@ -14,7 +14,7 @@ The waiting screen has four states (`idle` / `thinking` / `ready` / `failed`). W
 
 A set of full-viewport visuals shown during the wait, offered as icon-only buttons in a fixed place and order. The user picks one to step into, or none — a visual never appears on its own. Pressing **ESC** deactivates the visual and returns to the waiting screen; that is purely visual — the request keeps running and the answer keeps waiting. There is no remembered default; the choice is made fresh each time.
 
-The worlds, the shelf of styles, custom styles, and the earned topics are in `thinking_visuals.md`.
+The worlds, the shelf of styles, custom styles, and the earned intents are in `thinking_visuals.md`.
 
 The shelf offers (`thinking_visuals` in `src/thinking_visuals/thinking_visual_catalog.ts`, in shelf order):
 
