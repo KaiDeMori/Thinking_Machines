@@ -13,9 +13,6 @@ import {
 } from "./indexed_db";
 import { read_active_conversation_pointer } from "./session_state_store";
 
-// Generous on purpose: the shelf row cuts the line to its own width and shows the whole of it on hover, so the stored line only needs a ceiling against a pasted document as the first line.
-const max_first_prompt_line_length = 300;
-
 // The tier-1 (request-level) failures share one shape; only their discriminant differs.
 interface Stored_request_failure_fields {
   http_status?: number;
@@ -54,7 +51,6 @@ export interface Stored_conversation {
   conversation_id: string;
   user_id: string;
   intent_id: string;
-  first_prompt_line: string;
   created_at: string;
   // Rendered once at creation and static thereafter: a later intent change leaves the opening recording the original selection.
   conversation_opening: Message_param;
@@ -95,7 +91,6 @@ export async function create_conversation(parts: {
     conversation_id: parts.conversation_id,
     user_id: parts.user_id,
     intent_id: parts.intent_id,
-    first_prompt_line: "",
     created_at: new Date().toISOString(),
     conversation_opening: parts.conversation_opening,
     turns: [],
@@ -166,22 +161,8 @@ export async function update_conversation_intent(conversation_id: string, intent
 
 export async function append_turn_to_conversation(conversation_id: string, turn: Stored_turn): Promise<void> {
   await mutate_conversation(conversation_id, (conversation) => {
-    if (!conversation.first_prompt_line && turn.user_prompt.trim()) {
-      conversation.first_prompt_line = derive_first_prompt_line(turn.user_prompt);
-    }
     conversation.turns.push(turn);
   });
-}
-
-export function derive_first_prompt_line(user_prompt: string): string {
-  const first_line =
-    user_prompt
-      .split("\n")
-      .map((line) => line.trim())
-      .find((line) => line.length > 0) ?? "";
-  const collapsed = first_line.replace(/\s+/g, " ");
-  if (collapsed.length <= max_first_prompt_line_length) return collapsed;
-  return collapsed.slice(0, max_first_prompt_line_length).trimEnd() + "…";
 }
 
 export async function store_reply_awaiting_reveal(

@@ -43,5 +43,24 @@ export function build_shelf_regions(
 
 // The title once the conversation is sorted, else its first prompt line; empty when neither is set.
 export function shelf_title_of(conversation: Stored_conversation): string {
-  return (conversation.title ?? "").trim() || conversation.first_prompt_line.trim();
+  return (conversation.title ?? "").trim() || first_prompt_line_of(conversation);
+}
+
+// Generous on purpose: the shelf row cuts the line to its own width and shows the whole of it on hover, so the line only needs a ceiling against a pasted document as the first prompt.
+const max_first_prompt_line_length = 300;
+
+/**
+ * The first non-empty line of the conversation's first prompt, collapsed to one line and capped.
+ * Derived on demand from the turn that holds the prompt, which is the only place the person's words are kept.
+ */
+export function first_prompt_line_of(conversation: Stored_conversation): string {
+  const first_prompt = conversation.turns.find((turn) => turn.user_prompt.trim().length > 0)?.user_prompt ?? "";
+  const first_line =
+    first_prompt
+      .split("\n")
+      .map((line) => line.trim())
+      .find((line) => line.length > 0) ?? "";
+  const collapsed = first_line.replace(/\s+/g, " ");
+  if (collapsed.length <= max_first_prompt_line_length) return collapsed;
+  return collapsed.slice(0, max_first_prompt_line_length).trimEnd() + "…";
 }

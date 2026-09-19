@@ -59,8 +59,13 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.conversation.page_heading;
 
+  // The prompt and the reply are one view, so the waiting states replace both together and the first page's prompt never outlives the reply it belongs to.
+  const conversation_view = document.createElement("div");
+  const first_prompt_element = document.createElement("p");
+  first_prompt_element.className = "first-prompt";
   const reply_container = document.createElement("div");
   reply_container.className = "otis-reply";
+  conversation_view.append(first_prompt_element, reply_container);
 
   const flip_controls = document.createElement("div");
   flip_controls.className = "conversation-flip-controls";
@@ -114,8 +119,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     },
   });
 
-  let pending_reveal_html: string | null = null;
-  let pending_reveal_turn_id: string | null = null;
+  // Composed while the person is still waiting, so the reveal itself is immediate. The turn rides along, since the view needs its prompt as well as its reply.
+  let pending_reveal: { turn: Stored_turn; reply_html: string } | null = null;
   let current_waiting_state: Waiting_state = initial_waiting_state(active_conversation.turns);
 
   const prompt_box = create_prompt_box({
@@ -165,15 +170,27 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     flip_forward_button.disabled = viewing_latest;
 
     const viewing_turn = has_replies ? complete_turns[viewing_index] : undefined;
-    reply_container.innerHTML = compose_turn_html(
+    show_turn(
       viewing_turn,
-      viewing_turn ? tool_results_by_turn.get(viewing_turn.turn_id) ?? [] : [],
+      compose_turn_html(viewing_turn, viewing_turn ? tool_results_by_turn.get(viewing_turn.turn_id) ?? [] : []),
+      viewing_index === 0,
     );
 
     prompt_box.show_first_words_invitation(!has_replies);
 
     apply_waiting_visibility();
     scroll_viewport_to_top();
+  }
+
+  /**
+   * The one place the conversation view is written: the reply always, and above it, on the first page only, the words the person opened the conversation with — verbatim, never as markdown.
+   * The flip view and the reveal moment both go through it, so the two renderings cannot drift apart.
+   */
+  function show_turn(turn: Stored_turn | undefined, reply_html: string, showing_first_page: boolean): void {
+    const first_prompt = showing_first_page ? turn?.user_prompt.trim() ?? "" : "";
+    first_prompt_element.textContent = first_prompt;
+    first_prompt_element.hidden = first_prompt === "";
+    reply_container.innerHTML = reply_html;
   }
 
   function apply_waiting_visibility(): void {
@@ -190,7 +207,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     waiting_failure_detail.hidden = !failed || waiting_failure_detail.textContent === "";
     waiting_state_line.hidden = !(thinking || ready);
     reveal_button.hidden = !ready;
-    reply_container.hidden = replace_conversation_view;
+    conversation_view.hidden = replace_conversation_view;
     flip_controls.classList.toggle(
       "is-invisible",
       replace_conversation_view || complete_turns.length === 0,
@@ -230,24 +247,26 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     const refreshed = await read_active_conversation();
     const ready_turn = latest_turn_with_status(refreshed?.turns ?? [], "ready_to_reveal");
     if (!ready_turn?.messages?.length) {
-      pending_reveal_html = null;
-      pending_reveal_turn_id = null;
+      pending_reveal = null;
       return;
     }
-    pending_reveal_turn_id = ready_turn.turn_id;
     const tool_results = await read_tool_results_for_turns([ready_turn.turn_id]);
-    pending_reveal_html = compose_turn_html(ready_turn, tool_results.get(ready_turn.turn_id) ?? []);
+    pending_reveal = {
+      turn: ready_turn,
+      reply_html: compose_turn_html(ready_turn, tool_results.get(ready_turn.turn_id) ?? []),
+    };
   }
 
   async function handle_reveal(): Promise<void> {
-    if (pending_reveal_turn_id === null || pending_reveal_html === null) return;
+    const revealed = pending_reveal;
+    if (!revealed) return;
     thinking_visual_overlay.deactivate();
     reveal_button.disabled = true;
     try {
-      await mark_turn_revealed(active_conversation_id, pending_reveal_turn_id);
-      reply_container.innerHTML = pending_reveal_html;
-      pending_reveal_html = null;
-      pending_reveal_turn_id = null;
+      await mark_turn_revealed(active_conversation_id, revealed.turn.turn_id);
+      // The revealed turn joins the complete ones as the newest, so it is the first page exactly while none precede it.
+      show_turn(revealed.turn, revealed.reply_html, complete_turns.length === 0);
+      pending_reveal = null;
       render_waiting_area({ kind: "idle" });
       await reload_to_latest();
     } finally {
@@ -324,7 +343,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   mount_point.append(
     page_heading,
     flip_controls,
-    reply_container,
+    conversation_view,
     waiting_area,
     prompt_box.container,
     thinking_visual_overlay.element,

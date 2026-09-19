@@ -14,7 +14,7 @@ Small, coherent milestones. A milestone does its steps and closes with a test-re
 
 ## Forward
 
-The storage shape is settled: the database version never changes and a restore refuses an archive whose object stores differ from the live database, so every store and persisted field name is frozen at the first tester install. The conversation history, the last feature that needed the shape to move, is built (`experience/conversation_history.md`).
+The storage shape freezes at the first tester install, which has not happened yet: the database version never changes and a restore refuses an archive whose object stores differ from the live database, so every store and persisted field name is fixed from that install onward. Until then the shape is still free to change. The conversation history, the last feature that needed the shape to move, is built (`experience/conversation_history.md`).
 
 ### M-Tester — the first tester release
 

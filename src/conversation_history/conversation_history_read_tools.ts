@@ -184,14 +184,13 @@ function render_search_hit(categories: readonly Stored_conversation_category[], 
   return [head, ...hit.excerpts.map((excerpt) => `  ${escape_shown_in_chat_markers(excerpt)}`)].join("\n");
 }
 
-// The phrase is matched case-insensitively over every text of the conversation, in the order title, summary, first prompt line, then each turn's prompt and reply; the same excerpt never repeats.
+// The phrase is matched case-insensitively over every text of the conversation, in the order title, summary, then each turn's prompt and reply; the same excerpt never repeats.
 export function find_excerpts(conversation: Stored_conversation, query: string): string[] {
   const wanted = query.toLowerCase();
   if (!wanted) return [];
   const texts = [
     conversation.title ?? "",
     conversation.summary ?? "",
-    conversation.first_prompt_line,
     ...conversation.turns.flatMap((turn) => [turn.user_prompt, reply_text_of_transcript(turn.messages ?? [])]),
   ];
   const excerpts = new Set<string>();

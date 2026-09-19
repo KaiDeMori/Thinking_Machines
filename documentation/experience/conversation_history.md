@@ -17,6 +17,7 @@ One name per thing, two to four words where a single word is ambiguous. The same
 - **the shelf** — the list of previous conversations on Home.
 - **categories region** and **unsorted region** — the two parts of the shelf.
 - **shelf title** — what a row shows: the title if the conversation has one, else its first prompt line. A computed value (`shelf_title_of`), not a field.
+- **first prompt line** — the first non-empty line of a conversation's first prompt, whitespace collapsed and capped. A computed value (`first_prompt_line_of`), not a field. The whole prompt is the **first prompt**, and only the conversation page's first page shows it.
 - **abbreviated transcript** — a conversation rendered as text with every prompt whole and every reply cut to its head.
 - **conversation history overview** — one text rendering of the shelf: every category with its conversations, then the unsorted conversations. Used as the sort proposal's context and as a tool result.
 - **meeting** — the meet-Otis conversation, in its own store.
@@ -38,7 +39,7 @@ Distilled from the chat history of WinGPT (`https://github.com/KaiDeMori/WinGPT`
 
 ## Data model
 
-`Stored_conversation` (object store `conversations`) carries, beside its existing fields, the four sort fields written together by `sort_conversation`: `title`, `summary` (may be empty), `category_id` (present exactly while the conversation has a category, which is what the `by_category` index relies on), and `sorted_at` (the ISO time of the last sort; nothing is ordered by it). `first_prompt_line` is the first non-empty line of the first prompt and the shelf title of an unsorted conversation.
+`Stored_conversation` (object store `conversations`) carries, beside its existing fields, the four sort fields written together by `sort_conversation`: `title`, `summary` (may be empty), `category_id` (present exactly while the conversation has a category, which is what the `by_category` index relies on), and `sorted_at` (the ISO time of the last sort; nothing is ordered by it). The person's words are stored once, as the `user_prompt` of the turn that carries them; nothing derived from a prompt is persisted beside it. **first prompt line** — the first non-empty line of the first prompt, whitespace collapsed and capped at a generous ceiling against a pasted document — is the shelf title of an unsorted conversation, and is computed on demand by `first_prompt_line_of` in `shelf.ts`.
 
 `Stored_conversation_category` (object store `conversation_categories`, `src/storage/conversation_category_store.ts`): `category_id`, `user_id`, `name`, `created_at`. One level, no nesting, no description: the titles and summaries of the conversations inside describe a category better than a stored line could. Names are unique per user under the one matching rule, `find_category_by_name` — trimmed, inner whitespace collapsed, compared case-insensitively — applied by every caller that takes a name; the store writes the name it is given, trimmed and collapsed.
 
@@ -116,7 +117,7 @@ Every foreign text in a rendering — prompts, replies, titles, summaries, categ
 
 - `conversation_history_overview()` — the conversation history overview.
 - `conversation_history_read(conversation_id)` — one previous conversation: date, title, category (or "unsorted"), summary if any, then the abbreviated transcript with a reply head of 800 characters. Errors: a missing id, the active conversation itself, an unknown id.
-- `conversation_history_search(query)` — a case-insensitive search of the query as a phrase over titles, summaries, first prompt lines, prompts, and reply texts of every previous conversation. Hits are listed newest first as date, shelf title, category, `conversation_id`, and up to three excerpts around the matches, sixty characters to each side. Capped at twenty conversations; the result says when the cap cut something.
+- `conversation_history_search(query)` — a case-insensitive search of the query as a phrase over titles, summaries, prompts, and reply texts of every previous conversation. The first prompt needs no entry of its own: every turn's prompt is searched whole, the first one included. Hits are listed newest first as date, shelf title, category, `conversation_id`, and up to three excerpts around the matches, sixty characters to each side. Capped at twenty conversations; the result says when the cap cut something.
 
 Rules:
 
