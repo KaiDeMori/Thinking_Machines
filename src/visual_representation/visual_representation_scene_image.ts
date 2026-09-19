@@ -20,11 +20,10 @@ const scene_image_file_stems: Record<Visual_representation_scene, string> = {
   mugshot: "Mugshot",
 };
 
-const scene_aspect_ratios: Record<Visual_representation_scene, string> = {
+// A scene that scales with the column reserves its box through its aspect ratio; a scene rendered at a fixed pixel size needs none.
+const scene_aspect_ratios: Partial<Record<Visual_representation_scene, string>> = {
   sit_with_me: "16 / 9",
   thinking_on_a_rock: "1 / 1",
-  looking_into_the_distance: "1 / 1",
-  turning_to_you: "1 / 1",
   mugshot: "1 / 1",
 };
 
@@ -42,7 +41,8 @@ export function build_visual_representation_scene_image(
 
   const image = document.createElement("img");
   image.className = "visual-representation-scene";
-  image.style.aspectRatio = scene_aspect_ratios[scene];
+  const aspect_ratio = scene_aspect_ratios[scene];
+  if (aspect_ratio) image.style.aspectRatio = aspect_ratio;
   image.src = scene_image_url(representation.id, scene);
   image.alt = alt_text;
   return image;

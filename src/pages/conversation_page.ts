@@ -62,6 +62,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
   // The prompt and the reply are one view, so the waiting states replace both together and the first page's prompt never outlives the reply it belongs to.
   const conversation_view = document.createElement("div");
+  conversation_view.className = "conversation-view";
   const first_prompt_element = document.createElement("p");
   first_prompt_element.className = "first-prompt";
   const reply_container = document.createElement("div");
@@ -80,6 +81,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   flip_controls.append(flip_back_button, position_label, flip_forward_button);
 
   // Otis looks away while it thinks and turns to the person once the reply is shown; the slot is absent when no representation is chosen.
+  // It is the page's first child so that, as a float, its top edge is the heading's top edge.
   const looking_into_the_distance_image = build_visual_representation_scene_image(
     "looking_into_the_distance",
     text.conversation.looking_into_the_distance_alt,
@@ -363,9 +365,9 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   }
 
   mount_point.append(
+    otis_presence,
     page_heading,
     flip_controls,
-    otis_presence,
     conversation_view,
     waiting_area,
     prompt_box.container,
