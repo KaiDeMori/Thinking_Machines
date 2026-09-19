@@ -138,6 +138,10 @@ The time between `Send` and the ready reply is the time Otis works. For that tim
 
 `Restore from a backup file…` takes a backup archive, deletes all existing users with their conversations and settings, and puts the users from the archive in their place. The page then reloads and Otis comes back at the user and the conversation that were current when the backup was made. The stored API key remains as it was.
 
+### Manual
+
+`Configuration → Manual` opens this manual in a new browser tab.
+
 ### Diagnostics log
 
 The diagnostics log records what Otis did around every turn, including the user's prompts and Otis's replies. It keeps a fixed number of recent entries. Its purpose is to accompany a problem report. `Configuration → Diagnostics log`, or `Ctrl+Shift+F` on any page, opens it for copying or saving to a file.
