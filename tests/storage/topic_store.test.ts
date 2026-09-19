@@ -16,11 +16,16 @@ describe("topic_store — derive_topic_title", () => {
     );
   });
 
-  it("truncates an over-long opening with an ellipsis", () => {
-    const long_prompt = "a".repeat(80);
+  it("keeps a long opening whole up to the ceiling", () => {
+    const long_prompt = "a".repeat(200);
+    expect(derive_topic_title(long_prompt)).toBe(long_prompt);
+  });
+
+  it("truncates an opening beyond the ceiling with an ellipsis", () => {
+    const long_prompt = "a".repeat(400);
     const title = derive_topic_title(long_prompt);
     expect(title.endsWith("…")).toBe(true);
-    expect(title.length).toBeLessThanOrEqual(61);
+    expect(title.length).toBeLessThanOrEqual(301);
   });
 
   it("returns an empty string for whitespace-only input", () => {
