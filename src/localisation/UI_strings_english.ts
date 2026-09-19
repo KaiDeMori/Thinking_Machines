@@ -125,6 +125,8 @@ export const UI_strings_english = {
     no_api_key_detail: "No API key — open Configuration first.",
     intent_not_recognised: "The saved intent is no longer recognised.",
     sort_conversation: "Sort conversation",
+    looking_into_the_distance_alt: "Otis sits beside you, looking into the distance while it thinks.",
+    turning_to_you_alt: "Otis sits beside you, turned to you as it speaks.",
   },
   sort_dialog: {
     heading: "Sort this conversation",

@@ -113,6 +113,8 @@ export interface UI_strings {
     no_api_key_detail: string;
     intent_not_recognised: string;
     sort_conversation: string;
+    looking_into_the_distance_alt: string;
+    turning_to_you_alt: string;
   };
   sort_dialog: {
     heading: string;

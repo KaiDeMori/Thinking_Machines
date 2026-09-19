@@ -2,7 +2,12 @@ import { read_current_user } from "../storage/user_store";
 import { resolve_visual_representation, visual_representations } from "./visual_representation_catalog";
 
 // Scenes are named after what the picture shows, never after the page that shows it.
-export type Visual_representation_scene = "sit_with_me" | "thinking_on_a_rock" | "mugshot";
+export type Visual_representation_scene =
+  | "sit_with_me"
+  | "thinking_on_a_rock"
+  | "looking_into_the_distance"
+  | "turning_to_you"
+  | "mugshot";
 
 const scene_image_extension = "avif";
 
@@ -10,12 +15,16 @@ const scene_image_extension = "avif";
 const scene_image_file_stems: Record<Visual_representation_scene, string> = {
   sit_with_me: "sit_with_me",
   thinking_on_a_rock: "thinking_on_a_rock",
+  looking_into_the_distance: "looking_into_the_distance",
+  turning_to_you: "turning_to_you",
   mugshot: "Mugshot",
 };
 
 const scene_aspect_ratios: Record<Visual_representation_scene, string> = {
   sit_with_me: "16 / 9",
   thinking_on_a_rock: "1 / 1",
+  looking_into_the_distance: "1 / 1",
+  turning_to_you: "1 / 1",
   mugshot: "1 / 1",
 };
 
@@ -58,7 +67,12 @@ export function build_visual_representation_mugshot_image(representation_id: str
   return image;
 }
 
-const preloadable_scenes: readonly Visual_representation_scene[] = ["sit_with_me", "thinking_on_a_rock"];
+const preloadable_scenes: readonly Visual_representation_scene[] = [
+  "sit_with_me",
+  "thinking_on_a_rock",
+  "looking_into_the_distance",
+  "turning_to_you",
+];
 
 export function preload_representation_scenes(stored_value: string): void {
   const representation = resolve_visual_representation(stored_value);

@@ -51,6 +51,25 @@
   margin-bottom: 0;
 }
 
+/* Otis's presence on the page: one slot of fixed height that both the waiting states and the reply share, so a state change swaps only the picture and moves nothing around it.
+   Both scene images are in the slot from the start, one visible at a time, so the swap never waits on a decode. */
+.otis-presence {
+  display: flex;
+  justify-content: center;
+  height: var(--otis-presence-height);
+  margin: 0 0 var(--space-md);
+}
+
+.otis-presence .visual-representation-scene {
+  width: auto;
+  height: 100%;
+  margin: 0;
+}
+
+.otis-presence .visual-representation-scene[hidden] {
+  display: none;
+}
+
 /* Keeps its space while the controls do not apply, so the reply beneath never moves. */
 .conversation-flip-controls {
   min-height: 2.75rem;

@@ -26,6 +26,7 @@ import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 import { add_watch_time } from "../storage/user_store";
 import { fixed_action_slot } from "../ui/fixed_actions";
 import { scroll_viewport_to_top } from "../ui/viewport";
+import { build_visual_representation_scene_image } from "../visual_representation/visual_representation_scene_image";
 
 type Waiting_state =
   | { kind: "idle" }
@@ -77,6 +78,23 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   flip_forward_button.type = "button";
   flip_forward_button.textContent = "→";
   flip_controls.append(flip_back_button, position_label, flip_forward_button);
+
+  // Otis looks away while it thinks and turns to the person once the reply is shown; the slot is absent when no representation is chosen.
+  const looking_into_the_distance_image = build_visual_representation_scene_image(
+    "looking_into_the_distance",
+    text.conversation.looking_into_the_distance_alt,
+  );
+  const turning_to_you_image = build_visual_representation_scene_image(
+    "turning_to_you",
+    text.conversation.turning_to_you_alt,
+  );
+  const otis_presence = document.createElement("div");
+  otis_presence.className = "otis-presence";
+  if (looking_into_the_distance_image && turning_to_you_image) {
+    otis_presence.append(looking_into_the_distance_image, turning_to_you_image);
+  } else {
+    otis_presence.hidden = true;
+  }
 
   const waiting_area = document.createElement("section");
   waiting_area.className = "waiting-area";
@@ -208,6 +226,10 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     waiting_state_line.hidden = !(thinking || ready);
     reveal_button.hidden = !ready;
     conversation_view.hidden = replace_conversation_view;
+    if (looking_into_the_distance_image && turning_to_you_image) {
+      looking_into_the_distance_image.hidden = !replace_conversation_view;
+      turning_to_you_image.hidden = replace_conversation_view;
+    }
     flip_controls.classList.toggle(
       "is-invisible",
       replace_conversation_view || complete_turns.length === 0,
@@ -343,6 +365,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   mount_point.append(
     page_heading,
     flip_controls,
+    otis_presence,
     conversation_view,
     waiting_area,
     prompt_box.container,

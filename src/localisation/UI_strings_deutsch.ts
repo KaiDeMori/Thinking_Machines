@@ -128,6 +128,8 @@ export const UI_strings_deutsch = {
     no_api_key_detail: "Kein API-Schlüssel — öffne zuerst die Konfiguration.",
     intent_not_recognised: "Die gespeicherte Absicht wird nicht mehr erkannt.",
     sort_conversation: "Sort conversation",
+    looking_into_the_distance_alt: "Otis sitzt neben dir und blickt beim Nachdenken in die Ferne.",
+    turning_to_you_alt: "Otis sitzt neben dir und wendet sich dir beim Sprechen zu.",
   },
   sort_dialog: {
     heading: "Sort this conversation",
