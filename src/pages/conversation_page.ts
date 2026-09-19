@@ -110,6 +110,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
   // The state line and Show me are fixed actions at the bottom centre; the shelf and a failure stay in the page flow.
   const waiting_state_line = document.createElement("p");
+  waiting_state_line.className = "fixed-action-state-line";
   const reveal_button = document.createElement("button");
   reveal_button.type = "button";
   reveal_button.className = "fixed-action-reveal";

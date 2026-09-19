@@ -57,6 +57,23 @@
   color: var(--color-ink-soft);
 }
 
+/* The state line is fixed over the page, so whatever the person scrolls behind it becomes its
+   backdrop — including the shelf's full-colour previews. The outline separates the glyphs from that
+   backdrop. The canvas colour is the theme's counterpart to the ink, so the outline contrasts with
+   the text in every theme, and against the page itself it stays invisible. Offsets rather than a
+   text stroke, so the outline paints behind the glyphs and their weight is untouched. */
+.fixed-action-state-line {
+  text-shadow:
+    1px 0 0 var(--color-canvas),
+    -1px 0 0 var(--color-canvas),
+    0 1px 0 var(--color-canvas),
+    0 -1px 0 var(--color-canvas),
+    1px 1px 0 var(--color-canvas),
+    1px -1px 0 var(--color-canvas),
+    -1px 1px 0 var(--color-canvas),
+    -1px -1px 0 var(--color-canvas);
+}
+
 /* A toggle stacks both of its labels in one cell, so it keeps the width of the wider one. */
 .fixed-action-toggle {
   display: grid;
