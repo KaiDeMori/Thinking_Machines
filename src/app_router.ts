@@ -51,6 +51,7 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
   const wants_wide_layout =
     route.name === "appearance" || (route.name === "onboarding" && route.step === "appearance");
   mount_point.classList.toggle("app-wide", wants_wide_layout);
+  mount_point.classList.toggle("app-home", route.name === "home");
   apply_column_width(route);
 
   // The route's own fixed actions are mounted before the page renders, so a page can add its forward step on top.

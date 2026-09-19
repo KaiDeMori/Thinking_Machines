@@ -1,0 +1,52 @@
+/* Home widens for the shelf of previous topics only; the heading and the start button keep the
+   standard column's width and position, so they sit where they do on every other page. */
+@media (min-width: 56rem) {
+  #app.app-home {
+    max-width: var(--wide-column-width);
+  }
+
+  #app.app-home > :not(.home-shelf) {
+    max-width: calc(var(--measure) - 2 * var(--space-lg));
+    margin-inline: auto;
+  }
+}
+
+/* One row per topic: the date column takes the width of the longest formatted date, so every
+   title starts at the same x whatever the locale's date format produces. */
+.home-shelf {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+/* Quiet rows: no surface and no visible border, the hover surface alone marks the row. The border
+   stays in the box as transparent, so the row keeps the size of an ordinary button. */
+.home-shelf__entry {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: var(--space-md);
+  align-items: baseline;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  background: transparent;
+  border-color: transparent;
+  text-align: left;
+}
+
+.home-shelf__entry:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.home-shelf__date {
+  color: var(--color-ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.home-shelf__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

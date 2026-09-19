@@ -4,18 +4,6 @@ import { UI_strings_for_locale } from "@src/localisation/current_UI_strings";
 
 const locales = ["english", "deutsch"] as const;
 
-const tab = String.fromCharCode(0x09);
-const newline = String.fromCharCode(0x0a);
-const control_character = String.fromCharCode(0x01);
-const zero_width_space = String.fromCharCode(0x200b);
-const zero_width_joiner = String.fromCharCode(0x200d);
-const byte_order_mark = String.fromCharCode(0xfeff);
-const combining_acute = String.fromCharCode(0x0301);
-const precomposed_e_acute = String.fromCharCode(0x00e9);
-const right_to_left_override = String.fromCharCode(0x202e);
-const pop_directional_formatting = String.fromCharCode(0x202c);
-const em_dash = String.fromCodePoint(0x2014);
-
 type Shape = { [key: string]: "string" | "function" | Shape };
 
 function shape_of(value: object): Shape {
@@ -50,25 +38,8 @@ function has_invisible_gremlin(text: string): boolean {
 }
 
 const date_formatters: Record<(typeof locales)[number], Intl.DateTimeFormat> = {
-  english: new Intl.DateTimeFormat("en", { dateStyle: "medium" }),
-  deutsch: new Intl.DateTimeFormat("de", { dateStyle: "medium" }),
-};
-
-const gremlin_titles: Record<string, string> = {
-  empty: "",
-  only_whitespace: "   ",
-  contains_an_em_dash: `a ${em_dash} b ${em_dash} c`,
-  template_literal_syntax: "before ${1 + 1} `${alert(1)}` after",
-  backslashes_and_quotes: 'C:\\Users\\gremlin "quoted" \'single\'',
-  newlines_and_tabs: `line one${newline}line two${tab}end`,
-  control_character: `before${control_character}after`,
-  zero_width: `a${zero_width_space}b${zero_width_joiner}c${byte_order_mark}d`,
-  decomposed_diacritic: `e${combining_acute}cole`,
-  rtl_and_override: `${right_to_left_override}مرحبا${pop_directional_formatting} שלום`,
-  emoji_zwj: `${String.fromCodePoint(0x1f469)}${zero_width_joiner}${String.fromCodePoint(0x1f467)} family`,
-  german_and_cjk: "Fußgängerübergänge ÄÖÜ ß 東京タワー 北京",
-  surrounding_whitespace: "  spaced title  ",
-  very_long: "x".repeat(5000),
+  english: new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }),
+  deutsch: new Intl.DateTimeFormat("de", { dateStyle: "medium", timeStyle: "short" }),
 };
 
 describe("localisation — UI string catalogs", () => {
@@ -86,31 +57,10 @@ describe("localisation — UI string catalogs", () => {
     }
   });
 
-  describe("shelf_entry interpolation survives gremlin titles", () => {
+  it("shelf_date formats the creation moment as the locale's date and time", () => {
     const created_at = new Date("2026-01-03T12:00:00Z");
-
-    for (const [name, title] of Object.entries(gremlin_titles)) {
-      it(`keeps the title verbatim and the date intact — ${name}`, () => {
-        for (const locale of locales) {
-          const entry = UI_strings_for_locale(locale).home.shelf_entry(title, created_at);
-          const expected_date = date_formatters[locale].format(created_at);
-          expect(entry.startsWith(title)).toBe(true);
-          expect(entry.endsWith(expected_date)).toBe(true);
-          expect(entry.length).toBeGreaterThan(title.length + expected_date.length);
-        }
-      });
+    for (const locale of locales) {
+      expect(UI_strings_for_locale(locale).home.shelf_date(created_at)).toBe(date_formatters[locale].format(created_at));
     }
-
-    it("does not evaluate template-literal syntax inside the title", () => {
-      const entry = UI_strings_for_locale("english").home.shelf_entry("${1 + 1}", created_at);
-      expect(entry.startsWith("${1 + 1}")).toBe(true);
-      expect(entry.startsWith("2")).toBe(false);
-    });
-
-    it("does not normalise a decomposed character in the title", () => {
-      const entry = UI_strings_for_locale("english").home.shelf_entry(`e${combining_acute}`, created_at);
-      expect(entry).toContain(`e${combining_acute}`);
-      expect(entry).not.toContain(precomposed_e_acute);
-    });
   });
 });

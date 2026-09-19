@@ -1,3 +1,4 @@
+import "../styles/home.css";
 import type { Navigate } from "../app_router";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
@@ -34,6 +35,7 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
   shelf_heading.textContent = text.home.previous_topics_heading;
 
   const shelf_container = document.createElement("div");
+  shelf_container.className = "home-shelf";
   const topics = await read_topics_for_user(current_user.user_id);
   for (const topic of topics) {
     shelf_container.append(build_shelf_entry(topic, text, navigate));
@@ -45,7 +47,17 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
 function build_shelf_entry(topic: Stored_topic, text: UI_strings, navigate: Navigate): HTMLButtonElement {
   const entry_button = document.createElement("button");
   entry_button.type = "button";
-  entry_button.textContent = text.home.shelf_entry(shelf_title_for(topic, text), new Date(topic.created_at));
+  entry_button.className = "home-shelf__entry";
+  const title = shelf_title_for(topic, text);
+  // The row cuts a long title with an ellipsis; the tooltip carries the whole of it.
+  entry_button.title = title;
+  const date = document.createElement("span");
+  date.className = "home-shelf__date";
+  date.textContent = text.home.shelf_date(new Date(topic.created_at));
+  const title_element = document.createElement("span");
+  title_element.className = "home-shelf__title";
+  title_element.textContent = title;
+  entry_button.append(date, title_element);
   entry_button.addEventListener("click", () => {
     set_active_topic_pointer(topic.topic_id);
     navigate({ name: "conversation" });

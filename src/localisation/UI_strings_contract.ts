@@ -5,7 +5,7 @@ export interface UI_strings {
     start_new_topic: string;
     previous_topics_heading: string;
     untitled_topic: string;
-    shelf_entry: (title: string, created_at: Date) => string;
+    shelf_date: (created_at: Date) => string;
   };
   common: {
     home: string;

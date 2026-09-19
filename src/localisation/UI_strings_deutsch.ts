@@ -1,6 +1,6 @@
 import type { UI_strings } from "./UI_strings_contract";
 
-const shelf_date_format = new Intl.DateTimeFormat("de", { dateStyle: "medium" });
+const shelf_date_format = new Intl.DateTimeFormat("de", { dateStyle: "medium", timeStyle: "short" });
 const backup_date_format = new Intl.DateTimeFormat("de", { dateStyle: "medium", timeStyle: "short" });
 
 export const UI_strings_deutsch = {
@@ -10,7 +10,7 @@ export const UI_strings_deutsch = {
     start_new_topic: "Neues Thema beginnen",
     previous_topics_heading: "Frühere Themen",
     untitled_topic: "Unbenanntes Thema",
-    shelf_entry: (title, created_at) => `${title} — ${shelf_date_format.format(created_at)}`,
+    shelf_date: (created_at) => shelf_date_format.format(created_at),
   },
   common: {
     home: "Startseite",
