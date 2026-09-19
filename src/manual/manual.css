@@ -1,0 +1,256 @@
+/* The manual document: a navigation column beside the reading column on a wide viewport, the
+   navigation as a collapsible block above the text on a narrow one. The theme tokens are shared
+   with the app; the fonts are the app's bundled faces, inlined into the document. The navigation
+   tree itself is tocbot's; the rules under "Navigation" restyle its classes with the tokens. */
+
+:root {
+  --font-body: "Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --navigation-width: 18rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.manual-layout {
+  display: grid;
+  grid-template-columns: var(--navigation-width) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* Navigation */
+
+.manual-navigation {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: var(--space-lg) var(--space-md);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.manual-navigation-toggle {
+  display: none;
+}
+
+.manual-toc {
+  flex: 1;
+  min-height: 0;
+}
+
+.manual-toc .toc-list {
+  padding-left: var(--space-md);
+}
+
+.manual-toc > .toc-list {
+  padding-left: var(--space-sm);
+}
+
+.manual-toc .toc-list-item {
+  margin: 0;
+}
+
+.manual-toc .toc-link {
+  display: block;
+  padding: var(--space-xs) 0;
+  color: var(--color-ink-soft);
+  text-decoration: none;
+}
+
+.manual-toc .toc-link:hover {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.manual-toc .toc-link::before {
+  background-color: var(--color-border);
+}
+
+.manual-toc .is-active-link {
+  color: var(--color-accent);
+}
+
+.manual-toc .is-active-link::before {
+  background-color: var(--color-accent);
+}
+
+/* Article */
+
+.manual-article {
+  max-width: var(--measure);
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-lg);
+}
+
+.manual-article [id] {
+  scroll-margin-top: var(--space-lg);
+}
+
+.manual-article h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--space-lg);
+}
+
+.manual-article h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: var(--space-xl) 0 var(--space-sm);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+
+.manual-article h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: var(--space-lg) 0 var(--space-sm);
+}
+
+.manual-article h4,
+.manual-article h5,
+.manual-article h6 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: var(--space-md) 0 var(--space-xs);
+}
+
+.manual-article p {
+  margin: 0 0 var(--space-md);
+}
+
+.manual-article ul,
+.manual-article ol {
+  margin: 0 0 var(--space-md);
+  padding-left: 1.4em;
+}
+
+.manual-article li {
+  margin: 0 0 var(--space-xs);
+}
+
+.manual-article code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--color-surface-hover);
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+}
+
+.manual-article pre {
+  background: var(--color-surface-hover);
+  padding: var(--space-md);
+  border-radius: var(--radius);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.manual-article pre code {
+  padding: 0;
+  background: none;
+}
+
+.manual-article a {
+  color: var(--color-accent);
+  text-underline-offset: 0.15em;
+}
+
+.manual-article blockquote {
+  margin: 0 0 var(--space-md);
+  padding: var(--space-xs) var(--space-md);
+  border-left: 3px solid var(--color-border);
+  color: var(--color-ink-soft);
+}
+
+.manual-article table {
+  width: 100%;
+  margin: 0 0 var(--space-md);
+  border-collapse: collapse;
+}
+
+.manual-article th,
+.manual-article td {
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.manual-article th {
+  background: var(--color-surface);
+  font-weight: 700;
+}
+
+/* Narrow viewport: the navigation becomes a block above the text, collapsed behind its toggle. */
+
+@media (max-width: 56rem) {
+  .manual-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .manual-navigation {
+    position: static;
+    height: auto;
+    padding: var(--space-sm) var(--space-md);
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .manual-navigation-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    width: 100%;
+    padding: var(--space-xs) 0;
+    border: 0;
+    background: none;
+    color: var(--color-ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .manual-navigation-toggle svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    transition: transform 120ms ease;
+  }
+
+  .manual-navigation:not(.open) .manual-navigation-toggle svg {
+    transform: rotate(-90deg);
+  }
+
+  .manual-navigation:not(.open) .manual-toc {
+    display: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

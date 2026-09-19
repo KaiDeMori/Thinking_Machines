@@ -2,6 +2,7 @@ import { defineConfig } from "vitest/config";
 import { resolve } from "path";
 import { readdirSync } from "fs";
 import { file_log_dev_plugin } from "./src/dev/file_log_dev_plugin";
+import { manual_page_plugin } from "./src/manual/manual_page_plugin";
 
 const lab_directory = resolve(__dirname, "src/dev/lab");
 const lab_inputs = Object.fromEntries(
@@ -16,7 +17,7 @@ const lab_inputs = Object.fromEntries(
 
 export default defineConfig({
   base: "./",
-  plugins: [file_log_dev_plugin(resolve(__dirname, "logs"))],
+  plugins: [file_log_dev_plugin(resolve(__dirname, "logs")), manual_page_plugin(__dirname)],
   resolve: {
     alias: {
       "@src": resolve(__dirname, "src"),
