@@ -136,7 +136,7 @@ The time between `Send` and the ready reply is the time Otis works. For that tim
 
 #### Restore
 
-`Restore from a backup file…` takes a backup archive, replaces every user with their conversations and settings by the archive's contents, and reloads the page. Otis comes back at the user and the conversation that were current when the backup was made. The stored API key remains as it was.
+`Restore from a backup file…` takes a backup archive, deletes all existing users with their conversations and settings, and puts the users from the archive in their place. The page then reloads and Otis comes back at the user and the conversation that were current when the backup was made. The stored API key remains as it was.
 
 ### Diagnostics log
 
