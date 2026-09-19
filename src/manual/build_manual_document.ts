@@ -7,6 +7,7 @@ import { render_manual_markdown } from "./render_manual_markdown";
 
 export const manual_markdown_relative_path = "documentation/Otis_Manual.md";
 export const manual_document_file_name = "Otis_Manual.html";
+export const manual_markdown_file_name = "Otis_Manual.md";
 
 const manual_source_folder = "src/manual";
 
