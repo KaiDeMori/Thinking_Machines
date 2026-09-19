@@ -8,11 +8,11 @@ The app is testable end to end and verified by the user in real sessions in Fire
 
 M-History is closed: the shelf with its categories and unsorted region, the delete control, the sort dialog with its proposal call, Otis's read tools on every turn, and the "What have we talked about?" intent with its write tools — all verified by the user in real sessions, judged as working better than imagined. The design is `documentation/experience/conversation_history.md`; the German placeholders are listed in `documentation/platform/internationalisation.md`. Gates at the close: `tsc` clean and the production build green; full suite green.
 
-Otis's presence on the Conversation page is wired and the art is in: two new scenes, `looking_into_the_distance` (thinking and ready) and `turning_to_you` (reply shown), in one fixed-pixel slot floated beside the heading; in the wide column the heading, the flip controls, and the presence keep the reading column while the conversation widens (`documentation/experience/application_flow.md`, Conversation and Column width). Not yet verified in the browser.
+Otis's presence on the Conversation page is built and verified by the user in the browser: two scenes, `looking_into_the_distance` (thinking and ready) and `turning_to_you` (reply shown), in one fixed-pixel slot floated beside the heading, the size tuned by eye; in the wide column the heading, the flip controls, and the presence keep the reading column while the conversation widens (`documentation/experience/application_flow.md`, Conversation and Column width). Gates: `tsc` clean; the tests around the conversation page, the scene images, and the UI strings green.
 
 ## Next step
 
-Verify the presence float in the browser — both states, both column widths, the two pure themes — then M-Tester, Step 1 — Layout tuning by eye (the presence size and spacing included), per `documentation/roadmap_and_milestones.md`.
+M-Tester, Step 1 — Layout tuning by eye in the browser, per `documentation/roadmap_and_milestones.md`.
 
 ## Pointers
 
