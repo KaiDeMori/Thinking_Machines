@@ -6,7 +6,8 @@ This manual describes the pages, controls, and behaviour of Otis.
 
 Conventions used in this manual:
 
-- Labels of buttons, headings, and fields appear in bold, spelled exactly as the English interface shows them. The interface is available in several languages; this manual quotes the English labels.
+- Labels of buttons, headings, and fields appear as `Label`, spelled exactly as the English interface shows them. The interface is available in several languages; this manual quotes the English labels.
+- A path through the pages appears as `Configuration → Users`.
 - Keys appear as `Key`, key combinations as `Ctrl+Shift+F`. Where `Ctrl` is named, `Cmd` applies on macOS.
 - Sentences that appear on screen are quoted verbatim in double quotation marks.
 
@@ -14,15 +15,15 @@ Conventions used in this manual:
 
 Otis is a place for thinking. The user brings a subject and thinks it through together with Otis, in a conversation and at their own pace. The name derives from the Latin *otium*: leisure in the sense of unhurried time free of duties, spent on reflection and study.
 
-Otis is a web page. Everything it keeps, from users and conversations to settings, is stored in the browser it runs in. Clearing the browser's site data removes everything; a backup, made under **Configuration**, preserves it.
+Otis is a web page. Everything it keeps, from users and conversations to settings, is stored in the browser it runs in. Clearing the browser's site data removes everything; a backup, made under `Configuration → Backup and restore`, preserves it.
 
-Several people can share one browser. Each is a separate user with their own conversations and settings; users are switched on the **Users** page under **Configuration**.
+Several people can share one browser. Each is a separate user with their own conversations and settings; users are switched under `Configuration → Users`.
 
-Otis needs an Anthropic API key, entered once per browser on the **Technical Configuration** page. Usage is billed to the Anthropic account behind the key, where costs and spending limits are managed.
+Otis needs an Anthropic API key and asks for it the first time it opens. The key is stored in the browser and can be changed later under `Configuration → Technical Configuration`. Usage is billed to the Anthropic account behind the key, where costs and spending limits are managed.
 
 ## Navigation
 
-**Home** is the hub. Every conversation starts and continues there, and **Configuration** is reached from there. The buttons in the corners of the window keep their corner on every page where they appear.
+`Home` is the hub. Every conversation starts and continues there, and `Configuration` is reached from there. The buttons in the corners of the window keep their corner on every page where they appear.
 
 Keyboard:
 
@@ -33,40 +34,40 @@ Keyboard:
 
 ## First startup
 
-A browser without a stored API key opens on the **Technical Configuration** page. The steps run in this order:
+The first time Otis opens in a browser, it asks for the API key. The steps run in this order:
 
-1. Enter the key under **Anthropic API Key** and press **Test**. A successful test stores the key; a failed test names the reason.
+1. Enter the key under `Anthropic API Key` and press `Test`. A successful test stores the key; a failed test names the reason.
 2. Otis fetches its fonts and images once, showing "Loading…".
 3. Onboarding of the first user begins.
 
-The section **Restore a backup** on this page is present while no user exists, so a backup can be restored before any key is entered. The page then reloads and asks for the key.
+The section `Restore a backup` on this page is present while no user exists, so a backup can be restored before any key is entered. The page then reloads and asks for the key.
 
 ## Onboarding
 
-Onboarding creates one user. It runs at first startup and every time a new user is created through **Configuration**, **Users**, **Create new user**. The steps run in this order:
+Onboarding creates one user. It runs at first startup and every time a new user is created through `Configuration → Users → Create new user`. The steps run in this order:
 
-1. **Language**
-2. **Appearance**
-3. **Name**
-4. **Visual representation**
-5. **Welcome**
-6. **Meet Otis**
+1. `Language`
+2. `Appearance`
+3. `Name`
+4. `Visual representation`
+5. `Welcome`
+6. `Meet Otis`
 
-**Meet Otis** is a short opening conversation. The button **I'd rather not say at the moment.** under Otis's first question ends it at once.
+`Meet Otis` is a short opening conversation. The button `I'd rather not say at the moment.` under Otis's first question ends it at once.
 
-Onboarding need not complete in one sitting. If the browser is closed after the name step, the next start resumes at the step that was left open. Onboarding closed before the name step starts over from **Language**.
+Onboarding need not complete in one sitting. If the browser is closed after the name step, the next start resumes at the step that was left open. Onboarding closed before the name step starts over from `Language`.
 
 ## Home
 
-**Home** holds the shelf of previous conversations, sorted conversations grouped by category and unsorted conversations under **Unsorted**. A category exists while at least one conversation is in it. An unsorted conversation shows the first line of its first prompt as its title; hovering over a row shows the whole title and the summary.
+`Home` holds the shelf of previous conversations, sorted conversations grouped by category and unsorted conversations under `Unsorted`. A category exists while at least one conversation is in it. An unsorted conversation shows the first line of its first prompt as its title; hovering over a row shows the whole title and the summary.
 
-Deleting a conversation is possible here alone, through the **×** at the end of its row.
+Deleting a conversation is possible here alone, through the `×` at the end of its row.
 
 ## Starting a conversation
 
-**Start new conversation** opens a page of buttons, each phrased as a question. Choosing one sets what the conversation is for; the subject is the user's own and can go anywhere once the conversation runs. Some buttons appear after the user has used Otis for a while.
+`Start new conversation` opens a page of buttons, each phrased as a question. Choosing one sets what the conversation is for; the subject is the user's own and can go anywhere once the conversation runs. Some buttons appear after the user has used Otis for a while.
 
-Text typed into the prompt box is saved as a draft one second after typing stops. A draft survives a reload and a browser restart and is restored when the user returns. Sending clears it; leaving through **Home** discards it.
+Text typed into the prompt box is saved as a draft one second after typing stops. A draft survives a reload and a browser restart and is restored when the user returns. Sending clears it; leaving through `Home` discards it.
 
 ## The conversation
 
@@ -76,11 +77,11 @@ The conversation page shows one turn: a reply, and on the first page the prompt 
 
 ### Waiting for the reply
 
-**Send** starts the turn. The wait lasts as long as Otis needs, and the page offers the thinking visuals meanwhile. A ready reply waits behind **Show me** until the user presses it.
+`Send` starts the turn. The wait lasts as long as Otis needs, and the page offers the thinking visuals meanwhile. A ready reply waits behind `Show me` until the user presses it.
 
 ### Leaving and returning
 
-The user may leave while a reply is being prepared or is ready: through **Home**, by closing the tab, or by closing the browser. On return the conversation is where it was left. A ready reply waits behind **Show me**; a reply that was still being prepared is requested again and the wait resumes; a draft is restored.
+The user may leave while a reply is being prepared or is ready: through `Home`, by closing the tab, or by closing the browser. On return the conversation is where it was left. A ready reply waits behind `Show me`; a reply that was still being prepared is requested again and the wait resumes; a draft is restored.
 
 ### The reply
 
@@ -90,33 +91,33 @@ A turn that fails shows a notice in place of the reply, described under When som
 
 ### Sorting a conversation
 
-**Sort conversation** in the top-right corner opens a dialog for the conversation's title, summary, and category. On an unsorted conversation Otis proposes all three; a sorted conversation opens with its stored values. **Propose again** requests a fresh proposal. A new category name that matches an existing category, ignoring case and surplus spaces, selects that category. A conversation can be sorted again at any time.
+`Sort conversation` in the top-right corner opens a dialog for the conversation's title, summary, and category. On an unsorted conversation Otis proposes all three; a sorted conversation opens with its stored values. `Propose again` requests a fresh proposal. A new category name that matches an existing category, ignoring case and surplus spaces, selects that category. A conversation can be sorted again at any time.
 
 ## Thinking visuals
 
-The time between **Send** and the ready reply is the time Otis works. For that time Otis offers thinking visuals: full-screen scenes the user may step into meanwhile, to let attention rest or to leave the desk altogether. A visual is optional and chosen anew with every turn.
+The time between `Send` and the ready reply is the time Otis works. For that time Otis offers thinking visuals: full-screen scenes the user may step into meanwhile, to let attention rest or to leave the desk altogether. A visual is optional and chosen anew with every turn.
 
-`Escape` returns from a visual to the waiting screen while the reply is still being prepared. When the reply is ready, the scene settles into a rest state; that change is the signal, and **Show me** appears within the scene.
+`Escape` returns from a visual to the waiting screen while the reply is still being prepared. When the reply is ready, the scene settles into a rest state; that change is the signal, and `Show me` appears within the scene.
 
-**Blank screen** is the plainest visual: a veil in a single colour over the page. The colour control in the bottom-left corner of the veil changes the colour. The remaining visuals are animated scenes; each explains itself when chosen.
+`Blank screen` is the plainest visual: a veil in a single colour over the page. The colour control in the bottom-left corner of the veil changes the colour. The remaining visuals are animated scenes; each explains itself when chosen.
 
 ## Configuration
 
 ### Users
 
-The page **Users** switches between the users of this browser and creates new ones.
+`Configuration → Users` switches between the users of this browser and creates new ones.
 
 ### Appearance
 
-The page **Appearance** holds the interface language, the theme, the reading font, the code font, the text size, and the visual representation of Otis, with a live preview.
+`Configuration → Appearance` holds the interface language, the theme, the reading font, the code font, the text size, and the visual representation of Otis, with a live preview.
 
 ### Technical Configuration
 
-The page **Technical Configuration** holds the settings that belong to the browser rather than to a user; they are shared by every user in this browser.
+`Configuration → Technical Configuration` holds the settings that belong to the browser rather than to a user; they are shared by every user in this browser.
 
-**Anthropic API Key** holds the key, with **Test** to check and store it.
+`Anthropic API Key` holds the key, with `Test` to check and store it.
 
-**Prompt caching** selects Anthropic's prompt caching for every conversation in this browser. Anthropic's documentation describes the mechanism and its pricing. The default suits ordinary use; users familiar with prompt caching may adjust it at any time.
+`Prompt caching` selects Anthropic's prompt caching for every conversation in this browser. Anthropic's documentation describes the mechanism and its pricing. The default suits ordinary use; users familiar with prompt caching may adjust it at any time.
 
 ### Backup and restore
 
@@ -126,7 +127,7 @@ A backup and the key together move Otis to another browser: restore the backup t
 
 ### Diagnostics log
 
-The diagnostics log records what Otis did around every turn, including the user's prompts and Otis's replies. It keeps a fixed number of recent entries. Its purpose is to accompany a problem report. **Diagnostics log** under **Configuration**, or `Ctrl+Shift+F` on any page, opens it for copying or saving to a file.
+The diagnostics log records what Otis did around every turn, including the user's prompts and Otis's replies. It keeps a fixed number of recent entries. Its purpose is to accompany a problem report. `Configuration → Diagnostics log`, or `Ctrl+Shift+F` on any page, opens it for copying or saving to a file.
 
 ## When something fails
 
@@ -139,12 +140,12 @@ A turn that could not be sent at all shows "Otis's thinking was interrupted. Rel
 | Term | Meaning |
 |---|---|
 | user | One person's profile in this browser: name, language, appearance, visual representation, and their conversations. |
-| conversation | One exchange between the user and Otis, started and continued from **Home**. It stays on the shelf and can be continued at any time. |
+| conversation | One exchange between the user and Otis, started and continued from `Home`. It stays on the shelf and can be continued at any time. |
 | turn | One prompt and the reply it receives. |
 | prompt | The user's text in a turn. |
 | reply | Otis's text in a turn. |
 | draft | Prompt text typed but still unsent. Saved automatically and restored on return. |
-| the shelf | The list of previous conversations on **Home**. |
+| the shelf | The list of previous conversations on `Home`. |
 | category | A named group of conversations on the shelf. Created by sorting; gone when its last conversation leaves it. |
 | unsorted conversation | A conversation without a category. |
 | sort | To give a conversation a title, a summary, and a category. |
