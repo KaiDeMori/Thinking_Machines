@@ -19,14 +19,26 @@ export interface Shelf_button_definition {
   visual: Thinking_visual;
 }
 
-const shelf_image_extension = "avif";
+// Vite emits each AVIF as a content-hashed asset, so a redrawn thumbnail arrives under a new URL. The tree is
+// generated from the PNG sources before every dev and build run, and is absent until then — hence the empty fallback.
+const shelf_image_urls: Record<string, string | undefined> = import.meta.glob<string>(
+  "../../generated/thinking_visuals/*.avif",
+  { query: "?url", import: "default", eager: true },
+);
 
-function shelf_image_url(image_name: string): string {
-  return `${import.meta.env.BASE_URL}thinking_visuals/${image_name}.${shelf_image_extension}`;
-}
+const shelf_image_tree_prefix = "../../generated/thinking_visuals/";
 
 // Every shipped button shares the placeholder image until the in-world controls exist to capture clean per-style scenes.
 const placeholder_image_name = "Mode_placeholder";
+
+// A thumbnail is cosmetic, so an unrendered style falls back to the placeholder rather than breaking the shelf.
+function shelf_image_url(image_name: string): string {
+  return (
+    shelf_image_urls[`${shelf_image_tree_prefix}${image_name}.avif`] ??
+    shelf_image_urls[`${shelf_image_tree_prefix}${placeholder_image_name}.avif`] ??
+    ""
+  );
+}
 
 /** One world's shipped buttons in fixed order: a world with shipped styles gets one button per style, a world without styles is itself a single button. */
 export function shipped_buttons_for_world(world: Thinking_visual): Shelf_button_definition[] {

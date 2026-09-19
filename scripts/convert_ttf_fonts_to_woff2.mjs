@@ -1,5 +1,5 @@
 // Fills each font family's woff2/ folder from its sibling ttf/ folder, for every family under
-// public/fonts. WOFF2 is the same outline data wrapped in Brotli compression, so the conversion is
+// assets/fonts. WOFF2 is the same outline data wrapped in Brotli compression, so the conversion is
 // lossless: each woff2 file is just the smaller, web-preferred twin of the ttf a browser would
 // otherwise download.
 //
@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { convertTTFToWOFF2 } from "@napi-rs/ttf2woff2";
 
 const project_root = fileURLToPath(new URL("..", import.meta.url));
-const fonts_root = join(project_root, "public", "fonts");
+const fonts_root = join(project_root, "assets", "fonts");
 
 const ttf_directory_name = "ttf";
 const woff2_directory_name = "woff2";

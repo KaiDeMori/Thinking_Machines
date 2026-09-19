@@ -1,8 +1,9 @@
 // Converts the original PNG art into the AVIF the app actually serves. PNGs are the committed
 // sources in the asset trees under assets/; the AVIFs are a generated, gitignored artifact
-// under public/, where Vite serves them by direct URL (no import needed). Each pair of trees
-// mirrors the other: a source's path relative to its source root equals its AVIF's path relative
-// to its public root, with the extension swapped — which is exactly the URL the runtime rebuilds.
+// under generated/, from where Vite emits them as content-hashed assets, so a changed image
+// always arrives under a new URL. Each pair of trees mirrors the other: a source's path relative
+// to its source root equals its AVIF's path relative to its generated root, with the extension
+// swapped — which is exactly the key the runtime looks up.
 //
 // The conversion is incremental and runs before every dev and build (npm pre-hooks), so it stays
 // cheap: only new or changed images are encoded, and AVIFs whose source has disappeared are
@@ -121,7 +122,7 @@ let pruned = 0;
 // Pruning runs first: writing an output over a differently cased leftover would keep the leftover's name on a case-insensitive file system.
 for (const tree_name of asset_tree_names) {
   const source_root = join(project_root, "assets", tree_name);
-  const output_root = join(project_root, "public", tree_name);
+  const output_root = join(project_root, "generated", tree_name);
   pruned += await prune_orphaned_outputs(source_root, output_root);
   const counts = await convert_changed_sources(source_root, output_root);
   converted += counts.converted;

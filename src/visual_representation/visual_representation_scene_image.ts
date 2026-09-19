@@ -9,8 +9,6 @@ export type Visual_representation_scene =
   | "turning_to_you"
   | "mugshot";
 
-const scene_image_extension = "avif";
-
 // Asset file names are authored as they are; the scene id is the code-side name.
 const scene_image_file_stems: Record<Visual_representation_scene, string> = {
   sit_with_me: "sit_with_me",
@@ -27,8 +25,18 @@ const scene_aspect_ratios: Partial<Record<Visual_representation_scene, string>> 
   mugshot: "1 / 1",
 };
 
-function scene_image_url(representation_id: string, scene: Visual_representation_scene): string {
-  return `${import.meta.env.BASE_URL}visual_representations/${representation_id}/${scene_image_file_stems[scene]}.${scene_image_extension}`;
+// Vite emits each AVIF as a content-hashed asset, so a replaced scene arrives under a new URL. The tree is
+// generated from the PNG sources before every dev and build run, and is absent until then — hence the null.
+const scene_image_urls: Record<string, string | undefined> = import.meta.glob<string>(
+  "../../generated/visual_representations/**/*.avif",
+  { query: "?url", import: "default", eager: true },
+);
+
+const scene_image_tree_prefix = "../../generated/visual_representations/";
+
+function scene_image_url(representation_id: string, scene: Visual_representation_scene): string | null {
+  const stem = scene_image_file_stems[scene];
+  return scene_image_urls[`${scene_image_tree_prefix}${representation_id}/${stem}.avif`] ?? null;
 }
 
 export function build_visual_representation_scene_image(
@@ -38,12 +46,14 @@ export function build_visual_representation_scene_image(
   const current_user = read_current_user();
   const representation = resolve_visual_representation(current_user?.visual_representation ?? null);
   if (!representation) return null;
+  const url = scene_image_url(representation.id, scene);
+  if (!url) return null;
 
   const image = document.createElement("img");
   image.className = "visual-representation-scene";
   const aspect_ratio = scene_aspect_ratios[scene];
   if (aspect_ratio) image.style.aspectRatio = aspect_ratio;
-  image.src = scene_image_url(representation.id, scene);
+  image.src = url;
   image.alt = alt_text;
   return image;
 }
@@ -59,10 +69,13 @@ export async function build_visual_representation_scene_image_when_ready(
 }
 
 // The mugshot is decorative beside its caption, so it carries no alt text of its own.
-export function build_visual_representation_mugshot_image(representation_id: string): HTMLImageElement {
+export function build_visual_representation_mugshot_image(representation_id: string): HTMLImageElement | null {
+  const url = scene_image_url(representation_id, "mugshot");
+  if (!url) return null;
+
   const image = document.createElement("img");
   image.className = "visual-representation-mugshot";
-  image.src = scene_image_url(representation_id, "mugshot");
+  image.src = url;
   image.alt = "";
   return image;
 }
@@ -78,8 +91,10 @@ export function preload_representation_scenes(stored_value: string): void {
   const representation = resolve_visual_representation(stored_value);
   if (!representation) return;
   for (const scene of preloadable_scenes) {
+    const url = scene_image_url(representation.id, scene);
+    if (!url) continue;
     const image = new Image();
-    image.src = scene_image_url(representation.id, scene);
+    image.src = url;
     void image.decode?.().catch(() => {});
   }
 }
@@ -87,10 +102,12 @@ export function preload_representation_scenes(stored_value: string): void {
 // Every representation's mugshot, since the picker shows them all before one is chosen.
 export async function preload_visual_representation_mugshots(): Promise<void> {
   await Promise.allSettled(
-    visual_representations.map((representation) => {
+    visual_representations.flatMap((representation) => {
+      const url = scene_image_url(representation.id, "mugshot");
+      if (!url) return [];
       const image = new Image();
-      image.src = scene_image_url(representation.id, "mugshot");
-      return image.decode?.() ?? Promise.resolve();
+      image.src = url;
+      return [image.decode?.() ?? Promise.resolve()];
     }),
   );
 }

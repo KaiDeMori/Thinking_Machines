@@ -8,9 +8,8 @@ dist/
 *.local
 .vite/
 
-# Generated AVIF served from public/, built from the PNG sources in the asset trees under assets/
-/public/visual_representations/
-/public/thinking_visuals/
+# Generated AVIF emitted as hashed assets, built from the PNG sources in the asset trees under assets/
+/generated/
 
 # public/fonts
 logs

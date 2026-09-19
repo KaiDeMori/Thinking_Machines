@@ -36,7 +36,7 @@ function build_choice_button(option_id: string, label: string): HTMLButtonElemen
   const portrait =
     option_id === no_visual_representation_id
       ? build_empty_frame()
-      : build_visual_representation_mugshot_image(option_id);
+      : (build_visual_representation_mugshot_image(option_id) ?? build_empty_frame());
   const caption = document.createElement("span");
   caption.className = "visual-representation-choice-label";
   caption.textContent = label;
