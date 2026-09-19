@@ -67,7 +67,7 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
   shelf_container.className = "home-shelf";
   for (const group of regions.categories) {
     const folded = folded_category_ids.includes(group.category.category_id);
-    shelf_container.append(build_category_group(group, folded, row_context));
+    shelf_container.append(...build_category_group(group, folded, row_context));
   }
   if (regions.unsorted.length > 0) {
     const unsorted_heading = document.createElement("h3");
@@ -85,44 +85,46 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
   header.append(page_heading, start_new_conversation_button);
 
   mount_point.append(header, shelf_heading, shelf_container);
-  share_date_column_width(
-    shelf_container,
-    conversations.map((conversation) => text.home.shelf_date(new Date(conversation.created_at))),
-  );
 }
 
+/**
+ * The header and the group's rows as siblings, so every row of every category is a child of the one
+ * shelf grid and shares its date column. Folding takes the rows out of that grid; the header carries
+ * the folded state, which drives its marker and its count.
+ */
 function build_category_group(
   group: Shelf_category_group,
   folded: boolean,
   context: Shelf_row_context,
-): HTMLDetailsElement {
-  const details = document.createElement("details");
-  details.className = "home-shelf__category";
-  details.open = !folded;
+): HTMLElement[] {
+  const header = document.createElement("button");
+  header.type = "button";
+  header.className = "home-shelf__category-name";
 
-  const summary = document.createElement("summary");
-  summary.className = "home-shelf__category-name";
+  const marker = document.createElement("span");
+  marker.className = "home-shelf__category-marker";
+  marker.textContent = "▾";
   const name = document.createElement("span");
   name.textContent = group.category.name;
   const count = document.createElement("span");
   count.className = "home-shelf__count";
   count.textContent = `(${group.conversations.length})`;
-  summary.append(name, " ", count);
-  details.append(summary);
+  header.append(marker, " ", name, " ", count);
 
-  for (const conversation of group.conversations) {
-    details.append(build_shelf_row(conversation, context));
-  }
+  const rows = group.conversations.map((conversation) => build_shelf_row(conversation, context));
+  const apply_folded = (now_folded: boolean): void => {
+    header.toggleAttribute("data-folded", now_folded);
+    for (const row of rows) row.hidden = now_folded;
+  };
+  apply_folded(folded);
 
-  // The browser also fires toggle for the open state set above, so only a real change is written.
-  let known_folded = folded;
-  details.addEventListener("toggle", () => {
-    const now_folded = !details.open;
-    if (now_folded === known_folded) return;
-    known_folded = now_folded;
+  header.addEventListener("click", () => {
+    const now_folded = !header.hasAttribute("data-folded");
+    apply_folded(now_folded);
     set_category_folded(group.category.category_id, now_folded);
   });
-  return details;
+
+  return [header, ...rows];
 }
 
 // A button cannot nest a button, so the delete control is the row button's sibling in the row's third column.
@@ -170,26 +172,4 @@ function shelf_title_for(conversation: Stored_conversation, text: UI_strings): s
   if (title) return title;
   const intent = find_intent_by_id(conversation.intent_id);
   return intent ? text.conversation_start.intent_questions[intent.intent_id] : text.home.untitled_conversation;
-}
-
-/**
- * A subgrid cannot cross the details boundary, so every row is its own grid and the date column's width is measured once, from the widest formatted date, and shared through a custom property on the shelf.
- * Measured after the shelf is in the document, so the probe carries the page's font; where nothing is laid out the property stays unset and each row falls back to its own date width.
- */
-function share_date_column_width(shelf: HTMLElement, formatted_dates: string[]): void {
-  const probe = document.createElement("div");
-  probe.className = "home-shelf__date-probe";
-  for (const formatted of new Set(formatted_dates)) {
-    const sample = document.createElement("span");
-    sample.className = "home-shelf__date";
-    sample.textContent = formatted;
-    probe.append(sample);
-  }
-  shelf.append(probe);
-  let widest = 0;
-  for (const sample of Array.from(probe.children)) {
-    widest = Math.max(widest, sample.getBoundingClientRect().width);
-  }
-  probe.remove();
-  if (widest > 0) shelf.style.setProperty("--home-shelf-date-width", `${widest}px`);
 }
