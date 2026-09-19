@@ -13,6 +13,7 @@ import { log_turn_outcome, log_turn_start, set_log_key } from "../diagnostics/fi
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
 import { resolve_thinking_visuals_debug_outcome, thinking_visuals_debug_mode_active } from "../dev/thinking_visuals_debug_mode";
 import type { Otis_prose_layers } from "./otis_prompt_assembler";
+import { otis_manual_tool_bundle } from "./otis_manual_tool";
 import { build_user_context_for_current_user } from "./otis_user_context";
 import { clouds_realm_tool_bundle, realm_tool_bundle } from "./realm_tools";
 import { run_otis_turn } from "./run_otis_turn";
@@ -133,6 +134,7 @@ async function execute_pending_turn_unguarded(
       tool_bundles: [
         ...otis_tool_bundles(current_user.user_id),
         conversation_history_read_tool_bundle(current_user.user_id, conversation_id),
+        otis_manual_tool_bundle,
         ...history_write_bundles,
         ruse_generator_tool_bundle(api_key),
         realm_bundle_for_turn,

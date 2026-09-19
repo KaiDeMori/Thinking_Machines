@@ -35,7 +35,7 @@ Full suite and production build green, then the release itself: build, upload to
 
 #### Out of scope for M-Tester
 
-Model and effort selection, API-key handling, new themes, syntax highlighting, the native-speaker review of the German and Spanish catalogs, and any new realm, intent, or feature.
+Model and effort selection, API-key handling, new themes, syntax highlighting, the native-speaker review of the German and Spanish catalogs, and any new realm, intent, or feature — with one decided exception, taken before Step 1: Otis reads the manual. That work adds the `read_otis_manual` tool, the `help_with_this_place` intent, and the Configuration hub's Manual link (`otis/prompt_composition.md`, The manual).
 
 ## Open
 

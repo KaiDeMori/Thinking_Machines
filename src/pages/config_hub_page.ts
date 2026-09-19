@@ -1,3 +1,4 @@
+import "../styles/config_hub.css";
 import type { Navigate } from "../app_router";
 import { open_log_export_overlay } from "../diagnostics/log_export_overlay";
 import { current_UI_strings } from "../localisation/current_UI_strings";
@@ -35,6 +36,13 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
   reread_intro_button.textContent = text.config_hub.reread_intro;
   reread_intro_button.addEventListener("click", () => navigate({ name: "reread_intro" }));
 
+  const manual_link = document.createElement("a");
+  manual_link.className = "config-hub-link";
+  manual_link.href = "Otis_Manual.html";
+  manual_link.target = "_blank";
+  manual_link.rel = "noopener";
+  manual_link.textContent = text.config_hub.manual;
+
   const diagnostics_log_button = document.createElement("button");
   diagnostics_log_button.type = "button";
   diagnostics_log_button.textContent = text.config_hub.diagnostics_log;
@@ -49,6 +57,7 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
     technical_config_button,
     backup_restore_button,
     reread_intro_button,
+    manual_link,
     diagnostics_log_button,
   );
 }

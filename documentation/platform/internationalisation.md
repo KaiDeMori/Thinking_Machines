@@ -43,3 +43,5 @@ The German vocabulary of the conversation history: a conversation is a "Thema", 
 The Spanish catalog is a first-pass draft in peninsular Spanish, the informal "tú" as the German uses "du", awaiting native-speaker review. The Spanish-speaking tester judges the interface and the prose; a second native speaker reads the prose only.
 
 The Spanish vocabulary of the conversation history: a conversation is a "conversación", a category a "categoría", and the sort action "clasificar" — the same words in the shelf, the dialog, and the statement sentences. Quoted titles use guillemets («…»). Otis takes masculine agreement, as the German uses "seine".
+
+The manual itself is English-only by design and is never translated (`platform/technology.md`, The manual document); only its two interface labels are in the catalogs: the Conversation start button `conversation_start.intent_questions.help_with_this_place` and the Configuration hub entry `config_hub.manual`.

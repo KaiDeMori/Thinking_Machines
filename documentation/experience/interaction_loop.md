@@ -11,7 +11,7 @@ A new conversation begins with a small choice of pre-filled buttons — one of t
 - What is currently on your mind?
 - What do you want to discuss?
 
-These four goal buttons are `learn_about`, `interests`, `on_your_mind`, and `discuss`. A fifth — "How about music?" (`soundscape`) — is the one deliberate subject among them, opening the listening space and letting Otis get to know the person as a listener (built with M5; design in `soundscapes/Soundscapes.md`). All five are `available_intents` in `otis_prose_layers.ts`. Clicking one selects it in memory and loads its intent file, which shapes how Otis runs this kind of conversation.
+These four goal buttons are `learn_about`, `interests`, `on_your_mind`, and `discuss`. A fifth — "How about music?" (`soundscape`) — is the one deliberate subject among them, opening the listening space and letting Otis get to know the person as a listener (built with M5; design in `soundscapes/Soundscapes.md`). "Need help with this place?" (`help_with_this_place`) is the one button whose subject is the app itself rather than something to think about, and on its turn, as on every other, Otis reads the manual through `read_otis_manual` (`otis/prompt_composition.md`, The manual). All six are `available_intents` in `otis_prose_layers.ts`. Clicking one selects it in memory and loads its intent file, which shapes how Otis runs this kind of conversation.
 
 Two more buttons earn their place, evaluated fresh on every render of the page (`dynamic_intents.ts`): "What about those clouds in the sky?" (`clouds_in_the_sky`) once the cloud worlds have been watched long enough (`thinking_visuals.md`, Watch time), and "What have we talked about?" (`talked_about`) once the user has at least one conversation. The checks are asynchronous — the history check counts the user's conversations in IndexedDB — and the conversation start page awaits all of them before it renders any button, so the buttons appear together.
 
@@ -21,7 +21,7 @@ After the goal is chosen, the first prompt is answered by the human. Nothing is 
 
 ## Assembling Otis
 
-The turn is composed at send time from the global character, the always-on chat legend, the chosen intent, the always-on notebook stance, and the dynamic user context, with the notebook, person-information, conversation-history read, ruse_generator, and realm tools passed alongside. The full layer model is in `otis/prompt_composition.md`.
+The turn is composed at send time from the global character, the always-on chat legend, the chosen intent, the always-on notebook stance, and the dynamic user context, with the notebook, person-information, conversation-history read, manual, ruse_generator, and realm tools passed alongside. The full layer model is in `otis/prompt_composition.md`.
 
 ## The conversation
 

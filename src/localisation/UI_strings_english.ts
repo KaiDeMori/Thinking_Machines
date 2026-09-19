@@ -29,6 +29,7 @@ export const UI_strings_english = {
     technical_config: "Technical Configuration",
     backup_restore: "Backup and restore",
     reread_intro: "Re-read the intro",
+    manual: "Manual",
     diagnostics_log: "Diagnostics log",
   },
   backup_restore: {
@@ -79,6 +80,7 @@ export const UI_strings_english = {
       clouds_in_the_sky: "What about those clouds in the sky?",
       soundscape: "How about music?",
       talked_about: "What have we talked about?",
+      help_with_this_place: "Need help with this place?",
     },
   },
   create_user: {

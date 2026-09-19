@@ -66,4 +66,10 @@ describe("localisation — UI string catalogs", () => {
       expect(UI_strings_for_locale(locale).home.shelf_date(created_at)).toBe(date_formatters[locale].format(created_at));
     }
   });
+
+  it("carries the English wording for the manual feature's two labels", () => {
+    const text = UI_strings_for_locale("english");
+    expect(text.conversation_start.intent_questions.help_with_this_place).toBe("Need help with this place?");
+    expect(text.config_hub.manual).toBe("Manual");
+  });
 });

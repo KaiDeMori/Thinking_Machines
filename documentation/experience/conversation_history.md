@@ -113,7 +113,7 @@ Every foreign text in a rendering — prompts, replies, titles, summaries, categ
 
 ## Otis reads the history
 
-`conversation_history_read_tools.ts`: a read-only tool bundle composed into every conversation turn, beside the notebook, person-information, ruse_generator, and realm bundles. Not composed into the meeting: a new person has no history. Built like the notebook tools: strict definitions, a pure evaluate function over a snapshot of the user's conversations and categories (`conversation_history_snapshot.ts`, read once per call), the active conversation left out of everything.
+`conversation_history_read_tools.ts`: a read-only tool bundle composed into every conversation turn, beside the notebook, person-information, manual, ruse_generator, and realm bundles. Not composed into the meeting: a new person has no history. Built like the notebook tools: strict definitions, a pure evaluate function over a snapshot of the user's conversations and categories (`conversation_history_snapshot.ts`, read once per call), the active conversation left out of everything.
 
 - `conversation_history_overview()` — the conversation history overview.
 - `conversation_history_read(conversation_id)` — one previous conversation: date, title, category (or "unsorted"), summary if any, then the abbreviated transcript with a reply head of 800 characters. Errors: a missing id, the active conversation itself, an unknown id.
@@ -127,7 +127,7 @@ Rules:
 
 ## Otis restructures the history
 
-The seventh intent and the second earned one, "What have we talked about?", `talked_about`: its button appears once the user has at least one conversation. The check is asynchronous — it counts the user's conversations in IndexedDB (`count_conversations_for_user`) — so every earned intent's `should_appear` returns a promise and the conversation start page awaits them all before it renders any button. Its intent file `otis/intents/talked_about.intent.md` is persona prose and carries the discipline: read the overview first, answer like a friend with a good memory, propose before filing, confirm, then act; never delete, never tidy uninvited.
+The second earned intent, "What have we talked about?", `talked_about`: its button appears once the user has at least one conversation. The check is asynchronous — it counts the user's conversations in IndexedDB (`count_conversations_for_user`) — so every earned intent's `should_appear` returns a promise and the conversation start page awaits them all before it renders any button. Its intent file `otis/intents/talked_about.intent.md` is persona prose and carries the discipline: read the overview first, answer like a friend with a good memory, propose before filing, confirm, then act; never delete, never tidy uninvited.
 
 `conversation_history_write_tools.ts`: a write bundle composed only on the `talked_about` turn, added by its own condition beside the realm ternary in `execute_pending_turn_unguarded`. Categories are addressed by name through the matching rule, since names are unique per user and are what the overview shows; conversations by id. A pure evaluate function resolves each call to a result and an effect; the dispatch applies the effect through the store functions.
 

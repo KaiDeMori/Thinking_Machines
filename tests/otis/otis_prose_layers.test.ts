@@ -3,14 +3,21 @@ import { describe, it, expect } from "vitest";
 import { available_intents, find_intent_by_id } from "@src/otis/otis_prose_layers";
 
 describe("otis_prose_layers — known vs rendered intents", () => {
-  it("renders exactly the five static intents", () => {
+  it("renders exactly the six static intents", () => {
     expect(available_intents.map((intent) => intent.intent_id)).toEqual([
       "learn_about",
       "interests",
       "on_your_mind",
       "discuss",
       "soundscape",
+      "help_with_this_place",
     ]);
+  });
+
+  it("carries help_with_this_place last, with a non-empty intent layer", () => {
+    const last = available_intents[available_intents.length - 1];
+    expect(last.intent_id).toBe("help_with_this_place");
+    expect(last.intent_layer.length).toBeGreaterThan(0);
   });
 
   it("resolves every static intent by id", () => {

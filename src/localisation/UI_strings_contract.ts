@@ -24,6 +24,7 @@ export interface UI_strings {
     technical_config: string;
     backup_restore: string;
     reread_intro: string;
+    manual: string;
     diagnostics_log: string;
   };
   backup_restore: {
@@ -67,6 +68,7 @@ export interface UI_strings {
       clouds_in_the_sky: string;
       soundscape: string;
       talked_about: string;
+      help_with_this_place: string;
     };
   };
   create_user: {

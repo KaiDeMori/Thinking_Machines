@@ -9,6 +9,7 @@ import discuss_intent_layer from "../../otis/intents/discuss.intent.md?raw";
 import clouds_in_the_sky_intent_layer from "../../otis/intents/clouds_in_the_sky.intent.md?raw";
 import soundscape_intent_layer from "../../otis/intents/soundscape.intent.md?raw";
 import talked_about_intent_layer from "../../otis/intents/talked_about.intent.md?raw";
+import help_with_this_place_intent_layer from "../../otis/intents/help_with_this_place.intent.md?raw";
 
 export {
   otis_character_layer,
@@ -24,7 +25,8 @@ export type Intent_id =
   | "discuss"
   | "clouds_in_the_sky"
   | "soundscape"
-  | "talked_about";
+  | "talked_about"
+  | "help_with_this_place";
 
 export interface Available_intent {
   intent_id: Intent_id;
@@ -54,6 +56,10 @@ export const available_intents: Available_intent[] = [
   {
     intent_id: "soundscape",
     intent_layer: soundscape_intent_layer,
+  },
+  {
+    intent_id: "help_with_this_place",
+    intent_layer: help_with_this_place_intent_layer,
   },
 ];
 
