@@ -44,6 +44,10 @@ Each cloud world encapsulates its whole scene in an open shadow root, so documen
 
 Every cloud world carries an in-scene performance hint (`performance_hint.ts`) — a top-right 🥵 badge with mouseover text, driven by fps/step sampling with hysteresis — and an fps counter (`fps_counter.ts`) for measurement. The sampler is constant-time and allocation-free.
 
+## The WebGL context notice
+
+The WebGL world has one dependency the other worlds lack, and it reports it rather than probing for it. `create_fractal_cloud_gl_renderer` takes an `on_context_state_change` callback and fires it with the `Gl_context_state` it already knows: `ready` or `unavailable` right after its own `getContext("webgl")` request (a context that cannot compile the shaders counts as unavailable), and `lost` from the existing `webglcontextlost` listener. There is no separate WebGL check anywhere — the context request the world makes anyway is the test. The world (`fractal_clouds_WebGL.ts`) answers with a quiet notice card at the top of the sky (`.fractal-clouds__context-notice`, hidden while ready), in the same technical, English-only register as the performance hint, and writes one diagnostics log entry (`log_thinking_visual_notice`). The sky and the meadow keep running under the notice, so a machine without WebGL sees the scene minus the clouds and a sentence saying why, never an error dialog. The shelf button stays unconditional; the world explains itself when chosen.
+
 ## The dev gallery and probe
 
 The gallery (`src/dev/thinking_visuals_gallery.ts`) models worlds → settings → scene: worlds are categories, their settings buttons (the shipped styles) start scenes, tuning persists per settings button (`world/style`) across resets and reloads, Reset Scene keeps open panels, and Copy JSON exports the full predefined-settings registry. A bare probe page (`src/dev/fractal_clouds_probe.html`) stays for isolated frame-rate measurement. Both are dev-only and style their own chrome inline.

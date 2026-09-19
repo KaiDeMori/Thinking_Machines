@@ -28,7 +28,7 @@ Dev and diagnostic browser helpers are unified under one `window.otis` namespace
 
 ## Diagnostics log
 
-`src/diagnostics/file_log.ts` records the turn path as events: the turn start with its prompt, each model request envelope when it changed, each response, each tool call, the turn outcome, the onboarding steps, and uncaught errors (`window` `error` / `unhandledrejection`, installed by `src/diagnostics/uncaught_error_logging.ts`). Each entry is one formatted markdown block. The abbreviated format replaces the system prompt with its line count and replaces tool descriptions, thinking signatures, and encrypted payloads with markers, so the log never carries the persona prose.
+`src/diagnostics/file_log.ts` records the turn path as events: the turn start with its prompt, each model request envelope when it changed, each response, each tool call, the turn outcome, the onboarding steps, thinking-visual notices (a world reporting that it cannot render, such as the WebGL world without a context), and uncaught errors (`window` `error` / `unhandledrejection`, installed by `src/diagnostics/uncaught_error_logging.ts`). Each entry is one formatted markdown block. The abbreviated format replaces the system prompt with its line count and replaces tool descriptions, thinking signatures, and encrypted payloads with markers, so the log never carries the persona prose.
 
 Two transports carry the same entries, each behind its own flag in `file_log.ts`:
 
