@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-import { missing_configured_model_ids, remember_anthropic_models } from "./anthropic_models";
+import { auxiliary_model, missing_configured_model_ids, remember_anthropic_models } from "./anthropic_models";
 import type {
   Message,
   Message_create_params,
@@ -23,6 +23,7 @@ import {
 import { log_model_error, log_model_request, log_model_response } from "../diagnostics/file_log";
 import { log_web_tool_hits } from "./log_web_tool_hits";
 import { record_model_usage, type Usage_context } from "./record_model_usage";
+import { read_selected_otis_model } from "../storage/technical_config_storage";
 
 export function create_anthropic_client(api_key: string): Anthropic {
   return new Anthropic({
@@ -41,7 +42,10 @@ export async function verify_api_key_connection(
     return interpret_connection_failure(describe_caught_error(caught_error));
   }
   remember_anthropic_models(models);
-  const missing_model_ids = missing_configured_model_ids(models.map((model) => model.id));
+  const missing_model_ids = missing_configured_model_ids(
+    [read_selected_otis_model(), auxiliary_model],
+    models.map((model) => model.id),
+  );
   if (missing_model_ids.length > 0) {
     return { status: "models_missing", missing_model_ids };
   }

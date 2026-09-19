@@ -1,10 +1,5 @@
 import { describe_reply_failure, type Otis_reply_outcome } from "../anthropic/anthropic_client_seam";
-import {
-  code_execution_native_tools,
-  otis_model,
-  otis_reasoning_effort,
-  otis_thinking_type,
-} from "../anthropic/anthropic_models";
+import { code_execution_native_tools, otis_thinking_type } from "../anthropic/anthropic_models";
 import type { Message_param } from "../anthropic/anthropic_types";
 import { conversation_history_read_tool_bundle } from "../conversation_history/conversation_history_read_tools";
 import { conversation_history_write_tool_bundle } from "../conversation_history/conversation_history_write_tools";
@@ -21,6 +16,10 @@ import { otis_character_layer, otis_notebook_stance_layer, type Available_intent
 import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
 import { escape_shown_in_chat_markers } from "./shown_in_chat";
 import { otis_tool_bundles } from "./tool_composition";
+import {
+  read_selected_otis_model,
+  read_selected_reasoning_effort,
+} from "../storage/technical_config_storage";
 import { read_current_user } from "../storage/user_store";
 import { render_recall_message } from "./recall_message";
 import {
@@ -103,14 +102,19 @@ async function execute_pending_turn_unguarded(
       ? [conversation_history_write_tool_bundle(current_user.user_id, conversation_id)]
       : [];
 
+  // One read per turn: the log line, the diagnostics entry, and the request must describe the same
+  // values even if the setting changes while the turn runs.
+  const selected_model = read_selected_otis_model();
+  const selected_effort = read_selected_reasoning_effort();
+
   turn_log.log(
-    `turn start — intent=${selected_intent.intent_id} model=${otis_model} effort=${otis_reasoning_effort} thinking=${otis_thinking_type}`,
+    `turn start — intent=${selected_intent.intent_id} model=${selected_model} effort=${selected_effort} thinking=${otis_thinking_type}`,
   );
   log_turn_start({
     label: `conversation ${conversation_id}`,
     intent_id: selected_intent.intent_id,
-    model: otis_model,
-    reasoning_effort: otis_reasoning_effort,
+    model: selected_model,
+    reasoning_effort: selected_effort,
     thinking_type: otis_thinking_type,
     user_prompt: pending_turn.user_prompt,
   });
@@ -140,9 +144,9 @@ async function execute_pending_turn_unguarded(
         realm_bundle_for_turn,
         { tools: code_execution_native_tools },
       ],
-      model: otis_model,
+      model: selected_model,
       max_tokens: otis_reply_max_tokens,
-      reasoning_effort: otis_reasoning_effort,
+      reasoning_effort: selected_effort,
       thinking_type: otis_thinking_type,
       usage_context: { purpose: "conversation_turn", conversation_id },
     });

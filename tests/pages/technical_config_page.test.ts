@@ -8,10 +8,17 @@ vi.mock("@src/preload/asset_preloading", () => ({ preload_then_enter: vi.fn() })
 
 import { verify_api_key_connection } from "@src/anthropic/anthropic_client_seam";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
+import { model_selection_section_id } from "@src/model_selection_hotkey";
 import { render_technical_config_page } from "@src/pages/technical_config_page";
 import { preload_then_enter } from "@src/preload/asset_preloading";
 import { set_active_conversation_pointer } from "@src/storage/session_state_store";
-import { read_stored_api_key, write_stored_api_key } from "@src/storage/technical_config_storage";
+import {
+  read_selected_otis_model,
+  read_selected_reasoning_effort,
+  read_stored_api_key,
+  write_model_selection_revealed,
+  write_stored_api_key,
+} from "@src/storage/technical_config_storage";
 import { create_user } from "@src/storage/user_store";
 
 const verify_mock = vi.mocked(verify_api_key_connection);
@@ -95,5 +102,49 @@ describe("technical_config_page — render_technical_config_page", () => {
     expect(navigate).not.toHaveBeenCalled();
     expect(preload_mock).not.toHaveBeenCalled();
     expect(read_stored_api_key()).toBeNull();
+  });
+});
+
+describe("technical_config_page — the hidden Model section", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("is present but hidden when the reveal flag is off", () => {
+    const { page } = render();
+    const section = page.querySelector<HTMLElement>(`#${model_selection_section_id}`);
+    expect(section).not.toBeNull();
+    expect(section!.hidden).toBe(true);
+  });
+
+  it("is shown when the reveal flag is on", () => {
+    write_model_selection_revealed(true);
+    const { page } = render();
+    const section = page.querySelector<HTMLElement>(`#${model_selection_section_id}`);
+    expect(section!.hidden).toBe(false);
+  });
+
+  it("carries the current selection in both dropdowns", () => {
+    const { page } = render();
+    const model_select = page.querySelector<HTMLSelectElement>("#otis_model_select")!;
+    const effort_select = page.querySelector<HTMLSelectElement>("#reasoning_effort_select")!;
+    expect(model_select.value).toBe(read_selected_otis_model());
+    expect(effort_select.value).toBe(read_selected_reasoning_effort());
+  });
+
+  it("writes the model selection through on change", () => {
+    const { page } = render();
+    const model_select = page.querySelector<HTMLSelectElement>("#otis_model_select")!;
+    model_select.value = "claude-fable-5-1";
+    model_select.dispatchEvent(new Event("change"));
+    expect(read_selected_otis_model()).toBe("claude-fable-5-1");
+  });
+
+  it("writes the reasoning effort selection through on change", () => {
+    const { page } = render();
+    const effort_select = page.querySelector<HTMLSelectElement>("#reasoning_effort_select")!;
+    effort_select.value = "xhigh";
+    effort_select.dispatchEvent(new Event("change"));
+    expect(read_selected_reasoning_effort()).toBe("xhigh");
   });
 });

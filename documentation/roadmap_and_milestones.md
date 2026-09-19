@@ -6,7 +6,7 @@ Future work only: the ordering of what's next, and the one place `[OPEN]` marker
 
 Two foundations meet at the prompt assembler: the technical spine (static client, the Anthropic call seam, the assembler, storage, the experience layer — ordinary engineering) and the authored persona (character, realms, intents — craft, not engineering, and not measurable). The persona is judged only by a real human using the app, never by an eval or by reading transcripts. Persona authoring and translation are continuous craft, threaded through everything, never gated milestone steps.
 
-Model selection is out of scope. Which model and which reasoning effort Otis runs on is decided only by real-world testing, changes quickly, and is recorded nowhere but in the constants of `src/anthropic/anthropic_models.ts`. The one standing rule: development runs on low-cost, low-reasoning models.
+The defaults — which model and which reasoning effort Otis runs on — are decided only by real-world testing, change quickly, and are recorded only in the constants of `src/anthropic/anthropic_models.ts`. An install can override them through the hidden selection on the Technical Configuration page (`platform/model_providers.md`, Models). The one standing rule: development runs on low-cost, low-reasoning defaults.
 
 ## Milestone discipline
 
@@ -35,7 +35,7 @@ Full suite and production build green, then the release itself: build, upload to
 
 #### Out of scope for M-Tester
 
-Model and effort selection, API-key handling, new themes, syntax highlighting, the native-speaker review of the German and Spanish catalogs, and any new realm, intent, or feature — with one decided exception, taken before Step 1: Otis reads the manual. That work adds the `read_otis_manual` tool, the `help_with_this_place` intent, and the Configuration hub's Manual link (`otis/prompt_composition.md`, The manual).
+API-key handling, new themes, syntax highlighting, the native-speaker review of the German and Spanish catalogs, and any new realm, intent, or feature — with one decided exception, taken before Step 1: Otis reads the manual. That work adds the `read_otis_manual` tool, the `help_with_this_place` intent, and the Configuration hub's Manual link (`otis/prompt_composition.md`, The manual).
 
 ## Open
 

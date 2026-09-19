@@ -1,7 +1,8 @@
 import { call_model, extract_structured_output } from "../anthropic/call_model";
-import { otis_model, otis_thinking_type, type Otis_reasoning_effort } from "../anthropic/anthropic_models";
+import { otis_thinking_type, type Otis_reasoning_effort } from "../anthropic/anthropic_models";
 import type { Message } from "../anthropic/anthropic_types";
 import { create_logger } from "../diagnostics/otis_log";
+import { read_selected_otis_model } from "../storage/technical_config_storage";
 
 const ruse_generator_log = create_logger("ruse-generator");
 
@@ -82,7 +83,7 @@ async function attempt_audit_input(
   correct_statement: string,
 ): Promise<Step_outcome<{ sources: Ruse_source[] }>> {
   const outcome = await call(api_key, {
-    model: otis_model,
+    model: read_selected_otis_model(),
     online: true,
     effort: audit_input_effort,
     thinking: otis_thinking_type,
@@ -159,7 +160,7 @@ async function attempt_manipulate(
   correct_statement: string,
 ): Promise<Step_outcome<Manipulate_result>> {
   const outcome = await call(api_key, {
-    model: otis_model,
+    model: read_selected_otis_model(),
     effort: manipulate_effort,
     thinking: otis_thinking_type,
     max_tokens: manipulate_max_tokens,
@@ -240,7 +241,7 @@ async function attempt_audit_delta(
   altered_fact: string,
 ): Promise<Step_outcome<null>> {
   const outcome = await call(api_key, {
-    model: otis_model,
+    model: read_selected_otis_model(),
     online: true,
     effort: audit_delta_effort,
     thinking: otis_thinking_type,

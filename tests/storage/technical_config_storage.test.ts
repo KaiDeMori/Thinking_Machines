@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 
+import { otis_model, otis_reasoning_effort } from "@src/anthropic/anthropic_models";
 import {
   read_stored_api_key,
   write_stored_api_key,
@@ -8,6 +9,12 @@ import {
   write_cache_enabled,
   read_cache_TTL,
   write_cache_TTL,
+  read_model_selection_revealed,
+  write_model_selection_revealed,
+  read_selected_otis_model,
+  write_selected_otis_model,
+  read_selected_reasoning_effort,
+  write_selected_reasoning_effort,
 } from "@src/storage/technical_config_storage";
 
 describe("technical_config_storage", () => {
@@ -67,5 +74,46 @@ describe("cache configuration", () => {
     expect(read_cache_TTL()).toBe("5m");
     write_cache_enabled(true);
     expect(read_cache_TTL()).toBe("5m");
+  });
+});
+
+describe("model selection", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("defaults to the otis_model / otis_reasoning_effort constants on an empty store", () => {
+    expect(read_selected_otis_model()).toBe(otis_model);
+    expect(read_selected_reasoning_effort()).toBe(otis_reasoning_effort);
+  });
+
+  it("round-trips a written model", () => {
+    write_selected_otis_model("claude-opus-5");
+    expect(read_selected_otis_model()).toBe("claude-opus-5");
+    write_selected_otis_model("claude-fable-5-1");
+    expect(read_selected_otis_model()).toBe("claude-fable-5-1");
+  });
+
+  it("round-trips a written reasoning effort", () => {
+    write_selected_reasoning_effort("xhigh");
+    expect(read_selected_reasoning_effort()).toBe("xhigh");
+  });
+
+  it("falls back to the default when the stored model is outside the selectable range", () => {
+    window.localStorage.setItem("thinking_machines.otis_model", "claude-nonexistent");
+    expect(read_selected_otis_model()).toBe(otis_model);
+  });
+
+  it("falls back to the default when the stored reasoning effort is outside the selectable range", () => {
+    window.localStorage.setItem("thinking_machines.otis_reasoning_effort", "extreme");
+    expect(read_selected_reasoning_effort()).toBe(otis_reasoning_effort);
+  });
+
+  it("reads the reveal flag as false when absent, and round-trips both states", () => {
+    expect(read_model_selection_revealed()).toBe(false);
+    write_model_selection_revealed(true);
+    expect(read_model_selection_revealed()).toBe(true);
+    write_model_selection_revealed(false);
+    expect(read_model_selection_revealed()).toBe(false);
   });
 });

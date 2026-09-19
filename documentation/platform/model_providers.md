@@ -4,23 +4,22 @@ How Otis talks to a model, which models are used, and how the key is configured.
 
 ## Models
 
-Two constants in `src/anthropic/anthropic_models.ts` select every model, edited by hand — there is no environment detection and no automatic switching:
+`src/anthropic/anthropic_models.ts` holds the defaults, `otis_model` and `auxiliary_model`, edited by hand — there is no environment detection and no automatic switching. The Otis model and its reasoning effort are a per-install selection in localStorage (`src/storage/technical_config_storage.ts`), validated on read against `selectable_otis_model_ids` / `selectable_reasoning_efforts` and falling back to the constants when the stored value is empty, outdated, or hand-edited. Every consumer of the Otis model — the conversation turn, meet-Otis, and the ruse_generator steps — reads the selection fresh at the start of its own turn, rather than the constant. `auxiliary_model` — the API-key connection test and the quick thinking-time side-calls — is a constant only; it is never user-selectable.
 
-- `otis_model` — the main conversation turn and onboarding (the meet-Otis turn).
-- `auxiliary_model` — the API-key connection test and the quick thinking-time side-calls.
+Which models these are, and which reasoning effort the selection defaults to, is out of scope of the documentation: it changes quickly, is decided only by real-world testing, and the constants are the only truth. The standing rule during development is low-cost, low-reasoning models.
 
-Which models these are, and which reasoning effort `otis_model` runs with, is out of scope of the documentation: it changes quickly, is decided only by real-world testing, and the constants are the only truth. The standing rule during development is low-cost, low-reasoning models.
+The selection is edited on the Technical Configuration page, in a section that `Ctrl+Shift+L` reveals (`src/model_selection_hotkey.ts`, matched on the physical key so it works on every keyboard layout, toggling the `model_selection_revealed` flag; the hotkey acts only while that page is rendered, gated on the section element's presence in the DOM) — deliberately absent from the manual, since the hotkey is for a keyboard setup and the manual's own rule already excludes models. The thinking type stays a constant, never user-selectable, because Fable rejects a disabled thinking configuration (see Thinking, below).
 
 The model ids are a typed union rather than bare strings — `Online_model_id` for the tier that carries online tools, `Auxiliary_model_id` for the tier that does not — so a call that needs online tools cannot be handed a model that does not support them (see Server-side online tools).
 
-The connection test is a `GET /v1/models` call: it confirms both `otis_model` and `auxiliary_model` are available on the account — a missing one fails the test with a browser `alert` — and keeps the fetched catalog in memory for the session. Nothing is persisted (no store holds a model catalog). The dev helper `otis.list_anthropic_models()` prints the live list to the console; the endpoint carries context windows and capabilities but not pricing.
+The connection test is a `GET /v1/models` call: it confirms both the selected Otis model and `auxiliary_model` are available on the account — a missing one fails the test with a browser `alert` — and keeps the fetched catalog in memory for the session. Nothing is persisted (no store holds a model catalog). The dev helper `otis.list_anthropic_models()` prints the live list to the console; the endpoint carries context windows and capabilities but not pricing.
 
 ## Thinking
 
 ### Configuration
 
 - `otis_thinking_config` (`anthropic_models.ts`) is the one shared builder for the `thinking` object — otis_model's own turns (`otis_prompt_assembler.ts`) and the ruse_generator's `call_model` steps (`ruse_generator_flow.ts`) alike go through it, never inline.
-- `otis_thinking_type` selects `"adaptive"` or `"disabled"`.
+- `otis_thinking_type` selects `"adaptive"` or `"disabled"` — the one of the three tuning values (model, reasoning effort, thinking type) that is not user-selectable, since Fable rejects `thinking: disabled` and the fixed `"adaptive"` value keeps every selectable model combination valid (see Models, above).
 - `display` only applies alongside `"adaptive"`, and is always stamped explicitly via `otis_thinking_display` rather than left to the API's own per-model default — a future default change on Anthropic's side then has nothing to silently alter here.
 - The auxiliary-tier side-calls (`side_call.ts`, `call_model.ts`'s auxiliary-model branch) carry no thinking parameter at all — that tier has no adaptive-thinking mode to configure.
 - `otis_thinking_display` is hard-set to `"omitted"` — a deliberate, standing choice, not a placeholder, for reasons out of scope here.
@@ -35,7 +34,7 @@ The connection test is a `GET /v1/models` call: it confirms both `otis_model` an
 
 - `request_otis_reply` — a single non-tool request (the side-calls' single-shot path). It classifies the 200 through `interpret_single_shot_reply`: a provider refusal surfaces as its own `refused` outcome so a caller falls back rather than answering with the decline prose, and every other 200 yields its concatenated text. A thrown request resolves through `classify_request_failure` (see Response classification).
 - `run_otis_tool_turn` / `drive_tool_loop` — the hand-rolled, tool-agnostic tool loop: create the message, classify it, and while the model asks for tools run each `tool_use` block through the dispatch function (one at a time, so tools in a round that write the same store cannot race), append the `tool_result` blocks, and re-call. Capped at 10 rounds. It returns one resolved `Otis_reply_outcome` — a ready reply or one of the failure states — carrying the tool entries dispatched so far, plus `messages`: everything the loop appended beyond the caller-supplied prefix, and `message_id`: the terminal response's own id (`null` when no response came back at all). `pause_turn` is a non-final stop reason handled by re-appending the assistant content and re-calling with no new user message — the same shape a native tool's server-side pause resumes with. Non-streaming.
-- `verify_api_key_connection` — the test-connection call: lists models via `GET /v1/models`, confirms `otis_model` and `auxiliary_model` are present (else `models_missing`), and remembers the catalog.
+- `verify_api_key_connection` — the test-connection call: lists models via `GET /v1/models`, confirms the selected Otis model and `auxiliary_model` are present (else `models_missing`), and remembers the catalog.
 - `fetch_available_models` — lists models; backs both the connection test and the dev helper.
 - `call_model` (`src/anthropic/call_model.ts`, beside `side_call`) — one request/response for the deterministic ruse_generator steps; returns the full `Anthropic.Message`, or `refused`, or `request_failed`. It reuses the seam's `create_anthropic_client` and `describe_request_failure`, and deliberately does not loop on `pause_turn` — a non-final response is the caller's own transient failure.
 

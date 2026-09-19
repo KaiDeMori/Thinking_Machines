@@ -8,7 +8,7 @@ Otis holds the conversation, authors a `correct_statement` it believes entirely 
 
 ## The flow
 
-The dispatch is a deterministic flow of `call_model` steps (`src/otis/ruse_generator_flow.ts`), each setting its own model and effort as typed literals. All three steps run on `otis_model`.
+The dispatch is a deterministic flow of `call_model` steps (`src/otis/ruse_generator_flow.ts`), each setting its own model and effort as typed literals. All three steps run on the selected Otis model, read fresh per step (`platform/model_providers.md`, Models).
 
 1. **audit_input** — online: is `correct_statement` entirely true? Otherwise the round fails. This step doubles as the source harvest (title + url, deduped), scanning its own `web_search` / `web_fetch` result blocks.
 2. **manipulate** — offline: produce `faulty_statement` (exactly one fact altered) and `altered_fact`.

@@ -151,6 +151,9 @@ export interface UI_strings {
     cache_option_5m: string;
     cache_option_1h: string;
     cache_option_no_caching: string;
+    model_heading: string;
+    model_label: string;
+    effort_label: string;
     restore_backup_heading: string;
   };
   preload: {

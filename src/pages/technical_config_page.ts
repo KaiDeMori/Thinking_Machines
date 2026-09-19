@@ -1,16 +1,28 @@
 import type { Navigate } from "../app_router";
 import { verify_api_key_connection } from "../anthropic/anthropic_client_seam";
 import { is_well_formed_anthropic_api_key } from "../anthropic/api_key_format";
+import {
+  selectable_otis_model_ids,
+  selectable_reasoning_efforts,
+  type Online_model_id,
+  type Otis_reasoning_effort,
+} from "../anthropic/anthropic_models";
 import { build_restore_backup_control } from "../backup/restore_backup_control";
 import { determine_initial_route } from "../initial_route";
 import { current_UI_strings } from "../localisation/current_UI_strings";
+import { model_selection_section_id } from "../model_selection_hotkey";
 import { preload_then_enter } from "../preload/asset_preloading";
 import {
   read_cache_enabled,
   read_cache_TTL,
+  read_model_selection_revealed,
+  read_selected_otis_model,
+  read_selected_reasoning_effort,
   read_stored_api_key,
   write_cache_enabled,
   write_cache_TTL,
+  write_selected_otis_model,
+  write_selected_reasoning_effort,
   write_stored_api_key,
   type Cache_TTL,
 } from "../storage/technical_config_storage";
@@ -85,6 +97,49 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     apply_cache_selection(cache_select.value as Cache_selection);
   });
 
+  const model_section = document.createElement("section");
+  model_section.id = model_selection_section_id;
+  model_section.hidden = !read_model_selection_revealed();
+
+  const model_heading = document.createElement("h2");
+  model_heading.textContent = text.technical_config.model_heading;
+
+  const model_label = document.createElement("label");
+  model_label.textContent = text.technical_config.model_label;
+
+  const otis_model_select = document.createElement("select");
+  otis_model_select.id = "otis_model_select";
+  for (const model_id of selectable_otis_model_ids) {
+    const option_element = document.createElement("option");
+    option_element.value = model_id;
+    option_element.textContent = model_id;
+    otis_model_select.append(option_element);
+  }
+  otis_model_select.value = read_selected_otis_model();
+  model_label.append(otis_model_select);
+  otis_model_select.addEventListener("change", () => {
+    write_selected_otis_model(otis_model_select.value as Online_model_id);
+  });
+
+  const effort_label = document.createElement("label");
+  effort_label.textContent = text.technical_config.effort_label;
+
+  const reasoning_effort_select = document.createElement("select");
+  reasoning_effort_select.id = "reasoning_effort_select";
+  for (const effort of selectable_reasoning_efforts) {
+    const option_element = document.createElement("option");
+    option_element.value = effort;
+    option_element.textContent = effort;
+    reasoning_effort_select.append(option_element);
+  }
+  reasoning_effort_select.value = read_selected_reasoning_effort();
+  effort_label.append(reasoning_effort_select);
+  reasoning_effort_select.addEventListener("change", () => {
+    write_selected_reasoning_effort(reasoning_effort_select.value as Otis_reasoning_effort);
+  });
+
+  model_section.append(model_heading, model_label, effort_label);
+
   const refresh_test_enabled = () => {
     test_button.disabled = !is_well_formed_anthropic_api_key(api_key_input.value);
   };
@@ -114,7 +169,7 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
       const missing = outcome.missing_model_ids.join(", ");
       alert(
         `The API key works, but this account cannot use the configured models: ${missing}. ` +
-          `Otis will not run until anthropic_models.ts points at models this account can access.`,
+          `Otis will not run on this key until the selection points at models this account can access.`,
       );
       outcome_line.textContent = text.technical_config.connection_failed(
         `configured models unavailable: ${missing}`,
@@ -138,6 +193,7 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     outcome_line,
     caching_heading,
     cache_label,
+    model_section,
   );
 
   // A fresh install has nothing to overwrite and no other way to reach a restore; once a user exists, the backup page under Configuration takes over.

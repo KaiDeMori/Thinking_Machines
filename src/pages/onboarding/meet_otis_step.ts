@@ -1,9 +1,5 @@
 import { describe_reply_failure } from "../../anthropic/anthropic_client_seam";
-import {
-  otis_model,
-  otis_reasoning_effort,
-  otis_thinking_type,
-} from "../../anthropic/anthropic_models";
+import { otis_thinking_type } from "../../anthropic/anthropic_models";
 import type { Tool } from "../../anthropic/anthropic_types";
 import type { Navigate } from "../../app_router";
 import { set_log_key } from "../../diagnostics/file_log";
@@ -38,7 +34,11 @@ import {
   write_person_information,
 } from "../../storage/person_information_store";
 import { clear_onboarding_resume_step } from "../../storage/session_state_store";
-import { read_stored_api_key } from "../../storage/technical_config_storage";
+import {
+  read_selected_otis_model,
+  read_selected_reasoning_effort,
+  read_stored_api_key,
+} from "../../storage/technical_config_storage";
 import { read_current_user } from "../../storage/user_store";
 import { begin_unload_guard, end_unload_guard } from "../../ui/unload_guard";
 import { scroll_viewport_to_top } from "../../ui/viewport";
@@ -236,6 +236,9 @@ async function initialize_meet_otis_step(
       };
       const user_context = await build_user_context_for_current_user();
       const new_user_message = compose_new_user_message(pending_turn.user_message);
+      // One read per turn, so a setting change mid-turn cannot make the log and the request disagree.
+      const selected_model = read_selected_otis_model();
+      const selected_effort = read_selected_reasoning_effort();
       const outcome = await run_otis_turn({
         api_key,
         prose_layers: {
@@ -249,9 +252,9 @@ async function initialize_meet_otis_step(
         replayed_turns: replayed_prefix_from_turns(turns.slice(0, -1)),
         new_user_message,
         tool_bundles: [...otis_tool_bundles(user_id), realm_tool_bundle, end_meeting_bundle],
-        model: otis_model,
+        model: selected_model,
         max_tokens: reply_max_tokens,
-        reasoning_effort: otis_reasoning_effort,
+        reasoning_effort: selected_effort,
         thinking_type: otis_thinking_type,
         usage_context: { purpose: "meet_otis" },
       });

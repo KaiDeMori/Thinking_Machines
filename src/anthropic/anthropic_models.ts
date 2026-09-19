@@ -3,10 +3,10 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { Named_tool_union, Output_config, Thinking_config_param } from "./anthropic_types";
 
 /**
- * The Sonnet/Opus tier: carries online tools (web_search / web_fetch). Any call that needs
+ * The Sonnet/Opus/Fable tier: carries online tools (web_search / web_fetch). Any call that needs
  * online tools takes this type, so a Haiku-plus-online request cannot be expressed.
  */
-export type Online_model_id = "claude-sonnet-5" | "claude-opus-5";
+export type Online_model_id = "claude-sonnet-5" | "claude-opus-5" | "claude-fable-5-1";
 
 /** Haiku: the connection test and the quick thinking-time side-calls. No online tools. */
 export type Auxiliary_model_id = "claude-haiku-4-5-20251001";
@@ -14,14 +14,28 @@ export type Auxiliary_model_id = "claude-haiku-4-5-20251001";
 export type Model_id = Online_model_id | Auxiliary_model_id;
 
 /**
- * The only place models are selected — edited by hand.
+ * otis_model and otis_reasoning_effort are the defaults of the per-install selection in
+ * technical_config_storage.ts (read_selected_otis_model / read_selected_reasoning_effort) — still
+ * edited by hand here, but a person can override either one on the Technical Configuration page.
  *
  * otis_model runs the main conversation turn and onboarding:
  * TBD in production, Sonnet in testing and development.
- * auxiliary_model runs the connection test and the quick thinking-time side-calls: Haiku throughout.
+ * auxiliary_model runs the connection test and the quick thinking-time side-calls: Haiku throughout,
+ * never user-selectable.
  */
 export const otis_model: Online_model_id = "claude-sonnet-5";
 export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5-20251001";
+
+/**
+ * Every model the Otis-model dropdown offers — every member of Online_model_id, written out by
+ * hand since a union has no runtime form. The type annotation guarantees each entry is a member;
+ * the reverse, that every member is listed, is on whoever extends the union.
+ */
+export const selectable_otis_model_ids: readonly Online_model_id[] = [
+  "claude-sonnet-5",
+  "claude-opus-5",
+  "claude-fable-5-1",
+];
 
 /**
  * Toggle switch for the online-tools capability (server-side web_search / web_fetch) — edited by
@@ -63,6 +77,18 @@ export const code_execution_native_tools: Named_tool_union[] = [
  */
 export type Otis_reasoning_effort = NonNullable<Output_config["effort"]>;
 export const otis_reasoning_effort: Otis_reasoning_effort = "low";
+
+/**
+ * Every reasoning effort the effort dropdown offers — every member of Otis_reasoning_effort,
+ * written out by hand for the same reason as selectable_otis_model_ids above.
+ */
+export const selectable_reasoning_efforts: readonly Otis_reasoning_effort[] = [
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+];
 
 /**
  * Thinking mode for otis_model's turns — edited by hand while tuning settings.
@@ -109,8 +135,11 @@ export function get_remembered_anthropic_models(): Anthropic.ModelInfo[] {
   return remembered_anthropic_models;
 }
 
-export function missing_configured_model_ids(available_model_ids: readonly string[]): string[] {
-  return [otis_model, auxiliary_model].filter(
+export function missing_configured_model_ids(
+  configured_model_ids: readonly Model_id[],
+  available_model_ids: readonly string[],
+): string[] {
+  return configured_model_ids.filter(
     (id) => !available_model_ids.some((available_id) => available_id.startsWith(id)),
   );
 }

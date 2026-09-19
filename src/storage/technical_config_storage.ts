@@ -1,3 +1,11 @@
+import {
+  otis_model,
+  otis_reasoning_effort,
+  selectable_otis_model_ids,
+  selectable_reasoning_efforts,
+  type Online_model_id,
+  type Otis_reasoning_effort,
+} from "../anthropic/anthropic_models";
 import type { Cache_control } from "../anthropic/anthropic_types";
 
 export const anthropic_api_key_storage_key = "thinking_machines.anthropic_api_key";
@@ -44,4 +52,41 @@ export function read_cache_TTL(): Cache_TTL {
 // Independent of cache_enabled's storage entry, so this can be set while caching is disabled.
 export function write_cache_TTL(cache_TTL: Cache_TTL): void {
   window.localStorage.setItem(cache_TTL_storage_key, cache_TTL);
+}
+
+const otis_model_storage_key = "thinking_machines.otis_model";
+const otis_reasoning_effort_storage_key = "thinking_machines.otis_reasoning_effort";
+const model_selection_revealed_storage_key = "thinking_machines.model_selection_revealed";
+
+// Falls back to otis_model on an empty store, on a value written by an older build, or on a hand-edited one.
+export function read_selected_otis_model(): Online_model_id {
+  const stored = window.localStorage.getItem(otis_model_storage_key);
+  return (selectable_otis_model_ids as readonly string[]).includes(stored ?? "")
+    ? (stored as Online_model_id)
+    : otis_model;
+}
+
+export function write_selected_otis_model(model: Online_model_id): void {
+  window.localStorage.setItem(otis_model_storage_key, model);
+}
+
+// Falls back to otis_reasoning_effort on an empty store, on a value written by an older build, or on a hand-edited one.
+export function read_selected_reasoning_effort(): Otis_reasoning_effort {
+  const stored = window.localStorage.getItem(otis_reasoning_effort_storage_key);
+  return (selectable_reasoning_efforts as readonly string[]).includes(stored ?? "")
+    ? (stored as Otis_reasoning_effort)
+    : otis_reasoning_effort;
+}
+
+export function write_selected_reasoning_effort(effort: Otis_reasoning_effort): void {
+  window.localStorage.setItem(otis_reasoning_effort_storage_key, effort);
+}
+
+// Absent reads as false: the section stays hidden until the hotkey has revealed it at least once.
+export function read_model_selection_revealed(): boolean {
+  return window.localStorage.getItem(model_selection_revealed_storage_key) === "true";
+}
+
+export function write_model_selection_revealed(revealed: boolean): void {
+  window.localStorage.setItem(model_selection_revealed_storage_key, String(revealed));
 }

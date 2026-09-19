@@ -8,6 +8,7 @@ import { install_log_export_hotkey } from "./diagnostics/log_export_overlay";
 import { install_otis_log_console_control } from "./diagnostics/otis_log";
 import { install_uncaught_error_logging } from "./diagnostics/uncaught_error_logging";
 import { install_submit_shortcuts } from "./input_shortcuts";
+import { install_model_selection_hotkey } from "./model_selection_hotkey";
 import { register_bundled_fonts } from "./fonts/bundled_fonts";
 import { clear_onboarding_user_id } from "./storage/user_store";
 import { load_custom_styles_for_current_user } from "./thinking_visuals/custom_styles";
@@ -25,6 +26,7 @@ install_uncaught_error_logging();
 
 install_submit_shortcuts();
 install_log_export_hotkey();
+install_model_selection_hotkey();
 
 register_bundled_fonts();
 

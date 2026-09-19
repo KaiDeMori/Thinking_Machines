@@ -168,6 +168,9 @@ export const UI_strings_deutsch = {
     cache_option_5m: "5 Minuten",
     cache_option_1h: "1 Stunde",
     cache_option_no_caching: "Kein Caching",
+    model_heading: "Modell",
+    model_label: "Otis-Modell",
+    effort_label: "Effort",
     restore_backup_heading: "Eine Sicherung wiederherstellen",
   },
   preload: {
