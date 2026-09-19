@@ -12,6 +12,8 @@ Otis's presence on the Conversation page is built and verified by the user in th
 
 Spanish is the third locale, for a Spanish-speaking tester: the id `espanol`, the hint "Spanish (Spain)", the document language tag on the root element (a gap closed for every locale), and the catalog `src/localisation/UI_strings_espanol.ts`, translated in a first pass — peninsular Spanish, "tú" — with its vocabulary noted in `documentation/platform/internationalisation.md`, Known gaps. Gates: `tsc` clean; the localisation tests green.
 
+Every asset the running app fetches is now content-hashed, so a redeployed file can never be served stale from a browser cache — which is why the app carries no version number, cache manifest, or update control. The font binaries moved to `assets/fonts/` and the generated AVIF to `generated/`, both out of `public/`, since Vite copies that folder verbatim; `src/fonts/bundled_fonts.ts` imports each declared face by name with `?url`, and the shelf and scene images resolve through `import.meta.glob` maps. `public/fonts/` keeps only the licence and notice files, so the unreferenced woff2 and the ttf sources stop shipping. `index.html` is the one fixed URL left, covered by a hosting header rather than by code. The arrangement is described in `documentation/platform/technology.md` (Build stack, Fonts and preloading). Gates: `tsc` clean and the production build green; the visual-representation and shelf tests green; verified by the user in the browser.
+
 ## Next step
 
 M-Tester, Step 1 — Layout tuning by eye in the browser, per `documentation/roadmap_and_milestones.md`.
