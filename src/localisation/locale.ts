@@ -1,10 +1,11 @@
-export type Locale_id = "english" | "deutsch";
+export type Locale_id = "english" | "deutsch" | "espanol";
 
 const default_locale_id: Locale_id = "english";
 
 export const locale_options: readonly { id: Locale_id; endonym: string }[] = [
   { id: "english", endonym: "English" },
   { id: "deutsch", endonym: "Deutsch" },
+  { id: "espanol", endonym: "Español" },
 ];
 
 export function resolve_locale_id(stored_language: string | null): Locale_id {

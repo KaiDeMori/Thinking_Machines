@@ -10,9 +10,11 @@ M-History is closed: the shelf with its categories and unsorted region, the dele
 
 Otis's presence on the Conversation page is built and verified by the user in the browser: two scenes, `looking_into_the_distance` (thinking and ready) and `turning_to_you` (reply shown), in one fixed-pixel slot floated beside the heading, the size tuned by eye; in the wide column the heading, the flip controls, and the presence keep the reading column while the conversation widens (`documentation/experience/application_flow.md`, Conversation and Column width). Gates: `tsc` clean; the tests around the conversation page, the scene images, and the UI strings green.
 
+Spanish is the third locale, for a Spanish-speaking tester: the id `espanol`, the hint "Spanish (Spain)", the document language tag on the root element (a gap closed for every locale), and the catalog `src/localisation/UI_strings_espanol.ts`, which carries the English text as placeholders (`documentation/platform/internationalisation.md`, Known gaps). Gates: `tsc` clean; the localisation tests green, the document language covered by its own test file.
+
 ## Next step
 
-M-Tester, Step 1 — Layout tuning by eye in the browser, per `documentation/roadmap_and_milestones.md`.
+The Spanish translation pass over `src/localisation/UI_strings_espanol.ts`, in a dedicated session: peninsular Spanish, "tú". Then M-Tester, Step 1 — Layout tuning by eye in the browser, per `documentation/roadmap_and_milestones.md`.
 
 ## Pointers
 

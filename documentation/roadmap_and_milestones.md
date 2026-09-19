@@ -35,7 +35,7 @@ Full suite and production build green, then the release itself: build, upload to
 
 #### Out of scope for M-Tester
 
-Model and effort selection, API-key handling, new themes, syntax highlighting, the native-speaker review of the German catalog, and any new realm, intent, or feature.
+Model and effort selection, API-key handling, new themes, syntax highlighting, the native-speaker review of the German and Spanish catalogs, and any new realm, intent, or feature.
 
 ## Open
 

@@ -3,6 +3,7 @@ import type { Locale_id } from "./locale";
 const language_hints: Record<Locale_id, string> = {
   english: "English",
   deutsch: "German",
+  espanol: "Spanish (Spain)",
 };
 
 export function language_hint_for_locale(locale_id: Locale_id): string {

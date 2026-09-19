@@ -1,5 +1,6 @@
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
+import { apply_current_user_document_language } from "../localisation/document_language";
 import { locale_options, resolve_locale_id } from "../localisation/locale";
 import { read_current_user, update_current_user } from "../storage/user_store";
 import {
@@ -30,6 +31,7 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
     resolve_locale_id(current_user.language),
     (language) => {
       update_current_user({ language });
+      apply_current_user_document_language();
       render_user_appearance_page(mount_point, navigate);
     },
   );

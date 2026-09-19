@@ -13,12 +13,14 @@ describe("localisation — resolve_locale_id", () => {
   it("maps the stable spelled-out ids through", () => {
     expect(resolve_locale_id("english")).toBe("english");
     expect(resolve_locale_id("deutsch")).toBe("deutsch");
+    expect(resolve_locale_id("espanol")).toBe("espanol");
   });
 
   it("is case-insensitive", () => {
     expect(resolve_locale_id("ENGLISH")).toBe("english");
     expect(resolve_locale_id("Deutsch")).toBe("deutsch");
     expect(resolve_locale_id("DEUTSCH")).toBe("deutsch");
+    expect(resolve_locale_id("Espanol")).toBe("espanol");
   });
 
   it("tolerates ASCII and Unicode whitespace around the value", () => {
@@ -29,9 +31,10 @@ describe("localisation — resolve_locale_id", () => {
   });
 
   it("offers each supported locale by its own-language name, each id resolving to itself", () => {
-    expect(locale_options.map((option) => option.id)).toEqual(["english", "deutsch"]);
+    expect(locale_options.map((option) => option.id)).toEqual(["english", "deutsch", "espanol"]);
     expect(locale_options.find((option) => option.id === "english")?.endonym).toBe("English");
     expect(locale_options.find((option) => option.id === "deutsch")?.endonym).toBe("Deutsch");
+    expect(locale_options.find((option) => option.id === "espanol")?.endonym).toBe("Español");
     for (const option of locale_options) {
       expect(resolve_locale_id(option.id)).toBe(option.id);
     }
@@ -40,8 +43,15 @@ describe("localisation — resolve_locale_id", () => {
   it("no longer accepts abbreviations or regional tags — they fall back to the default", () => {
     expect(resolve_locale_id("en")).toBe("english");
     expect(resolve_locale_id("de")).toBe("english");
+    expect(resolve_locale_id("es")).toBe("english");
     expect(resolve_locale_id("en-US")).toBe("english");
     expect(resolve_locale_id("de_DE")).toBe("english");
+    expect(resolve_locale_id("es-ES")).toBe("english");
+  });
+
+  it("keeps the id ASCII — the endonym spelling with ñ is not an id", () => {
+    expect(resolve_locale_id("español")).toBe("english");
+    expect(resolve_locale_id("Español")).toBe("english");
   });
 
   it("falls back to the default for anything unrecognised, and never throws", () => {

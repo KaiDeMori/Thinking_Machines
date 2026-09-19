@@ -11,6 +11,7 @@ import { render_user_appearance_page } from "./pages/user_appearance_page";
 import { render_users_page } from "./pages/users_page";
 import { apply_current_user_theme } from "./theme/theme_application";
 import { apply_current_user_font } from "./fonts/font_application";
+import { apply_current_user_document_language } from "./localisation/document_language";
 import { apply_column_width } from "./ui/column_width";
 import { mount_route_fixed_actions } from "./ui/fixed_actions";
 import { scroll_viewport_to_top } from "./ui/viewport";
@@ -42,6 +43,7 @@ export function create_navigate(mount_point: HTMLElement): Navigate {
   const navigate: Navigate = (route) => {
     apply_current_user_theme();
     apply_current_user_font();
+    apply_current_user_document_language();
     render_route(route, mount_point, navigate);
   };
   return navigate;

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import { UI_strings_for_locale } from "@src/localisation/current_UI_strings";
 
-const locales = ["english", "deutsch"] as const;
+const locales = ["english", "deutsch", "espanol"] as const;
 
 type Shape = { [key: string]: "string" | "function" | Shape };
 
@@ -40,11 +40,14 @@ function has_invisible_gremlin(text: string): boolean {
 const date_formatters: Record<(typeof locales)[number], Intl.DateTimeFormat> = {
   english: new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }),
   deutsch: new Intl.DateTimeFormat("de", { dateStyle: "medium", timeStyle: "short" }),
+  espanol: new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" }),
 };
 
 describe("localisation — UI string catalogs", () => {
-  it("English and German share an identical shape", () => {
-    expect(shape_of(UI_strings_for_locale("deutsch"))).toEqual(shape_of(UI_strings_for_locale("english")));
+  it("every catalog shares the English shape", () => {
+    for (const locale of locales) {
+      expect(shape_of(UI_strings_for_locale(locale))).toEqual(shape_of(UI_strings_for_locale("english")));
+    }
   });
 
   it("authored strings are non-empty, trimmed, and free of control or zero-width gremlins", () => {

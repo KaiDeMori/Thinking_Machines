@@ -1,6 +1,6 @@
 # Internationalisation
 
-The app translates the interface, not the conversation. English is the default locale; German is the second. The implementation is a small hand-rolled typed catalog in `src/localisation/` — no i18n library.
+The app translates the interface, not the conversation. English is the default locale; German and Spanish are the others. The implementation is a small hand-rolled typed catalog in `src/localisation/` — no i18n library.
 
 ## Two language concerns, kept apart
 
@@ -17,15 +17,18 @@ The transparent error notices are the one user-*facing* string that also stays E
 
 ## The seam
 
-- `locale.ts` — `Locale_id` (`"english" | "deutsch"`, default `english`) and `resolve_locale_id(stored_language)`, which normalises case/whitespace and matches a known id exactly, falling back to the default. The id is the spelled-out language name, never an abbreviation. `locale_options` carries the endonyms (`English`, `Deutsch`), shared with the onboarding language step.
+- `locale.ts` — `Locale_id` (`"english" | "deutsch" | "espanol"`, default `english`) and `resolve_locale_id(stored_language)`, which normalises case/whitespace and matches a known id exactly, falling back to the default. The id is the spelled-out language name in ASCII, never an abbreviation; the endonym carries the diacritics (`espanol` is shown as `Español`). `locale_options` carries the endonyms (`English`, `Deutsch`, `Español`), shared with the onboarding language step and the Appearance page.
 - `UI_strings_contract.ts` — the `UI_strings` interface, the single source of truth. It doubles as the compile-time completeness check.
-- `UI_strings_english.ts` / `UI_strings_deutsch.ts` — one value object per locale, each declared `satisfies UI_strings`, so TypeScript refuses to build if a locale omits a key. Any string needing a variable is a typed function on the contract (for example `shelf_entry(title, created_at)`), so there is no placeholder parsing and no runtime format step.
+- `UI_strings_english.ts` / `UI_strings_deutsch.ts` / `UI_strings_espanol.ts` — one value object per locale, each declared `satisfies UI_strings`, so TypeScript refuses to build if a locale omits a key. Any string needing a variable is a typed function on the contract (for example `shelf_entry(title, created_at)`), so there is no placeholder parsing and no runtime format step. Each catalog owns its `Intl.DateTimeFormat` instances for the dates it renders.
 - `current_UI_strings.ts` — `current_UI_strings()` resolves the effective current user's locale (`active_locale_id()`) and returns the matching catalog. Pages read `current_UI_strings().home.start_new_conversation` with full autocomplete, no magic-string keys.
-- `language_hint.ts` — `language_hint_for_locale(locale_id)` derives the model-facing hint (`english → "English"`, `deutsch → "German"`), so the hint and the catalog flow from one source.
+- `language_hint.ts` — `language_hint_for_locale(locale_id)` derives the model-facing hint (`english → "English"`, `deutsch → "German"`, `espanol → "Spanish (Spain)"`), so the hint and the catalog flow from one source. The Spanish hint names the region so Otis writes peninsular Spanish.
+- `document_language.ts` — `language_tag_for_locale(locale_id)` maps the locale to its BCP 47 primary language tag (`en`, `de`, `es`), and `apply_current_user_document_language()` writes it to `document.documentElement.lang`, so the browser and assistive technology know the interface language.
+
+Adding a locale is four edits and one file: the `Locale_id` union and its `locale_options` entry, the language hint, the language tag, the catalog registration in `current_UI_strings.ts`, and the catalog itself. The `Record<Locale_id, …>` maps and the `satisfies` check make the build fail until every one is in place.
 
 ## Reactivity
 
-The router re-runs each page's render on navigation and re-applies theme and font, so resolving the locale at render time is all that is needed — a language change shows on the next render. The language control on the Appearance page re-invokes its own render after the change for instant feedback. No observer machinery.
+The router re-runs each page's render on navigation and re-applies theme, font, and document language, so resolving the locale at render time is all that is needed — a language change shows on the next render. The language control on the Appearance page applies the document language and re-invokes its own render after the change for instant feedback. No observer machinery. `index.html` carries a static English `lang` as the pre-render default.
 
 ## Locale-first onboarding
 
@@ -36,3 +39,5 @@ Because every onboarding screen after it is localised, language is the first ste
 German authored prose (the longer onboarding, welcome, and intent-question strings) and the conversation history's German strings are first-pass drafts awaiting native-speaker review; the English remains the reference. Authoring and translation are continuous craft, never a gate.
 
 The German vocabulary of the conversation history: a conversation is a "Thema", a category a "Kategorie", and the sort action "einsortieren" — the same words in the shelf, the dialog, and the statement sentences.
+
+The Spanish catalog carries the English text as placeholders throughout, awaiting its translation pass: peninsular Spanish, the informal "tú" as the German uses "du". The Spanish-speaking tester judges the interface and the prose; a second native speaker reads the prose only. Only the date formatters are Spanish already.
