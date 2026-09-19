@@ -10,10 +10,9 @@ M-History is closed: the shelf with its categories and unsorted region, the dele
 
 ## Next step
 
-M-Tester, Step 1 — Layout tuning by eye in the browser, per `documentation/roadmap_and_milestones.md`: the corner offsets and sizes of the fixed actions, the spacing of the conversation page's regions, a short opacity transition on the overlay's Show me, and whatever else looks off; below roughly 52rem of viewport width every page's heading meets the Home button. Then the closing step: the release.
+M-Tester, Step 1 — Layout tuning by eye in the browser, per `documentation/roadmap_and_milestones.md`.
 
 ## Pointers
 
 - Roadmap & milestones (forward work + the `[OPEN]` items) — `documentation/roadmap_and_milestones.md`
 - The map of the documentation — `documentation/INDEX.md`
-- HandOver protocol — `prompts/HandOver_protocol.md`
