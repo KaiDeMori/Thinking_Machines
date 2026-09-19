@@ -14,9 +14,19 @@ Small, coherent milestones. A milestone does its steps and closes with a test-re
 
 ## Forward
 
+Two milestones now precede the M-Tester release. The reason is the storage shape: the database version never changes and a restore refuses an archive whose object stores differ from the live database, so a store or a persisted field name can only change before the first tester install. The conversation history needs a new store and new fields, and the record it lives on carries a name that must change first. Both milestones follow one plan, `experience/conversation_history_plan.md`, which holds the vocabulary, the design, the step detail, and the progress.
+
+### M-Rename — Topic becomes conversation
+
+The term of art "Topic" retires. The record, the store, the page, and the strings say "conversation"; the five buttons say "intent", as the code already does; "topic" returns to plain English for the subject of a conversation. Persisted names change too: the object store, the key field, the session-state pointer, the usage record field. The meet-Otis store moves aside as `meetings` so the name is free. One session, mechanical apart from a handful of prose decisions listed in the plan. Closes with `tsc`, the production build, and the full suite.
+
+### M-History — the conversation history
+
+The shelf on Home grouped into conversation categories above the unsorted conversations, positions stable in creation order; a delete control per row; a sort action on the Conversation page that proposes a title, a summary, and a category through one auxiliary-model call and confirms them in a dialog; a read-only tool bundle that lets Otis see, open, and search previous conversations on every turn; and a sixth, earned intent, "What have we talked about?", on whose turn alone Otis may sort, move, and rename through tools that show their effect in chat. Five steps and a closing step, each sized for one session, in the plan. Closes with the full suite, the production build, and the plan's design sections becoming `experience/conversation_history.md`.
+
 ### M-Tester — the first tester release
 
-External testers run the hosted static build and judge Otis by how it genuinely behaves — never by a bug or a half-finished interface. Nothing else enters this milestone. The steps run in this order; layout comes last because it can only settle once the functionality has. The tester log export (copy and save to file) and the chat rendering fixes (emoji font, HTML passthrough, wrapped code blocks, structured error detail, math rendering) are built — `platform/technology.md`, Diagnostics log, Markdown rendering, and Fonts. Backup and restore is built — `platform/data_and_storage.md`. The shelf is cut to the blank screen and the cloud worlds; the other visuals are parked (`experience/thinking_time.md`).
+External testers run the hosted static build and judge Otis by how it genuinely behaves — never by a bug or a half-finished interface. Beyond M-Rename and M-History above, nothing else enters this milestone. The steps run in this order; layout comes last because it can only settle once the functionality has. The tester log export (copy and save to file) and the chat rendering fixes (emoji font, HTML passthrough, wrapped code blocks, structured error detail, math rendering) are built — `platform/technology.md`, Diagnostics log, Markdown rendering, and Fonts. Backup and restore is built — `platform/data_and_storage.md`. The shelf is cut to the blank screen and the cloud worlds; the other visuals are parked (`experience/thinking_time.md`).
 
 #### Step 1 — Layout tuning
 
@@ -33,9 +43,9 @@ Full suite and production build green, then the release itself: build, upload to
 
 #### Out of scope for M-Tester
 
-Model and effort selection, API-key handling, new themes, syntax highlighting, and any new realm, topic, or feature.
+Model and effort selection, API-key handling, new themes, syntax highlighting, and any new realm, intent, or feature beyond M-History.
 
 ## Open
 
-- `[OPEN]` **Interrupted-turn re-send edge.** The topic turn caps its send attempts and resolves past the cap as `send_attempts_exhausted`; meet-Otis's on-load re-run carries no such cap. One short onboarding conversation — tolerable, noted so it is not forgotten.
+- `[OPEN]` **Interrupted-turn re-send edge.** The conversation turn caps its send attempts and resolves past the cap as `send_attempts_exhausted`; meet-Otis's on-load re-run carries no such cap. One short onboarding conversation — tolerable, noted so it is not forgotten.
 - `[OPEN]` **System-notice wording.** The per-state chat sentences in `otis/system_notices.md` are provisional drafts; final wording awaits the user. English by design — never translated (error strings are technical truth, not surface copy).
