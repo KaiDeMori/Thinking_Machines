@@ -40,4 +40,6 @@ German authored prose (the longer onboarding, welcome, and intent-question strin
 
 The German vocabulary of the conversation history: a conversation is a "Thema", a category a "Kategorie", and the sort action "einsortieren" — the same words in the shelf, the dialog, and the statement sentences.
 
-The Spanish catalog carries the English text as placeholders throughout, awaiting its translation pass: peninsular Spanish, the informal "tú" as the German uses "du". The Spanish-speaking tester judges the interface and the prose; a second native speaker reads the prose only. Only the date formatters are Spanish already.
+The Spanish catalog is a first-pass draft in peninsular Spanish, the informal "tú" as the German uses "du", awaiting native-speaker review. The Spanish-speaking tester judges the interface and the prose; a second native speaker reads the prose only.
+
+The Spanish vocabulary of the conversation history: a conversation is a "conversación", a category a "categoría", and the sort action "clasificar" — the same words in the shelf, the dialog, and the statement sentences. Quoted titles use guillemets («…»). Otis takes masculine agreement, as the German uses "seine".
