@@ -1,11 +1,11 @@
-/* Home widens for the shelf of previous topics only; the heading and the start button keep the
-   standard column's width and position, so they sit where they do on every other page. */
+/* Home widens for the shelf of previous topics; the header keeps the standard column's width and
+   position, so the heading and the start button sit where they do on every other page. */
 @media (min-width: 56rem) {
   #app.app-home {
     max-width: var(--wide-column-width);
   }
 
-  #app.app-home > :not(.home-shelf) {
+  #app.app-home > .home-header {
     max-width: calc(var(--measure) - 2 * var(--space-lg));
     margin-inline: auto;
   }

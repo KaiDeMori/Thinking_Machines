@@ -41,7 +41,12 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
     shelf_container.append(build_shelf_entry(topic, text, navigate));
   }
 
-  mount_point.append(page_heading, start_new_topic_button, shelf_heading, shelf_container);
+  // The header keeps the reading column while the shelf below it goes wide; the shelf heading belongs to the shelf and shares its left edge.
+  const header = document.createElement("div");
+  header.className = "home-header";
+  header.append(page_heading, start_new_topic_button);
+
+  mount_point.append(header, shelf_heading, shelf_container);
 }
 
 function build_shelf_entry(topic: Stored_topic, text: UI_strings, navigate: Navigate): HTMLButtonElement {

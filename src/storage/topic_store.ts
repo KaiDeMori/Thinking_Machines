@@ -8,7 +8,8 @@ import {
 } from "./indexed_db";
 import { read_active_topic_pointer } from "./session_state_store";
 
-const max_topic_title_length = 60;
+// Generous on purpose: the shelf row cuts the title to its own width and shows the whole of it on hover, so the stored title only needs a ceiling against a pasted document as the first line.
+const max_topic_title_length = 300;
 
 // The tier-1 (request-level) failures share one shape; only their discriminant differs.
 interface Stored_request_failure_fields {
