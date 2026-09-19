@@ -40,7 +40,7 @@ The first time Otis opens in a browser, it asks for the API key. The steps run i
 2. Otis fetches its fonts and images once, showing "Loading…".
 3. Onboarding of the first user begins.
 
-The section `Restore a backup` on this page is present while no user exists, so a backup can be restored before any key is entered. The page then reloads and asks for the key.
+The section `Restore a backup` on this page is present while no user exists, so a backup can be restored before any key is entered. The page then reloads and asks for the key. The API key is never exported to a backup file.
 
 ## Onboarding
 
@@ -109,11 +109,18 @@ The time between `Send` and the ready reply is the time Otis works. For that tim
 
 ### Appearance
 
-`Configuration → Appearance` holds the interface language, the theme, the reading font, the code font, the text size, and the visual representation of Otis, with a live preview.
+`Configuration → Appearance` holds the following settings of the current user, with a live preview:
+
+- interface language
+- theme
+- reading font
+- code font
+- text size
+- visual representation of Otis
 
 ### Technical Configuration
 
-`Configuration → Technical Configuration` holds the settings that belong to the browser rather than to a user; they are shared by every user in this browser.
+`Configuration → Technical Configuration` holds the settings shared by every user of this browser.
 
 `Anthropic API Key` holds the key, with `Test` to check and store it.
 
@@ -121,9 +128,15 @@ The time between `Send` and the ready reply is the time Otis works. For that tim
 
 ### Backup and restore
 
-A backup is one archive of everything Otis stores in this browser: every user with their conversations and settings. Restoring replaces everything currently stored with the contents of a backup and reloads the page. The API key belongs to the browser and stays as it is through backup and restore.
+`Configuration → Backup and restore` holds both operations.
 
-A backup and the key together move Otis to another browser: restore the backup there, then enter the key.
+#### Backup
+
+`Create backup` produces one archive of every user with their conversations and settings. The browser receives it as a download. The API key is **not** included in the resulting archive.
+
+#### Restore
+
+`Restore from a backup file…` takes a backup archive, replaces every user with their conversations and settings by the archive's contents, and reloads the page. Otis comes back at the user and the conversation that were current when the backup was made. The stored API key remains as it was.
 
 ### Diagnostics log
 
