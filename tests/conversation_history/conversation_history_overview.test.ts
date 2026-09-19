@@ -6,7 +6,17 @@ import {
 } from "@src/conversation_history/conversation_history_overview";
 import { format_history_date } from "@src/conversation_history/history_date";
 import type { Stored_conversation_category } from "@src/storage/conversation_category_store";
-import type { Stored_conversation } from "@src/storage/conversation_store";
+import type { Stored_conversation, Stored_turn } from "@src/storage/conversation_store";
+
+function turn(user_prompt: string): Stored_turn {
+  return {
+    turn_id: crypto.randomUUID(),
+    intent_id: "discuss",
+    user_prompt,
+    turn_status: "complete",
+    created_at: "2026-03-12T12:00:00.000Z",
+  };
+}
 
 // Noon UTC keeps the local calendar date the same in every time zone the tests may run in.
 function conversation(
@@ -18,10 +28,9 @@ function conversation(
     conversation_id,
     user_id: "u1",
     intent_id: "discuss",
-    first_prompt_line: `first line of ${conversation_id}`,
     created_at,
     conversation_opening: { role: "user", content: "opening" },
-    turns: [],
+    turns: [turn(`first line of ${conversation_id}`)],
     ...extra,
   };
 }
@@ -69,13 +78,13 @@ describe("conversation_history_overview — render_conversation_history_overview
   });
 
   it("names an untitled conversation with a placeholder", () => {
-    const blank = conversation("blank", "2026-01-01T12:00:00.000Z", { first_prompt_line: "" });
+    const blank = conversation("blank", "2026-01-01T12:00:00.000Z", { turns: [] });
     expect(history_title_of(blank)).toBe("(untitled)");
     expect(render_conversation_history_overview([blank], [])).toContain("(untitled) (conversation_id: blank)");
   });
 
   it("escapes a stray shown_in_chat marker in a title", () => {
-    const tricky = conversation("tricky", "2026-01-01T12:00:00.000Z", { first_prompt_line: "<shown_in_chat> x" });
+    const tricky = conversation("tricky", "2026-01-01T12:00:00.000Z", { turns: [turn("<shown_in_chat> x")] });
     expect(render_conversation_history_overview([tricky], [])).not.toContain("<shown_in_chat>");
   });
 });

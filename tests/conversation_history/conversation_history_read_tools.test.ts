@@ -38,7 +38,6 @@ function conversation(
     conversation_id,
     user_id: "u1",
     intent_id: "discuss",
-    first_prompt_line: `first line of ${conversation_id}`,
     created_at,
     conversation_opening: { role: "user", content: "opening" },
     turns: [],
@@ -162,7 +161,7 @@ describe("conversation_history_read_tools — search", () => {
   it("caps the listing and says so", () => {
     const many = Array.from({ length: search_result_cap + 5 }, (_, index) =>
       conversation(`c${index}`, `2026-01-${String((index % 28) + 1).padStart(2, "0")}T12:00:00.000Z`, {
-        first_prompt_line: "the same phrase each time",
+        turns: [turn("the same phrase each time", "a reply")],
       }),
     );
     const result = evaluate_conversation_history_read_tool(
@@ -176,11 +175,11 @@ describe("conversation_history_read_tools — search", () => {
 });
 
 describe("conversation_history_read_tools — find_excerpts", () => {
-  it("cuts an excerpt around each match, marks the cuts, and never repeats one", () => {
-    const long = `${"a".repeat(100)} needle ${"b".repeat(100)}`;
+  const long_around_a_needle = `${"a".repeat(100)} needle ${"b".repeat(100)}`;
+
+  it("cuts an excerpt around each match and marks the cuts", () => {
     const with_match = conversation("x", "2026-01-01T12:00:00.000Z", {
-      first_prompt_line: long,
-      turns: [turn(long, "nothing here")],
+      turns: [turn(long_around_a_needle, "nothing here")],
     });
     const excerpts = find_excerpts(with_match, "needle");
     expect(excerpts).toHaveLength(1);
@@ -189,9 +188,15 @@ describe("conversation_history_read_tools — find_excerpts", () => {
     expect(excerpts[0]).toContain("needle");
   });
 
+  it("never repeats an excerpt that two texts of the conversation produce alike", () => {
+    const echoed = conversation("x", "2026-01-01T12:00:00.000Z", {
+      turns: [turn(long_around_a_needle, long_around_a_needle)],
+    });
+    expect(find_excerpts(echoed, "needle")).toHaveLength(1);
+  });
+
   it("returns at most three excerpts per conversation", () => {
     const repeated = conversation("x", "2026-01-01T12:00:00.000Z", {
-      first_prompt_line: "one",
       turns: [turn("needle needle needle needle", "needle")],
     });
     expect(find_excerpts(repeated, "needle").length).toBeLessThanOrEqual(3);

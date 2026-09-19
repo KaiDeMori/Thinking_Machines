@@ -21,7 +21,6 @@ function conversation(turns: Stored_turn[]): Stored_conversation {
     conversation_id: "c1",
     user_id: "u1",
     intent_id: "discuss",
-    first_prompt_line: "",
     created_at: "2026-03-12T12:00:00.000Z",
     conversation_opening: { role: "user", content: "opening" },
     turns,

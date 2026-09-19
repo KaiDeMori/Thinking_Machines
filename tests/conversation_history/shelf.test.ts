@@ -1,9 +1,20 @@
 import { describe, it, expect } from "vitest";
 
-import { build_shelf_regions, shelf_title_of } from "@src/conversation_history/shelf";
+import { build_shelf_regions, first_prompt_line_of, shelf_title_of } from "@src/conversation_history/shelf";
 import type { Stored_conversation_category } from "@src/storage/conversation_category_store";
-import type { Stored_conversation } from "@src/storage/conversation_store";
+import type { Stored_conversation, Stored_turn } from "@src/storage/conversation_store";
 
+function turn(user_prompt: string): Stored_turn {
+  return {
+    turn_id: crypto.randomUUID(),
+    intent_id: "discuss",
+    user_prompt,
+    turn_status: "complete",
+    created_at: "2026-03-12T12:00:00.000Z",
+  };
+}
+
+// The prompt of the first turn is where the shelf title of an unsorted conversation comes from, so every fixture carries one.
 function conversation(
   conversation_id: string,
   created_at: string,
@@ -13,10 +24,9 @@ function conversation(
     conversation_id,
     user_id: "u1",
     intent_id: "discuss",
-    first_prompt_line: `first line of ${conversation_id}`,
     created_at,
     conversation_opening: { role: "user", content: "opening" },
-    turns: [],
+    turns: [turn(`first line of ${conversation_id}`)],
     ...extra,
   };
 }
@@ -88,6 +98,49 @@ describe("shelf — shelf_title_of", () => {
   });
 
   it("is empty when neither is set", () => {
-    expect(shelf_title_of(conversation("empty", "2026-01-01T00:00:00.000Z", { first_prompt_line: "" }))).toBe("");
+    expect(shelf_title_of(conversation("empty", "2026-01-01T00:00:00.000Z", { turns: [] }))).toBe("");
+  });
+});
+
+describe("shelf — first_prompt_line_of", () => {
+  function with_prompt(user_prompt: string): Stored_conversation {
+    return conversation("c", "2026-01-01T00:00:00.000Z", { turns: [turn(user_prompt)] });
+  }
+
+  it("uses the opening words as written when they are short", () => {
+    expect(first_prompt_line_of(with_prompt("Why is the sky blue?"))).toBe("Why is the sky blue?");
+  });
+
+  it("takes the first non-empty line and collapses inner whitespace", () => {
+    expect(first_prompt_line_of(with_prompt("\n  How   do tides\twork?  \nand the moon"))).toBe("How do tides work?");
+  });
+
+  it("keeps a long opening whole up to the ceiling", () => {
+    const long_prompt = "a".repeat(200);
+    expect(first_prompt_line_of(with_prompt(long_prompt))).toBe(long_prompt);
+  });
+
+  it("truncates an opening beyond the ceiling with an ellipsis", () => {
+    const line = first_prompt_line_of(with_prompt("a".repeat(400)));
+    expect(line.endsWith("…")).toBe(true);
+    expect(line.length).toBeLessThanOrEqual(301);
+  });
+
+  it("reads the first turn and ignores the ones after it", () => {
+    const talk = conversation("talk", "2026-01-01T00:00:00.000Z", {
+      turns: [turn("Why do tides happen?"), turn("And what about the moon?")],
+    });
+    expect(first_prompt_line_of(talk)).toBe("Why do tides happen?");
+  });
+
+  it("skips a leading turn whose prompt holds no words", () => {
+    const talk = conversation("talk", "2026-01-01T00:00:00.000Z", {
+      turns: [turn("   "), turn("Why do tides happen?")],
+    });
+    expect(first_prompt_line_of(talk)).toBe("Why do tides happen?");
+  });
+
+  it("is empty for a conversation that has no turn yet", () => {
+    expect(first_prompt_line_of(conversation("fresh", "2026-01-01T00:00:00.000Z", { turns: [] }))).toBe("");
   });
 });

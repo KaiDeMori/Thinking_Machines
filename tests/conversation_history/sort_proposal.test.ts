@@ -15,7 +15,6 @@ function conversation(conversation_id: string, extra: Partial<Stored_conversatio
     conversation_id,
     user_id: "u1",
     intent_id: "discuss",
-    first_prompt_line: `first line of ${conversation_id}`,
     created_at: "2026-03-12T12:00:00.000Z",
     conversation_opening: { role: "user", content: "opening" },
     turns: [
