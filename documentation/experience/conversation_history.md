@@ -145,7 +145,7 @@ Deletion stays the person's own act on Home. Otis never deletes.
 
 ## Strings
 
-English only; the German catalog carries the English text as placeholders (`platform/internationalisation.md`, Known gaps).
+English and German (`platform/internationalisation.md`, Known gaps, for the German vocabulary).
 
 - `home` — the unsorted heading, the delete tooltip, the delete confirmation with the shelf title.
 - `conversation.sort_conversation` — the action label.

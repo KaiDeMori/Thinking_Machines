@@ -33,12 +33,6 @@ Because every onboarding screen after it is localised, language is the first ste
 
 ## Known gaps
 
-German authored prose (the longer onboarding, welcome, and intent-question strings) is a first-pass draft awaiting native-speaker review; the English remains the reference. Authoring and translation are continuous craft, never a gate.
+German authored prose (the longer onboarding, welcome, and intent-question strings) and the conversation history's German strings are first-pass drafts awaiting native-speaker review; the English remains the reference. Authoring and translation are continuous craft, never a gate.
 
-The conversation history's strings carry their English text as placeholders in the German catalog, awaiting the German pass:
-
-- `home.unsorted_heading`, `home.delete_conversation`, `home.confirm_delete_conversation`
-- `conversation.sort_conversation`
-- the whole `sort_dialog` section
-- the whole `conversation_history` section (the three statement sentences)
-- `conversation_start.intent_questions.talked_about`
+The German vocabulary of the conversation history: a conversation is a "Thema", a category a "Kategorie", and the sort action "einsortieren" — the same words in the shelf, the dialog, and the statement sentences.
