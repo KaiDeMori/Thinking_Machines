@@ -1,4 +1,6 @@
 import { current_UI_strings } from "../localisation/current_UI_strings";
+import { language_hint_for_locale } from "../localisation/language_hint";
+import { resolve_locale_id } from "../localisation/locale";
 import {
   create_category,
   read_categories_for_user,
@@ -10,6 +12,7 @@ import {
   type Stored_conversation,
 } from "../storage/conversation_store";
 import { read_stored_api_key } from "../storage/technical_config_storage";
+import { read_current_user } from "../storage/user_store";
 import { open_sort_conversation_dialog } from "./sort_conversation_dialog";
 import { request_sort_proposal, type Sort_proposal_outcome } from "./sort_proposal";
 
@@ -56,5 +59,6 @@ async function request_proposal_for(conversation: Stored_conversation): Promise<
     read_conversations_for_user(conversation.user_id),
     read_categories_for_user(conversation.user_id),
   ]);
-  return request_sort_proposal(api_key, conversation, conversations, categories);
+  const language = language_hint_for_locale(resolve_locale_id(read_current_user()?.language ?? null));
+  return request_sort_proposal(api_key, conversation, conversations, categories, language);
 }

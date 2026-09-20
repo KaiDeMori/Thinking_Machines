@@ -99,7 +99,7 @@ Unsorted
 - If the proposal call fails or is refused, the fields open empty and editable with one quiet line saying so. Sorting works without the model.
 - The Sort button carries the submit-shortcut marker, so Enter in a text field and Ctrl+Enter in the summary submit.
 
-**The proposal call.** `sort_proposal.ts`, `request_sort_proposal`. One `call_model` request on `auxiliary_model` with a JSON schema `output_format` — `{ title, summary, category }`, all required, `additionalProperties: false` — parsed with `extract_structured_output` and validated by `parse_sort_proposal` (a title and a category are required, every field trimmed). Usage purpose `sort_proposal` with the `conversation_id`. The instruction lives in `src/conversation_history/prompts/sort_proposal_instruction.md`, in the technical register. The context has two labelled sections: the conversation history overview without the conversation being sorted, and the abbreviated transcript of that conversation with a reply head of 400 characters. The returned category name goes through the matching rule; an unmatched name means a new category. The instruction says nothing about language; the model decides.
+**The proposal call.** `sort_proposal.ts`, `request_sort_proposal`. One `call_model` request on `auxiliary_model` with a JSON schema `output_format` — `{ title, summary, category }`, all required, `additionalProperties: false` — parsed with `extract_structured_output` and validated by `parse_sort_proposal` (a title and a category are required, every field trimmed). Usage purpose `sort_proposal` with the `conversation_id`. The instruction lives in `src/conversation_history/prompts/sort_proposal_instruction.md`, in the technical register. The context has two labelled sections: the conversation history overview without the conversation being sorted, and the abbreviated transcript of that conversation with a reply head of 400 characters. The returned category name goes through the matching rule; an unmatched name means a new category. The instruction names the interface language, taken from the language hint (`platform/internationalisation.md`, The seam), and asks for the title, the summary, and a new category name in it; an existing category keeps its listed spelling. The sort fields are shelf text and follow the language selector like the shelf's catalog strings; the conversation itself keeps its freedom through Otis's soft hint. The instruction carries the language as a `{{language}}` slot, filled by `build_sort_proposal_instruction`.
 
 ## The renderers
 
@@ -164,7 +164,7 @@ Defaults set in the design and kept after the user's sessions. Each is one small
 - The count in a folded category's summary line only.
 - The delete control's colour: soft ink at rest, `--color-danger` on hover.
 - The "Unsorted" heading shown even when no category exists yet.
-- The proposal's language: left to the model.
+- The proposal's language: the interface language, firm. The person edits or types the fields when they want them different.
 - The read tools stay silent in chat.
 - The reply head lengths: 400 characters for the proposal, 800 for the read tool; the search cap of twenty.
 - The search's reading is explicit: mode and case handling are required parameters with no default; no automatic fallback from one reading to another.

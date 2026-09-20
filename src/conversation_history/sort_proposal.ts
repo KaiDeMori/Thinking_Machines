@@ -1,6 +1,7 @@
 import { auxiliary_model } from "../anthropic/anthropic_models";
 import { call_model, extract_structured_output } from "../anthropic/call_model";
 import { create_logger } from "../diagnostics/otis_log";
+import { fill_template } from "../otis/text_template";
 import type { Stored_conversation_category } from "../storage/conversation_category_store";
 import type { Stored_conversation } from "../storage/conversation_store";
 import { render_abbreviated_transcript } from "./abbreviated_transcript";
@@ -37,12 +38,22 @@ const sort_proposal_schema = {
 
 type Call_model_fn = typeof call_model;
 
-// One structured-output request on the auxiliary model. The returned category is a name; matching it against the existing categories is the caller's, through the one matching rule.
+export const sort_proposal_instruction_keys = ["language"] as const;
+export type Sort_proposal_instruction_values = Record<(typeof sort_proposal_instruction_keys)[number], string>;
+
+// Exported so the test can assert the filled text without a model call.
+export function build_sort_proposal_instruction(language: string): string {
+  const values: Sort_proposal_instruction_values = { language };
+  return fill_template(sort_proposal_instruction, values);
+}
+
+// One structured-output request on the auxiliary model. The returned category is a name; matching it against the existing categories is the caller's, through the one matching rule. The instruction names the interface language, the shelf's language.
 export async function request_sort_proposal(
   api_key: string,
   conversation: Stored_conversation,
   conversations: readonly Stored_conversation[],
   categories: readonly Stored_conversation_category[],
+  language: string,
   call: Call_model_fn = call_model,
 ): Promise<Sort_proposal_outcome> {
   const outcome = await call(
@@ -50,7 +61,7 @@ export async function request_sort_proposal(
     {
       model: auxiliary_model,
       max_tokens: sort_proposal_max_tokens,
-      instruction: sort_proposal_instruction,
+      instruction: build_sort_proposal_instruction(language),
       context: build_sort_proposal_context(conversation, conversations, categories),
       output_format: { type: "json_schema", schema: sort_proposal_schema },
     },

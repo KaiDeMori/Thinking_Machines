@@ -1,11 +1,14 @@
 import { describe, it, expect } from "vitest";
 
+import sort_proposal_instruction_source from "@src/conversation_history/prompts/sort_proposal_instruction.md?raw";
 import type { Call_model_options } from "@src/anthropic/call_model";
 import type { Message } from "@src/anthropic/anthropic_types";
 import {
   build_sort_proposal_context,
+  build_sort_proposal_instruction,
   parse_sort_proposal,
   request_sort_proposal,
+  sort_proposal_instruction_keys,
 } from "@src/conversation_history/sort_proposal";
 import type { Stored_conversation_category } from "@src/storage/conversation_category_store";
 import type { Stored_conversation } from "@src/storage/conversation_store";
@@ -88,6 +91,7 @@ describe("sort_proposal — request_sort_proposal", () => {
       sorted,
       [sorted],
       [physics],
+      "German",
       async (_api_key, options) => {
         seen_options = options;
         return {
@@ -98,16 +102,16 @@ describe("sort_proposal — request_sort_proposal", () => {
     );
     expect(outcome).toEqual({ status: "proposed", proposal: { title: "Tides", summary: "The moon.", category: "Physics" } });
     expect(seen_options!.output_format?.type).toBe("json_schema");
-    expect(seen_options!.instruction.length).toBeGreaterThan(0);
+    expect(seen_options!.instruction).toBe(build_sort_proposal_instruction("German"));
   });
 
   it("reports a refusal as refused", async () => {
-    const outcome = await request_sort_proposal("key", sorted, [sorted], [], async () => ({ status: "refused" }));
+    const outcome = await request_sort_proposal("key", sorted, [sorted], [], "German", async () => ({ status: "refused" }));
     expect(outcome).toEqual({ status: "refused" });
   });
 
   it("reports a request failure with its detail", async () => {
-    const outcome = await request_sort_proposal("key", sorted, [sorted], [], async () => ({
+    const outcome = await request_sort_proposal("key", sorted, [sorted], [], "German", async () => ({
       status: "request_failed",
       detail: "offline",
     }));
@@ -115,10 +119,30 @@ describe("sort_proposal — request_sort_proposal", () => {
   });
 
   it("reports an unparseable reply as failed", async () => {
-    const outcome = await request_sort_proposal("key", sorted, [sorted], [], async () => ({
+    const outcome = await request_sort_proposal("key", sorted, [sorted], [], "German", async () => ({
       status: "message_ready",
       message: message_with_text("not json"),
     }));
     expect(outcome.status).toBe("failed");
+  });
+});
+
+describe("sort_proposal — the authored markdown", () => {
+  it("every placeholder in the instruction is one of the declared keys", () => {
+    const placeholders = [...sort_proposal_instruction_source.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1]);
+    for (const placeholder of placeholders) {
+      expect(
+        (sort_proposal_instruction_keys as readonly string[]).includes(placeholder),
+        `instruction uses {{${placeholder}}} with no matching key`,
+      ).toBe(true);
+    }
+  });
+});
+
+describe("sort_proposal — build_sort_proposal_instruction", () => {
+  it("fills the language slot and leaves no placeholder unfilled", () => {
+    const instruction = build_sort_proposal_instruction("German");
+    expect(instruction).toContain("Write the title, the summary, and a new category name in German.");
+    expect(instruction).not.toContain("{{");
   });
 });

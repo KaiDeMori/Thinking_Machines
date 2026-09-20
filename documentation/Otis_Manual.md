@@ -93,7 +93,7 @@ A turn that fails shows a notice in place of the reply, described under When som
 
 ### Sorting a conversation
 
-`Sort conversation` in the top-right corner opens a dialog for the conversation's title, summary, and category. On an unsorted conversation Otis proposes all three; a sorted conversation opens with its stored values. `Propose again` requests a fresh proposal. A new category name that matches an existing category, ignoring case and surplus spaces, selects that category. A conversation can be sorted again at any time.
+`Sort conversation` in the top-right corner opens a dialog for the conversation's title, summary, and category. On an unsorted conversation Otis proposes all three; a sorted conversation opens with its stored values. The proposal is written in the interface language. `Propose again` requests a fresh proposal. A new category name that matches an existing category, ignoring case and surplus spaces, selects that category. A conversation can be sorted again at any time.
 
 ## Thinking visuals
 
