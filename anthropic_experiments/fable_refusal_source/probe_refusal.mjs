@@ -15,7 +15,7 @@ const candidate_description_file = process.argv[3] ? join(script_directory, proc
 const results_path = join(
   script_directory,
   candidate_description_file
-    ? `results_candidate_${detail_tool_name}.json`
+    ? `results_${process.argv[3].replace(/\.local$/, "")}.json`
     : detail_tool_name
       ? `results_tool_${detail_tool_name}.json`
       : "results.json",
@@ -301,6 +301,23 @@ function is_custom_tool(tool) {
   return "input_schema" in tool;
 }
 
+// A candidate file holds one description, or several under `## name` headings, each named for the console line.
+function parse_candidates(file_text) {
+  const text = normalise_newlines(file_text).trim();
+  if (!text.startsWith("## ")) return [{ name: "single", text }];
+  return text
+    .split(/^## /m)
+    .filter(Boolean)
+    .map((section) => {
+      const newline_index = section.indexOf("\n");
+      return {
+        name: section.slice(0, newline_index).trim(),
+        text: section.slice(newline_index + 1).trim(),
+      };
+    })
+    .filter((candidate) => candidate.text.length > 0);
+}
+
 function with_tool_description(request, tool_name, description) {
   const variant = structuredClone(request);
   variant.tools = variant.tools.map((tool) => (tool.name === tool_name ? { ...tool, description } : tool));
@@ -385,9 +402,11 @@ async function run() {
       console.error(`No candidate description file: ${candidate_description_file}`);
       return;
     }
-    const candidate = readFileSync(candidate_description_file, "utf8").trim();
-    stage_summary(`candidate description for ${detail_tool_name}`);
-    await send(`${detail_tool_name} with the candidate description, full request`, with_tool_description(without_cache_markers(base), detail_tool_name, candidate));
+    const candidates = parse_candidates(readFileSync(candidate_description_file, "utf8"));
+    stage_summary(`${candidates.length} candidate description(s) for ${detail_tool_name}, each in the full request`);
+    for (const candidate of candidates) {
+      await send(`${detail_tool_name} candidate ${candidate.name}`, with_tool_description(without_cache_markers(base), detail_tool_name, candidate.text));
+    }
     return;
   }
 

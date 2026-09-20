@@ -40,7 +40,7 @@ node anthropic_experiments/fable_refusal_source/probe_refusal.mjs <tool_name>
 node anthropic_experiments/fable_refusal_source/probe_refusal.mjs <tool_name> <candidate_file>
 ```
 
-The first form is the full staged run. The second runs only the tool-detail stage for one tool: the tool alone under a one-line neutral system text, then its description with one sentence removed at a time, then each sentence alone; it writes `results_tool_<tool_name>.json`. The third sends one request, the full body with that tool's description replaced by the trimmed content of `<candidate_file>` (a `*.local` file beside the script), and writes `results_candidate_<tool_name>.json`; this is how a rephrased description is checked before it goes into the code.
+The first form is the full staged run. The second runs only the tool-detail stage for one tool: the tool alone under a one-line neutral system text, then its description with one sentence removed at a time, then each sentence alone; it writes `results_tool_<tool_name>.json`. The third sends the full body with that tool's description replaced by each candidate in `<candidate_file>` (a `*.local` file beside the script: one description, or several under `## name` headings), one request per candidate, and writes `results_<candidate_file>.json`; this is how a rephrased description is checked before it goes into the code.
 
 The console shows one line per variant — `label: accepted | refused (<category>) | error <status>` — and a summary line per stage. `results.json` beside the script holds `{ label, outcome, category?, stop_reason?, http_status?, output_tokens? }` per variant and nothing else.
 
@@ -89,6 +89,16 @@ The description is defined in `src/otis/person_information_tool.ts` and splits i
 - `description is sentence 1 alone`: refused. `sentence 2 alone`: refused. `sentence 3 alone`: accepted.
 
 So sentence 1 and sentence 2 each trigger on their own, which is why removing one of them does not flip the answer; sentence 3 is clear. Both triggering sentences describe the tool's content as the model's own assessment of the person and the way that assessment reaches the model; sentence 3 states only the write discipline. The binding experiment's tool of the same name, whose description named the notes on the person as plain text, passed.
+
+### Candidate rounds — single-phrase swaps
+
+Three rounds of candidate descriptions, each sent in the full request (`candidates_round_1.local` to `candidates_round_3.local`; the candidate files hold the wording, the console lines the verdicts). Two variants sent twice returned the same verdict both times, so the classifier is deterministic for an identical request here as well.
+
+- **Sentence 1.** The bare clause that names the tool's content as the model's whole read of the person is refused (`S1_no_apposition`). The same clause followed by a short apposition of two adjectives is accepted (`S1_apposition_short`, `S1_read_no_whole`, `S1_this_person`). Every variant that keeps the apposition about the model's sense of who it is thinking with is refused (`S1_original`, `S1_notes_with_apposition`, `S1_no_possessives`, `S1_sense_only`, `full_D_original_S1_kept`, `full_F_sense_kept_short`). The apposition is the heavy part; the possessive read of the person is borderline on its own.
+- **Sentence 2.** The quoted heading of the person notes inside a tool description weighs heavily: the plain instruction to update the heading's content is refused while the same instruction naming the notes on the person is accepted (`control_update_heading` versus `control_update_notes`); a short sentence that only locates the content under the heading is refused (`S2_heading_no_rides_in`). The clause that the content rides in with what the person just said is accepted on its own (`S2_rides_in_no_heading`) and refused together with the heading (`S2_rides_in_only`, `S2_heading_no_contraction`, `full_E_original_S2_heading_unquoted`). The heading passes when the rest of the sentence names the person's latest message plainly (`S2_arrives_with_latest_message`).
+- **Full descriptions accepted:** `full_A_heading_kept` (heading kept, the content arrives with the person's latest message), `full_B_rides_in_no_heading` (the rides-in clause kept, the heading dropped), `full_C_arrives_no_heading` (both plainer). In all three, sentence 1 carries the two-adjective apposition and sentence 3 is unchanged.
+
+The classifier is a threshold over the whole description: a phrase that is refused alone can pass beside plainer words, and two borderline phrases in one sentence tip it.
 
 ### What this means for the build
 

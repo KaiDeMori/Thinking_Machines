@@ -1,0 +1,48 @@
+[
+  {
+    "label": "person_information_write candidate full_A_heading_kept",
+    "stop_reason": "max_tokens",
+    "output_tokens": 64,
+    "outcome": "accepted"
+  },
+  {
+    "label": "person_information_write candidate full_B_rides_in_no_heading",
+    "stop_reason": "max_tokens",
+    "output_tokens": 64,
+    "outcome": "accepted"
+  },
+  {
+    "label": "person_information_write candidate full_C_arrives_no_heading",
+    "stop_reason": "max_tokens",
+    "output_tokens": 64,
+    "outcome": "accepted"
+  },
+  {
+    "label": "person_information_write candidate full_D_original_S1_kept",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "person_information_write candidate full_E_original_S2_heading_unquoted",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "person_information_write candidate full_F_sense_kept_short",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "person_information_write candidate full_G_read_of_them",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  }
+]
