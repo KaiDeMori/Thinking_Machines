@@ -14,26 +14,20 @@ In the app, `classify_model_response` (`src/anthropic/model_response_outcome.ts`
 
 On `claude-fable-5-1`, every conversation turn and the meeting turn is refused with category `reasoning_extraction`, before any output. Observed in the browser with the app's full request at effort `high`: an ordinary factual question on the `learn_about` intent, and the first answer in the meeting. Opus 5 at effort `max` and Sonnet 5 run the same requests without refusal.
 
-What the binding experiment (`anthropic_experiments/thinking_block_binding/`) established on Fable at effort `high`, with the same beta header and binding field the app now sends and a `person_information_write` tool present: a short system prompt in Otis's own register was accepted; a system prompt that described itself as a test fixture for an API experiment was refused with the same category, before any output. So neither the request shape nor the idea of Otis is the trigger. Something in the app's own request content is, and which part is unknown.
+The source is found (`anthropic_experiments/fable_refusal_source/`, Findings): the description of the `person_information_write` tool (`src/otis/person_information_tool.ts`). Removing that one tool from the refused request flips it to accepted; removing any other tool does not; the tool alone, under a one-line neutral system text and one short question, is refused. Of its three sentences, the first two each trigger on their own; the third does not. Both triggering sentences describe the tool's content as the model's own assessment of the person and how that assessment reaches the model. A description of the same tool that named the content as plain notes on the person passed in the binding experiment.
 
-Ruled out: the meeting-specific layers (the ordinary turn is refused too) and the person's own text (a benign about-me answer, unchanged from earlier sessions on other models). Early Fable tests long before the notebook ran a different app with different prose and are no evidence either way.
-
-Suspects, by location and never quoted here:
-
-- `otis/Otis.md`, the bold paragraph about numbers, its closing sentences: they describe what the model discloses and withholds about its own working process.
-- `otis/Otis.md`, the second paragraph: the sentence about answering plainly when asked what it is, and the open question that follows.
-- `otis/chat_legend.md`: the sentence listing what the person cannot see, which names the instructions themselves.
-- The tool descriptions composed on every turn: the ruse_generator tool (an activity about altered statements), the conversation-history tools, the manual tool, and the realm tool with its roster.
-- The beta header `thinking-binding-controls-2026-08-01` with `thinking.block_binding`: weak, since the experiment passed with both, but it is the one part of the request shape that is new and it names thinking.
+Cleared by the same run: the request shape (the binding beta and field, the cache markers, the thinking configuration, the effort), the whole system text (the persona prose, the chat legend, the intent, the notebook stance, the language hint), the conversation (the opening, the recall message with the notes on the person, the person's own text), and every other tool description. The system text and the recall message carry paragraphs about the same content under the same heading and were accepted once the tool was gone, so the classifier reads tool descriptions with a lower threshold than the system text.
 
 ## Working rules on this problem
 
 - Never paste the persona prose or a refused request body into a chat with a Fable-based agent. The same classifier reads that chat, and a quoted trigger ends the session. Refer to lines by file and paragraph. A probe prints pass or refuse per variant and maps a triggering paragraph to its file and paragraph index itself, so the text never reaches the chat.
+- The user creates every `*.local` input file, never an agent: the harness reports later changes to a file an agent created into that agent's context, whole, which is how the refused request body reached the chat once despite the rule above.
+- A tool description is a request text like any other, and the classifier weighs it more heavily than the system text. New or changed tool descriptions on Fable are checked with the probe's candidate form before they go into the code.
 - A refusal before output is not billed: zero output tokens observed, and Anthropic's documentation states the same. An accepted probe is billed. Keep every probe short: a small `max_tokens`, one request per variant, no loops that produce long outputs.
 - This is a private, non-commercial project on a limited budget. Every experiment is designed to answer its question in as few requests and as few output tokens as it can.
 
 ## Decisions
 
 - A fallback model is adopted for the tester release: when a turn is refused on Fable, it runs on the fallback model, and the person is told in the chat, briefly, that this happened. It is built after the source of the refusals is found, since with every request refused a fallback would run Otis on the fallback model throughout. Unverified before that work: whether Anthropic's server-side fallback covers this category (per-category routing is not published, and some categories decline with no fallback), and the permitted target models. The fallback model cannot read Fable's thinking blocks; the API drops them and reports `model_binding_mismatch`, which the binding field the app sends already accepts (`model_providers.md`, The conversation check).
-- Until the source is found, the tester release's defaults cannot be Fable.
-- If the source turns out to be a few sentences of the persona prose, the fix is authoring: keep the disposition, drop the description of the inner process. That is the user's craft, decided by the user.
+- Until the description is rephrased and the app is verified on Fable in the browser, the tester release's defaults cannot be Fable.
+- The fix is authoring: the two triggering sentences of the `person_information_write` description are rephrased to state what the tool stores as data, keeping the write discipline of the third sentence. That is the user's craft, decided by the user. The candidate is checked with the probe's candidate form (`anthropic_experiments/fable_refusal_source/README.md`, How to run) before it goes into the code, and the app is then tried on Fable in the browser.

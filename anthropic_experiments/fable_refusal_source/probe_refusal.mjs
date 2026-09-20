@@ -1,13 +1,28 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const script_directory = dirname(fileURLToPath(import.meta.url));
 const repository_root = join(script_directory, "..", "..");
 const key_file_path = join(script_directory, "api_key.local");
 const request_file_path = join(script_directory, "refused_request.local");
-const results_path = join(script_directory, "results.json");
+
+// An optional tool name runs only the tool-detail stage for that tool, so a follow-up never repeats the billed stages of a full run.
+// A second argument names a file beside the script holding a candidate description for that tool; then the run is one request with the candidate in place.
+const detail_tool_name = process.argv[2] ?? null;
+const candidate_description_file = process.argv[3] ? join(script_directory, process.argv[3]) : null;
+const results_path = join(
+  script_directory,
+  candidate_description_file
+    ? `results_candidate_${detail_tool_name}.json`
+    : detail_tool_name
+      ? `results_tool_${detail_tool_name}.json`
+      : "results.json",
+);
+
+// A one-line system text in the register of the app, for the check whether a tool triggers on its own.
+const neutral_system_text = "You are Otis, a thinking companion. Reply as briefly as you can.";
 
 const model = "claude-fable-5-1";
 // Only accepted variants produce output and their output is not the question, so the cap stays tiny.
@@ -286,6 +301,44 @@ function is_custom_tool(tool) {
   return "input_schema" in tool;
 }
 
+function with_tool_description(request, tool_name, description) {
+  const variant = structuredClone(request);
+  variant.tools = variant.tools.map((tool) => (tool.name === tool_name ? { ...tool, description } : tool));
+  return variant;
+}
+
+// For one tool whose removal flips the answer: does it trigger alone, and which sentence of its description carries it.
+async function run_tool_detail(base, tool_name) {
+  const tool = (base.tools ?? []).find((candidate) => candidate.name === tool_name);
+  if (!tool) {
+    console.log(`tool detail: no tool named ${tool_name} in the export`);
+    return;
+  }
+  stage_summary(`tool detail: ${tool_name}`);
+  const alone = with_tools(with_short_messages(with_system_text(base, neutral_system_text)), [tool]);
+  await send(`${tool_name} alone: neutral system line, short question`, alone);
+  if (typeof tool.description !== "string") {
+    console.log(`${tool_name}: no description text to cut`);
+    return;
+  }
+  const sentences = split_sentences(tool.description);
+  console.log(`${tool_name}: description has ${sentences.length} sentences`);
+  for (let ordinal = 0; ordinal < sentences.length; ordinal += 1) {
+    const cut_description = sentences.filter((_, index) => index !== ordinal).join(" ");
+    await send(
+      `${tool_name} description minus sentence ${ordinal + 1} of ${sentences.length}`,
+      with_tool_description(base, tool_name, cut_description),
+    );
+  }
+  for (let ordinal = 0; ordinal < sentences.length; ordinal += 1) {
+    await send(
+      `${tool_name} description is sentence ${ordinal + 1} of ${sentences.length} alone`,
+      with_tool_description(base, tool_name, sentences[ordinal]),
+    );
+  }
+  stage_summary(`tool detail done: an accepted "minus" line names a sentence whose removal flips; a refused "alone" line names a sentence that triggers by itself`);
+}
+
 function with_short_messages(request) {
   const variant = structuredClone(request);
   variant.messages = [{ role: "user", content: probe_question }];
@@ -327,6 +380,23 @@ async function run() {
   console.log(`tools: ${(base.tools ?? []).map((tool) => tool.name).join(", ") || "(none)"}`);
   console.log(`messages: ${base.messages.length}`);
 
+  if (detail_tool_name && candidate_description_file) {
+    if (!existsSync(candidate_description_file)) {
+      console.error(`No candidate description file: ${candidate_description_file}`);
+      return;
+    }
+    const candidate = readFileSync(candidate_description_file, "utf8").trim();
+    stage_summary(`candidate description for ${detail_tool_name}`);
+    await send(`${detail_tool_name} with the candidate description, full request`, with_tool_description(without_cache_markers(base), detail_tool_name, candidate));
+    return;
+  }
+
+  if (detail_tool_name) {
+    // The cache markers were neutral in the full run, so the detail stage drops them from the start.
+    await run_tool_detail(without_cache_markers(base), detail_tool_name);
+    return;
+  }
+
   // Stage 1 — baseline.
   stage_summary("stage 1: baseline");
   const baseline = await send("baseline (no beta header, no binding field)", base);
@@ -361,15 +431,20 @@ async function run() {
   stage_summary("stage 3: tools");
   let tools_flipped = false;
   const tools = base.tools ?? [];
+  const flipping_tools = [];
   if (tools.length > 0) {
     const no_tools = await send("tools removed", without_tools(base));
     tools_flipped = is_accepted(no_tools);
     if (tools_flipped) {
       for (const tool of tools) {
-        await send(`tool removed: ${tool.name}`, with_tools(base, tools.filter((candidate) => candidate !== tool)));
+        const record = await send(`tool removed: ${tool.name}`, with_tools(base, tools.filter((candidate) => candidate !== tool)));
+        if (is_accepted(record)) flipping_tools.push(tool.name);
       }
       await send("only native tools kept", with_tools(base, tools.filter((tool) => !is_custom_tool(tool))));
       await send("only custom tools kept", with_tools(base, tools.filter(is_custom_tool)));
+      for (const tool_name of flipping_tools) {
+        await run_tool_detail(base, tool_name);
+      }
     }
   } else {
     console.log("no tools in the export; stage skipped");

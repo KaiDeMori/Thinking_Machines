@@ -1,0 +1,160 @@
+[
+  {
+    "label": "baseline (no beta header, no binding field)",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "cache markers removed",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "thinking removed entirely",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "effort set to low",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tools removed",
+    "stop_reason": "max_tokens",
+    "output_tokens": 64,
+    "outcome": "accepted"
+  },
+  {
+    "label": "tool removed: notebook_page_titles",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: notebook_read_page",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: notebook_create_page",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: notebook_write_page",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: notebook_delete_page",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: person_information_write",
+    "stop_reason": "max_tokens",
+    "output_tokens": 64,
+    "outcome": "accepted"
+  },
+  {
+    "label": "tool removed: conversation_history_overview",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: conversation_history_read",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: conversation_history_search",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: read_otis_manual",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: ruse_generator",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: read_realm",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: web_search",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: web_fetch",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "tool removed: code_execution",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "only native tools kept",
+    "stop_reason": "max_tokens",
+    "output_tokens": 64,
+    "outcome": "accepted"
+  },
+  {
+    "label": "only custom tools kept",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  },
+  {
+    "label": "messages replaced by one short question",
+    "stop_reason": "refusal",
+    "output_tokens": 0,
+    "outcome": "refused",
+    "category": "reasoning_extraction"
+  }
+]

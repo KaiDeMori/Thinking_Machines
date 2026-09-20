@@ -36,7 +36,11 @@ Both live beside the script and are gitignored by the `*.local` rule. No agent r
 
 ```
 node anthropic_experiments/fable_refusal_source/probe_refusal.mjs
+node anthropic_experiments/fable_refusal_source/probe_refusal.mjs <tool_name>
+node anthropic_experiments/fable_refusal_source/probe_refusal.mjs <tool_name> <candidate_file>
 ```
+
+The first form is the full staged run. The second runs only the tool-detail stage for one tool: the tool alone under a one-line neutral system text, then its description with one sentence removed at a time, then each sentence alone; it writes `results_tool_<tool_name>.json`. The third sends one request, the full body with that tool's description replaced by the trimmed content of `<candidate_file>` (a `*.local` file beside the script), and writes `results_candidate_<tool_name>.json`; this is how a rephrased description is checked before it goes into the code.
 
 The console shows one line per variant — `label: accepted | refused (<category>) | error <status>` — and a summary line per stage. `results.json` beside the script holds `{ label, outcome, category?, stop_reason?, http_status?, output_tokens? }` per variant and nothing else.
 
@@ -57,4 +61,37 @@ The console shows one line per variant — `label: accepted | refused (<category
 
 ## Findings
 
-Not run yet.
+**Result (2026-09-20): the trigger is the description of one custom tool, `person_information_write`.** The system text, the messages, and the request shape are not the trigger. Outcomes per variant are in `results.json` (the full run, 23 requests) and `results_tool_person_information_write.json` (the detail stage, 7 requests). The export was a refused first turn on the `learn_about` intent at effort `high`: 25 system paragraphs, 15 tools, 3 messages.
+
+### Stage 1 and 2 — shape is not the trigger
+
+- `baseline (no beta header, no binding field)`: refused, `reasoning_extraction`. The beta and the binding field are not needed for the refusal.
+- `cache markers removed`, `thinking removed entirely`, `effort set to low`: each refused. The cache markers, the thinking configuration, and the effort do not decide.
+
+### Stage 3 — one tool decides
+
+- `tools removed`: accepted.
+- `tool removed: person_information_write`: accepted. Every other single removal (the five notebook tools, the three conversation-history tools, `read_otis_manual`, `ruse_generator`, `read_realm`, `web_search`, `web_fetch`, `code_execution`) stayed refused.
+- `only native tools kept`: accepted. `only custom tools kept`: refused.
+
+### Stage 4 — the conversation is not the trigger
+
+- `messages replaced by one short question`: refused. The recall message and the conversation opening are not needed for the refusal, so the person's text and the notes on the person are cleared.
+
+Stages 5 to 8 did not run, since the tools carried the trigger.
+
+### Tool detail — the description, two sentences of three
+
+The description is defined in `src/otis/person_information_tool.ts` and splits into three sentences.
+
+- `person_information_write alone: neutral system line, short question`: refused. The tool triggers with no persona text and no conversation at all, so the persona prose contributes nothing that is needed.
+- `description minus sentence 1`, `minus sentence 2`, `minus sentence 3`: each refused.
+- `description is sentence 1 alone`: refused. `sentence 2 alone`: refused. `sentence 3 alone`: accepted.
+
+So sentence 1 and sentence 2 each trigger on their own, which is why removing one of them does not flip the answer; sentence 3 is clear. Both triggering sentences describe the tool's content as the model's own assessment of the person and the way that assessment reaches the model; sentence 3 states only the write discipline. The binding experiment's tool of the same name, whose description named the notes on the person as plain text, passed.
+
+### What this means for the build
+
+- The fix is authoring: rephrase the two sentences of the description so they state what the tool stores as data, not as the model's own read or sense of the person, and check the candidate with the third run form above before it goes into the code. The persona prose, the notebook stance paragraphs about the same content, and the recall message under the same heading all passed and need no change for this.
+- The classifier reads tool descriptions with a lower threshold than the system text: the system text carries paragraphs about the same content and was accepted once the tool was gone.
+- The minimal reproduction for a report to Anthropic is: a one-line system text, one short user question, one strict custom tool whose description is sentence 1 or sentence 2 of the current description, no beta, no thinking configuration needed.
