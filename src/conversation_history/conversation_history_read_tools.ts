@@ -25,6 +25,13 @@ const excerpts_per_conversation = 3;
 const excerpt_radius = 60;
 const unsorted_category_label = "unsorted";
 
+export const search_modes = ["phrase", "any_word", "all_words", "regex"] as const;
+export type Search_mode = (typeof search_modes)[number];
+
+function is_search_mode(value: unknown): value is Search_mode {
+  return typeof value === "string" && (search_modes as readonly string[]).includes(value);
+}
+
 const no_tool_input = { type: "object", additionalProperties: false, properties: {}, required: [] } as const;
 
 // No prose layer stands behind these: the descriptions alone carry when to reach for them.
@@ -55,15 +62,23 @@ export const conversation_history_read_tools: Tool[] = [
   {
     name: conversation_history_search_tool_name,
     description:
-      "Search every previous conversation for a phrase, case-insensitively, across titles, summaries, prompts, and " +
-      "your replies. Each match comes back with its date, title, category, conversation_id, and short excerpts " +
-      "around the phrase. For the 'we talked about this before' moments when the overview alone does not say where.",
+      "Search every previous conversation across titles, summaries, prompts, and your replies. `mode` decides how " +
+      "`query` is read: `phrase` finds the query as one run of characters, so \"black hole\" also finds \"black holes\"; " +
+      "`any_word` splits the query on spaces and finds a conversation that contains at least one of the words; " +
+      "`all_words` splits the same way and needs every word somewhere in the conversation; `regex` reads the query as " +
+      "a JavaScript regular expression. `case_sensitive` applies to every mode. Each hit lists its date, title, category, " +
+      "conversation_id, and short excerpts around the matches. For the moments when the overview alone does not say " +
+      "where something was said.",
     strict: true,
     input_schema: {
       type: "object",
       additionalProperties: false,
-      properties: { query: { type: "string" } },
-      required: ["query"],
+      properties: {
+        query: { type: "string" },
+        mode: { type: "string", enum: search_modes },
+        case_sensitive: { type: "boolean" },
+      },
+      required: ["query", "mode", "case_sensitive"],
     },
   },
 ];
@@ -84,7 +99,13 @@ export function evaluate_conversation_history_read_tool(
         typeof input.conversation_id === "string" ? input.conversation_id.trim() : "",
       );
     case conversation_history_search_tool_name:
-      return search_conversations(snapshot, previous, typeof input.query === "string" ? input.query.trim() : "");
+      return search_conversations(
+        snapshot,
+        previous,
+        typeof input.query === "string" ? input.query.trim() : "",
+        input.mode,
+        input.case_sensitive,
+      );
     default:
       return { text: `Unknown tool '${tool_use.name}'.`, is_error: true };
   }
@@ -158,21 +179,34 @@ function search_conversations(
   snapshot: Conversation_history_snapshot,
   previous: Stored_conversation[],
   query: string,
+  mode: unknown,
+  case_sensitive: unknown,
 ): Text_tool_result {
   if (!query) return { text: "A query is required.", is_error: true };
+  if (!is_search_mode(mode)) {
+    return { text: `\`mode\` must be one of ${search_modes.join(", ")}.`, is_error: true };
+  }
+  if (typeof case_sensitive !== "boolean") {
+    return { text: "`case_sensitive` must be true or false.", is_error: true };
+  }
+  const matcher = build_search_matcher(query, mode, case_sensitive);
+  if ("error" in matcher) return { text: matcher.error, is_error: true };
+  const reading = reading_of(mode, query, case_sensitive);
   const hits: Search_hit[] = [...previous]
     .sort(compare_by_created_at)
     .reverse()
-    .map((conversation) => ({ conversation, excerpts: find_excerpts(conversation, query) }))
-    .filter((hit) => hit.excerpts.length > 0);
+    .flatMap((conversation) => {
+      const excerpts = match_conversation(conversation, matcher);
+      return excerpts === null ? [] : [{ conversation, excerpts }];
+    });
   if (hits.length === 0) {
-    return { text: `Nothing in the previous conversations matches "${query}".`, is_error: false };
+    return { text: `No previous conversation contains ${reading}.`, is_error: false };
   }
   const shown = hits.slice(0, search_result_cap);
   const intro =
     hits.length > shown.length
-      ? `${hits.length} conversations match "${query}"; the ${shown.length} newest are listed. Narrow the query for the rest.`
-      : `${hits.length} ${hits.length === 1 ? "conversation matches" : "conversations match"} "${query}":`;
+      ? `${hits.length} conversations contain ${reading}; the ${shown.length} newest are listed. Narrow the query for the rest.`
+      : `${hits.length} ${hits.length === 1 ? "conversation contains" : "conversations contain"} ${reading}:`;
   const listing = shown.map((hit) => render_search_hit(snapshot.categories, hit)).join("\n\n");
   return { text: `${intro}\n\n${listing}`, is_error: false };
 }
@@ -184,27 +218,127 @@ function render_search_hit(categories: readonly Stored_conversation_category[], 
   return [head, ...hit.excerpts.map((excerpt) => `  ${escape_shown_in_chat_markers(excerpt)}`)].join("\n");
 }
 
-// The phrase is matched case-insensitively over every text of the conversation, in the order title, summary, then each turn's prompt and reply; the same excerpt never repeats.
-export function find_excerpts(conversation: Stored_conversation, query: string): string[] {
-  const wanted = query.toLowerCase();
-  if (!wanted) return [];
+function reading_of(mode: Search_mode, query: string, case_sensitive: boolean): string {
+  let phrase: string;
+  switch (mode) {
+    case "phrase":
+      phrase = `the phrase "${query}"`;
+      break;
+    case "any_word":
+      phrase = `at least one of the words "${query}"`;
+      break;
+    case "all_words":
+      phrase = `all of the words "${query}"`;
+      break;
+    case "regex":
+      phrase = `the regular expression /${query}/`;
+      break;
+  }
+  return `${phrase} (${case_sensitive ? "case-sensitive" : "case-insensitive"})`;
+}
+
+interface Match_span {
+  start: number;
+  length: number;
+}
+
+// A token matcher runs over one already-collapsed text and reports every span it finds in that text, in ascending order.
+type Token_matcher = (text: string) => Match_span[];
+
+export interface Search_matcher {
+  readonly token_matchers: readonly Token_matcher[];
+  readonly needs_every_token: boolean;
+}
+
+export function build_search_matcher(
+  query: string,
+  mode: Search_mode,
+  case_sensitive: boolean,
+): Search_matcher | { error: string } {
+  switch (mode) {
+    case "phrase":
+      return { token_matchers: [substring_token_matcher(query, case_sensitive)], needs_every_token: false };
+    case "any_word":
+      return {
+        token_matchers: query.split(/\s+/).map((word) => substring_token_matcher(word, case_sensitive)),
+        needs_every_token: false,
+      };
+    case "all_words":
+      return {
+        token_matchers: query.split(/\s+/).map((word) => substring_token_matcher(word, case_sensitive)),
+        needs_every_token: true,
+      };
+    case "regex": {
+      try {
+        const pattern = new RegExp(query, case_sensitive ? "g" : "gi");
+        return { token_matchers: [regex_token_matcher(pattern)], needs_every_token: false };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return { error: `Invalid regular expression: ${message}` };
+      }
+    }
+  }
+}
+
+function substring_token_matcher(word: string, case_sensitive: boolean): Token_matcher {
+  const needle = case_sensitive ? word : word.toLowerCase();
+  return (text) => {
+    const haystack = case_sensitive ? text : text.toLowerCase();
+    const spans: Match_span[] = [];
+    let from = 0;
+    while (true) {
+      const at = haystack.indexOf(needle, from);
+      if (at === -1) break;
+      spans.push({ start: at, length: needle.length });
+      from = at + needle.length;
+    }
+    return spans;
+  };
+}
+
+// matchAll advances past a zero-length match by itself, so a pattern that can match empty cannot loop; such a match is skipped, since it has no excerpt to show.
+function regex_token_matcher(pattern: RegExp): Token_matcher {
+  return (text) => {
+    const spans: Match_span[] = [];
+    for (const match of text.matchAll(pattern)) {
+      if (match.index === undefined || match[0].length === 0) continue;
+      spans.push({ start: match.index, length: match[0].length });
+    }
+    return spans;
+  };
+}
+
+// Every text is scanned in full for every token before any excerpt is chosen, so the choice below depends only on round-robin order across tokens, never on where the scan happened to stop.
+export function match_conversation(conversation: Stored_conversation, matcher: Search_matcher): string[] | null {
   const texts = [
     conversation.title ?? "",
     conversation.summary ?? "",
     ...conversation.turns.flatMap((turn) => [turn.user_prompt, reply_text_of_transcript(turn.messages ?? [])]),
   ];
-  const excerpts = new Set<string>();
+  const spans_per_token: { collapsed: string; span: Match_span }[][] = matcher.token_matchers.map(() => []);
   for (const text of texts) {
     const collapsed = text.replace(/\s+/g, " ").trim();
-    const haystack = collapsed.toLowerCase();
-    let from = 0;
-    while (excerpts.size < excerpts_per_conversation) {
-      const at = haystack.indexOf(wanted, from);
-      if (at === -1) break;
-      excerpts.add(excerpt_around(collapsed, at, wanted.length));
-      from = at + wanted.length;
+    matcher.token_matchers.forEach((token_matcher, index) => {
+      for (const span of token_matcher(collapsed)) {
+        spans_per_token[index].push({ collapsed, span });
+      }
+    });
+  }
+  const qualifies = matcher.needs_every_token
+    ? spans_per_token.every((spans) => spans.length > 0)
+    : spans_per_token.some((spans) => spans.length > 0);
+  if (!qualifies) return null;
+  const excerpts = new Set<string>();
+  for (let round = 0; excerpts.size < excerpts_per_conversation; round++) {
+    let some_list_had_entry = false;
+    for (const spans of spans_per_token) {
+      if (excerpts.size >= excerpts_per_conversation) break;
+      const entry = spans[round];
+      if (!entry) continue;
+      some_list_had_entry = true;
+      excerpts.add(excerpt_around(entry.collapsed, entry.span.start, entry.span.length));
     }
-    if (excerpts.size >= excerpts_per_conversation) break;
+    if (!some_list_had_entry) break;
   }
   return [...excerpts];
 }
