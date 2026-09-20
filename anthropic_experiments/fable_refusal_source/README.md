@@ -100,6 +100,15 @@ Three rounds of candidate descriptions, each sent in the full request (`candidat
 
 The classifier is a threshold over the whole description: a phrase that is refused alone can pass beside plainer words, and two borderline phrases in one sentence tip it.
 
+### Open points — leeway from the threshold
+
+The accepted wording in the code (`full_A_heading_kept`) passes, and two of its parts sit close to the line:
+
+- Sentence 1 passes only with a plain tail behind the possessive read of the person: the bare clause was refused (`S1_no_apposition`), the clause with two adjectives accepted (`S1_apposition_short`). A plainer tail, or a subject that is not the model's read, would move the sentence further from the threshold. Candidates to try, one request each through the candidate form: the tail replaced by a plain statement of scope (the whole of it, in the model's own words); the read named as the notes on the person, as in the accepted control (`control_update_notes`).
+- Sentence 2 keeps the quoted heading, which weighs heavily on its own (`control_update_heading`, `S2_heading_no_rides_in`), and passes because the rest of the sentence is plain (`S2_arrives_with_latest_message`). Dropping the heading (`full_C_arrives_no_heading`) is the plainer alternative if the reference proves unnecessary for Otis in practice.
+
+The classifier moves. The candidate form is the re-check: the current description in the code, sent once, whenever Fable refuses a turn again or a new model tier arrives. Every new or changed tool description is checked the same way before it goes into the code.
+
 ### What this means for the build
 
 - The fix is authoring: rephrase the two sentences of the description so they state what the tool stores as data, not as the model's own read or sense of the person, and check the candidate with the third run form above before it goes into the code. The persona prose, the notebook stance paragraphs about the same content, and the recall message under the same heading all passed and need no change for this.

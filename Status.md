@@ -28,7 +28,7 @@ The Fable refusals are traced, fixed, and verified by the user in the browser on
 
 ## Next step
 
-Revisit the fallback decision in `documentation/platform/model_refusals.md` (whether a fallback model is still wanted for the tester release now that Fable runs) and, optionally, probe plainer tails for the first sentence of the `person_information_write` description to gain leeway from the threshold. Then M-Tester Step 1 (layout tuning) resumes.
+Two decisions for the user, both recorded as `[OPEN]` items in the roadmap: the fallback model on a refusal, per `Tasks/fallback_model.md` (the plan starts with the decision whether it is still wanted), and the leeway of the `person_information_write` description, per the Open points of `anthropic_experiments/fable_refusal_source/README.md`. Then M-Tester Step 1 (layout tuning) resumes.
 
 ## Pointers
 
