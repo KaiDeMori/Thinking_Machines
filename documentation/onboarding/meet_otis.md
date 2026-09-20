@@ -16,7 +16,7 @@ The text area is never focused by the page, neither on arrival nor after a reply
 
 ## Composition and tools
 
-The turn is composed as `character + chat_legend + meet_otis script + notebook_stance` for the system prompt, the script riding in the intent slot, with the recall message carrying the person information and notebook page titles (`otis/prompt_composition.md`). The tools are the notebook bundle, the person-information bundle, the realm bundle, and an `end_meeting` bundle (onboarding-only). It runs through the same tool loop as a conversation turn.
+The turn is composed as `character + chat_legend + meet_otis script + notebook_stance` for the system prompt, the script riding in the intent slot, with the recall message carrying the person information and notebook page titles (`otis/prompt_composition.md`). The recall message follows the same append-only rule as in a conversation (`otis/prompt_composition.md`, The conversation). The tools are the notebook bundle, the person-information bundle, the realm bundle, and an `end_meeting` bundle (onboarding-only). It runs through the same tool loop as a conversation turn.
 
 ## The close
 

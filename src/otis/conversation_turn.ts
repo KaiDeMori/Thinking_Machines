@@ -25,7 +25,7 @@ import {
   read_selected_reasoning_effort,
 } from "../storage/technical_config_storage";
 import { read_current_user } from "../storage/user_store";
-import { render_recall_message } from "./recall_message";
+import { recall_message_to_append, render_recall_message } from "./recall_message";
 import {
   read_active_conversation,
   record_send_attempt,
@@ -124,18 +124,20 @@ async function execute_pending_turn_unguarded(
   const new_user_message = compose_new_user_message(pending_turn.user_prompt);
 
   let outcome: Otis_reply_outcome;
+  let recall_message: Message_param | null = null;
   if (thinking_visuals_debug_mode_active()) {
     outcome = await resolve_thinking_visuals_debug_outcome();
   } else {
+    const replayed_turns = replayed_prefix_from_turns(prior_complete_turns);
     const user_context = await build_user_context_for_current_user();
-    const recall_message = render_recall_message(user_context);
+    recall_message = recall_message_to_append(render_recall_message(user_context), replayed_turns);
     outcome = await run_otis_turn({
       api_key,
       prose_layers: build_prose_layers(selected_intent),
       language_hint: user_context.language_hint,
       conversation_opening,
       recall_message,
-      replayed_turns: replayed_prefix_from_turns(prior_complete_turns),
+      replayed_turns,
       new_user_message,
       tool_bundles: [
         ...otis_tool_bundles(current_user.user_id),
@@ -153,7 +155,7 @@ async function execute_pending_turn_unguarded(
       usage_context: { purpose: "conversation_turn", conversation_id },
     });
   }
-  const turn_messages = compose_turn_transcript(new_user_message, outcome);
+  const turn_messages = compose_turn_transcript(recall_message, new_user_message, outcome);
   await write_tool_results_for_turn(pending_turn.turn_id, outcome.entries);
   if (outcome.status !== "reply_ready") {
     const failure_detail = describe_reply_failure(outcome);
@@ -232,10 +234,16 @@ export function replayed_prefix_from_turns(prior_turns: { messages?: Message_par
 
 // message_id is null only on the request-failure arms of Otis_reply_outcome — nothing was exchanged there, so replay skips the turn for free.
 export function compose_turn_transcript(
+  recall_message_to_append: Message_param | null,
   new_user_message: Message_param,
   outcome: Otis_reply_outcome,
 ): Message_param[] {
-  return outcome.message_id === null ? [] : [new_user_message, ...outcome.messages];
+  if (outcome.message_id === null) return [];
+  return [
+    ...(recall_message_to_append ? [recall_message_to_append] : []),
+    new_user_message,
+    ...outcome.messages,
+  ];
 }
 
 // Escaped so no stray <shown_in_chat> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries only the prompt.

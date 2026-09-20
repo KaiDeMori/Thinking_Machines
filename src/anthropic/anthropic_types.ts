@@ -3,10 +3,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 // The one seam onto the SDK's beta message surface. Every other module imports the message/tool/content/stop-reason surface from here and never from the SDK directly, so the eventual promotion out of beta is a one-file change. Transport/model-catalog concepts (Anthropic.ModelInfo, Anthropic.APIError, Anthropic.ErrorType) are unaffected by the endpoint move and stay direct SDK references at their call sites.
 
 export type Message_param = Anthropic.Beta.BetaMessageParam;
-export type Message = Anthropic.Beta.BetaMessage;
 export type Usage = Anthropic.Beta.BetaUsage;
-// The non-streaming variant — this app never streams.
-export type Message_create_params = Anthropic.Beta.MessageCreateParamsNonStreaming;
 export type Content_block_param = Anthropic.Beta.BetaContentBlockParam;
 export type Cache_control = Anthropic.Beta.BetaCacheControlEphemeral;
 export type Stop_reason = Anthropic.Beta.BetaStopReason;
@@ -26,5 +23,20 @@ export type Web_search_tool_result_block = Anthropic.Beta.BetaWebSearchToolResul
 export type Web_fetch_tool_result_block = Anthropic.Beta.BetaWebFetchToolResultBlock;
 export type Refusal_stop_details = Anthropic.Beta.BetaRefusalStopDetails;
 export type Output_config = Anthropic.Beta.BetaOutputConfig;
-export type Thinking_config_param = Anthropic.Beta.BetaThinkingConfigParam;
 export type Json_output_format = Anthropic.Beta.BetaJSONOutputFormat;
+
+// The installed SDK does not yet type the binding field on the thinking config, nor input_transformations on the response — typed here, at the one seam every module imports from, so the day the SDK types them is a one-file change.
+export type Thinking_block_binding = {
+  prefix_mismatch_behavior: "drop_block" | "error";
+};
+export type Thinking_config_param = Anthropic.Beta.BetaThinkingConfigParam & {
+  block_binding?: Thinking_block_binding;
+};
+// The non-streaming variant — this app never streams.
+export type Message_create_params = Omit<Anthropic.Beta.MessageCreateParamsNonStreaming, "thinking"> & {
+  thinking?: Thinking_config_param;
+};
+export type Input_transformation = { type: string; path: string; reason: string };
+export type Message = Anthropic.Beta.BetaMessage & {
+  input_transformations?: Input_transformation[];
+};

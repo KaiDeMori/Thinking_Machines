@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { auxiliary_model } from "@src/anthropic/anthropic_models";
+import { auxiliary_model, thinking_binding_controls_beta } from "@src/anthropic/anthropic_models";
 import type { Message_param, Tool_union } from "@src/anthropic/anthropic_types";
 import {
   assemble_otis_system_prompt,
@@ -146,6 +146,20 @@ describe("assemble_otis_prompt", () => {
 
   it("sends an explicit thinking display, never left to the API's own default", () => {
     const request = assemble_otis_prompt({ ...base_input, tools: [] });
-    expect(request.thinking).toEqual({ type: "adaptive", display: "omitted" });
+    expect(request.thinking).toEqual({
+      type: "adaptive",
+      display: "omitted",
+      block_binding: { prefix_mismatch_behavior: "drop_block" },
+    });
+  });
+
+  it("carries the thinking-binding beta on every request it builds", () => {
+    const request = assemble_otis_prompt({ ...base_input, tools: [] });
+    expect(request.betas).toEqual([thinking_binding_controls_beta]);
+  });
+
+  it("sets the drop_block behaviour on the thinking config's binding field", () => {
+    const request = assemble_otis_prompt({ ...base_input, tools: [] });
+    expect(request.thinking?.block_binding?.prefix_mismatch_behavior).toBe("drop_block");
   });
 });

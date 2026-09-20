@@ -92,7 +92,7 @@ describe("run_otis_turn", () => {
     expect(seen_request!.messages).toEqual([{ role: "user", content: "Tell me about tides." }]);
   });
 
-  it("composes the conversation in slot order: opening, note, replayed turns, prompt", async () => {
+  it("composes the conversation in slot order: opening, replayed turns, appended note, prompt", async () => {
     const conversation_opening = [{ role: "user" as const, content: "topic opening" }];
     const recall_message = { role: "assistant" as const, content: "the note" };
     const replayed_turns = [
@@ -109,8 +109,8 @@ describe("run_otis_turn", () => {
     );
     expect(seen_request!.messages).toEqual([
       ...conversation_opening,
-      recall_message,
       ...replayed_turns,
+      recall_message,
       { role: "user", content: "Tell me about tides." },
     ]);
   });

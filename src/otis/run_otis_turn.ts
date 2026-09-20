@@ -17,6 +17,7 @@ export interface Run_otis_turn_options {
   language_hint: string | null;
   // Kept separate so place_recall_message alone positions the recall message in the conversation; callers just hand over the raw pieces.
   conversation_opening: Message_param[];
+  // The recall message to append after the replayed turns, or null when the stored transcript already carries the current one — decided by the caller through recall_message_to_append, since the caller also stores it.
   recall_message: Message_param | null;
   replayed_turns: Message_param[];
   // Kept separate so the caller can pass the same value straight through to the stored transcript.

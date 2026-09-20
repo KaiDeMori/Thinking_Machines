@@ -4,6 +4,7 @@ import {
   auxiliary_model,
   code_execution_native_tools,
   missing_configured_model_ids,
+  otis_conversation_thinking_config,
   otis_model,
   otis_reasoning_effort,
   otis_thinking_config,
@@ -69,5 +70,23 @@ describe("otis_thinking_config", () => {
 
   it("carries no display field for disabled thinking, since the API rejects one there", () => {
     expect(otis_thinking_config("disabled")).toEqual({ type: "disabled" });
+  });
+});
+
+describe("otis_conversation_thinking_config", () => {
+  it("adds the binding field for adaptive thinking", () => {
+    expect(otis_conversation_thinking_config("adaptive")).toEqual({
+      type: "adaptive",
+      display: "omitted",
+      block_binding: { prefix_mismatch_behavior: "drop_block" },
+    });
+  });
+
+  it("adds no binding field for disabled thinking", () => {
+    expect(otis_conversation_thinking_config("disabled")).toEqual({ type: "disabled" });
+  });
+
+  it("leaves otis_thinking_config unchanged", () => {
+    expect(otis_thinking_config("adaptive")).toEqual({ type: "adaptive", display: "omitted" });
   });
 });

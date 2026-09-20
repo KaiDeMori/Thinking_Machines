@@ -1,4 +1,9 @@
-import { otis_thinking_config, type Otis_reasoning_effort, type Otis_thinking_type } from "../anthropic/anthropic_models";
+import {
+  otis_conversation_thinking_config,
+  thinking_binding_controls_beta,
+  type Otis_reasoning_effort,
+  type Otis_thinking_type,
+} from "../anthropic/anthropic_models";
 import type {
   Cache_control,
   Message_create_params,
@@ -76,10 +81,12 @@ export function assemble_otis_prompt(
   const request: Message_create_params = {
     model: input.model,
     max_tokens: input.max_tokens,
-    thinking: otis_thinking_config(input.thinking_type),
+    thinking: otis_conversation_thinking_config(input.thinking_type),
     output_config: { effort: input.reasoning_effort },
     system: [system_block],
     messages: input.conversation,
+    // Every request this assembler builds replays a transcript, so the binding beta and behaviour are unconditional on this path.
+    betas: [thinking_binding_controls_beta],
   };
   // The travelling marker: the API places it on the last cacheable block of the request, so the next request reads the whole conversation from cache.
   if (cache_control) {

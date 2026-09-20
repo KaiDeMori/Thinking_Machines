@@ -76,7 +76,7 @@ describe("compose_turn_transcript — what a turn stores", () => {
       messages: [{ role: "assistant", content: "an answer" }],
       message_id: "msg_1",
     };
-    expect(compose_turn_transcript(new_user_message, outcome)).toEqual([
+    expect(compose_turn_transcript(null, new_user_message, outcome)).toEqual([
       new_user_message,
       { role: "assistant", content: "an answer" },
     ]);
@@ -103,9 +103,25 @@ describe("compose_turn_transcript — what a turn stores", () => {
         },
       ],
     };
-    expect(compose_turn_transcript(new_user_message, outcome)).toEqual([
+    expect(compose_turn_transcript(null, new_user_message, outcome)).toEqual([
       new_user_message,
       ...outcome.messages,
+    ]);
+  });
+
+  it("prepends the appended recall ahead of the new user message when one travels with the turn", () => {
+    const outcome: Otis_reply_outcome = {
+      status: "reply_ready",
+      reply_text: "an answer",
+      entries: [],
+      messages: [{ role: "assistant", content: "an answer" }],
+      message_id: "msg_1",
+    };
+    const recall_message: Message_param = { role: "assistant", content: "<my_notes_on_this_person>…</my_notes_on_this_person>" };
+    expect(compose_turn_transcript(recall_message, new_user_message, outcome)).toEqual([
+      recall_message,
+      new_user_message,
+      { role: "assistant", content: "an answer" },
     ]);
   });
 
@@ -124,7 +140,14 @@ describe("compose_turn_transcript — what a turn stores", () => {
         message_id: null,
         message: "failed before any response",
       } as Otis_reply_outcome;
-      expect(compose_turn_transcript(new_user_message, outcome)).toEqual([]);
+      expect(compose_turn_transcript(null, new_user_message, outcome)).toEqual([]);
+      expect(
+        compose_turn_transcript(
+          { role: "assistant", content: "<my_notes_on_this_person>…</my_notes_on_this_person>" },
+          new_user_message,
+          outcome,
+        ),
+      ).toEqual([]);
     }
   });
 });
@@ -226,6 +249,22 @@ describe("reply_text_of_transcript — what the UI shows as Otis's reply", () =>
       },
     ];
     expect(reply_text_of_transcript(messages)).toBe("the answer.");
+  });
+
+  it("returns the reply, not the recall, for a transcript that starts with a recall", () => {
+    const messages: Message_param[] = [
+      { role: "assistant", content: "<my_notes_on_this_person>…</my_notes_on_this_person>" },
+      { role: "user", content: "a question" },
+      { role: "assistant", content: "the answer." },
+    ];
+    expect(reply_text_of_transcript(messages)).toBe("the answer.");
+  });
+
+  it("returns an empty string for a transcript that holds only a recall", () => {
+    const messages: Message_param[] = [
+      { role: "assistant", content: "<my_notes_on_this_person>…</my_notes_on_this_person>" },
+    ];
+    expect(reply_text_of_transcript(messages)).toBe("");
   });
 
   it("finds the last assistant message, not the transcript's last element", () => {

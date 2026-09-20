@@ -21,6 +21,7 @@ import {
   type Request_failure_outcome,
 } from "./model_response_outcome";
 import { log_model_error, log_model_request, log_model_response } from "../diagnostics/file_log";
+import { create_logger } from "../diagnostics/otis_log";
 import { log_web_tool_hits } from "./log_web_tool_hits";
 import { record_model_usage, type Usage_context } from "./record_model_usage";
 import { read_selected_otis_model } from "../storage/technical_config_storage";
@@ -190,6 +191,8 @@ export type Message_creator = (messages: Message_param[]) => Promise<Message>;
 
 const max_tool_rounds = 10;
 
+const tool_turn_log = create_logger("tool-turn");
+
 export async function drive_tool_loop(
   create_message: Message_creator,
   initial_messages: Message_param[],
@@ -324,8 +327,15 @@ export async function run_otis_tool_turn(
       log_model_request({ round, request, incremental: true });
     }
     try {
-      const message = await anthropic_client.beta.messages.create({ ...request, messages });
+      const message: Message = await anthropic_client.beta.messages.create({ ...request, messages });
       log_model_response({ round, message });
+      // The diagnostics log already holds the whole response; this line is for the browser console, where the user verifies sessions.
+      if (Array.isArray(message.input_transformations) && message.input_transformations.length > 0) {
+        tool_turn_log.warn(
+          `input_transformations — round ${round}`,
+          { input_transformations: message.input_transformations },
+        );
+      }
       record_model_usage(message, { purpose: "tool_turn", ...usage_context, round });
       log_web_tool_hits(message);
       round += 1;

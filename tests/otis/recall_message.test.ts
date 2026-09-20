@@ -2,7 +2,12 @@ import { describe, it, expect } from "vitest";
 
 import type { Message_param } from "@src/anthropic/anthropic_types";
 import type { Otis_user_context } from "@src/otis/otis_user_context";
-import { place_recall_message, render_recall_message } from "@src/otis/recall_message";
+import {
+  is_recall_message,
+  place_recall_message,
+  recall_message_to_append,
+  render_recall_message,
+} from "@src/otis/recall_message";
 import { person_information_heading } from "@src/storage/person_information_store";
 
 const empty_user_context: Otis_user_context = {
@@ -150,15 +155,15 @@ describe("place_recall_message", () => {
   const conversation_opening: Message_param[] = [{ role: "user", content: "topic opening" }];
   const recall_message: Message_param = { role: "assistant", content: "the note" };
 
-  it("places the recall message right after the opening", () => {
+  it("places the recall message after the replayed turns, not after the opening", () => {
     const replayed_turns: Message_param[] = [
       { role: "user", content: "earlier question" },
       { role: "assistant", content: "earlier reply" },
     ];
     expect(place_recall_message(conversation_opening, replayed_turns, recall_message)).toEqual([
       ...conversation_opening,
-      recall_message,
       ...replayed_turns,
+      recall_message,
     ]);
   });
 
@@ -168,5 +173,68 @@ describe("place_recall_message", () => {
       ...conversation_opening,
       ...replayed_turns,
     ]);
+  });
+});
+
+describe("is_recall_message", () => {
+  it("is true for the rendered recall", () => {
+    const message = render_recall_message({
+      person_information: "notes",
+      notebook_page_titles: null,
+      language_hint: null,
+    });
+    expect(is_recall_message(message!)).toBe(true);
+  });
+
+  it("is false for a user message with the same text", () => {
+    const message = render_recall_message({
+      person_information: "notes",
+      notebook_page_titles: null,
+      language_hint: null,
+    });
+    expect(is_recall_message({ role: "user", content: message!.content })).toBe(false);
+  });
+
+  it("is false for an assistant message with block content", () => {
+    expect(
+      is_recall_message({ role: "assistant", content: [{ type: "text", text: "<my_notes_on_this_person>" }] }),
+    ).toBe(false);
+  });
+
+  it("is false for an assistant string that does not open with the tag", () => {
+    expect(is_recall_message({ role: "assistant", content: "just a reply" })).toBe(false);
+  });
+});
+
+describe("recall_message_to_append", () => {
+  const rendered_recall: Message_param = { role: "assistant", content: "<my_notes_on_this_person>a</my_notes_on_this_person>" };
+  const different_recall: Message_param = { role: "assistant", content: "<my_notes_on_this_person>b</my_notes_on_this_person>" };
+
+  it("returns null when nothing was rendered", () => {
+    expect(recall_message_to_append(null, [])).toBeNull();
+  });
+
+  it("returns the rendered recall when the replayed turns hold none", () => {
+    const replayed_turns: Message_param[] = [{ role: "user", content: "hi" }];
+    expect(recall_message_to_append(rendered_recall, replayed_turns)).toEqual(rendered_recall);
+  });
+
+  it("returns the rendered recall when the last recall differs", () => {
+    const replayed_turns: Message_param[] = [different_recall, { role: "user", content: "hi" }];
+    expect(recall_message_to_append(rendered_recall, replayed_turns)).toEqual(rendered_recall);
+  });
+
+  it("returns null when the last recall is identical", () => {
+    const replayed_turns: Message_param[] = [
+      { role: "user", content: "hi" },
+      rendered_recall,
+      { role: "assistant", content: "reply" },
+    ];
+    expect(recall_message_to_append(rendered_recall, replayed_turns)).toBeNull();
+  });
+
+  it("returns null when the last recall is identical, also when an older, different recall precedes it", () => {
+    const replayed_turns: Message_param[] = [different_recall, rendered_recall];
+    expect(recall_message_to_append(rendered_recall, replayed_turns)).toBeNull();
   });
 });

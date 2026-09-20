@@ -9,7 +9,7 @@ import { render_meeting_opening } from "../../otis/meeting_opening";
 import { build_user_context_for_current_user } from "../../otis/otis_user_context";
 import { realm_tool_bundle } from "../../otis/realm_tools";
 import { run_otis_turn } from "../../otis/run_otis_turn";
-import { render_recall_message } from "../../otis/recall_message";
+import { recall_message_to_append, render_recall_message } from "../../otis/recall_message";
 import { otis_tool_bundles, type Tool_bundle } from "../../otis/tool_composition";
 import {
   compose_new_user_message,
@@ -232,7 +232,9 @@ async function initialize_meet_otis_step(
           };
         },
       };
+      const replayed_turns = replayed_prefix_from_turns(turns.slice(0, -1));
       const user_context = await build_user_context_for_current_user();
+      const recall_message = recall_message_to_append(render_recall_message(user_context), replayed_turns);
       const new_user_message = compose_new_user_message(pending_turn.user_message);
       // One read per turn, so a setting change mid-turn cannot make the log and the request disagree.
       const selected_model = read_selected_otis_model();
@@ -246,8 +248,8 @@ async function initialize_meet_otis_step(
         },
         language_hint: user_context.language_hint,
         conversation_opening: render_meeting_opening(text.onboarding.meet_otis),
-        recall_message: render_recall_message(user_context),
-        replayed_turns: replayed_prefix_from_turns(turns.slice(0, -1)),
+        recall_message,
+        replayed_turns,
         new_user_message,
         tool_bundles: [...otis_tool_bundles(user_id), realm_tool_bundle, end_meeting_bundle],
         model: selected_model,
@@ -261,7 +263,7 @@ async function initialize_meet_otis_step(
         return;
       }
       const closes_meeting = pending_turn.wraps || otis_ended_meeting;
-      const turn_messages = compose_turn_transcript(new_user_message, outcome);
+      const turn_messages = compose_turn_transcript(recall_message, new_user_message, outcome);
       pending_turn.messages = turn_messages;
       pending_turn.message_id = outcome.message_id;
       await store_meeting_reply(

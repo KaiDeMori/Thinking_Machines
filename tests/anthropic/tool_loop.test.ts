@@ -1,15 +1,29 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import {
   drive_tool_loop,
+  run_otis_tool_turn,
   type Tool_result_payload,
 } from "@src/anthropic/anthropic_client_seam";
 import type {
   Message,
+  Message_create_params,
   Message_param,
   Tool_result_block_param,
   Tool_use_block,
 } from "@src/anthropic/anthropic_types";
+import { set_logging_enabled } from "@src/diagnostics/otis_log";
+
+const { create_mock } = vi.hoisted(() => ({ create_mock: vi.fn() }));
+vi.mock("@anthropic-ai/sdk", async (import_original) => {
+  const actual = await import_original<typeof import("@anthropic-ai/sdk")>();
+  class Fake_anthropic {
+    beta = { messages: { create: create_mock } };
+  }
+  // Anthropic.APIError is inherited through BaseAnthropic's prototype chain, not an own property, so the static side is chained rather than copied — classify_request_failure's instanceof check still works for tests that never touch this fake client's create call.
+  Object.setPrototypeOf(Fake_anthropic, actual.default);
+  return { ...actual, default: Fake_anthropic };
+});
 
 function tool_use_message(id: string, name: string, input: unknown): Message {
   return {
@@ -375,5 +389,68 @@ describe("drive_tool_loop", () => {
       },
     ]);
     expect(outcome.messages).toEqual([]);
+  });
+});
+
+describe("run_otis_tool_turn — the input_transformations console line", () => {
+  const request = {
+    model: "claude-fable-5-1",
+    max_tokens: 128,
+    messages: [{ role: "user", content: "hello" }],
+  } as unknown as Message_create_params;
+
+  beforeEach(() => {
+    create_mock.mockReset();
+    set_logging_enabled(true);
+  });
+
+  afterEach(() => {
+    set_logging_enabled(false);
+  });
+
+  it("logs a line when a response carries a non-empty input_transformations array", async () => {
+    const warn_spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    create_mock.mockResolvedValue({
+      id: "msg_1",
+      stop_reason: "end_turn",
+      content: [{ type: "text", text: "an answer" }],
+      input_transformations: [
+        { type: "thinking_dropped", path: "messages.2.content.0", reason: "prefix_binding_mismatch" },
+      ],
+    } as unknown as Message);
+
+    await run_otis_tool_turn("key", request, async () => ({ text: "", is_error: false }));
+
+    expect(warn_spy).toHaveBeenCalled();
+    warn_spy.mockRestore();
+  });
+
+  it("logs nothing when the array is empty", async () => {
+    const warn_spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    create_mock.mockResolvedValue({
+      id: "msg_1",
+      stop_reason: "end_turn",
+      content: [{ type: "text", text: "an answer" }],
+      input_transformations: [],
+    } as unknown as Message);
+
+    await run_otis_tool_turn("key", request, async () => ({ text: "", is_error: false }));
+
+    expect(warn_spy).not.toHaveBeenCalled();
+    warn_spy.mockRestore();
+  });
+
+  it("logs nothing when the field is absent", async () => {
+    const warn_spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    create_mock.mockResolvedValue({
+      id: "msg_1",
+      stop_reason: "end_turn",
+      content: [{ type: "text", text: "an answer" }],
+    } as unknown as Message);
+
+    await run_otis_tool_turn("key", request, async () => ({ text: "", is_error: false }));
+
+    expect(warn_spy).not.toHaveBeenCalled();
+    warn_spy.mockRestore();
   });
 });

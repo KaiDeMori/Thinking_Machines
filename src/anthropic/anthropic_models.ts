@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-import type { Named_tool_union, Output_config, Thinking_config_param } from "./anthropic_types";
+import type { Named_tool_union, Output_config, Thinking_block_binding, Thinking_config_param } from "./anthropic_types";
 
 /**
  * The Sonnet/Opus/Fable tier: carries online tools (web_search / web_fetch). Any call that needs
@@ -72,6 +72,9 @@ export const code_execution_native_tools: Named_tool_union[] = [
   { name: "code_execution", type: "code_execution_20260521" },
 ];
 
+export const thinking_binding_controls_beta = "thinking-binding-controls-2026-08-01";
+export const thinking_prefix_mismatch_behavior: Thinking_block_binding["prefix_mismatch_behavior"] = "drop_block";
+
 /**
  * Reasoning effort for otis_model's turns — edited by hand while tuning settings.
  * Derived from the SDK's own OutputConfig type, so only values the API actually accepts are
@@ -131,6 +134,21 @@ export function otis_thinking_config(thinking_type: Otis_thinking_type): Thinkin
   return thinking_type === "adaptive"
     ? { type: "adaptive", display: otis_thinking_display }
     : { type: "disabled" };
+}
+
+/**
+ * The thinking config for the calls that replay a transcript — the conversation turn and
+ * meet-Otis. The binding rides only on the adaptive configuration, the one that produces thinking
+ * blocks; otis_thinking_config itself stays as it is for call_model. A replayed thinking block
+ * whose prefix changed anyway is dropped and reported rather than rejected, so a persona or
+ * tool-description edit between deploys degrades a continued conversation once instead of failing
+ * it, and the behaviour is the same on an enforced and an unenforced organisation.
+ */
+export function otis_conversation_thinking_config(thinking_type: Otis_thinking_type): Thinking_config_param {
+  const config = otis_thinking_config(thinking_type);
+  return config.type === "adaptive"
+    ? { ...config, block_binding: { prefix_mismatch_behavior: thinking_prefix_mismatch_behavior } }
+    : config;
 }
 
 // The catalog fetched during the connection test, kept in memory for the session only — not persisted across reloads.
