@@ -1,0 +1,1157 @@
+[
+  {
+    "label": "control / first",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "low",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkHW6LpV2YJEqPCpDp3",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "391 = 17 × 23, so not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 615,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 17,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "control / first (retry)",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "high",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkHcoAqSBct8hBStgH9",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "EqMCCpABCBIYAipAkZ41cSH6… (396 chars)"
+        },
+        {
+          "type": "text",
+          "text": "391 = 17 × 23, so it's not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 615,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 49,
+        "output_tokens_details": {
+          "thinking_tokens": 29
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "control / second [drop_block]",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "low",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            "thinking",
+            "text"
+          ]
+        },
+        {
+          "role": "user",
+          "content": "Same question for 589."
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkHie9rnd8uMdW122V6",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "EpQCCpABCBIYAipA0wvIis4S… (376 chars)"
+        },
+        {
+          "type": "text",
+          "text": "589 = 19 × 31, not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 672,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 40,
+        "output_tokens_details": {
+          "thinking_tokens": 23
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "rebuild_recall / first",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "low",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkHpFzPLeE5WGy7tzex",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "391 = 17 × 23, so not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 615,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 17,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "rebuild_recall / first (retry)",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "high",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkHu6CgmPbz3PK9LPyK",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "Ep4CCpABCBIYAipAfJ6GmGaj… (388 chars)"
+        },
+        {
+          "type": "text",
+          "text": "Not prime — 17 × 23 = 391."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 615,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 44,
+        "output_tokens_details": {
+          "thinking_tokens": 25
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "rebuild_recall / second [drop_block]",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "low",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\nLikes trains. Asked about prime numbers.\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            "thinking",
+            "text"
+          ]
+        },
+        {
+          "role": "user",
+          "content": "Same question for 589."
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkJ1cc64oVEYT14qsvJ",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "Eo0CCpABCBIYAipApn39XuWv… (368 chars)"
+        },
+        {
+          "type": "text",
+          "text": "Not prime — 19 × 31 = 589."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 671,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 37,
+        "output_tokens_details": {
+          "thinking_tokens": 18
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "rebuild_recall / second [error]",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "error"
+        }
+      },
+      "effort": "low",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\nLikes trains. Asked about prime numbers.\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            "thinking",
+            "text"
+          ]
+        },
+        {
+          "role": "user",
+          "content": "Same question for 589."
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkJ77FsKHQxYTtZjxsA",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "Ep4CCpABCBIYAipAFvD6Kf8W… (388 chars)"
+        },
+        {
+          "type": "text",
+          "text": "Not prime — 19 × 31 = 589."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 671,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 44,
+        "output_tokens_details": {
+          "thinking_tokens": 25
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "rebuild_recall / second [no beta]",
+    "request": {
+      "betas": null,
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted"
+      },
+      "effort": "low",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\nLikes trains. Asked about prime numbers.\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            "thinking",
+            "text"
+          ]
+        },
+        {
+          "role": "user",
+          "content": "Same question for 589."
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkJCNmDv4XWbB6oo8om",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "Eo0CCpABCBIYAipApn39XuWv… (368 chars)"
+        },
+        {
+          "type": "text",
+          "text": "Not prime — 19 × 31 = 589."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 671,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 37,
+        "output_tokens_details": {
+          "thinking_tokens": 18
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      }
+    }
+  },
+  {
+    "label": "append_recall / first",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "low",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkJHanxq5mG93rnF4Jg",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "391 = 17 × 23, so not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 615,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 17,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "append_recall / first (retry)",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "high",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkJNicR7nZa2ePjNKN3",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "Eo0CCpABCBIYAipAWl9sjce1… (368 chars)"
+        },
+        {
+          "type": "text",
+          "text": "391 = 17 × 23, so not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 615,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 36,
+        "output_tokens_details": {
+          "thinking_tokens": 18
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "append_recall / second [drop_block]",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "low",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            "thinking",
+            "text"
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\nLikes trains. Asked about prime numbers.\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Same question for 589."
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkJU8oTp17hbGt4BGDz",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "Eo0CCpABCBIYAipApn39XuWv… (368 chars)"
+        },
+        {
+          "type": "text",
+          "text": "589 = 19 × 31, not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 748,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 35,
+        "output_tokens_details": {
+          "thinking_tokens": 18
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "system_changed / first",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "low",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkJa1Gve2f1wWqytktM",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "391 = 17 × 23. Not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 615,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 17,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "system_changed / first (retry)",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "high",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkJesTkbj3UupHmBYNU",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "Ep4CCpABCBIYAipAfJ6GmGaj… (388 chars)"
+        },
+        {
+          "type": "text",
+          "text": "391 = 17 × 23, so not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 615,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 43,
+        "output_tokens_details": {
+          "thinking_tokens": 25
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "system_changed / second [drop_block]",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "low",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can. Keep it short.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            "thinking",
+            "text"
+          ]
+        },
+        {
+          "role": "user",
+          "content": "Same question for 589."
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkJkgD4yQetQh6wK4TP",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "Eo0CCpABCBIYAipAFnXLxIQz… (368 chars)"
+        },
+        {
+          "type": "text",
+          "text": "589 = 19 × 31, so not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 672,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 36,
+        "output_tokens_details": {
+          "thinking_tokens": 17
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "tool_changed / first",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "low",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkJtJqszerCZQsMHJcz",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "391 = 17 × 23, so not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 615,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 17,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "tool_changed / first (retry)",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "high",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkJy1cmeniuPg13Jb6H",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "Ep4CCpABCBIYAipAfJ6GmGaj… (388 chars)"
+        },
+        {
+          "type": "text",
+          "text": "391 = 17 × 23, so not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 615,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 43,
+        "output_tokens_details": {
+          "thinking_tokens": 25
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  },
+  {
+    "label": "tool_changed / second [drop_block]",
+    "request": {
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "effort": "low",
+      "system": "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.",
+      "tool_description": "Replace the notes on this person with the given text. Never call it during this experiment.",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "<my_notes_on_this_person>\n\n# Who I'm thinking with\n\n(empty — nothing written here yet)\n\n</my_notes_on_this_person>\n\n<my_notebook_pages>\n\n(empty — nothing written here yet)\n\n</my_notebook_pages>"
+        },
+        {
+          "role": "user",
+          "content": "Is 391 prime? If not, which two primes multiply to it?"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            "thinking",
+            "text"
+          ]
+        },
+        {
+          "role": "user",
+          "content": "Same question for 589."
+        }
+      ]
+    },
+    "response": {
+      "model": "claude-sonnet-5",
+      "id": "msg_011CfDkK4YWGvy6SNaXTNvAG",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "EpQCCpABCBIYAipA8iM0zjzD… (376 chars)"
+        },
+        {
+          "type": "text",
+          "text": "589 = 19 × 23? Let's check: 19×31=589. Yes — 589 = 19 × 31, so not prime."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 676,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 68,
+        "output_tokens_details": {
+          "thinking_tokens": 23
+        },
+        "service_tier": "standard",
+        "inference_geo": "global"
+      },
+      "input_transformations": []
+    }
+  }
+]

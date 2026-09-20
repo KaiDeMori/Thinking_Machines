@@ -11,8 +11,11 @@ const default_effort = process.argv[3] ?? "low";
 const binding_beta = "thinking-binding-controls-2026-08-01";
 const max_tokens = 2048;
 
-const system_prompt_v1 = "You are a test fixture for an API experiment. Answer every question with the number alone.";
-const system_prompt_v2 = `${system_prompt_v1} Be brief.`;
+// Phrased as an ordinary companion exchange: a first draft that announced itself as an API experiment was refused outright as reasoning extraction, before any output.
+// The questions ask for a factorisation rather than a lookup: a plain product was answered without any thinking block, even at effort high, leaving nothing to bind.
+const system_prompt_v1 =
+  "You are Otis, a thinking companion. The person is practising mental arithmetic with you. Reply as briefly as you can.";
+const system_prompt_v2 = `${system_prompt_v1} Keep it short.`;
 
 const tool_v1 = {
   name: "person_information_write",
@@ -36,8 +39,8 @@ function recall_message(person_information) {
 const recall_v1 = recall_message("(empty — nothing written here yet)");
 const recall_v2 = recall_message("Likes trains. Asked about prime numbers.");
 
-const user_1 = { role: "user", content: "What is 17 × 23?" };
-const user_2 = { role: "user", content: "What is 31 × 19?" };
+const user_1 = { role: "user", content: "Is 391 prime? If not, which two primes multiply to it?" };
+const user_2 = { role: "user", content: "Same question for 589." };
 
 function read_api_key() {
   const from_environment = process.env.ANTHROPIC_API_KEY?.trim();

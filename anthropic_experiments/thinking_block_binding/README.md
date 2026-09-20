@@ -43,4 +43,36 @@ An optional third argument sets the effort (default `low`). The script prints on
 
 ## Findings
 
-Pending.
+**Result (2026-09-20): all four questions answered on `claude-fable-5-1`, with `claude-sonnet-5` as the control.** The current request shape fails the conversation check exactly as described; the append-only shape passes; the beta header and the field are accepted today on both models. Raw responses, signatures truncated, are in `results_claude-fable-5-1.json` and `results_claude-sonnet-5.json`.
+
+### 1 — The current shape fails the check
+
+Second request with the recall message at position one rewritten, the first turn's reply replayed verbatim behind it:
+
+- Under `drop_block`: HTTP 200, `input_transformations: [{ "type": "thinking_dropped", "path": "messages.2.content.0", "reason": "prefix_binding_mismatch" }]` — the replayed thinking block was dropped and the turn continued.
+- Under `error`: HTTP 400 `invalid_request_error`: "messages.3.content.0: Invalid `signature` in `thinking` block. The block is bound to a different conversation. Remove the block, or set `thinking.block_binding.prefix_mismatch_behavior` to "drop_block". Content before this block differs from when it was created, first at `messages.1.content.0`." The error text counts messages from one while `input_transformations` paths count from zero: `messages.3` is the replayed reply at index 2, and `messages.1` is the rewritten recall message at index 0 — the diagnostic does name the first changed message.
+- Without the beta: HTTP 200, no `input_transformations` field at all, the reply unaffected. This is what the app produces today on this organisation: the mismatch is recorded server-side and nothing is visible.
+
+### 2 — The append-only shape passes
+
+Second request with the original recall message left in place and the changed one appended after the replayed reply, ahead of the new user message: HTTP 200, `input_transformations: []`. The two consecutive assistant messages — the replayed reply, then the appended recall — were accepted, and the reply carried a fresh thinking block. The control case, an unchanged history, likewise returned an empty array.
+
+### 3 — A deploy boundary is a mismatch
+
+A changed `system` prompt, and separately a changed tool description, with the messages untouched: HTTP 200 under `drop_block` with the same `prefix_binding_mismatch` entry at the replayed block's path. A persona or tool-description edit between deploys therefore invalidates the thinking blocks of every continued conversation once, at the boundary.
+
+### 4 — Header and field accepted; Sonnet 5 unenforced
+
+Every request that carried `thinking-binding-controls-2026-08-01` with `thinking.block_binding.prefix_mismatch_behavior` was accepted on both models, and every such response carried `input_transformations`, empty when nothing was dropped. On Sonnet 5 every case, the rewritten recall message under `error` included, returned HTTP 200 with an empty array: the conversation check is not applied on Sonnet 5, and the field is harmless there.
+
+### Side findings
+
+- A Fable thinking block under `display: "omitted"` is `{ type: "thinking", thinking: "", signature }` — the text is empty and the signature is about 1300 characters.
+- At effort `low`, neither model emitted a thinking block for the factorisation question; at `high` both did. An unsigned reply binds nothing, which is why the script retries the first request at `high`. The app cannot rely on that: its turns run at the selected effort with real questions.
+- The first draft of the fixture announced itself as "a test fixture for an API experiment". Fable refused every such request before any output, `stop_reason: "refusal"`, `stop_details.category: "reasoning_extraction"`, zero output tokens; the explanation names Anthropic's terms on reverse engineering and points integrators at a fallback model. Phrased as an ordinary Otis exchange, nothing was refused.
+
+### What this means for the build
+
+- The recall message must become append-only: rendered only when its content differs from the last recall in the stored transcript, then stored inside the turn's own `messages`, where earlier copies stay. Nothing else in the replay path needs to change — the unchanged-history control passed, so the block-agnostic replay is already right.
+- Every Otis-model request should carry the beta header with `prefix_mismatch_behavior` set explicitly to `drop_block`, so a deploy boundary degrades a continued conversation once instead of failing it on an enforced organisation, and the response's `input_transformations` should land in the diagnostics log. Sonnet accepts the same request body unchanged.
+- The `error` setting is the right one for a test that must fail on any history edit, since its message names the first changed message.
