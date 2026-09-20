@@ -356,7 +356,7 @@ function delete_categories_left_empty(
   }
 }
 
-function delete_tool_results_of_turns(transaction: IDBTransaction, turn_ids: string[]): void {
+export function delete_tool_results_of_turns(transaction: IDBTransaction, turn_ids: string[]): void {
   const tool_results = transaction.objectStore(tool_results_store_name);
   const by_turn = tool_results.index(tool_results_by_turn_index_name);
   for (const turn_id of turn_ids) {

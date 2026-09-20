@@ -70,6 +70,9 @@ export const UI_strings_espanol = {
   users: {
     page_heading: "Usuarios",
     create_new_user: "Crear nuevo usuario",
+    delete_user: "Eliminar usuario",
+    confirm_delete_user: (username) =>
+      `¿Eliminar al usuario «${username}» con todas sus conversaciones y ajustes? Esto no se puede deshacer.`,
   },
   conversation_start: {
     page_heading: "Empezar una nueva conversación",
@@ -92,6 +95,7 @@ export const UI_strings_espanol = {
   },
   appearance: {
     page_heading: "Apariencia",
+    name_heading: "Nombre",
     language_heading: "Idioma",
     theme_heading: "Tema",
     visual_representation_heading: "Representación visual",

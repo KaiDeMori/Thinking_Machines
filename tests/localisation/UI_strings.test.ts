@@ -72,4 +72,13 @@ describe("localisation — UI string catalogs", () => {
     expect(text.conversation_start.intent_questions.help_with_this_place).toBe("Need help with this place?");
     expect(text.config_hub.manual).toBe("Manual");
   });
+
+  it("carries the user-deletion and name-heading strings, confirm_delete_user naming the given user", () => {
+    for (const locale of locales) {
+      const text = UI_strings_for_locale(locale);
+      expect(text.users.delete_user.length).toBeGreaterThan(0);
+      expect(text.appearance.name_heading.length).toBeGreaterThan(0);
+      expect(text.users.confirm_delete_user("Robin")).toContain("Robin");
+    }
+  });
 });

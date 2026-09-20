@@ -162,6 +162,18 @@ export function add_watch_time(world_id: string, milliseconds: number): void {
   if (next !== current) update_effective_current_user({ watch_time_by_world: next });
 }
 
+export function delete_user_record(user_id: string): void {
+  write_all_users(read_all_users().filter((user) => user.user_id !== user_id));
+}
+
+export function clear_current_user_id(): void {
+  window.localStorage.removeItem(current_user_id_storage_key);
+}
+
+export function delete_unnamed_user_records(): void {
+  write_all_users(read_all_users().filter((user) => user.username !== ""));
+}
+
 function update_user_by_id(user_id: string, changes: Partial<Omit<Stored_user, "user_id">>): void {
   const updated = read_all_users().map((user) =>
     user.user_id === user_id ? { ...user, ...changes } : user,

@@ -57,6 +57,8 @@ export interface UI_strings {
   users: {
     page_heading: string;
     create_new_user: string;
+    delete_user: string;
+    confirm_delete_user: (username: string) => string;
   };
   conversation_start: {
     page_heading: string;
@@ -79,6 +81,7 @@ export interface UI_strings {
   };
   appearance: {
     page_heading: string;
+    name_heading: string;
     language_heading: string;
     theme_heading: string;
     visual_representation_heading: string;

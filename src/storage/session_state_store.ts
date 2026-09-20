@@ -37,6 +37,11 @@ function update_current_session_state(change: (state: Stored_session_state) => v
   window.localStorage.setItem(session_state_key(user_id), JSON.stringify(state));
 }
 
+// Takes the id explicitly, unlike every other function here, because the user whose state goes is not necessarily the current one.
+export function delete_session_state(user_id: string): void {
+  window.localStorage.removeItem(session_state_key(user_id));
+}
+
 export function read_active_conversation_pointer(): string | null {
   const user_id = read_current_user_id();
   if (!user_id) return null;

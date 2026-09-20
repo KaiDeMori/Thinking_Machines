@@ -4,7 +4,10 @@ import {
   accumulate_watch_time,
   add_watch_time,
   begin_or_resume_onboarding_user,
+  clear_current_user_id,
   create_user,
+  delete_unnamed_user_records,
+  delete_user_record,
   promote_onboarding_user_to_current,
   read_all_users,
   read_current_user,
@@ -115,6 +118,41 @@ describe("user_store", () => {
     expect(read_current_user()?.username).toBe("Robin");
     expect(read_effective_current_user()?.username).toBe("Robin");
     expect(read_named_users().map((user) => user.username)).toContain("Robin");
+  });
+});
+
+describe("user_store — deletion", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  it("delete_user_record removes that record only", () => {
+    const robin = create_user("Robin");
+    const sam = create_user("Sam");
+    delete_user_record(robin.user_id);
+    expect(read_all_users().map((user) => user.user_id)).toEqual([sam.user_id]);
+  });
+
+  it("delete_user_record is a no-op for a missing id", () => {
+    const robin = create_user("Robin");
+    delete_user_record("does-not-exist");
+    expect(read_all_users().map((user) => user.user_id)).toEqual([robin.user_id]);
+  });
+
+  it("clear_current_user_id makes read_current_user_id null", () => {
+    create_user("Robin");
+    expect(read_current_user_id()).not.toBeNull();
+    clear_current_user_id();
+    expect(read_current_user_id()).toBeNull();
+  });
+
+  it("delete_unnamed_user_records removes every unnamed record and keeps every named one, in order", () => {
+    const robin = create_user("Robin");
+    begin_or_resume_onboarding_user();
+    const sam = create_user("Sam");
+    delete_unnamed_user_records();
+    expect(read_all_users().map((user) => user.user_id)).toEqual([robin.user_id, sam.user_id]);
   });
 });
 

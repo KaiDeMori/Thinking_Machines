@@ -24,6 +24,12 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.appearance.page_heading;
 
+  const name_heading = document.createElement("h2");
+  name_heading.textContent = text.appearance.name_heading;
+  const username_control = build_username_control(current_user.username, (username) => {
+    update_current_user({ username });
+  });
+
   const language_heading = document.createElement("h2");
   language_heading.textContent = text.appearance.language_heading;
   const language_group = build_option_group(
@@ -51,6 +57,8 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
   mount_point.append(
     page_heading,
     build_appearance_layout([
+      name_heading,
+      username_control,
       language_heading,
       language_group,
       build_appearance_controls(),
@@ -58,6 +66,28 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
       visual_group,
     ]),
   );
+}
+
+// A text input, id "username_input" as on the onboarding name step; the two are never on the page together.
+// The commit fires on `change`, trimmed; an empty commit restores the last committed name rather than
+// writing one, since read_named_users filters on the name and an empty one would vanish the user from
+// every list.
+export function build_username_control(username: string, on_rename: (username: string) => void): HTMLInputElement {
+  let username_now = username;
+  const input = document.createElement("input");
+  input.id = "username_input";
+  input.type = "text";
+  input.value = username;
+  input.addEventListener("change", () => {
+    const next = input.value.trim();
+    if (!next) {
+      input.value = username_now;
+      return;
+    }
+    username_now = next;
+    on_rename(next);
+  });
+  return input;
 }
 
 interface Labeled_option {

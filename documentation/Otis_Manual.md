@@ -107,18 +107,21 @@ The time between `Send` and the ready reply is the time Otis works. For that tim
 
 ### Users
 
-`Configuration → Users` switches between the users of this browser and creates new ones.
+`Configuration → Users` switches between the users of this browser and creates new ones. The `×` at the end of a row deletes that user, with all their conversations and settings, after a confirmation. Deletion cannot be undone; a backup made beforehand still holds the user. Deleting the current user switches to another user, or starts onboarding when no user is left.
 
 ### Appearance
 
 `Configuration → Appearance` holds the following settings of the current user, with a live preview:
 
+- name
 - interface language
 - theme
 - reading font
 - code font
 - text size
 - visual representation of Otis
+
+The name is the one shown under `Configuration → Users`.
 
 ### Technical Configuration
 

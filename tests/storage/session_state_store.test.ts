@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import {
   clear_active_conversation_pointer,
   clear_turn_draft,
+  delete_session_state,
   read_active_conversation_pointer,
   read_folded_category_ids,
   read_turn_draft,
@@ -63,6 +64,25 @@ describe("session_state_store — per-user pointer and draft", () => {
     set_current_user(bob.user_id);
     expect(read_active_conversation_pointer()).toBeNull();
     expect(read_turn_draft()).toBeNull();
+  });
+});
+
+describe("session_state_store — delete_session_state", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("removes that user's key and leaves another user's key", () => {
+    const alice = create_user("Alice");
+    set_active_conversation_pointer("alice-conversation");
+    const bob = create_user("Bob");
+    set_active_conversation_pointer("bob-conversation");
+
+    delete_session_state(alice.user_id);
+
+    expect(window.localStorage.getItem("thinking_machines.session_state." + alice.user_id)).toBeNull();
+    set_current_user(bob.user_id);
+    expect(read_active_conversation_pointer()).toBe("bob-conversation");
   });
 });
 

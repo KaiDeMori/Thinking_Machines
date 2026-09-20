@@ -69,6 +69,9 @@ export const UI_strings_english = {
   users: {
     page_heading: "Users",
     create_new_user: "Create new user",
+    delete_user: "Delete user",
+    confirm_delete_user: (username) =>
+      `Delete user “${username}” with all their conversations and settings? This cannot be undone.`,
   },
   conversation_start: {
     page_heading: "Start a new conversation",
@@ -91,6 +94,7 @@ export const UI_strings_english = {
   },
   appearance: {
     page_heading: "Appearance",
+    name_heading: "Name",
     language_heading: "Language",
     theme_heading: "Theme",
     visual_representation_heading: "Visual representation",

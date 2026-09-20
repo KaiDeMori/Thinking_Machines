@@ -24,4 +24,4 @@ Its full content rides in the recall message on every prompt, so Otis never read
 
 - `person_information_write(full_content)` — replace the whole content (never an append). It always succeeds once the record exists; a missing `full_content` is the only error.
 
-It is created empty when the meet-Otis conversation opens and first written by Otis at the close of that conversation, through this same tool — there is no separate seed call. It starts empty and grows across all sessions. It holds the *map* of what the person knows; the *depth* of any one subject accretes on its own notebook page.
+It is created empty when the meet-Otis conversation opens and first written by Otis at the close of that conversation, through this same tool — there is no separate seed call. It starts empty and grows across all sessions. It holds the *map* of what the person knows; the *depth* of any one subject accretes on its own notebook page. Every line in it came from the person, said to Otis; the app-user name never enters it or any prompt.

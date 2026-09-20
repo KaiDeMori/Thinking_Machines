@@ -10,7 +10,7 @@ import { install_uncaught_error_logging } from "./diagnostics/uncaught_error_log
 import { install_submit_shortcuts } from "./input_shortcuts";
 import { install_model_selection_hotkey } from "./model_selection_hotkey";
 import { register_bundled_fonts } from "./fonts/bundled_fonts";
-import { clear_onboarding_user_id } from "./storage/user_store";
+import { clear_onboarding_user_id, delete_unnamed_user_records } from "./storage/user_store";
 import { load_custom_styles_for_current_user } from "./thinking_visuals/custom_styles";
 import { install_conversation_history_console_helper } from "./dev/conversation_history_console_helper";
 import { install_meeting_dump_console_helper } from "./dev/meeting_dump_console_helper";
@@ -31,6 +31,7 @@ install_model_selection_hotkey();
 register_bundled_fonts();
 
 clear_onboarding_user_id();
+delete_unnamed_user_records();
 
 void load_custom_styles_for_current_user();
 

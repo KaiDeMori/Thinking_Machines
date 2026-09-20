@@ -72,6 +72,9 @@ export const UI_strings_deutsch = {
   users: {
     page_heading: "Benutzer",
     create_new_user: "Neuen Benutzer erstellen",
+    delete_user: "Benutzer löschen",
+    confirm_delete_user: (username) =>
+      `Benutzer „${username}“ mit allen Themen und Einstellungen löschen? Das lässt sich nicht rückgängig machen.`,
   },
   conversation_start: {
     page_heading: "Neues Thema beginnen",
@@ -94,6 +97,7 @@ export const UI_strings_deutsch = {
   },
   appearance: {
     page_heading: "Darstellung",
+    name_heading: "Name",
     language_heading: "Sprache",
     theme_heading: "Design",
     visual_representation_heading: "Visuelle Darstellung",
