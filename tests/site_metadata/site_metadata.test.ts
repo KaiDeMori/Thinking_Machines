@@ -92,10 +92,13 @@ describe("site metadata — the preview tags in the HTML entry", () => {
     expect(content_of('meta[name="twitter:description"]')).toBe(description);
   });
 
-  it("names the page the same way in the title and both preview vocabularies", () => {
+  // A browser tab has room for the name alone, while a preview card is the first contact a stranger has with the app and has to say what kind of place it is.
+  it("keeps the tab title to the name, and carries the longer title in both preview vocabularies", () => {
     expect(document.title).toBe("Otis");
-    expect(content_of('meta[property="og:title"]')).toBe("Otis");
-    expect(content_of('meta[name="twitter:title"]')).toBe("Otis");
+    const preview_title = content_of('meta[property="og:title"]');
+    expect(preview_title.startsWith("Otis")).toBe(true);
+    expect(preview_title.length).toBeGreaterThan(document.title.length);
+    expect(content_of('meta[name="twitter:title"]')).toBe(preview_title);
   });
 
   it("declares the type, the site name, and a locale matching the document language", () => {
