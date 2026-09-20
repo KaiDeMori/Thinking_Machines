@@ -27,6 +27,10 @@ const inlined_font_faces: readonly Inlined_font_face[] = [
   { family: "Fira Code", weight: 400, style: "normal", relative_path: "assets/fonts/Fira_Code/woff2/FiraCode-Regular.woff2" },
 ];
 
+// The icon is inlined for the same reason the fonts are: a manual saved and opened on its own still carries it.
+// The sources are the built favicons rather than the icon originals, so the document gets the same opaque artwork the app serves.
+const inlined_favicon_sizes: readonly number[] = [16, 32];
+
 export async function build_manual_document(project_root: string): Promise<string> {
   const resolve_package_file = createRequire(join(project_root, "package.json")).resolve;
   const [markdown_source, theme_tokens_css, tocbot_css, manual_css, tocbot_script, page_script_source, chevron_icon] =
@@ -40,6 +44,7 @@ export async function build_manual_document(project_root: string): Promise<strin
       readFile(join(project_root, "assets/icons/chevron_down.svg"), "utf8"),
     ]);
   const font_face_rules = await build_font_face_rules(project_root);
+  const favicon_link_tags = await build_favicon_link_tags(project_root);
   const page_script = await transformWithOxc(page_script_source, "manual_page_script.ts", {
     lang: "ts",
     sourceType: "script",
@@ -52,6 +57,7 @@ export async function build_manual_document(project_root: string): Promise<strin
     "<head>",
     '<meta charset="utf-8" />',
     '<meta name="viewport" content="width=device-width, initial-scale=1" />',
+    ...favicon_link_tags,
     `<title>${escape_html(manual.title)}</title>`,
     `<style>\n${font_face_rules}\n${theme_tokens_css}\n${tocbot_css}\n${manual_css}</style>`,
     `<script>\n${tocbot_script}\n</script>`,
@@ -84,6 +90,16 @@ async function build_font_face_rules(project_root: string): Promise<string> {
     }),
   );
   return rules.join("\n");
+}
+
+async function build_favicon_link_tags(project_root: string): Promise<string[]> {
+  return Promise.all(
+    inlined_favicon_sizes.map(async (size) => {
+      const favicon_path = join(project_root, "public", `favicon_${size}x${size}.png`);
+      const encoded = (await readFile(favicon_path)).toString("base64");
+      return `<link rel="icon" type="image/png" sizes="${size}x${size}" href="data:image/png;base64,${encoded}" />`;
+    }),
+  );
 }
 
 function escape_html(text: string): string {
