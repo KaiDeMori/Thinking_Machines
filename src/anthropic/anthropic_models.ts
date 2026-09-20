@@ -23,7 +23,7 @@ export type Model_id = Online_model_id | Auxiliary_model_id;
  * auxiliary_model runs the connection test and the quick thinking-time side-calls: Haiku throughout,
  * never user-selectable.
  */
-export const otis_model: Online_model_id = "claude-sonnet-5";
+export const otis_model: Online_model_id = "claude-opus-5";
 export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5-20251001";
 
 /**
@@ -88,7 +88,7 @@ export const thinking_prefix_mismatch_behavior: Thinking_block_binding["prefix_m
  * - max
  */
 export type Otis_reasoning_effort = NonNullable<Output_config["effort"]>;
-export const otis_reasoning_effort: Otis_reasoning_effort = "low";
+export const otis_reasoning_effort: Otis_reasoning_effort = "high";
 
 /**
  * Every reasoning effort the effort dropdown offers — every member of Otis_reasoning_effort,
