@@ -38,6 +38,8 @@ export default defineConfig({
     globals: true,
     include: ["tests/**/*.test.ts"],
     setupFiles: ["tests/setup.ts"],
+    // The default "forks" pool has a race condition in this Vitest version that intermittently
+    // throws "Cannot read properties of undefined (reading 'config')" across every suite at once.
     pool: "threads",
   },
 });

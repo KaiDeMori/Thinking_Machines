@@ -89,7 +89,7 @@ Whether Otis *behaves* well is not testable — not by unit tests, an eval harne
 
 A full run can take up to a minute and is memory-heavy. When many tests fail at once with OOM or crash messages and no real assertion behind them, it is the environment, not the code — yield per the Out-of-memory (OOM) rule in `CLAUDE.md`.
 
-Running `tsc` and `vitest` in the same shell invocation — chained with `&&` or launched in parallel — intermittently makes Vitest fail at worker start with `TypeError: Cannot read properties of undefined (reading 'config')` across every suite at once. That is a worker-init race, not a code fault; run `npm test` as its own invocation and it passes.
+Vitest 4's default `forks` pool has a known upstream race condition ([vitest-dev/vitest#8861](https://github.com/vitest-dev/vitest/issues/8861)) that throws `TypeError: Cannot read properties of undefined (reading 'config')` across every suite at once, non-deterministically — the same full run can pass or fail with no code change. `vite.config.ts` sets `pool: "threads"` to avoid it; do not remove that setting until the upstream issue is resolved.
 
 ## Naming conventions
 
