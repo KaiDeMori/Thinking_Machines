@@ -38,5 +38,6 @@ export default defineConfig({
     globals: true,
     include: ["tests/**/*.test.ts"],
     setupFiles: ["tests/setup.ts"],
+    pool: "threads",
   },
 });
