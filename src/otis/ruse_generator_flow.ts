@@ -1,5 +1,9 @@
 import { call_model, extract_structured_output } from "../anthropic/call_model";
-import { otis_thinking_type, type Otis_reasoning_effort } from "../anthropic/anthropic_models";
+import {
+  otis_model_max_tokens,
+  otis_thinking_type,
+  type Otis_reasoning_effort,
+} from "../anthropic/anthropic_models";
 import type { Message } from "../anthropic/anthropic_types";
 import { create_logger } from "../diagnostics/otis_log";
 import { read_selected_otis_model } from "../storage/technical_config_storage";
@@ -66,7 +70,6 @@ const audit_input_schema = {
 };
 
 const audit_input_effort: Otis_reasoning_effort = "high";
-const audit_input_max_tokens = 2048;
 const audit_input_instruction =
   "You are fact-checking one statement for an online audit. Use web search and fetch as needed to verify every claim in the statement is true, then report your verdict.";
 
@@ -87,7 +90,7 @@ async function attempt_audit_input(
     online: true,
     effort: audit_input_effort,
     thinking: otis_thinking_type,
-    max_tokens: audit_input_max_tokens,
+    max_tokens: otis_model_max_tokens,
     instruction: audit_input_instruction,
     context: correct_statement,
     output_format: { type: "json_schema", schema: audit_input_schema },
@@ -144,7 +147,6 @@ const manipulate_schema = {
 };
 
 const manipulate_effort: Otis_reasoning_effort = "high";
-const manipulate_max_tokens = 1024;
 const manipulate_instruction =
   "Rewrite the given true statement, altering exactly one fact so the result is almost — but not entirely — true. Keep every other detail unchanged; sentence restructuring is fine. Name the fact you altered.";
 
@@ -163,7 +165,7 @@ async function attempt_manipulate(
     model: read_selected_otis_model(),
     effort: manipulate_effort,
     thinking: otis_thinking_type,
-    max_tokens: manipulate_max_tokens,
+    max_tokens: otis_model_max_tokens,
     instruction: manipulate_instruction,
     context: correct_statement,
     output_format: { type: "json_schema", schema: manipulate_schema },
@@ -206,7 +208,6 @@ const audit_delta_schema = {
 };
 
 const audit_delta_effort: Otis_reasoning_effort = "high";
-const audit_delta_max_tokens = 2048;
 const audit_delta_instruction =
   "You are auditing an altered statement against its true original for an online fact-check. Verify: exactly the declared fact differs between the two statements, the altered statement is actually false, and no other detail was accidentally changed. Use web search and fetch as needed.";
 
@@ -245,7 +246,7 @@ async function attempt_audit_delta(
     online: true,
     effort: audit_delta_effort,
     thinking: otis_thinking_type,
-    max_tokens: audit_delta_max_tokens,
+    max_tokens: otis_model_max_tokens,
     instruction: audit_delta_instruction,
     context: audit_delta_context(correct_statement, faulty_statement, altered_fact),
     output_format: { type: "json_schema", schema: audit_delta_schema },

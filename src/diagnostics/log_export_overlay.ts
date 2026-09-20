@@ -22,11 +22,11 @@ export function install_log_export_hotkey(): void {
 export function is_log_export_hotkey(
   event: Pick<KeyboardEvent, "key" | "ctrlKey" | "shiftKey" | "altKey" | "metaKey">,
 ): boolean {
+  // Cmd stands in for Ctrl on macOS, as the send shortcut in the prompt box already allows.
   return (
-    event.ctrlKey &&
+    (event.ctrlKey || event.metaKey) &&
     event.shiftKey &&
     !event.altKey &&
-    !event.metaKey &&
     event.key.toLowerCase() === hotkey_letter
   );
 }

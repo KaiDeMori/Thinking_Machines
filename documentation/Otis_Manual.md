@@ -15,7 +15,7 @@ Conventions used in this manual:
 
 Otis is a place for thinking. The user brings a subject and thinks it through together with Otis, in a conversation and at their own pace. The name derives from the Latin *otium*: leisure in the sense of unhurried time free of duties, spent on reflection and study.
 
-Otis is a web page. Everything it keeps, from users and conversations to settings, is stored in the browser it runs in. Clearing the browser's site data removes everything; a backup, made under `Configuration → Backup and restore`, preserves it.
+Otis is a web page, developed and tested in Firefox. Everything it keeps, from users and conversations to settings, is stored in the browser it runs in. Clearing the browser's site data removes everything; a backup, made under `Configuration → Backup and restore`, preserves it.
 
 Several people can share one browser. Each is a separate user with their own conversations and settings; users are switched under `Configuration → Users`.
 
@@ -82,6 +82,8 @@ The conversation page shows one turn: a reply, and on the first page the prompt 
 ### Leaving and returning
 
 The user may leave while a reply is being prepared or is ready: through `Home`, by closing the tab, or by closing the browser. On return the conversation is where it was left. A ready reply waits behind `Show me`; a reply that was still being prepared is requested again and the wait resumes; a draft is restored.
+
+While a reply is being prepared, closing the tab, closing the browser, and reloading the page each make the browser ask for confirmation first: the reply in preparation is discarded on leaving and requested anew on return. Leaving through `Home` asks nothing; the reply in preparation arrives and waits.
 
 ### The reply
 

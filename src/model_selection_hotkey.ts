@@ -8,11 +8,11 @@ export const model_selection_section_id = "model_selection_section";
 export function is_model_selection_hotkey(
   event: Pick<KeyboardEvent, "code" | "ctrlKey" | "shiftKey" | "altKey" | "metaKey" | "repeat">,
 ): boolean {
+  // Cmd stands in for Ctrl on macOS, as the send shortcut in the prompt box already allows.
   return (
-    event.ctrlKey &&
+    (event.ctrlKey || event.metaKey) &&
     event.shiftKey &&
     !event.altKey &&
-    !event.metaKey &&
     !event.repeat &&
     event.code === "KeyL"
   );

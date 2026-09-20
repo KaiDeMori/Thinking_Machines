@@ -31,7 +31,7 @@ The structural part is built and verified in real sessions — the fixed actions
 
 #### Closing step — release
 
-Full suite and production build green, then the release itself: build, upload to the hosting server with `index.html` served under `Cache-Control: no-cache` so later releases reach the testers at all (`platform/technology.md`, Static-client constraint), a `tabula_rasa` on every tester install, and the URL plus the log-export instructions (Configuration → Diagnostics log, or `Ctrl+Shift+F`) handed to the testers.
+Full suite and production build green, then the release itself: build, upload to the hosting server with `index.html` served under `Cache-Control: no-cache` so later releases reach the testers at all (`platform/technology.md`, Static-client constraint), a `tabula_rasa` on every tester install, and the URL, the browser to use (Firefox, the browser the app is developed and tested in), and the log-export instructions (Configuration → Diagnostics log, or `Ctrl+Shift+F`) handed to the testers.
 
 #### Out of scope for M-Tester
 
@@ -40,4 +40,3 @@ API-key handling, new themes, syntax highlighting, the native-speaker review of 
 ## Open
 
 - `[OPEN]` **Interrupted-turn re-send edge.** The conversation turn caps its send attempts and resolves past the cap as `send_attempts_exhausted`; meet-Otis's on-load re-run carries no such cap. One short onboarding conversation — tolerable, noted so it is not forgotten.
-- `[OPEN]` **System-notice wording.** The per-state chat sentences in `otis/system_notices.md` are provisional drafts; final wording awaits the user. English by design — never translated (error strings are technical truth, not surface copy).

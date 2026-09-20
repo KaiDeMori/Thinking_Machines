@@ -27,6 +27,15 @@ export const otis_model: Online_model_id = "claude-sonnet-5";
 export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5-20251001";
 
 /**
+ * The output cap for every call on otis_model. Under adaptive thinking, max_tokens bounds the
+ * thinking and the reply text together, so the cap is sized for the highest selectable effort
+ * rather than for the text alone — a cap is a ceiling, never a spend, so the headroom costs
+ * nothing, while a cap hit discards a paid reply. Kept under the SDK's non-streaming ceiling,
+ * above which a create call throws before it is sent.
+ */
+export const otis_model_max_tokens = 16_000;
+
+/**
  * Every model the Otis-model dropdown offers — every member of Online_model_id, written out by
  * hand since a union has no runtime form. The type annotation guarantees each entry is a member;
  * the reverse, that every member is listed, is on whoever extends the union.

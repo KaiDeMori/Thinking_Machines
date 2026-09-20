@@ -1,7 +1,6 @@
 Authored system notices for resolved failure turns (M7 transparency rollout). Each `## name`
-section is the fixed chat sentence shown to the person for that failure state. Wording is
-provisional. English by design — never translated. Text before the first heading is ignored by the
-parser.
+section is the fixed chat sentence shown to the person for that failure state. English by design —
+never translated. Text before the first heading is ignored by the parser.
 
 ## refused
 

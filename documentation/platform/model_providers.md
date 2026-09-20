@@ -8,7 +8,7 @@ How Otis talks to a model, which models are used, and how the key is configured.
 
 Which models these are, and which reasoning effort the selection defaults to, is out of scope of the documentation: it changes quickly, is decided only by real-world testing, and the constants are the only truth. The standing rule during development is low-cost, low-reasoning models.
 
-The selection is edited on the Technical Configuration page, in a section that `Ctrl+Shift+L` reveals (`src/model_selection_hotkey.ts`, matched on the physical key so it works on every keyboard layout, toggling the `model_selection_revealed` flag; the hotkey acts only while that page is rendered, gated on the section element's presence in the DOM) — deliberately absent from the manual, since the hotkey is for a keyboard setup and the manual's own rule already excludes models. The thinking type stays a constant, never user-selectable, because Fable rejects a disabled thinking configuration (see Thinking, below).
+The selection is edited on the Technical Configuration page, in a section that `Ctrl+Shift+L` reveals (`src/model_selection_hotkey.ts`, matched on the physical key so it works on every keyboard layout, with Cmd standing in for Ctrl on macOS, toggling the `model_selection_revealed` flag; the hotkey acts only while that page is rendered, gated on the section element's presence in the DOM) — deliberately absent from the manual, since the hotkey is for a keyboard setup and the manual's own rule already excludes models. The thinking type stays a constant, never user-selectable, because Fable rejects a disabled thinking configuration (see Thinking, below).
 
 The model ids are a typed union rather than bare strings — `Online_model_id` for the tier that carries online tools, `Auxiliary_model_id` for the tier that does not — so a call that needs online tools cannot be handed a model that does not support them (see Server-side online tools).
 
@@ -23,6 +23,7 @@ The connection test is a `GET /v1/models` call: it confirms both the selected Ot
 - `display` only applies alongside `"adaptive"`, and is always stamped explicitly via `otis_thinking_display` rather than left to the API's own per-model default — a future default change on Anthropic's side then has nothing to silently alter here.
 - The auxiliary-tier side-calls (`side_call.ts`, `call_model.ts`'s auxiliary-model branch) carry no thinking parameter at all — that tier has no adaptive-thinking mode to configure.
 - `otis_thinking_display` is hard-set to `"omitted"` — a deliberate, standing choice, not a placeholder, for reasons out of scope here.
+- `otis_model_max_tokens` (`anthropic_models.ts`) is the one output cap for every call on otis_model — the conversation turn, meet-Otis, and the ruse_generator steps. Under adaptive thinking `max_tokens` bounds the thinking and the reply text together, so the cap is sized for the highest selectable effort rather than for the text alone: a cap is a ceiling, never a spend, while a cap hit resolves the turn as `reply_truncated` and discards a paid reply. It stays under the SDK's non-streaming ceiling, above which a create call throws before it is sent.
 
 ### Round-trip handling
 

@@ -1,5 +1,5 @@
 import { describe_reply_failure } from "../../anthropic/anthropic_client_seam";
-import { otis_thinking_type } from "../../anthropic/anthropic_models";
+import { otis_model_max_tokens, otis_thinking_type } from "../../anthropic/anthropic_models";
 import type { Tool } from "../../anthropic/anthropic_types";
 import type { Navigate } from "../../app_router";
 import { set_log_key } from "../../diagnostics/file_log";
@@ -57,8 +57,6 @@ const end_meeting_tool: Tool = {
   strict: true,
   input_schema: { type: "object", additionalProperties: false, properties: {}, required: [] },
 };
-
-const reply_max_tokens = 4096;
 
 export function render_meet_otis_step(mount_point: HTMLElement, navigate: Navigate): void {
   void initialize_meet_otis_step(mount_point, navigate);
@@ -253,7 +251,7 @@ async function initialize_meet_otis_step(
         new_user_message,
         tool_bundles: [...otis_tool_bundles(user_id), realm_tool_bundle, end_meeting_bundle],
         model: selected_model,
-        max_tokens: reply_max_tokens,
+        max_tokens: otis_model_max_tokens,
         reasoning_effort: selected_effort,
         thinking_type: otis_thinking_type,
         usage_context: { purpose: "meet_otis" },

@@ -1,5 +1,9 @@
 import { describe_reply_failure, type Otis_reply_outcome } from "../anthropic/anthropic_client_seam";
-import { code_execution_native_tools, otis_thinking_type } from "../anthropic/anthropic_models";
+import {
+  code_execution_native_tools,
+  otis_model_max_tokens,
+  otis_thinking_type,
+} from "../anthropic/anthropic_models";
 import type { Message_param } from "../anthropic/anthropic_types";
 import { conversation_history_read_tool_bundle } from "../conversation_history/conversation_history_read_tools";
 import { conversation_history_write_tool_bundle } from "../conversation_history/conversation_history_write_tools";
@@ -32,8 +36,6 @@ import {
 } from "../storage/conversation_store";
 import { write_tool_results_for_turn } from "../storage/tool_result_store";
 import { begin_unload_guard, end_unload_guard } from "../ui/unload_guard";
-
-const otis_reply_max_tokens = 4096;
 
 const max_send_attempts = 3;
 
@@ -145,7 +147,7 @@ async function execute_pending_turn_unguarded(
         { tools: code_execution_native_tools },
       ],
       model: selected_model,
-      max_tokens: otis_reply_max_tokens,
+      max_tokens: otis_model_max_tokens,
       reasoning_effort: selected_effort,
       thinking_type: otis_thinking_type,
       usage_context: { purpose: "conversation_turn", conversation_id },

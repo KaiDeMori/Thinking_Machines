@@ -36,14 +36,17 @@ describe("log_export_overlay — is_log_export_hotkey", () => {
     expect(is_log_export_hotkey({ ...base, key: "F" })).toBe(true);
   });
 
-  it("requires both Ctrl and Shift", () => {
+  it("requires a Ctrl or Cmd modifier, and Shift", () => {
     expect(is_log_export_hotkey({ ...base, ctrlKey: false })).toBe(false);
     expect(is_log_export_hotkey({ ...base, shiftKey: false })).toBe(false);
   });
 
-  it("rejects the chord with Alt or Meta added", () => {
+  it("accepts Cmd in place of Ctrl", () => {
+    expect(is_log_export_hotkey({ ...base, ctrlKey: false, metaKey: true })).toBe(true);
+  });
+
+  it("rejects the chord with Alt added", () => {
     expect(is_log_export_hotkey({ ...base, altKey: true })).toBe(false);
-    expect(is_log_export_hotkey({ ...base, metaKey: true })).toBe(false);
   });
 
   it("rejects any other letter", () => {
