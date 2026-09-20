@@ -40,5 +40,4 @@ API-key handling, new themes, syntax highlighting, the native-speaker review of 
 ## Open
 
 - `[OPEN]` **Interrupted-turn re-send edge.** The conversation turn caps its send attempts and resolves past the cap as `send_attempts_exhausted`; meet-Otis's on-load re-run carries no such cap. One short onboarding conversation — tolerable, noted so it is not forgotten.
-- `[OPEN]` **Fallback model on a refusal.** Whether a turn refused by the provider runs once on a fallback model, with the person told in the chat, is a decision for the user, now that the one known refusal source is fixed and verified. The plan, starting with that decision, is `Tasks/fallback_model.md`; the background is `platform/model_refusals.md`.
-- `[OPEN]` **Leeway of the `person_information_write` description.** The wording in the code passes Fable's classifier, and two of its parts sit close to the threshold. Plainer variants and the re-check procedure are in `anthropic_experiments/fable_refusal_source/README.md`, Open points.
+- `[OPEN]` **Fallback model on a refusal.** Whether a turn refused by the provider runs once on a fallback model, with the person told in the chat, is a decision for the user, now that the one known refusal source is fixed and verified. The plan, starting with that decision, is `Tasks/fallback_model.md`.
