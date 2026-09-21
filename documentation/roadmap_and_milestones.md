@@ -12,10 +12,6 @@ The defaults — which model and which reasoning effort Otis runs on — are dec
 
 Small, coherent milestones. A milestone does its steps and closes with a test-reconciliation step that restores green and re-asserts the intended behaviour. Architecture checks live at milestone boundaries — each closes the milestone behind it and opens the one ahead. Tests are never a gate during restructuring; `tsc` and `build` are the safety net meanwhile.
 
-## Forward
-
-The storage shape freezes at the first tester install, which has not happened yet: the database version never changes and a restore refuses an archive whose object stores differ from the live database, so every store and persisted field name is fixed from that install onward. Until then the shape is still free to change. The conversation history, the last feature that needed the shape to move, is built (`experience/conversation_history.md`).
-
 ### M-Tester — the first tester release
 
 External testers run the hosted static build and judge Otis by how it genuinely behaves — never by a bug or a half-finished interface. Nothing else enters this milestone. The steps run in this order; layout comes last because it can only settle once the functionality has. The tester log export (copy and save to file) and the chat rendering fixes (emoji font, HTML passthrough, wrapped code blocks, structured error detail, math rendering) are built — `platform/technology.md`, Diagnostics log, Markdown rendering, and Fonts. Backup and restore is built — `platform/data_and_storage.md`. The conversation history is built — `experience/conversation_history.md`. The shelf is cut to the blank screen and the cloud worlds; the other visuals are parked (`experience/thinking_time.md`).
