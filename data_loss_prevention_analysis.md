@@ -475,7 +475,9 @@ Every site in `src/` that deletes persisted data, excluding `src/backup/`.
 
 ## Direction for a repair
 
-No changes were made. The findings share enough structure that a small number of decisions would close most of them.
+Superseded. The list below was written before the decision to correct the architecture rather than the findings, and is kept because the individual mechanics are still accurate. The path forward is `data_loss_prevention_the_real_fix.md`, which closes most of these by construction rather than one at a time.
+
+Four findings have since been repaired individually (C1, C2, H1, H5). The rest should wait for the seam, since several would disappear rather than be repaired.
 
 1. Separate "absent" from "unreadable" at the read. A read that fails should not return the same value as a read that found nothing. This single distinction closes C1, M1, M3, H4, and L1.
 2. Make a failed read of the roster refuse every write. The users key is the highest-value target because one blob holds every record and every write rewrites all of it. Until the read succeeds, `write_all_users` should not execute at all.
