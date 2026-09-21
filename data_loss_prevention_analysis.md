@@ -110,6 +110,8 @@ const conversations_request = conversations.index(conversations_by_user_index_na
 
 `IDBIndex.getAll` treats an `undefined` query as "no query" and matches every record in the index. The same applies to the two `getAllKeys` calls for categories and custom styles. `user_id` is typed as `string`, but that guarantee is compile-time only. The value originates in `read_all_users`, which casts the parse result with `as Stored_user[]` and validates nothing beyond `Array.isArray`.
 
+Confirmed in the browser against a profile holding three users with two conversations each. A query for one real user id returned that user's two conversations. The same query with `undefined` returned all six, across all three users.
+
 The trigger chain is reachable through the interface. `src/pages/users_page.ts` builds its rows from `read_named_users`, which filters on `username` and never on `user_id`, so a record with no `user_id` is listed normally. Its delete button passes that value straight through:
 
 ```ts
@@ -131,6 +133,14 @@ Consequences:
 - `delete_user` never reaches `delete_user_record`, so the one user the person actually chose to delete survives in the roster.
 
 The failure presents as "nothing happened" while the data of every other user is already gone.
+
+Reproduced end to end in the browser. A profile held three users with six conversations and two categories between them. The `user_id` field was removed from one non-current user record. That user remained listed on the Users page after a reload, confirming that `read_named_users` filters on `username` alone. Deleting that user through the interface produced no visible change and one uncaught `DataError` from the `notebooks` delete, exactly at the predicted line. The measured result:
+
+- Conversations fell from six to zero. Only two belonged to the targeted user.
+- Categories fell from two to zero.
+- The user roster stayed at three. The targeted user survived, because `delete_user` never reached `delete_user_record`.
+
+Every element of the finding is confirmed: the index query matched all users, the deletes committed while the promise rejected, the targeted record survived, and the interface reported nothing.
 
 ### H1 — Every preference write rebuilds the roster from the same degrading read
 
@@ -249,6 +259,28 @@ Two distinct losses follow:
 - Removal. `clear_turn_draft` performs `delete state.turn_draft` against `{}`, which changes nothing, leaves the object empty, and triggers `removeItem`. The entire per-user session state key is deleted, including the fields the degraded read never saw.
 
 The removal branch is the sharper of the two. A clear of one field erases the whole key.
+
+### H5 — A synchronous throw in a write callback leaves the transaction unobserved and committing
+
+Severity: high. Precondition: any synchronous throw inside an `operate` callback. This is the mechanism that made C2 destructive, and it is not specific to C2.
+
+Both helpers in `src/storage/indexed_db.ts` assign their transaction handlers after invoking the callback:
+
+```ts
+const transaction = database.transaction(store_names, "readwrite");
+operate(transaction);
+transaction.oncomplete = () => resolve();
+transaction.onerror = () => reject(transaction.error);
+transaction.onabort = () => reject(transaction.error);
+```
+
+If `operate` throws, three things follow at once. The promise rejects, because the throw escapes the executor. The three handlers are never attached, so the transaction runs with nothing observing it. And the transaction is never aborted, so every request already queued inside `operate` proceeds and commits.
+
+The caller therefore sees a rejection, which reads as "the operation failed and nothing happened", while the writes issued before the throw land on disk. C2 is one instance. Any future callback that throws part way through — a malformed key, a missing store, a null dereference while building a record — behaves the same way.
+
+The correct pattern already exists in this codebase. `src/backup/persistence_sweep.ts` wraps its callback body and aborts explicitly, with a comment naming this exact hazard: without the abort, the clears issued so far would commit on their own. The two shared helpers do not do this.
+
+Fixing this one place would have contained C2 even with the invalid `user_id` still present.
 
 ### M1 — The meeting step seeds an empty string over unreadable person information
 
@@ -410,6 +442,7 @@ No changes were made. The findings share enough structure that a small number of
 1. Separate "absent" from "unreadable" at the read. A read that fails should not return the same value as a read that found nothing. This single distinction closes C1, M1, M3, H4, and L1.
 2. Make a failed read of the roster refuse every write. The users key is the highest-value target because one blob holds every record and every write rewrites all of it. Until the read succeeds, `write_all_users` should not execute at all.
 3. Make a skipped write observable. The `if (conversation)` and `if (turn)` guards are correct in themselves, but the callers cannot distinguish a write from a skip. Returning that outcome closes H2 and H3, and is the only change that addresses a loss reachable today with intact data.
-4. Validate `user_id` before it reaches an index query, or wrap it in `IDBKeyRange.only` as `delete_tool_results_of_turns` already does. Either closes C2.
-5. Move the notebook's get inside its write transaction, matching `mutate_meeting`. This closes L2.
-6. Reconsider running an unattended destructive sweep before the first render. C1 is severe mainly because `delete_unnamed_user_records` fires on every boot with no user present to see a failure. Deferring it until a read has demonstrably succeeded removes the unattended path entirely.
+4. Abort the transaction when a write callback throws. Wrapping the `operate` call in the two helpers in `src/storage/indexed_db.ts`, and calling `transaction.abort()` before rejecting, closes H5 and contains C2 at the same time. `src/backup/persistence_sweep.ts` already does exactly this. This is the highest leverage single change in the list, because it converts a whole class of partial writes into clean, total failures.
+5. Validate `user_id` before it reaches an index query, or wrap it in `IDBKeyRange.only` as `delete_tool_results_of_turns` already does. Either closes C2 at its source rather than containing it.
+6. Move the notebook's get inside its write transaction, matching `mutate_meeting`. This closes L2.
+7. Reconsider running an unattended destructive sweep before the first render. C1 is severe mainly because `delete_unnamed_user_records` fires on every boot with no user present to see a failure. Deferring it until a read has demonstrably succeeded removes the unattended path entirely.
