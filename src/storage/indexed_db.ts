@@ -73,10 +73,16 @@ export function run_write_transaction(
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(store_name, "readwrite");
-    operate(transaction.objectStore(store_name));
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => reject(transaction.error);
     transaction.onabort = () => reject(transaction.error);
+    try {
+      operate(transaction.objectStore(store_name));
+    } catch (error) {
+      // A throw part way through operate leaves its earlier requests queued; without the abort they commit on their own while the caller sees only the rejection and reads it as "nothing happened".
+      transaction.abort();
+      reject(error);
+    }
   });
 }
 
@@ -88,10 +94,16 @@ export function run_multi_store_write_transaction(
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(store_names, "readwrite");
-    operate(transaction);
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => reject(transaction.error);
     transaction.onabort = () => reject(transaction.error);
+    try {
+      operate(transaction);
+    } catch (error) {
+      // A throw part way through operate leaves its earlier requests queued; without the abort they commit on their own while the caller sees only the rejection and reads it as "nothing happened".
+      transaction.abort();
+      reject(error);
+    }
   });
 }
 

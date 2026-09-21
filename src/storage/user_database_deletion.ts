@@ -24,10 +24,21 @@ const user_database_store_names = [
   custom_styles_store_name,
 ];
 
+// The deletions below are scoped by user_id, and IDBIndex.getAll treats an undefined query as "match every record" rather than none, so an unusable id would select every user's rows.
+// Checked before the database is opened, so a record that cannot name its user fails loudly with nothing queued and nothing written.
+function assert_usable_user_id(user_id: string): void {
+  if (typeof user_id !== "string" || user_id === "") {
+    throw new Error(
+      `Cannot delete a user's records: expected a user_id string, received ${String(user_id)}.`,
+    );
+  }
+}
+
 // The one multi-store transaction that removes a user's rows from every store keyed by user. Every request
 // below is issued in the callback or from a previous request's onsuccess, and nothing is awaited, per the
 // rule at run_multi_store_write_transaction: the transaction auto-commits the moment no request is pending.
 export async function delete_user_database_records(user_id: string): Promise<void> {
+  assert_usable_user_id(user_id);
   const database = await open_thinking_machines_database();
   try {
     await run_multi_store_write_transaction(database, user_database_store_names, (transaction) => {
