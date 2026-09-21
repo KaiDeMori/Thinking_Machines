@@ -10,7 +10,7 @@ The audit targets one failure pattern, in three steps:
 2. The code swallows the problem and substitutes a default: `null`, `undefined`, `[]`, `{}`, a constant, `?? fallback`, `catch { return [] }`.
 3. Execution continues as if the substitute were the truth. A later write persists it, or a deletion decision is computed from it.
 
-Step 3 is where the data dies. Steps 1 and 2 alone are survivable as long as nothing writes.
+Step 3 is where the data is destroyed. Steps 1 and 2 alone cause no loss as long as nothing writes.
 
 Two destructive shapes follow:
 
@@ -39,13 +39,13 @@ The application never distinguishes the two states. Nothing in the storage layer
 
 ## Risk ranked by storage mechanism
 
-The severity of a tolerant read depends on which storage mechanism sits underneath it.
+The severity of a tolerant read depends on which storage mechanism underlies it.
 
 1. localStorage holding one JSON blob — highest risk. The whole value is parsed in one step, so one bad byte degrades every record at once, and every write rewrites the whole blob. This covers `thinking_machines.users`, `thinking_machines.session_state.<user_id>`, and `thinking_machines.usage_records`.
 2. IndexedDB field dereference — real risk. A record can be present and intact while one field reads as `undefined`, which is exactly what a renamed key produces. `record?.field ?? default` cannot tell this apart from a missing record.
 3. IndexedDB record lookup — low risk. `store.get(key)` returns `undefined` only when the key genuinely has no record. It does not parse, so it does not fail the way JSON does.
 
-This ranking is why the user store is the centre of gravity of this report.
+This ranking is why the user store accounts for most of the findings in this report.
 
 ## Findings
 
@@ -170,7 +170,7 @@ Mapping over `[]` yields `[]`. Any of the following then writes an empty roster:
 
 `append_new_user` has the same shape in the other direction. It writes `[...read_all_users(), user]`, so creating a user against a degraded read leaves exactly one user and discards the rest. `delete_user_record` writes `read_all_users().filter(...)`, so deleting one user against a degraded read deletes all of them, and the `read_named_users()` call immediately after in `delete_user` then finds nothing and clears the current-user pointer.
 
-Watch time deserves separate mention. `add_watch_time` fires whenever a thinking visual is watched, which is frequent and requires no deliberate action, so it materially widens the window in which a corrupt roster is committed.
+Watch time deserves separate mention. `add_watch_time` fires whenever a thinking visual is watched, which is frequent and requires no deliberate action, so it materially lengthens the interval during which a corrupt roster can be committed.
 
 ### H2 — The send path clears the draft after a write that wrote nothing
 
@@ -258,7 +258,7 @@ Two distinct losses follow:
 - Overwrite. `save_turn_draft` sets only `turn_draft` on the `{}` substitute and writes it, discarding `active_conversation_id`, `onboarding_resume_step`, and `folded_category_ids`. Draft autosave runs after one second of idle typing, so this fires quickly and repeatedly.
 - Removal. `clear_turn_draft` performs `delete state.turn_draft` against `{}`, which changes nothing, leaves the object empty, and triggers `removeItem`. The entire per-user session state key is deleted, including the fields the degraded read never saw.
 
-The removal branch is the sharper of the two. A clear of one field erases the whole key.
+The removal branch is the more destructive of the two. Clearing one field erases the whole key.
 
 ### H5 — A synchronous throw in a write callback leaves the transaction unobserved and committing
 
@@ -336,7 +336,7 @@ export function append_usage_record(record: Usage_record): void {
 }
 ```
 
-`read_usage_records` degrades to `[]` on a parse failure. The next model response therefore replaces the entire token-usage history with a single record. This fires on essentially every model call, so the window between corruption and destruction is very short.
+`read_usage_records` degrades to `[]` on a parse failure. The next model response therefore replaces the entire token-usage history with a single record. This fires on essentially every model call, so the interval between corruption and destruction is short.
 
 This is cost and diagnostics data rather than user-authored content, which is why it ranks below the findings above. It is nonetheless a full silent overwrite, and it is included in the backup.
 
