@@ -2,8 +2,10 @@ export class Storage_failure extends Error {
   readonly location: string;
 
   constructor(parts: { location: string; detail: string; cause?: unknown }) {
+    // The detail may be a validation error's own message, which is a full sentence, so its closing period is dropped before this sentence adds its own.
+    const detail = parts.detail.replace(/\.$/, "");
     super(
-      `Stored data at ${parts.location} could not be read: ${parts.detail}. Nothing was written or deleted on this operation. The stored value has to be repaired or removed by hand.`,
+      `Stored data at ${parts.location} could not be read: ${detail}. Nothing was written or deleted on this operation. The stored value has to be repaired or removed by hand.`,
       parts.cause === undefined ? undefined : { cause: parts.cause },
     );
     this.name = "Storage_failure";
