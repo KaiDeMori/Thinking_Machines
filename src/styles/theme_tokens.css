@@ -74,7 +74,7 @@
   --color-danger: #ffffff;
 }
 
-:root[data-theme="pastel"] {
+:root[data-theme="pastel_rose"] {
 
   color-scheme: light;
   --radius: 0.85rem;
@@ -85,6 +85,21 @@
   --color-surface-hover: #f6e9f2;
   --color-border: #ecd6e6;
   --color-accent: #c081b2;
+  --color-accent-ink: #ffffff;
+  --color-danger: #d4707f;
+}
+
+:root[data-theme="pastel_bleu"] {
+
+  color-scheme: light;
+  --radius: 0.85rem;
+  --color-canvas: #eff5fb;
+  --color-ink: #364354;
+  --color-ink-soft: #738296;
+  --color-surface: #ffffff;
+  --color-surface-hover: #dfebf6;
+  --color-border: #c8dcef;
+  --color-accent: #4f9ae0;
   --color-accent-ink: #ffffff;
   --color-danger: #d4707f;
 }

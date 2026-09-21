@@ -90,7 +90,8 @@ export interface UI_strings {
       black_on_white: string;
       dark: string;
       white_on_black: string;
-      pastel: string;
+      pastel_rose: string;
+      pastel_bleu: string;
     };
     visual_none_label: string;
     reading_font_heading: string;

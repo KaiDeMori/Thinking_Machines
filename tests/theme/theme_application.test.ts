@@ -5,13 +5,14 @@ import { resolve_theme_id, theme_ids, theme_option_lines } from "@src/theme/them
 describe("theme_application — theme_option_lines", () => {
   it("offers the soft themes on one line and the two pure themes on a line of their own, positive polarity first", () => {
     expect(theme_option_lines).toEqual([
-      ["light", "dark", "pastel"],
+      ["light", "dark"],
+      ["pastel_rose", "pastel_bleu"],
       ["black_on_white", "white_on_black"],
     ]);
   });
 
   it("flattens into theme_ids in the same order", () => {
-    expect(theme_ids).toEqual(["light", "dark", "pastel", "black_on_white", "white_on_black"]);
+    expect(theme_ids).toEqual(["light", "dark", "pastel_rose", "pastel_bleu", "black_on_white", "white_on_black"]);
   });
 });
 

@@ -1,8 +1,9 @@
 import { read_effective_current_user } from "../storage/user_store";
 
-/** The built themes as the appearance controls offer them: the soft themes on one line, the two pure themes on a line of their own, positive polarity first on each. */
+/** The built themes as the appearance controls offer them, one line per family: the plain themes, the pastel themes, the pure themes. Where a line pairs opposite polarities, the positive one comes first. */
 export const theme_option_lines = [
-  ["light", "dark", "pastel"],
+  ["light", "dark"],
+  ["pastel_rose", "pastel_bleu"],
   ["black_on_white", "white_on_black"],
 ] as const;
 
