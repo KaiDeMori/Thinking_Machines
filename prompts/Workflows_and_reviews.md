@@ -15,6 +15,15 @@ Model choice:
 - Opus — planning.
 - Sonnet — implementation work, and adversarial runs on a finished plan.
 
+## Implementation and tests are separate agents
+
+One agent that owns both the source and the tests makes an old assertion pass by bending the code, so the two are never one agent:
+
+- The implementer changes the source only, never opens `tests/`, and its gate is `tsc` clean.
+- The test agent runs after the main model has verified the source. It writes and updates the tests from the plan's list of asserted behaviours and from the new code, treats the existing tests as replaceable, and runs the targeted files. A test that fails against the code is reported to the main model as a finding, never resolved by touching the source.
+
+The planner never reads `tests/` either; the main model feeds it the facts about which test files a change touches.
+
 ## House rules
 
 Our rules about better comments, line breaks, etc must be explicitly written into the agents' prompts or they will ignore them. Decide which rules apply for each agent and add the rules accordingly.
