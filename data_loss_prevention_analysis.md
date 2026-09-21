@@ -1,6 +1,22 @@
 # Data loss prevention — analysis
 
-An audit of every location where the code can destroy a user or a conversation without being asked to. No code was changed.
+An audit of every location where the code can destroy a user or a conversation without being asked to.
+
+## Status
+
+Four of the thirteen findings are fixed. Nine are open and unchanged.
+
+| Finding | State |
+| --- | --- |
+| C1 — the boot sweep destroys the entire user roster | Fixed |
+| C2 — deleting one user can delete every user's conversations | Fixed, verified in the browser |
+| H1 — every preference write rebuilds the roster from the same degrading read | Fixed |
+| H5 — a throwing write callback leaves partial writes to commit | Fixed, verified in the browser |
+| H2, H3, H4, M1, M2, M3, L1, L2, L3 | Open |
+
+C1 and H1 are one change, not two, and carry `tsc` and the targeted tests rather than a browser reproduction. The rule the fixes implement is stated in `documentation/platform/data_and_storage.md`, under Unreadable stored data.
+
+Two further items are open and recorded after the findings, outside the numbered set because neither is data loss: cross-user exposure on read, and the C2 failure not being visible on the Users page.
 
 ## What counts as data loss here
 
@@ -53,7 +69,7 @@ Each finding states its precondition. Some require corruption or a schema change
 
 ### C1 — The boot sweep destroys the entire user roster
 
-Severity: critical. Precondition: corruption of one localStorage key.
+Severity: critical. Precondition: corruption of one localStorage key. Status: fixed — `read_all_users` now raises instead of substituting `[]`, and `src/main.ts` stops before the sweep and renders the storage failure notice.
 
 `read_all_users` in `src/storage/user_store.ts` is the sole gateway to the user roster, and it swallows every failure:
 
@@ -100,7 +116,7 @@ One detail worth recording, because it is a genuine strength: the predicate is `
 
 ### C2 — Deleting one user can delete every user's conversations
 
-Severity: critical. Precondition: a user record whose `user_id` field reads as `undefined`, which a key rename produces.
+Severity: critical. Precondition: a user record whose `user_id` field reads as `undefined`, which a key rename produces. Status: fixed and verified — `delete_user_database_records` validates `user_id` before the database is opened.
 
 `delete_user_database_records` in `src/storage/user_database_deletion.ts` identifies a user's rows through index queries:
 
@@ -144,7 +160,7 @@ Every element of the finding is confirmed: the index query matched all users, th
 
 ### H1 — Every preference write rebuilds the roster from the same degrading read
 
-Severity: high. Precondition: corruption of the users key, at any moment during a session.
+Severity: high. Precondition: corruption of the users key, at any moment during a session. Status: fixed by the same change as C1 — every writer listed below reads through `read_all_users`, so a failed read now refuses the write instead of rebuilding the roster from a substitute.
 
 `update_user_by_id` is the shared write path for all user preferences:
 
@@ -174,7 +190,7 @@ Watch time deserves separate mention. `add_watch_time` fires whenever a thinking
 
 ### H2 — The send path clears the draft after a write that wrote nothing
 
-Severity: high. Precondition: none. This can occur today with entirely intact data.
+Severity: high. Precondition: none. This can occur today with entirely intact data. Status: open.
 
 `mutate_conversations_in_transaction` in `src/storage/conversation_store.ts` guards its write:
 
@@ -212,7 +228,7 @@ A resumed session holds a `Stored_conversation` object captured at page load. If
 
 ### H3 — A model reply is discarded when its turn is not found
 
-Severity: high. Precondition: none.
+Severity: high. Precondition: none. Status: open.
 
 `store_reply_awaiting_reveal`, `store_resolved_failure`, `mark_turn_revealed`, and `record_send_attempt` in `src/storage/conversation_store.ts` all share the same guard:
 
@@ -239,7 +255,7 @@ The guards themselves are correct — they prevent a phantom write. The defect i
 
 ### H4 — Session state is narrowed on overwrite and removed outright on clear
 
-Severity: high. Precondition: corruption of one per-user localStorage key.
+Severity: high. Precondition: corruption of one per-user localStorage key. Status: open.
 
 `read_session_state` in `src/storage/session_state_store.ts` degrades to `{}`, and `update_current_session_state` writes the mutated object back:
 
@@ -262,7 +278,7 @@ The removal branch is the more destructive of the two. Clearing one field erases
 
 ### H5 — A synchronous throw in a write callback leaves the transaction unobserved and committing
 
-Severity: high. Precondition: any synchronous throw inside an `operate` callback. This is the mechanism that made C2 destructive, and it is not specific to C2.
+Severity: high. Precondition: any synchronous throw inside an `operate` callback. This is the mechanism that made C2 destructive, and it is not specific to C2. Status: fixed and verified — both helpers attach their handlers before the callback and abort the transaction when it throws.
 
 Both helpers in `src/storage/indexed_db.ts` assign their transaction handlers after invoking the callback:
 
@@ -284,7 +300,7 @@ Fixing this one place would have contained C2 even with the invalid `user_id` st
 
 ### M1 — The meeting step seeds an empty string over unreadable person information
 
-Severity: medium. Precondition: a `person_information` record whose `content` field reads as `undefined`, which a key rename produces.
+Severity: medium. Precondition: a `person_information` record whose `content` field reads as `undefined`, which a key rename produces. Status: open.
 
 `read_person_information` in `src/storage/person_information_store.ts` dereferences a field and collapses two states into one:
 
@@ -307,7 +323,7 @@ This is the cleanest instance of the pattern in the codebase. The read is ambigu
 
 ### M2 — A second tab sweeps the first tab's onboarding placeholder
 
-Severity: medium. Precondition: none. Two tabs are sufficient.
+Severity: medium. Precondition: none. Two tabs are sufficient. Status: open.
 
 The onboarding pointer lives in sessionStorage and is therefore per tab. The roster lives in localStorage and is shared across tabs. `create_onboarding_user` creates a record with `username: ""`.
 
@@ -324,7 +340,7 @@ No named user is destroyed, because the swept record was still unnamed. The loss
 
 ### M3 — The usage ledger is replaced on the next append
 
-Severity: medium. Precondition: corruption of one localStorage key.
+Severity: medium. Precondition: corruption of one localStorage key. Status: open, and deliberately outside the halt rule, since the usage records are not user data.
 
 `append_usage_record` in `src/storage/usage_records_store.ts` is a read-modify-write over one JSON array:
 
@@ -342,7 +358,7 @@ This is cost and diagnostics data rather than user-authored content, which is wh
 
 ### L1 — Field-level collapse in expert worlds and watch time
 
-Severity: low. Precondition: a user record whose `expert_world_ids` or `watch_time_by_world` field reads as `undefined`.
+Severity: low. Precondition: a user record whose `expert_world_ids` or `watch_time_by_world` field reads as `undefined`. Status: open.
 
 Both reads substitute an empty container:
 
@@ -362,7 +378,7 @@ The `?.` covers a missing user. The `??` is what covers a missing field, and tha
 
 ### L2 — The notebook read-modify-write spans two transactions
 
-Severity: low. Precondition: none. Concurrent writes are sufficient.
+Severity: low. Precondition: none. Concurrent writes are sufficient. Status: open.
 
 `update_notebook` in `src/storage/notebook_store.ts` reads in one transaction and writes in another:
 
@@ -382,7 +398,7 @@ Within a single conversation turn the tool dispatch awaits each call in sequence
 
 ### L3 — A failed custom-style load is invisible
 
-Severity: low. No data is lost. Precondition: any failure of the boot-time load.
+Severity: low. No data is lost. Precondition: any failure of the boot-time load. Status: open.
 
 `src/main.ts` starts the load without observing it:
 
@@ -391,6 +407,28 @@ void load_custom_styles_for_current_user();
 ```
 
 If it rejects, the in-memory cache stays empty and the shelf renders with no saved styles. Nothing is written, so the records are intact on disk. The hazard is the person's reaction: the interface states, without qualification, that their saved styles do not exist, which invites them to recreate or delete work that is still there.
+
+## Adjacent finding — cross-user exposure on read
+
+Not data loss, so outside this audit's definition, but the same root cause as C2 and recorded here rather than left in a conversation.
+
+Four read functions scope their results by an index query on `user_id`:
+
+- `read_conversations_for_user` and `count_conversations_for_user` in `src/storage/conversation_store.ts`
+- `read_categories_for_user` in `src/storage/conversation_category_store.ts`
+- `read_custom_styles_for_user` in `src/storage/custom_style_store.ts`
+
+Each passes `user_id` straight to `getAll` or `count`. On an `undefined` id they return every user's records instead of none, for the reason established and measured in C2. Nothing is destroyed, but one person would see another person's conversations on the shelf, and Otis's history read tools would take them into the prompt.
+
+Status: open. The C2 fix does not cover these, because it guards the deletion path only.
+
+## Known gap — the C2 failure is not visible on the Users page
+
+`src/pages/users_page.ts` awaits `delete_user` without a `try`/`catch`, so the error the C2 guard raises reaches the console and nothing else. The interface shows no change at all.
+
+Nothing is destroyed, so "nothing happened" is now an accurate description rather than a false one, but the person is told nothing. Error text is not translated in this project, so closing this needs no catalog work.
+
+Status: open.
 
 ## Verified safe
 

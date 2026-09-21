@@ -27,9 +27,25 @@ Database `thinking_machines`, version 1 — the only value it takes, since state
 - `custom_styles` — keyed by `style_id`, with a `by_user` index on `user_id` (the user-saved styles for the visual worlds).
 - `tool_results` — keyed `[turn_id, tool_use_id]`, with a `by_turn_id` index; the structured record of a tool call that never crossed the wire (the `ruse_generator`'s `faulty_statement`, `altered_fact` and `sources`; the conversation-history write tools' record of what they changed), joined back in at render time by the transcript's own `tool_use_id`. Deleting a conversation removes its rows through that index, turn by turn.
 
-`run_write_transaction` resolves on the transaction (not the request), so a get-then-put runs as one atomic read-modify-write. `run_multi_store_write_transaction` is its sibling for a write across several stores: it opens one `readwrite` transaction over them and hands the callback the transaction. Inside, every follow-up request is issued from a previous request's `onsuccess` handler and nothing is awaited, because the transaction auto-commits the moment no request is pending; a chain built that way lands whole or not at all.
+`run_write_transaction` resolves on the transaction (not the request), so a get-then-put runs as one atomic read-modify-write. `run_multi_store_write_transaction` is its sibling for a write across several stores: it opens one `readwrite` transaction over them and hands the callback the transaction. Inside, every follow-up request is issued from a previous request's `onsuccess` handler and nothing is awaited, because the transaction auto-commits the moment no request is pending; a chain built that way lands whole or not at all. Both helpers attach their transaction handlers before invoking the callback and abort the transaction when the callback throws, because a throw part way through otherwise leaves the requests already queued to commit on their own while the caller sees only a rejected promise.
 
 A second database, `thinking_machines_log` (version 1, one store `log_entries` with auto-increment keys), holds the diagnostics log — not user data, never part of backup/restore; `tabula_rasa` deletes it with the rest (`platform/technology.md`, Diagnostics log).
+
+## Unreadable stored data
+
+Stored data that cannot be read is an unexpected error with no automatic repair. The rule is to stop rather than continue on a substitute:
+
+- A read that fails raises an error naming what could not be read.
+- Nothing is written or deleted on that path.
+- No migration, no repair, no fallback value.
+
+Continuing after such a failure enlarges the damage instead of containing it, because every write that follows is computed from a state already known to be wrong.
+
+The rule covers persisted user data: the user records, conversations, conversation categories, notebooks, person information, meetings, custom styles, and session state. It deliberately does not cover the diagnostics log or the usage records, which are not user data; a failure there stays quiet rather than stopping the application.
+
+Absent is not unreadable. A storage key that does not exist is a legitimately empty state and reads as one. A key whose content cannot be parsed means records exist that the code cannot understand, and only that case raises. `read_all_users` draws exactly this line, and because every writer in `src/storage/user_store.ts` reads through it, a failed read refuses the whole write.
+
+At startup, `src/main.ts` reads the user records before anything else, so an unreadable store stops the application before the unnamed-record sweep can rewrite it. The failure replaces the application with `render_storage_failure_notice` (`src/storage_failure_notice.ts`). Error text is never translated, and this notice is English for a second reason as well: the selected language is itself a user record, and is unreadable in exactly this situation.
 
 ## Data model
 

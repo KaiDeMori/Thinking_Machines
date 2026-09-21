@@ -18,15 +18,32 @@ export interface Stored_user {
   prompt_box_maximized: boolean;
 }
 
+function unreadable_user_records_error(detail: string): Error {
+  return new Error(
+    `The stored user records under "${users_storage_key}" could not be read (${detail}). Nothing was written or deleted. The stored value has to be repaired or removed by hand.`,
+  );
+}
+
+// An absent key is a legitimately empty roster and reads as one. Content that cannot be parsed is not: it means user records exist that this code cannot understand, so every caller has to stop rather than continue on a substitute and overwrite them.
+// Every writer below reads through here first, which is what makes a failed read refuse the whole write.
 export function read_all_users(): Stored_user[] {
   const raw = window.localStorage.getItem(users_storage_key);
-  if (!raw) return [];
+  if (raw === null) return [];
+  let parsed: unknown;
   try {
-    const parsed = JSON.parse(raw) as Stored_user[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+    parsed = JSON.parse(raw);
+  } catch (caught_error) {
+    throw unreadable_user_records_error(
+      caught_error instanceof Error ? caught_error.message : String(caught_error),
+    );
   }
+  if (!Array.isArray(parsed)) throw unreadable_user_records_error("the stored value is not a list");
+  return parsed as Stored_user[];
+}
+
+/** Throws when the stored user records cannot be read, so the caller can stop before anything writes. */
+export function assert_user_records_readable(): void {
+  read_all_users();
 }
 
 export function read_named_users(): Stored_user[] {
