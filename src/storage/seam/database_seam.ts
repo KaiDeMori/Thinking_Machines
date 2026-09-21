@@ -1,0 +1,423 @@
+import type { Record_validator } from "./record_validation";
+import { Record_validation_error } from "./record_validation";
+import { report_storage_failure } from "./storage_failure";
+import { open_thinking_machines_database } from "../indexed_db";
+
+export type Storage_key = string | readonly Storage_key[];
+export type Mutation_outcome = "written" | "created" | "absent" | "unchanged";
+export type Record_change_answer = "changed" | "unchanged";
+
+export interface Storage_transaction_handle {
+  get_record<Record_type>(parts: {
+    store_name: string;
+    key: Storage_key;
+    validate: Record_validator<Record_type>;
+    receive_record: (record: Record_type | null) => void;
+  }): void;
+
+  get_records_by_index_key<Record_type>(parts: {
+    store_name: string;
+    index_name: string;
+    index_key: Storage_key;
+    validate: Record_validator<Record_type>;
+    receive_records: (records: Record_type[]) => void;
+  }): void;
+
+  get_primary_keys_by_index_key(parts: {
+    store_name: string;
+    index_name: string;
+    index_key: Storage_key;
+    receive_keys: (keys: Storage_key[]) => void;
+  }): void;
+
+  count_records_by_index_key(parts: {
+    store_name: string;
+    index_name: string;
+    index_key: Storage_key;
+    receive_count: (count: number) => void;
+  }): void;
+
+  put_record<Record_type>(parts: {
+    store_name: string;
+    record: Record_type;
+    validate: Record_validator<Record_type>;
+  }): void;
+
+  delete_record(parts: { store_name: string; key: Storage_key }): void;
+
+  delete_records_with_key_prefix(parts: { store_name: string; key_prefix: readonly Storage_key[] }): void;
+
+  mutate_record<Record_type>(parts: {
+    store_name: string;
+    key: Storage_key;
+    validate: Record_validator<Record_type>;
+    create?: () => Record_type;
+    change: (record: Record_type) => Record_change_answer;
+    receive_outcome: (outcome: Mutation_outcome) => void;
+  }): void;
+}
+
+export async function read_record<Record_type>(parts: {
+  store_name: string;
+  key: Storage_key;
+  validate: Record_validator<Record_type>;
+}): Promise<Record_type | null> {
+  let result: Record_type | null = null;
+  await run_transaction({
+    store_names: [parts.store_name],
+    mode: "readonly",
+    operate: (handle) => {
+      handle.get_record({
+        store_name: parts.store_name,
+        key: parts.key,
+        validate: parts.validate,
+        receive_record: (record) => {
+          result = record;
+        },
+      });
+    },
+  });
+  return result;
+}
+
+export async function read_records_by_index_key<Record_type>(parts: {
+  store_name: string;
+  index_name: string;
+  index_key: Storage_key;
+  validate: Record_validator<Record_type>;
+}): Promise<Record_type[]> {
+  let result: Record_type[] = [];
+  await run_transaction({
+    store_names: [parts.store_name],
+    mode: "readonly",
+    operate: (handle) => {
+      handle.get_records_by_index_key({
+        store_name: parts.store_name,
+        index_name: parts.index_name,
+        index_key: parts.index_key,
+        validate: parts.validate,
+        receive_records: (records) => {
+          result = records;
+        },
+      });
+    },
+  });
+  return result;
+}
+
+export async function count_records_by_index_key(parts: {
+  store_name: string;
+  index_name: string;
+  index_key: Storage_key;
+}): Promise<number> {
+  let result = 0;
+  await run_transaction({
+    store_names: [parts.store_name],
+    mode: "readonly",
+    operate: (handle) => {
+      handle.count_records_by_index_key({
+        store_name: parts.store_name,
+        index_name: parts.index_name,
+        index_key: parts.index_key,
+        receive_count: (count) => {
+          result = count;
+        },
+      });
+    },
+  });
+  return result;
+}
+
+export async function put_record<Record_type>(parts: {
+  store_name: string;
+  record: Record_type;
+  validate: Record_validator<Record_type>;
+}): Promise<void> {
+  await run_transaction({
+    store_names: [parts.store_name],
+    mode: "readwrite",
+    operate: (handle) => {
+      handle.put_record({ store_name: parts.store_name, record: parts.record, validate: parts.validate });
+    },
+  });
+}
+
+export async function delete_record(parts: { store_name: string; key: Storage_key }): Promise<void> {
+  await run_transaction({
+    store_names: [parts.store_name],
+    mode: "readwrite",
+    operate: (handle) => {
+      handle.delete_record({ store_name: parts.store_name, key: parts.key });
+    },
+  });
+}
+
+export async function mutate_record<Record_type>(parts: {
+  store_name: string;
+  key: Storage_key;
+  validate: Record_validator<Record_type>;
+  create?: () => Record_type;
+  change: (record: Record_type) => Record_change_answer;
+}): Promise<Mutation_outcome> {
+  let result: Mutation_outcome = "absent";
+  await run_transaction({
+    store_names: [parts.store_name],
+    mode: "readwrite",
+    operate: (handle) => {
+      handle.mutate_record({
+        store_name: parts.store_name,
+        key: parts.key,
+        validate: parts.validate,
+        create: parts.create,
+        change: parts.change,
+        receive_outcome: (outcome) => {
+          result = outcome;
+        },
+      });
+    },
+  });
+  return result;
+}
+
+// The auto-commit rule, invisible in the handle's own types: an IndexedDB transaction commits the moment no request is pending, so every follow-up request inside `operate` has to be issued from a continuation, never awaited, which is why the handle offers no promise-returning operation.
+export async function run_storage_transaction(parts: {
+  store_names: readonly string[];
+  operate: (handle: Storage_transaction_handle) => void;
+}): Promise<void> {
+  await run_transaction({ store_names: parts.store_names, mode: "readwrite", operate: parts.operate });
+}
+
+async function open_storage_database(): Promise<IDBDatabase> {
+  return open_thinking_machines_database();
+}
+
+// The one internal transaction runner every seam operation goes through, so the validate-before-put ordering, the abort-once rule, and the failure propagation exist once. `run_storage_transaction` is this runner in readwrite mode; every single-request operation above is one call to it with a one-store handle.
+async function run_transaction(parts: {
+  store_names: readonly string[];
+  mode: IDBTransactionMode;
+  operate: (handle: Storage_transaction_handle) => void;
+}): Promise<void> {
+  const database = await open_storage_database();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(Array.from(parts.store_names), parts.mode);
+      let pending_failure: unknown;
+      const record_failure_and_abort = (error: unknown): void => {
+        // Issuing the abort only when nothing is recorded yet keeps a second failing continuation from calling abort on a transaction that is already aborting.
+        if (pending_failure !== undefined) return;
+        pending_failure = error;
+        transaction.abort();
+      };
+
+      // Attached before `operate` runs: a throw part way through it would otherwise leave the requests already queued to commit on their own while the caller sees only a rejected promise.
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(pending_failure !== undefined ? pending_failure : transaction.error);
+      transaction.onabort = () => reject(pending_failure !== undefined ? pending_failure : transaction.error);
+
+      const handle = create_transaction_handle(transaction, record_failure_and_abort);
+
+      try {
+        parts.operate(handle);
+      } catch (error) {
+        record_failure_and_abort(error);
+      }
+    });
+  } finally {
+    database.close();
+  }
+}
+
+function create_transaction_handle(
+  transaction: IDBTransaction,
+  record_failure_and_abort: (error: unknown) => void,
+): Storage_transaction_handle {
+  return {
+    get_record(parts) {
+      const location = record_location(parts.store_name, parts.key);
+      assert_usable_storage_key(parts.key, location);
+      const request = transaction.objectStore(parts.store_name).get(as_valid_key(parts.key));
+      request.onsuccess = () =>
+        run_wrapped(record_failure_and_abort, () => {
+          const raw_record: unknown = request.result;
+          const record = raw_record === undefined ? null : validate_or_report(location, raw_record, parts.validate);
+          parts.receive_record(record);
+        });
+    },
+
+    get_records_by_index_key(parts) {
+      const location = index_location(parts.store_name, parts.index_name, parts.index_key);
+      assert_usable_storage_key(parts.index_key, location);
+      const request = transaction
+        .objectStore(parts.store_name)
+        .index(parts.index_name)
+        .getAll(index_key_range(parts.index_key));
+      request.onsuccess = () =>
+        run_wrapped(record_failure_and_abort, () => {
+          const raw_records = request.result as unknown[];
+          const records = raw_records.map((raw_record) => validate_or_report(location, raw_record, parts.validate));
+          parts.receive_records(records);
+        });
+    },
+
+    get_primary_keys_by_index_key(parts) {
+      const location = index_location(parts.store_name, parts.index_name, parts.index_key);
+      assert_usable_storage_key(parts.index_key, location);
+      const request = transaction
+        .objectStore(parts.store_name)
+        .index(parts.index_name)
+        .getAllKeys(index_key_range(parts.index_key));
+      request.onsuccess = () =>
+        run_wrapped(record_failure_and_abort, () => {
+          const raw_keys = request.result as unknown[];
+          const keys = raw_keys.map((raw_key) => {
+            assert_usable_storage_key(raw_key, `a primary key returned by ${location}`);
+            return raw_key;
+          });
+          parts.receive_keys(keys);
+        });
+    },
+
+    count_records_by_index_key(parts) {
+      const location = index_location(parts.store_name, parts.index_name, parts.index_key);
+      assert_usable_storage_key(parts.index_key, location);
+      const request = transaction
+        .objectStore(parts.store_name)
+        .index(parts.index_name)
+        .count(index_key_range(parts.index_key));
+      request.onsuccess = () =>
+        run_wrapped(record_failure_and_abort, () => {
+          parts.receive_count(request.result);
+        });
+    },
+
+    put_record(parts) {
+      const location = put_location(parts.store_name);
+      validate_or_report(location, parts.record, parts.validate);
+      transaction.objectStore(parts.store_name).put(parts.record);
+    },
+
+    delete_record(parts) {
+      const location = record_location(parts.store_name, parts.key);
+      assert_usable_storage_key(parts.key, location);
+      transaction.objectStore(parts.store_name).delete(as_valid_key(parts.key));
+    },
+
+    delete_records_with_key_prefix(parts) {
+      const location = prefix_location(parts.store_name);
+      assert_usable_storage_key(parts.key_prefix, location);
+      const lower_bound = as_valid_key(parts.key_prefix);
+      const upper_bound = as_valid_key([...parts.key_prefix, []]);
+      // IndexedDB compares array keys element by element, an array sorts after every string, and a shorter array sorts before every array that extends it, so this lower bound sits below every key beginning with the prefix and the upper bound, whose extra element is the empty array, sits above every such key and below every key with a larger first element. Precondition: every key component after the prefix is a string, because an empty array sorts below a non-empty array, so a component that is itself an array would fall outside this upper bound.
+      transaction.objectStore(parts.store_name).delete(IDBKeyRange.bound(lower_bound, upper_bound));
+    },
+
+    mutate_record(parts) {
+      const location = record_location(parts.store_name, parts.key);
+      assert_usable_storage_key(parts.key, location);
+      const store = transaction.objectStore(parts.store_name);
+      const get_request = store.get(as_valid_key(parts.key));
+      get_request.onsuccess = () =>
+        run_wrapped(record_failure_and_abort, () => {
+          const raw_record: unknown = get_request.result;
+          if (raw_record === undefined) {
+            if (!parts.create) {
+              parts.receive_outcome("absent");
+              return;
+            }
+            const created_record = parts.create();
+            parts.change(created_record);
+            validate_or_report(location, created_record, parts.validate);
+            store.put(created_record);
+            parts.receive_outcome("created");
+            return;
+          }
+          const current_record = validate_or_report(location, raw_record, parts.validate);
+          const answer = parts.change(current_record);
+          if (answer === "unchanged") {
+            parts.receive_outcome("unchanged");
+            return;
+          }
+          validate_or_report(location, current_record, parts.validate);
+          store.put(current_record);
+          parts.receive_outcome("written");
+        });
+    },
+  };
+}
+
+function run_wrapped(record_failure_and_abort: (error: unknown) => void, work: () => void): void {
+  try {
+    work();
+  } catch (error) {
+    record_failure_and_abort(error);
+  }
+}
+
+function validate_or_report<Record_type>(
+  location: string,
+  raw_value: unknown,
+  validate: Record_validator<Record_type>,
+): Record_type {
+  try {
+    return validate(raw_value);
+  } catch (error) {
+    if (error instanceof Record_validation_error) {
+      return report_storage_failure({
+        location: `${location}, field "${error.field_path}"`,
+        detail: error.message,
+        cause: error,
+      });
+    }
+    throw error;
+  }
+}
+
+// Two layers guard the same hole: this check raises a readable failure naming the store and the key, and every index query is wrapped in IDBKeyRange.only regardless, because IDBIndex.getAll treats an absent query as "every record in the index" while IDBObjectStore.delete treats the same value as invalid — an index query is never handed a bare value.
+function assert_usable_storage_key(key: unknown, location: string): asserts key is Storage_key {
+  if (typeof key === "string") {
+    if (key === "") report_storage_failure({ location, detail: "the key is an empty string" });
+    return;
+  }
+  if (Array.isArray(key)) {
+    if (key.length === 0) report_storage_failure({ location, detail: "the key is an empty array" });
+    for (const element of key) assert_usable_storage_key(element, location);
+    return;
+  }
+  report_storage_failure({ location, detail: `the key is not a usable key (received ${describe_key_type(key)})` });
+}
+
+function index_key_range(index_key: Storage_key): IDBKeyRange {
+  return IDBKeyRange.only(as_valid_key(index_key));
+}
+
+function as_valid_key(key: Storage_key | readonly unknown[]): IDBValidKey {
+  return key as unknown as IDBValidKey;
+}
+
+function record_location(store_name: string, key: Storage_key): string {
+  return `the record ${describe_storage_key(key)} in store "${store_name}"`;
+}
+
+function index_location(store_name: string, index_name: string, index_key: Storage_key): string {
+  return `the index "${index_name}" of store "${store_name}" with key ${describe_storage_key(index_key)}`;
+}
+
+function put_location(store_name: string): string {
+  return `a record put into store "${store_name}"`;
+}
+
+function prefix_location(store_name: string): string {
+  return `a key-prefix delete on store "${store_name}"`;
+}
+
+function describe_storage_key(key: unknown): string {
+  if (typeof key === "string") return JSON.stringify(key);
+  if (Array.isArray(key)) return `[${key.map(describe_storage_key).join(", ")}]`;
+  return describe_key_type(key);
+}
+
+function describe_key_type(key: unknown): string {
+  if (key === null) return "null";
+  if (key === undefined) return "undefined";
+  return typeof key;
+}
