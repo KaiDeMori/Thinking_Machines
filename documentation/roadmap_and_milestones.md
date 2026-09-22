@@ -15,7 +15,7 @@ Small, coherent milestones. A milestone does its steps and closes with a test-re
 The build is deployed and publicly reachable, and external testers use it daily. They judge Otis by how it genuinely behaves — never by a bug or a half-finished interface.
 The tester log export (copy and save to file) and the chat rendering fixes (emoji font, HTML passthrough, wrapped code blocks, structured error detail, math rendering) are built — `platform/technology.md`, Diagnostics log, Markdown rendering, and Fonts. Backup and restore is built — `platform/data_and_storage.md`. The conversation history is built — `experience/conversation_history.md`. The shelf is cut to the blank screen and the cloud worlds; the other visuals are parked (`experience/thinking_time.md`).
 
-### Current Milestone
+## Current Milestone
 
 None.
 
