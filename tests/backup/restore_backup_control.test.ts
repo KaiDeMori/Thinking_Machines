@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 vi.mock("@src/backup/restore_backup", () => ({ restore_from_backup_file: vi.fn() }));
 
 import { Backup_archive_error } from "@src/backup/backup_archive";
-import { Persistence_schema_error } from "@src/backup/persistence_sweep";
+import { Persistence_schema_error } from "@src/backup/persisted_state_transfer";
 import { restore_from_backup_file } from "@src/backup/restore_backup";
 import { build_restore_backup_control } from "@src/backup/restore_backup_control";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";

@@ -1,6 +1,6 @@
 import { build_download_filename, trigger_file_download } from "../ui/file_download";
 import { build_backup_archive, type Persisted_state } from "./backup_archive";
-import { read_all_object_stores, read_backed_up_local_storage } from "./persistence_sweep";
+import { read_all_object_stores, read_backed_up_local_storage } from "./persisted_state_transfer";
 
 const backup_filename_subject = "backup";
 const backup_file_extension = "zip";

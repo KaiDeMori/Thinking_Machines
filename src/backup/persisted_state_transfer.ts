@@ -4,7 +4,8 @@ import { log_uncaught_error } from "../diagnostics/file_log";
 import { describe_thrown_value } from "../diagnostics/uncaught_error_logging";
 
 /**
- * The backup enumerates storage at runtime rather than naming each entry: every localStorage key the app owns carries one prefix, and every object store of the database is read whole. A store or key added later is picked up without this module knowing about it.
+ * Moves the whole of the persisted state in one direction or the other: out of the browser to build an archive, or back in to replace everything the browser holds.
+ * Both directions enumerate storage at runtime rather than naming each entry — every localStorage key the app owns carries one prefix, and every object store of the database is taken whole — so a store or key added later is carried without this module knowing about it.
  */
 
 const backed_up_local_storage_prefix = "thinking_machines.";

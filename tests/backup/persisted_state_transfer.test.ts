@@ -5,7 +5,7 @@ import {
   Persistence_schema_error,
   read_backed_up_local_storage,
   replace_backed_up_local_storage,
-} from "@src/backup/persistence_sweep";
+} from "@src/backup/persisted_state_transfer";
 import {
   anthropic_api_key_storage_key,
   read_stored_api_key,
@@ -18,7 +18,7 @@ const session_state_key = "thinking_machines.session_state.u1";
 const console_logging_key = "otis_logging_enabled";
 const gallery_key = "thinking_visuals_gallery/settings/clouds_in_the_sky/default";
 
-describe("persistence_sweep — read_backed_up_local_storage", () => {
+describe("persisted_state_transfer — read_backed_up_local_storage", () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -48,7 +48,7 @@ describe("persistence_sweep — read_backed_up_local_storage", () => {
   });
 });
 
-describe("persistence_sweep — replace_backed_up_local_storage", () => {
+describe("persisted_state_transfer — replace_backed_up_local_storage", () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -77,7 +77,7 @@ describe("persistence_sweep — replace_backed_up_local_storage", () => {
   });
 });
 
-describe("persistence_sweep — assert_store_sets_match", () => {
+describe("persisted_state_transfer — assert_store_sets_match", () => {
   const live = ["conversations", "notebooks", "custom_styles"];
 
   it("accepts the same set in any order", () => {

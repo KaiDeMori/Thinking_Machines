@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vite
 
 import { Archive_validation_error } from "@src/backup/archive_validation";
 import { Backup_archive_error, build_backup_archive, type Persisted_state } from "@src/backup/backup_archive";
-import { Persistence_schema_error } from "@src/backup/persistence_sweep";
+import { Persistence_schema_error } from "@src/backup/persisted_state_transfer";
 import { restore_from_backup_file } from "@src/backup/restore_backup";
 import {
   conversation_categories_store_name,

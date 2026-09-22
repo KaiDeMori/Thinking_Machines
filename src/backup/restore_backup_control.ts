@@ -1,6 +1,6 @@
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
 import { Backup_archive_error, Backup_format_version_error } from "./backup_archive";
-import { Persistence_schema_error } from "./persistence_sweep";
+import { Persistence_schema_error } from "./persisted_state_transfer";
 import { restore_from_backup_file } from "./restore_backup";
 
 const backup_file_extension = ".zip";

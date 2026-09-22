@@ -5,7 +5,7 @@ import {
   read_live_object_store_names,
   replace_all_object_stores,
   replace_backed_up_local_storage,
-} from "./persistence_sweep";
+} from "./persisted_state_transfer";
 
 export type Restore_outcome = "restored" | "cancelled";
 
