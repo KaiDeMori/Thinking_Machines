@@ -1,5 +1,5 @@
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
-import { Backup_archive_error } from "./backup_archive";
+import { Backup_archive_error, Backup_format_version_error } from "./backup_archive";
 import { Persistence_schema_error } from "./persistence_sweep";
 import { restore_from_backup_file } from "./restore_backup";
 
@@ -57,6 +57,9 @@ export function build_restore_backup_control(): HTMLElement {
 }
 
 function describe_restore_failure(error: unknown, text: UI_strings): string {
+  if (error instanceof Backup_format_version_error) {
+    return text.backup_restore.backup_format_mismatch(error.archive_version, error.supported_version);
+  }
   if (error instanceof Backup_archive_error && error.failure === "unreadable") {
     return text.backup_restore.not_a_backup;
   }

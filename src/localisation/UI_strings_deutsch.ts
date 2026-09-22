@@ -53,6 +53,9 @@ export const UI_strings_deutsch = {
       "machen.",
     restoring: "Wird wiederhergestellt…",
     not_a_backup: "Diese Datei ist keine OTIS-Sicherung.",
+    backup_format_mismatch: (archive_version, supported_version) =>
+      `Diese Sicherung liegt im Sicherungsformat Version ${String(archive_version)} vor. Diese Installation liest ` +
+      `Sicherungsformat Version ${String(supported_version)} und kann die Sicherung daher nicht wiederherstellen.`,
     schema_mismatch:
       "Diese Sicherung stammt aus einer anderen Version von Otis und kann nicht wiederhergestellt werden.",
     restore_failed: (detail) => `Die Wiederherstellung ist fehlgeschlagen. ${detail}`,

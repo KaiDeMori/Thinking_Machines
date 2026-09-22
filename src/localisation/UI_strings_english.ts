@@ -51,6 +51,9 @@ export const UI_strings_english = {
       "style, and setting — will be replaced. This cannot be undone.",
     restoring: "Restoring…",
     not_a_backup: "That file is not an OTIS backup.",
+    backup_format_mismatch: (archive_version, supported_version) =>
+      `That backup is written in backup format version ${String(archive_version)}. This installation reads backup ` +
+      `format version ${String(supported_version)}, so the backup cannot be restored here.`,
     schema_mismatch: "That backup was made with a different version of Otis and cannot be restored.",
     restore_failed: (detail) => `Restoring failed. ${detail}`,
   },

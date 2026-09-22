@@ -5,7 +5,7 @@ export class Database_upgrade_refused extends Error {
 
   constructor(parts: { stored_version: number; opened_version: number }) {
     super(
-      `The stored data is at schema version ${String(parts.stored_version)} and this build opens version ${String(parts.opened_version)}.`,
+      `The stored data is at database schema version ${String(parts.stored_version)} and this build opens database schema version ${String(parts.opened_version)}.`,
     );
     this.name = "Database_upgrade_refused";
     this.stored_version = parts.stored_version;

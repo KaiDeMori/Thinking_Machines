@@ -19,18 +19,17 @@ export function render_database_upgrade_notice(
   const explanation = document.createElement("p");
   explanation.textContent = data_is_from_a_later_version
     ? "The stored data was written by a later version of this application than the one running here. Nothing has been changed or deleted."
-    : "The stored data was written under a different schema version. Nothing has been changed or deleted.";
+    : "The stored data was written under a different database schema version. Nothing has been changed or deleted.";
 
   const detail_block = document.createElement("pre");
   detail_block.className = "storage-failure-detail";
-  detail_block.textContent = `Stored data: version ${String(parts.stored_version)}\nThis build: version ${String(parts.opened_version)}`;
+  detail_block.textContent = `Database schema version\nStored data: ${String(parts.stored_version)}\nThis build: ${String(parts.opened_version)}`;
 
   mount_point.append(heading, explanation, detail_block);
 
   if (data_is_from_a_later_version) {
-    const invitation = document.createElement("p");
-    invitation.textContent =
-      "If time travel was not involved, this is a defect, and it is one nobody has seen before. Both numbers above are the whole story — please report them.";
-    mount_point.append(invitation);
+    const remark = document.createElement("p");
+    remark.textContent = "If time travel was not involved, this is a defect, and it is one nobody has seen before.";
+    mount_point.append(remark);
   }
 }

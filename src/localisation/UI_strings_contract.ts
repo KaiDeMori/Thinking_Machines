@@ -39,6 +39,7 @@ export interface UI_strings {
     confirm_overwrite: (created_at: Date) => string;
     restoring: string;
     not_a_backup: string;
+    backup_format_mismatch: (archive_version: number, supported_version: number) => string;
     schema_mismatch: string;
     restore_failed: (detail: string) => string;
   };

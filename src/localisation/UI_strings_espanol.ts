@@ -52,6 +52,9 @@ export const UI_strings_espanol = {
       "estilo personalizado y ajuste — se sustituirá. Esto no se puede deshacer.",
     restoring: "Restaurando…",
     not_a_backup: "Ese archivo no es una copia de seguridad de OTIS.",
+    backup_format_mismatch: (archive_version, supported_version) =>
+      `Esa copia de seguridad usa la versión ${String(archive_version)} del formato de copia de seguridad. Esta ` +
+      `instalación lee la versión ${String(supported_version)}, por lo que no se puede restaurar aquí.`,
     schema_mismatch: "Esa copia de seguridad se hizo con otra versión de Otis y no se puede restaurar.",
     restore_failed: (detail) => `La restauración ha fallado. ${detail}`,
   },

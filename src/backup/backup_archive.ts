@@ -56,6 +56,21 @@ export class Backup_archive_error extends Error {
   }
 }
 
+/** Raised when a well-formed archive names a backup format version other than the one this build reads, which is a different statement from the file not being a backup at all. */
+export class Backup_format_version_error extends Error {
+  readonly archive_version: number;
+  readonly supported_version: number;
+
+  constructor(parts: { archive_version: number; supported_version: number }) {
+    super(
+      `The archive is written in backup format version ${String(parts.archive_version)} and this build reads backup format version ${String(parts.supported_version)}.`,
+    );
+    this.name = "Backup_format_version_error";
+    this.archive_version = parts.archive_version;
+    this.supported_version = parts.supported_version;
+  }
+}
+
 export async function build_backup_archive(state: Persisted_state, created_at: Date): Promise<Uint8Array> {
   const manifest: Backup_manifest = {
     format: backup_format_name,
@@ -163,11 +178,17 @@ function read_manifest(files: Record<string, Uint8Array>): Backup_manifest {
   if (!is_plain_object(manifest) || manifest.format !== backup_format_name) {
     throw unreadable("The manifest does not name this backup format.");
   }
-  if (manifest.format_version !== backup_format_version) {
-    throw unreadable(`The archive uses format version ${String(manifest.format_version)}.`);
+  const archive_format_version = manifest.format_version;
+  // A manifest naming no number at all is a malformed file rather than an archive from another generation, so the two are separated here and reported differently.
+  if (typeof archive_format_version !== "number") throw unreadable("The manifest carries no backup format version.");
+  if (archive_format_version !== backup_format_version) {
+    throw new Backup_format_version_error({
+      archive_version: archive_format_version,
+      supported_version: backup_format_version,
+    });
   }
   if (typeof manifest.created_at !== "string") throw unreadable("The manifest carries no creation time.");
-  return { format: manifest.format, format_version: manifest.format_version, created_at: manifest.created_at };
+  return { format: manifest.format, format_version: archive_format_version, created_at: manifest.created_at };
 }
 
 function read_local_storage_entries(files: Record<string, Uint8Array>): Record<string, string> {
