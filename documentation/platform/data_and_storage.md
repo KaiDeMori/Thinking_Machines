@@ -43,14 +43,15 @@ A breaking change obliges three things together: the bump of the version number 
 
 ### What a version change does
 
-No upgrade path is implemented. Of the four mechanisms a breaking change meets, three refuse and one destroys:
+No upgrade path is implemented, and every mechanism a breaking change meets refuses rather than proceeding:
 
-- `open_thinking_machines_database` deletes and recreates the `conversations` object store in `onupgradeneeded`, unconditionally, where every other store is created under an if-missing guard. A bump of `database_version` destroys every stored conversation in that browser.
+- `open_thinking_machines_database` reads `oldVersion` from the upgrade event. A database that has never existed reports zero, and only then are the object stores created. Any other value means the browser holds records written under an earlier schema, so the opener aborts the version-change transaction, which rolls the upgrade back and leaves both the records and the stored version untouched, and rejects with `Database_upgrade_refused`.
+- `open_storage_database` (`src/storage/seam/database_seam.ts`) hands that refusal to its own halt handler (`src/storage/database_upgrade_refusal.ts`, registered in `src/main.ts` through `src/database_upgrade_halt.ts`), which replaces the application with a notice stating the two version numbers and nothing else. The handler is separate from the unreadable-data one because the two failures are not the same statement: an unreadable record names a value that can be repaired by hand, while a version the build does not open names a condition the person cannot act on. Reporting runs before the raise, as it does for an unreadable record, so a refusal reached from a floating promise halts the application just as one reached from an awaited call does.
 - `read_manifest` compares an archive's `format_version` for equality and refuses any other value as unreadable, so a bump of `backup_format_version` makes every archive written under the older number unrestorable.
 - `assert_store_sets_match` (`src/backup/persistence_sweep.ts`) refuses an archive whose set of object stores differs from the live database's, in either direction.
 - A breaking change inside a record shape passes the store-set check and is caught by the record validators, so an archive carrying the older shape is refused with the record and the field named (Restore).
 
-Refusing is the correct behaviour in the absence of an upgrade path: nothing is lost, and because the archive is a zip of text files it can be repaired in an editor and restored in full. Destroying is not. Designing the upgrade mechanism — for the database, for the archive, and for that unconditional reset — is separate work.
+Refusing is the correct behaviour in the absence of an upgrade path: nothing is lost, and because the archive is a zip of text files it can be repaired in an editor and restored in full. Designing the upgrade mechanism — for the database and for the archive alike — is separate work.
 
 ### Which changes are breaking
 
@@ -64,7 +65,7 @@ Absorbed without a bump:
 Breaking:
 
 - A new required field, a renamed field, or a retyped field on a record. Existing records fail the validator, which halts the application (Unreadable stored data).
-- An object store or an index added or removed. `onupgradeneeded` runs only on a version increase, so the structure cannot change without a bump, and the bump carries the conversations reset with it.
+- An object store or an index added or removed. `onupgradeneeded` runs only on a version increase, so the structure cannot change without a bump, and a bump on an existing database refuses until an upgrade path carries it.
 
 ## The storage seam
 

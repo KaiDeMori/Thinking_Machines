@@ -17,6 +17,7 @@ import {
 } from "./storage/user_store";
 import { render_storage_failure_notice } from "./storage_failure_notice";
 import { install_storage_failure_halt, storage_failure_notice_was_rendered } from "./storage_failure_halt";
+import { install_database_upgrade_halt, database_upgrade_notice_was_rendered } from "./database_upgrade_halt";
 import { load_custom_styles_for_current_user } from "./thinking_visuals/custom_styles";
 import { install_conversation_history_console_helper } from "./dev/conversation_history_console_helper";
 import { install_meeting_dump_console_helper } from "./dev/meeting_dump_console_helper";
@@ -38,7 +39,10 @@ register_bundled_fonts();
 
 const application_root = document.getElementById("app");
 
-if (application_root) install_storage_failure_halt(application_root);
+if (application_root) {
+  install_storage_failure_halt(application_root);
+  install_database_upgrade_halt(application_root);
+}
 
 try {
   // Read the user records before anything else, so an unreadable store stops the application here rather than at the sweep below, which would otherwise rewrite it.
@@ -55,7 +59,7 @@ try {
   }
 } catch (caught_error) {
   console.error(caught_error);
-  if (application_root && !storage_failure_notice_was_rendered()) {
+  if (application_root && !storage_failure_notice_was_rendered() && !database_upgrade_notice_was_rendered()) {
     render_storage_failure_notice(
       application_root,
       caught_error instanceof Error ? caught_error.message : String(caught_error),

@@ -1,3 +1,5 @@
+import { Database_upgrade_refused } from "./database_upgrade_refusal";
+
 const database_name = "thinking_machines";
 
 const database_version = 1; //MUST NEVER BE CHANGED BY AND AGENT!!
@@ -19,50 +21,63 @@ export const tool_results_by_turn_index_name = "by_turn_id";
 export function open_thinking_machines_database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const open_request = indexedDB.open(database_name, database_version);
-    open_request.onupgradeneeded = () => {
-      const database = open_request.result;
-      // Storage is pre-release, so a schema change to conversations resets it outright rather than migrating — unconditional, not the idempotent if-missing guard the other stores use below.
-      if (database.objectStoreNames.contains(conversations_store_name)) {
-        database.deleteObjectStore(conversations_store_name);
-      }
-      const conversations = database.createObjectStore(conversations_store_name, { keyPath: "conversation_id" });
-      conversations.createIndex(conversations_created_at_index_name, "created_at");
-      conversations.createIndex(conversations_by_user_index_name, "user_id");
-      // A conversation without a category carries no category_id and is absent from this index, so it holds exactly the conversations with a category and a count on it tells whether a category is empty.
-      conversations.createIndex(conversations_by_category_index_name, "category_id");
-      if (!database.objectStoreNames.contains(conversation_categories_store_name)) {
-        const conversation_categories = database.createObjectStore(conversation_categories_store_name, {
-          keyPath: "category_id",
+    let upgrade_refusal: Database_upgrade_refused | undefined;
+    open_request.onupgradeneeded = (event) => {
+      // A database that has never existed reports an old version of zero, so any other value means this browser already holds records written under an earlier schema. Aborting the version-change transaction rolls the whole upgrade back, leaving those records and the stored version exactly as they were.
+      if (event.oldVersion !== 0) {
+        upgrade_refusal = new Database_upgrade_refused({
+          stored_version: event.oldVersion,
+          opened_version: database_version,
         });
-        conversation_categories.createIndex(conversation_categories_by_user_index_name, "user_id");
+        const upgrade_transaction = open_request.transaction;
+        if (upgrade_transaction !== null) upgrade_transaction.abort();
+        return;
       }
-      if (!database.objectStoreNames.contains(notebooks_store_name)) {
-        database.createObjectStore(notebooks_store_name, { keyPath: "user_id" });
-      }
-      if (!database.objectStoreNames.contains(person_information_store_name)) {
-        database.createObjectStore(person_information_store_name, { keyPath: "user_id" });
-      }
-      if (!database.objectStoreNames.contains(meetings_store_name)) {
-        database.createObjectStore(meetings_store_name, {
-          keyPath: ["user_id", "meeting_kind"],
-        });
-      }
-      if (!database.objectStoreNames.contains(custom_styles_store_name)) {
-        const custom_styles = database.createObjectStore(custom_styles_store_name, {
-          keyPath: "style_id",
-        });
-        custom_styles.createIndex(custom_styles_by_user_index_name, "user_id");
-      }
-      if (!database.objectStoreNames.contains(tool_results_store_name)) {
-        const tool_results = database.createObjectStore(tool_results_store_name, {
-          keyPath: ["turn_id", "tool_use_id"],
-        });
-        tool_results.createIndex(tool_results_by_turn_index_name, "turn_id");
-      }
+      create_object_stores(open_request.result);
     };
     open_request.onsuccess = () => resolve(open_request.result);
-    open_request.onerror = () => reject(open_request.error);
+    open_request.onerror = () => reject(upgrade_refusal !== undefined ? upgrade_refusal : open_request.error);
   });
+}
+
+// Reached only on a database that does not exist, so every store is absent; the guards keep the function correct on its own terms rather than on its caller's.
+function create_object_stores(database: IDBDatabase): void {
+  if (!database.objectStoreNames.contains(conversations_store_name)) {
+    const conversations = database.createObjectStore(conversations_store_name, { keyPath: "conversation_id" });
+    conversations.createIndex(conversations_created_at_index_name, "created_at");
+    conversations.createIndex(conversations_by_user_index_name, "user_id");
+    // A conversation without a category carries no category_id and is absent from this index, so it holds exactly the conversations with a category and a count on it tells whether a category is empty.
+    conversations.createIndex(conversations_by_category_index_name, "category_id");
+  }
+  if (!database.objectStoreNames.contains(conversation_categories_store_name)) {
+    const conversation_categories = database.createObjectStore(conversation_categories_store_name, {
+      keyPath: "category_id",
+    });
+    conversation_categories.createIndex(conversation_categories_by_user_index_name, "user_id");
+  }
+  if (!database.objectStoreNames.contains(notebooks_store_name)) {
+    database.createObjectStore(notebooks_store_name, { keyPath: "user_id" });
+  }
+  if (!database.objectStoreNames.contains(person_information_store_name)) {
+    database.createObjectStore(person_information_store_name, { keyPath: "user_id" });
+  }
+  if (!database.objectStoreNames.contains(meetings_store_name)) {
+    database.createObjectStore(meetings_store_name, {
+      keyPath: ["user_id", "meeting_kind"],
+    });
+  }
+  if (!database.objectStoreNames.contains(custom_styles_store_name)) {
+    const custom_styles = database.createObjectStore(custom_styles_store_name, {
+      keyPath: "style_id",
+    });
+    custom_styles.createIndex(custom_styles_by_user_index_name, "user_id");
+  }
+  if (!database.objectStoreNames.contains(tool_results_store_name)) {
+    const tool_results = database.createObjectStore(tool_results_store_name, {
+      keyPath: ["turn_id", "tool_use_id"],
+    });
+    tool_results.createIndex(tool_results_by_turn_index_name, "turn_id");
+  }
 }
 
 // Resolves on the transaction, not on the individual request: an IndexedDB transaction auto-commits once it goes idle, so a get-then-put inside `operate` runs as one atomic read-modify-write.

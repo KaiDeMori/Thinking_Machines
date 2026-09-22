@@ -1,6 +1,7 @@
 import type { Record_validator } from "./record_validation";
 import { Record_validation_error } from "./record_validation";
 import { report_storage_failure } from "./storage_failure";
+import { Database_upgrade_refused, report_database_upgrade_refusal } from "../database_upgrade_refusal";
 import { open_thinking_machines_database } from "../indexed_db";
 
 export type Storage_key = string | readonly Storage_key[];
@@ -187,8 +188,14 @@ export async function run_storage_transaction(parts: {
   await run_transaction({ store_names: parts.store_names, mode: "readwrite", operate: parts.operate });
 }
 
+// A refused upgrade reaches its own halt handler here rather than at the opener, so it stops the application from whichever operation opened the database first, including one started inside a floating promise.
 async function open_storage_database(): Promise<IDBDatabase> {
-  return open_thinking_machines_database();
+  try {
+    return await open_thinking_machines_database();
+  } catch (error) {
+    if (error instanceof Database_upgrade_refused) report_database_upgrade_refusal(error);
+    throw error;
+  }
 }
 
 // The one internal transaction runner every seam operation goes through, so the validate-before-put ordering, the abort-once rule, and the failure propagation exist once. `run_storage_transaction` is this runner in readwrite mode; every single-request operation above is one call to it with a one-store handle.
