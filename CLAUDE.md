@@ -4,7 +4,7 @@ The shared minimum every session follows. Topic-specific detail lives in linked 
 
 - `prompts/Otis_and_registers.md` — judging Otis, and the persona-vs-technical writing registers.
 - `prompts/Workflows_and_reviews.md` — working with workflow agents and adversarial reviews.
-- `prompts/Project_constraints.md` — migration/pre-alpha, no aria.
+- `prompts/Project_constraints.md` — stored user data is irreplaceable, no aria.
 
 ## Orientation (read first)
 

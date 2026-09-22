@@ -27,7 +27,7 @@ The structural part is built and verified in real sessions — the fixed actions
 
 #### Closing step — release
 
-Full suite and production build green, then the release itself: build, upload to the hosting server with `index.html` served under `Cache-Control: no-cache` so later releases reach the testers at all (`platform/technology.md`, Static-client constraint), a `tabula_rasa` on every tester install, and the URL, the browser to use (Firefox, the browser the app is developed and tested in), and the log-export instructions (Configuration → Diagnostics log, or `Ctrl+Shift+F`) handed to the testers.
+Full suite and production build green, then the release itself: build, upload to the hosting server with `index.html` served under `Cache-Control: no-cache` so later releases reach the testers at all (`platform/technology.md`, Static-client constraint), and the URL, the browser to use (Firefox, the browser the app is developed and tested in), and the log-export instructions (Configuration → Diagnostics log, or `Ctrl+Shift+F`) handed to the testers.
 
 #### Out of scope for M-Tester
 

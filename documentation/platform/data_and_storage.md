@@ -17,7 +17,7 @@ Keys owned by the app:
 
 ## IndexedDB
 
-Database `thinking_machines`, version 1 — the only value it takes, since state is cleared with `tabula rasa` rather than migrated (`src/storage/indexed_db.ts`). Object stores:
+Database `thinking_machines`, version 1 (`src/storage/indexed_db.ts`). Changing that number is governed by Schema versions and breaking changes, below. Object stores:
 
 - `conversations` — keyed by `conversation_id`, with `by_created_at`, `by_user`, and `by_category` indexes. `by_category` is on `category_id`, which a conversation carries only while it has a category, so the index holds exactly the conversations with one.
 - `conversation_categories` — keyed by `category_id`, with a `by_user` index on `user_id` (the categories of the shelf).
@@ -27,7 +27,44 @@ Database `thinking_machines`, version 1 — the only value it takes, since state
 - `custom_styles` — keyed by `style_id`, with a `by_user` index on `user_id` (the user-saved styles for the visual worlds).
 - `tool_results` — keyed `[turn_id, tool_use_id]`, with a `by_turn_id` index; the structured record of a tool call that never crossed the wire (the `ruse_generator`'s `faulty_statement`, `altered_fact` and `sources`; the conversation-history write tools' record of what they changed), joined back in at render time by the transcript's own `tool_use_id`. Deleting a conversation removes its rows through that index, turn by turn.
 
-A second database, `thinking_machines_log` (version 1, one store `log_entries` with auto-increment keys), holds the diagnostics log — not user data, never part of backup/restore; `tabula_rasa` deletes it with the rest (`platform/technology.md`, Diagnostics log).
+A second database, `thinking_machines_log` (version 1, one store `log_entries` with auto-increment keys), holds the diagnostics log — not user data, never part of backup/restore (`platform/technology.md`, Diagnostics log).
+
+## Schema versions and breaking changes
+
+Stored user data is irreplaceable. Testers use the application daily, and a conversation a person cares about exists nowhere else. Every change to a stored shape answers to that, and a breaking change is a designed piece of work rather than a side effect of another change.
+
+Three version numbers carry the generations, each a whole integer owned by one file:
+
+- `database_version` (`src/storage/indexed_db.ts`) — the `thinking_machines` database that holds the user data.
+- `log_database_version` (`src/diagnostics/browser_log_store.ts`) — the `thinking_machines_log` database that holds the diagnostics log.
+- `backup_format_version` (`src/backup/backup_archive.ts`) — the archive layout, written into `manifest.json` and checked on every restore.
+
+A breaking change obliges three things together: the bump of the version number that covers it, an upgrade path for the data sitting in a browser, and an upgrade path for the archives written under the older number. None of the three is optional, because an install and an archive can each be older than the build that meets them.
+
+### What a version change does
+
+No upgrade path is implemented. Of the four mechanisms a breaking change meets, three refuse and one destroys:
+
+- `open_thinking_machines_database` deletes and recreates the `conversations` object store in `onupgradeneeded`, unconditionally, where every other store is created under an if-missing guard. A bump of `database_version` destroys every stored conversation in that browser.
+- `read_manifest` compares an archive's `format_version` for equality and refuses any other value as unreadable, so a bump of `backup_format_version` makes every archive written under the older number unrestorable.
+- `assert_store_sets_match` (`src/backup/persistence_sweep.ts`) refuses an archive whose set of object stores differs from the live database's, in either direction.
+- A breaking change inside a record shape passes the store-set check and is caught by the record validators, so an archive carrying the older shape is refused with the record and the field named (Restore).
+
+Refusing is the correct behaviour in the absence of an upgrade path: nothing is lost, and because the archive is a zip of text files it can be repaired in an editor and restored in full. Destroying is not. Designing the upgrade mechanism — for the database, for the archive, and for that unconditional reset — is separate work.
+
+### Which changes are breaking
+
+The two schemas are enforced in different places, and a change can break one without touching the other. `database_version` governs the structure IndexedDB itself knows about: the object stores and their indexes. The shape of a record inside a store is enforced by the app's own validators, which the database knows nothing about, so a record-shape change can break every read while IndexedDB reports no version change at all.
+
+Absorbed without a bump:
+
+- A new optional field on a record. The validator accepts it absent, so existing records and older archives read unchanged.
+- A new localStorage key under the `thinking_machines.` prefix. The persistence sweep enumerates at runtime and picks it up, and a restore passes an unknown prefixed key through unvalidated.
+
+Breaking:
+
+- A new required field, a renamed field, or a retyped field on a record. Existing records fail the validator, which halts the application (Unreadable stored data).
+- An object store or an index added or removed. `onupgradeneeded` runs only on a version increase, so the structure cannot change without a bump, and the bump carries the conversations reset with it.
 
 ## The storage seam
 
@@ -121,6 +158,6 @@ The archive is handed to the browser as an ordinary download named `OTIS_backup_
 
 ### Restore
 
-`src/backup/restore_backup.ts`. The archive is parsed and checked in memory before the user is asked anything, in three steps. An unreadable file — not a zip, no manifest, another format version, a missing blob — is refused as not a backup; an archive whose set of object stores differs from the live database's is refused as made with a different version of the app, with no migration, per the pre-release rule; and every archived record then runs through its store's validator, with the three kinds of JSON entry (the user roster, each session-state key, the usage records) through theirs, so a defect inside an otherwise well-formed archive is caught before the overwrite question rather than after it. String entries and unknown prefixed keys pass unvalidated by decision, because the sweep enumerates at runtime and an archive legitimately carries entries this build has never heard of. A refusal names the archived record or entry and the field, and since the archive is a zip of text files, the defect can be repaired in an editor and the archive restored in full. A native confirm dialog then names the backup's creation time and states that everything currently stored will be replaced. On confirmation the object stores are cleared and refilled in one transaction across all of them, so the replacement lands whole or not at all; the localStorage keys are replaced only after that transaction has committed; then the page reloads, so every in-memory cache rebuilds from storage and the app comes back at the restored current user and active conversation.
+`src/backup/restore_backup.ts`. The archive is parsed and checked in memory before the user is asked anything, in three steps. An unreadable file — not a zip, no manifest, another format version, a missing blob — is refused as not a backup; an archive whose set of object stores differs from the live database's is refused as made with a different version of the app, since no upgrade path exists to carry it across (Schema versions and breaking changes); and every archived record then runs through its store's validator, with the three kinds of JSON entry (the user roster, each session-state key, the usage records) through theirs, so a defect inside an otherwise well-formed archive is caught before the overwrite question rather than after it. String entries and unknown prefixed keys pass unvalidated by decision, because the sweep enumerates at runtime and an archive legitimately carries entries this build has never heard of. A refusal names the archived record or entry and the field, and since the archive is a zip of text files, the defect can be repaired in an editor and the archive restored in full. A native confirm dialog then names the backup's creation time and states that everything currently stored will be replaced. On confirmation the object stores are cleared and refilled in one transaction across all of them, so the replacement lands whole or not at all; the localStorage keys are replaced only after that transaction has committed; then the page reloads, so every in-memory cache rebuilds from storage and the app comes back at the restored current user and active conversation.
 
 The restore control (`src/backup/restore_backup_control.ts`) also appears on the technical configuration page at first startup, so a fresh install can be restored before any key is entered — `experience/application_flow.md`.
