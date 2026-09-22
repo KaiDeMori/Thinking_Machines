@@ -31,7 +31,7 @@ A second database, `thinking_machines_log` (version 1, one store `log_entries` w
 
 ## Schema versions and breaking changes
 
-Stored user data is irreplaceable. Testers use the application daily, and a conversation a person cares about exists nowhere else. Every change to a stored shape answers to that, and a breaking change is a designed piece of work rather than a side effect of another change.
+Stored user data is irreplaceable. The application is deployed and publicly reachable, testers use it daily, people unknown to this project may use it too, and a conversation a person cares about exists nowhere else. Every change to a stored shape answers to that, and a breaking change is a designed piece of work rather than a side effect of another change.
 
 Three version numbers carry the generations, each a whole integer owned by one file:
 

@@ -7,7 +7,7 @@ Build stack, the static-client constraint, and the cross-cutting front-end conce
 The app is a plain static site: no server-side code, opens in any common browser. Consequences:
 
 - The browser never fetches arbitrary origins itself (CORS). Fetching and web search are delegated to Anthropic's server-side tools. Calling the Anthropic API directly from the page works because the SDK sends the `anthropic-dangerous-direct-browser-access` header (`dangerouslyAllowBrowser: true`).
-- The Anthropic API key lives in the browser (bring-your-own-key, personal/family use).
+- The Anthropic API key lives in the browser, brought by the person using the app. The site is publicly reachable and a person needs nothing from this project but their own key, so who uses it is not knowable from here.
 - Storage is browser-only: localStorage plus IndexedDB.
 - Delivering an update is the build's job, not a runtime mechanism's. Vite emits every asset the app fetches with a content hash in its filename, so a redeployed file arrives under a new URL and no browser can serve the previous one from its cache — which is why the app carries no version number, no cache manifest, and no update prompt. The two fixed URLs are `index.html` and `Otis_Manual.html` (see The manual document): the hosting layer must serve `index.html` with `Cache-Control: no-cache` so the browser revalidates it and picks up the new asset URLs, and the same rule for `*.html` keeps the manual current. Everything beside them can be cached indefinitely.
 

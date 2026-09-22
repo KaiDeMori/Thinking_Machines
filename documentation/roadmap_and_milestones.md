@@ -14,7 +14,7 @@ Small, coherent milestones. A milestone does its steps and closes with a test-re
 
 ### M-Tester — the first tester release
 
-External testers run the hosted static build and judge Otis by how it genuinely behaves — never by a bug or a half-finished interface. Nothing else enters this milestone. The steps run in this order; layout comes last because it can only settle once the functionality has. The tester log export (copy and save to file) and the chat rendering fixes (emoji font, HTML passthrough, wrapped code blocks, structured error detail, math rendering) are built — `platform/technology.md`, Diagnostics log, Markdown rendering, and Fonts. Backup and restore is built — `platform/data_and_storage.md`. The conversation history is built — `experience/conversation_history.md`. The shelf is cut to the blank screen and the cloud worlds; the other visuals are parked (`experience/thinking_time.md`).
+The build is deployed and publicly reachable, and external testers use it daily. They judge Otis by how it genuinely behaves — never by a bug or a half-finished interface. Nothing else enters this milestone. What remains of it is the layout tuning below and the redeploy that follows; layout comes last because it can only settle once the functionality has. The tester log export (copy and save to file) and the chat rendering fixes (emoji font, HTML passthrough, wrapped code blocks, structured error detail, math rendering) are built — `platform/technology.md`, Diagnostics log, Markdown rendering, and Fonts. Backup and restore is built — `platform/data_and_storage.md`. The conversation history is built — `experience/conversation_history.md`. The shelf is cut to the blank screen and the cloud worlds; the other visuals are parked (`experience/thinking_time.md`).
 
 #### Step 1 — Layout tuning
 
@@ -25,9 +25,9 @@ The structural part is built and verified in real sessions — the fixed actions
 - The overlay's Show me appears at once when a reply lands while a visual is still finishing; a short opacity transition on that button would soften it, for every visual alike.
 - Whatever else looks off in a real session.
 
-#### Closing step — release
+#### Closing step — redeploy
 
-Full suite and production build green, then the release itself: build, upload to the hosting server with `index.html` served under `Cache-Control: no-cache` so later releases reach the testers at all (`platform/technology.md`, Static-client constraint), and the URL, the browser to use (Firefox, the browser the app is developed and tested in), and the log-export instructions (Configuration → Diagnostics log, or `Ctrl+Shift+F`) handed to the testers.
+Full suite and production build green, then build and upload to the hosting server. The people already using the app receive the change through the hosting layer's cache rule for `index.html`, which is what lets a redeploy reach them at all (`platform/technology.md`, Static-client constraint).
 
 #### Out of scope for M-Tester
 
