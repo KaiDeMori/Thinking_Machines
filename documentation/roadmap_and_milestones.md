@@ -19,11 +19,53 @@ The tester log export (copy and save to file) and the chat rendering fixes (emoj
 
 ### Meeting polish — the meet-Otis step
 
-Closes the open defects in the meeting (`src/pages/onboarding/meet_otis_step.ts`). Its constraints are the decided rules, and each one is a step below; the steps are independent, and test reconciliation closes the milestone. The analysis behind them, including the questions still under decision, is `Tasks/meeting_polish.md`.
+Closes the open defects in the meeting (`src/pages/onboarding/meet_otis_step.ts`). Its constraints are the decided rules, and each one is a step below. The vocabulary comes first, then the steps, which are independent; test reconciliation closes the milestone. The analysis behind them, including the questions still under decision, is `Tasks/meeting_polish.md`.
+
+#### The state `wrapped_awaiting_continue`
+
+The span between the wrap committing and the person leaving the page. It opens when `store_meeting_reply` writes the closing reply and the `wrapped` flag in one transaction. It closes when the person takes the forward step to Home. Inside it the meeting is over in storage while the page stays mounted: the composer is gone, the closing reply is the rendered text, and the forward step is the only action.
+
+Three rules below turn on this boundary rather than on the person leaving:
+
+- `meeting_without_resume` discards an unwrapped meeting only, so a meeting in this state survives every later load.
+- The Home gate opens when the state opens; the person passes it by taking the forward step.
+- The unload guard ends when the state opens. A reload inside the state restarts nothing, so a guard still active there would warn about a restart that does not happen.
 
 #### The meeting runs in one go
 
-Remove resume from the meeting: on load, discard a stored meeting record that is not wrapped, before anything renders. An interruption of any kind restarts at the opening.
+`meeting_without_resume` names the rule the steps below refer to: the meeting has no resume. On load, before anything renders, discard a stored meeting that is not wrapped. An interruption of any kind restarts at the opening.
+
+The discard covers everything the abandoned run wrote, because the person is not yet established: the meeting record in `meetings_store_name` under the key prefix of the user, the person information in `person_information_store_name`, and the notebook in `notebooks_store_name`, both under the user's key. One transaction, so no partial reset survives. `src/storage/user_database_deletion.ts` deletes these three stores by the same keys and is the pattern to mirror.
+
+The boundary is clean. Outside Otis's own tools the only writer of the person information is the meeting's own empty creation, the notebook is written only by `notebook_tools`, and a person who has not wrapped the meeting has never reached Home, so nothing else of theirs is in those stores.
+
+`meet_otis` stays in `resumable_onboarding_steps`: the step is resumable, the meeting is not. A load lands on the step, the discard fires, and the meeting begins again at the opening.
+
+#### A failed turn leaves no trace
+
+A turn that reaches no stored reply — an absent key, an outcome other than `reply_ready`, or a throw — has its record removed from the meeting. A turn the person typed returns its text to the textarea, and they send again as an ordinary new turn. Only a reload restarts the meeting.
+
+A failed rather-not-say turn returns nothing to the textarea, because its text is the button's own label rather than something the person wrote. The textarea stays empty and the offer stays available, which is correct: the decision to stop never took effect.
+
+This needs a turn removal in `src/storage/meeting_store.ts` beside `append_meeting_turn`, built on the same `mutate_meeting`. A removal that itself fails reports the error and leaves the record, which `meeting_without_resume` discards on the next load.
+
+No pending turn then survives a turn's completion, so `trailing_pending_turn` and both of its call sites go, and with them the retry that an empty Send performed.
+
+#### Send is disabled on whitespace alone
+
+The send button stays disabled while the textarea holds nothing but whitespace, and the guard reads the trimmed value as the person types. The empty-Send branch goes with it.
+
+`text.prompt_box.type_something_first` stays in the string contract — `src/pages/prompt_box.ts` still shows it — but the meeting no longer reaches it.
+
+#### The rather-not-say offer is spent at the first Send
+
+The offer is one-way: the person either takes it as their first move or speaks instead. Remove `rather_not_say_button` from the DOM in the send button's click handler, before `submit_new_turn` runs. Its listener goes with the element, so nothing is left to guard.
+
+Removal at the click, not after `append_meeting_turn` commits: the append-failure path pops the turn, which would restore any button whose visibility reads the turn count.
+
+Both `hidden` assignments go with it. `set_in_flight` recomputing `rather_not_say_button.hidden = turns.length > 0` is what would otherwise return the button whenever the failed-turn step removes a record. The construction-time assignment is redundant under `meeting_without_resume`, because the discard leaves `turns` empty at load and a wrapped meeting hides the whole composer.
+
+`disabled` keeps its single meaning on this page: the in-flight span, where a control genuinely returns.
 
 #### The meeting gates Home
 
@@ -51,11 +93,11 @@ No implementation.
 
 #### The unload guard covers the meeting
 
-`begin_unload_guard` is called from `set_in_flight`, so it guards a single turn; widen the guarded span to the whole meeting, and state the consequence in the warning — reloading restarts the meeting at the opening.
+`begin_unload_guard` is called from `set_in_flight`, so it guards a single turn. Widen the guarded span to run from the opening until `wrapped_awaiting_continue` opens, and state the consequence in the warning — reloading restarts the meeting at the opening. The guard ends at the wrap rather than at the forward step, so it never warns about a restart that cannot happen.
 
 #### Rather-not-say with a pending turn is a dead branch
 
-`rather_not_say_button.hidden = turns.length > 0`, so a pending turn cannot reach the handler. Remove the branch.
+`rather_not_say_button.hidden = turns.length > 0`, so a pending turn cannot reach the handler. Remove the branch. This is a second, independent reason for a removal the failed-turn step already covers, not a further edit.
 
 #### The meeting always has a key
 
