@@ -1,16 +1,38 @@
 import type { Message_param } from "../anthropic/anthropic_types";
 import {
-  await_request,
   conversation_categories_store_name,
   conversations_by_category_index_name,
   conversations_by_user_index_name,
   conversations_store_name,
-  open_thinking_machines_database,
-  run_multi_store_write_transaction,
-  run_write_transaction,
   tool_results_by_turn_index_name,
   tool_results_store_name,
 } from "./indexed_db";
+import {
+  count_records_by_index_key,
+  mutate_record,
+  put_record,
+  read_record,
+  read_records_by_index_key,
+  run_storage_transaction,
+  type Record_change_answer,
+  type Storage_transaction_handle,
+} from "./seam/database_seam";
+import {
+  expect_array,
+  expect_non_empty_string,
+  expect_number,
+  expect_object,
+  expect_one_of,
+  expect_optional_array,
+  expect_optional_non_empty_string,
+  expect_optional_number,
+  expect_optional_string,
+  expect_string,
+  expectation_allowing_absence,
+  expectation_allowing_null,
+  join_field_path,
+  type Record_validator,
+} from "./seam/record_validation";
 import { read_active_conversation_pointer } from "./session_state_store";
 
 // The tier-1 (request-level) failures share one shape; only their discriminant differs.
@@ -68,6 +90,184 @@ export interface Sort_fields {
   category_id: string;
 }
 
+const turn_statuses: readonly Stored_turn["turn_status"][] = ["awaiting_reply", "ready_to_reveal", "complete"];
+
+const stored_reply_statuses: readonly Stored_reply_status["status"][] = [
+  "reply_truncated",
+  "reply_empty",
+  "refused",
+  "context_exhausted",
+  "tool_rounds_exhausted",
+  "send_attempts_exhausted",
+  "request_unreachable",
+  "access_rejected",
+  "provider_transient",
+  "request_invalid",
+];
+
+export const validate_stored_reply_status: Record_validator<Stored_reply_status> = (value, field_path_prefix = "") => {
+  const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
+  const status = expect_one_of(record.status, stored_reply_statuses, join_field_path(field_path_prefix, "status"));
+  switch (status) {
+    case "reply_truncated": {
+      const output_tokens = expect_optional_number(
+        record.output_tokens,
+        join_field_path(field_path_prefix, "output_tokens"),
+      );
+      return { status, ...(output_tokens === undefined ? {} : { output_tokens }) };
+    }
+    case "reply_empty": {
+      const content_block_types_path = join_field_path(field_path_prefix, "content_block_types");
+      return {
+        status,
+        content_block_types: expect_array(record.content_block_types, content_block_types_path).map(
+          (entry, index) => expect_string(entry, `${content_block_types_path}[${index}]`),
+        ),
+      };
+    }
+    case "refused": {
+      const category = expect_optional_string(record.category, join_field_path(field_path_prefix, "category"));
+      const explanation = expect_optional_string(record.explanation, join_field_path(field_path_prefix, "explanation"));
+      return {
+        status,
+        ...(category === undefined ? {} : { category }),
+        ...(explanation === undefined ? {} : { explanation }),
+      };
+    }
+    case "context_exhausted":
+      return { status };
+    case "tool_rounds_exhausted":
+      return { status, round_limit: expect_number(record.round_limit, join_field_path(field_path_prefix, "round_limit")) };
+    case "send_attempts_exhausted":
+      return {
+        status,
+        attempt_limit: expect_number(record.attempt_limit, join_field_path(field_path_prefix, "attempt_limit")),
+      };
+    default: {
+      const http_status = expect_optional_number(record.http_status, join_field_path(field_path_prefix, "http_status"));
+      const error_type = expect_optional_string(record.error_type, join_field_path(field_path_prefix, "error_type"));
+      const request_id = expect_optional_string(record.request_id, join_field_path(field_path_prefix, "request_id"));
+      return {
+        status,
+        ...(http_status === undefined ? {} : { http_status }),
+        ...(error_type === undefined ? {} : { error_type }),
+        message: expect_string(record.message, join_field_path(field_path_prefix, "message")),
+        ...(request_id === undefined ? {} : { request_id }),
+      };
+    }
+  }
+};
+
+export const validate_stored_turn: Record_validator<Stored_turn> = (value, field_path_prefix = "") => {
+  const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
+  const send_attempt_count = expect_optional_number(
+    record.send_attempt_count,
+    join_field_path(field_path_prefix, "send_attempt_count"),
+  );
+  const resolved_status = expectation_allowing_absence(validate_stored_reply_status)(
+    record.resolved_status,
+    join_field_path(field_path_prefix, "resolved_status"),
+  );
+  const messages = expect_optional_array(record.messages, join_field_path(field_path_prefix, "messages")) as
+    | Message_param[]
+    | undefined;
+  const message_id = expectation_allowing_absence(expectation_allowing_null(expect_string))(
+    record.message_id,
+    join_field_path(field_path_prefix, "message_id"),
+  );
+  return {
+    turn_id: expect_non_empty_string(record.turn_id, join_field_path(field_path_prefix, "turn_id")),
+    intent_id: expect_non_empty_string(record.intent_id, join_field_path(field_path_prefix, "intent_id")),
+    user_prompt: expect_string(record.user_prompt, join_field_path(field_path_prefix, "user_prompt")),
+    turn_status: expect_one_of(record.turn_status, turn_statuses, join_field_path(field_path_prefix, "turn_status")),
+    created_at: expect_non_empty_string(record.created_at, join_field_path(field_path_prefix, "created_at")),
+    // An optional field is added only when the stored record carries it: the seam's mutate puts the object this function builds, so a key written here holding undefined would become an own property of the stored record and would change the persisted shape on every write.
+    ...(send_attempt_count === undefined ? {} : { send_attempt_count }),
+    ...(resolved_status === undefined ? {} : { resolved_status }),
+    ...(messages === undefined ? {} : { messages }),
+    ...(message_id === undefined ? {} : { message_id }),
+  };
+};
+
+export const validate_stored_conversation: Record_validator<Stored_conversation> = (value, field_path_prefix = "") => {
+  const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
+  const turns_path = join_field_path(field_path_prefix, "turns");
+  const title = expect_optional_string(record.title, join_field_path(field_path_prefix, "title"));
+  const summary = expect_optional_string(record.summary, join_field_path(field_path_prefix, "summary"));
+  const category_id = expect_optional_non_empty_string(
+    record.category_id,
+    join_field_path(field_path_prefix, "category_id"),
+  );
+  const sorted_at = expect_optional_string(record.sorted_at, join_field_path(field_path_prefix, "sorted_at"));
+  return {
+    conversation_id: expect_non_empty_string(
+      record.conversation_id,
+      join_field_path(field_path_prefix, "conversation_id"),
+    ),
+    user_id: expect_non_empty_string(record.user_id, join_field_path(field_path_prefix, "user_id")),
+    intent_id: expect_non_empty_string(record.intent_id, join_field_path(field_path_prefix, "intent_id")),
+    created_at: expect_non_empty_string(record.created_at, join_field_path(field_path_prefix, "created_at")),
+    conversation_opening: expect_object(
+      record.conversation_opening,
+      join_field_path(field_path_prefix, "conversation_opening"),
+    ) as unknown as Message_param,
+    turns: expect_array(record.turns, turns_path).map((turn, index) => validate_stored_turn(turn, `${turns_path}[${index}]`)),
+    // An optional field is added only when the stored record carries it: the seam's mutate puts the object this function builds, so a key written here holding undefined would become an own property of the stored record and would change the persisted shape on every write.
+    ...(title === undefined ? {} : { title }),
+    ...(summary === undefined ? {} : { summary }),
+    ...(category_id === undefined ? {} : { category_id }),
+    ...(sorted_at === undefined ? {} : { sorted_at }),
+  };
+};
+
+export class Conversation_absent_error extends Error {
+  readonly conversation_id: string;
+
+  constructor(parts: { conversation_id: string; operation: string }) {
+    super(
+      `The conversation "${parts.conversation_id}" is no longer in storage, so ${parts.operation} wrote nothing.`,
+    );
+    this.name = "Conversation_absent_error";
+    this.conversation_id = parts.conversation_id;
+  }
+}
+
+export class Turn_absent_error extends Error {
+  readonly conversation_id: string;
+  readonly turn_id: string;
+
+  constructor(parts: { conversation_id: string; turn_id: string; operation: string }) {
+    super(
+      `The turn "${parts.turn_id}" is no longer in the conversation "${parts.conversation_id}", so ${parts.operation} wrote nothing.`,
+    );
+    this.name = "Turn_absent_error";
+    this.conversation_id = parts.conversation_id;
+    this.turn_id = parts.turn_id;
+  }
+}
+
+async function mutate_conversation(
+  conversation_id: string,
+  operation: string,
+  change: (conversation: Stored_conversation) => Record_change_answer,
+): Promise<void> {
+  const outcome = await mutate_record({
+    store_name: conversations_store_name,
+    key: conversation_id,
+    validate: validate_stored_conversation,
+    change,
+  });
+  if (outcome === "absent") throw new Conversation_absent_error({ conversation_id, operation });
+}
+
+function find_turn(conversation: Stored_conversation, turn_id: string, operation: string): Stored_turn {
+  const turn = conversation.turns.find((candidate) => candidate.turn_id === turn_id);
+  if (!turn) {
+    throw new Turn_absent_error({ conversation_id: conversation.conversation_id, turn_id, operation });
+  }
+  return turn;
+}
+
 export function build_pending_turn_record(parts: {
   intent_id: string;
   user_prompt: string;
@@ -95,37 +295,31 @@ export async function create_conversation(parts: {
     conversation_opening: parts.conversation_opening,
     turns: [],
   };
-  const database = await open_thinking_machines_database();
-  try {
-    await run_write_transaction(database, conversations_store_name, (store) => store.put(conversation));
-  } finally {
-    database.close();
-  }
+  await put_record({
+    store_name: conversations_store_name,
+    record: conversation,
+    validate: validate_stored_conversation,
+  });
   return conversation;
 }
 
 // Creation order, oldest first; callers order further. The index hands back the user's records in primary-key order, so the sort restores creation order.
 export async function read_conversations_for_user(user_id: string): Promise<Stored_conversation[]> {
-  const database = await open_thinking_machines_database();
-  try {
-    const transaction = database.transaction(conversations_store_name, "readonly");
-    const index = transaction.objectStore(conversations_store_name).index(conversations_by_user_index_name);
-    const conversations = await await_request(index.getAll(user_id) as IDBRequest<Stored_conversation[]>);
-    return conversations.sort(compare_by_created_at);
-  } finally {
-    database.close();
-  }
+  const conversations = await read_records_by_index_key({
+    store_name: conversations_store_name,
+    index_name: conversations_by_user_index_name,
+    index_key: user_id,
+    validate: validate_stored_conversation,
+  });
+  return conversations.sort(compare_by_created_at);
 }
 
 export async function count_conversations_for_user(user_id: string): Promise<number> {
-  const database = await open_thinking_machines_database();
-  try {
-    const transaction = database.transaction(conversations_store_name, "readonly");
-    const index = transaction.objectStore(conversations_store_name).index(conversations_by_user_index_name);
-    return await await_request(index.count(user_id));
-  } finally {
-    database.close();
-  }
+  return count_records_by_index_key({
+    store_name: conversations_store_name,
+    index_name: conversations_by_user_index_name,
+    index_key: user_id,
+  });
 }
 
 export function compare_by_created_at(first: { created_at: string }, second: { created_at: string }): number {
@@ -135,17 +329,11 @@ export function compare_by_created_at(first: { created_at: string }, second: { c
 }
 
 export async function read_conversation_by_id(conversation_id: string): Promise<Stored_conversation | null> {
-  const database = await open_thinking_machines_database();
-  try {
-    const transaction = database.transaction(conversations_store_name, "readonly");
-    const store = transaction.objectStore(conversations_store_name);
-    const conversation = await await_request(
-      store.get(conversation_id) as IDBRequest<Stored_conversation | undefined>,
-    );
-    return conversation ?? null;
-  } finally {
-    database.close();
-  }
+  return read_record({
+    store_name: conversations_store_name,
+    key: conversation_id,
+    validate: validate_stored_conversation,
+  });
 }
 
 export async function read_active_conversation(): Promise<Stored_conversation | null> {
@@ -154,14 +342,16 @@ export async function read_active_conversation(): Promise<Stored_conversation | 
 }
 
 export async function update_conversation_intent(conversation_id: string, intent_id: string): Promise<void> {
-  await mutate_conversation(conversation_id, (conversation) => {
+  await mutate_conversation(conversation_id, "update_conversation_intent", (conversation) => {
     conversation.intent_id = intent_id;
+    return "changed";
   });
 }
 
 export async function append_turn_to_conversation(conversation_id: string, turn: Stored_turn): Promise<void> {
-  await mutate_conversation(conversation_id, (conversation) => {
+  await mutate_conversation(conversation_id, "append_turn_to_conversation", (conversation) => {
     conversation.turns.push(turn);
+    return "changed";
   });
 }
 
@@ -173,13 +363,12 @@ export async function store_reply_awaiting_reveal(
     message_id: string | null;
   },
 ): Promise<void> {
-  await mutate_conversation(conversation_id, (conversation) => {
-    const turn = conversation.turns.find((candidate) => candidate.turn_id === turn_id);
-    if (turn) {
-      turn.messages = parts.messages;
-      turn.message_id = parts.message_id;
-      turn.turn_status = "ready_to_reveal";
-    }
+  await mutate_conversation(conversation_id, "store_reply_awaiting_reveal", (conversation) => {
+    const turn = find_turn(conversation, turn_id, "store_reply_awaiting_reveal");
+    turn.messages = parts.messages;
+    turn.message_id = parts.message_id;
+    turn.turn_status = "ready_to_reveal";
+    return "changed";
   });
 }
 
@@ -193,14 +382,13 @@ export async function store_resolved_failure(
     message_id: string | null;
   },
 ): Promise<void> {
-  await mutate_conversation(conversation_id, (conversation) => {
-    const turn = conversation.turns.find((candidate) => candidate.turn_id === turn_id);
-    if (turn) {
-      turn.resolved_status = parts.resolved_status;
-      turn.messages = parts.messages;
-      turn.message_id = parts.message_id;
-      turn.turn_status = "complete";
-    }
+  await mutate_conversation(conversation_id, "store_resolved_failure", (conversation) => {
+    const turn = find_turn(conversation, turn_id, "store_resolved_failure");
+    turn.resolved_status = parts.resolved_status;
+    turn.messages = parts.messages;
+    turn.message_id = parts.message_id;
+    turn.turn_status = "complete";
+    return "changed";
   });
 }
 
@@ -211,158 +399,144 @@ export async function store_resolved_failure(
  */
 export async function record_send_attempt(conversation_id: string, turn_id: string): Promise<number> {
   let recorded_attempt_count = 0;
-  await mutate_conversation(conversation_id, (conversation) => {
-    const turn = conversation.turns.find((candidate) => candidate.turn_id === turn_id);
-    if (turn) {
-      recorded_attempt_count = (turn.send_attempt_count ?? 0) + 1;
-      turn.send_attempt_count = recorded_attempt_count;
-    }
+  await mutate_conversation(conversation_id, "record_send_attempt", (conversation) => {
+    const turn = find_turn(conversation, turn_id, "record_send_attempt");
+    recorded_attempt_count = (turn.send_attempt_count ?? 0) + 1;
+    turn.send_attempt_count = recorded_attempt_count;
+    return "changed";
   });
   return recorded_attempt_count;
 }
 
 export async function mark_turn_revealed(conversation_id: string, turn_id: string): Promise<void> {
-  await mutate_conversation(conversation_id, (conversation) => {
-    const turn = conversation.turns.find((candidate) => candidate.turn_id === turn_id);
-    if (turn && turn.turn_status === "ready_to_reveal") {
-      turn.turn_status = "complete";
-    }
+  await mutate_conversation(conversation_id, "mark_turn_revealed", (conversation) => {
+    const turn = find_turn(conversation, turn_id, "mark_turn_revealed");
+    if (turn.turn_status !== "ready_to_reveal") return "unchanged";
+    turn.turn_status = "complete";
+    return "changed";
   });
 }
 
 export async function sort_conversation(conversation_id: string, sort_fields: Sort_fields): Promise<void> {
-  await write_across_stores([conversations_store_name, conversation_categories_store_name], (transaction) => {
-    const conversations = transaction.objectStore(conversations_store_name);
-    const previous_category_ids = new Set<string>();
-    mutate_conversations_in_transaction(
-      conversations,
-      [conversation_id],
-      (conversation) => {
-        if (conversation.category_id) previous_category_ids.add(conversation.category_id);
-        conversation.title = sort_fields.title;
-        conversation.summary = sort_fields.summary;
-        conversation.category_id = sort_fields.category_id;
-        conversation.sorted_at = new Date().toISOString();
-      },
-      () => delete_categories_left_empty(transaction, previous_category_ids, sort_fields.category_id),
-    );
+  await run_storage_transaction({
+    store_names: [conversations_store_name, conversation_categories_store_name],
+    operate: (handle) => {
+      const previous_category_ids = new Set<string>();
+      handle.mutate_record({
+        store_name: conversations_store_name,
+        key: conversation_id,
+        validate: validate_stored_conversation,
+        change: (conversation) => {
+          if (conversation.category_id) previous_category_ids.add(conversation.category_id);
+          conversation.title = sort_fields.title;
+          conversation.summary = sort_fields.summary;
+          conversation.category_id = sort_fields.category_id;
+          conversation.sorted_at = new Date().toISOString();
+          return "changed";
+        },
+        receive_outcome: (outcome) => {
+          if (outcome === "absent") {
+            throw new Conversation_absent_error({ conversation_id, operation: "sort_conversation" });
+          }
+          delete_categories_left_empty(handle, previous_category_ids, sort_fields.category_id);
+        },
+      });
+    },
   });
 }
 
 // The category only; title and summary stay as they were.
 export async function move_conversations(conversation_ids: string[], category_id: string): Promise<void> {
-  await write_across_stores([conversations_store_name, conversation_categories_store_name], (transaction) => {
-    const conversations = transaction.objectStore(conversations_store_name);
-    const previous_category_ids = new Set<string>();
-    mutate_conversations_in_transaction(
-      conversations,
-      conversation_ids,
-      (conversation) => {
-        if (conversation.category_id) previous_category_ids.add(conversation.category_id);
-        conversation.category_id = category_id;
-      },
-      () => delete_categories_left_empty(transaction, previous_category_ids, category_id),
-    );
+  await run_storage_transaction({
+    store_names: [conversations_store_name, conversation_categories_store_name],
+    operate: (handle) => {
+      const previous_category_ids = new Set<string>();
+      const remaining_ids = [...conversation_ids];
+      // Chained rather than issued together: the emptied-category counts have to be issued after the last conversation's put, and the chain is what puts them there.
+      const mutate_next = (): void => {
+        const conversation_id = remaining_ids.shift();
+        if (conversation_id === undefined) {
+          delete_categories_left_empty(handle, previous_category_ids, category_id);
+          return;
+        }
+        handle.mutate_record({
+          store_name: conversations_store_name,
+          key: conversation_id,
+          validate: validate_stored_conversation,
+          change: (conversation) => {
+            if (conversation.category_id) previous_category_ids.add(conversation.category_id);
+            conversation.category_id = category_id;
+            return "changed";
+          },
+          receive_outcome: (outcome) => {
+            if (outcome === "absent") {
+              throw new Conversation_absent_error({ conversation_id, operation: "move_conversations" });
+            }
+            mutate_next();
+          },
+        });
+      };
+      mutate_next();
+    },
   });
 }
 
 // The record, its tool_results rows, and the category it leaves empty, in one transaction across the three stores.
 export async function delete_conversation(conversation_id: string): Promise<void> {
-  await write_across_stores(
-    [conversations_store_name, conversation_categories_store_name, tool_results_store_name],
-    (transaction) => {
-      const conversations = transaction.objectStore(conversations_store_name);
-      const get_request = conversations.get(conversation_id);
-      get_request.onsuccess = () => {
-        const conversation = get_request.result as Stored_conversation | undefined;
-        if (!conversation) return;
-        conversations.delete(conversation_id);
-        delete_tool_results_of_turns(
-          transaction,
-          conversation.turns.map((turn) => turn.turn_id),
-        );
-        const previous_category_ids = new Set(conversation.category_id ? [conversation.category_id] : []);
-        delete_categories_left_empty(transaction, previous_category_ids);
-      };
+  await run_storage_transaction({
+    store_names: [conversations_store_name, conversation_categories_store_name, tool_results_store_name],
+    operate: (handle) => {
+      handle.get_record({
+        store_name: conversations_store_name,
+        key: conversation_id,
+        validate: validate_stored_conversation,
+        receive_record: (conversation) => {
+          if (!conversation) return;
+          handle.delete_record({ store_name: conversations_store_name, key: conversation_id });
+          delete_tool_results_of_turns(
+            handle,
+            conversation.turns.map((turn) => turn.turn_id),
+          );
+          delete_categories_left_empty(
+            handle,
+            new Set(conversation.category_id ? [conversation.category_id] : []),
+          );
+        },
+      });
     },
-  );
-}
-
-async function mutate_conversation(
-  conversation_id: string,
-  change: (conversation: Stored_conversation) => void,
-): Promise<void> {
-  await write_across_stores([conversations_store_name], (transaction) => {
-    mutate_conversations_in_transaction(transaction.objectStore(conversations_store_name), [conversation_id], change);
   });
-}
-
-async function write_across_stores(
-  store_names: string[],
-  operate: (transaction: IDBTransaction) => void,
-): Promise<void> {
-  const database = await open_thinking_machines_database();
-  try {
-    await run_multi_store_write_transaction(database, store_names, operate);
-  } finally {
-    database.close();
-  }
-}
-
-/**
- * Reads, changes, and writes back each conversation in turn, one get-then-put after the other, all inside the open transaction.
- * A conversation that does not exist is skipped. The follow-up runs once the last put has been issued, so requests it issues execute after every write.
- */
-function mutate_conversations_in_transaction(
-  conversations: IDBObjectStore,
-  conversation_ids: string[],
-  change: (conversation: Stored_conversation) => void,
-  after_all_writes: () => void = () => {},
-): void {
-  const remaining_ids = [...conversation_ids];
-  const mutate_next = (): void => {
-    const conversation_id = remaining_ids.shift();
-    if (conversation_id === undefined) {
-      after_all_writes();
-      return;
-    }
-    const get_request = conversations.get(conversation_id);
-    get_request.onsuccess = () => {
-      const conversation = get_request.result as Stored_conversation | undefined;
-      if (conversation) {
-        change(conversation);
-        conversations.put(conversation);
-      }
-      mutate_next();
-    };
-  };
-  mutate_next();
 }
 
 // The emptied-category rule. Issued after the conversations' own writes, so each count on the by_category index sees the new state; a category with no conversation left is deleted in the same transaction. The kept category is the one the conversations moved into and is never counted.
 function delete_categories_left_empty(
-  transaction: IDBTransaction,
-  previous_category_ids: Set<string>,
+  handle: Storage_transaction_handle,
+  previous_category_ids: ReadonlySet<string>,
   kept_category_id?: string,
 ): void {
-  const by_category = transaction.objectStore(conversations_store_name).index(conversations_by_category_index_name);
-  const conversation_categories = transaction.objectStore(conversation_categories_store_name);
   for (const category_id of previous_category_ids) {
     if (category_id === kept_category_id) continue;
-    const count_request = by_category.count(IDBKeyRange.only(category_id));
-    count_request.onsuccess = () => {
-      if (count_request.result === 0) conversation_categories.delete(category_id);
-    };
+    handle.count_records_by_index_key({
+      store_name: conversations_store_name,
+      index_name: conversations_by_category_index_name,
+      index_key: category_id,
+      receive_count: (count) => {
+        if (count === 0) {
+          handle.delete_record({ store_name: conversation_categories_store_name, key: category_id });
+        }
+      },
+    });
   }
 }
 
-export function delete_tool_results_of_turns(transaction: IDBTransaction, turn_ids: string[]): void {
-  const tool_results = transaction.objectStore(tool_results_store_name);
-  const by_turn = tool_results.index(tool_results_by_turn_index_name);
+export function delete_tool_results_of_turns(handle: Storage_transaction_handle, turn_ids: string[]): void {
   for (const turn_id of turn_ids) {
-    const keys_request = by_turn.getAllKeys(IDBKeyRange.only(turn_id));
-    keys_request.onsuccess = () => {
-      for (const key of keys_request.result) tool_results.delete(key);
-    };
+    handle.get_primary_keys_by_index_key({
+      store_name: tool_results_store_name,
+      index_name: tool_results_by_turn_index_name,
+      index_key: turn_id,
+      receive_keys: (keys) => {
+        for (const key of keys) handle.delete_record({ store_name: tool_results_store_name, key });
+      },
+    });
   }
 }

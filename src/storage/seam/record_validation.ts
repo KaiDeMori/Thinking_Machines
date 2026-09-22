@@ -66,6 +66,22 @@ export function expect_blob(value: unknown, field_path: string): Blob {
   return value;
 }
 
+export function expect_one_of<Value_type extends string>(
+  value: unknown,
+  allowed_values: readonly Value_type[],
+  field_path: string,
+): Value_type {
+  const string_value = expect_string(value, field_path);
+  const match = allowed_values.find((candidate) => candidate === string_value);
+  if (match === undefined) {
+    throw new Record_validation_error({
+      field_path,
+      detail: `is not one of ${allowed_values.map((candidate) => JSON.stringify(candidate)).join(", ")} (received ${JSON.stringify(string_value)})`,
+    });
+  }
+  return match;
+}
+
 export function expectation_allowing_absence<Value_type>(
   expect_value: Field_expectation<Value_type>,
 ): Field_expectation<Value_type | undefined> {

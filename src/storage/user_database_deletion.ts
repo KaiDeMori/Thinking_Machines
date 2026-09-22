@@ -1,4 +1,4 @@
-import { delete_tool_results_of_turns, type Stored_conversation } from "./conversation_store";
+import type { Stored_conversation } from "./conversation_store";
 import {
   conversation_categories_by_user_index_name,
   conversation_categories_store_name,
@@ -11,6 +11,7 @@ import {
   open_thinking_machines_database,
   person_information_store_name,
   run_multi_store_write_transaction,
+  tool_results_by_turn_index_name,
   tool_results_store_name,
 } from "./indexed_db";
 
@@ -48,7 +49,7 @@ export async function delete_user_database_records(user_id: string): Promise<voi
         // No category counting: every conversation of the user goes, and every category of the user goes with it below.
         for (const conversation of conversations_request.result as Stored_conversation[]) {
           conversations.delete(conversation.conversation_id);
-          delete_tool_results_of_turns(
+          delete_tool_results_of_turns_in_transaction(
             transaction,
             conversation.turns.map((turn) => turn.turn_id),
           );
@@ -78,5 +79,17 @@ export async function delete_user_database_records(user_id: string): Promise<voi
     });
   } finally {
     database.close();
+  }
+}
+
+// A private copy of the raw tool-result deletion the conversation store held before it moved onto the seam. This module still runs on one raw multi-store transaction and has no seam handle to hand over; the copy goes in Step 5 with the rest of the module's raw code.
+function delete_tool_results_of_turns_in_transaction(transaction: IDBTransaction, turn_ids: string[]): void {
+  const tool_results = transaction.objectStore(tool_results_store_name);
+  const by_turn = tool_results.index(tool_results_by_turn_index_name);
+  for (const turn_id of turn_ids) {
+    const keys_request = by_turn.getAllKeys(IDBKeyRange.only(turn_id));
+    keys_request.onsuccess = () => {
+      for (const key of keys_request.result) tool_results.delete(key);
+    };
   }
 }

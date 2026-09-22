@@ -8,6 +8,7 @@ import {
   expect_non_empty_string,
   expect_number,
   expect_object,
+  expect_one_of,
   expect_optional_array,
   expect_optional_blob,
   expect_optional_boolean,
@@ -84,6 +85,35 @@ describe("record_validation — the seven expectations", () => {
     expect(() => expect_blob(undefined, "field")).toThrow(Record_validation_error);
     expect(() => expect_blob(null, "field")).toThrow(Record_validation_error);
     expect(() => expect_blob("hello", "field")).toThrow(Record_validation_error);
+  });
+});
+
+describe("record_validation — expect_one_of", () => {
+  it("returns the value when it is one of the allowed values, typed as the union rather than as string", () => {
+    const allowed_values = ["reply_truncated", "reply_empty"] as const;
+    const value: "reply_truncated" | "reply_empty" = expect_one_of("reply_truncated", allowed_values, "field");
+    expect(value).toBe("reply_truncated");
+  });
+
+  it("throws a Record_validation_error for a string outside the list, a non-string, undefined, and null", () => {
+    const allowed_values = ["reply_truncated", "reply_empty"] as const;
+    expect(() => expect_one_of("refused", allowed_values, "field")).toThrow(Record_validation_error);
+    expect(() => expect_one_of(5, allowed_values, "field")).toThrow(Record_validation_error);
+    expect(() => expect_one_of(undefined, allowed_values, "field")).toThrow(Record_validation_error);
+    expect(() => expect_one_of(null, allowed_values, "field")).toThrow(Record_validation_error);
+  });
+
+  it("names the given field_path and the message names the allowed values and the received value", () => {
+    const allowed_values = ["reply_truncated", "reply_empty"] as const;
+    try {
+      expect_one_of("refused", allowed_values, "turns[0].resolved_status.status");
+    } catch (error) {
+      expect(error).toBeInstanceOf(Record_validation_error);
+      expect((error as Record_validation_error).field_path).toBe("turns[0].resolved_status.status");
+      expect((error as Record_validation_error).message).toContain('"reply_truncated"');
+      expect((error as Record_validation_error).message).toContain('"reply_empty"');
+      expect((error as Record_validation_error).message).toContain('"refused"');
+    }
   });
 });
 

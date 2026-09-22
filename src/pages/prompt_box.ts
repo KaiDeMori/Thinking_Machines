@@ -9,7 +9,11 @@ import {
   read_turn_draft,
   save_turn_draft,
 } from "../storage/session_state_store";
-import { append_turn_to_conversation, build_pending_turn_record } from "../storage/conversation_store";
+import {
+  append_turn_to_conversation,
+  build_pending_turn_record,
+  Conversation_absent_error,
+} from "../storage/conversation_store";
 import { read_current_user, update_current_user } from "../storage/user_store";
 import type { Conversation_session } from "./conversation_session";
 
@@ -145,7 +149,16 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     const intent = session.get_intent();
     const conversation_id = session.get_conversation_id();
     const pending_turn = build_pending_turn_record({ intent_id: intent.intent_id, user_prompt });
-    await append_turn_to_conversation(conversation_id, pending_turn);
+    try {
+      await append_turn_to_conversation(conversation_id, pending_turn);
+    } catch (caught_error) {
+      // The text and the draft are the person's only copy of what they typed, so a conversation that is gone from storage must not take them with it.
+      if (!(caught_error instanceof Conversation_absent_error)) throw caught_error;
+      status_line.textContent =
+        "This conversation no longer exists in storage, so the turn was not sent and your text has been kept.";
+      send_button.disabled = false;
+      return;
+    }
     prompt_input.value = "";
     clear_turn_draft();
 
