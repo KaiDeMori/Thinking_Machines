@@ -22,4 +22,12 @@ The turn is composed as `character + chat_legend + meet_otis script + notebook_s
 
 The person information is created empty as the conversation opens (an empty record is written if none exists). At the close, Otis writes its first sense of the person through `person_information_write` — its first write, through the same tool it uses ever after — and calls its `end_meeting` tool in the same turn. `end_meeting` is a real mechanism, not a hint: without it the model has no way out of the meeting and drifts into an ordinary conversation. If no write lands, the person information stays empty — honest, never broken.
 
-Either party can wrap: the user's button (which marks the turn as wrapping) or Otis's `end_meeting`. On close the composer hides and the Continue forward step appears, which clears the resume step and lands on Home. The whole conversation is persisted in full in the `conversations` store under the kind `meet_otis`.
+Either party can wrap: the user's button (which marks the turn as wrapping) or Otis's `end_meeting`. On close the composer hides and the Continue forward step appears, which clears the resume step and lands on Home. The whole conversation is persisted in full in the `meetings` store under the kind `meet_otis`.
+
+## The meeting runs in one go
+
+The meeting has no resume. On load, before anything renders, a stored meeting that is not wrapped is discarded, and an interruption of any kind restarts the meeting at the opening. `discard_unwrapped_meeting` (`src/storage/unwrapped_meeting_discard.ts`) reads the meeting record and, for a record `is_meeting_wrapped` answers false for, deletes it together with the person information and the notebook of that user in one transaction, so no partial reset survives. It returns the wrapped meeting it leaves in place, and that is the only meeting the page renders.
+
+The discard covers everything the abandoned run wrote, because the person is not yet established. Outside Otis's own tools the only writer of the person information is the meeting's own empty creation, the notebook is written only by `notebook_tools`, and a person who has not wrapped the meeting has never reached Home, so nothing else of theirs sits in those stores. The empty person information is created after the discard rather than before it, or the discard would remove it again.
+
+`meet_otis` stays in `resumable_onboarding_steps` (`src/initial_route.ts`): the step is resumable, the meeting is not. A load lands on the step, the discard fires, and the meeting begins again at the opening. No turn runs by itself on load.

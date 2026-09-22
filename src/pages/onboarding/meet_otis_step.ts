@@ -25,7 +25,6 @@ import {
 import {
   append_meeting_turn,
   build_meeting_turn_record,
-  read_meeting,
   store_meeting_reply,
   type Stored_meeting_turn,
 } from "../../storage/meeting_store";
@@ -39,6 +38,7 @@ import {
   read_selected_reasoning_effort,
   read_stored_api_key,
 } from "../../storage/technical_config_storage";
+import { discard_unwrapped_meeting } from "../../storage/unwrapped_meeting_discard";
 import { read_current_user } from "../../storage/user_store";
 import { begin_unload_guard, end_unload_guard } from "../../ui/unload_guard";
 import { scroll_viewport_to_top } from "../../ui/viewport";
@@ -94,21 +94,17 @@ async function initialize_meet_otis_step(
   let wrapped = false;
   let initial_status_text = "";
   try {
+    const surviving_meeting = await discard_unwrapped_meeting(user_id, meet_otis_meeting_kind);
+    turns = surviving_meeting?.turns ?? [];
+    wrapped = surviving_meeting !== null;
+    // The discard removes the person information, so the empty creation runs after it.
     const person_information = await read_person_information(user_id);
     if (person_information === null) {
       await write_person_information(user_id, "");
     }
-    const stored_meeting = await read_meeting(user_id, meet_otis_meeting_kind);
-    turns = stored_meeting?.turns ?? [];
-    wrapped =
-      (stored_meeting?.wrapped ?? false) ||
-      turns.some((turn) => turn.wraps && turn.messages !== undefined);
   } catch (caught_error) {
     initial_status_text = String(caught_error);
   }
-
-  const last_turn = turns[turns.length - 1];
-  const initial_pending_turn = last_turn && last_turn.messages === undefined ? last_turn : null;
 
   const reply_container = document.createElement("div");
   reply_container.className = "otis-reply";
@@ -156,7 +152,7 @@ async function initialize_meet_otis_step(
 
   const composer = document.createElement("div");
   composer.append(prompt_input, send_button, rather_not_say_button);
-  composer.hidden = initial_pending_turn !== null || wrapped;
+  composer.hidden = wrapped;
 
   const continue_button = place_forward_step(text.common.continue, continue_to_next_step);
   continue_button.hidden = !wrapped;
@@ -294,9 +290,5 @@ async function initialize_meet_otis_step(
   mount_point.append(page_heading, reply_container, status_line, composer);
 
   // The text area is deliberately left unfocused: the person reads the greeting first, then comes to the box on their own.
-  if (initial_pending_turn) {
-    await run_pending_turn(initial_pending_turn);
-  } else if (wrapped) {
-    show_wrapped_state();
-  }
+  if (wrapped) show_wrapped_state();
 }

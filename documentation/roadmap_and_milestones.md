@@ -21,6 +21,8 @@ The tester log export (copy and save to file) and the chat rendering fixes (emoj
 
 Closes the open defects in the meeting (`src/pages/onboarding/meet_otis_step.ts`). Its constraints are the decided rules, and each one is a step below. The vocabulary comes first, then the steps, which are independent; test reconciliation closes the milestone. The analysis behind them, including the questions still under decision, is `Tasks/meeting_polish.md`.
 
+`meeting_without_resume`, which the steps below refer to by name, is built and documented in `onboarding/meet_otis.md`.
+
 #### The state `wrapped_awaiting_continue`
 
 The span between the wrap committing and the person leaving the page. It opens when `store_meeting_reply` writes the closing reply and the `wrapped` flag in one transaction. It closes when the person takes the forward step to Home. Inside it the meeting is over in storage while the page stays mounted: the composer is gone, the closing reply is the rendered text, and the forward step is the only action.
@@ -30,16 +32,6 @@ Three rules below turn on this boundary rather than on the person leaving:
 - `meeting_without_resume` discards an unwrapped meeting only, so a meeting in this state survives every later load.
 - The Home gate opens when the state opens; the person passes it by taking the forward step.
 - The unload guard ends when the state opens. A reload inside the state restarts nothing, so a guard still active there would warn about a restart that does not happen.
-
-#### The meeting runs in one go
-
-`meeting_without_resume` names the rule the steps below refer to: the meeting has no resume. On load, before anything renders, discard a stored meeting that is not wrapped. An interruption of any kind restarts at the opening.
-
-The discard covers everything the abandoned run wrote, because the person is not yet established: the meeting record in `meetings_store_name` under the key prefix of the user, the person information in `person_information_store_name`, and the notebook in `notebooks_store_name`, both under the user's key. One transaction, so no partial reset survives. `src/storage/user_database_deletion.ts` deletes these three stores by the same keys and is the pattern to mirror.
-
-The boundary is clean. Outside Otis's own tools the only writer of the person information is the meeting's own empty creation, the notebook is written only by `notebook_tools`, and a person who has not wrapped the meeting has never reached Home, so nothing else of theirs is in those stores.
-
-`meet_otis` stays in `resumable_onboarding_steps`: the step is resumable, the meeting is not. A load lands on the step, the discard fires, and the meeting begins again at the opening.
 
 #### A failed turn leaves no trace
 

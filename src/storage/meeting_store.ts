@@ -110,6 +110,10 @@ export async function read_meeting(
   });
 }
 
+export function is_meeting_wrapped(meeting: Stored_meeting): boolean {
+  return meeting.wrapped || meeting.turns.some((turn) => turn.wraps && turn.messages !== undefined);
+}
+
 export async function append_meeting_turn(
   user_id: string,
   meeting_kind: Meeting_kind,

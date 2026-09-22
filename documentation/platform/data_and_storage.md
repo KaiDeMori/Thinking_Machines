@@ -135,7 +135,7 @@ A **turn** (`Stored_turn`) carries `turn_id`, `intent_id`, `user_prompt`, `turn_
 
 There is a shelf of conversations and at most one active conversation, named by the active-conversation pointer (zero or one) in session state. A conversation is never "ended" — it is the active one or on the shelf. Starting or continuing a conversation sets the pointer; Back to Home clears it. On app-open a set pointer resumes the conversation, otherwise the user lands on Home.
 
-Conversations outside the conversation loop (meet-Otis) are kept in full in the `meetings` store, turn by turn, on the same representation: `Stored_meeting_turn` carries `messages` and `message_id` exactly like a conversation turn, and replaying the conversation is the same concatenation — no separate reconstruction function. Every conversation with Otis is persisted; a transcript never lives only in memory.
+Conversations outside the conversation loop (meet-Otis) are kept in full in the `meetings` store, turn by turn, on the same representation: `Stored_meeting_turn` carries `messages` and `message_id` exactly like a conversation turn, and replaying the conversation is the same concatenation — no separate reconstruction function. Every conversation with Otis is persisted; a transcript never lives only in memory. A meeting that is not wrapped has no resume: the meet-Otis step discards it on load, together with the person information and the notebook of that user, in one transaction (`src/storage/unwrapped_meeting_discard.ts`). The rule and what it covers are `onboarding/meet_otis.md`.
 
 The notebook (subject pages) and the person information (`Who I'm thinking with`) each have their own store; their tools and behaviour are described separately.
 
