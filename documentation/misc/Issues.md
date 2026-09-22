@@ -40,3 +40,7 @@ These are applied dynamically, the underlying log does not change due to these!
 # persist entered prompts per conversation
 
 Whatever a user enters in a prompt window should be preserved and persisted until they hit Send. So the effort a user puts into a prompt is not lost. of course there are some exceptions, like when a user deletes the whole conversation, but we already have a system that captures this and we can extended that. Maybe. Needs a quick architecture analysis first.
+
+# User deletion
+
+I the deleted user is the active user, redirect to the Users page after successful deletion.
