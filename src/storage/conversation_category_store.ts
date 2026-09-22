@@ -1,11 +1,15 @@
+import { compare_by_created_at } from "./conversation_store";
 import {
-  await_request,
   conversation_categories_by_user_index_name,
   conversation_categories_store_name,
-  open_thinking_machines_database,
-  run_write_transaction,
 } from "./indexed_db";
-import { compare_by_created_at } from "./conversation_store";
+import { mutate_record, put_record, read_records_by_index_key } from "./seam/database_seam";
+import {
+  expect_non_empty_string,
+  expect_object,
+  join_field_path,
+  type Record_validator,
+} from "./seam/record_validation";
 
 // One level, no nesting, no description: the titles and summaries of the conversations inside describe a category better than a stored line could.
 export interface Stored_conversation_category {
@@ -15,19 +19,38 @@ export interface Stored_conversation_category {
   created_at: string;
 }
 
+export const validate_stored_conversation_category: Record_validator<Stored_conversation_category> = (
+  value,
+  field_path_prefix = "",
+) => {
+  const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
+  return {
+    category_id: expect_non_empty_string(record.category_id, join_field_path(field_path_prefix, "category_id")),
+    user_id: expect_non_empty_string(record.user_id, join_field_path(field_path_prefix, "user_id")),
+    name: expect_non_empty_string(record.name, join_field_path(field_path_prefix, "name")),
+    created_at: expect_non_empty_string(record.created_at, join_field_path(field_path_prefix, "created_at")),
+  };
+};
+
+export class Category_absent_error extends Error {
+  readonly category_id: string;
+
+  constructor(parts: { category_id: string; operation: string }) {
+    super(`The category "${parts.category_id}" is no longer in storage, so ${parts.operation} wrote nothing.`);
+    this.name = "Category_absent_error";
+    this.category_id = parts.category_id;
+  }
+}
+
 // Creation order, oldest first.
 export async function read_categories_for_user(user_id: string): Promise<Stored_conversation_category[]> {
-  const database = await open_thinking_machines_database();
-  try {
-    const transaction = database.transaction(conversation_categories_store_name, "readonly");
-    const index = transaction
-      .objectStore(conversation_categories_store_name)
-      .index(conversation_categories_by_user_index_name);
-    const categories = await await_request(index.getAll(user_id) as IDBRequest<Stored_conversation_category[]>);
-    return categories.sort(compare_by_created_at);
-  } finally {
-    database.close();
-  }
+  const categories = await read_records_by_index_key({
+    store_name: conversation_categories_store_name,
+    index_name: conversation_categories_by_user_index_name,
+    index_key: user_id,
+    validate: validate_stored_conversation_category,
+  });
+  return categories.sort(compare_by_created_at);
 }
 
 // Uniqueness of the name per user is the caller's duty through find_category_by_name; the store writes what it is given.
@@ -38,31 +61,27 @@ export async function create_category(user_id: string, name: string): Promise<St
     name: normalise_category_name(name),
     created_at: new Date().toISOString(),
   };
-  const database = await open_thinking_machines_database();
-  try {
-    await run_write_transaction(database, conversation_categories_store_name, (store) => store.put(category));
-  } finally {
-    database.close();
-  }
+  await put_record({
+    store_name: conversation_categories_store_name,
+    record: category,
+    validate: validate_stored_conversation_category,
+  });
   return category;
 }
 
 export async function rename_category(category_id: string, name: string): Promise<void> {
-  const database = await open_thinking_machines_database();
-  try {
-    await run_write_transaction(database, conversation_categories_store_name, (store) => {
-      const get_request = store.get(category_id);
-      get_request.onsuccess = () => {
-        const category = get_request.result as Stored_conversation_category | undefined;
-        if (category) {
-          category.name = normalise_category_name(name);
-          store.put(category);
-        }
-      };
-    });
-  } finally {
-    database.close();
-  }
+  const outcome = await mutate_record({
+    store_name: conversation_categories_store_name,
+    key: category_id,
+    validate: validate_stored_conversation_category,
+    change: (category) => {
+      const next_name = normalise_category_name(name);
+      if (category.name === next_name) return "unchanged";
+      category.name = next_name;
+      return "changed";
+    },
+  });
+  if (outcome === "absent") throw new Category_absent_error({ category_id, operation: "rename_category" });
 }
 
 /**

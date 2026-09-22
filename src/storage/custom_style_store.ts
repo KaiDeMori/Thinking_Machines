@@ -1,10 +1,13 @@
+import { custom_styles_by_user_index_name, custom_styles_store_name } from "./indexed_db";
+import { delete_record, put_record, read_records_by_index_key } from "./seam/database_seam";
 import {
-  await_request,
-  custom_styles_by_user_index_name,
-  custom_styles_store_name,
-  open_thinking_machines_database,
-  run_write_transaction,
-} from "./indexed_db";
+  expect_blob,
+  expect_non_empty_string,
+  expect_object,
+  expect_string,
+  join_field_path,
+  type Record_validator,
+} from "./seam/record_validation";
 
 /**
  * The captured image rides in the record as a Blob — structured clone carries it — so a style is one self-contained record with no separate image namespace.
@@ -44,33 +47,32 @@ export function build_custom_style_record(parts: {
   };
 }
 
+export const validate_stored_custom_style: Record_validator<Stored_custom_style> = (value, field_path_prefix = "") => {
+  const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
+  return {
+    style_id: expect_non_empty_string(record.style_id, join_field_path(field_path_prefix, "style_id")),
+    user_id: expect_non_empty_string(record.user_id, join_field_path(field_path_prefix, "user_id")),
+    world_id: expect_non_empty_string(record.world_id, join_field_path(field_path_prefix, "world_id")),
+    display_name: expect_string(record.display_name, join_field_path(field_path_prefix, "display_name")),
+    created_at: expect_non_empty_string(record.created_at, join_field_path(field_path_prefix, "created_at")),
+    image_blob: expect_blob(record.image_blob, join_field_path(field_path_prefix, "image_blob")),
+    settings: expect_object(record.settings, join_field_path(field_path_prefix, "settings")),
+  };
+};
+
 export async function read_custom_styles_for_user(user_id: string): Promise<Stored_custom_style[]> {
-  const database = await open_thinking_machines_database();
-  try {
-    const transaction = database.transaction(custom_styles_store_name, "readonly");
-    const index = transaction
-      .objectStore(custom_styles_store_name)
-      .index(custom_styles_by_user_index_name);
-    return await await_request(index.getAll(user_id) as IDBRequest<Stored_custom_style[]>);
-  } finally {
-    database.close();
-  }
+  return read_records_by_index_key({
+    store_name: custom_styles_store_name,
+    index_name: custom_styles_by_user_index_name,
+    index_key: user_id,
+    validate: validate_stored_custom_style,
+  });
 }
 
 export async function put_custom_style(record: Stored_custom_style): Promise<void> {
-  const database = await open_thinking_machines_database();
-  try {
-    await run_write_transaction(database, custom_styles_store_name, (store) => store.put(record));
-  } finally {
-    database.close();
-  }
+  await put_record({ store_name: custom_styles_store_name, record, validate: validate_stored_custom_style });
 }
 
 export async function delete_custom_style_record(style_id: string): Promise<void> {
-  const database = await open_thinking_machines_database();
-  try {
-    await run_write_transaction(database, custom_styles_store_name, (store) => store.delete(style_id));
-  } finally {
-    database.close();
-  }
+  await delete_record({ store_name: custom_styles_store_name, key: style_id });
 }

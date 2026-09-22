@@ -7,19 +7,20 @@ import {
   type Otis_reasoning_effort,
 } from "../anthropic/anthropic_models";
 import type { Cache_control } from "../anthropic/anthropic_types";
+import { read_string_entry, remove_entry, write_string_entry } from "./seam/local_storage_seam";
 
 export const anthropic_api_key_storage_key = "thinking_machines.anthropic_api_key";
 
 export function read_stored_api_key(): string | null {
-  return window.localStorage.getItem(anthropic_api_key_storage_key);
+  return read_string_entry({ area: "local_storage", key: anthropic_api_key_storage_key });
 }
 
 export function write_stored_api_key(api_key: string): void {
-  window.localStorage.setItem(anthropic_api_key_storage_key, api_key);
+  write_string_entry({ area: "local_storage", key: anthropic_api_key_storage_key, value: api_key });
 }
 
 export function clear_stored_api_key(): void {
-  window.localStorage.removeItem(anthropic_api_key_storage_key);
+  remove_entry({ area: "local_storage", key: anthropic_api_key_storage_key });
 }
 
 /**
@@ -36,22 +37,22 @@ const cache_TTL_storage_key = "thinking_machines.cache_TTL";
 
 // Enabled by default, matching prompt caching's previous always-on behavior.
 export function read_cache_enabled(): boolean {
-  return window.localStorage.getItem(cache_enabled_storage_key) !== "false";
+  return read_string_entry({ area: "local_storage", key: cache_enabled_storage_key }) !== "false";
 }
 
 // Independent of cache_TTL's storage entry, so toggling this can never disturb the configured TTL.
 export function write_cache_enabled(cache_enabled: boolean): void {
-  window.localStorage.setItem(cache_enabled_storage_key, String(cache_enabled));
+  write_string_entry({ area: "local_storage", key: cache_enabled_storage_key, value: String(cache_enabled) });
 }
 
 // 1h by default, matching prompt caching's previous hard-coded TTL.
 export function read_cache_TTL(): Cache_TTL {
-  return window.localStorage.getItem(cache_TTL_storage_key) === "5m" ? "5m" : "1h";
+  return read_string_entry({ area: "local_storage", key: cache_TTL_storage_key }) === "5m" ? "5m" : "1h";
 }
 
 // Independent of cache_enabled's storage entry, so this can be set while caching is disabled.
 export function write_cache_TTL(cache_TTL: Cache_TTL): void {
-  window.localStorage.setItem(cache_TTL_storage_key, cache_TTL);
+  write_string_entry({ area: "local_storage", key: cache_TTL_storage_key, value: cache_TTL });
 }
 
 const otis_model_storage_key = "thinking_machines.otis_model";
@@ -60,33 +61,33 @@ const model_selection_revealed_storage_key = "thinking_machines.model_selection_
 
 // Falls back to otis_model on an empty store, on a value written by an older build, or on a hand-edited one.
 export function read_selected_otis_model(): Online_model_id {
-  const stored = window.localStorage.getItem(otis_model_storage_key);
+  const stored = read_string_entry({ area: "local_storage", key: otis_model_storage_key });
   return (selectable_otis_model_ids as readonly string[]).includes(stored ?? "")
     ? (stored as Online_model_id)
     : otis_model;
 }
 
 export function write_selected_otis_model(model: Online_model_id): void {
-  window.localStorage.setItem(otis_model_storage_key, model);
+  write_string_entry({ area: "local_storage", key: otis_model_storage_key, value: model });
 }
 
 // Falls back to otis_reasoning_effort on an empty store, on a value written by an older build, or on a hand-edited one.
 export function read_selected_reasoning_effort(): Otis_reasoning_effort {
-  const stored = window.localStorage.getItem(otis_reasoning_effort_storage_key);
+  const stored = read_string_entry({ area: "local_storage", key: otis_reasoning_effort_storage_key });
   return (selectable_reasoning_efforts as readonly string[]).includes(stored ?? "")
     ? (stored as Otis_reasoning_effort)
     : otis_reasoning_effort;
 }
 
 export function write_selected_reasoning_effort(effort: Otis_reasoning_effort): void {
-  window.localStorage.setItem(otis_reasoning_effort_storage_key, effort);
+  write_string_entry({ area: "local_storage", key: otis_reasoning_effort_storage_key, value: effort });
 }
 
 // Absent reads as false: the section stays hidden until the hotkey has revealed it at least once.
 export function read_model_selection_revealed(): boolean {
-  return window.localStorage.getItem(model_selection_revealed_storage_key) === "true";
+  return read_string_entry({ area: "local_storage", key: model_selection_revealed_storage_key }) === "true";
 }
 
 export function write_model_selection_revealed(revealed: boolean): void {
-  window.localStorage.setItem(model_selection_revealed_storage_key, String(revealed));
+  write_string_entry({ area: "local_storage", key: model_selection_revealed_storage_key, value: String(revealed) });
 }

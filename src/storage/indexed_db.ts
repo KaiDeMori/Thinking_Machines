@@ -86,27 +86,6 @@ export function run_write_transaction(
   });
 }
 
-// The multi-store sibling: one readwrite transaction over several stores, and the callback receives the transaction itself. Inside it, every follow-up request must be issued from a previous request's onsuccess handler and nothing awaited, because the transaction auto-commits the moment no request is pending; a chain built that way lands whole or not at all.
-export function run_multi_store_write_transaction(
-  database: IDBDatabase,
-  store_names: string[],
-  operate: (transaction: IDBTransaction) => void,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction(store_names, "readwrite");
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
-    try {
-      operate(transaction);
-    } catch (error) {
-      // A throw part way through operate leaves its earlier requests queued; without the abort they commit on their own while the caller sees only the rejection and reads it as "nothing happened".
-      transaction.abort();
-      reject(error);
-    }
-  });
-}
-
 export function await_request<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
