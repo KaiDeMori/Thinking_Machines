@@ -53,6 +53,16 @@ No upgrade path is implemented, and every mechanism a breaking change meets refu
 
 Refusing is the correct behaviour in the absence of an upgrade path: nothing is lost, and because the archive is a zip of text files it can be repaired in an editor and restored in full. Designing the upgrade mechanism — for the database and for the archive alike — is separate work.
 
+### Reaching the halt from outside the seam
+
+`src/backup/persisted_state_transfer.ts` opens the database without the seam and would otherwise miss the halt.
+
+The two functions the Backup and restore page calls, `read_all_object_stores` and `read_live_object_store_names`, report a refusal to the halt handler themselves. A page that cannot open the database cannot do its work, so stopping states the situation where a status line would understate it. Both also write the failure to the diagnostics log before raising, because the page catches what they throw and a caught failure never reaches the global unhandled-rejection logging.
+
+`replace_all_object_stores` needs neither. It is reached only from `restore_from_backup_file`, behind the store-set check, the record validators, and the person's own confirmation, and its database open precedes any transaction — so a refusal throws before a store is touched.
+
+Neither path is reachable while the application opens the database through the seam at boot, which refuses a mismatched version before any page is shown. The reporting stands so that the module's behaviour holds on its own rather than resting on that ordering, which nothing enforces.
+
 ### Which changes are breaking
 
 The two schemas are enforced in different places, and a change can break one without touching the other. `database_version` governs the structure IndexedDB itself knows about: the object stores and their indexes. The shape of a record inside a store is enforced by the app's own validators, which the database knows nothing about, so a record-shape change can break every read while IndexedDB reports no version change at all.

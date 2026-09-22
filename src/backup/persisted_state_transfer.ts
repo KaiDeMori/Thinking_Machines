@@ -2,6 +2,7 @@ import { await_request, open_thinking_machines_database } from "../storage/index
 import { anthropic_api_key_storage_key } from "../storage/technical_config_storage";
 import { log_uncaught_error } from "../diagnostics/file_log";
 import { describe_thrown_value } from "../diagnostics/uncaught_error_logging";
+import { Database_upgrade_refused, report_database_upgrade_refusal } from "../storage/database_upgrade_refusal";
 
 /**
  * Moves the whole of the persisted state in one direction or the other: out of the browser to build an archive, or back in to replace everything the browser holds.
@@ -58,6 +59,7 @@ export async function read_all_object_stores(): Promise<Record<string, unknown[]
   } catch (error) {
     // The page that calls this catches the failure to show it, so it never reaches the global unhandled-rejection logging and would otherwise leave no trace at all.
     log_uncaught_error({ source: "read_all_object_stores", detail: describe_thrown_value(error) });
+    halt_on_database_upgrade_refusal(error);
     throw error;
   }
 }
@@ -73,8 +75,17 @@ export async function read_live_object_store_names(): Promise<string[]> {
   } catch (error) {
     // The page that calls this catches the failure to show it, so it never reaches the global unhandled-rejection logging and would otherwise leave no trace at all.
     log_uncaught_error({ source: "read_live_object_store_names", detail: describe_thrown_value(error) });
+    halt_on_database_upgrade_refusal(error);
     throw error;
   }
+}
+
+/**
+ * Stops the application on a database whose schema version this build does not open, rather than letting the page report it as an ordinary backup failure.
+ * No path reaches this while the application opens the database through the storage seam at boot, which refuses such a version before any page can be shown. It stands so that the safety of this module rests on its own behaviour instead of on that ordering, which nothing enforces.
+ */
+function halt_on_database_upgrade_refusal(error: unknown): void {
+  if (error instanceof Database_upgrade_refused) report_database_upgrade_refusal(error);
 }
 
 export function assert_store_sets_match(live_store_names: readonly string[], archived_store_names: readonly string[]): void {
