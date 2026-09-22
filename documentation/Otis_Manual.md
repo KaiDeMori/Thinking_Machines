@@ -141,7 +141,7 @@ The name is the one shown under `Configuration → Users`.
 
 #### Restore
 
-`Restore from a backup file…` takes a backup archive, deletes all existing users with their conversations and settings, and puts the users from the archive in their place. The page then reloads and Otis comes back at the user and the conversation that were current when the backup was made. The stored API key remains as it was.
+`Restore from a backup file…` takes a backup archive, deletes all existing users with their conversations and settings, and puts the users from the archive in their place. The archive is checked completely before anything is replaced: an archive that is not a backup, was made by a different version of Otis, or holds a record this version cannot read is refused, and the existing users, conversations and settings stay exactly as they are. The page then reloads and Otis comes back at the user and the conversation that were current when the backup was made. The stored API key remains as it was.
 
 ### Manual
 
@@ -156,6 +156,10 @@ The diagnostics log records what Otis did around every turn, including the user'
 A turn that fails shows a notice in place of the reply. The notice states what happened and what helps. The technical detail beneath it, together with the diagnostics log, belongs in a problem report.
 
 A turn that could not be sent at all shows "Otis's thinking was interrupted. Reload to pick it back up." A reload sends it again.
+
+If stored data cannot be read, Otis stops and replaces the page with "Stored data could not be read". Nothing was written or deleted at that point: everything in storage stands exactly as it was. The notice is always in English, and the technical detail beneath it names the record and the field that could not be read.
+
+Report the problem with that technical detail and the diagnostics log, and leave the install as it is meanwhile. The affected record can be repaired in place, which keeps every conversation, including everything written since the last backup; that repair is expert work on the browser's stored data. Restoring from a backup is the fallback once the repair is ruled out, and it returns the install to the state of that backup, so everything stored since it was made is given up.
 
 ## Glossary
 

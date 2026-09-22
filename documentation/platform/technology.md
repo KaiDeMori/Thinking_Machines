@@ -93,6 +93,10 @@ Bundled reading fonts precede the system font stack in `--font-body`/`--font-mon
 
 Vitest covers everything with a single correct answer: fast, offline, no API key. Test files live in `tests/`, mirroring `src/`, importing via the `@src` alias. Coverage includes the prompt assembler, storage round-trips, the tool loop and the notebook/realm/person-information tool handlers (asserting the exact plain-language result and error strings), and the localisation resolvers. Locale catalog completeness is a compile-time guarantee (each catalog is declared `satisfies UI_strings`), so tests cover behaviour, not completeness.
 
+The test environment is jsdom and has no IndexedDB of its own. `fake-indexeddb` is a dev dependency, imported per test file (`fake-indexeddb/auto` at the top) rather than through a global setup, so every test that needs no database keeps its environment unchanged. The storage seam and the store modules on it are tested against it: keys fail closed, an invalid record raises, a callback throw aborts with nothing written, the mutation outcomes, and the continuation sequence inside one transaction. One gap is known and accepted — the harness hands a stored `Blob` back as an empty object, so a custom style's round trip cannot be asserted there and is a browser check instead.
+
+`tests/storage/seam_boundary.test.ts` tests the architecture rather than the behaviour: it reads every file under `src/` as text and fails when a storage identifier or a `Stored_` cast appears outside the seam and its allowlist, so the rule that one layer owns every contact with storage is enforced instead of merely written down (`platform/data_and_storage.md`, The storage seam).
+
 Whether Otis *behaves* well is not testable — not by unit tests, an eval harness, or reading transcripts. That is judged only by a real human using the app. Do not record test counts in docs; a milestone advances only when the whole suite is green ("suite green", never "N tests").
 
 ### Resource limits and spurious failures
