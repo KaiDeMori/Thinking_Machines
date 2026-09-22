@@ -22,19 +22,11 @@ const forbidden_patterns: readonly Forbidden_pattern[] = [
 
 const seam_path_prefix = "src/storage/seam/";
 
-// Nine files, grouped by the step that removes them from this list.
+// An entry ending in a slash covers that folder and everything under it. src/backup/ enumerates storage at runtime by design, src/diagnostics/ owns the separate log database and the logging flag, src/dev/ holds the console helpers and the gallery, and the schema module is allowed for as long as the schema stays in it.
 const allowlist: readonly string[] = [
-  // Permanent: src/backup/ enumerates storage at runtime by design, src/diagnostics/ owns the separate log database and the logging flag, src/dev/ holds the reset helper, the dump helpers, and the gallery.
-  "src/backup/backup_archive.ts",
-  "src/backup/persistence_sweep.ts",
-  "src/diagnostics/browser_log_store.ts",
-  "src/diagnostics/otis_log.ts",
-  "src/dev/meeting_dump_console_helper.ts",
-  "src/dev/notebook_dump_console_helper.ts",
-  "src/dev/storage_reset_console_helper.ts",
-  "src/dev/thinking_visuals_gallery.ts",
-
-  // Permanent for as long as the schema stays in this module.
+  "src/backup/",
+  "src/diagnostics/",
+  "src/dev/",
   "src/storage/indexed_db.ts",
 ];
 
@@ -53,6 +45,18 @@ function read_source_text(file_path: string): string {
   return readFileSync(absolute_path_for(file_path), "utf8");
 }
 
+function entry_covers_file(entry: string, file_path: string): boolean {
+  return entry.endsWith("/") ? file_path.startsWith(entry) : file_path === entry;
+}
+
+function is_allowlisted_file(file_path: string): boolean {
+  return allowlist.some((entry) => entry_covers_file(entry, file_path));
+}
+
+function files_covered_by_entry(entry: string, source_files: readonly string[]): string[] {
+  return source_files.filter((file_path) => entry_covers_file(entry, file_path));
+}
+
 function is_comment_line(line: string): boolean {
   const trimmed = line.trim();
   return trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*");
@@ -69,11 +73,10 @@ describe("seam_boundary", () => {
   const source_files = list_source_files();
 
   it("matches no forbidden pattern outside src/storage/seam/ and outside the allowlist", () => {
-    const allowlist_set = new Set(allowlist);
     const violations: string[] = [];
     for (const file_path of source_files) {
       if (file_path.startsWith(seam_path_prefix)) continue;
-      if (allowlist_set.has(file_path)) continue;
+      if (is_allowlisted_file(file_path)) continue;
       const text = read_source_text(file_path);
       for (const forbidden_pattern of forbidden_patterns) {
         for (const line of matching_lines(text, forbidden_pattern.pattern)) {
@@ -84,19 +87,20 @@ describe("seam_boundary", () => {
     expect(violations).toEqual([]);
   });
 
-  it("has every allowlist entry present on disk", () => {
-    const source_file_set = new Set(source_files);
-    const missing = allowlist.filter((entry) => !source_file_set.has(entry));
-    expect(missing).toEqual([]);
+  it("has every allowlist entry covering at least one file on disk", () => {
+    const uncovered = allowlist.filter((entry) => files_covered_by_entry(entry, source_files).length === 0);
+    expect(uncovered).toEqual([]);
   });
 
-  it("has every allowlist entry still matching at least one forbidden pattern", () => {
+  it("has every allowlist entry still covering a file that matches a forbidden pattern", () => {
     const unmatched: string[] = [];
     for (const entry of allowlist) {
-      const text = read_source_text(entry);
-      const matches_any = forbidden_patterns.some(
-        (forbidden_pattern) => matching_lines(text, forbidden_pattern.pattern).length > 0,
-      );
+      const matches_any = files_covered_by_entry(entry, source_files).some((file_path) => {
+        const text = read_source_text(file_path);
+        return forbidden_patterns.some(
+          (forbidden_pattern) => matching_lines(text, forbidden_pattern.pattern).length > 0,
+        );
+      });
       if (!matches_any) unmatched.push(entry);
     }
     expect(unmatched).toEqual([]);
