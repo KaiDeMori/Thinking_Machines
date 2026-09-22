@@ -25,7 +25,9 @@ One agent that owns both the source and the tests makes an old assertion pass by
 
 The planner never reads `tests/` either; the main model feeds it the facts about which test files a change touches.
 
-The test agent's gate is the targeted vitest runs, and vitest does not typecheck. The main model runs `tsc` after the test pass, because `tsconfig.json` includes `tests/` and a test file can fail it while every case passes.
+The test agent's gate is the targeted vitest runs **and** a clean `tsc`, run one after the other, never concurrently. Vitest does not typecheck, and `tsconfig.json` includes `tests/`, so a test file can fail `tsc` while every case passes. The agent fixes those type errors in the test files itself — the source stays off limits, so a type error that can only be fixed in the source is a finding for the main model.
+
+Write the `tsc` step into the test agent's prompt explicitly. An agent told only that its gate is "tests plus typecheck" has skipped `tsc` and handed back a set of type errors.
 
 ## House rules
 
