@@ -6,3 +6,14 @@ Things we need to solve — concrete problems in the running app and decided-but
 
 After we have finished the "data loss protection" refactor, we should think about what happens when multiple tabs are opened.
 Ideally, we would find a way that Otis ever onyl start in one tab, since "parallel usage" would exactly undermine one of the core Ideas of Otis.
+
+# Technical terms in german
+
+Since we are not french (hard burn 😅), we want to use globally common technical terms in the german tranlation file.
+Best example: "Sicherung" -> "Backup"
+Resoning:
+1. These terms are common german terms by now.
+2. The "german translations" are confusing to people with even the slightes background knowledge.
+3. Otis itself can explain any term easily at exactly the level that the specific user needs.
+
+I am not sure if that hold for spanish too, I suppose not, and we leave spanish completely alone (out of scope).
