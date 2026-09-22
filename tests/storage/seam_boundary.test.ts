@@ -22,7 +22,7 @@ const forbidden_patterns: readonly Forbidden_pattern[] = [
 
 const seam_path_prefix = "src/storage/seam/";
 
-// Ten files, grouped by the step that removes them from this list.
+// Nine files, grouped by the step that removes them from this list.
 const allowlist: readonly string[] = [
   // Permanent: src/backup/ enumerates storage at runtime by design, src/diagnostics/ owns the separate log database and the logging flag, src/dev/ holds the reset helper, the dump helpers, and the gallery.
   "src/backup/backup_archive.ts",
@@ -33,9 +33,6 @@ const allowlist: readonly string[] = [
   "src/dev/notebook_dump_console_helper.ts",
   "src/dev/storage_reset_console_helper.ts",
   "src/dev/thinking_visuals_gallery.ts",
-
-  // Removed by Step 6.
-  "src/storage/usage_records_store.ts",
 
   // Permanent for as long as the schema stays in this module.
   "src/storage/indexed_db.ts",

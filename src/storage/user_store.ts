@@ -18,7 +18,7 @@ import {
   type Record_validator,
 } from "./seam/record_validation";
 
-const users_storage_key = "thinking_machines.users";
+export const users_storage_key = "thinking_machines.users";
 const current_user_id_storage_key = "thinking_machines.current_user_id";
 const onboarding_user_id_storage_key = "thinking_machines.onboarding_user_id";
 

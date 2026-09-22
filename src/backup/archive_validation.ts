@@ -1,0 +1,119 @@
+import { validate_stored_conversation } from "../storage/conversation_store";
+import { validate_stored_conversation_category } from "../storage/conversation_category_store";
+import { validate_stored_custom_style } from "../storage/custom_style_store";
+import {
+  conversation_categories_store_name,
+  conversations_store_name,
+  custom_styles_store_name,
+  meetings_store_name,
+  notebooks_store_name,
+  person_information_store_name,
+  tool_results_store_name,
+} from "../storage/indexed_db";
+import { validate_stored_meeting } from "../storage/meeting_store";
+import { validate_stored_notebook } from "../storage/notebook_store";
+import { validate_stored_person_information } from "../storage/person_information_store";
+import { Record_validation_error, type Record_validator } from "../storage/seam/record_validation";
+import { session_state_key_prefix, validate_stored_session_state } from "../storage/session_state_store";
+import { validate_stored_tool_result } from "../storage/tool_result_store";
+import { usage_records_storage_key, validate_usage_record_ledger } from "../storage/usage_records_store";
+import { users_storage_key, validate_stored_user_roster } from "../storage/user_store";
+import type { Persisted_state } from "./backup_archive";
+
+/**
+ * An archive is checked against the same validators the live stores read through, before the person is asked whether to overwrite anything.
+ * The validators are called here as plain functions rather than through a storage read, so a failure raises this module's own error and never reports to the halt handler: a refused archive leaves the running application exactly as it was.
+ */
+
+/** An archived record or an archived JSON entry does not satisfy the validator its store or its key reads through. */
+export class Archive_validation_error extends Error {
+  readonly location: string;
+
+  constructor(parts: { location: string; detail: string; cause?: unknown }) {
+    // The detail may be a validation error's own message, which is a full sentence, so its closing period is dropped before this sentence adds its own.
+    const detail = parts.detail.replace(/\.$/, "");
+    super(
+      `The backup was refused: ${parts.location} could not be read: ${detail}. Nothing was restored and nothing was changed.`,
+      parts.cause === undefined ? undefined : { cause: parts.cause },
+    );
+    this.name = "Archive_validation_error";
+    this.location = parts.location;
+  }
+}
+
+// Both lookup keys come out of the archive, so a Map rather than an object literal: a store named "constructor" would find a function on Object.prototype and the check would call it as a validator.
+const object_store_validators = new Map<string, Record_validator<unknown>>([
+  [conversations_store_name, validate_stored_conversation],
+  [conversation_categories_store_name, validate_stored_conversation_category],
+  [notebooks_store_name, validate_stored_notebook],
+  [person_information_store_name, validate_stored_person_information],
+  [meetings_store_name, validate_stored_meeting],
+  [custom_styles_store_name, validate_stored_custom_style],
+  [tool_results_store_name, validate_stored_tool_result],
+]);
+
+const JSON_entry_validators = new Map<string, Record_validator<unknown>>([
+  [users_storage_key, validate_stored_user_roster],
+  [usage_records_storage_key, validate_usage_record_ledger],
+]);
+
+export function assert_archived_state_valid(state: Persisted_state): void {
+  assert_archived_records_valid(state.object_stores);
+  assert_archived_entries_valid(state.local_storage);
+}
+
+function assert_archived_records_valid(object_stores: Record<string, unknown[]>): void {
+  for (const [store_name, records] of Object.entries(object_stores)) {
+    const validate = object_store_validators.get(store_name);
+    if (validate === undefined) {
+      // Unreachable through a restore, which matches the store sets first; it is here so a store added to the schema without a validator is refused instead of restored unchecked.
+      throw new Archive_validation_error({
+        location: `the archived store "${store_name}"`,
+        detail: "this build has no validator for that store",
+      });
+    }
+    records.forEach((record, index) => {
+      run_validator(`the archived record ${store_name}[${index}]`, record, validate);
+    });
+  }
+}
+
+function assert_archived_entries_valid(entries: Record<string, string>): void {
+  for (const [key, raw_value] of Object.entries(entries)) {
+    const validate = JSON_entry_validator_for(key);
+    if (validate === undefined) continue;
+    const location = `the archived entry "${key}"`;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw_value);
+    } catch (caught_error) {
+      throw new Archive_validation_error({
+        location,
+        detail: caught_error instanceof Error ? caught_error.message : String(caught_error),
+        cause: caught_error,
+      });
+    }
+    run_validator(location, parsed, validate);
+  }
+}
+
+// An entry with no validator is left alone: the string entries fall back on read by design, and the sweep enumerates at runtime, so an archive legitimately carries entries this module has never heard of.
+function JSON_entry_validator_for(key: string): Record_validator<unknown> | undefined {
+  if (key.startsWith(session_state_key_prefix)) return validate_stored_session_state;
+  return JSON_entry_validators.get(key);
+}
+
+function run_validator(location: string, value: unknown, validate: Record_validator<unknown>): void {
+  try {
+    validate(value);
+  } catch (caught_error) {
+    if (caught_error instanceof Record_validation_error) {
+      throw new Archive_validation_error({
+        location: `${location}, field "${caught_error.field_path}"`,
+        detail: caught_error.message,
+        cause: caught_error,
+      });
+    }
+    throw caught_error;
+  }
+}
