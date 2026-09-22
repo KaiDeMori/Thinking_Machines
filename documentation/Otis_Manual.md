@@ -157,9 +157,9 @@ A turn that fails shows a notice in place of the reply. The notice states what h
 
 A turn that could not be sent at all shows "Otis's thinking was interrupted. Reload to pick it back up." A reload sends it again.
 
-If stored data cannot be read, Otis stops and replaces the page with "Stored data could not be read". Nothing was written or deleted at that point: everything in storage stands exactly as it was. The notice is always in English, and the technical detail beneath it names the record and the field that could not be read.
+If stored data cannot be read, Otis stops and replaces the page with "Stored data could not be read". Nothing was written or deleted at that point, and everything Otis stores in this browser is unchanged. The notice is always in English, and the technical detail beneath it names the record and the field that could not be read.
 
-Report the problem with that technical detail and the diagnostics log, and leave the install as it is meanwhile. The affected record can be repaired in place, which keeps every conversation, including everything written since the last backup; that repair is expert work on the browser's stored data. Restoring from a backup is the fallback once the repair is ruled out, and it returns the install to the state of that backup, so everything stored since it was made is given up.
+Report the problem with that technical detail and the diagnostics log, and leave everything as it is in the meantime. Repairing the affected record keeps every conversation, including the ones written since the last backup, and requires expert knowledge. Restoring from a backup is the fallback once the repair is ruled out: it deletes everything Otis stored since that backup was made.
 
 ## Glossary
 
