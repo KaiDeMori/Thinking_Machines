@@ -6,8 +6,6 @@ Future work only: the ordering of what's next, and the one place `[OPEN]` marker
 
 Two foundations meet at the prompt assembler: the technical spine (static client, the Anthropic call seam, the assembler, storage, the experience layer — ordinary engineering) and the authored persona (character, realms, intents — craft, not engineering, and not measurable). The persona is judged only by a real human using the app, never by an eval or by reading transcripts. Persona authoring and translation are continuous craft, threaded through everything, never gated milestone steps.
 
-The defaults — which model and which reasoning effort Otis runs on — are decided only by real-world testing, change quickly, and are recorded only in the constants of `src/anthropic/anthropic_models.ts`. An install can override them through the hidden selection on the Technical Configuration page (`platform/model_providers.md`, Models). The one standing rule: development runs on low-cost, low-reasoning defaults.
-
 ## Milestone discipline
 
 Small, coherent milestones. A milestone does its steps and closes with a test-reconciliation step that restores green and re-asserts the intended behaviour. Architecture checks live at milestone boundaries — each closes the milestone behind it and opens the one ahead. Tests are never a gate during restructuring; `tsc` and `build` are the safety net meanwhile.
