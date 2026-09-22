@@ -17,7 +17,14 @@ async function dump_notebook(): Promise<void> {
   const owner_of = (user_id: string) =>
     username_by_user_id.get(user_id) ?? "(unnamed / in-progress)";
 
-  console.log(await format_all_person_information(owner_of));
+  const person_information_records = await read_all_person_information();
+  if (person_information_records.length === 0) {
+    console.log(`No '${person_information_heading}' stored yet.`);
+  } else {
+    for (const record of person_information_records) {
+      log_person_information(record, owner_of);
+    }
+  }
 
   const notebooks = await read_all_notebooks();
   if (notebooks.length === 0) {
@@ -25,34 +32,31 @@ async function dump_notebook(): Promise<void> {
     return;
   }
   for (const notebook of notebooks) {
-    console.log(format_notebook(notebook, owner_of));
+    log_notebook(notebook, owner_of);
   }
 }
 
-async function format_all_person_information(
+function log_person_information(
+  record: Stored_person_information,
   owner_of: (user_id: string) => string,
-): Promise<string> {
-  const records = await read_all_person_information();
-  if (records.length === 0) return `No '${person_information_heading}' stored yet.`;
-  return records
-    .map((record) => {
-      const header = `══ ${person_information_heading} — ${owner_of(record.user_id)} — ${record.user_id} ══`;
-      return `${header}\n${record.content || "(empty)"}`;
-    })
-    .join("\n\n\n");
+): void {
+  console.log(
+    `══ ${person_information_heading} ══`,
+    { owner: owner_of(record.user_id), user_id: record.user_id },
+    record.content || "(empty)",
+  );
 }
 
-function format_notebook(
-  notebook: Stored_notebook,
-  owner_of: (user_id: string) => string,
-): string {
-  const page_titles = Object.keys(notebook.pages);
-  const header = `══ notebook — ${owner_of(notebook.user_id)} — ${notebook.user_id} — ${page_titles.length} page(s) ══`;
-  if (page_titles.length === 0) return `${header}\n(no pages yet)`;
-  const pages = Object.entries(notebook.pages)
-    .map(([page_title, markdown]) => `─── ${page_title} ───\n${markdown}`)
-    .join("\n\n");
-  return `${header}\n\n${pages}`;
+function log_notebook(notebook: Stored_notebook, owner_of: (user_id: string) => string): void {
+  console.log(
+    "══ notebook ══",
+    {
+      owner: owner_of(notebook.user_id),
+      user_id: notebook.user_id,
+      page_count: Object.keys(notebook.pages).length,
+    },
+    notebook.pages,
+  );
 }
 
 async function read_all_notebooks(): Promise<Stored_notebook[]> {
