@@ -203,7 +203,7 @@ describe("user_database_deletion — delete_user_database_records", () => {
     expect(after.person_information.map((record) => record.user_id)).toEqual(["u2"]);
     expect(after.meetings.map((record) => record.user_id)).toEqual(["u2"]);
     expect(after.custom_styles.map((record) => record.user_id)).toEqual(["u2"]);
-    for (const store of Object.values(after)) {
+    for (const store of Object.values(after) as { user_id?: string }[][]) {
       expect(store.some((record) => record.user_id === "u1")).toBe(false);
     }
     expect(received_failures).toHaveLength(0);
