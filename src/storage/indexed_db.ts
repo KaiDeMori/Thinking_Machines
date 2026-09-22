@@ -36,7 +36,37 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
       create_object_stores(open_request.result);
     };
     open_request.onsuccess = () => resolve(open_request.result);
-    open_request.onerror = () => reject(upgrade_refusal !== undefined ? upgrade_refusal : open_request.error);
+    open_request.onerror = () => {
+      if (upgrade_refusal !== undefined) {
+        reject(upgrade_refusal);
+        return;
+      }
+      const open_error = open_request.error;
+      // Opening below the stored version fails the request outright, without ever running the upgrade handler above, so this is the one refusal that has to be recognised from the error itself.
+      if (open_error !== null && open_error.name === "VersionError") {
+        read_stored_database_version().then(
+          (stored_version) =>
+            reject(new Database_upgrade_refused({ stored_version, opened_version: database_version })),
+          () => reject(open_error),
+        );
+        return;
+      }
+      reject(open_error);
+    };
+  });
+}
+
+// A failed open reports that the version is wrong but not what it is. Opening without a version attaches to whatever version exists and never triggers an upgrade, so it reads the stored number back without touching the data. Reached only after a VersionError, which means the database exists, so the create-on-absent behaviour of a versionless open is out of reach.
+function read_stored_database_version(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe_request = indexedDB.open(database_name);
+    probe_request.onsuccess = () => {
+      const database = probe_request.result;
+      const stored_version = database.version;
+      database.close();
+      resolve(stored_version);
+    };
+    probe_request.onerror = () => reject(probe_request.error);
   });
 }
 
