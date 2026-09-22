@@ -35,5 +35,4 @@ API-key handling, new themes, syntax highlighting, and any new realm, intent, or
 
 ## Open
 
-- `[OPEN]` **Interrupted-turn re-send edge.** The conversation turn caps its send attempts and resolves past the cap as `send_attempts_exhausted`; meet-Otis's on-load re-run carries no such cap. One short onboarding conversation — tolerable, noted so it is not forgotten.
-- `[OPEN]` **The unnamed-record sweep across tabs.** `delete_unnamed_user_records`, run at boot from `src/main.ts`, removes every user record with an empty username from the shared roster — while a second tab may be part way through onboarding with exactly such a record, its pointer held in that tab's own sessionStorage where the booting tab cannot see it. Opening the app in a second tab therefore discards the first tab's unfinished onboarding. A lifecycle defect, not a storage defect. Candidate fix: park the whole onboarding record per tab instead of only the pointer, so no unnamed record ever enters the shared roster and nothing needs sweeping.
+None.

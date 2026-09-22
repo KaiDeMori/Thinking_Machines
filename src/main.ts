@@ -13,7 +13,6 @@ import { register_bundled_fonts } from "./fonts/bundled_fonts";
 import {
   assert_user_records_readable,
   clear_onboarding_user_id,
-  delete_unnamed_user_records,
 } from "./storage/user_store";
 import { render_storage_failure_notice } from "./storage_failure_notice";
 import { install_storage_failure_halt, storage_failure_notice_was_rendered } from "./storage_failure_halt";
@@ -45,11 +44,10 @@ if (application_root) {
 }
 
 try {
-  // Read the user records before anything else, so an unreadable store stops the application here rather than at the sweep below, which would otherwise rewrite it.
+  // Read the user records before anything else, so an unreadable store stops the application here rather than at a later write that would rewrite it.
   assert_user_records_readable();
 
   clear_onboarding_user_id();
-  delete_unnamed_user_records();
 
   void load_custom_styles_for_current_user();
 

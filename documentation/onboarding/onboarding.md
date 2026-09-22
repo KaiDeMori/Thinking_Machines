@@ -15,6 +15,6 @@ Per-user, not per-install: onboarding runs each time a new user is created. It i
 
 ## Resume
 
-Onboarding need not complete in one sitting: for steps after the name (`visual_representation`, `welcome`, `meet_otis`), `onboarding.ts` saves an `onboarding_resume_step` in session state, and `initial_route.ts` resumes from it on the next boot. Steps up to the name are not resumed — the parked record they leave behind is deleted at the next boot, right after the per-tab pointer is dropped (`delete_unnamed_user_records` in `main.ts`). `main.ts` drops the per-tab pointer on every boot, so an abandoned flow never leaks into a later session.
+Onboarding need not complete in one sitting: for steps after the name (`visual_representation`, `welcome`, `meet_otis`), `onboarding.ts` saves an `onboarding_resume_step` in session state, and `initial_route.ts` resumes from it on the next boot. Steps up to the name are not resumed — `main.ts` drops the per-tab pointer on every boot, so an abandoned flow never leaks into a later session. The unnamed record it parked stays in the roster, invisible to the Users page, which lists named users only.
 
 Onboarding is the user's first taste of the app's spirit, so the first taste is itself a small act of thinking, not a form to fill in.

@@ -256,14 +256,6 @@ export function clear_current_user_id(): void {
   remove_entry({ area: "local_storage", key: current_user_id_storage_key });
 }
 
-export function delete_unnamed_user_records(): void {
-  mutate_JSON_entry({
-    key: users_storage_key,
-    validate: validate_stored_user_roster,
-    change: (users) => remove_users(users, (user) => user.username === ""),
-  });
-}
-
 function update_user_by_id(user_id: string, changes: Partial<Omit<Stored_user, "user_id">>): void {
   mutate_JSON_entry({
     key: users_storage_key,
