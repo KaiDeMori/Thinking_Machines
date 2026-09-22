@@ -7,7 +7,6 @@ import {
   begin_or_resume_onboarding_user,
   clear_current_user_id,
   create_user,
-  delete_unnamed_user_records,
   delete_user_record,
   promote_onboarding_user_to_current,
   read_all_users,
@@ -232,27 +231,6 @@ describe("user_store — deletion", () => {
     const before = window.localStorage.getItem("thinking_machines.users");
     delete_user_record("does-not-exist");
     expect(window.localStorage.getItem("thinking_machines.users")).toBe(before);
-  });
-
-  it("delete_unnamed_user_records on a fresh store leaves the roster key absent", () => {
-    delete_unnamed_user_records();
-    expect(window.localStorage.getItem("thinking_machines.users")).toBeNull();
-  });
-
-  it("delete_unnamed_user_records with no unnamed record leaves the stored string byte-for-byte as it was", () => {
-    create_user("Robin");
-    create_user("Sam");
-    const before = window.localStorage.getItem("thinking_machines.users");
-    delete_unnamed_user_records();
-    expect(window.localStorage.getItem("thinking_machines.users")).toBe(before);
-  });
-
-  it("delete_unnamed_user_records removes every unnamed record and keeps every named one, in order", () => {
-    const robin = create_user("Robin");
-    begin_or_resume_onboarding_user();
-    const sam = create_user("Sam");
-    delete_unnamed_user_records();
-    expect(read_all_users().map((user) => user.user_id)).toEqual([robin.user_id, sam.user_id]);
   });
 
   it("set_current_user writes the raw pointer and clear_current_user_id removes it", () => {
@@ -547,7 +525,6 @@ describe("user_store — the halt rule", () => {
 
     expect(() => create_user("Ada")).toThrow(Storage_failure);
     expect(() => delete_user_record("any-id")).toThrow(Storage_failure);
-    expect(() => delete_unnamed_user_records()).toThrow(Storage_failure);
     expect(() => update_current_user({ wide_column: true })).toThrow(Storage_failure);
 
     expect(window.localStorage.getItem("thinking_machines.users")).toBe("not json");
