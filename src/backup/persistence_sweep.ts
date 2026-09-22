@@ -1,5 +1,7 @@
 import { await_request, open_thinking_machines_database } from "../storage/indexed_db";
 import { anthropic_api_key_storage_key } from "../storage/technical_config_storage";
+import { log_uncaught_error } from "../diagnostics/file_log";
+import { describe_thrown_value } from "../diagnostics/uncaught_error_logging";
 
 /**
  * The backup enumerates storage at runtime rather than naming each entry: every localStorage key the app owns carries one prefix, and every object store of the database is read whole. A store or key added later is picked up without this module knowing about it.
@@ -36,29 +38,41 @@ export function replace_backed_up_local_storage(entries: Record<string, string>)
 }
 
 export async function read_all_object_stores(): Promise<Record<string, unknown[]>> {
-  const database = await open_thinking_machines_database();
   try {
-    const store_names = Array.from(database.objectStoreNames);
-    const transaction = database.transaction(store_names, "readonly");
-    // Every request is issued before the first await, so the transaction never goes idle mid-read.
-    const requests = store_names.map((store_name) => ({
-      store_name,
-      request: transaction.objectStore(store_name).getAll() as IDBRequest<unknown[]>,
-    }));
-    const object_stores: Record<string, unknown[]> = {};
-    for (const { store_name, request } of requests) object_stores[store_name] = await await_request(request);
-    return object_stores;
-  } finally {
-    database.close();
+    const database = await open_thinking_machines_database();
+    try {
+      const store_names = Array.from(database.objectStoreNames);
+      const transaction = database.transaction(store_names, "readonly");
+      // Every request is issued before the first await, so the transaction never goes idle mid-read.
+      const requests = store_names.map((store_name) => ({
+        store_name,
+        request: transaction.objectStore(store_name).getAll() as IDBRequest<unknown[]>,
+      }));
+      const object_stores: Record<string, unknown[]> = {};
+      for (const { store_name, request } of requests) object_stores[store_name] = await await_request(request);
+      return object_stores;
+    } finally {
+      database.close();
+    }
+  } catch (error) {
+    // The page that calls this catches the failure to show it, so it never reaches the global unhandled-rejection logging and would otherwise leave no trace at all.
+    log_uncaught_error({ source: "read_all_object_stores", detail: describe_thrown_value(error) });
+    throw error;
   }
 }
 
 export async function read_live_object_store_names(): Promise<string[]> {
-  const database = await open_thinking_machines_database();
   try {
-    return Array.from(database.objectStoreNames);
-  } finally {
-    database.close();
+    const database = await open_thinking_machines_database();
+    try {
+      return Array.from(database.objectStoreNames);
+    } finally {
+      database.close();
+    }
+  } catch (error) {
+    // The page that calls this catches the failure to show it, so it never reaches the global unhandled-rejection logging and would otherwise leave no trace at all.
+    log_uncaught_error({ source: "read_live_object_store_names", detail: describe_thrown_value(error) });
+    throw error;
   }
 }
 
