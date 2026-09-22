@@ -31,7 +31,7 @@ export function read_backed_up_local_storage(): Record<string, string> {
   return entries;
 }
 
-// Entries outside the backed-up set are skipped, so an archive can never plant a value the sweep would not have taken.
+// Entries outside the backed-up set are skipped, so an archive can never plant a value that a backup would not have taken.
 export function replace_backed_up_local_storage(entries: Record<string, string>): void {
   for (const key of backed_up_local_storage_keys()) window.localStorage.removeItem(key);
   for (const [key, value] of Object.entries(entries)) {
