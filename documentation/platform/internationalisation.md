@@ -34,13 +34,13 @@ The router re-runs each page's render on navigation and re-applies theme, font, 
 
 Because every onboarding screen after it is localised, language is the first step. Choosing a language creates the parked onboarding user (`sessionStorage` `onboarding_user_id`) with the language set, without a name, and does not make it current. Both the catalog and the theme resolve through `read_effective_current_user()` (the in-progress onboarding user while a flow runs, otherwise the chosen user), so the new user's picks take effect immediately and bleed-free. The name step promotes the record to current.
 
-## Known gaps
+## Locale notes
 
-German authored prose (the longer onboarding, welcome, and intent-question strings) and the conversation history's German strings are first-pass drafts awaiting native-speaker review; the English remains the reference. Authoring and translation are continuous craft, never a gate.
+The English catalog is the reference the other two are written from. Authoring and translation are continuous craft, never a gate.
 
 The German vocabulary of the conversation history: a conversation is a "Thema", a category a "Kategorie", and the sort action "einsortieren" — the same words in the shelf, the dialog, and the statement sentences.
 
-The Spanish catalog is a first-pass draft in peninsular Spanish, the informal "tú" as the German uses "du", awaiting native-speaker review. The Spanish-speaking tester judges the interface and the prose; a second native speaker reads the prose only.
+The Spanish catalog is written in peninsular Spanish, the informal "tú" as the German uses "du".
 
 The Spanish vocabulary of the conversation history: a conversation is a "conversación", a category a "categoría", and the sort action "clasificar" — the same words in the shelf, the dialog, and the statement sentences. Quoted titles use guillemets («…»). Otis takes masculine agreement, as the German uses "seine".
 
