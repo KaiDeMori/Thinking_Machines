@@ -14,24 +14,12 @@ Small, coherent milestones. A milestone does its steps and closes with a test-re
 
 ### M-Tester — the first tester release
 
-The build is deployed and publicly reachable, and external testers use it daily. They judge Otis by how it genuinely behaves — never by a bug or a half-finished interface. Nothing else enters this milestone. What remains of it is the layout tuning below and the redeploy that follows; layout comes last because it can only settle once the functionality has. The tester log export (copy and save to file) and the chat rendering fixes (emoji font, HTML passthrough, wrapped code blocks, structured error detail, math rendering) are built — `platform/technology.md`, Diagnostics log, Markdown rendering, and Fonts. Backup and restore is built — `platform/data_and_storage.md`. The conversation history is built — `experience/conversation_history.md`. The shelf is cut to the blank screen and the cloud worlds; the other visuals are parked (`experience/thinking_time.md`).
+The build is deployed and publicly reachable, and external testers use it daily. They judge Otis by how it genuinely behaves — never by a bug or a half-finished interface.
+The tester log export (copy and save to file) and the chat rendering fixes (emoji font, HTML passthrough, wrapped code blocks, structured error detail, math rendering) are built — `platform/technology.md`, Diagnostics log, Markdown rendering, and Fonts. Backup and restore is built — `platform/data_and_storage.md`. The conversation history is built — `experience/conversation_history.md`. The shelf is cut to the blank screen and the cloud worlds; the other visuals are parked (`experience/thinking_time.md`).
 
-#### Step 1 — Layout tuning
+### Current Milestone
 
-The structural part is built and verified in real sessions — the fixed actions in the viewport corners, the viewport reset on every transition, the space-keeping flip controls, the mugshot picker, and the blank screen (`experience/application_flow.md`, `experience/thinking_time.md`). What remains is tuning in the browser, by the user, against the goal that the same elements appear at the same positions with the same size on every page:
-
-- The corner offsets and sizes of the fixed actions.
-- The spacing of the conversation page's regions — reply, waiting area, prompt box — so a state change moves nothing around it.
-- The overlay's Show me appears at once when a reply lands while a visual is still finishing; a short opacity transition on that button would soften it, for every visual alike.
-- Whatever else looks off in a real session.
-
-#### Closing step — redeploy
-
-Full suite and production build green, then build and upload to the hosting server. The people already using the app receive the change through the hosting layer's cache rule for `index.html`, which is what lets a redeploy reach them at all (`platform/technology.md`, Static-client constraint).
-
-#### Out of scope for M-Tester
-
-API-key handling, new themes, syntax highlighting, and any new realm, intent, or feature — with one decided exception, taken before Step 1: Otis reads the manual. That work adds the `read_otis_manual` tool, the `help_with_this_place` intent, and the Configuration hub's Manual link (`otis/prompt_composition.md`, The manual).
+None.
 
 ## Open
 
