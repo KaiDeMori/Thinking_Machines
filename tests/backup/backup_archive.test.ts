@@ -3,6 +3,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 import {
   Backup_archive_error,
+  Backup_format_version_error,
   backup_format_name,
   backup_format_version,
   build_backup_archive,
@@ -197,8 +198,18 @@ describe("backup_archive — parse_backup_archive", () => {
       "manifest.json": manifest_bytes({ format_version: backup_format_version + 1 }),
       "local_storage.json": strToU8("{}"),
     });
-    const error = expect_archive_error(await caught(() => parse_backup_archive(archive)), "unreadable");
-    expect(error.message).toContain(String(backup_format_version + 1));
+    const error = await caught(() => parse_backup_archive(archive));
+    expect(error).toBeInstanceOf(Backup_format_version_error);
+    expect((error as Backup_format_version_error).archive_version).toBe(backup_format_version + 1);
+    expect((error as Backup_format_version_error).supported_version).toBe(backup_format_version);
+  });
+
+  it("refuses a manifest whose format version is not a number", async () => {
+    const archive = zipSync({
+      "manifest.json": manifest_bytes({ format_version: "one" }),
+      "local_storage.json": strToU8("{}"),
+    });
+    expect_archive_error(await caught(() => parse_backup_archive(archive)), "unreadable");
   });
 
   it("refuses a manifest without a valid creation time", async () => {
