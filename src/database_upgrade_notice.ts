@@ -29,7 +29,8 @@ export function render_database_upgrade_notice(
 
   if (data_is_from_a_later_version) {
     const remark = document.createElement("p");
-    remark.textContent = "If time travel was not involved, this is a defect, and it is one nobody has seen before.";
+    remark.textContent =
+      "If time travel was not involved, this is a defect, and it is one nobody has seen before. Both numbers above are the whole story — please report them.";
     mount_point.append(remark);
   }
 }
