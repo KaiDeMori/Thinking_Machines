@@ -10,7 +10,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Next step
 
-M-Tester Step 1, the layout tuning in the browser, by the user (`documentation/roadmap_and_milestones.md`).
+None.
 
 ## Pointers
 
