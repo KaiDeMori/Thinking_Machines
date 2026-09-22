@@ -9,7 +9,12 @@ import {
   is_log_export_hotkey,
   open_log_export_overlay,
 } from "@src/diagnostics/log_export_overlay";
+import { UI_strings_deutsch } from "@src/localisation/UI_strings_deutsch";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
+import {
+  clear_storage_failure_handler,
+  register_storage_failure_handler,
+} from "@src/storage/seam/storage_failure";
 import { trigger_file_download } from "@src/ui/file_download";
 
 const download_mock = vi.mocked(trigger_file_download);
@@ -103,5 +108,24 @@ describe("log_export_overlay — open_log_export_overlay", () => {
     expect(overlay.querySelector(".log-export-overlay-status")?.textContent).toBe(
       UI_strings_english.common.download_started(filename),
     );
+  });
+
+  it("opens in the document's language after a storage halt, without reading the user records", async () => {
+    const halt_handler_calls: number[] = [];
+    register_storage_failure_handler(() => halt_handler_calls.push(1));
+    window.localStorage.setItem("thinking_machines.users", "not json");
+    document.documentElement.lang = "de";
+    try {
+      await open_log_export_overlay();
+      const overlays = find_overlays();
+      expect(overlays).toHaveLength(1);
+      expect(overlays[0]!.querySelector("h1")?.textContent).toBe(UI_strings_deutsch.log_export.page_heading);
+      expect(halt_handler_calls).toHaveLength(0);
+      click_button_labelled(overlays[0]!, UI_strings_deutsch.log_export.close);
+    } finally {
+      clear_storage_failure_handler();
+      window.localStorage.clear();
+      document.documentElement.lang = "";
+    }
   });
 });

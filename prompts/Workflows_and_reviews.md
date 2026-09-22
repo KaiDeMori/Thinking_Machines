@@ -28,6 +28,8 @@ The planner never reads `tests/` either; the main model feeds it the facts about
 
 Our rules about better comments, line breaks, etc must be explicitly written into the agents' prompts or they will ignore them. Decide which rules apply for each agent and add the rules accordingly.
 
+State the no-git rule with its examples: `git status` and `git diff` included, and the file list confirmed by reading the files instead. An implementer given the rule in general terms has run `git status` to confirm its file list.
+
 ## Workflow agents must not be trusted
 
 Workflows have their place, but every claim an agent makes must be verified against the code and the docs. Purely fictional statements from workflow agents, and missed details, have caused many issues in the past.

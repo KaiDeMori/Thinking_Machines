@@ -1,0 +1,8 @@
+.storage-failure-detail {
+  background: var(--color-surface-hover);
+  padding: var(--space-md);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

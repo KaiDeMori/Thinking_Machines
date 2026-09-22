@@ -1,6 +1,6 @@
 export type Locale_id = "english" | "deutsch" | "espanol";
 
-const default_locale_id: Locale_id = "english";
+export const default_locale_id: Locale_id = "english";
 
 export const locale_options: readonly { id: Locale_id; endonym: string }[] = [
   { id: "english", endonym: "English" },

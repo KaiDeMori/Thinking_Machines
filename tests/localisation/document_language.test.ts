@@ -11,6 +11,7 @@ import { locale_options } from "@src/localisation/locale";
 import {
   apply_current_user_document_language,
   language_tag_for_locale,
+  locale_id_for_document_language,
 } from "@src/localisation/document_language";
 
 describe("localisation — document language", () => {
@@ -66,5 +67,30 @@ describe("localisation — document language", () => {
     clear_onboarding_user_id();
     apply_current_user_document_language();
     expect(document.documentElement.lang).toBe("en");
+  });
+
+  it("reads the locale back from the document root by its primary subtag, ignoring case and region", () => {
+    document.documentElement.lang = "de";
+    expect(locale_id_for_document_language()).toBe("deutsch");
+    document.documentElement.lang = "es";
+    expect(locale_id_for_document_language()).toBe("espanol");
+    document.documentElement.lang = "en-US";
+    expect(locale_id_for_document_language()).toBe("english");
+    document.documentElement.lang = "DE";
+    expect(locale_id_for_document_language()).toBe("deutsch");
+  });
+
+  it("resolves an empty or unknown document language to English", () => {
+    document.documentElement.lang = "";
+    expect(locale_id_for_document_language()).toBe("english");
+    document.documentElement.lang = "fr";
+    expect(locale_id_for_document_language()).toBe("english");
+  });
+
+  it("round-trips every offered locale through the document root", () => {
+    for (const option of locale_options) {
+      document.documentElement.lang = language_tag_for_locale(option.id);
+      expect(locale_id_for_document_language()).toBe(option.id);
+    }
   });
 });

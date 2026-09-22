@@ -1,6 +1,7 @@
 import "../styles/log_export_overlay.css";
 
-import { current_UI_strings } from "../localisation/current_UI_strings";
+import { UI_strings_for_locale } from "../localisation/current_UI_strings";
+import { locale_id_for_document_language } from "../localisation/document_language";
 import { build_download_filename, trigger_file_download } from "../ui/file_download";
 import { read_browser_log_as_markdown } from "./browser_log_store";
 
@@ -34,7 +35,8 @@ export function is_log_export_hotkey(
 // Mounted on the body, not the app root, so it opens even when a page failed to render.
 export async function open_log_export_overlay(): Promise<void> {
   if (open_overlay) return;
-  const text = current_UI_strings();
+  // The language comes from the document root rather than from the user record, because the export has to open after a storage halt, when that record is unreadable by rule and reading it would raise again.
+  const text = UI_strings_for_locale(locale_id_for_document_language());
 
   const overlay = document.createElement("section");
   overlay.className = "log-export-overlay";

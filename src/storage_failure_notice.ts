@@ -1,3 +1,5 @@
+import "./styles/storage_failure_notice.css";
+
 export type Storage_failure_phase = "boot" | "mid_session";
 
 /**
@@ -21,6 +23,7 @@ export function render_storage_failure_notice(
       : "The application stopped at a storage operation that failed, so nothing was written or deleted on that operation. This cannot be repaired automatically.";
 
   const detail_block = document.createElement("pre");
+  detail_block.className = "storage-failure-detail";
   detail_block.textContent = detail;
 
   mount_point.append(heading, explanation, detail_block);
