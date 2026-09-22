@@ -36,3 +36,7 @@ The exact list of redacted key is to be specified.
 A simple datetime picker that filters the log and only shows log entries **after** the selected datetime. Ideally we would set it to "the last 24h" (calculating from current local time). The user can always change it.
 
 These are applied dynamically, the underlying log does not change due to these!
+
+# persist entered prompts per conversation
+
+Whatever a user enters in a prompt window should be preserved and persisted until they hit Send. So the effort a user puts into a prompt is not lost. of course there are some exceptions, like when a user deletes the whole conversation, but we already have a system that captures this and we can extended that. Maybe. Needs a quick architecture analysis first.
