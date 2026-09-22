@@ -9,6 +9,7 @@ Rules:
 - Always state the model explicitly, for every agent and every workflow stage.
 - Never call Fable as an agent or in a workflow.
 - The main model (usually Fable or Opus) checks the important parts itself. Delegating the work does not remove that step.
+- Exception — a finished plan. The main model does not check the plan against the code; the mandatory adversarial Sonnet run does that. The main model judges the findings of that run (see "Adversarial reviews").
 
 Model choice:
 
@@ -37,4 +38,7 @@ Workflows have their place, but every claim an agent makes must be verified agai
 ## Adversarial reviews
 
 Use when needed. Running a review is a deliberate choice, not a default step.
-Treat the results as unverified claims. The agents can raise false positives. Judge for yourself (meaning the main model).
+
+One exception — after a planning agent has finished a plan, an adversarial Sonnet run against the code is mandatory. It replaces the main model's own plan-vs-code check.
+
+Treat the results as unverified claims. The agents can raise false positives. Judge for yourself (meaning the main model). Judging a finding means reading the code the finding points at.
