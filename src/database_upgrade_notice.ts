@@ -14,7 +14,7 @@ export function render_database_upgrade_notice(
   const data_is_from_a_later_version = parts.stored_version > parts.opened_version;
 
   const heading = document.createElement("h1");
-  heading.textContent = data_is_from_a_later_version ? "Welcome back, time traveller" : "Stored data could not be opened due to a space-time violation.";
+  heading.textContent = data_is_from_a_later_version ? "Welcome back, time traveller" : "Stored data could not be opened.";
 
   const explanation = document.createElement("p");
   explanation.textContent = data_is_from_a_later_version
