@@ -48,3 +48,10 @@ I the deleted user is the active user, redirect to the Users page after successf
 # Otis search tool
 
 I had two conversations now testing the Otis internal conversation search tool and both times it said that the conversation was "cut off mid-sentence" and that not the whole answer from Otis was stored. Do we apply any kind of cap in the search tool?
+
+[OPEN] review default caps
+
+
+# Update default Opus model to 5.5
+
+# 
