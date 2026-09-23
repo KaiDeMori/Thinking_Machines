@@ -81,4 +81,12 @@ describe("localisation — UI string catalogs", () => {
       expect(text.users.confirm_delete_user("Robin")).toContain("Robin");
     }
   });
+
+  it("has no type_something_first key in prompt_box, on any of the three catalogs", () => {
+    for (const locale of locales) {
+      expect(Object.prototype.hasOwnProperty.call(UI_strings_for_locale(locale).prompt_box, "type_something_first")).toBe(
+        false,
+      );
+    }
+  });
 });

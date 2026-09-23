@@ -53,7 +53,7 @@ Onboarding creates one user. It runs at first startup and every time a new user 
 5. `Welcome`
 6. `Meet Otis`
 
-`Meet Otis` is a short opening conversation. The button `I'd rather not say at the moment.` under Otis's first question ends it at once.
+`Meet Otis` is a short opening conversation. The button `I'd rather not say at the moment.` under Otis's first question ends it with Otis's reply. The button is available until the first `Send`.
 
 Onboarding need not complete in one sitting. If the browser is closed after the username step, the next start resumes at the step that was left open. Onboarding closed before the username step starts over from `Language`.
 
@@ -77,7 +77,7 @@ The conversation page shows one turn: a reply, and on the first page the prompt 
 
 ### Waiting for the reply
 
-`Send` starts the turn. The wait lasts as long as Otis needs, and the page offers the thinking visuals meanwhile. A ready reply waits behind `Show me` until the user presses it.
+`Send` starts the turn. It is available once the prompt box holds text other than spaces and line breaks. The wait lasts as long as Otis needs, and the page offers the thinking visuals meanwhile. A ready reply waits behind `Show me` until the user presses it.
 
 ### Leaving and returning
 

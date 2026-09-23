@@ -6,12 +6,18 @@ vi.mock("@src/storage/technical_config_storage", async (import_original) => {
   return { ...actual, read_stored_api_key: vi.fn(() => "sk-ant-test-key") };
 });
 
+import { install_submit_shortcuts } from "@src/input_shortcuts";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
 import { create_prompt_box, type Prompt_box } from "@src/pages/prompt_box";
 import type { Conversation_session } from "@src/pages/conversation_session";
 import { available_intents } from "@src/otis/otis_prose_layers";
 import { start_conversation_turn } from "@src/otis/conversation_turn";
-import { read_unsent_prompt, remove_unsent_prompt, save_unsent_prompt } from "@src/storage/unsent_prompt_store";
+import {
+  read_unsent_prompt,
+  remove_unsent_prompt,
+  save_unsent_prompt,
+  unsent_prompts_key_prefix,
+} from "@src/storage/unsent_prompt_store";
 import { create_user, read_current_user, update_current_user } from "@src/storage/user_store";
 
 const start_conversation_turn_mock = vi.mocked(start_conversation_turn);
@@ -36,6 +42,18 @@ function type_into(prompt_box: Prompt_box, text: string): void {
 
 function click_send(prompt_box: Prompt_box): void {
   prompt_box.container.querySelector("button")!.click();
+}
+
+function send_button_of(prompt_box: Prompt_box): HTMLButtonElement {
+  return prompt_box.container.querySelector("button")!;
+}
+
+function deferred<Value_type>(): { promise: Promise<Value_type>; resolve: (value: Value_type) => void } {
+  let resolve!: (value: Value_type) => void;
+  const promise = new Promise<Value_type>((resolve_promise) => {
+    resolve = resolve_promise;
+  });
+  return { promise, resolve };
 }
 
 function size_toggle_of(prompt_box: Prompt_box): HTMLButtonElement {
@@ -378,11 +396,140 @@ describe("prompt_box — send", () => {
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started });
     document.body.append(prompt_box.container);
 
-    // The api-key check runs before the textarea is even consulted, so nothing needs to be typed here.
+    // Send is disabled while the box holds nothing, and a click on a disabled button dispatches no click event, so the api-key check is reached by typing first.
+    type_into(prompt_box, "hello otis");
     click_send(prompt_box);
 
     expect(prompt_box.container.querySelector("p")?.textContent).toBe(UI_strings_english.prompt_box.no_api_key);
     expect(start_conversation_turn_mock).not.toHaveBeenCalled();
     expect(on_turn_started).not.toHaveBeenCalled();
+  });
+
+  it('a Send with the textarea holding "  hello  " calls start_conversation_turn with user_prompt "hello"', async () => {
+    const user = create_user("Robin");
+    const on_turn_started = vi.fn();
+    const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started });
+    document.body.append(prompt_box.container);
+
+    type_into(prompt_box, "  hello  ");
+    click_send(prompt_box);
+    await vi.waitFor(() => expect(on_turn_started).toHaveBeenCalledTimes(1));
+
+    expect(start_conversation_turn_mock).toHaveBeenCalledWith(
+      expect.objectContaining({ user_id: user.user_id, user_prompt: "hello" }),
+    );
+  });
+
+  it("while session.persist_if_needed() in a Send is unresolved, Send is disabled; after the Send completes, the textarea still holds the sent text and Send is enabled", async () => {
+    create_user("Robin");
+    const pending = deferred<void>();
+    const session: Conversation_session = {
+      get_intent: () => available_intents[0],
+      get_conversation_id: () => "conv-1",
+      set_intent: async () => {},
+      persist_if_needed: () => pending.promise,
+    };
+    const on_turn_started = vi.fn();
+    const prompt_box = create_prompt_box({ get_session: () => session, on_turn_started });
+    document.body.append(prompt_box.container);
+
+    type_into(prompt_box, "hello otis");
+    click_send(prompt_box);
+
+    expect(send_button_of(prompt_box).disabled).toBe(true);
+
+    pending.resolve();
+    await vi.waitFor(() => expect(on_turn_started).toHaveBeenCalledTimes(1));
+
+    expect(textarea_of(prompt_box).value).toBe("hello otis");
+    expect(send_button_of(prompt_box).disabled).toBe(false);
+  });
+});
+
+describe("prompt_box — Send state", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("a prompt box created with get_session returning null has Send disabled", () => {
+    create_user("Robin");
+    const prompt_box = mount_prompt_box();
+    expect(send_button_of(prompt_box).disabled).toBe(true);
+  });
+
+  it('in a prompt box whose get_session returns null, typing "hello" enables Send', () => {
+    create_user("Robin");
+    const prompt_box = mount_prompt_box();
+    type_into(prompt_box, "hello");
+    expect(send_button_of(prompt_box).disabled).toBe(false);
+  });
+
+  it('typing "hello" and then typing "   " leaves Send disabled', () => {
+    create_user("Robin");
+    const prompt_box = mount_prompt_box();
+    type_into(prompt_box, "hello");
+    type_into(prompt_box, "   ");
+    expect(send_button_of(prompt_box).disabled).toBe(true);
+  });
+
+  it('a prompt box on the Conversation page whose conversation has the unsent prompt "draft" has Send enabled at construction', () => {
+    const user = create_user("Robin");
+    save_unsent_prompt(user.user_id, "conv-1", "draft");
+    const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
+    expect(send_button_of(prompt_box).disabled).toBe(false);
+  });
+
+  it('a prompt box on the Conversation page whose conversation has the unsent prompt "   " has Send disabled at construction', () => {
+    const user = create_user("Robin");
+    // Written directly, bypassing save_unsent_prompt: it treats a whitespace-only text as an empty entry and never persists it, so this is the only way to put one in storage.
+    window.localStorage.setItem(unsent_prompts_key_prefix + user.user_id, JSON.stringify({ "conv-1": "   " }));
+
+    const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
+
+    expect(send_button_of(prompt_box).disabled).toBe(true);
+  });
+
+  it('after typing "hello", clear_input() leaves the textarea empty and Send disabled', () => {
+    create_user("Robin");
+    const prompt_box = mount_prompt_box();
+    type_into(prompt_box, "hello");
+
+    prompt_box.clear_input();
+
+    expect(textarea_of(prompt_box).value).toBe("");
+    expect(send_button_of(prompt_box).disabled).toBe(true);
+  });
+});
+
+describe("prompt_box — the submit shortcut", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    start_conversation_turn_mock.mockReset();
+    install_submit_shortcuts();
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('with the textarea holding "   ", the submit shortcut does not call start_conversation_turn', async () => {
+    create_user("Robin");
+    const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
+    document.body.append(prompt_box.container);
+
+    type_into(prompt_box, "   ");
+    textarea_of(prompt_box).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true }),
+    );
+
+    // Checked after pending work has had a chance to run, not synchronously right after the keydown.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(start_conversation_turn_mock).not.toHaveBeenCalled();
   });
 });

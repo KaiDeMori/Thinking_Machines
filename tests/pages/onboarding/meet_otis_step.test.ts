@@ -2,10 +2,11 @@ import "fake-indexeddb/auto";
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
+import { install_submit_shortcuts } from "@src/input_shortcuts";
 import type { Message_create_params, Tool_use_block } from "@src/anthropic/anthropic_types";
 import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
-import { read_meeting } from "@src/storage/meeting_store";
+import { type Complete_meeting_turn, read_meeting } from "@src/storage/meeting_store";
 import { read_notebook } from "@src/storage/notebook_store";
 import { read_person_information } from "@src/storage/person_information_store";
 import { clear_stored_api_key, write_stored_api_key } from "@src/storage/technical_config_storage";
@@ -28,6 +29,9 @@ const { render_meet_otis_step } = await import("@src/pages/onboarding/meet_otis_
 
 const run_otis_tool_turn_mock = vi.mocked(run_otis_tool_turn);
 const commit_meeting_turn_mock = vi.mocked(commit_meeting_turn);
+
+const meeting_note =
+  "<meeting_note>They pressed the button to let the question rest. My reply closes our meeting.</meeting_note>";
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
@@ -80,6 +84,7 @@ function send_button_of(mount_point: HTMLElement): HTMLButtonElement {
   return mount_point.querySelectorAll("button")[0];
 }
 
+// Only valid before the first Send: it removes the rather-not-say button from the page, so index 1 does not select it afterwards. A reference captured beforehand stays usable — detached, but still an element whose isConnected, disabled, and hidden can be read.
 function rather_not_say_button_of(mount_point: HTMLElement): HTMLButtonElement {
   return mount_point.querySelectorAll("button")[1];
 }
@@ -92,15 +97,111 @@ function composer_of(mount_point: HTMLElement): HTMLElement {
   return prompt_input_of(mount_point).parentElement as HTMLElement;
 }
 
+function reply_container_of(mount_point: HTMLElement): HTMLElement {
+  return mount_point.querySelector<HTMLElement>(".otis-reply")!;
+}
+
 function continue_button(): HTMLButtonElement {
   return fixed_action_slot("bottom_right").querySelector("button")!;
 }
 
+// Writing .value directly fires no input event, so the disabled state does not follow it; this dispatches the same input event a real keystroke would.
+function type_into(mount_point: HTMLElement, value: string): void {
+  const textarea = prompt_input_of(mount_point);
+  textarea.value = value;
+  textarea.dispatchEvent(new Event("input"));
+}
+
+// Send stays disabled once a committed turn leaves the textarea empty, so the settle point is the status line, which moves off the waiting line on every outcome.
 async function wait_for_turn_to_settle(mount_point: HTMLElement): Promise<void> {
-  await vi.waitFor(() => expect(send_button_of(mount_point).disabled).toBe(false));
+  await vi.waitFor(() =>
+    expect(status_line_of(mount_point).textContent).not.toBe(text.onboarding.meet_otis.waiting_for_otis_line),
+  );
 }
 
 const text = UI_strings_english;
+
+describe("meet_otis_step — construction and Send state", () => {
+  beforeEach(async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    await reset_database();
+    create_user("Robin");
+    write_stored_api_key("test-key");
+    install_submit_shortcuts();
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.clearAllMocks();
+  });
+
+  it("on load with no stored meeting, Send is disabled, the rather-not-say button is in the document and not hidden, and the Continue forward step is hidden", async () => {
+    const mount_point = await render();
+
+    expect(send_button_of(mount_point).disabled).toBe(true);
+    const rather_not_say = rather_not_say_button_of(mount_point);
+    expect(rather_not_say.isConnected).toBe(true);
+    expect(rather_not_say.hidden).toBe(false);
+    expect(continue_button().hidden).toBe(true);
+  });
+
+  it('typing "Kai" enables Send; typing "  \\n " afterwards disables it', async () => {
+    const mount_point = await render();
+
+    type_into(mount_point, "Kai");
+    expect(send_button_of(mount_point).disabled).toBe(false);
+
+    type_into(mount_point, "  \n ");
+    expect(send_button_of(mount_point).disabled).toBe(true);
+  });
+
+  it('with the textarea holding "   ", the submit shortcut starts no model request, and the rather-not-say button stays in the document', async () => {
+    const mount_point = await render();
+
+    type_into(mount_point, "   ");
+    prompt_input_of(mount_point).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true }),
+    );
+
+    // Checked after pending work has had a chance to run, not synchronously right after the keydown.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(run_otis_tool_turn_mock).not.toHaveBeenCalled();
+    expect(rather_not_say_button_of(mount_point).isConnected).toBe(true);
+  });
+
+  it('directly after a Send with the textarea holding "Kai", before the model request resolves, the rather-not-say button is not in the document, and Send is disabled', async () => {
+    const mount_point = await render();
+    const pending = deferred<Otis_reply_outcome>();
+    run_otis_tool_turn_mock.mockImplementationOnce(async () => pending.promise);
+    const rather_not_say = rather_not_say_button_of(mount_point);
+
+    type_into(mount_point, "Kai");
+    send_button_of(mount_point).click();
+
+    expect(rather_not_say.isConnected).toBe(false);
+    expect(send_button_of(mount_point).disabled).toBe(true);
+
+    pending.resolve(reply_ready_outcome("Nice to meet you."));
+    await wait_for_turn_to_settle(mount_point);
+  });
+
+  it("directly after a click on the rather-not-say button, before the model request resolves, the rather-not-say button is in the document and disabled, and Send is disabled", async () => {
+    const mount_point = await render();
+    const pending = deferred<Otis_reply_outcome>();
+    run_otis_tool_turn_mock.mockImplementationOnce(async () => pending.promise);
+
+    rather_not_say_button_of(mount_point).click();
+
+    const rather_not_say = rather_not_say_button_of(mount_point);
+    expect(rather_not_say.isConnected).toBe(true);
+    expect(rather_not_say.disabled).toBe(true);
+    expect(send_button_of(mount_point).disabled).toBe(true);
+
+    pending.resolve(reply_ready_outcome("Understood."));
+    await wait_for_turn_to_settle(mount_point);
+  });
+});
 
 describe("meet_otis_step — submit_new_turn", () => {
   let user_id: string;
@@ -123,7 +224,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     const pending = deferred<Otis_reply_outcome>();
     run_otis_tool_turn_mock.mockImplementationOnce(async () => pending.promise);
 
-    prompt_input_of(mount_point).value = "Hello Otis";
+    type_into(mount_point, "Hello Otis");
     send_button_of(mount_point).click();
     await vi.waitFor(() => expect(run_otis_tool_turn_mock).toHaveBeenCalledTimes(1));
 
@@ -143,7 +244,7 @@ describe("meet_otis_step — submit_new_turn", () => {
       return pending.promise;
     });
 
-    prompt_input_of(mount_point).value = "Hello Otis";
+    type_into(mount_point, "Hello Otis");
     send_button_of(mount_point).click();
     await vi.waitFor(() => expect(staged).toBe(true));
 
@@ -166,17 +267,22 @@ describe("meet_otis_step — submit_new_turn", () => {
       return reply_ready_outcome("Noted.");
     });
 
-    prompt_input_of(mount_point).value = "Hello Otis";
+    type_into(mount_point, "Hello Otis");
     send_button_of(mount_point).click();
     await vi.waitFor(() => expect(read_back).toBe("curious and warm"));
     await wait_for_turn_to_settle(mount_point);
   });
 
-  it("a typed turn that ends in reply_ready stores the trimmed message with wraps false and messages and message_id present, and empties the textarea", async () => {
+  it("a typed turn that ends in reply_ready without end_meeting stores the trimmed message with wraps false and messages and message_id present, carries the trimmed text as the new user message, empties the textarea, disables Send, and removes the rather-not-say button", async () => {
     const mount_point = await render();
-    run_otis_tool_turn_mock.mockImplementationOnce(async () => reply_ready_outcome("Nice to meet you."));
+    let captured_request: Message_create_params | null = null;
+    run_otis_tool_turn_mock.mockImplementationOnce(async (_api_key, request) => {
+      captured_request = request;
+      return reply_ready_outcome("Nice to meet you.");
+    });
+    const rather_not_say = rather_not_say_button_of(mount_point);
 
-    prompt_input_of(mount_point).value = "  Hello Otis  ";
+    type_into(mount_point, "  Hello Otis  ");
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
@@ -187,6 +293,10 @@ describe("meet_otis_step — submit_new_turn", () => {
     expect(meeting?.turns[0].messages).toBeDefined();
     expect(meeting?.turns[0].message_id).toBeDefined();
     expect(prompt_input_of(mount_point).value).toBe("");
+    expect(send_button_of(mount_point).disabled).toBe(true);
+    expect(rather_not_say.isConnected).toBe(false);
+    expect(captured_request).not.toBeNull();
+    expect(captured_request!.messages.at(-1)).toEqual({ role: "user", content: "Hello Otis" });
   });
 
   it("a person_information_write and a notebook_write_page staged before reply_ready land together with the turn", async () => {
@@ -200,7 +310,7 @@ describe("meet_otis_step — submit_new_turn", () => {
       return reply_ready_outcome("Noted.");
     });
 
-    prompt_input_of(mount_point).value = "Hello Otis";
+    type_into(mount_point, "Hello Otis");
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
@@ -209,11 +319,12 @@ describe("meet_otis_step — submit_new_turn", () => {
     expect((await read_meeting(user_id, "meet_otis"))?.turns).toHaveLength(1);
   });
 
-  it("a typed turn whose outcome is other than reply_ready stores nothing, and restores the textarea exactly as sent, including surrounding whitespace", async () => {
+  it("a first typed turn whose outcome is refused stores nothing, leaves the rather-not-say button out of the document, leaves the textarea holding exactly the value it held at Send, and leaves Send enabled", async () => {
     const mount_point = await render();
     run_otis_tool_turn_mock.mockImplementationOnce(async () => refused_outcome());
+    const rather_not_say = rather_not_say_button_of(mount_point);
 
-    prompt_input_of(mount_point).value = "  Hello Otis  ";
+    type_into(mount_point, "  Hello Otis  ");
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
@@ -221,6 +332,8 @@ describe("meet_otis_step — submit_new_turn", () => {
     expect(await read_person_information(user_id)).toBe("");
     expect(await read_notebook(user_id)).toBeNull();
     expect(prompt_input_of(mount_point).value).toBe("  Hello Otis  ");
+    expect(rather_not_say.isConnected).toBe(false);
+    expect(send_button_of(mount_point).disabled).toBe(false);
   });
 
   it("a typed turn whose model request throws stores nothing, and restores the textarea exactly as sent", async () => {
@@ -229,7 +342,7 @@ describe("meet_otis_step — submit_new_turn", () => {
       throw new Error("network down");
     });
 
-    prompt_input_of(mount_point).value = "Hello Otis";
+    type_into(mount_point, "Hello Otis");
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
@@ -242,7 +355,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     run_otis_tool_turn_mock.mockImplementationOnce(async () => reply_ready_outcome("Nice to meet you."));
     commit_meeting_turn_mock.mockRejectedValueOnce(new Error("write failed"));
 
-    prompt_input_of(mount_point).value = "Hello Otis";
+    type_into(mount_point, "Hello Otis");
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
@@ -256,7 +369,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     clear_stored_api_key();
     const mount_point = await render();
 
-    prompt_input_of(mount_point).value = "Hello Otis";
+    type_into(mount_point, "Hello Otis");
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
@@ -270,7 +383,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     const mount_point = await render();
     run_otis_tool_turn_mock.mockImplementationOnce(async () => refused_outcome());
 
-    prompt_input_of(mount_point).value = "first attempt";
+    type_into(mount_point, "first attempt");
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
     expect(prompt_input_of(mount_point).value).toBe("first attempt");
@@ -281,7 +394,7 @@ describe("meet_otis_step — submit_new_turn", () => {
       return reply_ready_outcome("Nice to meet you.");
     });
 
-    prompt_input_of(mount_point).value = "second attempt";
+    type_into(mount_point, "second attempt");
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
@@ -294,19 +407,19 @@ describe("meet_otis_step — submit_new_turn", () => {
     expect(meeting?.turns[0].user_message).toBe("second attempt");
   });
 
-  it("after a failed typed turn, a Send with an emptied textarea does not start a model request", async () => {
+  it("after a failed typed turn, typing the textarea back to empty and clicking Send starts no second model request", async () => {
     const mount_point = await render();
     run_otis_tool_turn_mock.mockImplementationOnce(async () => refused_outcome());
 
-    prompt_input_of(mount_point).value = "first attempt";
+    type_into(mount_point, "first attempt");
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
-    prompt_input_of(mount_point).value = "";
+    type_into(mount_point, "");
+    expect(send_button_of(mount_point).disabled).toBe(true);
     send_button_of(mount_point).click();
 
-    // A started turn disables Send synchronously, before its first await, while the model request itself only starts after awaits; so both are checked, the second after pending work has had a chance to run.
-    expect(send_button_of(mount_point).disabled).toBe(false);
+    // Checked after pending work has had a chance to run, not synchronously right after the click.
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(run_otis_tool_turn_mock).toHaveBeenCalledTimes(1);
   });
@@ -315,7 +428,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     const mount_point = await render();
     run_otis_tool_turn_mock.mockImplementationOnce(async () => reply_ready_outcome("First reply", "msg-1"));
 
-    prompt_input_of(mount_point).value = "first message";
+    type_into(mount_point, "first message");
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
@@ -327,7 +440,7 @@ describe("meet_otis_step — submit_new_turn", () => {
       return reply_ready_outcome("Second reply", "msg-2");
     });
 
-    prompt_input_of(mount_point).value = "second message";
+    type_into(mount_point, "second message");
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
@@ -345,7 +458,7 @@ describe("meet_otis_step — submit_new_turn", () => {
       return reply_ready_outcome("Take care.");
     });
 
-    prompt_input_of(mount_point).value = "Nice to meet you";
+    type_into(mount_point, "Nice to meet you");
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
@@ -354,21 +467,41 @@ describe("meet_otis_step — submit_new_turn", () => {
     expect(continue_button().hidden).toBe(false);
   });
 
-  it("a rather-not-say turn that ends in reply_ready stores one turn with wraps: true and the button's label, and stores wrapped: true", async () => {
+  it("a rather-not-say turn's request carries the two-block new user message, and a reply_ready turn without end_meeting stores wrapped: true with the button's label, hides the composer, shows the Continue step, and renders the closing assistant text without the meeting note", async () => {
     const mount_point = await render();
-    run_otis_tool_turn_mock.mockImplementationOnce(async () => reply_ready_outcome("Understood."));
+    let captured_request: Message_create_params | null = null;
+    run_otis_tool_turn_mock.mockImplementationOnce(async (_api_key, request) => {
+      captured_request = request;
+      return reply_ready_outcome("Understood, thank you for sharing that.");
+    });
 
     rather_not_say_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
+
+    const expected_new_user_message = {
+      role: "user",
+      content: [
+        { type: "text", text: text.onboarding.meet_otis.rather_not_say_button },
+        { type: "text", text: meeting_note },
+      ],
+    };
+    expect(captured_request).not.toBeNull();
+    expect(captured_request!.messages.at(-1)).toEqual(expected_new_user_message);
 
     const meeting = await read_meeting(user_id, "meet_otis");
     expect(meeting?.turns).toHaveLength(1);
     expect(meeting?.turns[0].wraps).toBe(true);
     expect(meeting?.turns[0].user_message).toBe(text.onboarding.meet_otis.rather_not_say_button);
     expect(meeting?.wrapped).toBe(true);
+    expect(meeting?.turns[0].messages).toEqual(expect.arrayContaining([expected_new_user_message]));
+
+    expect(composer_of(mount_point).hidden).toBe(true);
+    expect(continue_button().hidden).toBe(false);
+    expect(reply_container_of(mount_point).textContent?.trim()).toBe("Understood, thank you for sharing that.");
+    expect(reply_container_of(mount_point).innerHTML).not.toContain("meeting_note");
   });
 
-  it("a rather-not-say turn clicked with an empty textarea whose outcome is other than reply_ready stores nothing, leaves the textarea empty, and leaves the rather-not-say button not hidden", async () => {
+  it("a rather-not-say turn whose outcome is refused stores nothing, and afterwards the rather-not-say button is in the document, not hidden, and not disabled", async () => {
     const mount_point = await render();
     run_otis_tool_turn_mock.mockImplementationOnce(async () => refused_outcome());
 
@@ -377,6 +510,71 @@ describe("meet_otis_step — submit_new_turn", () => {
 
     expect(await read_meeting(user_id, "meet_otis")).toBeNull();
     expect(prompt_input_of(mount_point).value).toBe("");
-    expect(rather_not_say_button_of(mount_point).hidden).toBe(false);
+    const rather_not_say = rather_not_say_button_of(mount_point);
+    expect(rather_not_say.isConnected).toBe(true);
+    expect(rather_not_say.hidden).toBe(false);
+    expect(rather_not_say.disabled).toBe(false);
+  });
+
+  it('a rather-not-say turn clicked while the textarea holds "Kai" and whose outcome is refused leaves the textarea holding "Kai" and Send enabled', async () => {
+    const mount_point = await render();
+    run_otis_tool_turn_mock.mockImplementationOnce(async () => refused_outcome());
+    type_into(mount_point, "Kai");
+
+    rather_not_say_button_of(mount_point).click();
+    await wait_for_turn_to_settle(mount_point);
+
+    expect(prompt_input_of(mount_point).value).toBe("Kai");
+    expect(send_button_of(mount_point).disabled).toBe(false);
+  });
+});
+
+describe("meet_otis_step — reload with a stored meeting", () => {
+  let user_id: string;
+
+  beforeEach(async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    await reset_database();
+    user_id = create_user("Robin").user_id;
+    write_stored_api_key("test-key");
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.clearAllMocks();
+  });
+
+  it("a load with a stored wrapped meeting whose rather-not-say turn holds the two-block new user message reads through read_meeting without error, shows the Continue forward step, and renders the closing assistant text as the reply", async () => {
+    const seeded_turn: Complete_meeting_turn = {
+      turn_id: "seed-turn",
+      user_message: text.onboarding.meet_otis.rather_not_say_button,
+      wraps: true,
+      created_at: new Date().toISOString(),
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: text.onboarding.meet_otis.rather_not_say_button },
+            { type: "text", text: meeting_note },
+          ],
+        },
+        { role: "assistant", content: "Take care, and thank you for sitting with me." },
+      ],
+      message_id: "seed-msg",
+    };
+    await commit_meeting_turn({
+      user_id,
+      meeting_kind: "meet_otis",
+      turn: seeded_turn,
+      closes_meeting: true,
+      staged_steps: [],
+    });
+
+    const mount_point = await render();
+
+    expect(await read_meeting(user_id, "meet_otis")).not.toBeNull();
+    expect(continue_button().hidden).toBe(false);
+    expect(reply_container_of(mount_point).textContent?.trim()).toBe("Take care, and thank you for sitting with me.");
   });
 });

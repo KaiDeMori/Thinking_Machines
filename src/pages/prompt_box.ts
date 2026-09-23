@@ -6,6 +6,7 @@ import { start_conversation_turn } from "../otis/conversation_turn";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import { read_unsent_prompt, save_unsent_prompt } from "../storage/unsent_prompt_store";
 import { read_current_user, update_current_user } from "../storage/user_store";
+import { send_button_disabled } from "../ui/send_button_state";
 import type { Conversation_session } from "./conversation_session";
 
 const autosave_idle_milliseconds = 1000;
@@ -96,17 +97,25 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   });
   apply_size();
 
+  let send_running = false;
+
+  function apply_send_button_state(): void {
+    send_button.disabled = send_button_disabled(prompt_input.value, send_running);
+  }
+
   // A session exists at construction only on the Conversation page; the start page always opens empty.
   const initial_session = get_session();
   if (initial_session && user_id) {
     const saved_prompt = read_unsent_prompt(user_id, initial_session.get_conversation_id());
     if (saved_prompt) prompt_input.value = saved_prompt;
   }
+  apply_send_button_state();
 
   let autosave_timer: ReturnType<typeof setTimeout> | null = null;
   let has_started_persisting = false;
 
   prompt_input.addEventListener("input", () => {
+    apply_send_button_state();
     const session = get_session();
     if (!session || !user_id) return;
     if (!has_started_persisting && prompt_input.value.trim() !== "") {
@@ -145,12 +154,9 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     }
     if (!user_id) return;
     const user_prompt = prompt_input.value.trim();
-    if (!user_prompt) {
-      status_line.textContent = text.prompt_box.type_something_first;
-      return;
-    }
 
-    send_button.disabled = true;
+    send_running = true;
+    apply_send_button_state();
     status_line.textContent = "";
 
     try {
@@ -173,7 +179,8 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
       });
       on_turn_started();
     } finally {
-      send_button.disabled = false;
+      send_running = false;
+      apply_send_button_state();
     }
   }
 
@@ -187,6 +194,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
   function clear_input(): void {
     prompt_input.value = "";
+    apply_send_button_state();
   }
 
   return { container, focus_input, show_first_words_invitation, clear_input };

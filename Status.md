@@ -8,9 +8,13 @@ The application is deployed, publicly reachable, and in daily use. The conversat
 
 What exists is documented in `documentation/`, starting at `documentation/INDEX.md`. What does not exist yet is in `documentation/roadmap_and_milestones.md`, the only place `[OPEN]` items live. The code is the ground truth for both.
 
-The milestone "Unsent prompts and atomic turns" is closed: built, tested, and browser-checked — `documentation/platform/data_and_storage.md`, Unsent prompts and atomic turns. Within the current milestone, `meeting_without_resume` is built — `documentation/onboarding/meet_otis.md` — and so is the atomic meeting turn, under which a failed turn leaves no trace — `documentation/platform/data_and_storage.md`, The atomic meeting turn. The atomic meeting turn brought its own tests; the rest of the milestone's tests are reconciled in its closing step.
+The milestone "Unsent prompts and atomic turns" is closed: built, tested, and browser-checked — `documentation/platform/data_and_storage.md`, Unsent prompts and atomic turns. Within the current milestone, these are built:
 
-Until the next step lands, a failed first typed turn in the meeting shows the rather-not-say button again.
+- `meeting_without_resume` — `documentation/onboarding/meet_otis.md`.
+- The atomic meeting turn, under which a failed turn leaves no trace — `documentation/platform/data_and_storage.md`, The atomic meeting turn.
+- Send disabled on whitespace alone, in the meeting and in the prompt box; the rather-not-say offer spent at the first Send; and the Home gate with the meeting note — `documentation/onboarding/meet_otis.md`, The meeting and The close. The plan is `Tasks/meeting_send_and_rather_not_say.md`.
+
+Each of these brought its own tests; the rest of the milestone's tests are reconciled in its closing step.
 
 ## Current Milestone
 
@@ -18,7 +22,7 @@ Until the next step lands, a failed first typed turn in the meeting shows the ra
 
 ## Next step
 
-"The rather-not-say offer is spent at the first Send"
+"A confirmed-invalid API key is removed"
 
 ## Pointers
 

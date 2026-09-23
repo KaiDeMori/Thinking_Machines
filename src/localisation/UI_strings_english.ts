@@ -124,7 +124,6 @@ export const UI_strings_english = {
     minimize: "Minimize",
     no_api_key: "No API key stored — open Configuration first.",
     choose_question_first: "Choose a question first.",
-    type_something_first: "Type something first.",
   },
   conversation: {
     page_heading: "Otis",

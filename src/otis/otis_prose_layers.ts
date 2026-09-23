@@ -1,6 +1,7 @@
 import otis_character_layer from "../../otis/Otis.md?raw";
 import otis_notebook_stance_layer from "../../otis/notebook_stance.md?raw";
 import otis_meet_otis_script_layer from "../../otis/onboarding/meet_otis.script.md?raw";
+import otis_meet_otis_meeting_note from "../../otis/onboarding/meet_otis.meeting_note.md?raw";
 import otis_chat_legend_layer from "../../otis/chat_legend.md?raw";
 import learn_about_intent_layer from "../../otis/intents/learn_about.intent.md?raw";
 import interests_intent_layer from "../../otis/intents/interests.intent.md?raw";
@@ -15,6 +16,7 @@ export {
   otis_character_layer,
   otis_notebook_stance_layer,
   otis_meet_otis_script_layer,
+  otis_meet_otis_meeting_note,
   otis_chat_legend_layer,
 };
 

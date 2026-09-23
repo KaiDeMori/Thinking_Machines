@@ -16,6 +16,7 @@ import {
   compose_turn_transcript,
   replayed_prefix_from_turns,
 } from "../../otis/conversation_turn";
+import { compose_rather_not_say_user_message } from "../../otis/meeting_note";
 import { reply_text_of_transcript } from "../../otis/transcript_text";
 import {
   otis_character_layer,
@@ -41,6 +42,7 @@ import {
 } from "../../storage/technical_config_storage";
 import { discard_unwrapped_meeting } from "../../storage/unwrapped_meeting_discard";
 import { read_current_user } from "../../storage/user_store";
+import { send_button_disabled } from "../../ui/send_button_state";
 import { begin_unload_guard, end_unload_guard } from "../../ui/unload_guard";
 import { scroll_viewport_to_top } from "../../ui/viewport";
 import { place_forward_step } from "../../ui/fixed_actions";
@@ -125,18 +127,15 @@ async function initialize_meet_otis_step(
     if (turn_in_flight) return;
     const text_at_send = prompt_input.value;
     const user_message = text_at_send.trim();
-    if (!user_message) {
-      status_line.textContent = text.prompt_box.type_something_first;
-      return;
-    }
     prompt_input.value = "";
+    rather_not_say_button.remove();
     void submit_new_turn(user_message, false, text_at_send);
   });
+  prompt_input.addEventListener("input", apply_send_button_state);
 
   const rather_not_say_button = document.createElement("button");
   rather_not_say_button.type = "button";
   rather_not_say_button.textContent = text.onboarding.meet_otis.rather_not_say_button;
-  rather_not_say_button.hidden = turns.length > 0;
   rather_not_say_button.addEventListener("click", () => {
     if (turn_in_flight) return;
     void submit_new_turn(text.onboarding.meet_otis.rather_not_say_button, true, null);
@@ -150,14 +149,18 @@ async function initialize_meet_otis_step(
   continue_button.hidden = !wrapped;
 
   let turn_in_flight = false;
+  apply_send_button_state();
+
+  function apply_send_button_state(): void {
+    send_button.disabled = send_button_disabled(prompt_input.value, turn_in_flight);
+  }
 
   function set_in_flight(in_flight: boolean): void {
     if (in_flight && !turn_in_flight) begin_unload_guard();
     if (!in_flight && turn_in_flight) end_unload_guard();
     turn_in_flight = in_flight;
-    send_button.disabled = in_flight;
+    apply_send_button_state();
     rather_not_say_button.disabled = in_flight;
-    rather_not_say_button.hidden = turns.length > 0;
     composer.hidden = in_flight || wrapped;
   }
 
@@ -210,7 +213,10 @@ async function initialize_meet_otis_step(
       const replayed_turns = replayed_prefix_from_turns(turns);
       const user_context = await build_user_context_for_current_user();
       const recall_message = recall_message_to_append(render_recall_message(user_context), replayed_turns);
-      const new_user_message = compose_new_user_message(user_message);
+      // Only the rather-not-say turn wraps, so `wraps` selects its two-block message; a typed turn keeps the one-string message a conversation turn sends.
+      const new_user_message = wraps
+        ? compose_rather_not_say_user_message(user_message)
+        : compose_new_user_message(user_message);
       // One read per turn, so a setting change mid-turn cannot make the log and the request disagree.
       const selected_model = read_selected_otis_model();
       const selected_effort = read_selected_reasoning_effort();

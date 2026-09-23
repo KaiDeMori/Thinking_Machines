@@ -92,7 +92,7 @@ First startup is the only path that chains technical setup → preload → the i
 
 ## Structure
 
-One `render_*` function per step in its own file under `src/pages/`; the router swaps it into the mount point. The prompt box (the unsent prompt, Send, starting the turn) is shared, so it lives in its own module (`src/pages/prompt_box.ts`) that both Conversation start and Conversation compose. It carries its own size toggle (Column width and prompt box size, below).
+One `render_*` function per step in its own file under `src/pages/`; the router swaps it into the mount point. The prompt box (the unsent prompt, Send, starting the turn) is shared, so it lives in its own module (`src/pages/prompt_box.ts`) that both Conversation start and Conversation compose. It carries its own size toggle (Column width and prompt box size, below). Its Send is disabled while the textarea holds nothing but whitespace and while `handle_send` runs (`send_button_disabled`, `src/ui/send_button_state.ts`, the rule meet-Otis's Send shares), and the submit shortcut skips a disabled Send (`handle_keydown`, `src/input_shortcuts.ts`).
 
 ## Conversation start
 

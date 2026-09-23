@@ -127,7 +127,6 @@ export const UI_strings_deutsch = {
     minimize: "Verkleinern",
     no_api_key: "Kein API-Key gespeichert — öffne zuerst die Konfiguration.",
     choose_question_first: "Wähle zuerst eine Frage.",
-    type_something_first: "Schreibe zuerst etwas.",
   },
   conversation: {
     page_heading: "Otis",

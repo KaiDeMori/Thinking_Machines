@@ -109,7 +109,6 @@ export interface UI_strings {
     minimize: string;
     no_api_key: string;
     choose_question_first: string;
-    type_something_first: string;
   };
   conversation: {
     page_heading: string;
