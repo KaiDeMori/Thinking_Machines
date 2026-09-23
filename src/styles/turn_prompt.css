@@ -1,0 +1,55 @@
+/* The prompt the shown reply answers, above Otis's reply on every page.
+   Quiet and recessive, in the same quoted register the replies use for quoted prose, so it reads as the question being answered rather than as something Otis said. */
+.turn-prompt {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-lg);
+  padding: var(--space-xs) var(--space-md);
+  border-left: 3px solid var(--color-border);
+  color: var(--color-ink-soft);
+}
+
+.turn-prompt[hidden] {
+  display: none;
+}
+
+/* Collapsed, the whole prompt runs as one line, and the ellipsis appears exactly where text is hidden.
+   The text is the verbatim prompt in both states; only the rendering of its line breaks changes. */
+.turn-prompt-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Expanded, the person's own line breaks return, never as markdown, and the box grows with the prompt up to its cap, scrolling beyond it. */
+.turn-prompt-expanded .turn-prompt-text {
+  max-height: var(--turn-prompt-expanded-max-height);
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The chevron keeps the box's top-right corner in both states, so it never moves under the pointer. */
+.turn-prompt-toggle {
+  flex: none;
+  margin: 0;
+  padding: var(--space-xs);
+  border-color: transparent;
+  background: none;
+  color: var(--color-ink-soft);
+}
+
+.turn-prompt-toggle svg {
+  display: block;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.turn-prompt-toggle:hover:not(:disabled) {
+  color: var(--color-ink);
+  background: var(--color-surface-hover);
+}

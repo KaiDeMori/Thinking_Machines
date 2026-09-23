@@ -1,15 +1,3 @@
-/* The words the person opened the conversation with, above Otis's reply on the first page.
-   Quiet and recessive, in the same quoted register the replies use for quoted prose, so it reads as the question being answered rather than as something Otis said.
-   Kept verbatim — the line breaks are the person's own, and never markdown. */
-.first-prompt {
-  margin: 0 0 var(--space-lg);
-  padding: var(--space-xs) var(--space-md);
-  border-left: 3px solid var(--color-border);
-  color: var(--color-ink-soft);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 /* A statement a tool presents for the person to examine — currently the ruse.
    Set apart from Otis's own words as a framed exhibit, more present than a plain blockquote, so the person reads it as the artifact under scrutiny rather than as prose. */
 .tool-statement {

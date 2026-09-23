@@ -15,6 +15,7 @@ import {
 } from "../storage/conversation_store";
 import { read_tool_results_for_turns, type Stored_tool_result } from "../storage/tool_result_store";
 import { create_prompt_box } from "./prompt_box";
+import { create_turn_prompt } from "./turn_prompt";
 import {
   dismiss_conversation_turn_failure,
   registered_conversation_turn,
@@ -76,14 +77,13 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.conversation.page_heading;
 
-  // The prompt and the reply are one view, so the waiting states replace both together and the first page's prompt never outlives the reply it belongs to.
+  // The prompt and the reply are one view, so the waiting states replace both together and a turn's prompt never outlives the reply it belongs to.
   const conversation_view = document.createElement("div");
   conversation_view.className = "conversation-view";
-  const first_prompt_element = document.createElement("p");
-  first_prompt_element.className = "first-prompt";
+  const turn_prompt = create_turn_prompt();
   const reply_container = document.createElement("div");
   reply_container.className = "otis-reply";
-  conversation_view.append(first_prompt_element, reply_container);
+  conversation_view.append(turn_prompt.element, reply_container);
 
   const flip_controls = document.createElement("div");
   flip_controls.className = "conversation-flip-controls";
@@ -206,7 +206,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     show_turn(
       viewing_turn,
       compose_turn_html(viewing_turn, viewing_turn ? tool_results_by_turn.get(viewing_turn.turn_id) ?? [] : []),
-      viewing_index === 0,
     );
 
     prompt_box.show_first_words_invitation(!has_replies);
@@ -216,13 +215,11 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   }
 
   /**
-   * The one place the conversation view is written: the reply always, and above it, on the first page only, the words the person opened the conversation with — verbatim, never as markdown.
+   * The one place the conversation view is written: the reply, and above it the prompt that reply answers — verbatim, never as markdown.
    * The flip view and the reveal moment both go through it, so the two renderings cannot drift apart.
    */
-  function show_turn(turn: Stored_turn | undefined, reply_html: string, showing_first_page: boolean): void {
-    const first_prompt = showing_first_page ? turn?.user_prompt.trim() ?? "" : "";
-    first_prompt_element.textContent = first_prompt;
-    first_prompt_element.hidden = first_prompt === "";
+  function show_turn(turn: Stored_turn | undefined, reply_html: string): void {
+    turn_prompt.show_prompt(turn?.user_prompt.trim() ?? "");
     reply_container.innerHTML = reply_html;
   }
 
@@ -311,8 +308,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     reveal_button.disabled = true;
     try {
       await mark_turn_revealed(active_conversation_id, revealed.turn.turn_id);
-      // The revealed turn joins the complete ones as the newest, so it is the first page exactly while none precede it.
-      show_turn(revealed.turn, revealed.reply_html, complete_turns.length === 0);
+      show_turn(revealed.turn, revealed.reply_html);
       pending_reveal = null;
       render_waiting_area({ kind: "idle" });
       await reload_to_latest();

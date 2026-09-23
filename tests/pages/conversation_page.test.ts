@@ -30,7 +30,9 @@ vi.mock("@src/conversation_history/sort_conversation_flow", () => ({
   run_sort_conversation_flow: vi.fn(),
 }));
 
-const { read_active_conversation, remove_awaiting_reply_turns } = await import("@src/storage/conversation_store");
+const { read_active_conversation, mark_turn_revealed, remove_awaiting_reply_turns } = await import(
+  "@src/storage/conversation_store"
+);
 const { registered_conversation_turn, dismiss_conversation_turn_failure, start_conversation_turn } = await import(
   "@src/otis/conversation_turn"
 );
@@ -43,6 +45,7 @@ const { clear_stored_api_key, read_stored_api_key, write_stored_api_key } = awai
 );
 
 const read_active_conversation_mock = vi.mocked(read_active_conversation);
+const mark_turn_revealed_mock = vi.mocked(mark_turn_revealed);
 const remove_awaiting_reply_turns_mock = vi.mocked(remove_awaiting_reply_turns);
 const registered_conversation_turn_mock = vi.mocked(registered_conversation_turn);
 const dismiss_conversation_turn_failure_mock = vi.mocked(dismiss_conversation_turn_failure);
@@ -99,8 +102,20 @@ function api_error(status: number, message = "denied"): APIError {
   return new Anthropic.APIError(status, undefined, message, undefined, null);
 }
 
-function first_prompt_of(mount_point: HTMLElement): HTMLElement {
-  return mount_point.querySelector<HTMLElement>(".first-prompt")!;
+function turn_prompt_of(mount_point: HTMLElement): HTMLElement {
+  return mount_point.querySelector<HTMLElement>(".turn-prompt")!;
+}
+
+function turn_prompt_text_of(mount_point: HTMLElement): string | null {
+  return turn_prompt_of(mount_point).querySelector<HTMLElement>(".turn-prompt-text")!.textContent;
+}
+
+function turn_prompt_expanded(mount_point: HTMLElement): boolean {
+  return turn_prompt_of(mount_point).classList.contains("turn-prompt-expanded");
+}
+
+function toggle_turn_prompt(mount_point: HTMLElement): void {
+  turn_prompt_of(mount_point).querySelector<HTMLButtonElement>(".turn-prompt-toggle")!.click();
 }
 
 function reply_text_of(mount_point: HTMLElement): string {
@@ -117,12 +132,14 @@ function flip_forward(mount_point: HTMLElement): void {
 
 const tides = turn("Why do tides happen?", "The moon pulls the near side harder than the far side.");
 const moon = turn("And the far side?", "It is left behind, so the water bulges on both sides.");
+const sun = turn("Does the sun pull too?", "It does, and when it lines up with the moon the tides are highest.");
 
-describe("conversation_page — the first prompt on the first page", () => {
+describe("conversation_page — the turn's prompt on every page", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     create_user("Robin");
+    fixed_action_slot("bottom_centre").replaceChildren();
   });
 
   afterEach(() => {
@@ -130,58 +147,93 @@ describe("conversation_page — the first prompt on the first page", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the opening prompt above the reply on the first page", async () => {
-    const mount_point = await render([tides]);
-    const prompt = first_prompt_of(mount_point);
-    expect(prompt.hidden).toBe(false);
-    expect(prompt.textContent).toBe("Why do tides happen?");
-    expect(reply_text_of(mount_point)).toContain("The moon pulls");
+  it("shows the prompt of the latest turn above its reply, collapsed", async () => {
+    const mount_point = await render([tides, moon, sun]);
+    expect(turn_prompt_of(mount_point).hidden).toBe(false);
+    expect(turn_prompt_text_of(mount_point)).toBe("Does the sun pull too?");
+    expect(turn_prompt_expanded(mount_point)).toBe(false);
+    expect(reply_text_of(mount_point)).toContain("tides are highest");
   });
 
-  it("puts the prompt before the reply it opened", async () => {
+  it("puts the prompt before the reply that answers it", async () => {
     const mount_point = await render([tides]);
-    const order = first_prompt_of(mount_point).compareDocumentPosition(
+    const order = turn_prompt_of(mount_point).compareDocumentPosition(
       mount_point.querySelector<HTMLElement>(".otis-reply")!,
     );
     expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("lands on the last page of a longer conversation, where no prompt is shown", async () => {
-    const mount_point = await render([tides, moon]);
-    expect(first_prompt_of(mount_point).hidden).toBe(true);
+  it("shows each page's own prompt when the person flips back, the first page included, collapsed on every page", async () => {
+    const mount_point = await render([tides, moon, sun]);
+
+    flip_back(mount_point);
+    expect(turn_prompt_text_of(mount_point)).toBe("And the far side?");
+    expect(turn_prompt_expanded(mount_point)).toBe(false);
     expect(reply_text_of(mount_point)).toContain("bulges on both sides");
-  });
-
-  it("brings the prompt back when the person flips back to the first page, and drops it again on the way forward", async () => {
-    const mount_point = await render([tides, moon]);
 
     flip_back(mount_point);
-    expect(first_prompt_of(mount_point).hidden).toBe(false);
-    expect(first_prompt_of(mount_point).textContent).toBe("Why do tides happen?");
+    expect(turn_prompt_of(mount_point).hidden).toBe(false);
+    expect(turn_prompt_text_of(mount_point)).toBe("Why do tides happen?");
+    expect(turn_prompt_expanded(mount_point)).toBe(false);
     expect(reply_text_of(mount_point)).toContain("The moon pulls");
-
-    flip_forward(mount_point);
-    expect(first_prompt_of(mount_point).hidden).toBe(true);
   });
 
-  it("shows the prompt of the first turn only, never the prompt of a later one", async () => {
-    const mount_point = await render([tides, moon]);
+  it("opens every page collapsed, also after the person expanded the prompt on the page before", async () => {
+    const mount_point = await render([tides, moon, sun]);
+    toggle_turn_prompt(mount_point);
+    expect(turn_prompt_expanded(mount_point)).toBe(true);
+
     flip_back(mount_point);
-    expect(first_prompt_of(mount_point).textContent).not.toContain("And the far side?");
+    expect(turn_prompt_expanded(mount_point)).toBe(false);
+
+    toggle_turn_prompt(mount_point);
+    flip_forward(mount_point);
+    expect(turn_prompt_text_of(mount_point)).toBe("Does the sun pull too?");
+    expect(turn_prompt_expanded(mount_point)).toBe(false);
+  });
+
+  it("shows the prompt trimmed of leading and trailing whitespace", async () => {
+    const padded = turn("  \n Why is the sea salty? \n\n", "Rivers carry minerals into it.");
+    const mount_point = await render([padded]);
+    expect(turn_prompt_text_of(mount_point)).toBe("Why is the sea salty?");
   });
 
   it("keeps the person's words verbatim rather than rendering them as markdown", async () => {
     const written_as_markdown = turn("# tides *and* the moon", "A reply.");
     const mount_point = await render([written_as_markdown]);
-    const prompt = first_prompt_of(mount_point);
-    expect(prompt.textContent).toBe("# tides *and* the moon");
+    const prompt = turn_prompt_of(mount_point);
+    expect(turn_prompt_text_of(mount_point)).toBe("# tides *and* the moon");
     expect(prompt.querySelector("h1")).toBeNull();
     expect(prompt.querySelector("em")).toBeNull();
   });
 
   it("shows nothing of a prompt for a conversation with no complete turn", async () => {
     const mount_point = await render([]);
-    expect(first_prompt_of(mount_point).hidden).toBe(true);
+    expect(turn_prompt_of(mount_point).hidden).toBe(true);
+  });
+
+  it("shows the revealed turn's prompt, collapsed, once the person presses Show me", async () => {
+    const ready_turn: Stored_turn = { ...moon, turn_status: "ready_to_reveal" };
+    const mount_point = await render([tides, ready_turn]);
+    await vi.waitFor(() => expect(waiting_kind_of(mount_point)).toBe("ready"));
+    toggle_turn_prompt(mount_point);
+
+    mark_turn_revealed_mock.mockImplementationOnce(async () => {
+      read_active_conversation_mock.mockResolvedValue(conversation([tides, moon]));
+    });
+    fixed_action_slot("bottom_centre").querySelector<HTMLButtonElement>(".fixed-action-reveal")!.click();
+
+    await vi.waitFor(() => expect(waiting_kind_of(mount_point)).toBe("idle"));
+    await vi.waitFor(() => expect(turn_prompt_text_of(mount_point)).toBe("And the far side?"));
+    expect(turn_prompt_expanded(mount_point)).toBe(false);
+    expect(reply_text_of(mount_point)).toContain("bulges on both sides");
+  });
+
+  it("renders no element of the class first-prompt", async () => {
+    const mount_point = await render([tides, moon]);
+    expect(mount_point.querySelector(".first-prompt")).toBeNull();
+    flip_back(mount_point);
+    expect(mount_point.querySelector(".first-prompt")).toBeNull();
   });
 });
 

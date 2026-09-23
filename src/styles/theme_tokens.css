@@ -7,6 +7,7 @@
   --text-measure: var(--measure);
   --wide-column-width: 85%;
   --prompt-box-maximized-height: 75vh;
+  --turn-prompt-expanded-max-height: 15rem;
   --otis-presence-size: 177px;
   --radius: 0.5rem;
   --field-gap: 0.5rem;
