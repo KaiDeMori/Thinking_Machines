@@ -1,6 +1,11 @@
 import { describe, it, expect } from "vitest";
 
-import { build_shelf_regions, first_prompt_line_of, shelf_title_of } from "@src/conversation_history/shelf";
+import {
+  build_shelf_regions,
+  first_prompt_line_of,
+  full_first_prompt_line_of,
+  shelf_title_of,
+} from "@src/conversation_history/shelf";
 import type { Stored_conversation_category } from "@src/storage/conversation_category_store";
 import type { Stored_conversation, Stored_turn } from "@src/storage/conversation_store";
 
@@ -142,5 +147,13 @@ describe("shelf — first_prompt_line_of", () => {
 
   it("is empty for a conversation that has no turn yet", () => {
     expect(first_prompt_line_of(conversation("fresh", "2026-01-01T00:00:00.000Z", { turns: [] }))).toBe("");
+  });
+});
+
+describe("shelf — full_first_prompt_line_of", () => {
+  it("returns an opening beyond the ceiling uncut", () => {
+    const long_prompt = "a".repeat(400);
+    const talk = conversation("talk", "2026-01-01T00:00:00.000Z", { turns: [turn(long_prompt)] });
+    expect(full_first_prompt_line_of(talk)).toBe(long_prompt);
   });
 });

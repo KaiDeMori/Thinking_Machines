@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   history_title_of,
   render_conversation_history_overview,
+  resolve_history_title,
 } from "@src/conversation_history/conversation_history_overview";
 import { format_history_date } from "@src/conversation_history/history_date";
 import type { Stored_conversation_category } from "@src/storage/conversation_category_store";
@@ -86,6 +87,40 @@ describe("conversation_history_overview — render_conversation_history_overview
   it("escapes a stray shown_in_chat marker in a title", () => {
     const tricky = conversation("tricky", "2026-01-01T12:00:00.000Z", { turns: [turn("<shown_in_chat> x")] });
     expect(render_conversation_history_overview([tricky], [])).not.toContain("<shown_in_chat>");
+  });
+
+  it("renders every entry's title through render_title when one is given", () => {
+    const rendered = render_conversation_history_overview([sea, black_holes], [physics], {
+      render_title: (given) => `<${given.conversation_id}>`,
+    });
+    expect(rendered).toContain("- [2026-03-12] <black_holes> (conversation_id: black_holes)");
+    expect(rendered).toContain("- [2026-09-17] <sea> (conversation_id: sea)");
+  });
+});
+
+describe("conversation_history_overview — resolve_history_title", () => {
+  const long_line = "a".repeat(400);
+  const long_opening = conversation("long", "2026-01-01T12:00:00.000Z", { turns: [turn(long_line)] });
+
+  it("keeps a stored title whole", () => {
+    expect(resolve_history_title(black_holes, false)).toEqual({ kind: "whole", text: "Black holes and what falls in" });
+  });
+
+  it("caps a first prompt line beyond the ceiling", () => {
+    expect(resolve_history_title(long_opening, false)).toEqual({
+      kind: "capped",
+      head: "a".repeat(300),
+      stored_length: 400,
+    });
+  });
+
+  it("keeps the same first prompt line whole when uncapped", () => {
+    expect(resolve_history_title(long_opening, true)).toEqual({ kind: "whole", text: long_line });
+  });
+
+  it("names a conversation without a prompt with the placeholder", () => {
+    const blank = conversation("blank", "2026-01-01T12:00:00.000Z", { turns: [] });
+    expect(resolve_history_title(blank, false)).toEqual({ kind: "whole", text: "(untitled)" });
   });
 });
 
