@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
 import type { Message_param } from "@src/anthropic/anthropic_types";
 import { meetings_store_name, open_thinking_machines_database } from "@src/storage/indexed_db";
@@ -9,6 +9,11 @@ import { commit_meeting_turn } from "@src/storage/meeting_turn_commit";
 import { delete_notebook_page_step, read_notebook, write_notebook_page_step } from "@src/storage/notebook_store";
 import { read_person_information, write_person_information_step } from "@src/storage/person_information_store";
 import type { Storage_transaction_step } from "@src/storage/seam/database_seam";
+import {
+  Storage_failure,
+  clear_storage_failure_handler,
+  register_storage_failure_handler,
+} from "@src/storage/seam/storage_failure";
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
@@ -27,6 +32,20 @@ async function put_raw_record(record: unknown): Promise<void> {
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
       transaction.objectStore(meetings_store_name).put(record);
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function get_raw_record(key: IDBValidKey): Promise<unknown> {
+  const database = await open_thinking_machines_database();
+  try {
+    return await new Promise<unknown>((resolve, reject) => {
+      const transaction = database.transaction(meetings_store_name, "readonly");
+      const request = transaction.objectStore(meetings_store_name).get(key);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
     });
   } finally {
     database.close();
@@ -181,7 +200,6 @@ describe("meeting_turn_commit — commit_meeting_turn", () => {
   });
 
   it("a stored meeting whose turn has neither messages nor message_id still reads through read_meeting without error", async () => {
-    // A turn written before commit_meeting_turn's guarantee existed carries neither field; both stay optional on Stored_meeting_turn precisely so a record like this one still reads.
     await put_raw_record({
       user_id: "u1",
       meeting_kind: "meet_otis",
@@ -194,5 +212,72 @@ describe("meeting_turn_commit — commit_meeting_turn", () => {
     expect(meeting?.turns[0].turn_id).toBe("turn-bare");
     expect(meeting?.turns[0].messages).toBeUndefined();
     expect(meeting?.turns[0].message_id).toBeUndefined();
+  });
+
+  it("a commit appending to a stored meeting whose turn has neither messages nor message_id keeps both keys absent on that turn", async () => {
+    await put_raw_record({
+      user_id: "u1",
+      meeting_kind: "meet_otis",
+      wrapped: false,
+      created_at: "2026-01-01T00:00:00.000Z",
+      turns: [{ turn_id: "turn-bare", user_message: "hello", wraps: false, created_at: "2026-01-01T00:00:00.000Z" }],
+    });
+
+    await commit_meeting_turn({
+      user_id: "u1",
+      meeting_kind: "meet_otis",
+      turn: turn({ turn_id: "turn-2" }),
+      closes_meeting: false,
+      staged_steps: [],
+    });
+
+    const raw_meeting = (await get_raw_record(["u1", "meet_otis"])) as { turns: Record<string, unknown>[] };
+    expect(raw_meeting.turns).toHaveLength(2);
+    expect("messages" in raw_meeting.turns[0]).toBe(false);
+    expect("message_id" in raw_meeting.turns[0]).toBe(false);
+    expect(raw_meeting.turns[1]).toEqual(turn({ turn_id: "turn-2" }));
+  });
+
+  describe("a stored meeting that fails validation", () => {
+    let received_failures: Storage_failure[];
+
+    beforeEach(() => {
+      received_failures = [];
+      register_storage_failure_handler((failure) => received_failures.push(failure));
+    });
+
+    afterEach(() => {
+      clear_storage_failure_handler();
+    });
+
+    it("makes the commit raise a Storage_failure naming the field, calls the halt handler once, and writes nothing", async () => {
+      const seed = {
+        user_id: "u1",
+        meeting_kind: "meet_otis",
+        wrapped: "false",
+        created_at: "2026-01-01T00:00:00.000Z",
+        turns: [],
+      };
+      await put_raw_record(seed);
+
+      let caught: unknown;
+      try {
+        await commit_meeting_turn({
+          user_id: "u1",
+          meeting_kind: "meet_otis",
+          turn: turn(),
+          closes_meeting: false,
+          staged_steps: [write_notebook_page_step("u1", "Page", "content")],
+        });
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught).toBeInstanceOf(Storage_failure);
+      expect((caught as Storage_failure).message).toContain('field "wrapped"');
+      expect(received_failures).toHaveLength(1);
+      expect(await get_raw_record(["u1", "meet_otis"])).toEqual(seed);
+      expect(await read_notebook("u1")).toBeNull();
+    });
   });
 });

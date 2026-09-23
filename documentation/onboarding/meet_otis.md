@@ -6,7 +6,7 @@ The final onboarding beat and the bootstrap of the person information (`Who I'm 
 
 Otis introduces itself first — anything else would be impolite. Its opening words are fixed interface copy per locale (`otis_opening_paragraphs`), rendered fresh every request as the meeting's opening exchange (`render_meeting_opening`) rather than stored; the model speaks only from the user's first answer onward. The opening is a brief, honest self-introduction and one open question, "who are you?", held wide — anything counts, and the user decides what the answer means. The opening deliberately ends on the bare question, with no hint list.
 
-Under that opening question, and only there, sits an **"I'd rather not say at the moment"** button: the complete, costless no. Its label is sent verbatim as the closing message and wraps the meeting. Once the user has said something, the button retires (it hides once the conversation has more than one turn) and closing becomes Otis's job.
+Under that opening question, and only there, sits an **"I'd rather not say at the moment"** button: the complete, costless no. Its label is sent verbatim as the closing message and wraps the meeting. Once the user has said something, the button retires (it hides once the meeting holds a stored turn) and closing becomes Otis's job.
 
 One round of gathering is enough. By default Otis closes right after the first answer, staying only when the user plainly wants to keep talking. The meeting is banter-light, so it stays quick — no heavy deferred-reveal gate here.
 

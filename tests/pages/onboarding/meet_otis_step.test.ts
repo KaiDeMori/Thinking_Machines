@@ -305,6 +305,9 @@ describe("meet_otis_step — submit_new_turn", () => {
     prompt_input_of(mount_point).value = "";
     send_button_of(mount_point).click();
 
+    // A started turn disables Send synchronously, before its first await, while the model request itself only starts after awaits; so both are checked, the second after pending work has had a chance to run.
+    expect(send_button_of(mount_point).disabled).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(run_otis_tool_turn_mock).toHaveBeenCalledTimes(1);
   });
 

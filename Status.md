@@ -8,7 +8,9 @@ The application is deployed, publicly reachable, and in daily use. The conversat
 
 What exists is documented in `documentation/`, starting at `documentation/INDEX.md`. What does not exist yet is in `documentation/roadmap_and_milestones.md`, the only place `[OPEN]` items live. The code is the ground truth for both.
 
-The milestone "Unsent prompts and atomic turns" is closed: built, tested, and browser-checked — `documentation/platform/data_and_storage.md`, Unsent prompts and atomic turns. Within the current milestone, `meeting_without_resume` is built — `documentation/onboarding/meet_otis.md`. The milestone's tests are reconciled in its closing step, not per step.
+The milestone "Unsent prompts and atomic turns" is closed: built, tested, and browser-checked — `documentation/platform/data_and_storage.md`, Unsent prompts and atomic turns. Within the current milestone, `meeting_without_resume` is built — `documentation/onboarding/meet_otis.md` — and so is the atomic meeting turn, under which a failed turn leaves no trace — `documentation/platform/data_and_storage.md`, The atomic meeting turn. The atomic meeting turn brought its own tests; the rest of the milestone's tests are reconciled in its closing step.
+
+Until the next step lands, a failed first typed turn in the meeting shows the rather-not-say button again.
 
 ## Current Milestone
 
@@ -16,7 +18,7 @@ The milestone "Unsent prompts and atomic turns" is closed: built, tested, and br
 
 ## Next step
 
-"A failed turn leaves no trace"
+"The rather-not-say offer is spent at the first Send"
 
 ## Pointers
 

@@ -11,7 +11,7 @@ import {
 } from "@src/storage/seam/storage_failure";
 
 describe("meeting_store — build_meeting_turn_record", () => {
-  it("persists the user's words immediately, with the reply still open", () => {
+  it("builds a turn with the user's words, a turn_id, and a created_at, and neither messages nor message_id", () => {
     const turn = build_meeting_turn_record("(I sit down on the rock beside you.)", false);
     expect(turn.user_message).toBe("(I sit down on the rock beside you.)");
     expect(turn.wraps).toBe(false);
@@ -21,7 +21,7 @@ describe("meeting_store — build_meeting_turn_record", () => {
     expect(turn.message_id).toBeUndefined();
   });
 
-  it("carries the closing-message marker, so an interrupted close resumes as a pending wrap", () => {
+  it("carries the wraps flag it is given", () => {
     expect(build_meeting_turn_record("I'm ready to begin.", true).wraps).toBe(true);
   });
 });

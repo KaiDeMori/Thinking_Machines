@@ -170,7 +170,7 @@ Not staged: the usage ledger (`record_model_usage`), which records every respons
 
 ### The atomic meeting turn
 
-- Send starts the turn in `submit_new_turn` (`src/pages/onboarding/meet_otis_step.ts`). Nothing is written at Send, and the pending turn exists in memory only.
+- Send or the rather-not-say button starts the turn in `submit_new_turn` (`src/pages/onboarding/meet_otis_step.ts`). Nothing is written at Send, and the pending turn exists in memory only.
 - During the turn, the notebook and person-information tools stage their writes in the turn's own `Turn_write_set`, and a read inside the same turn sees the turn's own staged writes. The meeting composes no history bundle, so it stages no history write.
 - On `reply_ready`, `commit_meeting_turn` (`src/storage/meeting_turn_commit.ts`) writes, in one transaction over `meetings`, `notebooks`, and `person_information`: the complete turn first — `user_message`, `wraps`, `messages`, `message_id` — through `append_meeting_turn_step`, which creates the meeting record on the first turn and sets `wrapped` when the turn closes the meeting; then the staged writes in staging order.
 - Any other outcome — an absent API key, an outcome other than `reply_ready`, or a throw — writes nothing. A message the person typed returns to the textarea exactly as it was at Send. A failed rather-not-say turn writes nothing to the textarea.
