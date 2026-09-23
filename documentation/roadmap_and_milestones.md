@@ -35,13 +35,21 @@ Three rules below turn on this boundary rather than on the person leaving:
 
 #### A failed turn leaves no trace
 
-A turn that reaches no stored reply — an absent API key, an outcome other than `reply_ready`, or a throw — has its record removed from the meeting. A turn the person typed returns its text to the textarea, and they send again as an ordinary new turn. Only a reload restarts the meeting.
+A meeting turn is binary, like a conversation turn: either it ends in `reply_ready` and everything it wrote lands in one transaction, or nothing is stored. Nothing is written at Send.
+
+- The notebook and person-information tools stage their writes in a `Turn_write_set` instead of writing through `direct_otis_tool_storage`. A read inside the turn sees the turn's own staged writes.
+- On `reply_ready`, one transaction over `meetings`, `notebooks`, and `person_information` appends the complete turn first — `user_message`, `wraps`, `messages`, `message_id` — sets `wrapped` when the turn closes the meeting, and then replays the staged writes in staging order. The first successful turn creates the meeting record.
+- Any other outcome — an absent API key, an outcome other than `reply_ready`, or a throw — writes nothing. The pending turn exists in memory only.
+
+A turn the person typed returns its text to the textarea, and they send again as an ordinary new turn. Only a reload restarts the meeting.
 
 A failed rather-not-say turn returns nothing to the textarea, because its text is the button's own label rather than something the person wrote. The textarea stays empty and the offer stays available, which is correct: the decision to stop never took effect.
 
-This needs a turn removal in `src/storage/meeting_store.ts` beside `append_meeting_turn`, built on the same `mutate_meeting`. A removal that itself fails reports the error and leaves the record, which `meeting_without_resume` discards on the next load.
+No pending turn is ever stored. The commit replaces `append_meeting_turn`, `store_meeting_reply`, and `Meeting_turn_absent_error`. `trailing_pending_turn` and both of its call sites go, and with them the retry that an empty Send performed.
 
-No pending turn then survives a turn's completion, so `trailing_pending_turn` and both of its call sites go, and with them the retry that an empty Send performed.
+The stored shape does not change. `validate_stored_meeting_turn` keeps `messages` and `message_id` optional and `is_meeting_wrapped` stays as it is, because stored meetings may hold turns written before this step; requiring either field is a breaking change.
+
+Every documentation statement that the meeting's tools write immediately, or that the meeting is outside the atomic turn, is replaced.
 
 #### Send is disabled on whitespace alone
 
