@@ -14,7 +14,7 @@ The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect
 - The analysis of the meeting's defects, with the rule decided for each, is `Tasks/meeting_polish.md`.
 - `determine_initial_route` (`src/initial_route.ts`) routes to `technical_config` when `read_stored_api_key()` returns `null`, before it reads the onboarding resume step. A load therefore never enters the meeting without an API key.
 - `classify_http_status` (`src/anthropic/model_response_outcome.ts`) maps both 401 and 403 to `access_rejected`.
-- `clear_stored_api_key` (`src/storage/technical_config_storage.ts`) removes the stored entry, and no code in `src/` calls it.
+- `clear_stored_api_key` (`src/storage/technical_config_storage.ts`) removes the stored entry.
 - Anthropic documents HTTP 401 `authentication_error` as an API key that is malformed, revoked, or expired, and HTTP 403 `permission_error` as an API key without permission for the requested resource ([Claude API errors](https://platform.claude.com/docs/en/api/errors)).
 - `interpret_connection_failure` (`src/anthropic/connection_outcome.ts`) maps HTTP 401 on the connection test to `invalid_api_key`.
 - Three catch sites receive every failed request that uses the stored API key, apart from the connection test and the console helpers under `src/dev/`:
@@ -35,7 +35,6 @@ The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect
 - The `autofocus` attribute focuses only the first autofocus element of a document load, not an element that a page inserts later ([MDN, autofocus](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/autofocus)).
 - API key formats, verified by the user from secret-scanner rules: an Anthropic standard API key starts with `sk-ant-api03-` and has 108 characters; every Anthropic API key starts with `sk-ant-`. An OpenAI API key starts with `sk-proj-`, `sk-svcacct-`, or `sk-admin-`, and its body contains the marker `T3BlbkFJ`.
 - With no stored API key, `render_technical_config_page` runs in first-startup mode (`is_first_startup`): after a successful test it calls `preload_then_enter(navigate, determine_initial_route())`.
-- `home_action_for` and `configuration_action_for` (`src/ui/fixed_actions.ts`) show Home and Configuration on `technical_config` whenever a current user exists, whether or not an API key is stored.
 - `render_onboarding_step` (`src/pages/onboarding/onboarding.ts`) saves the onboarding resume step for `visual_representation`, `welcome`, and `meet_otis`, and only the meeting's forward step calls `clear_onboarding_resume_step`.
 
 ## Decisions
@@ -170,6 +169,6 @@ The API key input shows a whole Anthropic API key at once in the code font, and 
 
 ### Test reconciliation
 
-State: `open`. Plan: none.
+State: `built`. Plan: none.
 
 Restores green and re-asserts the intended behaviour of every step of this milestone. The built steps brought their own tests.
