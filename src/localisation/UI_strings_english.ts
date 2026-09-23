@@ -170,6 +170,14 @@ export const UI_strings_english = {
     API_key_removed_alert:
       "The API key is invalid. This means that this key is no longer accepted by Anthropic. You can " +
       "re-try your key or enter a new one on the Technical Configuration page.",
+    API_key_removal_notice:
+      "The previous API key was invalid. This means that this key is no longer accepted by Anthropic. You can " +
+      "re-try your key or enter a new one.",
+    check_message_OpenAI_API_key:
+      "This is an OpenAI API key. This field needs an Anthropic API key. Anthropic API keys start with sk-ant-.",
+    check_message_not_Anthropic_API_key: "This is not an Anthropic API key. Anthropic API keys start with sk-ant-.",
+    check_message_wrong_length: (expected_length) =>
+      `The API key has the wrong length. An Anthropic API key has ${expected_length} characters. Make sure you copy all characters.`,
     connection_failed: (detail) => `Connection failed. ${detail}`,
     caching_heading: "Caching",
     cache_label: "Prompt caching",

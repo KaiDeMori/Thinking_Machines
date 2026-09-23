@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => {
   const actual = await import_original<typeof import("@src/anthropic/anthropic_client_seam")>();
@@ -16,6 +16,7 @@ import {
   read_selected_otis_model,
   read_selected_reasoning_effort,
   read_stored_api_key,
+  set_API_key_removal_flag,
   write_model_selection_revealed,
   write_stored_api_key,
 } from "@src/storage/technical_config_storage";
@@ -34,13 +35,36 @@ function render(): { page: HTMLElement; navigate: ReturnType<typeof vi.fn> } {
   return { page, navigate };
 }
 
-function enter_key_and_test(page: HTMLElement): void {
-  const key_input = page.querySelector<HTMLInputElement>("#anthropic_api_key_input")!;
-  key_input.value = well_formed_key;
-  key_input.dispatchEvent(new Event("input"));
-  const test_button = Array.from(page.querySelectorAll("button")).find(
+function key_input_of(page: HTMLElement): HTMLTextAreaElement {
+  return page.querySelector<HTMLTextAreaElement>("#anthropic_api_key_input")!;
+}
+
+function test_button_of(page: HTMLElement): HTMLButtonElement {
+  return Array.from(page.querySelectorAll("button")).find(
     (button) => button.textContent === text.technical_config.test,
   )!;
+}
+
+// The line under the API key input: the paragraph directly after Test.
+function line_of(page: HTMLElement): HTMLElement {
+  return test_button_of(page).nextElementSibling as HTMLElement;
+}
+
+// Writing .value directly fires no input event; this dispatches the one a real keystroke or paste would.
+function type_into(page: HTMLElement, value: string): void {
+  const key_input = key_input_of(page);
+  key_input.value = value;
+  key_input.dispatchEvent(new Event("input"));
+}
+
+// "sk-ant-" followed by as many "A" as make the whole value `length` characters long.
+function key_of_length(length: number): string {
+  return "sk-ant-" + "A".repeat(length - 7);
+}
+
+function enter_key_and_test(page: HTMLElement): void {
+  type_into(page, well_formed_key);
+  const test_button = test_button_of(page);
   expect(test_button.disabled).toBe(false);
   test_button.click();
 }
@@ -108,19 +132,102 @@ describe("technical_config_page — render_technical_config_page", () => {
 describe("technical_config_page — the API key input", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    verify_mock.mockReset();
+    preload_mock.mockReset();
   });
 
-  it("is a text input with spellcheck off", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("is a textarea sized for a whole key, with spellcheck and autocomplete off, marked as a single-line field", () => {
     const { page } = render();
-    const key_input = page.querySelector<HTMLInputElement>("#anthropic_api_key_input")!;
-    expect(key_input.type).toBe("text");
+    const key_input = key_input_of(page);
+    expect(key_input.tagName).toBe("TEXTAREA");
+    expect(key_input.rows).toBe(3);
+    expect(key_input.cols).toBe(38);
+    expect(key_input.maxLength).toBe(120);
+    expect(key_input.wrap).toBe("soft");
     expect(key_input.spellcheck).toBe(false);
+    expect(key_input.autocomplete).toBe("off");
+    expect(key_input.placeholder).toBe("sk-ant-…");
+    expect(key_input.dataset.singleLine).toBeDefined();
   });
 
   it("holds an empty value when no API key is stored", () => {
     const { page } = render();
-    const key_input = page.querySelector<HTMLInputElement>("#anthropic_api_key_input")!;
-    expect(key_input.value).toBe("");
+    expect(key_input_of(page).value).toBe("");
+  });
+
+  it("is focused once the page is rendered into the document", () => {
+    const page = document.createElement("main");
+    document.body.append(page);
+    render_technical_config_page(page, vi.fn());
+    expect(document.activeElement).toBe(key_input_of(page));
+  });
+
+  it("shows the removal notice when no API key is stored and the API key removal flag is set", () => {
+    set_API_key_removal_flag();
+    const { page } = render();
+    expect(line_of(page).textContent).toBe(text.technical_config.API_key_removal_notice);
+  });
+
+  it("shows an empty line when no API key is stored and the API key removal flag is not set", () => {
+    const { page } = render();
+    expect(line_of(page).textContent).toBe("");
+  });
+
+  it("shows the removal notice again once the input is cleared after typing", () => {
+    set_API_key_removal_flag();
+    const { page } = render();
+    type_into(page, key_of_length(50));
+    expect(line_of(page).textContent).not.toBe(text.technical_config.API_key_removal_notice);
+    type_into(page, "");
+    expect(line_of(page).textContent).toBe(text.technical_config.API_key_removal_notice);
+  });
+
+  it.each([
+    ["an OpenAI API key", "sk-proj-abc", () => text.technical_config.check_message_OpenAI_API_key],
+    ["a value that is no Anthropic API key", "hello", () => text.technical_config.check_message_not_Anthropic_API_key],
+    ["an sk-ant- value of 50 characters", key_of_length(50), () => text.technical_config.check_message_wrong_length(108)],
+  ])("for %s shows its check message and marks the input", (_label, value, expected_message) => {
+    const { page } = render();
+    type_into(page, value);
+    expect(line_of(page).textContent).toBe(expected_message());
+    expect(key_input_of(page).classList.contains("shows-check-message")).toBe(true);
+    expect(test_button_of(page).disabled).toBe(true);
+  });
+
+  it("for a leading part of sk-ant- shows an empty line and does not mark the input", () => {
+    const { page } = render();
+    type_into(page, "sk-an");
+    expect(line_of(page).textContent).toBe("");
+    expect(key_input_of(page).classList.contains("shows-check-message")).toBe(false);
+  });
+
+  it("for an sk-ant- value of 108 characters shows an empty line, does not mark the input, and enables Test", () => {
+    const { page } = render();
+    type_into(page, key_of_length(108));
+    expect(line_of(page).textContent).toBe("");
+    expect(key_input_of(page).classList.contains("shows-check-message")).toBe(false);
+    expect(test_button_of(page).disabled).toBe(false);
+  });
+
+  it("removes a pasted line break from the value and enables Test for the key it leaves", () => {
+    const { page } = render();
+    const key = key_of_length(108);
+    type_into(page, key.slice(0, 54) + "\n" + key.slice(54));
+    expect(key_input_of(page).value).toBe(key);
+    expect(test_button_of(page).disabled).toBe(false);
+  });
+
+  it("keeps the outcome of a failed Test until the next change of the input, which replaces it", async () => {
+    verify_mock.mockResolvedValue({ status: "invalid_api_key" });
+    const { page } = render();
+    enter_key_and_test(page);
+    await vi.waitFor(() => expect(line_of(page).textContent).toBe(text.technical_config.invalid_key));
+    type_into(page, key_of_length(50));
+    expect(line_of(page).textContent).toBe(text.technical_config.check_message_wrong_length(108));
   });
 });
 

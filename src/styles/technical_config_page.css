@@ -1,0 +1,12 @@
+/* cols and rows size the field so that a whole API key shows at once; break-all lets every character start a row, because a key has no spaces and would otherwise break only after "-" and "_". */
+.api-key-input {
+  width: auto;
+  min-height: 0;
+  resize: none;
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
+.api-key-input.shows-check-message {
+  border-color: var(--color-danger);
+}

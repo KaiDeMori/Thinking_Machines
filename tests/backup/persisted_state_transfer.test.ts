@@ -8,7 +8,10 @@ import {
 } from "@src/backup/persisted_state_transfer";
 import {
   anthropic_api_key_storage_key,
+  API_key_removal_flag_storage_key,
+  read_API_key_removal_flag,
   read_stored_api_key,
+  set_API_key_removal_flag,
   write_stored_api_key,
 } from "@src/storage/technical_config_storage";
 
@@ -46,6 +49,12 @@ describe("persisted_state_transfer — read_backed_up_local_storage", () => {
     window.localStorage.setItem(current_user_key, "u1");
     expect(read_backed_up_local_storage()).toEqual({ [current_user_key]: "u1" });
   });
+
+  it("leaves the API key removal flag out although it carries the prefix", () => {
+    set_API_key_removal_flag();
+    window.localStorage.setItem(current_user_key, "u1");
+    expect(read_backed_up_local_storage()).toEqual({ [current_user_key]: "u1" });
+  });
 });
 
 describe("persisted_state_transfer — replace_backed_up_local_storage", () => {
@@ -66,6 +75,17 @@ describe("persisted_state_transfer — replace_backed_up_local_storage", () => {
     write_stored_api_key("sk-ant-installed");
     replace_backed_up_local_storage({ [anthropic_api_key_storage_key]: "sk-ant-from-archive", [users_key]: "[]" });
     expect(read_stored_api_key()).toBe("sk-ant-installed");
+  });
+
+  it("keeps a set API key removal flag set when the archive lacks its entry", () => {
+    set_API_key_removal_flag();
+    replace_backed_up_local_storage({ [users_key]: "[]" });
+    expect(read_API_key_removal_flag()).toBe(true);
+  });
+
+  it("ignores an API key removal flag entry the archive carries", () => {
+    replace_backed_up_local_storage({ [API_key_removal_flag_storage_key]: "true", [users_key]: "[]" });
+    expect(read_API_key_removal_flag()).toBe(false);
   });
 
   it("never plants an entry outside the app prefix and leaves existing ones alone", () => {

@@ -29,6 +29,7 @@ Keyboard:
 
 - `Enter` in a single-line field activates the field's button.
 - `Ctrl+Enter` in a multi-line field sends it. `Enter` alone inserts a line break.
+- `Anthropic API Key` shows a long API key over several lines but takes no line break: `Enter` and `Ctrl+Enter` both press `Test`.
 - `Escape` leaves a thinking visual, minimizes a maximized prompt box, cancels a dialog, and closes the diagnostics log.
 - `Ctrl+Shift+F` opens the diagnostics log on any page.
 
@@ -42,7 +43,7 @@ The first time Otis opens in a browser, it asks for the API key. The steps run i
 
 The section `Restore a backup` on this page is present while no user exists, so a backup can be restored before any API key is entered. The page then reloads and asks for the API key. The API key is never exported to a backup file.
 
-Otis asks for the API key again when Anthropic rejects the stored API key as invalid, for example after it was revoked or has expired. Otis then removes the stored API key, shows "The API key is invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one on the Technical Configuration page." in a dialog, and opens `Configuration → Technical Configuration`. A successful `Test` returns to where the user was: an open conversation comes back with its unsent prompt in the prompt box, and `Meet Otis` starts again from Otis's first question. During onboarding the page offers neither `Home` nor `Configuration`; after onboarding it offers both, so conversations and backups are reachable without an API key.
+Otis asks for the API key again when Anthropic rejects the stored API key as invalid, for example after it was revoked or has expired. Otis then removes the stored API key, shows "The API key is invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one on the Technical Configuration page." in a dialog, and opens `Configuration → Technical Configuration`. Until a new API key is stored, that page shows "The previous API key was invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one." under the empty `Anthropic API Key` field, also after a reload or a browser restart. A successful `Test` returns to where the user was: an open conversation comes back with its unsent prompt in the prompt box, and `Meet Otis` starts again from Otis's first question. During onboarding the page offers neither `Home` nor `Configuration`; after onboarding it offers both, so conversations and backups are reachable without an API key.
 
 ## Onboarding
 
@@ -131,7 +132,15 @@ The username is the one shown under `Configuration → Users`.
 
 `Configuration → Technical Configuration` holds the settings shared by every user of this browser.
 
-`Anthropic API Key` holds the API key in plain text, with `Test` to check and store it. `Test` is available once the field holds a well-formed Anthropic API key, which begins with `sk-ant-api03-`.
+`Anthropic API Key` holds the API key in plain text, with `Test` to check and store it. The field is large enough to show a whole API key at once. `Test` is available once the field holds a value that begins with `sk-ant-` and has 108 characters; Anthropic's answer to `Test` decides everything else.
+
+While the field holds something else, a sentence under it names the problem, and the field's border takes the theme's warning colour:
+
+- "This is an OpenAI API key. This field needs an Anthropic API key. Anthropic API keys start with sk-ant-."
+- "This is not an Anthropic API key. Anthropic API keys start with sk-ant-."
+- "The API key has the wrong length. An Anthropic API key has 108 characters. Make sure you copy all characters."
+
+While the field holds only the first characters of `sk-ant-`, nothing is shown.
 
 `Prompt caching` selects Anthropic's prompt caching for every conversation in this browser. Anthropic's documentation describes the mechanism and its pricing. The default suits ordinary use; users familiar with prompt caching may adjust it at any time.
 

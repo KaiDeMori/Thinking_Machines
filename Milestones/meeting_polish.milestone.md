@@ -5,6 +5,7 @@ The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect
 ## Vocabulary
 
 - Confirmed-invalid API key — the stored API key once a request made with it has returned HTTP 401, as opposed to the `access_rejected` arm, which also covers HTTP 403.
+- API key removal flag, `API_key_removal_flag` — the localStorage entry that records that a confirmed-invalid API key was removed and that no API key has been stored since.
 - Removal notice — the sentence under the API key input that tells the person that their previous API key was removed as a confirmed-invalid API key.
 - Check message — the sentence under the API key input that names what is wrong with the input's content before `Test` runs.
 
@@ -25,10 +26,8 @@ The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect
 - An active thinking visual holds document-level state until `deactivate` (`src/thinking_visuals/thinking_visual_overlay.ts`): `overflow: hidden` on the document root, the `thinkingVisualActive` data attribute that hides the fixed actions, and a document `keydown` listener. The conversation page deactivates the overlay on a failed turn and keeps it active in its rest state (`finish`) on a ready turn.
 - The sort dialog is appended to `document.body` and opened with `showModal` (`src/conversation_history/sort_conversation_dialog.ts`). Escape, a backdrop click, and Cancel close it through one teardown path.
 - `follow_registered_turn` (`src/pages/conversation_page.ts`) renders a failed turn and drops its registration at once (`dismiss_conversation_turn_failure`), so a failure the page has shown does not show again on return.
-- `render_technical_config_page` (`src/pages/technical_config_page.ts`) renders the API key input as an `input` with `type = "text"` and `spellcheck` off. `is_well_formed_anthropic_api_key` (`src/anthropic/api_key_format.ts`) keeps `Test` disabled for anything other than `sk-ant-api03-` followed by 95 characters, after trimming.
-- `outcome_line` in `render_technical_config_page` changes only when `Test` runs. The input's `input` listener refreshes only whether `Test` is disabled.
 - `write_stored_api_key` (`src/storage/technical_config_storage.ts`) has one caller: `run_connection_test`, after `connection_ok`.
-- `persisted_state_transfer.ts` (`src/backup/`) backs up and restores every localStorage entry whose key starts with `thinking_machines.`, except the keys in `local_storage_keys_left_alone`, which holds only `anthropic_api_key_storage_key`.
+- `persisted_state_transfer.ts` (`src/backup/`) backs up and restores every localStorage entry whose key starts with `thinking_machines.`, except the keys in `local_storage_keys_left_alone`.
 - A backup restored on `technical_config` of a fresh install leaves users and no API key: the page offers the restore while no user exists (`render_technical_config_page`, `build_restore_backup_control`).
 - `install_submit_shortcuts` (`src/input_shortcuts.ts`) clicks the nearest enabled `button[data-submit-shortcut]` on Enter without Shift in a single-line `input`, and on `Ctrl+Enter` in a `textarea`. When the button is disabled or missing, the handler leaves the key event untouched.
 - The global rules for `textarea` and `input` in `src/styles/app.css` set `width: 100%`, and for `textarea` `min-height: 6.5rem` and `resize: vertical`.
@@ -127,26 +126,26 @@ The unload guard runs from the opening until `commit_meeting_turn` sets `wrapped
 
 ### The API key page explains a removed API key
 
-State: `open`. Plan: none.
+State: `built`. Plan: none.
 
-After a confirmed-invalid API key was removed, `technical_config` shows the removal notice under the API key input until an API key is stored again.
+After a confirmed-invalid API key was removed, `technical_config` shows the removal notice under the API key input until an API key is stored again. Documented in `documentation/platform/model_providers.md`, API key and cost; the flag in `documentation/platform/data_and_storage.md`, localStorage and sessionStorage, Unreadable stored data, and What the backup holds; for Otis in `documentation/Otis_Manual.md`, First startup.
 
 - The removal notice is a new string in the three catalogs:
   - English: "The previous API key was invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one."
   - German: "Der vorherige API-Key war ungültig. Das bedeutet, dass Anthropic diesen API-Key nicht mehr akzeptiert. Du kannst es erneut mit deinem API-Key versuchen oder einen neuen eingeben."
   - Spanish: "La clave de API anterior no era válida. Esto significa que Anthropic ya no acepta esta clave. Puedes volver a probar tu clave o introducir una nueva."
 - The alert of `remove_confirmed_invalid_API_key` stays as it is, because it explains why the page changes, and it is the only signal when no page owns the request.
-- A localStorage entry marks the removal, because the mark describes the stored API key and shares its lifetime: `remove_confirmed_invalid_API_key` sets it together with `clear_stored_api_key`, and `write_stored_api_key` removes it. The mark survives a reload and a browser restart, so the next load after a removal that no page owned shows the removal notice too.
-- The mark is not derived from "no API key while a user exists", because a backup restored into a fresh install leaves users and no API key, and the page would then name a rejection that never happened.
-- The mark's key joins `local_storage_keys_left_alone`, like the API key, so no backup carries it and no restore changes it.
+- The API key removal flag records the removal in localStorage, because the flag describes the stored API key and shares its lifetime: `remove_confirmed_invalid_API_key` sets it together with `clear_stored_api_key`, and `write_stored_api_key` removes it. The flag survives a reload and a browser restart, so the next load after a removal that no page owned shows the removal notice too.
+- The flag is not derived from "no API key while a user exists", because a backup restored into a fresh install leaves users and no API key, and the page would then name a rejection that never happened.
+- The flag's key joins `local_storage_keys_left_alone`, like the API key, so no backup carries it and no restore changes it.
 - `documentation/Otis_Manual.md` quotes the removal notice in First startup.
-- Boundary with "The API key input shows and checks the whole key": both write `outcome_line`. The removal notice is what it shows for an empty input while the mark is set.
+- Boundary with "The API key input shows and checks the whole key": both write `outcome_line`. The removal notice is what it shows for an empty input while the flag is set.
 
 ### The API key input shows and checks the whole key
 
-State: `open`. Plan: none.
+State: `built`. Plan: none.
 
-The API key input shows a whole Anthropic API key at once in the code font, and on every change of its content a check message names what is wrong with it.
+The API key input shows a whole Anthropic API key at once in the code font, and on every change of its content a check message names what is wrong with it. Documented in `documentation/platform/model_providers.md`, API key and cost; the page in `documentation/experience/application_flow.md`, the Technical config bullet; for Otis in `documentation/Otis_Manual.md`, Navigation and Technical Configuration.
 
 - The input is a `textarea` with the id `anthropic_api_key_input`, `rows` 3, `cols` 38, `maxlength` 120, `wrap` soft, `spellcheck` off, `autocomplete` off, and the placeholder `sk-ant-…`. It remains a plain text field, as "A confirmed-invalid API key is removed" decided.
 - Its own CSS rule overrides the global `width: 100%` and `min-height`, and sets `resize: none`, `font-family: var(--font-mono)`, and `word-break: break-all`, because without it the lines break at `_` and `-`.
@@ -167,7 +166,7 @@ The API key input shows a whole Anthropic API key at once in the code font, and 
 - The input's border takes `--color-danger` exactly while a check message shows.
 - `outcome_line` shows the check message for the current content, or the removal notice for an empty input, until `Test` runs. `Test`'s outcome then replaces it, and the next change of the content replaces the outcome.
 - `documentation/Otis_Manual.md` quotes every check message in Technical Configuration, together with when `Test` is available and what Enter and `Ctrl+Enter` do in the API key input.
-- Boundary with "The API key page explains a removed API key": that step owns the mark and the removal notice; this step owns what `outcome_line` shows for any content.
+- Boundary with "The API key page explains a removed API key": that step owns the flag and the removal notice; this step owns what `outcome_line` shows for any content.
 
 ### Test reconciliation
 

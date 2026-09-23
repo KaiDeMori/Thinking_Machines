@@ -7,6 +7,7 @@ import { UI_strings_deutsch } from "@src/localisation/UI_strings_deutsch";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
 import {
   anthropic_api_key_storage_key,
+  read_API_key_removal_flag,
   read_stored_api_key,
   write_stored_api_key,
 } from "@src/storage/technical_config_storage";
@@ -95,6 +96,24 @@ describe("remove_confirmed_invalid_API_key", () => {
     remove_confirmed_invalid_API_key("K", new TypeError("not an APIError"));
     expect(read_stored_api_key()).toBe("K");
     expect(alert_spy).not.toHaveBeenCalled();
+  });
+
+  it("sets the API key removal flag on a matching HTTP 401", () => {
+    write_stored_api_key("K");
+    remove_confirmed_invalid_API_key("K", api_error(401));
+    expect(read_API_key_removal_flag()).toBe(true);
+  });
+
+  it("leaves the API key removal flag unset on HTTP 403", () => {
+    write_stored_api_key("K");
+    remove_confirmed_invalid_API_key("K", api_error(403));
+    expect(read_API_key_removal_flag()).toBe(false);
+  });
+
+  it("leaves the API key removal flag unset on HTTP 401 for a key other than the stored one", () => {
+    write_stored_api_key("K2");
+    remove_confirmed_invalid_API_key("K", api_error(401));
+    expect(read_API_key_removal_flag()).toBe(false);
   });
 
   it("removes the entry and alerts exactly once when two HTTP 401s for the same key arrive in a row", () => {

@@ -32,10 +32,13 @@ export function install_submit_shortcuts(): void {
 
 function handle_keydown(event: KeyboardEvent): void {
   const target = event.target;
-  const is_textarea = target instanceof HTMLTextAreaElement;
+  // A single-line textarea shows one long value, such as an API key, over several rows; it takes Enter like a single-line input and never a line break.
+  const is_single_line_textarea = target instanceof HTMLTextAreaElement && target.dataset.singleLine !== undefined;
+  const is_textarea = target instanceof HTMLTextAreaElement && !is_single_line_textarea;
   const is_single_line_text =
-    target instanceof HTMLInputElement && single_line_input_types.has(target.type);
+    (target instanceof HTMLInputElement && single_line_input_types.has(target.type)) || is_single_line_textarea;
   if (!is_textarea && !is_single_line_text) return;
+  if (is_single_line_textarea && event.key === "Enter" && !event.isComposing) event.preventDefault();
 
   const submit = should_submit_on_key({
     key: event.key,

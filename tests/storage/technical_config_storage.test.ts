@@ -15,6 +15,8 @@ import {
   write_selected_otis_model,
   read_selected_reasoning_effort,
   write_selected_reasoning_effort,
+  read_API_key_removal_flag,
+  set_API_key_removal_flag,
 } from "@src/storage/technical_config_storage";
 
 describe("technical_config_storage", () => {
@@ -41,6 +43,33 @@ describe("technical_config_storage", () => {
     write_stored_api_key("sk-ant-test-key");
     clear_stored_api_key();
     expect(read_stored_api_key()).toBeNull();
+  });
+});
+
+describe("API key removal flag", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("is not set when no entry exists", () => {
+    expect(read_API_key_removal_flag()).toBe(false);
+  });
+
+  it("is set after set_API_key_removal_flag", () => {
+    set_API_key_removal_flag();
+    expect(read_API_key_removal_flag()).toBe(true);
+  });
+
+  it("is removed when an API key is stored", () => {
+    set_API_key_removal_flag();
+    write_stored_api_key("K");
+    expect(read_API_key_removal_flag()).toBe(false);
+  });
+
+  it("stays set when the stored API key is cleared", () => {
+    set_API_key_removal_flag();
+    clear_stored_api_key();
+    expect(read_API_key_removal_flag()).toBe(true);
   });
 });
 

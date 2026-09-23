@@ -1,5 +1,5 @@
 import { await_request, open_thinking_machines_database } from "../storage/indexed_db";
-import { anthropic_api_key_storage_key } from "../storage/technical_config_storage";
+import { anthropic_api_key_storage_key, API_key_removal_flag_storage_key } from "../storage/technical_config_storage";
 import { log_uncaught_error } from "../diagnostics/file_log";
 import { describe_thrown_value } from "../diagnostics/uncaught_error_logging";
 import { Database_upgrade_refused, report_database_upgrade_refusal } from "../storage/database_upgrade_refusal";
@@ -12,7 +12,7 @@ import { Database_upgrade_refused, report_database_upgrade_refusal } from "../st
 const backed_up_local_storage_prefix = "thinking_machines.";
 
 // Per install, never part of an archive, and untouched by a restore.
-const local_storage_keys_left_alone: readonly string[] = [anthropic_api_key_storage_key];
+const local_storage_keys_left_alone: readonly string[] = [anthropic_api_key_storage_key, API_key_removal_flag_storage_key];
 
 /** The archive names a set of object stores the live database does not have, or lacks one it has. */
 export class Persistence_schema_error extends Error {

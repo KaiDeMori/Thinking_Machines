@@ -17,10 +17,22 @@ export function read_stored_api_key(): string | null {
 
 export function write_stored_api_key(api_key: string): void {
   write_string_entry({ area: "local_storage", key: anthropic_api_key_storage_key, value: api_key });
+  remove_entry({ area: "local_storage", key: API_key_removal_flag_storage_key });
 }
 
 export function clear_stored_api_key(): void {
   remove_entry({ area: "local_storage", key: anthropic_api_key_storage_key });
+}
+
+export const API_key_removal_flag_storage_key = "thinking_machines.API_key_removal_flag";
+
+// Absent reads as false: only the removal of a confirmed-invalid API key sets the flag, and storing an API key removes it.
+export function read_API_key_removal_flag(): boolean {
+  return read_string_entry({ area: "local_storage", key: API_key_removal_flag_storage_key }) === "true";
+}
+
+export function set_API_key_removal_flag(): void {
+  write_string_entry({ area: "local_storage", key: API_key_removal_flag_storage_key, value: "true" });
 }
 
 /**

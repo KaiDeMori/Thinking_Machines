@@ -1,6 +1,13 @@
+import "../styles/technical_config_page.css";
+
 import type { Navigate } from "../app_router";
 import { verify_api_key_connection } from "../anthropic/anthropic_client_seam";
-import { is_well_formed_anthropic_api_key } from "../anthropic/api_key_format";
+import {
+  anthropic_API_key_length,
+  check_API_key_input,
+  is_well_formed_anthropic_api_key,
+  type API_key_check,
+} from "../anthropic/api_key_format";
 import {
   selectable_otis_model_ids,
   selectable_reasoning_efforts,
@@ -15,6 +22,7 @@ import { preload_then_enter } from "../preload/asset_preloading";
 import {
   read_cache_enabled,
   read_cache_TTL,
+  read_API_key_removal_flag,
   read_model_selection_revealed,
   read_selected_otis_model,
   read_selected_reasoning_effort,
@@ -57,13 +65,17 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   const api_key_heading = document.createElement("h2");
   api_key_heading.textContent = text.technical_config.api_key_heading;
 
-  const api_key_input = document.createElement("input");
+  const api_key_input = document.createElement("textarea");
   api_key_input.id = "anthropic_api_key_input";
-  api_key_input.type = "text";
+  api_key_input.className = "api-key-input";
+  api_key_input.rows = 3;
+  api_key_input.cols = 38;
+  api_key_input.maxLength = 120;
+  api_key_input.wrap = "soft";
   api_key_input.spellcheck = false;
-  api_key_input.size = 60;
   api_key_input.autocomplete = "off";
-  api_key_input.placeholder = "sk-ant-api03-…";
+  api_key_input.placeholder = "sk-ant-…";
+  api_key_input.dataset.singleLine = "";
   api_key_input.value = read_stored_api_key() ?? "";
 
   const test_button = document.createElement("button");
@@ -144,8 +156,45 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
   const refresh_test_enabled = () => {
     test_button.disabled = !is_well_formed_anthropic_api_key(api_key_input.value);
   };
+
+  const check_message_for = (check: API_key_check): string | null => {
+    switch (check) {
+      case "OpenAI_API_key":
+        return text.technical_config.check_message_OpenAI_API_key;
+      case "not_Anthropic_API_key":
+        return text.technical_config.check_message_not_Anthropic_API_key;
+      case "wrong_length":
+        return text.technical_config.check_message_wrong_length(anthropic_API_key_length);
+      default:
+        return null;
+    }
+  };
+
+  const show_input_check = () => {
+    const check = check_API_key_input(api_key_input.value);
+    const check_message = check_message_for(check);
+    api_key_input.classList.toggle("shows-check-message", check_message !== null);
+    const removal_notice =
+      check === "empty" && read_API_key_removal_flag() ? text.technical_config.API_key_removal_notice : "";
+    outcome_line.textContent = check_message ?? removal_notice;
+  };
+
+  const remove_line_breaks = () => {
+    const value = api_key_input.value;
+    if (!/[\r\n]/.test(value)) return;
+    const caret = api_key_input.selectionStart;
+    const line_breaks_before_caret = (value.slice(0, caret).match(/[\r\n]/g) ?? []).length;
+    api_key_input.value = value.replace(/[\r\n]/g, "");
+    api_key_input.selectionStart = api_key_input.selectionEnd = caret - line_breaks_before_caret;
+  };
+
   refresh_test_enabled();
-  api_key_input.addEventListener("input", refresh_test_enabled);
+  show_input_check();
+  api_key_input.addEventListener("input", () => {
+    remove_line_breaks();
+    refresh_test_enabled();
+    show_input_check();
+  });
 
   test_button.addEventListener("click", () => {
     void run_connection_test();
@@ -203,4 +252,7 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     restore_heading.textContent = text.technical_config.restore_backup_heading;
     mount_point.append(restore_heading, build_restore_backup_control());
   }
+
+  // Focused here rather than through the autofocus attribute, which reaches only the first autofocus element of a document load.
+  api_key_input.focus();
 }
