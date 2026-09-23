@@ -12,7 +12,6 @@ The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect
 - `determine_initial_route` (`src/initial_route.ts`) routes to `technical_config` when `read_stored_api_key()` returns `null`, before it reads the onboarding resume step. A load therefore never enters the meeting without an API key.
 - `classify_http_status` (`src/anthropic/model_response_outcome.ts`) maps both 401 and 403 to `access_rejected`.
 - `clear_stored_api_key` (`src/storage/technical_config_storage.ts`) removes the stored entry, and no code in `src/` calls it.
-- `set_in_flight` (`src/pages/onboarding/meet_otis_step.ts`) calls `begin_unload_guard` and `end_unload_guard`, so the unload guard covers a single turn.
 - Anthropic documents HTTP 401 `authentication_error` as an API key that is malformed, revoked, or expired, and HTTP 403 `permission_error` as an API key without permission for the requested resource ([Claude API errors](https://platform.claude.com/docs/en/api/errors)).
 - `interpret_connection_failure` (`src/anthropic/connection_outcome.ts`) maps HTTP 401 on the connection test to `invalid_api_key`.
 - Three catch sites receive every failed request that uses the stored API key, apart from the connection test and the console helpers under `src/dev/`:
@@ -104,13 +103,16 @@ On every request that uses the stored API key, a confirmed-invalid API key is re
 
 ### The unload guard covers the meeting
 
-State: `open`. Plan: none.
+State: `built`. Plan: none.
 
-The unload guard runs from the opening until `commit_meeting_turn` sets `wrapped`.
+The unload guard runs from the opening until `commit_meeting_turn` sets `wrapped`. Documented in `documentation/onboarding/meet_otis.md`, The meeting runs in one go; the restart for Otis in `documentation/Otis_Manual.md`, Onboarding.
 
-- The warning states the consequence: reloading restarts the meeting at the opening.
-- The guard ends when `wrapped` is set, not at the forward step, because a reload of a wrapped meeting restarts nothing, and a guard still active there would warn about a restart that does not happen.
-- Boundary with "A confirmed-invalid API key is removed": the guard also ends before the meet-Otis page navigates to `technical_config` after a confirmed-invalid API key was removed.
+- The guard begins once the meet-Otis page has loaded an unwrapped meeting. It ends when `commit_meeting_turn` sets `wrapped`, not at the forward step, because a reload of a wrapped meeting restarts nothing, and a guard still active there would warn about a restart that does not happen.
+- The meeting-wide guard replaces the per-turn guard in `set_in_flight`.
+- The warning is the browser's own leave-site dialog. Browsers ignore custom text in it. The consequence, that a reload restarts the meeting at the opening, is stated in `documentation/Otis_Manual.md`, section Onboarding, and not on the meet-Otis page: the meeting is no place to warn about a failure the person may never meet.
+- After a failed load no guard begins: the page shows the error, and a reload is the retry.
+- A turn that ends with the page detached ends the guard: a halt notice has replaced the application, and a reload from the notice asks nothing.
+- Boundary with "A confirmed-invalid API key is removed": the guard ends before the meet-Otis page navigates to `technical_config`.
 
 ### Test reconciliation
 

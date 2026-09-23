@@ -96,6 +96,7 @@ async function initialize_meet_otis_step(
 
   let turns: Stored_meeting_turn[] = [];
   let wrapped = false;
+  let meeting_loaded = false;
   let initial_status_text = "";
   try {
     const surviving_meeting = await discard_unwrapped_meeting(user_id, meet_otis_meeting_kind);
@@ -106,6 +107,7 @@ async function initialize_meet_otis_step(
     if (person_information === null) {
       await write_person_information(user_id, "");
     }
+    meeting_loaded = true;
   } catch (caught_error) {
     initial_status_text = String(caught_error);
   }
@@ -150,15 +152,27 @@ async function initialize_meet_otis_step(
   continue_button.hidden = !wrapped;
 
   let turn_in_flight = false;
+  let meeting_guard_active = false;
   apply_send_button_state();
 
   function apply_send_button_state(): void {
     send_button.disabled = send_button_disabled(prompt_input.value, turn_in_flight);
   }
 
+  // The guard spans the unwrapped meeting, because a load discards an unwrapped meeting and restarts it at the opening, while a wrapped meeting survives every load.
+  function begin_meeting_guard(): void {
+    meeting_guard_active = true;
+    begin_unload_guard();
+  }
+
+  // The flag keeps the page from ending a guard span it does not own.
+  function end_meeting_guard(): void {
+    if (!meeting_guard_active) return;
+    meeting_guard_active = false;
+    end_unload_guard();
+  }
+
   function set_in_flight(in_flight: boolean): void {
-    if (in_flight && !turn_in_flight) begin_unload_guard();
-    if (!in_flight && turn_in_flight) end_unload_guard();
     turn_in_flight = in_flight;
     apply_send_button_state();
     rather_not_say_button.disabled = in_flight;
@@ -262,6 +276,7 @@ async function initialize_meet_otis_step(
       status_line.textContent = "";
       if (closes_meeting) {
         wrapped = true;
+        end_meeting_guard();
         show_wrapped_state();
       }
     } catch (caught_error) {
@@ -274,7 +289,12 @@ async function initialize_meet_otis_step(
       }
       render_latest_reply();
       set_in_flight(false);
-      if (API_key_entry_needed(page_heading)) navigate({ name: "technical_config" });
+      // A detached page has been replaced by a halt notice, and a reload from the notice asks nothing.
+      if (!page_heading.isConnected) end_meeting_guard();
+      if (API_key_entry_needed(page_heading)) {
+        end_meeting_guard();
+        navigate({ name: "technical_config" });
+      }
     }
   }
 
@@ -285,4 +305,6 @@ async function initialize_meet_otis_step(
 
   // The text area is deliberately left unfocused: the person reads the greeting first, then comes to the box on their own.
   if (wrapped) show_wrapped_state();
+  // After a failed load the page shows the error, and a reload is the retry, so no guard begins.
+  if (!wrapped && meeting_loaded) begin_meeting_guard();
 }

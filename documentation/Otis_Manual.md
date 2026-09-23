@@ -57,6 +57,8 @@ Onboarding creates one user. It runs at first startup and every time a new user 
 
 `Meet Otis` is a short opening conversation. The button `I'd rather not say at the moment.` under Otis's first question ends it with Otis's reply. The button is available until the first `Send`.
 
+`Meet Otis` runs in one go and has ended once `Continue` appears. Reloading the page, closing the tab, or closing the browser before that starts it again from Otis's first question, and the browser asks for confirmation first.
+
 Onboarding need not complete in one sitting. If the browser is closed after the username step, the next start resumes at the step that was left open. Onboarding closed before the username step starts over from `Language`.
 
 ## Home
