@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-"The unload guard covers the meeting"
+"Test reconciliation"
 
 ## Pointers
 
