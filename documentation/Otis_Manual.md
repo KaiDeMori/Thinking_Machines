@@ -13,13 +13,13 @@ Conventions used in this manual:
 
 ## Overview
 
-Otis is a place for thinking. The user brings a subject and thinks it through together with Otis, in a conversation and at their own pace. The name derives from the Latin *otium*: leisure in the sense of unhurried time free of duties, spent on reflection and study.
+Otis is a place for thinking. The user brings a topic and thinks it through together with Otis, in a conversation and at their own pace. The name derives from the Latin *otium*: leisure in the sense of unhurried time free of duties, spent on reflection and study.
 
 Otis is a web page, developed and tested in Firefox. Everything it keeps, from users and conversations to settings, is stored in the browser it runs in. Clearing the browser's site data removes everything; a backup, made under `Configuration → Backup and restore`, preserves it.
 
 Several people can share one browser. Each is a separate user with their own conversations and settings; users are switched under `Configuration → Users`.
 
-Otis needs an Anthropic API key and asks for it the first time it opens. The key is stored in the browser and can be changed later under `Configuration → Technical Configuration`. Usage is billed to the Anthropic account behind the key, where costs and spending limits are managed.
+Otis needs an Anthropic API key and asks for it the first time it opens. The API key is stored in the browser and can be changed later under `Configuration → Technical Configuration`. Usage is billed to the Anthropic account behind the API key, where costs and spending limits are managed.
 
 ## Navigation
 
@@ -36,11 +36,11 @@ Keyboard:
 
 The first time Otis opens in a browser, it asks for the API key. The steps run in this order:
 
-1. Enter the key under `Anthropic API Key` and press `Test`. A successful test stores the key; a failed test names the reason.
+1. Enter the API key under `Anthropic API Key` and press `Test`. A successful test stores the API key; a failed test names the reason.
 2. Otis fetches its fonts and images once, showing "Loading…".
 3. Onboarding of the first user begins.
 
-The section `Restore a backup` on this page is present while no user exists, so a backup can be restored before any key is entered. The page then reloads and asks for the key. The API key is never exported to a backup file.
+The section `Restore a backup` on this page is present while no user exists, so a backup can be restored before any API key is entered. The page then reloads and asks for the API key. The API key is never exported to a backup file.
 
 ## Onboarding
 
@@ -48,14 +48,14 @@ Onboarding creates one user. It runs at first startup and every time a new user 
 
 1. `Language`
 2. `Appearance`
-3. `Name`
+3. `Username`
 4. `Visual representation`
 5. `Welcome`
 6. `Meet Otis`
 
 `Meet Otis` is a short opening conversation. The button `I'd rather not say at the moment.` under Otis's first question ends it at once.
 
-Onboarding need not complete in one sitting. If the browser is closed after the name step, the next start resumes at the step that was left open. Onboarding closed before the name step starts over from `Language`.
+Onboarding need not complete in one sitting. If the browser is closed after the username step, the next start resumes at the step that was left open. Onboarding closed before the username step starts over from `Language`.
 
 ## Home
 
@@ -65,7 +65,7 @@ Deleting a conversation is possible here alone, through the `×` at the end of i
 
 ## Starting a conversation
 
-`Start new conversation` opens a page of buttons, each phrased as a question. Choosing one sets what the conversation is for; the subject is the user's own and can go anywhere once the conversation runs. Some buttons appear after the user has used Otis for a while.
+`Start new conversation` opens a page of buttons, each phrased as a question. Choosing one sets the conversation's intent; the topic is the user's own and can go anywhere once the conversation runs. Some buttons appear after the user has used Otis for a while.
 
 Text typed into the prompt box is saved as a draft one second after typing stops. A draft survives a reload and a browser restart and is restored when the user returns. Sending clears it; leaving through `Home` discards it.
 
@@ -93,7 +93,7 @@ A turn that fails shows a notice in place of the reply, described under When som
 
 ### Sorting a conversation
 
-`Sort conversation` in the top-right corner opens a dialog for the conversation's title, summary, and category. On an unsorted conversation Otis proposes all three; a sorted conversation opens with its stored values. The proposal is written in the interface language. `Propose again` requests a fresh proposal. A new category name that matches an existing category, ignoring case and surplus spaces, selects that category. A conversation can be sorted again at any time.
+`Sort conversation` in the top-right corner opens a dialog for the conversation's title, summary, and category. On an unsorted conversation Otis proposes all three; a sorted conversation opens with its stored values. The proposed title describes the conversation's topic. The proposal is written in the interface language. `Propose again` requests a fresh proposal. A new category name that matches an existing category, ignoring case and surplus spaces, selects that category. A conversation can be sorted again at any time.
 
 ## Thinking visuals
 
@@ -113,7 +113,7 @@ The time between `Send` and the ready reply is the time Otis works. For that tim
 
 `Configuration → Appearance` holds the following settings of the current user, with a live preview:
 
-- name
+- username
 - interface language
 - theme
 - reading font
@@ -121,13 +121,13 @@ The time between `Send` and the ready reply is the time Otis works. For that tim
 - text size
 - visual representation of Otis
 
-The name is the one shown under `Configuration → Users`.
+The username is the one shown under `Configuration → Users`.
 
 ### Technical Configuration
 
 `Configuration → Technical Configuration` holds the settings shared by every user of this browser.
 
-`Anthropic API Key` holds the key, with `Test` to check and store it.
+`Anthropic API Key` holds the API key, with `Test` to check and store it.
 
 `Prompt caching` selects Anthropic's prompt caching for every conversation in this browser. Anthropic's documentation describes the mechanism and its pricing. The default suits ordinary use; users familiar with prompt caching may adjust it at any time.
 
@@ -165,8 +165,11 @@ Report the problem with that technical detail and the diagnostics log, and leave
 
 | Term | Meaning |
 |---|---|
-| user | One person's profile in this browser: name, language, appearance, visual representation, and their conversations. |
+| user | One person's profile in this browser: username, language, appearance, visual representation, and their conversations. |
 | conversation | One exchange between the user and Otis, started and continued from `Home`. It stays on the shelf and can be continued at any time. |
+| intent | The purpose a conversation is started with. Set by the button chosen under `Start new conversation`. |
+| topic | What a conversation is about after a few turns. |
+| title | The text that identifies a conversation on the shelf. The first line of its first prompt until the conversation is sorted; afterwards a description of its topic. |
 | turn | One prompt and the reply it receives. |
 | prompt | The user's text in a turn. |
 | reply | Otis's text in a turn. |
