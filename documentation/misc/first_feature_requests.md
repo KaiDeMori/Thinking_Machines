@@ -47,7 +47,7 @@ In hindsight: obvious 🙄
 
 # Und könnte oben neben "Otis" im Chat noch der Chatname (+ Kategorie) stehen?
 
-What she means is: Currently, we do not show the current conversations title and category (or "unsorted"). I don't think the description should be shown (and she implicitly doesn't mention it!).
+What she means is: Currently, we do not show the current conversations title and category (or "unsorted") while being in a conversation. I don't think the description should be shown (and she implicitly doesn't mention it!).
 
 We will have to vibe the "where" and I have to fine-tune it in-browser.
 My "designer-gut" (that sounds horrible 😅) tells me there is perfect space, under and between the current "page flipper" and the Otis character image. It might get a little "squeezy", but we will see…
