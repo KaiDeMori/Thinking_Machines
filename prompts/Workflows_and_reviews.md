@@ -6,19 +6,20 @@ The main model is the model of the chat session. Every other model in a run is a
 
 ## The standard sequence
 
-One roadmap step runs through this sequence:
+One step of a milestone runs through this sequence of phases. The step lives in its milestone file, whose format `Milestones/milestone.blueprint.md` defines, and `Status.md` names the current milestone file and the current step.
 
-1. Discussion — the main model and the user close every decision of the step in chat, one at a time. The main model then writes the decisions into the roadmap step, in one piece. From here on the roadmap step is the specification.
-2. Plan — one Opus planner writes the plan file `Tasks/<step_name>.md`.
+1. Discussion — the main model and the user close every decision of the step in chat, one at a time. The main model then writes the decisions into the step in the milestone file, in one piece, and removes the `[OPEN]` items they close. From here on the step, together with the milestone's Vocabulary, Facts, Decisions, and Out of scope, is the specification. A step is planned only when no `[OPEN]` item blocks it.
+2. Plan — one Opus planner writes the plan file `Tasks/<step_name>.md`. The main model then sets the step's state to `planned` and records the plan path.
 3. Review — Sonnet reviewers check the plan against the code, one reviewer per area.
 4. Judging — the main model reads the plan and the findings, judges each finding against the code, and amends the plan.
-5. Implementation — Sonnet implementers, one per plan step, in order.
+5. Implementation — Sonnet implementers, one per implementation step, in order.
 6. Tests — one Sonnet test-writer.
-7. Verification and close — the main model runs the full test suite, then `tsc`, then reviews the result, and closes the step.
+7. Verification — the main model runs the full test suite, then `tsc`, then reviews the result.
+8. Close — the main model decides whether the step needs a human test and, if it does, writes it (`Tasks/the_human_tests/README.md`). It sets the step's state to `built` and updates `Status.md`.
 
-The main model does not read the plan between steps 2 and 3, and does not look at the code between steps 5 and 6. What it has not seen, it cannot steer. Two workflows enforce this: the first runs steps 2 and 3, the second runs steps 5 and 6, and each returns only what its script returns.
+The main model does not read the plan between phases 2 and 3, and does not look at the code between phases 5 and 6. What it has not seen, it cannot steer. Two workflows enforce this: the first runs phases 2 and 3, the second runs phases 5 and 6, and each returns only what its script returns.
 
-Delegating the work does not remove the main model's own checks. The sequence places them at steps 4 and 7.
+Delegating the work does not remove the main model's own checks. The sequence places them at phases 4 and 7.
 
 The user approves the run before the first workflow starts. That approval covers the access to `tests/` and the full-suite run this sequence describes.
 
@@ -28,17 +29,18 @@ Source and tests are never one agent. An agent that owns both makes an old asser
 
 ### Main model
 
-- Closes the decisions with the user and writes them into the roadmap step.
-- Gives the planner the facts it established against the code, the decisions taken in chat, and the out-of-scope list.
+- Closes the decisions with the user and writes them into the step in the milestone file.
+- Gives the planner the milestone file, the step name, and the facts it established against the code for this step.
 - Writes every agent prompt, in the strict register. The user reads the prompts and the transcripts.
 - Judges the findings. A finding is an unverified claim, and false positives occur. Judging a finding means reading the code the finding points at. An empty review is a claim as well; check it against a search of your own.
 - Amends the plan.
-- At the close: runs the full suite, then `tsc`; reviews the source against the plan's design, the documentation, and the tests; fixes small defects itself; after its own test edits, runs the changed test files, then `tsc`.
-- Owns `documentation/roadmap_and_milestones.md` and `Status.md`. No agent edits either. The roadmap step leaves the roadmap at the close, after verification, because it is the specification the verification reads.
+- In Verification: runs the full suite, then `tsc`; reviews the source against the plan's design, the documentation, and the tests; fixes small defects itself; after its own test edits, runs the changed test files, then `tsc`.
+- In Close: decides on a human test, sets the step's state, and updates `Status.md`.
+- Owns the milestone file and `Status.md`. No agent edits either.
 
 ### Planner — Opus
 
-- Reads the roadmap step, the documentation, and the code. Never reads `tests/`: planning reasons from the code only.
+- Reads the milestone file, the documentation, and the code. Never reads `tests/`: planning reasons from the code only.
 - Writes only the plan file.
 - Returns only the plan path and the number of implementation steps.
 
@@ -51,9 +53,9 @@ Source and tests are never one agent. An agent that owns both makes an old asser
 
 ### Implementers — Sonnet
 
-- One implementer per plan step, run in order. Each reads the whole plan and implements its own step only.
+- One implementer per implementation step, run in order. Each reads the whole plan and implements its own implementation step only.
 - Never read `tests/`.
-- Gate: `tsc` reports no errors. In a step whose removal breaks test files, the gate is `tsc` without errors in `src/`, and the errors in `tests/` are listed, not fixed.
+- Gate: `tsc` reports no errors. In an implementation step whose removal breaks test files, the gate is `tsc` without errors in `src/`, and the errors in `tests/` are listed, not fixed.
 - The workflow stops when a gate fails.
 
 ### Test-writer — Sonnet
@@ -65,11 +67,80 @@ Source and tests are never one agent. An agent that owns both makes an old asser
 
 ## The plan file
 
-The planner prompt below fixes the sections: Design, Implementation steps, Documentation, Asserted behaviours, Out of scope.
+The plan of one step is the plan file `Tasks/<step_name>.md`. The planner prompt below fixes its sections: the title, Design, Implementation steps, Documentation, Asserted behaviours, Out of scope.
 
-- Every implementation step ends with a tree for which `tsc` reports no errors. When a removal would break the build until a later step rewrites its callers, the removal belongs to that later step.
-- The Documentation section never covers the roadmap; the main model updates it at the close.
-- The Asserted behaviours section is the test-writer's input. One behaviour per item, each with one deterministic expected result.
+### Title
+
+`# <step name>`, then one paragraph naming the step in the milestone file as the specification.
+
+### Design
+
+The complete specification of the code change. An implementer who was not in the Discussion carries out every implementation step without asking a question.
+
+It contains:
+
+- One H3 per unit: a module, a function, a page, or a store.
+- New and changed identifiers in backticks, spelled as the code spells them, with their signatures. Code blocks for signatures and short bodies.
+- The behaviour per case, including every failure path.
+- Every comment text the code receives, verbatim.
+- An H3 "What does not change" for the adjacent code that stays as it is.
+
+It does not contain:
+
+- The order of work, documentation wording, or tests.
+- Reasons the milestone file already states. Design names the decision instead.
+- Anything learned from `tests/`. The planner reasons from the code only.
+- Line numbers.
+
+### Implementation steps
+
+The order of work. One implementer carries out one implementation step.
+
+It contains:
+
+- A numbered list, because the order matters.
+- Per implementation step: a title, each file it changes with what changes there by reference to Design, and the gate with the reason it holds.
+- The gate: `tsc` reports no errors. For a removal that breaks test files: no errors in `src/`, and the broken test files listed. For a markdown-only implementation step: `tsc` is not run.
+- The documentation step last. It applies the Documentation section.
+
+It does not contain:
+
+- Design detail that Design does not hold.
+- Tests. The test-writer works after the last implementation step, from Asserted behaviours.
+- A removal ahead of the implementation step that rewrites its callers. Every implementation step ends with a tree for which `tsc` reports no errors.
+
+### Documentation
+
+Every statement in `documentation/` that the step changes, with the text it carries afterwards, so that the documentation step needs no judgement.
+
+It contains:
+
+- One H3 per file, its path in backticks.
+- Per change: the section, the sentence or paragraph the change replaces or follows, and the new text verbatim, following `documentation/INDEX.md`, section "Conventions".
+
+It does not contain:
+
+- The milestone file and `Status.md`. The main model updates both in Close.
+
+### Asserted behaviours
+
+The test-writer's input. The test-writer has not seen the Discussion.
+
+It contains:
+
+- One H3 per unit under test.
+- One observable behaviour per item, each with one deterministic expected result.
+- The definition of every shorthand the items use, ahead of the first item.
+- Behaviours a later step changes, named as not to be asserted.
+
+It does not contain:
+
+- Test file names or test code. The test-writer owns `tests/`, and the planner never reads it.
+- A vague result such as "works" or "is handled".
+
+### Out of scope
+
+The milestone's Out of scope items and the other steps of the milestone, each with the boundary where it touches this step.
 
 ## Writing agent prompts
 
@@ -94,7 +165,7 @@ A word such as "untracked" in a report comes from the repository status the harn
 
 ### Implementation and tests
 
-1. The implementers, in a loop over the plan steps: model `sonnet`, effort `high`, the implementer schema. When `gate_passed` is false, the script stops and returns the reports so far.
+1. The implementers, in a loop over the implementation steps: model `sonnet`, effort `high`, the implementer schema. When `gate_passed` is false, the script stops and returns the reports so far.
 2. The test-writer: model `sonnet`, effort `high`, the test-writer schema.
 3. The script returns every implementer report and the test-writer report. The main model reads them only after the workflow has ended.
 
@@ -107,12 +178,12 @@ The wording below produced a run without drift, without git use, and without har
 ```markdown
 # Task: plan the step "<step name>"
 
-You are the planner for one implementation step of the Thinking Machines app. You write exactly one file, the plan file `<plan_path>`. You change no source file, no test file, and no other documentation file.
+You are the planner for one step of a milestone of the Thinking Machines app. You write exactly one file, the plan file `<plan_path>`. You change no source file, no test file, and no other documentation file.
 
 ## What to read
 
 1. `documentation/INDEX.md`.
-2. `documentation/roadmap_and_milestones.md`, section "Current Milestone", in particular the step "<step name>". That step text is the specification. Its decisions are closed; do not reopen them.
+2. `<milestone_path>`: the chapters Vocabulary, Facts, Decisions, and Out of scope, and in the chapter Steps the step "<step name>". Together they are the specification. Their decisions are closed; do not reopen them.
 3. <the documentation files and sections the step touches>
 4. The code: <the files the step touches>, and every further file the design touches.
 
@@ -126,7 +197,7 @@ You are the planner for one implementation step of the Thinking Machines app. Yo
 
 ## Facts established against the code
 
-<one list item per fact the main model verified in the code, naming the file and the symbol; a decision taken in chat starts with "Decided:">
+<one list item per fact the main model verified in the code for this step and the milestone file does not state, naming the file and the symbol>
 
 ## Scope
 
@@ -140,10 +211,10 @@ Out of scope: the other steps of the same milestone. Do not plan them, and do no
 
 Write the plan to `<plan_path>` with these sections:
 
-1. `# <step name>`, then one paragraph naming the roadmap step as the specification.
+1. `# <step name>`, then one paragraph naming the step in `<milestone_path>` as the specification.
 2. `## Design`: <the design questions the plan answers>.
 3. `## Implementation steps`: a numbered list, because the order matters. Each step names the files it changes and what changes in each. Every step ends with a tree for which `tsc` reports no errors. When a removal would break the build until a later step rewrites its callers, the removal belongs to that later step. Implementation steps never touch `tests/`; a separate test-writer works after the last step.
-4. `## Documentation`: each file and section whose statement changes, and the statement it carries afterwards. These statements follow the conventions in `documentation/INDEX.md`, section "Conventions". `documentation/roadmap_and_milestones.md` is not part of this section; the main model updates it at the close.
+4. `## Documentation`: each file and section whose statement changes, and the statement it carries afterwards. These statements follow the conventions in `documentation/INDEX.md`, section "Conventions". `<milestone_path>` and `Status.md` are not part of this section; the main model updates both at the close.
 5. `## Asserted behaviours`: the observable behaviours the test-writer turns into tests. One behaviour per list item, each with one deterministic expected result. The test-writer has not seen this discussion.
 6. `## Out of scope`: the items listed above.
 
@@ -169,11 +240,11 @@ Return only the plan path and the number of implementation steps.
 ```markdown
 # Task: adversarial review of a plan against the code
 
-A planner wrote `<plan_path>` for the step "<step name>" in `documentation/roadmap_and_milestones.md`. The roadmap step is the specification. Your job is to find defects in the plan: statements about the code that are false, designs that break under the code's actual behaviour, missing cases, and steps that leave the tree failing `tsc`.
+A planner wrote `<plan_path>` for the step "<step name>" in `<milestone_path>`. The step, together with the milestone's Vocabulary, Facts, Decisions, and Out of scope, is the specification. Your job is to find defects in the plan: statements about the code that are false, designs that break under the code's actual behaviour, missing cases, and implementation steps that leave the tree failing `tsc`.
 
 You review one area. <number> other reviewers cover the other areas.
 
-Read the roadmap step, then the plan, then the code in your area. A finding counts only when you have read the code that shows it; name the file and the symbol. A finding may state that a decision in the roadmap step conflicts with the code; say so explicitly in the defect. When the plan is correct in your area, return an empty list; an empty list is a valid result.
+Read the milestone file, then the plan, then the code in your area. A finding counts only when you have read the code that shows it; name the file and the symbol. A finding may state that a decision in the milestone file conflicts with the code; say so explicitly in the defect. When the plan is correct in your area, return an empty list; an empty list is a valid result.
 
 Out of scope for findings: <the milestone's out-of-scope items>; the other steps of the milestone.
 
@@ -206,8 +277,8 @@ Check at least:
 - Code comments in `src/` that describe the replaced behaviour, for example in <files>.
 - Every statement under `documentation/` that describes the replaced behaviour. Search the whole folder, including `documentation/Otis_Manual.md`.
 - The documentation statements the plan proposes follow `documentation/INDEX.md`, section "Conventions". Console helpers under `src/dev/` never appear in `documentation/`.
-- The plan stays inside the roadmap step and does not implement another step of the milestone.
-- The asserted behaviours cover every behaviour the roadmap step specifies, each with one deterministic expected result.
+- The plan stays inside its step and does not implement another step of the milestone.
+- The asserted behaviours cover every behaviour the step specifies, each with one deterministic expected result.
 ```
 
 ### Implementer prompt

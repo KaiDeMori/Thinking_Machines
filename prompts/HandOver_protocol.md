@@ -4,18 +4,17 @@ How work is handed from one session to the next in this long-running, multi-sess
 
 ## The baton: `Status.md`
 
-`Status.md` (repo root) is the **hand-over baton**. It is deliberately *neither* a "what's done" log *nor* a "what's next" plan — it sits **exactly in between**: where we are *right now*, and the single next step from here. Keep it short; the detailed thinking lives in `documentation/`.
+`Status.md` (repo root) is the **hand-over baton**. It is deliberately *neither* a "what's done" log *nor* a "what's next" plan: it names where we are *right now* — the current milestone file and the current step in it. Keep it short. The milestone file holds the steps with their states and the milestone's `[OPEN]` items (`Milestones/milestone.blueprint.md`); the documentation (`documentation/`) holds what is built.
 
 ## What a fresh session does
 
-1. **Read** `Status.md` (after `CLAUDE.md` and `documentation/INDEX.md`).
-2. **Adjust** it — fold the old "Next step" into "Where we are", then write the new next step — so the baton always reflects the present moment.
-3. **Continue** the work from there.
+1. **Read** `Status.md` (after `CLAUDE.md` and `documentation/INDEX.md`), then the current milestone file it names.
+2. **Continue** the current step from there.
 
 ## When to update `Status.md`
 
-At the **end of a milestone** or **on user request** — not continuously (it is a baton, not a diary).
+At the **close of a step**, when the user names the next step or the next milestone, or **on user request** — not continuously (it is a baton, not a diary). The user alone decides which step or milestone is current.
 
 ## Keep it lean
 
-`Status.md` carries only the present moment. Anything explanatory, structural, or long-lived belongs elsewhere: the documentation (`documentation/`), or this file. That separation is the point — the dynamic file stays small and disposable; the protocol stays safe here.
+`Status.md` carries only the present moment. Anything explanatory, structural, or long-lived belongs elsewhere: the current milestone file, the documentation (`documentation/`), or this file. That separation is the point — the dynamic file stays small and disposable; the protocol stays safe here.

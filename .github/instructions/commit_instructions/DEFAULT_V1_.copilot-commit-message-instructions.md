@@ -30,7 +30,7 @@ Use `plan` when any changed file or changed heading clearly refers to planning w
 - `todo`
 - `decision`
 - `design`
-- `roadmap`
+- `milestone`
 
 If the only changed file is a markdown file and its filename contains `plan`, the category must be `plan`.
 

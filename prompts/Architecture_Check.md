@@ -2,6 +2,8 @@
 
 Capture the current architecture, judge whether it is healthy, and decide what should change. Work in three phases: observe, judge, plan.
 
+The check runs at the close of a milestone (`Milestones/milestone.blueprint.md`). Its scope is the code, `documentation/`, and the current milestone file that `Status.md` names.
+
 ## 1. Observe — what is the architecture right now
 
 Structure extraction is mechanical and exact, so it does not need a model — a model here is only slower and can quietly miss or invent a method. Use the deterministic tooling.
@@ -15,7 +17,7 @@ The output of this phase is a plain description: modules, their responsibilities
 
 ## 2. Judge — is it healthy
 
-Lead with drift: does the actual code still match the intended architecture and the current plan? Where they have diverged, decide whether the code drifted or the plan did.
+Lead with drift: does the actual code still match `documentation/` and the decisions of the current milestone file? Where they have diverged, decide whether the code drifted or the documentation did.
 
 Then judge against explicit criteria:
 
@@ -30,17 +32,18 @@ Then judge against explicit criteria:
 
 Turn the judgment into decisions:
 
-- What do we need for the next step or milestone?
 - What should change now, and what is deliberately deferred?
-- Any infrastructure worth preparing ahead of the next step?
+- Where does the code contradict a decision of the current milestone file or a statement in `documentation/`?
 
 Keep must-change-now separate from nice-to-have-later.
+
+Never name, plan, or prepare for another milestone. The user alone decides what comes next.
 
 ## 4. Output
 
 Write two files, and keep chat to an absolute minimum — no summaries, no recaps, no narration of what the files contain.
 
-- `Architecture_Check_important_decisions.md` — the decisions that genuinely need to be made: real forks where a human has to choose. Leave out obvious choices.
+- `Architecture_Check_important_decisions.md` — the decisions that genuinely need to be made: real forks where a human has to choose. Leave out obvious choices. The file carries no `[OPEN]` markers: `[OPEN]` items live only in milestone files, and the user decides which decision enters one.
 - `Architecture_Check_results.md` — very brief notes on what was done.
 
 ## 5. Revise output

@@ -2,7 +2,7 @@
 
 The design for the thinking visuals as a full feature: selectable worlds with tunable styles, user-saved custom styles, and a discovery path that turns tinkering into conversations with Otis. The wait-and-reveal mechanics (deferred reveal, lifecycle contract, quick Haiku call, ambient readiness cue) stay in `thinking_time.md`; this doc covers what the visuals are and how they are chosen, tuned, saved, and understood.
 
-Status: design ahead of code except where marked built. Build order lives in `roadmap_and_milestones.md`.
+Status: design ahead of code except where marked built.
 
 ## Glossary
 
