@@ -1,9 +1,10 @@
 # Meeting polish
 
-The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect: the meeting runs in one go, a failed turn leaves no trace, Home is reachable only through the wrap, a rejected API key sends the next load to `technical_config`, and the unload guard warns for the whole meeting.
+The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect: the meeting runs in one go, a failed turn leaves no trace, Home is reachable only through the wrap, and the unload guard warns for the whole meeting. On every request that uses the stored API key, a confirmed-invalid API key is removed, and the app asks for an API key on `technical_config`.
 
 ## Vocabulary
 
+- Confirmed-invalid API key — the stored API key once a request made with it has returned HTTP 401, as opposed to the `access_rejected` arm, which also covers HTTP 403.
 - The state `wrapped_awaiting_continue` — the span from the commit that writes the closing turn and the `wrapped` flag in one transaction (`commit_meeting_turn`) until the person takes the forward step to Home. Inside it, the meeting is over in storage while the page stays mounted: the composer is gone, the closing reply is the rendered text, and the forward step is the only action.
 
 ## Facts
@@ -13,6 +14,21 @@ The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect
 - `classify_http_status` (`src/anthropic/model_response_outcome.ts`) maps both 401 and 403 to `access_rejected`.
 - `clear_stored_api_key` (`src/storage/technical_config_storage.ts`) removes the stored entry, and no code in `src/` calls it.
 - `set_in_flight` (`src/pages/onboarding/meet_otis_step.ts`) calls `begin_unload_guard` and `end_unload_guard`, so the unload guard covers a single turn.
+- Anthropic documents HTTP 401 `authentication_error` as an API key that is malformed, revoked, or expired, and HTTP 403 `permission_error` as an API key without permission for the requested resource ([Claude API errors](https://platform.claude.com/docs/en/api/errors)).
+- `interpret_connection_failure` (`src/anthropic/connection_outcome.ts`) maps HTTP 401 on the connection test to `invalid_api_key`.
+- Three catch sites receive every failed request that uses the stored API key, apart from the connection test and the console helpers under `src/dev/`:
+  - `request_otis_reply` (`src/anthropic/anthropic_client_seam.ts`), for the thinking-visual side-calls through `request_side_call`.
+  - The message creator inside `run_otis_tool_turn` (`src/anthropic/anthropic_client_seam.ts`), for the meeting turn and the conversation turn through `run_otis_turn`.
+  - `call_model` (`src/anthropic/call_model.ts`), for the sort proposal and the ruse_generator.
+- The meeting turn (`submit_new_turn`) and the conversation turn (`src/pages/prompt_box.ts`) read the stored API key once at Send and use it for every request of the turn, the ruse_generator included (`ruse_generator_tool_bundle`). `request_side_call` and `request_proposal_for` (`src/conversation_history/sort_conversation_flow.ts`) read it at each call.
+- `render_route` (`src/app_router.ts`) has no page teardown: it mounts the route's fixed actions and replaces the mount point's children.
+- An active thinking visual holds document-level state until `deactivate` (`src/thinking_visuals/thinking_visual_overlay.ts`): `overflow: hidden` on the document root, the `thinkingVisualActive` data attribute that hides the fixed actions, and a document `keydown` listener. The conversation page deactivates the overlay on a failed turn and keeps it active in its rest state (`finish`) on a ready turn.
+- The sort dialog is appended to `document.body` and opened with `showModal` (`src/conversation_history/sort_conversation_dialog.ts`). Escape, a backdrop click, and Cancel close it through one teardown path.
+- `follow_registered_turn` (`src/pages/conversation_page.ts`) renders a failed turn and drops its registration at once (`dismiss_conversation_turn_failure`), so a failure the page has shown does not show again on return.
+- `render_technical_config_page` (`src/pages/technical_config_page.ts`) renders the API key input with `type = "password"`. `is_well_formed_anthropic_api_key` (`src/anthropic/api_key_format.ts`) keeps `Test` disabled for anything other than `sk-ant-api03-` followed by 95 characters.
+- With no stored API key, `render_technical_config_page` runs in first-startup mode (`is_first_startup`): after a successful test it calls `preload_then_enter(navigate, determine_initial_route())`.
+- `home_action_for` and `configuration_action_for` (`src/ui/fixed_actions.ts`) show Home and Configuration on `technical_config` whenever a current user exists, whether or not an API key is stored.
+- `render_onboarding_step` (`src/pages/onboarding/onboarding.ts`) saves the onboarding resume step for `visual_representation`, `welcome`, and `meet_otis`, and only the meeting's forward step calls `clear_onboarding_resume_step`.
 
 ## Decisions
 
@@ -65,12 +81,26 @@ The person reaches Home only through the forward step, which shows once the meet
 
 State: `open`. Plan: none.
 
-A rejected API key is removed from storage, so the next load routes to `technical_config`.
+On every request that uses the stored API key, a confirmed-invalid API key is removed from storage, a native dialog tells the person, and the app asks for an API key on `technical_config`.
 
-- A rejected API key is discriminated from a valid API key that is denied a model, a region, or an organisation.
-- The stored entry is cleared, never overwritten with an empty string.
-- `request_unreachable` and `provider_transient` never clear the API key.
+- A confirmed-invalid API key is discriminated from a valid API key that is denied a model, a region, or an organisation: only HTTP 401 counts, the rule `interpret_connection_failure` applies to the connection test. One HTTP 401 is the confirmation; no further request checks it.
+- HTTP 403, `request_unreachable`, `provider_transient`, and `request_invalid` never clear the API key. The `access_rejected` arm and its notice stay as they are.
+- The removal covers every request that uses the stored API key: the meeting turn, the conversation turn, the thinking-visual side-calls, the sort proposal, and the ruse_generator. It lives in one function that the three catch sites call, so no request path is missed.
+- The connection test stays as it is, because it tests the API key input, not the stored API key: the input keeps its value, `invalid_key` names the failure, and nothing is stored or removed.
+- The console helpers under `src/dev/` stay outside the removal, because a command someone typed must not replace the running application.
+- The stored entry is removed with `clear_stored_api_key`, never overwritten with an empty string, and only while it still holds the API key the failed request was made with. A side-call and a turn that both receive HTTP 401 therefore remove it once.
+- The removal shows one native `alert` in the interface language, from the three catalogs. The English text: "The API key is invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one on the Technical Configuration page."
+- Once its own handling of the request has finished, the page that made the request navigates to `technical_config` when no API key is stored. The navigation waits for that point because the unload guard, an active thinking visual, and the sort dialog hold state that `render_route` does not release:
+  - The meet-Otis page, after `submit_new_turn` has settled.
+  - The conversation page, after `follow_registered_turn` has rendered the settled turn, with the thinking visual deactivated in the failed and in the ready case.
+  - The conversation page, after the sort dialog has closed. A proposal whose request removed the API key closes the dialog.
+- After a successful test on `technical_config`, `determine_initial_route` brings the person back: the meeting restarts at the opening, and a conversation reopens with its unsent prompt in the prompt box. Accepted: the message typed into the meeting is lost with the navigation.
+- `technical_config` shows Home and Configuration only for a current user who has finished onboarding, that is, with no onboarding resume step saved, so the meeting's Home gate holds while no API key is stored. A person past onboarding keeps Home and Configuration without an API key, and with them their conversations and Backup and restore.
+- Accepted: a request that receives HTTP 401 while no page owns it, such as a conversation turn the person left through Home, shows the alert on the current page, and no navigation follows. `Configuration → Technical Configuration` and the next load both lead to `technical_config`.
+- The API key input is a plain text field with `spellcheck` off, because a masked field hides a wrong API key from the person, and Chrome's Enhanced Spell Check and Edge's Microsoft Editor send the content of text fields to their servers.
+- `documentation/Otis_Manual.md` describes the removal in First startup and in When something fails, so Otis can explain it when asked.
 - `determine_initial_route` keeps routing an absent API key to `technical_config` ahead of the onboarding resume, and its test stays green.
+- Boundary with "The unload guard covers the meeting": the meeting-wide guard belongs to that step. This step navigates from the meet-Otis page after the per-turn guard has ended in `set_in_flight`.
 
 ### The unload guard covers the meeting
 
@@ -80,6 +110,7 @@ The unload guard runs from the opening until `wrapped_awaiting_continue` opens.
 
 - The warning states the consequence: reloading restarts the meeting at the opening.
 - The guard ends when `wrapped_awaiting_continue` opens, not at the forward step, because a reload inside that state restarts nothing, and a guard still active there would warn about a restart that does not happen.
+- Boundary with "A confirmed-invalid API key is removed": the guard also ends before the meet-Otis page navigates to `technical_config` after a confirmed-invalid API key was removed.
 
 ### Test reconciliation
 
