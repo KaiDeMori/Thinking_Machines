@@ -79,9 +79,9 @@ The person reaches Home only through the forward step, which shows once the meet
 
 ### A confirmed-invalid API key is removed
 
-State: `planned`. Plan: `Tasks/confirmed_invalid_API_key_is_removed.md`.
+State: `built`. Plan: `Tasks/confirmed_invalid_API_key_is_removed.md`.
 
-On every request that uses the stored API key, a confirmed-invalid API key is removed from storage, a native dialog tells the person, and the app asks for an API key on `technical_config`.
+On every request that uses the stored API key, a confirmed-invalid API key is removed from storage, a native dialog tells the person, and the app asks for an API key on `technical_config`. Documented in `documentation/platform/model_providers.md`, API key and cost; the navigation in `documentation/experience/application_flow.md`, Fixed actions and inline controls and Conversation; the meeting in `documentation/onboarding/meet_otis.md`, The meeting runs in one go.
 
 - A confirmed-invalid API key is discriminated from a valid API key that is denied a model, a region, or an organisation: only HTTP 401 counts, the rule `interpret_connection_failure` applies to the connection test. One HTTP 401 is the confirmation; no further request checks it.
 - HTTP 403, `request_unreachable`, `provider_transient`, and `request_invalid` never clear the API key. The `access_rejected` arm and its notice stay as they are.

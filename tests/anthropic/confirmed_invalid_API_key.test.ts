@@ -12,9 +12,7 @@ import {
 } from "@src/storage/technical_config_storage";
 import { create_user, update_current_user } from "@src/storage/user_store";
 
-// APIError.makeMessage prefixes the given message with the status code whenever status is truthy, and status is
-// the field remove_confirmed_invalid_API_key and classify_request_failure both read — the raw message text is
-// never asserted on here.
+// APIError.makeMessage prefixes the given message with the status code whenever status is truthy, and status is the field remove_confirmed_invalid_API_key and classify_request_failure both read — the raw message text is never asserted on here.
 function api_error(status: number | undefined, message = "denied"): APIError {
   return new Anthropic.APIError(status, undefined, message, undefined, null);
 }

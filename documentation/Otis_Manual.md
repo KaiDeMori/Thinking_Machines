@@ -42,6 +42,8 @@ The first time Otis opens in a browser, it asks for the API key. The steps run i
 
 The section `Restore a backup` on this page is present while no user exists, so a backup can be restored before any API key is entered. The page then reloads and asks for the API key. The API key is never exported to a backup file.
 
+Otis asks for the API key again when Anthropic rejects the stored API key as invalid, for example after it was revoked or has expired. Otis then removes the stored API key, shows "The API key is invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one on the Technical Configuration page." in a dialog, and opens `Configuration → Technical Configuration`. A successful `Test` returns to where the user was: an open conversation comes back with its unsent prompt in the prompt box, and `Meet Otis` starts again from Otis's first question. During onboarding the page offers neither `Home` nor `Configuration`; after onboarding it offers both, so conversations and backups are reachable without an API key.
+
 ## Onboarding
 
 Onboarding creates one user. It runs at first startup and every time a new user is created through `Configuration → Users → Create new user`. The steps run in this order:
@@ -127,7 +129,7 @@ The username is the one shown under `Configuration → Users`.
 
 `Configuration → Technical Configuration` holds the settings shared by every user of this browser.
 
-`Anthropic API Key` holds the API key, with `Test` to check and store it.
+`Anthropic API Key` holds the API key in plain text, with `Test` to check and store it. `Test` is available once the field holds a well-formed Anthropic API key, which begins with `sk-ant-api03-`.
 
 `Prompt caching` selects Anthropic's prompt caching for every conversation in this browser. Anthropic's documentation describes the mechanism and its pricing. The default suits ordinary use; users familiar with prompt caching may adjust it at any time.
 
@@ -154,6 +156,8 @@ The diagnostics log records what Otis did around every turn, including the user'
 ## When something fails
 
 A turn that fails shows "Otis could not answer this time. Your prompt is still in the box below — send it again whenever you are ready." with a notice beneath it. The notice states what happened and what helps. The turn is not added to the conversation, and nothing Otis did during it is kept; the prompt stays in the prompt box, ready to send again. A turn that fails while the user is elsewhere shows its notice once, on return to the conversation. The technical detail beneath the notice, together with the diagnostics log, belongs in a problem report.
+
+A request that Anthropic answers with an invalid API key (HTTP 401) is handled apart from the other failures; First startup describes what follows. A valid API key that is denied access to a model or a resource (HTTP 403) is kept, and the turn fails with its notice.
 
 Some stored turns show a notice in place of a reply. They record a failure and are part of their conversation.
 

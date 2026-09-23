@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-"A confirmed-invalid API key is removed"
+"The unload guard covers the meeting"
 
 ## Pointers
 
