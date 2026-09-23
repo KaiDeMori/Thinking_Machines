@@ -1,10 +1,12 @@
 # Meeting polish
 
-The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect: the meeting runs in one go, a failed turn leaves no trace, Home is reachable only through the wrap, and the unload guard warns for the whole meeting. On every request that uses the stored API key, a confirmed-invalid API key is removed, and the app asks for an API key on `technical_config`.
+The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect: the meeting runs in one go, a failed turn leaves no trace, Home is reachable only through the wrap, and the unload guard warns for the whole meeting. On every request that uses the stored API key, a confirmed-invalid API key is removed, and the app asks for an API key on `technical_config`. There, the page explains a removed API key, and the API key input shows the whole key and names what is wrong with its content.
 
 ## Vocabulary
 
 - Confirmed-invalid API key — the stored API key once a request made with it has returned HTTP 401, as opposed to the `access_rejected` arm, which also covers HTTP 403.
+- Removal notice — the sentence under the API key input that tells the person that their previous API key was removed as a confirmed-invalid API key.
+- Check message — the sentence under the API key input that names what is wrong with the input's content before `Test` runs.
 
 ## Facts
 
@@ -23,7 +25,16 @@ The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect
 - An active thinking visual holds document-level state until `deactivate` (`src/thinking_visuals/thinking_visual_overlay.ts`): `overflow: hidden` on the document root, the `thinkingVisualActive` data attribute that hides the fixed actions, and a document `keydown` listener. The conversation page deactivates the overlay on a failed turn and keeps it active in its rest state (`finish`) on a ready turn.
 - The sort dialog is appended to `document.body` and opened with `showModal` (`src/conversation_history/sort_conversation_dialog.ts`). Escape, a backdrop click, and Cancel close it through one teardown path.
 - `follow_registered_turn` (`src/pages/conversation_page.ts`) renders a failed turn and drops its registration at once (`dismiss_conversation_turn_failure`), so a failure the page has shown does not show again on return.
-- `render_technical_config_page` (`src/pages/technical_config_page.ts`) renders the API key input with `type = "password"`. `is_well_formed_anthropic_api_key` (`src/anthropic/api_key_format.ts`) keeps `Test` disabled for anything other than `sk-ant-api03-` followed by 95 characters.
+- `render_technical_config_page` (`src/pages/technical_config_page.ts`) renders the API key input as an `input` with `type = "text"` and `spellcheck` off. `is_well_formed_anthropic_api_key` (`src/anthropic/api_key_format.ts`) keeps `Test` disabled for anything other than `sk-ant-api03-` followed by 95 characters, after trimming.
+- `outcome_line` in `render_technical_config_page` changes only when `Test` runs. The input's `input` listener refreshes only whether `Test` is disabled.
+- `write_stored_api_key` (`src/storage/technical_config_storage.ts`) has one caller: `run_connection_test`, after `connection_ok`.
+- `persisted_state_transfer.ts` (`src/backup/`) backs up and restores every localStorage entry whose key starts with `thinking_machines.`, except the keys in `local_storage_keys_left_alone`, which holds only `anthropic_api_key_storage_key`.
+- A backup restored on `technical_config` of a fresh install leaves users and no API key: the page offers the restore while no user exists (`render_technical_config_page`, `build_restore_backup_control`).
+- `install_submit_shortcuts` (`src/input_shortcuts.ts`) clicks the nearest enabled `button[data-submit-shortcut]` on Enter without Shift in a single-line `input`, and on `Ctrl+Enter` in a `textarea`. When the button is disabled or missing, the handler leaves the key event untouched.
+- The global rules for `textarea` and `input` in `src/styles/app.css` set `width: 100%`, and for `textarea` `min-height: 6.5rem` and `resize: vertical`.
+- Every theme block in `src/styles/theme_tokens.css` defines `--color-danger`. `apply_current_user_font` sets `--font-mono` to the person's code font (`src/fonts/font_application.ts`).
+- The `autofocus` attribute focuses only the first autofocus element of a document load, not an element that a page inserts later ([MDN, autofocus](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/autofocus)).
+- API key formats, verified by the user from secret-scanner rules: an Anthropic standard API key starts with `sk-ant-api03-` and has 108 characters; every Anthropic API key starts with `sk-ant-`. An OpenAI API key starts with `sk-proj-`, `sk-svcacct-`, or `sk-admin-`, and its body contains the marker `T3BlbkFJ`.
 - With no stored API key, `render_technical_config_page` runs in first-startup mode (`is_first_startup`): after a successful test it calls `preload_then_enter(navigate, determine_initial_route())`.
 - `home_action_for` and `configuration_action_for` (`src/ui/fixed_actions.ts`) show Home and Configuration on `technical_config` whenever a current user exists, whether or not an API key is stored.
 - `render_onboarding_step` (`src/pages/onboarding/onboarding.ts`) saves the onboarding resume step for `visual_representation`, `welcome`, and `meet_otis`, and only the meeting's forward step calls `clear_onboarding_resume_step`.
@@ -113,6 +124,50 @@ The unload guard runs from the opening until `commit_meeting_turn` sets `wrapped
 - After a failed load no guard begins: the page shows the error, and a reload is the retry.
 - A turn that ends with the page detached ends the guard: a halt notice has replaced the application, and a reload from the notice asks nothing.
 - Boundary with "A confirmed-invalid API key is removed": the guard ends before the meet-Otis page navigates to `technical_config`.
+
+### The API key page explains a removed API key
+
+State: `open`. Plan: none.
+
+After a confirmed-invalid API key was removed, `technical_config` shows the removal notice under the API key input until an API key is stored again.
+
+- The removal notice is a new string in the three catalogs:
+  - English: "The previous API key was invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one."
+  - German: "Der vorherige API-Key war ungültig. Das bedeutet, dass Anthropic diesen API-Key nicht mehr akzeptiert. Du kannst es erneut mit deinem API-Key versuchen oder einen neuen eingeben."
+  - Spanish: "La clave de API anterior no era válida. Esto significa que Anthropic ya no acepta esta clave. Puedes volver a probar tu clave o introducir una nueva."
+- The alert of `remove_confirmed_invalid_API_key` stays as it is, because it explains why the page changes, and it is the only signal when no page owns the request.
+- A localStorage entry marks the removal, because the mark describes the stored API key and shares its lifetime: `remove_confirmed_invalid_API_key` sets it together with `clear_stored_api_key`, and `write_stored_api_key` removes it. The mark survives a reload and a browser restart, so the next load after a removal that no page owned shows the removal notice too.
+- The mark is not derived from "no API key while a user exists", because a backup restored into a fresh install leaves users and no API key, and the page would then name a rejection that never happened.
+- The mark's key joins `local_storage_keys_left_alone`, like the API key, so no backup carries it and no restore changes it.
+- `documentation/Otis_Manual.md` quotes the removal notice in First startup.
+- Boundary with "The API key input shows and checks the whole key": both write `outcome_line`. The removal notice is what it shows for an empty input while the mark is set.
+
+### The API key input shows and checks the whole key
+
+State: `open`. Plan: none.
+
+The API key input shows a whole Anthropic API key at once in the code font, and on every change of its content a check message names what is wrong with it.
+
+- The input is a `textarea` with the id `anthropic_api_key_input`, `rows` 3, `cols` 38, `maxlength` 120, `wrap` soft, `spellcheck` off, `autocomplete` off, and the placeholder `sk-ant-…`. It remains a plain text field, as "A confirmed-invalid API key is removed" decided.
+- Its own CSS rule overrides the global `width: 100%` and `min-height`, and sets `resize: none`, `font-family: var(--font-mono)`, and `word-break: break-all`, because without it the lines break at `_` and `-`.
+- The content never holds a line break. Enter and `Ctrl+Enter` both run `Test`; no key combination inserts a line break, `Shift+Enter` included, and a disabled `Test` makes Enter do nothing. Line breaks in pasted text are removed, as an `input` with `type = "text"` does by itself.
+- The page focuses the input after mounting it, because the `autofocus` attribute does not reach an element a page inserts later.
+- The checks run on every `input` event, which fires on typing, on paste by hotkey or context menu, and on drop. They run on the trimmed content, and the first rule that applies decides:
+  1. Empty: no check message.
+  2. A leading part of `sk-ant-`: no check message, so typing by hand is not flagged.
+  3. Not starting with `sk-ant-`, and an OpenAI API key: the OpenAI message.
+  4. Not starting with `sk-ant-`: the not-Anthropic message.
+  5. Starting with `sk-ant-` and not 108 characters long: the length message, which names the expected length and nothing else.
+  6. Otherwise: no check message, and `Test` is enabled.
+- `Test` is enabled exactly when the trimmed content starts with `sk-ant-` and is 108 characters long. Every `sk-ant-` key is treated as an API key, and no text names a kind of Anthropic key. Anthropic's answer to `Test` covers everything the checks do not.
+- The check messages are new strings in the three catalogs:
+  - The OpenAI message. English: "This is an OpenAI API key. This field needs an Anthropic API key. Anthropic API keys start with sk-ant-." German: "Das ist ein OpenAI-API-Key. Dieses Feld braucht einen Anthropic-API-Key. Anthropic-API-Keys beginnen mit sk-ant-." Spanish: "Esta es una clave de API de OpenAI. Este campo necesita una clave de API de Anthropic. Las claves de API de Anthropic empiezan por sk-ant-."
+  - The not-Anthropic message. English: "This is not an Anthropic API key. Anthropic API keys start with sk-ant-." German: "Das ist kein Anthropic-API-Key. Anthropic-API-Keys beginnen mit sk-ant-." Spanish: "Esta no es una clave de API de Anthropic. Las claves de API de Anthropic empiezan por sk-ant-."
+  - The length message. English: "The API key has the wrong length. An Anthropic API key has 108 characters. Make sure you copy all characters." German: "Der API-Key hat die falsche Länge. Ein Anthropic-API-Key hat 108 Zeichen. Achte darauf, alle Zeichen zu kopieren." Spanish: "La clave de API tiene una longitud incorrecta. Una clave de API de Anthropic tiene 108 caracteres. Asegúrate de copiar todos los caracteres."
+- The input's border takes `--color-danger` exactly while a check message shows.
+- `outcome_line` shows the check message for the current content, or the removal notice for an empty input, until `Test` runs. `Test`'s outcome then replaces it, and the next change of the content replaces the outcome.
+- `documentation/Otis_Manual.md` quotes every check message in Technical Configuration, together with when `Test` is available and what Enter and `Ctrl+Enter` do in the API key input.
+- Boundary with "The API key page explains a removed API key": that step owns the mark and the removal notice; this step owns what `outcome_line` shows for any content.
 
 ### Test reconciliation
 
