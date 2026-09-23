@@ -17,16 +17,6 @@ The tester log export (copy and save to file) and the chat rendering fixes (emoj
 
 ## Current Milestone
 
-### Unsent prompts and atomic turns
-
-Everything a person types into a conversation's prompt box survives until the turn that sends it has succeeded, and a conversation turn is binary: it commits whole or stores nothing. The plan, its decisions, and its asserted behaviours are `Tasks/unsent_prompts_and_atomic_turns.md`; the built mechanism is `platform/data_and_storage.md`, Unsent prompts and atomic turns.
-
-#### Browser check
-
-Only the questions the unit tests cannot answer, in `Tasks/the_human_tests`.
-
-## Next Milestone
-
 ### Meeting polish — the meet-Otis step
 
 Closes the open defects in the meeting (`src/pages/onboarding/meet_otis_step.ts`). Its constraints are the decided rules, and each one is a step below. The vocabulary comes first, then the steps, which are independent; test reconciliation closes the milestone. The analysis behind them, including the questions still under decision, is `Tasks/meeting_polish.md`.

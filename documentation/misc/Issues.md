@@ -39,7 +39,7 @@ These are applied dynamically, the underlying log does not change due to these!
 
 # Show the prompt on every page
 
-The conversation page shows the person's prompt only on the first page. Every page should show the prompt its reply answers. Its own milestone, after "Unsent prompts and atomic turns".
+The conversation page shows the person's prompt only on the first page. Every page should show the prompt its reply answers. Its own milestone.
 
 # User deletion
 
