@@ -7,12 +7,12 @@ export const UI_strings_deutsch = {
   home: {
     page_heading: "Otis",
     configuration: "Konfiguration",
-    start_new_conversation: "Neues Thema beginnen",
-    previous_conversations_heading: "Frühere Themen",
+    start_new_conversation: "Neue Konversation beginnen",
+    previous_conversations_heading: "Frühere Konversationen",
     unsorted_heading: "Unsortiert",
-    untitled_conversation: "Unbenanntes Thema",
+    untitled_conversation: "Unbenannte Konversation",
     shelf_date: (created_at) => shelf_date_format.format(created_at),
-    delete_conversation: "Thema löschen",
+    delete_conversation: "Konversation löschen",
     confirm_delete_conversation: (shelf_title) => `„${shelf_title}“ löschen? Das lässt sich nicht rückgängig machen.`,
   },
   common: {
@@ -27,38 +27,38 @@ export const UI_strings_deutsch = {
     users: "User",
     appearance: "Darstellung",
     technical_config: "Technische Konfiguration",
-    backup_restore: "Backup und Restore",
+    backup_restore: "Backup und Wiederherstellung",
     reread_intro: "Einführung erneut lesen",
     manual: "Handbuch",
     diagnostics_log: "Diagnose-Log",
   },
   backup_restore: {
-    page_heading: "Backup und Restore",
+    page_heading: "Backup und Wiederherstellung",
     backup_heading: "Backup",
     backup_explanation:
       "Ein Backup enthält alles, was Otis in diesem Browser speichert: jeden User mit seinen " +
-      "Themen, seinem Notizbuch, seinen Gesprächen, eigenen Stilen und Einstellungen. Der API-Key " +
+      "Konversationen, seinem Notizbuch, eigenen Stilen und Einstellungen. Der API-Key " +
       "und das Diagnose-Log sind nicht enthalten.",
     create_backup: "Backup erstellen",
     backup_failed: (detail) => `Das Backup konnte nicht erstellt werden. ${detail}`,
-    restore_heading: "Restore",
+    restore_heading: "Wiederherstellung",
     restore_explanation:
-      "Der Restore ersetzt alles, was Otis derzeit in diesem Browser speichert, durch den " +
+      "Die Wiederherstellung ersetzt alles, was Otis derzeit in diesem Browser speichert, durch den " +
       "Inhalt des Backups. Der API-Key bleibt unverändert.",
-    restore_from_file: "Restore aus einer Backup-Datei…",
+    restore_from_file: "Aus einer Backup-Datei wiederherstellen…",
     confirm_overwrite: (created_at) =>
-      `Restore des Backups vom ${backup_date_format.format(created_at)} starten?\n\n` +
-      "Alles, was Otis derzeit in diesem Browser speichert — jeder User, jedes Thema, Notizbuch, " +
-      "Gespräch, jeder eigene Stil und jede Einstellung — wird ersetzt. Das lässt sich nicht rückgängig " +
+      `Das Backup vom ${backup_date_format.format(created_at)} wiederherstellen?\n\n` +
+      "Alles, was Otis derzeit in diesem Browser speichert — jeder User, jede Konversation, jedes " +
+      "Notizbuch, jeder eigene Stil und jede Einstellung — wird ersetzt. Das lässt sich nicht rückgängig " +
       "machen.",
-    restoring: "Restore läuft…",
+    restoring: "Wird wiederhergestellt…",
     not_a_backup: "Diese Datei ist kein OTIS-Backup.",
     backup_format_mismatch: (archive_version, supported_version) =>
-      `Dieses Backup liegt im Backup-Format Version ${String(archive_version)} vor. Diese Installation liest ` +
-      `Backup-Format Version ${String(supported_version)}, daher ist kein Restore möglich.`,
+      `Diese Backup-Datei wurde im Format ${String(archive_version)} erstellt. Diese Installation erwartet ` +
+      `Format ${String(supported_version)}, daher kann das Backup nicht wiederhergestellt werden.`,
     schema_mismatch:
-      "Dieses Backup stammt aus einer anderen Version von Otis, daher ist kein Restore möglich.",
-    restore_failed: (detail) => `Der Restore ist fehlgeschlagen. ${detail}`,
+      "Dieses Backup stammt aus einer anderen Version von Otis und kann daher nicht wiederhergestellt werden.",
+    restore_failed: (detail) => `Die Wiederherstellung ist fehlgeschlagen. ${detail}`,
   },
   thinking_visuals: {
     blank_screen_color: "Farbe ändern",
@@ -77,16 +77,16 @@ export const UI_strings_deutsch = {
     create_new_user: "Neuen User erstellen",
     delete_user: "User löschen",
     confirm_delete_user: (username) =>
-      `User „${username}“ mit allen Themen und Einstellungen löschen? Das lässt sich nicht rückgängig machen.`,
+      `User „${username}“ mit allen Konversationen und Einstellungen löschen? Das lässt sich nicht rückgängig machen.`,
   },
   conversation_start: {
-    page_heading: "Neues Thema beginnen",
+    page_heading: "Neue Konversation beginnen",
     intent_questions: {
       learn_about: "Worüber möchtest du etwas lernen?",
       interests: "Was interessiert dich?",
       on_your_mind: "Was geht dir gerade durch den Kopf?",
       discuss: "Worüber möchtest du dich unterhalten?",
-      clouds_in_the_sky: "Was hat es mit den Wolken im Himmel auf sich?",
+      clouds_in_the_sky: "Was hat es mit den Wolken am Himmel auf sich?",
       soundscape: "Wie wär's mit Musik?",
       talked_about: "Worüber haben wir schon gesprochen?",
       help_with_this_place: "Brauchst du Hilfe mit diesem Ort?",
@@ -94,13 +94,13 @@ export const UI_strings_deutsch = {
   },
   create_user: {
     page_heading: "Neuen User erstellen",
-    username_label: "Name",
+    username_label: "Benutzername",
     create: "Erstellen",
-    username_required: "Bitte zuerst einen Namen eingeben.",
+    username_required: "Bitte zuerst einen Benutzernamen eingeben.",
   },
   appearance: {
     page_heading: "Darstellung",
-    name_heading: "Name",
+    name_heading: "Benutzername",
     language_heading: "Sprache",
     theme_heading: "Farbschema",
     visual_representation_heading: "Visuelle Darstellung",
@@ -131,18 +131,18 @@ export const UI_strings_deutsch = {
   },
   conversation: {
     page_heading: "Otis",
-    thinking_state_line: "Lasse mich darüber nachdenken…",
+    thinking_state_line: "Lass mich darüber nachdenken…",
     ready_state_line: "Dein Gedanke ist bereit, wenn du es bist.",
     reveal_button: "Antwort zeigen",
     thinking_interrupted: "Das Nachdenken von Otis wurde unterbrochen. Lade neu, um es wieder aufzunehmen.",
     no_api_key_detail: "Kein API-Key — öffne zuerst die Konfiguration.",
-    intent_not_recognised: "Der gespeicherte Intent wird nicht mehr erkannt.",
-    sort_conversation: "Thema einsortieren",
+    intent_not_recognised: "Die gespeicherte Intention wird nicht mehr erkannt.",
+    sort_conversation: "Konversation einsortieren",
     looking_into_the_distance_alt: "Otis sitzt neben dir und blickt beim Nachdenken in die Ferne.",
     turning_to_you_alt: "Otis sitzt neben dir und wendet sich dir beim Sprechen zu.",
   },
   sort_dialog: {
-    heading: "Dieses Thema einsortieren",
+    heading: "Diese Konversation einsortieren",
     title_label: "Titel",
     summary_label: "Zusammenfassung",
     category_label: "Kategorie",
@@ -152,7 +152,7 @@ export const UI_strings_deutsch = {
     failure_line: "Es kam kein Vorschlag. Fülle die Felder selbst aus.",
     cancel: "Abbrechen",
     propose_again: "Erneut vorschlagen",
-    sort: "Thema einsortieren",
+    sort: "Konversation einsortieren",
     title_required: "Ein Titel wird benötigt.",
     category_required: "Wähle eine Kategorie oder benenne eine neue.",
   },
@@ -160,9 +160,9 @@ export const UI_strings_deutsch = {
     sorted_into: (title, category_name) => `„${title}“ in ${category_name} einsortiert.`,
     sorted_into_new_category: (title, category_name) => `„${title}“ in die neue Kategorie ${category_name} einsortiert.`,
     moved_into: (conversation_count, category_name) =>
-      `${conversation_count} ${conversation_count === 1 ? "Thema" : "Themen"} in ${category_name} verschoben.`,
+      `${conversation_count} ${conversation_count === 1 ? "Konversation" : "Konversationen"} in ${category_name} verschoben.`,
     moved_into_new_category: (conversation_count, category_name) =>
-      `${conversation_count} ${conversation_count === 1 ? "Thema" : "Themen"} in die neue Kategorie ${category_name} verschoben.`,
+      `${conversation_count} ${conversation_count === 1 ? "Konversation" : "Konversationen"} in die neue Kategorie ${category_name} verschoben.`,
     renamed_category: (previous_name, new_name) => `Kategorie ${previous_name} in ${new_name} umbenannt.`,
   },
   technical_config: {
@@ -179,7 +179,7 @@ export const UI_strings_deutsch = {
     model_heading: "Modell",
     model_label: "Otis-Modell",
     effort_label: "Effort",
-    restore_backup_heading: "Restore eines Backups",
+    restore_backup_heading: "Ein Backup wiederherstellen",
   },
   preload: {
     message: "Lädt…",
