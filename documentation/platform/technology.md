@@ -1,6 +1,6 @@
 # Technology
 
-Build stack, the static-client constraint, and the cross-cutting front-end concerns (markdown, theming, fonts, testing, naming).
+Build stack, the static-client constraint, the target platform, and the cross-cutting front-end concerns (markdown, theming, fonts, testing, naming).
 
 ## Static-client constraint
 
@@ -10,6 +10,12 @@ The app is a plain static site: no server-side code, opens in any common browser
 - The Anthropic API key lives in the browser, brought by the person using the app. The site is publicly reachable and a person needs nothing from this project but their own key, so who uses it is not knowable from here.
 - Storage is browser-only: localStorage plus IndexedDB.
 - Delivering an update is the build's job, not a runtime mechanism's. Vite emits every asset the app fetches with a content hash in its filename, so a redeployed file arrives under a new URL and no browser can serve the previous one from its cache — which is why the app carries no version number, no cache manifest, and no update prompt. The two fixed URLs are `index.html` and `Otis_Manual.html` (see The manual document): the hosting layer must serve `index.html` with `Cache-Control: no-cache` so the browser revalidates it and picks up the new asset URLs, and the same rule for `*.html` keeps the manual current. Everything beside them can be cached indefinitely.
+
+## Target platform
+
+The app requires a desktop or laptop computer with a proper monitor, a keyboard, and a mouse. These are the minimum requirements and they are not negotiable. Phones and tablets are not supported, now or in the future. Nothing detects or refuses them, because no reliable detection exists, and nothing adapts to them either.
+
+The manual and Otis's prose never state this requirement.
 
 ## Build stack
 

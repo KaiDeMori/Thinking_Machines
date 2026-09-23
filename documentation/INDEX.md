@@ -39,7 +39,7 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 
 ## platform/ — the technical substrate
 
-- `platform/technology.md` — the build stack, the static-client constraint, markdown, theming, fonts, testing, and naming.
+- `platform/technology.md` — the build stack, the static-client constraint, the target platform, markdown, theming, fonts, testing, and naming.
 - `platform/model_providers.md` — the Anthropic seam, the models, caching, the native tools, and document intake.
 - `platform/data_and_storage.md` — the stores, the localStorage/IndexedDB split, the schema versions and what a breaking change obliges, the storage seam and what happens when stored data cannot be read, users, and backup/restore.
 - `platform/internationalisation.md` — the i18n architecture.
