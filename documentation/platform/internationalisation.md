@@ -32,13 +32,15 @@ The router re-runs each page's render on navigation and re-applies theme, font, 
 
 ## Locale-first onboarding
 
-Because every onboarding screen after it is localised, language is the first step. Choosing a language creates the parked onboarding user (`sessionStorage` `onboarding_user_id`) with the language set, without a name, and does not make it current. Both the catalog and the theme resolve through `read_effective_current_user()` (the in-progress onboarding user while a flow runs, otherwise the chosen user), so the new user's picks take effect immediately and bleed-free. The name step promotes the record to current.
+Because every onboarding screen after it is localised, language is the first step. Choosing a language creates the parked onboarding user (`sessionStorage` `onboarding_user_id`) with the language set, without a username, and does not make it current. Both the catalog and the theme resolve through `read_effective_current_user()` (the in-progress onboarding user while a flow runs, otherwise the chosen user), so the new user's picks take effect immediately and bleed-free. The username step promotes the record to current.
 
 ## Locale notes
 
 The English catalog is the reference the other two are written from. Authoring and translation are continuous craft, never a gate.
 
-The German vocabulary of the conversation history: a conversation is a "Thema", a category a "Kategorie", and the sort action "einsortieren" — the same words in the shelf, the dialog, and the statement sentences.
+The German catalog uses the internationally common technical term, not a German coinage: "Backup", "User", "API-Key", "Diagnose-Log", "Sans-serif". Readers with even a little technical background find the coinages confusing, and Otis explains any term at the level a person needs. Compounds follow German spelling: "API-Key", "Backup-Datei", "Backup-Format". The exceptions are "wiederherstellen" and "Wiederherstellung" for restore, since "Restore" does not work in a German sentence; "Benutzername" for the username, which is established and separates the username from the name Otis uses for the person; "Farbschema" for the theme; and "Startseite" for Home.
+
+The German vocabulary of the conversation history: a conversation is a "Konversation", an intent an "Intention", a title a "Titel", a category a "Kategorie", and the sort action "einsortieren" — the same words in the shelf, the dialog, and the statement sentences. The topic ("Thema") appears in no UI string, in German as in English.
 
 The Spanish catalog is written in peninsular Spanish, the informal "tú" as the German uses "du".
 

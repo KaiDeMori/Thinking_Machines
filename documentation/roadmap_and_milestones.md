@@ -35,7 +35,7 @@ Three rules below turn on this boundary rather than on the person leaving:
 
 #### A failed turn leaves no trace
 
-A turn that reaches no stored reply — an absent key, an outcome other than `reply_ready`, or a throw — has its record removed from the meeting. A turn the person typed returns its text to the textarea, and they send again as an ordinary new turn. Only a reload restarts the meeting.
+A turn that reaches no stored reply — an absent API key, an outcome other than `reply_ready`, or a throw — has its record removed from the meeting. A turn the person typed returns its text to the textarea, and they send again as an ordinary new turn. Only a reload restarts the meeting.
 
 A failed rather-not-say turn returns nothing to the textarea, because its text is the button's own label rather than something the person wrote. The textarea stays empty and the offer stays available, which is correct: the decision to stop never took effect.
 
@@ -63,9 +63,9 @@ Both `hidden` assignments go with it. `set_in_flight` recomputing `rather_not_sa
 
 Keep the wrap as the only route forward, and settle whether the person's own "I'd rather not say at the moment" completes the meeting by itself or still waits on a reply.
 
-#### A confirmed-invalid key is removed
+#### A confirmed-invalid API key is removed
 
-Discriminate a rejected key from a valid key denied a model, a region, or an organisation — `classify_http_status` buckets 401 and 403 into one arm — and clear the stored entry rather than writing an empty string, so the next load routes to `technical_config`. `request_unreachable` and `provider_transient` never clear the key.
+Discriminate a rejected API key from a valid API key denied a model, a region, or an organisation — `classify_http_status` buckets 401 and 403 into one arm — and clear the stored entry rather than writing an empty string, so the next load routes to `technical_config`. `request_unreachable` and `provider_transient` never clear the API key.
 
 #### Cost is not a concern
 
@@ -91,9 +91,9 @@ No implementation.
 
 `rather_not_say_button.hidden = turns.length > 0`, so a pending turn cannot reach the handler. Remove the branch. This is a second, independent reason for a removal the failed-turn step already covers, not a further edit.
 
-#### The meeting always has a key
+#### The meeting always has an API key
 
-`determine_initial_route` routes an absent key to `technical_config` ahead of the onboarding resume, so a load cannot enter the meeting without one. No implementation; the router's test is what the confirmed-invalid-key step has to keep true.
+`determine_initial_route` routes an absent API key to `technical_config` ahead of the onboarding resume, so a load cannot enter the meeting without one. No implementation; the router's test is what the confirmed-invalid API key step has to keep true.
 
 #### Test reconciliation
 

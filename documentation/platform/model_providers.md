@@ -1,6 +1,6 @@
 # Model providers — Anthropic
 
-How Otis talks to a model, which models are used, and how the key is configured. Otis is built directly on the Anthropic Messages API via the official SDK (`@anthropic-ai/sdk`), used browser-direct. Web search and fact-checking are native to Anthropic (server-side `web_search` / `web_fetch` / citations), which is the reason for choosing it.
+How Otis talks to a model, which models are used, and how the API key is configured. Otis is built directly on the Anthropic Messages API via the official SDK (`@anthropic-ai/sdk`), used browser-direct. Web search and fact-checking are native to Anthropic (server-side `web_search` / `web_fetch` / citations), which is the reason for choosing it.
 
 ## Models
 
@@ -106,7 +106,7 @@ Two native paths, neither built: upload a file (PDF, image, markdown, text) via 
 
 ## API key and cost
 
-Cost is controlled by provider-side budgets (a silent hard wall), never an in-app meter. The key lives in localStorage (`src/storage/technical_config_storage.ts`) and is per-install. The technical config page collects it and offers a test-connection check; a format guard (`src/anthropic/api_key_format.ts`) rejects malformed keys before the network test. `src/anthropic/connection_outcome.ts` maps the result to `connection_ok`, `invalid_api_key` (HTTP 401), or `request_failed`; a missing HTTP status is the CORS/offline signature.
+Cost is controlled by provider-side budgets (a silent hard wall), never an in-app meter. The API key lives in localStorage (`src/storage/technical_config_storage.ts`) and is per-install. The technical config page collects it and offers a test-connection check; a format guard (`src/anthropic/api_key_format.ts`) rejects malformed API keys before the network test. `src/anthropic/connection_outcome.ts` maps the result to `connection_ok`, `invalid_api_key` (HTTP 401), or `request_failed`; a missing HTTP status is the CORS/offline signature.
 
 ## Context window
 

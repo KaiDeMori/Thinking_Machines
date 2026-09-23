@@ -7,12 +7,13 @@ The shelf of previous conversations on Home grouped into categories, the sorting
 One name per thing, two to four words where a single word is ambiguous. The same name in code, docs, and UI.
 
 - **conversation** — one exchange between the person and Otis, started from an intent button. The record, the store, the page.
-- **intent** — one of the buttons on the conversation start page. The intent sets the initial direction; the subject of the conversation drifts freely (`intent_id`).
+- **intent** — one of the buttons on the conversation start page. The intent sets the initial direction; the topic of the conversation drifts freely (`intent_id`).
 - **earned intent** — an intent whose button appears only when a condition holds: the clouds intent, and the history intent.
-- **topic** — plain English only: the subject of a conversation. Never an identifier, a heading, or a term of art.
+- **topic** — what a conversation is about after a few turns. A term of the docs and the manual, never of UI text: no UI element shows the topic; the title describes it.
 - **conversation category** — the one-level container a conversation is sorted into. In UI text the short form "category" is allowed where the context is the shelf.
 - **unsorted conversation** — a conversation without a category. The exception carries the word; a conversation with a category is simply a conversation.
 - **sort** — the verb for giving a conversation its title, summary, and category. "Sort conversation" is the action label, `sort_conversation` the store function.
+- **title** — the sort field that describes the conversation's topic. Written by sorting; an unsorted conversation has none.
 - **sort proposal** — what the model call returns: a title, a summary, and a category name.
 - **the shelf** — the list of previous conversations on Home.
 - **categories region** and **unsorted region** — the two parts of the shelf.
@@ -145,7 +146,7 @@ Deletion stays the person's own act on Home. Otis never deletes.
 
 ## Strings
 
-English and German (`platform/internationalisation.md`, Known gaps, for the German vocabulary).
+English and German (`platform/internationalisation.md`, Locale notes, for the German vocabulary).
 
 - `home` — the unsorted heading, the delete tooltip, the delete confirmation with the shelf title.
 - `conversation.sort_conversation` — the action label.

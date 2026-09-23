@@ -29,7 +29,7 @@ Each visual moves through **start** (synchronous, drawn immediately), **run** (t
 
 ## The quick Haiku call
 
-A thinking visual may make a small auxiliary call for its content, pinned to Haiku for speed (`request_side_call` in `src/anthropic/side_call.ts`, the shared thinking-time side-call method — see `otis/prompt_composition.md`), never shown as a reply. It degrades gracefully: with no key or on failure the visual simply does without. Animated typography (parked) uses it to fetch the salient words (up to seven, parsed from the reply, driven by `src/thinking_visuals/prompts/salient_words.md` over a conversation excerpt).
+A thinking visual may make a small auxiliary call for its content, pinned to Haiku for speed (`request_side_call` in `src/anthropic/side_call.ts`, the shared thinking-time side-call method — see `otis/prompt_composition.md`), never shown as a reply. It degrades gracefully: with no API key or on failure the visual simply does without. Animated typography (parked) uses it to fetch the salient words (up to seven, parsed from the reply, driven by `src/thinking_visuals/prompts/salient_words.md` over a conversation excerpt).
 
 Away (parked) is architected for the same personalisation — drawing a line tailored from the notebook — but currently returns a static first line from `src/thinking_visuals/prompts/away_hints.md`. Personalisation depends on the notebook being rich enough; until then away shows the static invitation.
 
