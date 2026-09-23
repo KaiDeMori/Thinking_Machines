@@ -14,7 +14,7 @@ Five tools (`src/otis/notebook_tools.ts`), each `strict`:
 - `notebook_write_page(page_title, full_page_content)` — replace a page's entire content (never an append). Error: the page does not exist.
 - `notebook_delete_page(page_title)` — delete a page. Error: the page does not exist.
 
-Every result is one line of plain language plus the `is_error` flag, and every error case returns a precise message. The tool logic is split: a pure `evaluate_notebook_tool` returns the result plus an effect (`write` / `delete` / `none`), and the dispatch reads the pages and applies the effect through the `Otis_tool_storage` its bundle was given (`src/otis/otis_tool_storage.ts`). In a conversation turn that is the turn's `Turn_write_set`: the effect is staged, a later read in the same turn sees it, and it commits with the turn only when the turn ends in a reply. In the meeting it is `direct_otis_tool_storage`, which writes to the store at once. Dispatch is sequential across a tool round, so two writes to the notebook in one round cannot race.
+Every result is one line of plain language plus the `is_error` flag, and every error case returns a precise message. The tool logic is split: a pure `evaluate_notebook_tool` returns the result plus an effect (`write` / `delete` / `none`), and the dispatch reads the pages and applies the effect through the `Otis_tool_storage` its bundle was given (`src/otis/otis_tool_storage.ts`). That is the turn's `Turn_write_set`, in a conversation turn and in a meeting turn alike: the effect is staged, a later read in the same turn sees it, and it commits with the turn only when the turn ends in a reply. Dispatch is sequential across a tool round, so two writes to the notebook in one round cannot race.
 
 ## Person information
 
@@ -24,6 +24,6 @@ Its full content rides in the recall message on every prompt, so Otis never read
 
 - `person_information_write(full_content)` — replace the whole content (never an append). It always succeeds once the record exists; a missing `full_content` is the only error.
 
-The write goes through the same `Otis_tool_storage` as the notebook tools: staged in a conversation turn and committed with it, written at once in the meeting. The recall message is built once at the start of a turn, so a write staged during the turn reaches Otis from the next turn on.
+The write goes through the same `Otis_tool_storage` as the notebook tools: staged in the turn, a conversation turn or a meeting turn, and committed with it. The recall message is built once at the start of a turn, so a write staged during the turn reaches Otis from the next turn on.
 
 It is created empty when the meet-Otis conversation opens and first written by Otis at the close of that conversation, through this same tool — there is no separate seed call. It starts empty and grows across all sessions. It holds the *map* of what the person knows; the *depth* of any one subject accretes on its own notebook page. Every line in it came from the person, said to Otis; the username never enters it or any prompt.

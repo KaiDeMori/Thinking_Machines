@@ -35,7 +35,7 @@ Tools are combined by a generic tool-bundle seam (`compose_tool_bundles`, `tool_
 
 So one conversation turn is `character + chat_legend + intent + notebook_stance` as the system prompt, the opening/replayed-turns/recall-message/new-message conversation as the messages (The conversation, above), and the notebook, person-information, conversation-history read, manual, ruse_generator, and realm tools alongside — with `read_realm` among them, the way a realm enters.
 
-The tools that write reach storage through an `Otis_tool_storage` (`src/otis/otis_tool_storage.ts`) handed to their bundle. A conversation turn hands them its `Turn_write_set` (`src/otis/turn_write_set.ts`): the notebook, person-information, and conversation-history writes are staged, a read later in the same turn sees them, and they commit together with the turn only when it ends in a reply (`platform/data_and_storage.md`, Unsent prompts and atomic turns). Meet-Otis hands its bundles `direct_otis_tool_storage`, which writes immediately.
+The tools that write reach storage through an `Otis_tool_storage` (`src/otis/otis_tool_storage.ts`) handed to their bundle. Every turn hands them its own `Turn_write_set` (`src/otis/turn_write_set.ts`): the writes are staged, a read later in the same turn sees them, and they commit together with the turn only when it ends in a reply (`platform/data_and_storage.md`, Unsent prompts and atomic turns). A conversation turn stages notebook, person-information, and conversation-history writes. A meeting turn stages notebook and person-information writes, because it composes no history bundle.
 
 ## Realms — a tools concern
 

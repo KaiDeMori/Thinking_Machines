@@ -10,7 +10,6 @@ import { build_user_context_for_current_user } from "../../otis/otis_user_contex
 import { realm_tool_bundle } from "../../otis/realm_tools";
 import { run_otis_turn } from "../../otis/run_otis_turn";
 import { recall_message_to_append, render_recall_message } from "../../otis/recall_message";
-import { direct_otis_tool_storage } from "../../otis/otis_tool_storage";
 import { otis_tool_bundles, type Tool_bundle } from "../../otis/tool_composition";
 import {
   compose_new_user_message,
@@ -23,12 +22,13 @@ import {
   otis_meet_otis_script_layer,
   otis_notebook_stance_layer,
 } from "../../otis/otis_prose_layers";
+import { create_turn_write_set } from "../../otis/turn_write_set";
 import {
-  append_meeting_turn,
   build_meeting_turn_record,
-  store_meeting_reply,
+  type Complete_meeting_turn,
   type Stored_meeting_turn,
 } from "../../storage/meeting_store";
+import { commit_meeting_turn } from "../../storage/meeting_turn_commit";
 import {
   read_person_information,
   write_person_information,
@@ -123,18 +123,14 @@ async function initialize_meet_otis_step(
   send_button.dataset.submitShortcut = "";
   send_button.addEventListener("click", () => {
     if (turn_in_flight) return;
-    const user_message = prompt_input.value.trim();
+    const text_at_send = prompt_input.value;
+    const user_message = text_at_send.trim();
     if (!user_message) {
-      const pending_turn = trailing_pending_turn();
-      if (pending_turn) {
-        void run_pending_turn(pending_turn);
-      } else {
-        status_line.textContent = text.prompt_box.type_something_first;
-      }
+      status_line.textContent = text.prompt_box.type_something_first;
       return;
     }
     prompt_input.value = "";
-    void submit_new_turn(user_message, false);
+    void submit_new_turn(user_message, false, text_at_send);
   });
 
   const rather_not_say_button = document.createElement("button");
@@ -143,12 +139,7 @@ async function initialize_meet_otis_step(
   rather_not_say_button.hidden = turns.length > 0;
   rather_not_say_button.addEventListener("click", () => {
     if (turn_in_flight) return;
-    const pending_turn = trailing_pending_turn();
-    if (pending_turn) {
-      void run_pending_turn(pending_turn);
-      return;
-    }
-    void submit_new_turn(text.onboarding.meet_otis.rather_not_say_button, true);
+    void submit_new_turn(text.onboarding.meet_otis.rather_not_say_button, true, null);
   });
 
   const composer = document.createElement("div");
@@ -170,11 +161,6 @@ async function initialize_meet_otis_step(
     composer.hidden = in_flight || wrapped;
   }
 
-  function trailing_pending_turn(): Stored_meeting_turn | null {
-    const trailing_turn = turns[turns.length - 1];
-    return trailing_turn && trailing_turn.messages === undefined ? trailing_turn : null;
-  }
-
   function render_latest_reply(): void {
     const latest_from_turns = [...turns]
       .reverse()
@@ -191,33 +177,25 @@ async function initialize_meet_otis_step(
     continue_button.focus();
   }
 
-  async function submit_new_turn(user_message: string, wraps: boolean): Promise<void> {
-    set_in_flight(true);
-    const turn = build_meeting_turn_record(user_message, wraps);
-    turns.push(turn);
-    try {
-      await append_meeting_turn(user_id, meet_otis_meeting_kind, turn);
-    } catch (caught_error) {
-      turns.pop();
-      status_line.textContent = String(caught_error);
-      set_in_flight(false);
-      return;
-    }
-    await run_pending_turn(turn);
-  }
-
-  async function run_pending_turn(pending_turn: Stored_meeting_turn): Promise<void> {
+  async function submit_new_turn(
+    user_message: string,
+    wraps: boolean,
+    text_at_send: string | null,
+  ): Promise<void> {
     set_log_key("meet_otis");
     set_in_flight(true);
+    const pending_turn = build_meeting_turn_record(user_message, wraps);
     reply_container.replaceChildren();
     status_line.textContent = text.onboarding.meet_otis.waiting_for_otis_line;
     scroll_viewport_to_top();
+    let committed = false;
     try {
       const api_key = read_stored_api_key();
       if (!api_key) {
         status_line.textContent = text.prompt_box.no_api_key;
         return;
       }
+      const write_set = create_turn_write_set();
       let otis_ended_meeting = false;
       const end_meeting_bundle: Tool_bundle = {
         tools: [end_meeting_tool],
@@ -229,10 +207,10 @@ async function initialize_meet_otis_step(
           };
         },
       };
-      const replayed_turns = replayed_prefix_from_turns(turns.slice(0, -1));
+      const replayed_turns = replayed_prefix_from_turns(turns);
       const user_context = await build_user_context_for_current_user();
       const recall_message = recall_message_to_append(render_recall_message(user_context), replayed_turns);
-      const new_user_message = compose_new_user_message(pending_turn.user_message);
+      const new_user_message = compose_new_user_message(user_message);
       // One read per turn, so a setting change mid-turn cannot make the log and the request disagree.
       const selected_model = read_selected_otis_model();
       const selected_effort = read_selected_reasoning_effort();
@@ -248,7 +226,7 @@ async function initialize_meet_otis_step(
         recall_message,
         replayed_turns,
         new_user_message,
-        tool_bundles: [...otis_tool_bundles(user_id, direct_otis_tool_storage), realm_tool_bundle, end_meeting_bundle],
+        tool_bundles: [...otis_tool_bundles(user_id, write_set), realm_tool_bundle, end_meeting_bundle],
         model: selected_model,
         max_tokens: otis_model_max_tokens,
         reasoning_effort: selected_effort,
@@ -259,17 +237,21 @@ async function initialize_meet_otis_step(
         status_line.textContent = `${text.conversation.thinking_interrupted} ${describe_reply_failure(outcome)}`;
         return;
       }
-      const closes_meeting = pending_turn.wraps || otis_ended_meeting;
-      const turn_messages = compose_turn_transcript(recall_message, new_user_message, outcome);
-      pending_turn.messages = turn_messages;
-      pending_turn.message_id = outcome.message_id;
-      await store_meeting_reply(
+      const closes_meeting = wraps || otis_ended_meeting;
+      const complete_turn: Complete_meeting_turn = {
+        ...pending_turn,
+        messages: compose_turn_transcript(recall_message, new_user_message, outcome),
+        message_id: outcome.message_id,
+      };
+      await commit_meeting_turn({
         user_id,
-        meet_otis_meeting_kind,
-        pending_turn.turn_id,
-        { messages: turn_messages, message_id: outcome.message_id },
+        meeting_kind: meet_otis_meeting_kind,
+        turn: complete_turn,
         closes_meeting,
-      );
+        staged_steps: write_set.staged_steps(),
+      });
+      turns.push(complete_turn);
+      committed = true;
       status_line.textContent = "";
       if (closes_meeting) {
         wrapped = true;
@@ -280,6 +262,9 @@ async function initialize_meet_otis_step(
         caught_error instanceof Error ? caught_error.message : String(caught_error)
       }`;
     } finally {
+      if (!committed && text_at_send !== null) {
+        prompt_input.value = text_at_send;
+      }
       render_latest_reply();
       set_in_flight(false);
     }

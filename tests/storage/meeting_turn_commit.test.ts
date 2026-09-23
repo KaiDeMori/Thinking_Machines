@@ -1,0 +1,198 @@
+import "fake-indexeddb/auto";
+
+import { describe, it, expect, beforeEach } from "vitest";
+
+import type { Message_param } from "@src/anthropic/anthropic_types";
+import { meetings_store_name, open_thinking_machines_database } from "@src/storage/indexed_db";
+import { read_meeting, type Complete_meeting_turn } from "@src/storage/meeting_store";
+import { commit_meeting_turn } from "@src/storage/meeting_turn_commit";
+import { delete_notebook_page_step, read_notebook, write_notebook_page_step } from "@src/storage/notebook_store";
+import { read_person_information, write_person_information_step } from "@src/storage/person_information_store";
+import type { Storage_transaction_step } from "@src/storage/seam/database_seam";
+
+async function reset_database(): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase("thinking_machines");
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => resolve();
+  });
+}
+
+async function put_raw_record(record: unknown): Promise<void> {
+  const database = await open_thinking_machines_database();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(meetings_store_name, "readwrite");
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.objectStore(meetings_store_name).put(record);
+    });
+  } finally {
+    database.close();
+  }
+}
+
+function turn(overrides: Partial<Complete_meeting_turn> = {}): Complete_meeting_turn {
+  return {
+    turn_id: "turn-1",
+    user_message: "hello",
+    wraps: false,
+    created_at: "2026-01-01T00:00:00.000Z",
+    messages: [{ role: "assistant", content: "hi" } as Message_param],
+    message_id: "msg-1",
+    ...overrides,
+  };
+}
+
+const throwing_step: Storage_transaction_step = () => {
+  throw new Error("staged step failed");
+};
+
+describe("meeting_turn_commit — commit_meeting_turn", () => {
+  beforeEach(async () => {
+    await reset_database();
+  });
+
+  it("with no meeting record for the user, creates the record with the given user_id, meeting_kind, wrapped: false, and the given turn", async () => {
+    await commit_meeting_turn({
+      user_id: "u1",
+      meeting_kind: "meet_otis",
+      turn: turn(),
+      closes_meeting: false,
+      staged_steps: [],
+    });
+
+    const meeting = await read_meeting("u1", "meet_otis");
+    expect(meeting?.user_id).toBe("u1");
+    expect(meeting?.meeting_kind).toBe("meet_otis");
+    expect(meeting?.wrapped).toBe(false);
+    expect(meeting?.turns).toEqual([turn()]);
+  });
+
+  it("with an existing meeting record of one turn, appends the given turn as the second element, leaving the first unchanged", async () => {
+    await commit_meeting_turn({
+      user_id: "u1",
+      meeting_kind: "meet_otis",
+      turn: turn({ turn_id: "turn-1", user_message: "first" }),
+      closes_meeting: false,
+      staged_steps: [],
+    });
+
+    await commit_meeting_turn({
+      user_id: "u1",
+      meeting_kind: "meet_otis",
+      turn: turn({ turn_id: "turn-2", user_message: "second" }),
+      closes_meeting: false,
+      staged_steps: [],
+    });
+
+    const meeting = await read_meeting("u1", "meet_otis");
+    expect(meeting?.turns).toEqual([
+      turn({ turn_id: "turn-1", user_message: "first" }),
+      turn({ turn_id: "turn-2", user_message: "second" }),
+    ]);
+  });
+
+  it("a commit with closes_meeting: true stores wrapped: true", async () => {
+    await commit_meeting_turn({
+      user_id: "u1",
+      meeting_kind: "meet_otis",
+      turn: turn(),
+      closes_meeting: true,
+      staged_steps: [],
+    });
+
+    expect((await read_meeting("u1", "meet_otis"))?.wrapped).toBe(true);
+  });
+
+  it("the stored turn carries the given turn_id, user_message, wraps, created_at, messages, and message_id unchanged", async () => {
+    const given_turn = turn({
+      turn_id: "turn-x",
+      user_message: "exact words",
+      wraps: true,
+      created_at: "2026-02-02T00:00:00.000Z",
+      messages: [
+        { role: "user", content: "exact words" },
+        { role: "assistant", content: "reply" },
+      ],
+      message_id: "msg-x",
+    });
+
+    await commit_meeting_turn({
+      user_id: "u1",
+      meeting_kind: "meet_otis",
+      turn: given_turn,
+      closes_meeting: true,
+      staged_steps: [],
+    });
+
+    expect((await read_meeting("u1", "meet_otis"))?.turns[0]).toEqual(given_turn);
+  });
+
+  it("a commit whose staged steps are a notebook page write followed by a person-information write stores both, together with the turn", async () => {
+    await commit_meeting_turn({
+      user_id: "u1",
+      meeting_kind: "meet_otis",
+      turn: turn(),
+      closes_meeting: false,
+      staged_steps: [
+        write_notebook_page_step("u1", "Page", "content"),
+        write_person_information_step("u1", "notes"),
+      ],
+    });
+
+    expect((await read_notebook("u1"))?.pages).toEqual({ Page: "content" });
+    expect(await read_person_information("u1")).toBe("notes");
+    expect((await read_meeting("u1", "meet_otis"))?.turns).toEqual([turn()]);
+  });
+
+  it("a commit whose staged steps write page 'A' then delete page 'A' stores a notebook without page 'A': the staged writes replay in staging order", async () => {
+    await commit_meeting_turn({
+      user_id: "u1",
+      meeting_kind: "meet_otis",
+      turn: turn(),
+      closes_meeting: false,
+      staged_steps: [write_notebook_page_step("u1", "A", "content"), delete_notebook_page_step("u1", "A")],
+    });
+
+    expect((await read_notebook("u1"))?.pages).toEqual({});
+  });
+
+  it("a commit whose staged steps include a step that throws rejects with that step's error, and stores nothing", async () => {
+    let caught: unknown;
+    try {
+      await commit_meeting_turn({
+        user_id: "u1",
+        meeting_kind: "meet_otis",
+        turn: turn(),
+        closes_meeting: false,
+        staged_steps: [write_notebook_page_step("u1", "Page", "content"), throwing_step],
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(Error);
+    expect((caught as Error).message).toBe("staged step failed");
+    expect(await read_meeting("u1", "meet_otis")).toBeNull();
+    expect(await read_notebook("u1")).toBeNull();
+    expect(await read_person_information("u1")).toBeNull();
+  });
+
+  it("a stored meeting whose turn has neither messages nor message_id still reads through read_meeting without error", async () => {
+    // A turn written before commit_meeting_turn's guarantee existed carries neither field; both stay optional on Stored_meeting_turn precisely so a record like this one still reads.
+    await put_raw_record({
+      user_id: "u1",
+      meeting_kind: "meet_otis",
+      wrapped: false,
+      created_at: "2026-01-01T00:00:00.000Z",
+      turns: [{ turn_id: "turn-bare", user_message: "hello", wraps: false, created_at: "2026-01-01T00:00:00.000Z" }],
+    });
+
+    const meeting = await read_meeting("u1", "meet_otis");
+    expect(meeting?.turns[0].turn_id).toBe("turn-bare");
+    expect(meeting?.turns[0].messages).toBeUndefined();
+    expect(meeting?.turns[0].message_id).toBeUndefined();
+  });
+});

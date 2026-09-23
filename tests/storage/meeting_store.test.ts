@@ -2,21 +2,13 @@ import "fake-indexeddb/auto";
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
-import {
-  build_meeting_turn_record,
-  read_meeting,
-  append_meeting_turn,
-  store_meeting_reply,
-  Meeting_turn_absent_error,
-  type Meeting_kind,
-} from "@src/storage/meeting_store";
+import { build_meeting_turn_record, read_meeting, type Meeting_kind } from "@src/storage/meeting_store";
 import { meetings_store_name, open_thinking_machines_database } from "@src/storage/indexed_db";
 import {
   Storage_failure,
   clear_storage_failure_handler,
   register_storage_failure_handler,
 } from "@src/storage/seam/storage_failure";
-import type { Message_param } from "@src/anthropic/anthropic_types";
 
 describe("meeting_store — build_meeting_turn_record", () => {
   it("persists the user's words immediately, with the reply still open", () => {
@@ -71,20 +63,6 @@ async function get_raw_record(key: IDBValidKey): Promise<unknown> {
   }
 }
 
-async function get_all_raw_records(): Promise<unknown[]> {
-  const database = await open_thinking_machines_database();
-  try {
-    return await new Promise<unknown[]>((resolve, reject) => {
-      const transaction = database.transaction(meetings_store_name, "readonly");
-      const request = transaction.objectStore(meetings_store_name).getAll();
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  } finally {
-    database.close();
-  }
-}
-
 function raw_turn(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     turn_id: "turn-1",
@@ -117,23 +95,6 @@ async function expect_storage_failure_naming_field(promise: Promise<unknown>, fi
   expect((caught as Storage_failure).message).toContain(`field "${field_path}"`);
 }
 
-async function expect_meeting_turn_absent_error(
-  promise: Promise<unknown>,
-  user_id: string,
-  turn_id: string,
-): Promise<void> {
-  let caught: unknown;
-  try {
-    await promise;
-  } catch (error) {
-    caught = error;
-  }
-  expect(caught).toBeInstanceOf(Meeting_turn_absent_error);
-  expect(caught).not.toBeInstanceOf(Storage_failure);
-  expect((caught as Meeting_turn_absent_error).message).toContain(`"${turn_id}"`);
-  expect((caught as Meeting_turn_absent_error).message).toContain(`"${user_id}"`);
-}
-
 describe("meeting_store — database", () => {
   let received_failures: Storage_failure[];
 
@@ -152,95 +113,13 @@ describe("meeting_store — database", () => {
     expect(received_failures).toHaveLength(0);
   });
 
-  it("the first append creates the meeting, stored with exactly its five fields", async () => {
-    const turn = build_meeting_turn_record("Hello", false);
-    await append_meeting_turn("u1", "meet_otis", turn);
-
-    const meeting = await read_meeting("u1", "meet_otis");
-    expect(meeting?.user_id).toBe("u1");
-    expect(meeting?.meeting_kind).toBe("meet_otis");
-    expect(meeting?.wrapped).toBe(false);
-    expect(meeting?.created_at).not.toBe("");
-    expect(meeting?.turns).toEqual([turn]);
-
-    const raw = (await get_raw_record(["u1", "meet_otis"])) as Record<string, unknown>;
-    expect(Object.keys(raw).sort()).toEqual(["created_at", "meeting_kind", "turns", "user_id", "wrapped"]);
-  });
-
-  it("a second append leaves two turns in order", async () => {
-    const first_turn = build_meeting_turn_record("First", false);
-    const second_turn = build_meeting_turn_record("Second", false);
-    await append_meeting_turn("u1", "meet_otis", first_turn);
-    await append_meeting_turn("u1", "meet_otis", second_turn);
-
-    expect((await read_meeting("u1", "meet_otis"))?.turns).toEqual([first_turn, second_turn]);
-  });
-
-  describe("store_meeting_reply", () => {
-    it("sets the reply without wrapping when no wrap argument is given", async () => {
-      await put_raw_record(raw_meeting({ turns: [raw_turn({ turn_id: "turn-real" })] }));
-      const messages: Message_param[] = [{ role: "user", content: "x" }];
-
-      await store_meeting_reply("u1", "meet_otis", "turn-real", { messages, message_id: "m1" });
-
-      const meeting = await read_meeting("u1", "meet_otis");
-      expect(meeting?.turns[0].messages).toEqual(messages);
-      expect(meeting?.turns[0].message_id).toBe("m1");
-      expect(meeting?.wrapped).toBe(false);
-    });
-
-    it("with the wrap argument true sets wrapped in the same write, and the turn carries its reply", async () => {
-      await put_raw_record(raw_meeting({ turns: [raw_turn({ turn_id: "turn-real" })] }));
-      const messages: Message_param[] = [{ role: "user", content: "x" }];
-
-      await store_meeting_reply("u1", "meet_otis", "turn-real", { messages, message_id: "m1" }, true);
-
-      const meeting = await read_meeting("u1", "meet_otis");
-      expect(meeting?.wrapped).toBe(true);
-      expect(meeting?.turns[0].messages).toEqual(messages);
-      expect(meeting?.turns[0].message_id).toBe("m1");
-    });
-
-    it("rejects with a Meeting_turn_absent_error when the turn_id is not in the meeting, not a Storage_failure, leaving the meeting unchanged", async () => {
-      const seed = raw_meeting({ turns: [raw_turn({ turn_id: "turn-real" })] });
-      await put_raw_record(seed);
-
-      await expect_meeting_turn_absent_error(
-        store_meeting_reply("u1", "meet_otis", "turn-missing", { messages: [], message_id: null }),
-        "u1",
-        "turn-missing",
-      );
-
-      expect(received_failures).toHaveLength(0);
-      expect(await get_raw_record(["u1", "meet_otis"])).toEqual(seed);
-    });
-
-    it("rejects with a Meeting_turn_absent_error for a user with no meeting record, and the created record is not written either", async () => {
-      await expect_meeting_turn_absent_error(
-        store_meeting_reply("u1", "meet_otis", "turn-missing", { messages: [], message_id: null }),
-        "u1",
-        "turn-missing",
-      );
-
-      expect(received_failures).toHaveLength(0);
-      expect(await get_all_raw_records()).toEqual([]);
-    });
-  });
-
-  it("the optional fields stay absent through a mutate, so the persisted shape does not change", async () => {
-    await put_raw_record(raw_meeting({ turns: [raw_turn({ turn_id: "turn-first" })] }));
-
-    await append_meeting_turn("u1", "meet_otis", build_meeting_turn_record("Second", false));
-
-    const raw = (await get_raw_record(["u1", "meet_otis"])) as Record<string, unknown>;
-    const first_turn = (raw.turns as Record<string, unknown>[])[0];
-    expect(Object.keys(first_turn).sort()).toEqual(["created_at", "turn_id", "user_message", "wraps"]);
-  });
-
   it("the legitimate values pass: a null message_id, an empty messages array, and an empty user_message all read back", async () => {
     await put_raw_record(
       raw_meeting({
-        turns: [raw_turn({ turn_id: "turn-null-id", message_id: null, user_message: "" }), raw_turn({ turn_id: "turn-empty-messages", messages: [] })],
+        turns: [
+          raw_turn({ turn_id: "turn-null-id", message_id: null, user_message: "" }),
+          raw_turn({ turn_id: "turn-empty-messages", messages: [] }),
+        ],
       }),
     );
 
@@ -339,18 +218,6 @@ describe("meeting_store — database", () => {
       await put_raw_record(seed);
 
       await expect_storage_failure_naming_field(read_meeting("u1", "meet_otis"), "turns[1].user_message");
-      expect(received_failures).toHaveLength(1);
-      expect(await get_raw_record(["u1", "meet_otis"])).toEqual(seed);
-    });
-
-    it("the write refuses a damaged meeting: appending a turn over a meeting whose wrapped is the string \"false\" raises a Storage_failure naming field \"wrapped\", with nothing written", async () => {
-      const seed = raw_meeting({ wrapped: "false" });
-      await put_raw_record(seed);
-
-      await expect_storage_failure_naming_field(
-        append_meeting_turn("u1", "meet_otis", build_meeting_turn_record("Hello", false)),
-        "wrapped",
-      );
       expect(received_failures).toHaveLength(1);
       expect(await get_raw_record(["u1", "meet_otis"])).toEqual(seed);
     });

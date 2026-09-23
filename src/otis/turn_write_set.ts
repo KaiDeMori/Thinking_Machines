@@ -31,7 +31,7 @@ export interface Turn_write_set extends Otis_tool_storage {
   staged_steps(): Storage_transaction_step[];
 }
 
-// One ordered list holds every staged write of a conversation turn, across the notebook, person information, and conversation history, so a read inside the turn can see the turn's own writes and staged_steps can replay the whole turn at commit time.
+// One ordered list holds every staged write of a turn, a conversation turn or a meeting turn, across the notebook, person information, and conversation history, so a read inside the turn can see the turn's own writes and staged_steps can replay the whole turn at commit time. A meeting turn stages no history write, because it composes no history bundle.
 export function create_turn_write_set(): Turn_write_set {
   const staged_writes: Staged_turn_write[] = [];
 

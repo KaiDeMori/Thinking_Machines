@@ -6,7 +6,7 @@ import {
 import { write_person_information as put_person_information } from "../storage/person_information_store";
 import type { Notebook_effect } from "./notebook_tools";
 
-// How the notebook and person-information tools reach storage: direct writes for the meeting, staged writes for a conversation turn (turn_write_set.ts).
+// How the notebook and person-information tools reach storage. Every turn, a conversation turn and a meeting turn alike, hands its tools a `Turn_write_set` (turn_write_set.ts), which stages the writes. `direct_otis_tool_storage` reads and writes the stores at once; the write set reads the notebook through it.
 export interface Otis_tool_storage {
   read_notebook_pages(user_id: string): Promise<Record<string, string>>;
   apply_notebook_effect(user_id: string, effect: Notebook_effect): Promise<void>;

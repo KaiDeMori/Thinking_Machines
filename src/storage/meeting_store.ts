@@ -1,6 +1,6 @@
 import type { Message_param } from "../anthropic/anthropic_types";
 import { meetings_store_name } from "./indexed_db";
-import { mutate_record, read_record, type Record_change_answer } from "./seam/database_seam";
+import { read_record, type Storage_transaction_step } from "./seam/database_seam";
 import {
   expect_array,
   expect_boolean,
@@ -22,10 +22,12 @@ export interface Stored_meeting_turn {
   user_message: string;
   wraps: boolean;
   created_at: string;
-  // Absent until the turn's reply is stored.
+  // Optional because stored meetings may hold turns written without them; `commit_meeting_turn` always writes `messages` and `message_id`.
   messages?: Message_param[];
   message_id?: string | null;
 }
+
+export type Complete_meeting_turn = Stored_meeting_turn & { messages: Message_param[]; message_id: string | null };
 
 export interface Stored_meeting {
   user_id: string;
@@ -83,22 +85,6 @@ export const validate_stored_meeting: Record_validator<Stored_meeting> = (value,
   };
 };
 
-export class Meeting_turn_absent_error extends Error {
-  readonly user_id: string;
-  readonly meeting_kind: Meeting_kind;
-  readonly turn_id: string;
-
-  constructor(parts: { user_id: string; meeting_kind: Meeting_kind; turn_id: string; operation: string }) {
-    super(
-      `The turn "${parts.turn_id}" is no longer in the "${parts.meeting_kind}" meeting of the user "${parts.user_id}", so ${parts.operation} wrote nothing.`,
-    );
-    this.name = "Meeting_turn_absent_error";
-    this.user_id = parts.user_id;
-    this.meeting_kind = parts.meeting_kind;
-    this.turn_id = parts.turn_id;
-  }
-}
-
 export async function read_meeting(
   user_id: string,
   meeting_kind: Meeting_kind,
@@ -114,57 +100,31 @@ export function is_meeting_wrapped(meeting: Stored_meeting): boolean {
   return meeting.wrapped || meeting.turns.some((turn) => turn.wraps && turn.messages !== undefined);
 }
 
-export async function append_meeting_turn(
-  user_id: string,
-  meeting_kind: Meeting_kind,
-  turn: Stored_meeting_turn,
-): Promise<void> {
-  await mutate_meeting(user_id, meeting_kind, (meeting) => {
-    meeting.turns.push(turn);
-    return "changed";
-  });
+function build_meeting_record(user_id: string, meeting_kind: Meeting_kind): Stored_meeting {
+  return { user_id, meeting_kind, wrapped: false, created_at: new Date().toISOString(), turns: [] };
 }
 
-// The wrapped flag and the closing reply are set in a single mutate call so both commit in one transaction.
-// Setting them separately would allow a reload to land between the two writes, leaving the closing reply visible while the meeting still appears open.
-export async function store_meeting_reply(
-  user_id: string,
-  meeting_kind: Meeting_kind,
-  turn_id: string,
-  parts: { messages: Message_param[]; message_id: string | null },
-  wraps_meeting: boolean = false,
-): Promise<void> {
-  await mutate_meeting(user_id, meeting_kind, (meeting) => {
-    const turn = meeting.turns.find((candidate) => candidate.turn_id === turn_id);
-    if (!turn) {
-      throw new Meeting_turn_absent_error({ user_id, meeting_kind, turn_id, operation: "store_meeting_reply" });
-    }
-    turn.messages = parts.messages;
-    turn.message_id = parts.message_id;
-    if (wraps_meeting) {
-      meeting.wrapped = true;
-    }
-    return "changed";
-  });
-}
-
-// The meeting the change receives is the object the seam re-validates and puts, so a change edits it in place rather than handing back a new one. The create callback covers the first turn of a meeting, which is written before any record for it exists.
-async function mutate_meeting(
-  user_id: string,
-  meeting_kind: Meeting_kind,
-  change: (meeting: Stored_meeting) => Record_change_answer,
-): Promise<void> {
-  await mutate_record({
-    store_name: meetings_store_name,
-    key: [user_id, meeting_kind],
-    validate: validate_stored_meeting,
-    create: () => ({
-      user_id,
-      meeting_kind,
-      wrapped: false,
-      created_at: new Date().toISOString(),
-      turns: [],
-    }),
-    change,
-  });
+// The seam runs `change` on the record `create` returns and puts it, so the first successful turn creates the meeting record.
+export function append_meeting_turn_step(parts: {
+  user_id: string;
+  meeting_kind: Meeting_kind;
+  turn: Complete_meeting_turn;
+  closes_meeting: boolean;
+}): Storage_transaction_step {
+  return (handle, continue_with) => {
+    handle.mutate_record<Stored_meeting>({
+      store_name: meetings_store_name,
+      key: [parts.user_id, parts.meeting_kind],
+      validate: validate_stored_meeting,
+      create: () => build_meeting_record(parts.user_id, parts.meeting_kind),
+      change: (meeting) => {
+        meeting.turns.push(parts.turn);
+        if (parts.closes_meeting) {
+          meeting.wrapped = true;
+        }
+        return "changed";
+      },
+      receive_outcome: () => continue_with(),
+    });
+  };
 }

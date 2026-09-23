@@ -142,13 +142,13 @@ A turn is stored only when it succeeded, together with everything it wrote (Unse
 
 There is a shelf of conversations and at most one active conversation, named by the active-conversation pointer (zero or one) in session state. A conversation is never "ended" — it is the active one or on the shelf. Starting or continuing a conversation sets the pointer; Back to Home clears it. On app-open a set pointer resumes the conversation, otherwise the user lands on Home.
 
-Conversations outside the conversation loop (meet-Otis) are kept in full in the `meetings` store, turn by turn, on the same representation: `Stored_meeting_turn` carries `messages` and `message_id` exactly like a conversation turn, and replaying the conversation is the same concatenation — no separate reconstruction function. Every conversation with Otis is persisted; a transcript never lives only in memory. A meeting that is not wrapped has no resume: the meet-Otis step discards it on load, together with the person information and the notebook of that user, in one transaction (`src/storage/unwrapped_meeting_discard.ts`). The rule and what it covers are `onboarding/meet_otis.md`.
+Conversations outside the conversation loop (meet-Otis) are kept in full in the `meetings` store, turn by turn, on the same representation: `Stored_meeting_turn` carries `messages` and `message_id` exactly like a conversation turn, and replaying the conversation is the same concatenation — no separate reconstruction function. Every conversation with Otis is persisted turn by turn: a meeting turn is stored only when it succeeded, together with everything it wrote (Unsent prompts and atomic turns, below). `messages` and `message_id` are optional in the meeting-turn validator, because stored meetings may hold turns written without them; `commit_meeting_turn` always writes both. A meeting that is not wrapped has no resume: the meet-Otis step discards it on load, together with the person information and the notebook of that user, in one transaction (`src/storage/unwrapped_meeting_discard.ts`). The rule and what it covers are `onboarding/meet_otis.md`.
 
 The notebook (subject pages) and the person information (`Who I'm thinking with`) each have their own store; their tools and behaviour are described separately.
 
 ## Unsent prompts and atomic turns
 
-Everything a person types into a conversation's prompt box survives navigation, a reload, a closed tab, a network loss, and a failed turn, until the turn that sends it has succeeded. A conversation turn is binary: either Otis completes it and everything lands in one transaction, or nothing is stored and the text is still in the prompt box. The meeting (`onboarding/meet_otis.md`) is outside this: its tools write immediately and its interruption restarts it.
+Everything a person types into a conversation's prompt box survives navigation, a reload, a closed tab, a network loss, and a failed turn, until the turn that sends it has succeeded. A conversation turn is binary: either Otis completes it and everything lands in one transaction, or nothing is stored and the text is still in the prompt box. A meeting turn is binary in the same way (The atomic meeting turn, below). The meeting keeps no unsent prompt, and a reload restarts it (`onboarding/meet_otis.md`).
 
 ### The unsent prompt
 
@@ -167,6 +167,14 @@ Everything a person types into a conversation's prompt box survives navigation, 
 - "Show me" marks the turn `complete`.
 
 Not staged: the usage ledger (`record_model_usage`), which records every response the provider billed, and the diagnostics log.
+
+### The atomic meeting turn
+
+- Send starts the turn in `submit_new_turn` (`src/pages/onboarding/meet_otis_step.ts`). Nothing is written at Send, and the pending turn exists in memory only.
+- During the turn, the notebook and person-information tools stage their writes in the turn's own `Turn_write_set`, and a read inside the same turn sees the turn's own staged writes. The meeting composes no history bundle, so it stages no history write.
+- On `reply_ready`, `commit_meeting_turn` (`src/storage/meeting_turn_commit.ts`) writes, in one transaction over `meetings`, `notebooks`, and `person_information`: the complete turn first — `user_message`, `wraps`, `messages`, `message_id` — through `append_meeting_turn_step`, which creates the meeting record on the first turn and sets `wrapped` when the turn closes the meeting; then the staged writes in staging order.
+- Any other outcome — an absent API key, an outcome other than `reply_ready`, or a throw — writes nothing. A message the person typed returns to the textarea exactly as it was at Send. A failed rather-not-say turn writes nothing to the textarea.
+- Not staged, as in a conversation turn: the usage ledger and the diagnostics log. The empty person information that the meet-Otis step creates on load is a direct write outside any turn.
 
 ### Turns in flight
 
