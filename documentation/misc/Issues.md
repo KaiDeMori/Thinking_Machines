@@ -20,7 +20,7 @@ I am not sure if that hold for spanish too, I suppose not, and we leave spanish 
 
 # Restoring archive on initial load
 
-When using the button to restore from archive on the initial first-load screen (basically a config page), the archive is loaded but the user "stays" on that page after the reload is complet. Ideally, we could forward them somehow to the users page (since after an archive restore, i think the most logical action is to select the user that wants to chat now).
+When using the button to restore from archive on the initial first-load screen (basically a config page), the archive is loaded but the user "stays" on that page after the reload is complet. Ideally, we could forward them somehow to the users page after they entered a key (since after an archive restore, i think the most logical action is to select the user that wants to chat now).
 
 # Make the in-app log better
 
