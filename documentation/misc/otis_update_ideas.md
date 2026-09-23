@@ -73,6 +73,12 @@ Examples:
 
 What follows is a plainly stated message that informs the user that there was an Update to Otis and asks them if they want to know more.
 
+### D
+
+Anything else ("Sonstiges"): the prompt is neither about the update, nor about the word, nor about the button.
+
+Otis answers it like any other conversation. This door keeps the triage complete, so Otis never has to force a prompt into A, B, or C.
+
 ## The background "magic"
 
 Otis will get an additional new tool, that (similar to the update intent) is only added if an update was made (the flag is set). The tools name is something along the lines "an update was made".
@@ -84,6 +90,8 @@ This tool contains minimal steering. Mostly saying "don't load until asked to".
 Clarification: When the "An update?" intent button is clicked, the UIP is NOT automatically injected (since we dont know what the real *topic* of the conversation will be). The prompt triage comes first.
 
 The app will fetch the content from the url when the tool is called. The UIP is a super minimal pure html page. no js, no css, no nothing. It does not get more bare-bones than that.
+
+A failed fetch is stated plainly in the tool result, so Otis knows at once that the UIP could not be read. The point is to make Otis's life as easy as possible. Once fetched, the result is stored with the turn, so a conversation about an update can be reopened later, even offline.
 This means, that the url is not secret and if Otis thinks it's appropriate, the url can be provided to the user so they can "have a look for themselves". They wont. 😅
 That UIP contains everything Otis needs to know about the update (and a bold human that doesnt mind the literal lack of style could also read it😅).
 
@@ -92,6 +100,8 @@ That UIP contains everything Otis needs to know about the update (and a bold hum
 Assumption: Otis always gets the most up to date set of realms and tools. There is no need to describe them anywhere else, since they describe themselves. A very short mention of the new realms or tools by name will suffice, and Otis will understand what is going on:
 "Oh, after reading that UIP, I guess that tool XYZ was not there before. Good to know."
 No guesswork on the side of Otis needed. This give Otis the necessary confidence it needs to talk with the user about the new update and what wonders it brought.
+
+This holds for tools and realms only. Intents and thinking visuals do not describe themselves to Otis (see the two examples below).
 
 Let us pick a good example to base our reasoning on and a second one to check against.
 
@@ -108,6 +118,8 @@ Easy peasy.
 Another example that should also "hold" when thinking this update flow through.
 Exercise left for the reader. 🤣
 
+Solved: this example breaks the assumption in "UIP?". A conversation turn carries only the prose of its own intent (`build_prose_layers(parts.intent)`), so in the "An update?" conversation Otis has never seen a new intent. A new intent therefore needs a full description in the UIP, like "Fireworks", not just its name.
+
 ### What else?
 
 Whatever we want. This give us not only a "direct line" to Otis in an update case, but maximally flexible control over what it sees and reads. For example: We could at any time choose if we want one continuous UIP or rather dedicated ones (like for special, major updates).
@@ -117,6 +129,10 @@ Whatever we want. This give us not only a "direct line" to Otis in an update cas
 Good question. 🤷‍
 My gut says Otis, instructed to do so by the tool it just loaded.
 Otis would also explain to the user, that the button is removed (since otis has already called the tool and reset the flag) now, and that the user can always come back to this conversation if they want additional information about this particular update at a future point in time.
+
+The reset follows our storage philosophy: it lands with the turn, like every other tool write ("a failed turn leaves no trace"). A failed turn leaves the flag set and the button in place.
+
+The flag is per user. Several people share one browser, and each of them sees "An update?" until they have had their own update conversation. A new user starts without the flag, so nobody's first conversation is about an update they never missed.
 
 # Didn't you forget something?
 
