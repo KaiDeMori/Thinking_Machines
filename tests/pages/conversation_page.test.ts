@@ -402,6 +402,26 @@ describe("conversation_page — a confirmed-invalid API key is removed", () => {
     expect(document.documentElement.style.overflow).not.toBe("hidden");
   });
 
+  it("clears the active thinking visual's document markers after a turn that fails because its request received HTTP 401", async () => {
+    write_stored_api_key("test-key");
+    const pending = deferred<Conversation_turn_result>();
+    registered_conversation_turn_mock.mockReturnValue({ result: pending.promise, settled: false });
+
+    const { mount_point, navigate } = await render_capturing_navigate([tides]);
+    mount_point.querySelector<HTMLButtonElement>(".thinking-visual-shelf__button")!.click();
+    expect(document.documentElement.dataset.thinkingVisualActive).toBe("");
+
+    remove_confirmed_invalid_API_key("test-key", api_error(401));
+    pending.resolve({
+      kind: "reply_failed",
+      reply_status: { status: "access_rejected", http_status: 401, message: "invalid x-api-key" },
+    });
+
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: "technical_config" }));
+    expect(document.documentElement.dataset.thinkingVisualActive).toBeUndefined();
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
+  });
+
   it("alerts once and leaves this page's own navigate uncalled after a turn whose request receives HTTP 401 once the mount point's children have been replaced", async () => {
     write_stored_api_key("test-key");
     const pending = deferred<Conversation_turn_result>();

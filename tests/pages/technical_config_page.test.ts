@@ -159,6 +159,27 @@ describe("technical_config_page — the API key input", () => {
     expect(key_input_of(page).value).toBe("");
   });
 
+  it("holds the whole stored API key when one is stored", () => {
+    write_stored_api_key(well_formed_key);
+    create_user("Robin");
+    const { page } = render();
+    expect(key_input_of(page).value).toBe(well_formed_key);
+  });
+
+  it("keeps its value after a Test that ends in invalid_api_key", async () => {
+    verify_mock.mockResolvedValue({ status: "invalid_api_key" });
+    const { page } = render();
+    enter_key_and_test(page);
+    await vi.waitFor(() => expect(line_of(page).textContent).toBe(text.technical_config.invalid_key));
+    expect(key_input_of(page).value).toBe(well_formed_key);
+  });
+
+  it("shows an empty line for a current user with no API key stored and the API key removal flag not set", () => {
+    create_user("Robin");
+    const { page } = render();
+    expect(line_of(page).textContent).toBe("");
+  });
+
   it("is focused once the page is rendered into the document", () => {
     const page = document.createElement("main");
     document.body.append(page);

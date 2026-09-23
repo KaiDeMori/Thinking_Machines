@@ -12,7 +12,8 @@ import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
 import { type Complete_meeting_turn, read_meeting } from "@src/storage/meeting_store";
 import { read_notebook } from "@src/storage/notebook_store";
-import { read_person_information } from "@src/storage/person_information_store";
+import { read_person_information, write_person_information } from "@src/storage/person_information_store";
+import { read_onboarding_resume_step, save_onboarding_resume_step } from "@src/storage/session_state_store";
 import {
   clear_stored_api_key,
   read_stored_api_key,
@@ -600,6 +601,65 @@ describe("meet_otis_step — reload with a stored meeting", () => {
     expect(await read_meeting(user_id, "meet_otis")).not.toBeNull();
     expect(continue_button().hidden).toBe(false);
     expect(reply_container_of(mount_point).textContent?.trim()).toBe("Take care, and thank you for sitting with me.");
+  });
+
+  it("a load with a stored unwrapped meeting discards it and starts at the opening: no stored meeting, empty person information, the opening question as the reply, the rather-not-say button in the document, and the Continue forward step hidden", async () => {
+    const earlier_turn: Complete_meeting_turn = {
+      turn_id: "earlier-turn",
+      user_message: "Hello Otis",
+      wraps: false,
+      created_at: new Date().toISOString(),
+      messages: [
+        { role: "user", content: "Hello Otis" },
+        { role: "assistant", content: "An earlier reply from an interrupted meeting." },
+      ],
+      message_id: "earlier-msg",
+    };
+    await commit_meeting_turn({
+      user_id,
+      meeting_kind: "meet_otis",
+      turn: earlier_turn,
+      closes_meeting: false,
+      staged_steps: [],
+    });
+    await write_person_information(user_id, "curious and warm");
+
+    const mount_point = await render();
+
+    expect(await read_meeting(user_id, "meet_otis")).toBeNull();
+    expect(await read_person_information(user_id)).toBe("");
+    expect(reply_container_of(mount_point).textContent).toContain("And you — who are you?");
+    expect(reply_container_of(mount_point).textContent).not.toContain("An earlier reply from an interrupted meeting.");
+    expect(rather_not_say_button_of(mount_point).isConnected).toBe(true);
+    expect(continue_button().hidden).toBe(true);
+  });
+
+  it("the Continue forward step of a wrapped meeting clears the onboarding resume step and navigates to Home", async () => {
+    await commit_meeting_turn({
+      user_id,
+      meeting_kind: "meet_otis",
+      turn: {
+        turn_id: "closing-turn",
+        user_message: "Hello Otis",
+        wraps: false,
+        created_at: new Date().toISOString(),
+        messages: [
+          { role: "user", content: "Hello Otis" },
+          { role: "assistant", content: "Take care." },
+        ],
+        message_id: "closing-msg",
+      },
+      closes_meeting: true,
+      staged_steps: [],
+    });
+    save_onboarding_resume_step("meet_otis");
+
+    const { navigate } = await render_capturing_navigate();
+    continue_button().click();
+
+    expect(read_onboarding_resume_step()).toBeNull();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith({ name: "home" });
   });
 });
 

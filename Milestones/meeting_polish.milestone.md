@@ -109,7 +109,7 @@ On every request that uses the stored API key, a confirmed-invalid API key is re
 - The API key input is a plain text field with `spellcheck` off, because a masked field hides a wrong API key from the person, and Chrome's Enhanced Spell Check and Edge's Microsoft Editor send the content of text fields to their servers.
 - `documentation/Otis_Manual.md` describes the removal in First startup and in When something fails, so Otis can explain it when asked.
 - `determine_initial_route` keeps routing an absent API key to `technical_config` ahead of the onboarding resume, and its test stays green.
-- Boundary with "The unload guard covers the meeting": the meeting-wide guard belongs to that step. This step navigates from the meet-Otis page after the per-turn guard has ended in `set_in_flight`.
+- Boundary with "The unload guard covers the meeting": the meeting-wide guard belongs to that step. This step navigates from the meet-Otis page after the meeting's unload guard has ended.
 
 ### The unload guard covers the meeting
 
