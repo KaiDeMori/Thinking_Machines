@@ -10,11 +10,11 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current milestone
 
-`Milestones/meeting_polish.milestone.md`
+[NONE]
 
 ## Current step
 
-"Test reconciliation"
+[NONE]
 
 ## Pointers
 
