@@ -134,6 +134,7 @@ export const UI_strings_deutsch = {
     thinking_state_line: "Lass mich darüber nachdenken…",
     ready_state_line: "Dein Gedanke ist bereit, wenn du es bist.",
     reveal_button: "Antwort zeigen",
+    turn_failed: "Otis konnte dieses Mal nicht antworten. Dein Prompt steht weiterhin im Feld unten — sende ihn erneut, wenn du bereit bist.",
     thinking_interrupted: "Das Nachdenken von Otis wurde unterbrochen. Lade neu, um es wieder aufzunehmen.",
     no_api_key_detail: "Kein API-Key — öffne zuerst die Konfiguration.",
     intent_not_recognised: "Die gespeicherte Intention wird nicht mehr erkannt.",

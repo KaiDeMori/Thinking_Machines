@@ -1,11 +1,7 @@
 import type { Tool_dispatch, Text_tool_result } from "../anthropic/anthropic_client_seam";
 import type { Tool, Tool_use_block } from "../anthropic/anthropic_types";
+import type { Otis_tool_storage } from "./otis_tool_storage";
 import type { Tool_bundle } from "./tool_composition";
-import {
-  delete_notebook_page,
-  read_notebook,
-  write_notebook_page,
-} from "../storage/notebook_store";
 
 export const notebook_tools: Tool[] = [
   {
@@ -107,21 +103,17 @@ export function evaluate_notebook_tool(
   }
 }
 
-export function create_notebook_dispatch(user_id: string): Tool_dispatch {
+export function create_notebook_dispatch(user_id: string, tool_storage: Otis_tool_storage): Tool_dispatch {
   return async (tool_use) => {
-    const notebook = await read_notebook(user_id);
-    const { result, effect } = evaluate_notebook_tool(notebook?.pages ?? {}, tool_use);
-    if (effect.kind === "write") {
-      await write_notebook_page(user_id, effect.page_title, effect.content);
-    } else if (effect.kind === "delete") {
-      await delete_notebook_page(user_id, effect.page_title);
-    }
+    const pages = await tool_storage.read_notebook_pages(user_id);
+    const { result, effect } = evaluate_notebook_tool(pages, tool_use);
+    if (effect.kind !== "none") await tool_storage.apply_notebook_effect(user_id, effect);
     return result;
   };
 }
 
-export function notebook_tool_bundle(user_id: string): Tool_bundle {
-  return { tools: notebook_tools, dispatch: create_notebook_dispatch(user_id) };
+export function notebook_tool_bundle(user_id: string, tool_storage: Otis_tool_storage): Tool_bundle {
+  return { tools: notebook_tools, dispatch: create_notebook_dispatch(user_id, tool_storage) };
 }
 
 function has_page(pages: Record<string, string>, page_title: string): boolean {

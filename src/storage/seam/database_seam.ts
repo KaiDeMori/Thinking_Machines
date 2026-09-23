@@ -188,6 +188,47 @@ export async function run_storage_transaction(parts: {
   await run_transaction({ store_names: parts.store_names, mode: "readwrite", operate: parts.operate });
 }
 
+/**
+ * One step of a transaction chained by `run_storage_transaction_steps`. A step:
+ * - calls `continue_with` only after it has issued every request that depends on an earlier result of its own — IndexedDB executes requests in the order they are issued, so a read-modify-write issued before an earlier step's put would read the old value;
+ * - calls `continue_with` exactly once on every path, including every early return — a step that never continues leaves the later steps unissued, and IndexedDB commits whatever was issued so far;
+ * - stays synchronous: never `async`, never awaiting, continuing only from inside handle callbacks. A throw after an `await` would escape the seam's abort path. The `void` return type does not enforce any of this, which is why it is written here instead.
+ */
+export type Storage_transaction_step = (handle: Storage_transaction_handle, continue_with: () => void) => void;
+
+// Chains the steps through their own continuations inside one run_storage_transaction, so the whole sequence lands whole or not at all. An empty step list has nothing to continue and finishes at once.
+export async function run_storage_transaction_steps(parts: {
+  store_names: readonly string[];
+  steps: readonly Storage_transaction_step[];
+}): Promise<void> {
+  let last_continued_step_index = -1;
+
+  await run_storage_transaction({
+    store_names: parts.store_names,
+    operate: (handle) => {
+      const run_step = (step_index: number): void => {
+        if (step_index >= parts.steps.length) return;
+        parts.steps[step_index](handle, () => {
+          // A continuation for a step that has already continued means the step continued twice; the throw reaches the seam's abort path through the handle callback that called it, like any other failure inside a step.
+          if (last_continued_step_index >= step_index) {
+            throw new Error(`Step ${step_index} of a storage transaction continued more than once.`);
+          }
+          last_continued_step_index = step_index;
+          run_step(step_index + 1);
+        });
+      };
+      run_step(0);
+    },
+  });
+
+  const stalled_step_index = last_continued_step_index + 1;
+  if (stalled_step_index < parts.steps.length) {
+    throw new Error(
+      `Step ${stalled_step_index} of a storage transaction never continued; the transaction committed whatever it had already issued.`,
+    );
+  }
+}
+
 // A refused upgrade reaches its own halt handler here rather than at the opener, so it stops the application from whichever operation opened the database first, including one started inside a floating promise.
 async function open_storage_database(): Promise<IDBDatabase> {
   try {

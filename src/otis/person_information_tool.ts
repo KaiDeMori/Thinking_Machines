@@ -1,10 +1,8 @@
 import type { Tool_dispatch, Text_tool_result } from "../anthropic/anthropic_client_seam";
 import type { Tool, Tool_use_block } from "../anthropic/anthropic_types";
+import type { Otis_tool_storage } from "./otis_tool_storage";
 import type { Tool_bundle } from "./tool_composition";
-import {
-  person_information_heading,
-  write_person_information,
-} from "../storage/person_information_store";
+import { person_information_heading } from "../storage/person_information_store";
 
 export const person_information_write_tool_name = "person_information_write";
 
@@ -56,19 +54,19 @@ export function evaluate_person_information_tool(
   };
 }
 
-export function create_person_information_dispatch(user_id: string): Tool_dispatch {
+export function create_person_information_dispatch(user_id: string, tool_storage: Otis_tool_storage): Tool_dispatch {
   return async (tool_use) => {
     const { result, effect } = evaluate_person_information_tool(tool_use);
     if (effect.kind === "write") {
-      await write_person_information(user_id, effect.content);
+      await tool_storage.write_person_information(user_id, effect.content);
     }
     return result;
   };
 }
 
-export function person_information_tool_bundle(user_id: string): Tool_bundle {
+export function person_information_tool_bundle(user_id: string, tool_storage: Otis_tool_storage): Tool_bundle {
   return {
     tools: [person_information_tool],
-    dispatch: create_person_information_dispatch(user_id),
+    dispatch: create_person_information_dispatch(user_id, tool_storage),
   };
 }

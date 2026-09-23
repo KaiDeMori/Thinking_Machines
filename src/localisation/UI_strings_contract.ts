@@ -116,6 +116,7 @@ export interface UI_strings {
     thinking_state_line: string;
     ready_state_line: string;
     reveal_button: string;
+    turn_failed: string;
     thinking_interrupted: string;
     no_api_key_detail: string;
     intent_not_recognised: string;

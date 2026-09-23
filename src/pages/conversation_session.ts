@@ -17,27 +17,32 @@ export interface Conversation_session {
 export function begin_new_conversation_session(user_id: string, intent: Available_intent): Conversation_session {
   const conversation_id = crypto.randomUUID();
   let current_intent = intent;
-  let is_persisted = false;
+  // Memoised so concurrent callers create the record once: the first call starts the creation, and every later call, including one racing it, returns the same promise instead of starting a second.
+  let persist_promise: Promise<void> | null = null;
 
   return {
     get_intent: () => current_intent,
     get_conversation_id: () => conversation_id,
     async set_intent(next_intent) {
       current_intent = next_intent;
-      if (is_persisted) {
+      if (persist_promise) {
+        await persist_promise;
         await update_conversation_intent(conversation_id, next_intent.intent_id);
       }
     },
-    async persist_if_needed() {
-      if (is_persisted) return;
-      await create_conversation({
-        conversation_id,
-        user_id,
-        intent_id: current_intent.intent_id,
-        conversation_opening: render_conversation_opening(),
-      });
-      set_active_conversation_pointer(conversation_id);
-      is_persisted = true;
+    persist_if_needed() {
+      if (!persist_promise) {
+        persist_promise = (async () => {
+          await create_conversation({
+            conversation_id,
+            user_id,
+            intent_id: current_intent.intent_id,
+            conversation_opening: render_conversation_opening(),
+          });
+          set_active_conversation_pointer(conversation_id);
+        })();
+      }
+      return persist_promise;
     },
   };
 }

@@ -30,8 +30,8 @@ async function render_conversation_start(mount_point: HTMLElement, navigate: Nav
 
   const prompt_box = create_prompt_box({
     get_session: () => session,
-    execute_request_on_send: false,
-    on_turn_sent: () => navigate({ name: "conversation" }),
+    // The turn is registered before this navigation runs, and persist_if_needed has already set the pointer, so the Conversation page finds both on mount.
+    on_turn_started: () => navigate({ name: "conversation" }),
   });
   prompt_box.container.hidden = true;
 

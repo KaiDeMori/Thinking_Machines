@@ -132,6 +132,7 @@ export const UI_strings_espanol = {
     thinking_state_line: "Déjame pensarlo…",
     ready_state_line: "Tu pensamiento está listo cuando tú lo estés.",
     reveal_button: "Muéstramelo",
+    turn_failed: "Otis no ha podido responder esta vez. Tu prompt sigue en el cuadro de abajo — envíalo de nuevo cuando estés listo.",
     thinking_interrupted: "La reflexión de Otis se interrumpió. Recarga la página para retomarla.",
     no_api_key_detail: "No hay clave de API — abre primero la Configuración.",
     intent_not_recognised: "La intención guardada ya no se reconoce.",

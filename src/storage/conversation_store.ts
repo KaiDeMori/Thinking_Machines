@@ -14,8 +14,10 @@ import {
   read_record,
   read_records_by_index_key,
   run_storage_transaction,
+  run_storage_transaction_steps,
   type Record_change_answer,
   type Storage_transaction_handle,
+  type Storage_transaction_step,
 } from "./seam/database_seam";
 import {
   expect_array,
@@ -34,6 +36,7 @@ import {
   type Record_validator,
 } from "./seam/record_validation";
 import { read_active_conversation_pointer } from "./session_state_store";
+import { remove_unsent_prompt } from "./unsent_prompt_store";
 
 // The tier-1 (request-level) failures share one shape; only their discriminant differs.
 interface Stored_request_failure_fields {
@@ -50,6 +53,7 @@ export type Stored_reply_status =
   | { status: "refused"; category?: string; explanation?: string }
   | { status: "context_exhausted" }
   | { status: "tool_rounds_exhausted"; round_limit: number }
+  // Read and rendered through chat_notice_for; nothing writes this discriminant.
   | { status: "send_attempts_exhausted"; attempt_limit: number }
   | ({
       status: "request_unreachable" | "access_rejected" | "provider_transient" | "request_invalid";
@@ -61,10 +65,10 @@ export interface Stored_turn {
   user_prompt: string;
   turn_status: "awaiting_reply" | "ready_to_reveal" | "complete";
   created_at: string;
-  // How often this turn's request has been sent; absent before the first send. Recorded before the request leaves, so an interruption mid-flight still counts.
+  // How often the turn's request was sent. Read and never written.
   send_attempt_count?: number;
   resolved_status?: Stored_reply_status;
-  // The verbatim wire transcript this turn contributes — the user's message plus everything exchanged with the model — and the terminal response's own id. Absent while the turn is awaiting_reply. Read during replay, the tool-result side table join, and the UI's transcript-derived rendering.
+  // The verbatim wire transcript this turn contributes — the user's message plus everything exchanged with the model — and the terminal response's own id. Absent only on an awaiting_reply turn, a status that is read and never written; the Conversation page removes such turns when it opens their conversation. Read during replay, the tool-result side table join, and the UI's transcript-derived rendering.
   messages?: Message_param[];
   message_id?: string | null;
 }
@@ -268,19 +272,6 @@ function find_turn(conversation: Stored_conversation, turn_id: string, operation
   return turn;
 }
 
-export function build_pending_turn_record(parts: {
-  intent_id: string;
-  user_prompt: string;
-}): Stored_turn {
-  return {
-    turn_id: crypto.randomUUID(),
-    intent_id: parts.intent_id,
-    user_prompt: parts.user_prompt,
-    turn_status: "awaiting_reply",
-    created_at: new Date().toISOString(),
-  };
-}
-
 export async function create_conversation(parts: {
   conversation_id: string;
   user_id: string;
@@ -348,64 +339,24 @@ export async function update_conversation_intent(conversation_id: string, intent
   });
 }
 
-export async function append_turn_to_conversation(conversation_id: string, turn: Stored_turn): Promise<void> {
-  await mutate_conversation(conversation_id, "append_turn_to_conversation", (conversation) => {
-    conversation.turns.push(turn);
-    return "changed";
-  });
-}
-
-export async function store_reply_awaiting_reveal(
-  conversation_id: string,
-  turn_id: string,
-  parts: {
-    messages: Message_param[];
-    message_id: string | null;
-  },
-): Promise<void> {
-  await mutate_conversation(conversation_id, "store_reply_awaiting_reveal", (conversation) => {
-    const turn = find_turn(conversation, turn_id, "store_reply_awaiting_reveal");
-    turn.messages = parts.messages;
-    turn.message_id = parts.message_id;
-    turn.turn_status = "ready_to_reveal";
-    return "changed";
-  });
-}
-
-// A turn that resolved to a failure state persists straight to `complete` — never `ready_to_reveal` — so it skips the deferred reveal and never re-runs on reload. The reply text, partial or not, is recovered from the transcript at render time; the discriminant and its payload ride resolved_status.
-export async function store_resolved_failure(
-  conversation_id: string,
-  turn_id: string,
-  parts: {
-    resolved_status: Stored_reply_status;
-    messages: Message_param[];
-    message_id: string | null;
-  },
-): Promise<void> {
-  await mutate_conversation(conversation_id, "store_resolved_failure", (conversation) => {
-    const turn = find_turn(conversation, turn_id, "store_resolved_failure");
-    turn.resolved_status = parts.resolved_status;
-    turn.messages = parts.messages;
-    turn.message_id = parts.message_id;
-    turn.turn_status = "complete";
-    return "changed";
-  });
-}
-
-/**
- * Increments and persists the turn's send-attempt count, returning the new value. Persisting
- * happens before the request leaves, so a page interruption mid-flight still counts the attempt
- * and the cap cannot be dodged by never finishing one.
- */
-export async function record_send_attempt(conversation_id: string, turn_id: string): Promise<number> {
-  let recorded_attempt_count = 0;
-  await mutate_conversation(conversation_id, "record_send_attempt", (conversation) => {
-    const turn = find_turn(conversation, turn_id, "record_send_attempt");
-    recorded_attempt_count = (turn.send_attempt_count ?? 0) + 1;
-    turn.send_attempt_count = recorded_attempt_count;
-    return "changed";
-  });
-  return recorded_attempt_count;
+export function append_turn_step(conversation_id: string, turn: Stored_turn): Storage_transaction_step {
+  return (handle, continue_with) => {
+    handle.mutate_record({
+      store_name: conversations_store_name,
+      key: conversation_id,
+      validate: validate_stored_conversation,
+      change: (conversation) => {
+        conversation.turns.push(turn);
+        return "changed";
+      },
+      receive_outcome: (outcome) => {
+        if (outcome === "absent") {
+          throw new Conversation_absent_error({ conversation_id, operation: "append_turn_step" });
+        }
+        continue_with();
+      },
+    });
+  };
 }
 
 export async function mark_turn_revealed(conversation_id: string, turn_id: string): Promise<void> {
@@ -417,72 +368,86 @@ export async function mark_turn_revealed(conversation_id: string, turn_id: strin
   });
 }
 
+export function sort_conversation_step(
+  conversation_id: string,
+  sort_fields: Sort_fields,
+  sorted_at: string,
+): Storage_transaction_step {
+  return (handle, continue_with) => {
+    const previous_category_ids = new Set<string>();
+    handle.mutate_record({
+      store_name: conversations_store_name,
+      key: conversation_id,
+      validate: validate_stored_conversation,
+      change: (conversation) => {
+        if (conversation.category_id) previous_category_ids.add(conversation.category_id);
+        conversation.title = sort_fields.title;
+        conversation.summary = sort_fields.summary;
+        conversation.category_id = sort_fields.category_id;
+        conversation.sorted_at = sorted_at;
+        return "changed";
+      },
+      receive_outcome: (outcome) => {
+        if (outcome === "absent") {
+          throw new Conversation_absent_error({ conversation_id, operation: "sort_conversation" });
+        }
+        delete_categories_left_empty(handle, previous_category_ids, sort_fields.category_id, continue_with);
+      },
+    });
+  };
+}
+
 export async function sort_conversation(conversation_id: string, sort_fields: Sort_fields): Promise<void> {
-  await run_storage_transaction({
+  await run_storage_transaction_steps({
     store_names: [conversations_store_name, conversation_categories_store_name],
-    operate: (handle) => {
-      const previous_category_ids = new Set<string>();
+    steps: [sort_conversation_step(conversation_id, sort_fields, new Date().toISOString())],
+  });
+}
+
+// The category only; title and summary stay as they were.
+export function move_conversations_step(conversation_ids: string[], category_id: string): Storage_transaction_step {
+  return (handle, continue_with) => {
+    const previous_category_ids = new Set<string>();
+    const remaining_ids = [...conversation_ids];
+    // Chained rather than issued together: the emptied-category counts have to be issued after the last conversation's put, and the chain is what puts them there.
+    const mutate_next = (): void => {
+      const conversation_id = remaining_ids.shift();
+      if (conversation_id === undefined) {
+        delete_categories_left_empty(handle, previous_category_ids, category_id, continue_with);
+        return;
+      }
       handle.mutate_record({
         store_name: conversations_store_name,
         key: conversation_id,
         validate: validate_stored_conversation,
         change: (conversation) => {
           if (conversation.category_id) previous_category_ids.add(conversation.category_id);
-          conversation.title = sort_fields.title;
-          conversation.summary = sort_fields.summary;
-          conversation.category_id = sort_fields.category_id;
-          conversation.sorted_at = new Date().toISOString();
+          conversation.category_id = category_id;
           return "changed";
         },
         receive_outcome: (outcome) => {
           if (outcome === "absent") {
-            throw new Conversation_absent_error({ conversation_id, operation: "sort_conversation" });
+            throw new Conversation_absent_error({ conversation_id, operation: "move_conversations" });
           }
-          delete_categories_left_empty(handle, previous_category_ids, sort_fields.category_id);
+          mutate_next();
         },
       });
-    },
-  });
+    };
+    mutate_next();
+  };
 }
 
-// The category only; title and summary stay as they were.
 export async function move_conversations(conversation_ids: string[], category_id: string): Promise<void> {
-  await run_storage_transaction({
+  await run_storage_transaction_steps({
     store_names: [conversations_store_name, conversation_categories_store_name],
-    operate: (handle) => {
-      const previous_category_ids = new Set<string>();
-      const remaining_ids = [...conversation_ids];
-      // Chained rather than issued together: the emptied-category counts have to be issued after the last conversation's put, and the chain is what puts them there.
-      const mutate_next = (): void => {
-        const conversation_id = remaining_ids.shift();
-        if (conversation_id === undefined) {
-          delete_categories_left_empty(handle, previous_category_ids, category_id);
-          return;
-        }
-        handle.mutate_record({
-          store_name: conversations_store_name,
-          key: conversation_id,
-          validate: validate_stored_conversation,
-          change: (conversation) => {
-            if (conversation.category_id) previous_category_ids.add(conversation.category_id);
-            conversation.category_id = category_id;
-            return "changed";
-          },
-          receive_outcome: (outcome) => {
-            if (outcome === "absent") {
-              throw new Conversation_absent_error({ conversation_id, operation: "move_conversations" });
-            }
-            mutate_next();
-          },
-        });
-      };
-      mutate_next();
-    },
+    steps: [move_conversations_step(conversation_ids, category_id)],
   });
 }
 
 // The record, its tool_results rows, and the category it leaves empty, in one transaction across the three stores.
 export async function delete_conversation(conversation_id: string): Promise<void> {
+  // Captured inside the transaction, where the record is still there to read; the unsent prompt is removed only after the transaction has resolved, and only when a record existed to delete.
+  let deleted_conversation_user_id: string | undefined;
   await run_storage_transaction({
     store_names: [conversations_store_name, conversation_categories_store_name, tool_results_store_name],
     operate: (handle) => {
@@ -492,6 +457,7 @@ export async function delete_conversation(conversation_id: string): Promise<void
         validate: validate_stored_conversation,
         receive_record: (conversation) => {
           if (!conversation) return;
+          deleted_conversation_user_id = conversation.user_id;
           handle.delete_record({ store_name: conversations_store_name, key: conversation_id });
           delete_tool_results_of_turns(
             handle,
@@ -500,21 +466,66 @@ export async function delete_conversation(conversation_id: string): Promise<void
           delete_categories_left_empty(
             handle,
             new Set(conversation.category_id ? [conversation.category_id] : []),
+            undefined,
+            () => {},
           );
+        },
+      });
+    },
+  });
+  if (deleted_conversation_user_id !== undefined) {
+    remove_unsent_prompt(deleted_conversation_user_id, conversation_id);
+  }
+}
+
+// A turn stuck at `awaiting_reply` is one a reload or a crash interrupted before its reply was known and that nothing can resume, so it is dropped rather than shown. An absent conversation is not an error here: there is nothing to remove.
+export async function remove_awaiting_reply_turns(conversation_id: string): Promise<void> {
+  await run_storage_transaction({
+    store_names: [conversations_store_name, tool_results_store_name],
+    operate: (handle) => {
+      const removed_turn_ids: string[] = [];
+      handle.mutate_record<Stored_conversation>({
+        store_name: conversations_store_name,
+        key: conversation_id,
+        validate: validate_stored_conversation,
+        change: (conversation) => {
+          const kept_turns: Stored_turn[] = [];
+          for (const turn of conversation.turns) {
+            if (turn.turn_status === "awaiting_reply") {
+              removed_turn_ids.push(turn.turn_id);
+            } else {
+              kept_turns.push(turn);
+            }
+          }
+          if (removed_turn_ids.length === 0) return "unchanged";
+          conversation.turns = kept_turns;
+          return "changed";
+        },
+        receive_outcome: () => {
+          delete_tool_results_of_turns(handle, removed_turn_ids);
         },
       });
     },
   });
 }
 
-// The emptied-category rule. Issued after the conversations' own writes, so each count on the by_category index sees the new state; a category with no conversation left is deleted in the same transaction. The kept category is the one the conversations moved into and is never counted.
+// The emptied-category rule. Issued after the conversations' own writes, so each count on the by_category index sees the new state; a category with no conversation left is deleted in the same transaction. The kept category is the one the conversations moved into and is never counted. Re-sorting a conversation into its current category leaves only the kept category in the set, which continues at once.
 function delete_categories_left_empty(
   handle: Storage_transaction_handle,
   previous_category_ids: ReadonlySet<string>,
-  kept_category_id?: string,
+  kept_category_id: string | undefined,
+  continue_with: () => void,
 ): void {
-  for (const category_id of previous_category_ids) {
-    if (category_id === kept_category_id) continue;
+  const category_ids_to_check = new Set(previous_category_ids);
+  if (kept_category_id !== undefined) category_ids_to_check.delete(kept_category_id);
+
+  if (category_ids_to_check.size === 0) {
+    continue_with();
+    return;
+  }
+
+  let pending_checks = category_ids_to_check.size;
+  for (const category_id of category_ids_to_check) {
     handle.count_records_by_index_key({
       store_name: conversations_store_name,
       index_name: conversations_by_category_index_name,
@@ -523,6 +534,8 @@ function delete_categories_left_empty(
         if (count === 0) {
           handle.delete_record({ store_name: conversation_categories_store_name, key: category_id });
         }
+        pending_checks -= 1;
+        if (pending_checks === 0) continue_with();
       },
     });
   }

@@ -131,6 +131,7 @@ export const UI_strings_english = {
     thinking_state_line: "Let me think about that…",
     ready_state_line: "Your thought is ready when you are.",
     reveal_button: "Show me",
+    turn_failed: "Otis could not answer this time. Your prompt is still in the box below — send it again whenever you are ready.",
     thinking_interrupted: "Otis's thinking was interrupted. Reload to pick it back up.",
     no_api_key_detail: "No API key — open Configuration first.",
     intent_not_recognised: "The saved intent is no longer recognised.",

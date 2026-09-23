@@ -1,5 +1,5 @@
 import { person_information_store_name } from "./indexed_db";
-import { put_record, read_record } from "./seam/database_seam";
+import { read_record, run_storage_transaction_steps, type Storage_transaction_step } from "./seam/database_seam";
 import {
   expect_non_empty_string,
   expect_object,
@@ -35,10 +35,20 @@ export async function read_person_information(user_id: string): Promise<string |
   return record === null ? null : record.content;
 }
 
+export function write_person_information_step(user_id: string, content: string): Storage_transaction_step {
+  return (handle, continue_with) => {
+    handle.put_record({
+      store_name: person_information_store_name,
+      record: { user_id, content },
+      validate: validate_stored_person_information,
+    });
+    continue_with();
+  };
+}
+
 export async function write_person_information(user_id: string, content: string): Promise<void> {
-  await put_record({
-    store_name: person_information_store_name,
-    record: { user_id, content },
-    validate: validate_stored_person_information,
+  await run_storage_transaction_steps({
+    store_names: [person_information_store_name],
+    steps: [write_person_information_step(user_id, content)],
   });
 }

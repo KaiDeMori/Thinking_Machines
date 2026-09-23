@@ -9,18 +9,16 @@ import {
   expect_object,
   expect_optional_array,
   expect_optional_non_empty_string,
-  expect_optional_string,
   join_field_path,
   type Record_validator,
 } from "./seam/record_validation";
 import { read_current_user_id } from "./user_store";
 
-// localStorage, not IndexedDB, because both reads must be synchronous: the router reads the active-conversation pointer at boot before any async work runs, and the draft must survive a crash mid-keystroke.
+// localStorage, not IndexedDB: the router reads the active-conversation pointer and the onboarding resume step at boot, before any async work runs, so the reads must be synchronous.
 export const session_state_key_prefix = "thinking_machines.session_state.";
 
 export interface Stored_session_state {
   active_conversation_id?: string;
-  turn_draft?: string;
   onboarding_resume_step?: string;
   folded_category_ids?: string[];
 }
@@ -39,7 +37,6 @@ export const validate_stored_session_state: Record_validator<Stored_session_stat
     record.active_conversation_id,
     join_field_path(field_path_prefix, "active_conversation_id"),
   );
-  const turn_draft = expect_optional_string(record.turn_draft, join_field_path(field_path_prefix, "turn_draft"));
   const onboarding_resume_step = expect_optional_non_empty_string(
     record.onboarding_resume_step,
     join_field_path(field_path_prefix, "onboarding_resume_step"),
@@ -50,7 +47,6 @@ export const validate_stored_session_state: Record_validator<Stored_session_stat
   return {
     // An optional field is added only when the stored value carries it: the seam's mutate persists the object this function builds, so a key written here holding undefined would become an own property of the stored value and would change the persisted shape on every write.
     ...(active_conversation_id === undefined ? {} : { active_conversation_id }),
-    ...(turn_draft === undefined ? {} : { turn_draft }),
     ...(onboarding_resume_step === undefined ? {} : { onboarding_resume_step }),
     ...(folded_category_ids === undefined ? {} : { folded_category_ids }),
   };
@@ -121,24 +117,6 @@ export function save_onboarding_resume_step(step: string): void {
 export function clear_onboarding_resume_step(): void {
   update_current_session_state((state) => {
     delete state.onboarding_resume_step;
-  });
-}
-
-export function read_turn_draft(): string | null {
-  const user_id = read_current_user_id();
-  if (!user_id) return null;
-  return read_session_state(user_id).turn_draft ?? null;
-}
-
-export function save_turn_draft(text: string): void {
-  update_current_session_state((state) => {
-    state.turn_draft = text;
-  });
-}
-
-export function clear_turn_draft(): void {
-  update_current_session_state((state) => {
-    delete state.turn_draft;
   });
 }
 

@@ -1,5 +1,8 @@
 import { tool_results_by_turn_index_name, tool_results_store_name } from "./indexed_db";
-import { run_storage_transaction } from "./seam/database_seam";
+import {
+  run_storage_transaction,
+  type Storage_transaction_step,
+} from "./seam/database_seam";
 import {
   expect_non_empty_string,
   expect_object,
@@ -72,20 +75,13 @@ export const validate_stored_tool_result: Record_validator<Stored_tool_result> =
   };
 };
 
-export async function write_tool_results_for_turn(
-  turn_id: string,
-  entries: Array<{ tool_use_id: string; tool_name: string; result: Stored_tool_result_outcome }>,
-): Promise<void> {
-  const records = to_stored_tool_results(turn_id, entries);
-  if (records.length === 0) return;
-  await run_storage_transaction({
-    store_names: [tool_results_store_name],
-    operate: (handle) => {
-      for (const record of records) {
-        handle.put_record({ store_name: tool_results_store_name, record, validate: validate_stored_tool_result });
-      }
-    },
-  });
+export function put_tool_results_step(records: Stored_tool_result[]): Storage_transaction_step {
+  return (handle, continue_with) => {
+    for (const record of records) {
+      handle.put_record({ store_name: tool_results_store_name, record, validate: validate_stored_tool_result });
+    }
+    continue_with();
+  };
 }
 
 export async function read_tool_results_for_turns(

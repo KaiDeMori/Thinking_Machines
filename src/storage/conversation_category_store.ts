@@ -3,7 +3,11 @@ import {
   conversation_categories_by_user_index_name,
   conversation_categories_store_name,
 } from "./indexed_db";
-import { mutate_record, put_record, read_records_by_index_key } from "./seam/database_seam";
+import {
+  read_records_by_index_key,
+  run_storage_transaction_steps,
+  type Storage_transaction_step,
+} from "./seam/database_seam";
 import {
   expect_non_empty_string,
   expect_object,
@@ -53,35 +57,63 @@ export async function read_categories_for_user(user_id: string): Promise<Stored_
   return categories.sort(compare_by_created_at);
 }
 
-// Uniqueness of the name per user is the caller's duty through find_category_by_name; the store writes what it is given.
-export async function create_category(user_id: string, name: string): Promise<Stored_conversation_category> {
-  const category: Stored_conversation_category = {
+export function build_category_record(user_id: string, name: string): Stored_conversation_category {
+  return {
     category_id: crypto.randomUUID(),
     user_id,
     name: normalise_category_name(name),
     created_at: new Date().toISOString(),
   };
-  await put_record({
-    store_name: conversation_categories_store_name,
-    record: category,
-    validate: validate_stored_conversation_category,
+}
+
+export function put_category_step(category: Stored_conversation_category): Storage_transaction_step {
+  return (handle, continue_with) => {
+    handle.put_record({
+      store_name: conversation_categories_store_name,
+      record: category,
+      validate: validate_stored_conversation_category,
+    });
+    continue_with();
+  };
+}
+
+export function rename_category_step(category_id: string, name: string): Storage_transaction_step {
+  return (handle, continue_with) => {
+    handle.mutate_record({
+      store_name: conversation_categories_store_name,
+      key: category_id,
+      validate: validate_stored_conversation_category,
+      change: (category) => {
+        const next_name = normalise_category_name(name);
+        if (category.name === next_name) return "unchanged";
+        category.name = next_name;
+        return "changed";
+      },
+      receive_outcome: (outcome) => {
+        if (outcome === "absent") {
+          throw new Category_absent_error({ category_id, operation: "rename_category" });
+        }
+        continue_with();
+      },
+    });
+  };
+}
+
+// Uniqueness of the name per user is the caller's duty through find_category_by_name; the store writes what it is given.
+export async function create_category(user_id: string, name: string): Promise<Stored_conversation_category> {
+  const category = build_category_record(user_id, name);
+  await run_storage_transaction_steps({
+    store_names: [conversation_categories_store_name],
+    steps: [put_category_step(category)],
   });
   return category;
 }
 
 export async function rename_category(category_id: string, name: string): Promise<void> {
-  const outcome = await mutate_record({
-    store_name: conversation_categories_store_name,
-    key: category_id,
-    validate: validate_stored_conversation_category,
-    change: (category) => {
-      const next_name = normalise_category_name(name);
-      if (category.name === next_name) return "unchanged";
-      category.name = next_name;
-      return "changed";
-    },
+  await run_storage_transaction_steps({
+    store_names: [conversation_categories_store_name],
+    steps: [rename_category_step(category_id, name)],
   });
-  if (outcome === "absent") throw new Category_absent_error({ category_id, operation: "rename_category" });
 }
 
 /**

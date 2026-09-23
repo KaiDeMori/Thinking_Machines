@@ -6,15 +6,20 @@ import type { Navigate } from "../app_router";
 import { run_sort_conversation_flow } from "../conversation_history/sort_conversation_flow";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
-import { read_stored_api_key } from "../storage/technical_config_storage";
 import {
   mark_turn_revealed,
   read_active_conversation,
+  remove_awaiting_reply_turns,
   type Stored_turn,
 } from "../storage/conversation_store";
 import { read_tool_results_for_turns, type Stored_tool_result } from "../storage/tool_result_store";
 import { create_prompt_box } from "./prompt_box";
-import { execute_pending_turn } from "../otis/conversation_turn";
+import {
+  dismiss_conversation_turn_failure,
+  registered_conversation_turn,
+  type Conversation_turn_failure,
+  type Registered_conversation_turn,
+} from "../otis/conversation_turn";
 import { reply_text_of_transcript, tool_use_ids_in_transcript_order } from "../otis/transcript_text";
 import { chat_notice_for } from "../otis/system_notices";
 import { render_entries_to_user } from "../otis/tool_entry_registry";
@@ -32,7 +37,7 @@ type Waiting_state =
   | { kind: "idle" }
   | { kind: "thinking" }
   | { kind: "ready" }
-  | { kind: "failed"; detail: string };
+  | { kind: "failed"; failure: Conversation_turn_failure };
 
 export function render_conversation_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
@@ -40,10 +45,20 @@ export function render_conversation_page(mount_point: HTMLElement, navigate: Nav
 }
 
 async function initialize_conversation_page(mount_point: HTMLElement, navigate: Navigate): Promise<void> {
-  const active_conversation = await read_active_conversation();
+  let active_conversation = await read_active_conversation();
   if (!active_conversation) {
     navigate({ name: "home" });
     return;
+  }
+
+  // A turn stuck at awaiting_reply cannot be resumed, so opening its conversation removes it.
+  if (active_conversation.turns.some((turn) => turn.turn_status === "awaiting_reply")) {
+    await remove_awaiting_reply_turns(active_conversation.conversation_id);
+    active_conversation = await read_active_conversation();
+    if (!active_conversation) {
+      navigate({ name: "home" });
+      return;
+    }
   }
 
   const text = current_UI_strings();
@@ -101,12 +116,14 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   const waiting_area = document.createElement("section");
   waiting_area.className = "waiting-area";
   const failure_line = document.createElement("p");
+  const failure_notice = document.createElement("div");
+  failure_notice.className = "system-notice";
   const waiting_failure_detail = document.createElement("pre");
   waiting_failure_detail.className = "waiting-failure-detail";
   const thinking_visual_shelf = build_thinking_visual_shelf(
     (visual) => activate_thinking_visual(visual),
   );
-  waiting_area.append(thinking_visual_shelf, failure_line, waiting_failure_detail);
+  waiting_area.append(thinking_visual_shelf, failure_line, failure_notice, waiting_failure_detail);
 
   // The state line and Show me are fixed actions at the bottom centre; the shelf and a failure stay in the page flow.
   const waiting_state_line = document.createElement("p");
@@ -142,20 +159,14 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
   // Composed while the person is still waiting, so the reveal itself is immediate. The turn rides along, since the view needs its prompt as well as its reply.
   let pending_reveal: { turn: Stored_turn; reply_html: string } | null = null;
-  let current_waiting_state: Waiting_state = initial_waiting_state(active_conversation.turns);
+  let current_waiting_state: Waiting_state = initial_waiting_state(active_conversation_id, active_conversation.turns);
 
   const prompt_box = create_prompt_box({
     get_session: () => session,
-    on_turn_sent: () => render_waiting_area({ kind: "thinking" }),
-    on_reply_ready: async () => {
-      await prepare_reveal_from_storage();
-      render_waiting_area({ kind: "ready" });
+    on_turn_started: () => {
+      const entry = registered_conversation_turn(active_conversation_id);
+      if (entry) void follow_registered_turn(entry);
     },
-    on_reply_resolved: async () => {
-      await reload_to_latest();
-      render_waiting_area({ kind: "idle" });
-    },
-    on_reply_failed: (detail) => render_waiting_area({ kind: "failed", detail }),
   });
 
   let complete_turns = complete_turns_of(active_conversation.turns);
@@ -225,6 +236,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     waiting_area.hidden = !(thinking || failed);
     thinking_visual_shelf.hidden = !thinking;
     failure_line.hidden = !failed;
+    failure_notice.hidden = !failed || failure_notice.innerHTML === "";
     waiting_failure_detail.hidden = !failed || waiting_failure_detail.textContent === "";
     waiting_state_line.hidden = !(thinking || ready);
     reveal_button.hidden = !ready;
@@ -237,9 +249,12 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       "is-invisible",
       replace_conversation_view || complete_turns.length === 0,
     );
-    prompt_box.container.hidden = !(viewing_latest && state.kind === "idle");
+    prompt_box.container.hidden = !(viewing_latest && (state.kind === "idle" || state.kind === "failed"));
     // A conversation whose only complete turns are resolved failures has nothing to sort.
-    sort_button.hidden = !(state.kind === "idle" && complete_turns.some(turn_has_reply));
+    sort_button.hidden = !(
+      (state.kind === "idle" || state.kind === "failed") &&
+      complete_turns.some(turn_has_reply)
+    );
   }
 
   function render_waiting_area(state: Waiting_state): void {
@@ -260,8 +275,14 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
         if (thinking_visual_overlay.is_active()) thinking_visual_overlay.finish();
         break;
       case "failed":
-        failure_line.textContent = text.conversation.thinking_interrupted;
-        waiting_failure_detail.textContent = state.detail;
+        failure_line.textContent = text.conversation.turn_failed;
+        if (state.failure.kind === "reply_failed") {
+          failure_notice.innerHTML = render_markdown_to_safe_html(chat_notice_for(state.failure.reply_status));
+          waiting_failure_detail.textContent = "";
+        } else {
+          failure_notice.innerHTML = "";
+          waiting_failure_detail.textContent = state.failure.detail;
+        }
         thinking_visual_overlay.deactivate();
         break;
     }
@@ -318,50 +339,20 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     render_current_view();
   }
 
-  async function resume_unfinished_turn(): Promise<void> {
-    const refreshed = await read_active_conversation();
-    const turns = refreshed?.turns ?? [];
-
-    if (latest_turn_with_status(turns, "ready_to_reveal")) {
+  /**
+   * Follows a turn already registered under this conversation, whether it is still running or has already settled: mount finds it through registered_conversation_turn, and the prompt box's on_turn_started hands it here the moment a new one starts.
+   * A reply commits the turn separately, so the storage read here is only to fetch what commit_conversation_turn already wrote; a failure carries its own detail and is never stored.
+   */
+  async function follow_registered_turn(entry: Registered_conversation_turn): Promise<void> {
+    if (!entry.settled) render_waiting_area({ kind: "thinking" });
+    const result = await entry.result;
+    if (result.kind === "reply_ready") {
+      prompt_box.clear_input();
       await prepare_reveal_from_storage();
       render_waiting_area({ kind: "ready" });
-      return;
-    }
-
-    const pending_turn = latest_turn_with_status(turns, "awaiting_reply");
-    if (!pending_turn) return;
-
-    const api_key = read_stored_api_key();
-    if (!api_key) {
-      render_waiting_area({ kind: "failed", detail: text.conversation.no_api_key_detail });
-      return;
-    }
-    const pending_intent = find_intent_by_id(pending_turn.intent_id);
-    if (!pending_intent) {
-      render_waiting_area({ kind: "failed", detail: text.conversation.intent_not_recognised });
-      return;
-    }
-
-    prompt_box.set_send_enabled(false);
-    render_waiting_area({ kind: "thinking" });
-    try {
-      const result = await execute_pending_turn(api_key, pending_turn, pending_intent, active_conversation_id);
-      if (result.kind === "reply_ready") {
-        await prepare_reveal_from_storage();
-        render_waiting_area({ kind: "ready" });
-      } else if (result.kind === "resolved_failure") {
-        await reload_to_latest();
-        render_waiting_area({ kind: "idle" });
-      } else {
-        render_waiting_area({ kind: "failed", detail: result.detail });
-      }
-    } catch (caught_error) {
-      render_waiting_area({
-        kind: "failed",
-        detail: caught_error instanceof Error ? caught_error.message : String(caught_error),
-      });
-    } finally {
-      prompt_box.set_send_enabled(true);
+    } else {
+      render_waiting_area({ kind: "failed", failure: result });
+      dismiss_conversation_turn_failure(active_conversation_id);
     }
   }
 
@@ -376,7 +367,17 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   );
 
   render_current_view();
-  await resume_unfinished_turn();
+
+  const running_entry = registered_conversation_turn(active_conversation_id);
+  if (running_entry) {
+    await follow_registered_turn(running_entry);
+  } else {
+    const ready_turn = latest_turn_with_status(active_conversation.turns, "ready_to_reveal");
+    if (ready_turn) {
+      await prepare_reveal_from_storage();
+      render_waiting_area({ kind: "ready" });
+    }
+  }
 }
 
 function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
@@ -411,9 +412,10 @@ function order_tool_results_by_transcript(
     .filter((result): result is Stored_tool_result => result !== undefined);
 }
 
-function initial_waiting_state(turns: Stored_turn[]): Waiting_state {
+function initial_waiting_state(conversation_id: string, turns: Stored_turn[]): Waiting_state {
+  const entry = registered_conversation_turn(conversation_id);
+  if (entry && !entry.settled) return { kind: "thinking" };
   if (latest_turn_with_status(turns, "ready_to_reveal")) return { kind: "ready" };
-  if (latest_turn_with_status(turns, "awaiting_reply")) return { kind: "thinking" };
   return { kind: "idle" };
 }
 

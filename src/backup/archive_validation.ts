@@ -16,6 +16,7 @@ import { validate_stored_person_information } from "../storage/person_informatio
 import { Record_validation_error, type Record_validator } from "../storage/seam/record_validation";
 import { session_state_key_prefix, validate_stored_session_state } from "../storage/session_state_store";
 import { validate_stored_tool_result } from "../storage/tool_result_store";
+import { unsent_prompts_key_prefix, validate_stored_unsent_prompts } from "../storage/unsent_prompt_store";
 import { usage_records_storage_key, validate_usage_record_ledger } from "../storage/usage_records_store";
 import { users_storage_key, validate_stored_user_roster } from "../storage/user_store";
 import type { Persisted_state } from "./backup_archive";
@@ -100,6 +101,7 @@ function assert_archived_entries_valid(entries: Record<string, string>): void {
 // An entry with no validator is left alone: the string entries fall back on read by design, and the sweep enumerates at runtime, so an archive legitimately carries entries this module has never heard of.
 function JSON_entry_validator_for(key: string): Record_validator<unknown> | undefined {
   if (key.startsWith(session_state_key_prefix)) return validate_stored_session_state;
+  if (key.startsWith(unsent_prompts_key_prefix)) return validate_stored_unsent_prompts;
   return JSON_entry_validators.get(key);
 }
 

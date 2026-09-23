@@ -2,18 +2,9 @@ import "../styles/prompt_box.css";
 import chevron_down_icon from "../../assets/icons/chevron_down.svg?raw";
 import chevron_up_icon from "../../assets/icons/chevron_up.svg?raw";
 import { current_UI_strings } from "../localisation/current_UI_strings";
-import { execute_pending_turn } from "../otis/conversation_turn";
+import { start_conversation_turn } from "../otis/conversation_turn";
 import { read_stored_api_key } from "../storage/technical_config_storage";
-import {
-  clear_turn_draft,
-  read_turn_draft,
-  save_turn_draft,
-} from "../storage/session_state_store";
-import {
-  append_turn_to_conversation,
-  build_pending_turn_record,
-  Conversation_absent_error,
-} from "../storage/conversation_store";
+import { read_unsent_prompt, save_unsent_prompt } from "../storage/unsent_prompt_store";
 import { read_current_user, update_current_user } from "../storage/user_store";
 import type { Conversation_session } from "./conversation_session";
 
@@ -21,31 +12,40 @@ const autosave_idle_milliseconds = 1000;
 
 export interface Prompt_box_config {
   get_session: () => Conversation_session | null;
-  on_turn_sent: () => void;
-  on_reply_ready?: () => Promise<void>;
-  on_reply_resolved?: () => Promise<void>;
-  on_reply_failed?: (detail: string) => void;
-  execute_request_on_send?: boolean;
+  on_turn_started: () => void;
 }
 
 export interface Prompt_box {
   container: HTMLElement;
-  set_send_enabled: (enabled: boolean) => void;
   focus_input: () => void;
   show_first_words_invitation: (show: boolean) => void;
+  clear_input: () => void;
+}
+
+// Each prompt box keeps at most one pending save, under its own conversation, so two boxes within the same second never overwrite one another's entry.
+const pending_unsent_prompt_saves = new Map<string, () => void>();
+
+let pagehide_listener_installed = false;
+
+// Installed once, on the first prompt box the app creates, and never again: every later prompt box shares this one listener instead of adding its own.
+function ensure_pagehide_listener(): void {
+  if (pagehide_listener_installed) return;
+  pagehide_listener_installed = true;
+  window.addEventListener("pagehide", () => {
+    for (const save of pending_unsent_prompt_saves.values()) save();
+    pending_unsent_prompt_saves.clear();
+  });
 }
 
 export function create_prompt_box(config: Prompt_box_config): Prompt_box {
-  const {
-    get_session,
-    on_turn_sent,
-    on_reply_ready,
-    on_reply_resolved,
-    on_reply_failed,
-    execute_request_on_send = true,
-  } = config;
+  const { get_session, on_turn_started } = config;
+
+  ensure_pagehide_listener();
 
   const text = current_UI_strings();
+
+  // Captured once: a debounced save or the pagehide flush can run after the person has navigated elsewhere, so it must not depend on whichever user is current at that moment. Both pages that compose a prompt box already require a current user before they create one, so a null here means the person has no unsent prompt to restore or save.
+  const user_id = read_current_user()?.user_id ?? null;
 
   const container = document.createElement("div");
   container.className = "prompt-box";
@@ -96,15 +96,33 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   });
   apply_size();
 
-  const saved_draft = read_turn_draft();
-  if (saved_draft) prompt_input.value = saved_draft;
+  // A session exists at construction only on the Conversation page; the start page always opens empty.
+  const initial_session = get_session();
+  if (initial_session && user_id) {
+    const saved_prompt = read_unsent_prompt(user_id, initial_session.get_conversation_id());
+    if (saved_prompt) prompt_input.value = saved_prompt;
+  }
 
   let autosave_timer: ReturnType<typeof setTimeout> | null = null;
+  let has_started_persisting = false;
 
   prompt_input.addEventListener("input", () => {
+    const session = get_session();
+    if (!session || !user_id) return;
+    if (!has_started_persisting && prompt_input.value.trim() !== "") {
+      has_started_persisting = true;
+      void session.persist_if_needed();
+    }
+    const conversation_id = session.get_conversation_id();
+    const save = (): void => save_unsent_prompt(user_id, conversation_id, prompt_input.value);
+    pending_unsent_prompt_saves.set(conversation_id, save);
     if (autosave_timer !== null) clearTimeout(autosave_timer);
+    // Not cancelled by navigation, so a save still pending when the person leaves lands under the conversation it captured here.
     autosave_timer = setTimeout(() => {
-      void autosave_draft();
+      save();
+      if (pending_unsent_prompt_saves.get(conversation_id) === save) {
+        pending_unsent_prompt_saves.delete(conversation_id);
+      }
     }, autosave_idle_milliseconds);
   });
 
@@ -113,17 +131,6 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   });
 
   container.append(prompt_input, actions_row, status_line);
-
-  async function autosave_draft(): Promise<void> {
-    const text = prompt_input.value;
-    if (!text.trim()) {
-      clear_turn_draft();
-      return;
-    }
-    const session = get_session();
-    if (session) await session.persist_if_needed();
-    save_turn_draft(text);
-  }
 
   async function handle_send(): Promise<void> {
     const api_key = read_stored_api_key();
@@ -136,6 +143,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
       status_line.textContent = text.prompt_box.choose_question_first;
       return;
     }
+    if (!user_id) return;
     const user_prompt = prompt_input.value.trim();
     if (!user_prompt) {
       status_line.textContent = text.prompt_box.type_something_first;
@@ -145,48 +153,28 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     send_button.disabled = true;
     status_line.textContent = "";
 
-    await session.persist_if_needed();
-    const intent = session.get_intent();
-    const conversation_id = session.get_conversation_id();
-    const pending_turn = build_pending_turn_record({ intent_id: intent.intent_id, user_prompt });
     try {
-      await append_turn_to_conversation(conversation_id, pending_turn);
-    } catch (caught_error) {
-      // The text and the draft are the person's only copy of what they typed, so a conversation that is gone from storage must not take them with it.
-      if (!(caught_error instanceof Conversation_absent_error)) throw caught_error;
-      status_line.textContent =
-        "This conversation no longer exists in storage, so the turn was not sent and your text has been kept.";
-      send_button.disabled = false;
-      return;
-    }
-    prompt_input.value = "";
-    clear_turn_draft();
-
-    on_turn_sent();
-
-    if (!execute_request_on_send) {
-      send_button.disabled = false;
-      return;
-    }
-
-    try {
-      const result = await execute_pending_turn(api_key, pending_turn, intent, conversation_id);
-      if (result.kind === "reply_ready") {
-        await on_reply_ready?.();
-      } else if (result.kind === "resolved_failure") {
-        await on_reply_resolved?.();
-      } else {
-        on_reply_failed?.(result.detail);
+      const conversation_id = session.get_conversation_id();
+      if (autosave_timer !== null) {
+        clearTimeout(autosave_timer);
+        autosave_timer = null;
       }
-    } catch (caught_error) {
-      on_reply_failed?.(caught_error instanceof Error ? caught_error.message : String(caught_error));
+      pending_unsent_prompt_saves.delete(conversation_id);
+      save_unsent_prompt(user_id, conversation_id, prompt_input.value);
+
+      await session.persist_if_needed();
+
+      start_conversation_turn({
+        api_key,
+        user_id,
+        conversation_id,
+        intent: session.get_intent(),
+        user_prompt,
+      });
+      on_turn_started();
     } finally {
       send_button.disabled = false;
     }
-  }
-
-  function set_send_enabled(enabled: boolean): void {
-    send_button.disabled = !enabled;
   }
 
   function focus_input(): void {
@@ -197,5 +185,9 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     prompt_input.placeholder = show ? text.prompt_box.first_words_placeholder : "";
   }
 
-  return { container, set_send_enabled, focus_input, show_first_words_invitation };
+  function clear_input(): void {
+    prompt_input.value = "";
+  }
+
+  return { container, focus_input, show_first_words_invitation, clear_input };
 }

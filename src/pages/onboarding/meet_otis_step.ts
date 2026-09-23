@@ -10,6 +10,7 @@ import { build_user_context_for_current_user } from "../../otis/otis_user_contex
 import { realm_tool_bundle } from "../../otis/realm_tools";
 import { run_otis_turn } from "../../otis/run_otis_turn";
 import { recall_message_to_append, render_recall_message } from "../../otis/recall_message";
+import { direct_otis_tool_storage } from "../../otis/otis_tool_storage";
 import { otis_tool_bundles, type Tool_bundle } from "../../otis/tool_composition";
 import {
   compose_new_user_message,
@@ -247,7 +248,7 @@ async function initialize_meet_otis_step(
         recall_message,
         replayed_turns,
         new_user_message,
-        tool_bundles: [...otis_tool_bundles(user_id), realm_tool_bundle, end_meeting_bundle],
+        tool_bundles: [...otis_tool_bundles(user_id, direct_otis_tool_storage), realm_tool_bundle, end_meeting_bundle],
         model: selected_model,
         max_tokens: otis_model_max_tokens,
         reasoning_effort: selected_effort,

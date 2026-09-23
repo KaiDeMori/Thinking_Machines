@@ -1,5 +1,5 @@
 import { notebooks_store_name } from "./indexed_db";
-import { mutate_record, read_record, type Record_change_answer } from "./seam/database_seam";
+import { read_record, run_storage_transaction_steps, type Storage_transaction_step } from "./seam/database_seam";
 import {
   expect_non_empty_string,
   expect_object,
@@ -33,36 +33,51 @@ export async function read_notebook(user_id: string): Promise<Stored_notebook | 
   return read_record({ store_name: notebooks_store_name, key: user_id, validate: validate_stored_notebook });
 }
 
-export async function write_notebook_page(
-  user_id: string,
-  page_title: string,
-  markdown: string,
-): Promise<void> {
-  await update_notebook(user_id, (notebook) => {
-    if (notebook.pages[page_title] === markdown) return "unchanged";
-    notebook.pages[page_title] = markdown;
-    return "changed";
+// The notebook the change receives is the object the seam re-validates and puts, so a change edits it in place rather than handing back a new one. Get and put share one transaction, so two writes in flight cannot lose a page, and the create callback covers the first page of a user who has no record yet.
+export function write_notebook_page_step(user_id: string, page_title: string, markdown: string): Storage_transaction_step {
+  return (handle, continue_with) => {
+    handle.mutate_record<Stored_notebook>({
+      store_name: notebooks_store_name,
+      key: user_id,
+      validate: validate_stored_notebook,
+      create: () => ({ user_id, pages: {} }),
+      change: (notebook) => {
+        if (notebook.pages[page_title] === markdown) return "unchanged";
+        notebook.pages[page_title] = markdown;
+        return "changed";
+      },
+      receive_outcome: () => continue_with(),
+    });
+  };
+}
+
+export function delete_notebook_page_step(user_id: string, page_title: string): Storage_transaction_step {
+  return (handle, continue_with) => {
+    handle.mutate_record<Stored_notebook>({
+      store_name: notebooks_store_name,
+      key: user_id,
+      validate: validate_stored_notebook,
+      create: () => ({ user_id, pages: {} }),
+      change: (notebook) => {
+        if (!Object.prototype.hasOwnProperty.call(notebook.pages, page_title)) return "unchanged";
+        delete notebook.pages[page_title];
+        return "changed";
+      },
+      receive_outcome: () => continue_with(),
+    });
+  };
+}
+
+export async function write_notebook_page(user_id: string, page_title: string, markdown: string): Promise<void> {
+  await run_storage_transaction_steps({
+    store_names: [notebooks_store_name],
+    steps: [write_notebook_page_step(user_id, page_title, markdown)],
   });
 }
 
 export async function delete_notebook_page(user_id: string, page_title: string): Promise<void> {
-  await update_notebook(user_id, (notebook) => {
-    if (!Object.prototype.hasOwnProperty.call(notebook.pages, page_title)) return "unchanged";
-    delete notebook.pages[page_title];
-    return "changed";
-  });
-}
-
-// The notebook the change receives is the object the seam re-validates and puts, so a change edits it in place rather than handing back a new one. Get and put share one transaction, so two writes in flight cannot lose a page, and the create callback covers the first page of a user who has no record yet.
-async function update_notebook(
-  user_id: string,
-  change: (notebook: Stored_notebook) => Record_change_answer,
-): Promise<void> {
-  await mutate_record({
-    store_name: notebooks_store_name,
-    key: user_id,
-    validate: validate_stored_notebook,
-    create: () => ({ user_id, pages: {} }),
-    change,
+  await run_storage_transaction_steps({
+    store_names: [notebooks_store_name],
+    steps: [delete_notebook_page_step(user_id, page_title)],
   });
 }

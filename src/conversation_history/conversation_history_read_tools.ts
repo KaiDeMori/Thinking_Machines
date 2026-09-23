@@ -3,13 +3,13 @@ import type { Tool, Tool_use_block } from "../anthropic/anthropic_types";
 import { escape_shown_in_chat_markers } from "../otis/shown_in_chat";
 import type { Tool_bundle } from "../otis/tool_composition";
 import { reply_text_of_transcript } from "../otis/transcript_text";
+import type { Turn_write_set } from "../otis/turn_write_set";
 import type { Stored_conversation_category } from "../storage/conversation_category_store";
 import { compare_by_created_at, type Stored_conversation } from "../storage/conversation_store";
 import { render_abbreviated_transcript } from "./abbreviated_transcript";
 import { history_title_of, render_conversation_history_overview } from "./conversation_history_overview";
 import {
   previous_conversations_of,
-  read_conversation_history_snapshot,
   type Conversation_history_snapshot,
 } from "./conversation_history_snapshot";
 import { format_history_date } from "./history_date";
@@ -111,18 +111,26 @@ export function evaluate_conversation_history_read_tool(
   }
 }
 
-export function create_conversation_history_read_dispatch(user_id: string, active_conversation_id: string): Tool_dispatch {
+export function create_conversation_history_read_dispatch(
+  user_id: string,
+  active_conversation_id: string,
+  write_set: Turn_write_set,
+): Tool_dispatch {
   return async (tool_use) =>
     evaluate_conversation_history_read_tool(
-      await read_conversation_history_snapshot(user_id, active_conversation_id),
+      await write_set.read_history_snapshot(user_id, active_conversation_id),
       tool_use,
     );
 }
 
-export function conversation_history_read_tool_bundle(user_id: string, active_conversation_id: string): Tool_bundle {
+export function conversation_history_read_tool_bundle(
+  user_id: string,
+  active_conversation_id: string,
+  write_set: Turn_write_set,
+): Tool_bundle {
   return {
     tools: conversation_history_read_tools,
-    dispatch: create_conversation_history_read_dispatch(user_id, active_conversation_id),
+    dispatch: create_conversation_history_read_dispatch(user_id, active_conversation_id, write_set),
   };
 }
 

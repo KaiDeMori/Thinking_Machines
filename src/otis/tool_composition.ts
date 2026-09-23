@@ -3,6 +3,7 @@ import type { Named_tool_union } from "../anthropic/anthropic_types";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { log_tool_call } from "../diagnostics/file_log";
 import { notebook_tool_bundle } from "./notebook_tools";
+import type { Otis_tool_storage } from "./otis_tool_storage";
 import { person_information_tool_bundle } from "./person_information_tool";
 
 const tool_log = create_logger("tools");
@@ -19,8 +20,8 @@ export interface Composed_tools {
 }
 
 // The always-on pair every Otis turn (conversation or meet-Otis) composes alongside its intent-specific bundles.
-export function otis_tool_bundles(user_id: string): Tool_bundle[] {
-  return [notebook_tool_bundle(user_id), person_information_tool_bundle(user_id)];
+export function otis_tool_bundles(user_id: string, tool_storage: Otis_tool_storage): Tool_bundle[] {
+  return [notebook_tool_bundle(user_id, tool_storage), person_information_tool_bundle(user_id, tool_storage)];
 }
 
 export function compose_tool_bundles(bundles: Tool_bundle[]): Composed_tools {

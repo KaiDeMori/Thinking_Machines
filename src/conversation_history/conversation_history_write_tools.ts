@@ -4,17 +4,14 @@ import { current_UI_strings } from "../localisation/current_UI_strings";
 import { wrap_shown_in_chat } from "../otis/shown_in_chat";
 import type { Tool_bundle } from "../otis/tool_composition";
 import type { Tool_entry_renderer } from "../otis/tool_entry_registry";
+import type { Turn_write_set } from "../otis/turn_write_set";
 import {
-  create_category,
   find_category_by_name,
   normalise_category_name,
-  rename_category,
   type Stored_conversation_category,
 } from "../storage/conversation_category_store";
-import { move_conversations, sort_conversation } from "../storage/conversation_store";
 import {
   previous_conversations_of,
-  read_conversation_history_snapshot,
   type Conversation_history_snapshot,
 } from "./conversation_history_snapshot";
 
@@ -118,12 +115,12 @@ export function evaluate_conversation_history_write_tool(
 export function create_conversation_history_write_dispatch(
   user_id: string,
   active_conversation_id: string,
-  apply: typeof apply_conversation_history_write_effect = apply_conversation_history_write_effect,
+  write_set: Turn_write_set,
 ): Tool_dispatch {
   return async (tool_use) => {
-    const snapshot = await read_conversation_history_snapshot(user_id, active_conversation_id);
+    const snapshot = await write_set.read_history_snapshot(user_id, active_conversation_id);
     const { result, effect } = evaluate_conversation_history_write_tool(snapshot, tool_use);
-    if (effect.kind !== "none") await apply(user_id, effect);
+    if (effect.kind !== "none") write_set.stage_history_effect(user_id, effect);
     const entry: Tool_call_entry = {
       tool_name: tool_use.name,
       tool_use_id: tool_use.id,
@@ -138,43 +135,15 @@ export function create_conversation_history_write_dispatch(
   };
 }
 
-export function conversation_history_write_tool_bundle(user_id: string, active_conversation_id: string): Tool_bundle {
+export function conversation_history_write_tool_bundle(
+  user_id: string,
+  active_conversation_id: string,
+  write_set: Turn_write_set,
+): Tool_bundle {
   return {
     tools: conversation_history_write_tools,
-    dispatch: create_conversation_history_write_dispatch(user_id, active_conversation_id),
+    dispatch: create_conversation_history_write_dispatch(user_id, active_conversation_id, write_set),
   };
-}
-
-export async function apply_conversation_history_write_effect(
-  user_id: string,
-  effect: Conversation_history_write_effect,
-): Promise<void> {
-  switch (effect.kind) {
-    case "sort": {
-      const category_id = await resolve_category_id(user_id, effect.category);
-      await sort_conversation(effect.conversation_id, {
-        title: effect.title,
-        summary: effect.summary,
-        category_id,
-      });
-      return;
-    }
-    case "move": {
-      const category_id = await resolve_category_id(user_id, effect.category);
-      await move_conversations(effect.conversation_ids, category_id);
-      return;
-    }
-    case "rename_category":
-      await rename_category(effect.category_id, effect.new_name);
-      return;
-    case "none":
-      return;
-  }
-}
-
-async function resolve_category_id(user_id: string, target: Category_target): Promise<string> {
-  if (target.kind === "existing") return target.category_id;
-  return (await create_category(user_id, target.name)).category_id;
 }
 
 // The statement the person sees, rendered from the stored record, and the same sentence wrapped for Otis so it is never restated.
