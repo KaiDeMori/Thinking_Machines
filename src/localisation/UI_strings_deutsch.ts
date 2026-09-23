@@ -24,60 +24,60 @@ export const UI_strings_deutsch = {
   },
   config_hub: {
     page_heading: "Konfiguration",
-    users: "Benutzer",
+    users: "User",
     appearance: "Darstellung",
     technical_config: "Technische Konfiguration",
-    backup_restore: "Sicherung und Wiederherstellung",
+    backup_restore: "Backup und Restore",
     reread_intro: "Einführung erneut lesen",
     manual: "Handbuch",
-    diagnostics_log: "Diagnoseprotokoll",
+    diagnostics_log: "Diagnose-Log",
   },
   backup_restore: {
-    page_heading: "Sicherung und Wiederherstellung",
-    backup_heading: "Sicherung",
+    page_heading: "Backup und Restore",
+    backup_heading: "Backup",
     backup_explanation:
-      "Eine Sicherung enthält alles, was Otis in diesem Browser speichert: jeden Benutzer mit seinen " +
-      "Themen, seinem Notizbuch, seinen Gesprächen, eigenen Stilen und Einstellungen. Der API-Schlüssel " +
-      "und das Diagnoseprotokoll sind nicht enthalten.",
-    create_backup: "Sicherung erstellen",
-    backup_failed: (detail) => `Die Sicherung konnte nicht erstellt werden. ${detail}`,
-    restore_heading: "Wiederherstellung",
+      "Ein Backup enthält alles, was Otis in diesem Browser speichert: jeden User mit seinen " +
+      "Themen, seinem Notizbuch, seinen Gesprächen, eigenen Stilen und Einstellungen. Der API-Key " +
+      "und das Diagnose-Log sind nicht enthalten.",
+    create_backup: "Backup erstellen",
+    backup_failed: (detail) => `Das Backup konnte nicht erstellt werden. ${detail}`,
+    restore_heading: "Restore",
     restore_explanation:
-      "Die Wiederherstellung ersetzt alles, was Otis derzeit in diesem Browser speichert, durch den " +
-      "Inhalt der Sicherung. Der API-Schlüssel bleibt unverändert.",
-    restore_from_file: "Aus einer Sicherungsdatei wiederherstellen…",
+      "Der Restore ersetzt alles, was Otis derzeit in diesem Browser speichert, durch den " +
+      "Inhalt des Backups. Der API-Key bleibt unverändert.",
+    restore_from_file: "Restore aus einer Backup-Datei…",
     confirm_overwrite: (created_at) =>
-      `Die Sicherung vom ${backup_date_format.format(created_at)} wiederherstellen?\n\n` +
-      "Alles, was Otis derzeit in diesem Browser speichert — jeder Benutzer, jedes Thema, Notizbuch, " +
+      `Restore des Backups vom ${backup_date_format.format(created_at)} starten?\n\n` +
+      "Alles, was Otis derzeit in diesem Browser speichert — jeder User, jedes Thema, Notizbuch, " +
       "Gespräch, jeder eigene Stil und jede Einstellung — wird ersetzt. Das lässt sich nicht rückgängig " +
       "machen.",
-    restoring: "Wird wiederhergestellt…",
-    not_a_backup: "Diese Datei ist keine OTIS-Sicherung.",
+    restoring: "Restore läuft…",
+    not_a_backup: "Diese Datei ist kein OTIS-Backup.",
     backup_format_mismatch: (archive_version, supported_version) =>
-      `Diese Sicherung liegt im Sicherungsformat Version ${String(archive_version)} vor. Diese Installation liest ` +
-      `Sicherungsformat Version ${String(supported_version)} und kann die Sicherung daher nicht wiederherstellen.`,
+      `Dieses Backup liegt im Backup-Format Version ${String(archive_version)} vor. Diese Installation liest ` +
+      `Backup-Format Version ${String(supported_version)}, daher ist kein Restore möglich.`,
     schema_mismatch:
-      "Diese Sicherung stammt aus einer anderen Version von Otis und kann nicht wiederhergestellt werden.",
-    restore_failed: (detail) => `Die Wiederherstellung ist fehlgeschlagen. ${detail}`,
+      "Dieses Backup stammt aus einer anderen Version von Otis, daher ist kein Restore möglich.",
+    restore_failed: (detail) => `Der Restore ist fehlgeschlagen. ${detail}`,
   },
   thinking_visuals: {
     blank_screen_color: "Farbe ändern",
   },
   log_export: {
-    page_heading: "Diagnoseprotokoll",
+    page_heading: "Diagnose-Log",
     copy: "In die Zwischenablage kopieren",
     copied: "Kopiert.",
     copy_failed: "Kopieren fehlgeschlagen — markiere den Text und kopiere ihn von Hand.",
     save_to_file: "Als Datei speichern",
     close: "Schließen",
-    empty: "Das Protokoll ist leer.",
+    empty: "Das Log ist leer.",
   },
   users: {
-    page_heading: "Benutzer",
-    create_new_user: "Neuen Benutzer erstellen",
-    delete_user: "Benutzer löschen",
+    page_heading: "User",
+    create_new_user: "Neuen User erstellen",
+    delete_user: "User löschen",
     confirm_delete_user: (username) =>
-      `Benutzer „${username}“ mit allen Themen und Einstellungen löschen? Das lässt sich nicht rückgängig machen.`,
+      `User „${username}“ mit allen Themen und Einstellungen löschen? Das lässt sich nicht rückgängig machen.`,
   },
   conversation_start: {
     page_heading: "Neues Thema beginnen",
@@ -93,7 +93,7 @@ export const UI_strings_deutsch = {
     },
   },
   create_user: {
-    page_heading: "Neuen Benutzer erstellen",
+    page_heading: "Neuen User erstellen",
     username_label: "Name",
     create: "Erstellen",
     username_required: "Bitte zuerst einen Namen eingeben.",
@@ -102,7 +102,7 @@ export const UI_strings_deutsch = {
     page_heading: "Darstellung",
     name_heading: "Name",
     language_heading: "Sprache",
-    theme_heading: "Design",
+    theme_heading: "Farbschema",
     visual_representation_heading: "Visuelle Darstellung",
     theme_options: {
       light: "hell (positiv-bias)",
@@ -116,7 +116,7 @@ export const UI_strings_deutsch = {
     reading_font_heading: "Leseschrift",
     code_font_heading: "Code-Schrift",
     size_heading: "Schriftgröße",
-    font_category_labels: { serif: "Serif", sans: "Serifenlos", legibility: "Lesbarkeit" },
+    font_category_labels: { serif: "Serif", sans: "Sans-serif", legibility: "Lesbarkeit" },
     browser_default_label: "Browser-Standard",
     size_step_labels: { small: "Klein", medium: "Mittel", large: "Groß", jumbo: "Riesig" },
   },
@@ -125,7 +125,7 @@ export const UI_strings_deutsch = {
     send: "Senden",
     maximize: "Vergrößern",
     minimize: "Verkleinern",
-    no_api_key: "Kein API-Schlüssel gespeichert — öffne zuerst die Konfiguration.",
+    no_api_key: "Kein API-Key gespeichert — öffne zuerst die Konfiguration.",
     choose_question_first: "Wähle zuerst eine Frage.",
     type_something_first: "Schreibe zuerst etwas.",
   },
@@ -135,8 +135,8 @@ export const UI_strings_deutsch = {
     ready_state_line: "Dein Gedanke ist bereit, wenn du es bist.",
     reveal_button: "Antwort zeigen",
     thinking_interrupted: "Das Nachdenken von Otis wurde unterbrochen. Lade neu, um es wieder aufzunehmen.",
-    no_api_key_detail: "Kein API-Schlüssel — öffne zuerst die Konfiguration.",
-    intent_not_recognised: "Die gespeicherte Absicht wird nicht mehr erkannt.",
+    no_api_key_detail: "Kein API-Key — öffne zuerst die Konfiguration.",
+    intent_not_recognised: "Der gespeicherte Intent wird nicht mehr erkannt.",
     sort_conversation: "Thema einsortieren",
     looking_into_the_distance_alt: "Otis sitzt neben dir und blickt beim Nachdenken in die Ferne.",
     turning_to_you_alt: "Otis sitzt neben dir und wendet sich dir beim Sprechen zu.",
@@ -166,10 +166,10 @@ export const UI_strings_deutsch = {
     renamed_category: (previous_name, new_name) => `Kategorie ${previous_name} in ${new_name} umbenannt.`,
   },
   technical_config: {
-    api_key_heading: "Anthropic-API-Schlüssel",
+    api_key_heading: "Anthropic-API-Key",
     test: "Testen",
     testing_connection: "Verbindung zu Anthropic wird getestet…",
-    invalid_key: "Anthropic hat diesen Schlüssel abgelehnt (HTTP 401). Prüfe den Schlüssel und versuche es erneut.",
+    invalid_key: "Anthropic hat diesen API-Key abgelehnt (HTTP 401). Prüfe den API-Key und versuche es erneut.",
     connection_failed: (detail) => `Verbindung fehlgeschlagen. ${detail}`,
     caching_heading: "Caching",
     cache_label: "Prompt-Caching",
@@ -179,7 +179,7 @@ export const UI_strings_deutsch = {
     model_heading: "Modell",
     model_label: "Otis-Modell",
     effort_label: "Effort",
-    restore_backup_heading: "Eine Sicherung wiederherstellen",
+    restore_backup_heading: "Restore eines Backups",
   },
   preload: {
     message: "Lädt…",
