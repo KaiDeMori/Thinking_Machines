@@ -1,7 +1,11 @@
-import { describe, it, expect } from "vitest";
+import "fake-indexeddb/auto";
+
+import { describe, it, expect, beforeEach } from "vitest";
 
 import type { Tool_use_block } from "@src/anthropic/anthropic_types";
-import { evaluate_notebook_tool } from "@src/otis/notebook_tools";
+import { create_notebook_dispatch, evaluate_notebook_tool } from "@src/otis/notebook_tools";
+import { direct_otis_tool_storage } from "@src/otis/otis_tool_storage";
+import { read_notebook, write_notebook_page } from "@src/storage/notebook_store";
 
 function call(name: string, input: Record<string, unknown> = {}): Tool_use_block {
   return { type: "tool_use", id: "t", name, input } as unknown as Tool_use_block;
@@ -96,5 +100,48 @@ describe("evaluate_notebook_tool", () => {
     );
     expect(evaluation.result.is_error).toBe(true);
     expect(evaluation.effect).toEqual({ kind: "none" });
+  });
+});
+
+async function reset_database(): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase("thinking_machines");
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => resolve();
+  });
+}
+
+describe("create_notebook_dispatch — the meeting's direct writes land immediately", () => {
+  beforeEach(async () => {
+    await reset_database();
+  });
+
+  it("a dispatched notebook_create_page writes the page to storage at once, with no turn to commit it", async () => {
+    const dispatch = create_notebook_dispatch("u1", direct_otis_tool_storage);
+    await dispatch(call("notebook_create_page", { page_title: "First words" }));
+    expect((await read_notebook("u1"))?.pages).toEqual({ "First words": "" });
+  });
+
+  it("a dispatched notebook_write_page overwrites the stored page at once", async () => {
+    await write_notebook_page("u1", "Existing", "old");
+    const dispatch = create_notebook_dispatch("u1", direct_otis_tool_storage);
+    await dispatch(call("notebook_write_page", { page_title: "Existing", full_page_content: "new" }));
+    expect((await read_notebook("u1"))?.pages).toEqual({ Existing: "new" });
+  });
+
+  it("a dispatched notebook_delete_page removes the stored page at once", async () => {
+    await write_notebook_page("u1", "Existing", "old");
+    const dispatch = create_notebook_dispatch("u1", direct_otis_tool_storage);
+    await dispatch(call("notebook_delete_page", { page_title: "Existing" }));
+    expect((await read_notebook("u1"))?.pages).toEqual({});
+  });
+
+  it("a dispatched read sees a page written by an earlier dispatch on the same user", async () => {
+    const dispatch = create_notebook_dispatch("u1", direct_otis_tool_storage);
+    await dispatch(call("notebook_create_page", { page_title: "Page" }));
+    await dispatch(call("notebook_write_page", { page_title: "Page", full_page_content: "content" }));
+    const result = await dispatch(call("notebook_read_page", { page_title: "Page" }));
+    expect(result.text).toBe("content");
   });
 });

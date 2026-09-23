@@ -8,15 +8,15 @@ The application is deployed, publicly reachable, and in daily use. The conversat
 
 What exists is documented in `documentation/`, starting at `documentation/INDEX.md`. What does not exist yet is in `documentation/roadmap_and_milestones.md`, the only place `[OPEN]` items live. The code is the ground truth for both.
 
-Within the current milestone, `meeting_without_resume` is built — `documentation/onboarding/meet_otis.md`. The milestone's tests are reconciled in its closing step, not per step.
+Within the current milestone, the source changes, the tests, and the documentation are done — `Tasks/unsent_prompts_and_atomic_turns.md`. The milestone after it is "Meeting polish", in which `meeting_without_resume` is built — `documentation/onboarding/meet_otis.md`.
 
 ## Current Milestone
 
-"Meeting polish — the meet-Otis step"
+"Unsent prompts and atomic turns"
 
 ## Next step
 
-"A failed turn leaves no trace"
+"Browser check"
 
 ## Pointers
 

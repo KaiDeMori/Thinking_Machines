@@ -9,6 +9,7 @@ import type {
   Tool_use_block,
 } from "@src/anthropic/anthropic_types";
 import { otis_chat_legend_layer } from "@src/otis/otis_prose_layers";
+import { direct_otis_tool_storage } from "@src/otis/otis_tool_storage";
 import { run_otis_turn, type Run_otis_turn_options } from "@src/otis/run_otis_turn";
 import { otis_tool_bundles, type Tool_bundle } from "@src/otis/tool_composition";
 import { write_cache_enabled } from "@src/storage/technical_config_storage";
@@ -37,7 +38,7 @@ function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_opt
     recall_message: null,
     replayed_turns: [],
     new_user_message: { role: "user", content: "Tell me about tides." },
-    tool_bundles: [...otis_tool_bundles("user-1"), ...extra_tool_bundles],
+    tool_bundles: [...otis_tool_bundles("user-1", direct_otis_tool_storage), ...extra_tool_bundles],
     model: otis_model,
     max_tokens: 512,
     reasoning_effort: "low",

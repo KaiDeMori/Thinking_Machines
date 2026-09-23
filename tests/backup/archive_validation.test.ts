@@ -12,6 +12,7 @@ import {
   tool_results_store_name,
 } from "@src/storage/indexed_db";
 import { session_state_key_prefix } from "@src/storage/session_state_store";
+import { unsent_prompts_key_prefix } from "@src/storage/unsent_prompt_store";
 import {
   Storage_failure,
   clear_storage_failure_handler,
@@ -137,7 +138,8 @@ function valid_state(): Persisted_state {
     local_storage: {
       [users_storage_key]: JSON.stringify([user_roster_entry()]),
       [usage_records_storage_key]: JSON.stringify([usage_record()]),
-      [`${session_state_key_prefix}u1`]: JSON.stringify({ turn_draft: "hello" }),
+      [`${session_state_key_prefix}u1`]: JSON.stringify({ active_conversation_id: "c1" }),
+      [`${unsent_prompts_key_prefix}u1`]: JSON.stringify({ "conversation-1": "half a thought" }),
       "thinking_machines.current_user_id": "u1",
       "thinking_machines.otis_model": "claude-sonnet-5",
     },
@@ -295,7 +297,7 @@ describe("archive_validation — assert_archived_state_valid", () => {
     expect(received_failures).toHaveLength(0);
   });
 
-  describe("the three JSON entries", () => {
+  describe("the four JSON entries", () => {
     it("the user roster names the key and the field", () => {
       const state = valid_state();
       const damaged_user = user_roster_entry();
@@ -335,7 +337,7 @@ describe("archive_validation — assert_archived_state_valid", () => {
     it("a session-state entry names the key and the field", () => {
       const state = valid_state();
       const key = `${session_state_key_prefix}u1`;
-      state.local_storage[key] = JSON.stringify({ turn_draft: 7 });
+      state.local_storage[key] = JSON.stringify({ active_conversation_id: 7 });
 
       let caught: unknown;
       try {
@@ -346,7 +348,25 @@ describe("archive_validation — assert_archived_state_valid", () => {
 
       expect(caught).toBeInstanceOf(Archive_validation_error);
       expect((caught as Archive_validation_error).message).toContain(key);
-      expect((caught as Archive_validation_error).message).toContain('field "turn_draft"');
+      expect((caught as Archive_validation_error).message).toContain('field "active_conversation_id"');
+      expect(received_failures).toHaveLength(0);
+    });
+
+    it("an unsent-prompts entry names the key and the field", () => {
+      const state = valid_state();
+      const key = `${unsent_prompts_key_prefix}u1`;
+      state.local_storage[key] = JSON.stringify({ "conversation-1": 7 });
+
+      let caught: unknown;
+      try {
+        assert_archived_state_valid(state);
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught).toBeInstanceOf(Archive_validation_error);
+      expect((caught as Archive_validation_error).message).toContain(key);
+      expect((caught as Archive_validation_error).message).toContain('field "conversation-1"');
       expect(received_failures).toHaveLength(0);
     });
   });
@@ -354,7 +374,7 @@ describe("archive_validation — assert_archived_state_valid", () => {
   it("the session-state match is by prefix and not by exact key", () => {
     const state = valid_state();
     delete state.local_storage[`${session_state_key_prefix}u1`];
-    state.local_storage[session_state_key_prefix] = JSON.stringify({ turn_draft: 7 });
+    state.local_storage[session_state_key_prefix] = JSON.stringify({ active_conversation_id: 7 });
 
     let caught: unknown;
     try {
@@ -367,9 +387,44 @@ describe("archive_validation — assert_archived_state_valid", () => {
     expect((caught as Archive_validation_error).message).toContain(session_state_key_prefix);
   });
 
+  it("the unsent-prompts match is by prefix and not by exact key", () => {
+    const state = valid_state();
+    delete state.local_storage[`${unsent_prompts_key_prefix}u1`];
+    state.local_storage[unsent_prompts_key_prefix] = JSON.stringify({ "conversation-1": 7 });
+
+    let caught: unknown;
+    try {
+      assert_archived_state_valid(state);
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(Archive_validation_error);
+    expect((caught as Archive_validation_error).message).toContain(unsent_prompts_key_prefix);
+  });
+
+  it("a legacy session-state entry carrying turn_draft still restores, since the validator only reads the fields it still declares", () => {
+    const state = valid_state();
+    state.local_storage[`${session_state_key_prefix}u1`] = JSON.stringify({
+      active_conversation_id: "c1",
+      turn_draft: "a half-written thought from before the update",
+    });
+
+    expect(() => assert_archived_state_valid(state)).not.toThrow();
+    expect(received_failures).toHaveLength(0);
+  });
+
   it("two valid session-state entries for two different user ids pass", () => {
     const state = valid_state();
-    state.local_storage[`${session_state_key_prefix}u2`] = JSON.stringify({ turn_draft: "another" });
+    state.local_storage[`${session_state_key_prefix}u2`] = JSON.stringify({ active_conversation_id: "c2" });
+
+    expect(() => assert_archived_state_valid(state)).not.toThrow();
+    expect(received_failures).toHaveLength(0);
+  });
+
+  it("two valid unsent-prompts entries for two different user ids pass", () => {
+    const state = valid_state();
+    state.local_storage[`${unsent_prompts_key_prefix}u2`] = JSON.stringify({ "conversation-2": "another" });
 
     expect(() => assert_archived_state_valid(state)).not.toThrow();
     expect(received_failures).toHaveLength(0);

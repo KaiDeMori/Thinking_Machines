@@ -8,7 +8,7 @@ A refusal is decided on Anthropic's side by a classifier that reads the request,
 
 The classifier reads request text. It does not judge what the app is for. Text about the model's own inner working, in either direction, is the pattern behind `reasoning_extraction`.
 
-In the app, `classify_model_response` (`src/anthropic/model_response_outcome.ts`) resolves the response to `refused` with the category and explanation. The conversation turn stores the turn as `complete` with `resolved_status: refused` and shows the `refused` system notice with the structured detail beneath it; it never retries (`otis/resolve_and_assemble.md`). Meet-Otis shows the interrupted line on its status line and leaves the pending turn unfinished, so the turn re-runs on the next load with no attempt cap (the roadmap's `[OPEN]` re-send edge): a refused meeting turn is re-sent, and refused again, on every reload.
+In the app, `classify_model_response` (`src/anthropic/model_response_outcome.ts`) resolves the response to `refused` with the category and explanation. The conversation turn stores nothing, shows the `refused` system notice with the structured detail beneath it in the waiting area, and leaves the prompt in the prompt box; it never retries on its own (`otis/resolve_and_assemble.md`). Meet-Otis shows the interrupted line with the failure on its status line and keeps the turn pending: an empty Send runs it again, and a reload discards the unwrapped meeting and restarts it at the opening (`onboarding/meet_otis.md`).
 
 ## The situation on Fable
 

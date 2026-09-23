@@ -43,16 +43,17 @@ flowchart TD
       MEM --> ACT["Prompt box revealed + focused"]
     end
     ACT --> TYPE["User types"]
-    TYPE -. "non-empty + 1s idle" .-> SAVE[("Persist conversation + draft")]
-    TYPE --> SEND["Send"]
-    SEND --> PUSER[("Persist turn: awaiting_reply<br/>clear draft")]
-    PUSER --> RENDER
+    TYPE -. "first input" .-> CREATE[("Persist conversation")]
+    TYPE -. "1s idle / pagehide" .-> SAVE[("Save unsent prompt")]
+    TYPE --> SEND["Send — start the turn"]
+    SEND --> RENDER
 
     subgraph CONV["Conversation — one file (owns the wait & reveal)"]
       direction TB
-      RENDER["Show latest Otis reply + composer<br/>restore draft; resume an unfinished turn"]
-      RENDER -- "Send / resume awaiting turn" --> WAIT["Waiting — Otis thinks<br/>opt-in thinking visual; ESC leaves"]
-      WAIT --> READY[("Reply cached: ready_to_reveal<br/>ambient cue, never auto-shown")]
+      RENDER["Show latest Otis reply + composer<br/>restore unsent prompt; follow a turn in flight"]
+      RENDER -- "Send" --> WAIT["Waiting — Otis thinks<br/>opt-in thinking visual; ESC leaves"]
+      WAIT -- "failure — nothing stored" --> RENDER
+      WAIT --> READY[("Turn committed: ready_to_reveal<br/>ambient cue, never auto-shown")]
       READY -- "Show me" --> REVEAL[("Turn complete — reveal cached reply")]
       REVEAL --> RENDER
       RENDER -- "← flip back" --> HIST["View past reply — N / M"]
@@ -71,7 +72,7 @@ Every button is one of two kinds. **Fixed actions** are the app's own verbs: eac
 
 The fixed actions and their positions (`src/ui/fixed_actions.ts`, mounted by the router before each page renders, so a page's own actions never outlive the page):
 
-- top-left — **Home**, on every page except Home, onboarding, preload, and first-run technical config. From Conversation start and the Conversation it also clears the active-conversation pointer and the draft.
+- top-left — **Home**, on every page except Home, onboarding, preload, and first-run technical config. From Conversation start and the Conversation it also clears the active-conversation pointer; the unsent prompt stays with its conversation.
 - top-right — **Configuration**, on Home and on the configuration sub-pages (Users, Appearance, Technical configuration, re-read intro, Backup and restore), never on the configuration hub itself. On the Conversation the corner holds **Sort conversation** instead, appended by the page and shown while no turn is in flight and at least one complete turn carries a reply (Conversation, below).
 - bottom-right — the **forward step**: the one action that moves the current page on, labelled per page (Continue, Take a seat, Create). A page places it through `place_forward_step`.
 - bottom-centre — **Show me** with the waiting state line above it, on the Conversation while a turn is thinking or ready.
@@ -91,35 +92,34 @@ First startup is the only path that chains technical setup → preload → the i
 
 ## Structure
 
-One `render_*` function per step in its own file under `src/pages/`; the router swaps it into the mount point. The prompt box (draft autosave, send, lifecycle) is shared, so it lives in its own module (`src/pages/prompt_box.ts`) that both Conversation start and Conversation compose. It carries its own size toggle (Column width and prompt box size, below).
+One `render_*` function per step in its own file under `src/pages/`; the router swaps it into the mount point. The prompt box (the unsent prompt, Send, starting the turn) is shared, so it lives in its own module (`src/pages/prompt_box.ts`) that both Conversation start and Conversation compose. It carries its own size toggle (Column width and prompt box size, below).
 
 ## Conversation start
 
-The six intent buttons are a radio group with nothing selected. The prompt box is hidden until a button is clicked — the textarea is never toggled `disabled` (re-enabling a disabled textarea can leave it non-editable in Chromium until a reflow), so the whole box is hidden and an always-enabled one revealed. Clicking a button creates a new conversation in memory (`begin_new_conversation_session`) with the intent set, and reveals and focuses the prompt box; clicking another button just switches the intent. The button click itself persists nothing.
+The six intent buttons are a radio group with nothing selected. The prompt box is hidden until a button is clicked — the textarea is never toggled `disabled` (re-enabling a disabled textarea can leave it non-editable in Chromium until a reflow), so the whole box is hidden and an always-enabled one revealed. Clicking a button creates a new conversation in memory (`begin_new_conversation_session`) with the intent set, and reveals and focuses the prompt box; clicking another button just switches the intent. The button click itself persists nothing. The first non-whitespace input persists the conversation and sets the active-conversation pointer, so a half-written new conversation is on the shelf and a reload opens it with its unsent prompt.
 
-On Send, Conversation start hands off to the Conversation page (it does not run the request itself), which fires the request exactly once.
+On Send, Conversation start starts the turn (`start_conversation_turn`) and hands off to the Conversation page, which finds the running turn in the registry and owns the wait.
 
-## Persist-early lifecycle
+## Turn lifecycle
 
 ```mermaid
 stateDiagram-v2
     [*] --> typing: button clicked, field active
-    typing --> draft_saved: non-empty + 1s idle
-    draft_saved --> typing: keeps typing
-    typing --> awaiting_reply: Send (persist, then hand off)
-    draft_saved --> awaiting_reply: Send (persist, then hand off)
-    awaiting_reply --> ready_to_reveal: reply received (cached, not shown)
-    awaiting_reply --> awaiting_reply: reload / retry
-    awaiting_reply --> complete: resolved failure (system notice, no reveal)
+    typing --> unsent_prompt_saved: 1s idle / pagehide
+    unsent_prompt_saved --> typing: keeps typing
+    typing --> in_flight: Send
+    unsent_prompt_saved --> in_flight: Send
+    in_flight --> unsent_prompt_saved: failure / reload — nothing stored
+    in_flight --> ready_to_reveal: reply — turn and staged writes committed, unsent prompt removed
     ready_to_reveal --> complete: user clicks "Show me"
     complete --> [*]
 ```
 
-On reload a persisted draft is restored verbatim; a turn left in `awaiting_reply` (network dropped mid-wait) is re-run, and one left in `ready_to_reveal` resumes straight to the Show-me gate. A turn that resolved to a failure was persisted `complete`, so it simply shows its system notice and never re-runs. The re-run is bounded by a persisted per-turn send-attempt cap; past it the turn resolves as `send_attempts_exhausted` and never re-runs.
+The unsent prompt belongs to its conversation and survives navigation, a reload, and a failed turn; only the commit of the turn that sent it removes it. A turn in flight is not stored: a failure shows transiently and leaves the text in the prompt box, and a reload in flight ends the turn, with nothing re-sent on load. A turn left in `ready_to_reveal` resumes straight to the Show-me gate. The mechanism is `platform/data_and_storage.md`, Unsent prompts and atomic turns.
 
 ## Conversation
 
-The page shows one turn at a time — Otis's reply, rendered with markdown-it plus DOMPurify; the person's own prompts are not echoed, with one exception below. It owns the wait and the reveal (see thinking time). Beside the heading, Otis is present in the person's chosen visual representation: one slot of fixed pixel size (`--otis-presence-size` in `theme_tokens.css`, `.otis-presence` in `conversation_page.css`) holding two scene images, `looking_into_the_distance` while a turn is thinking or ready and `turning_to_you` while a reply is shown — Otis looks away while it works and turns to the person when they choose to read. Both images are in the slot from the start, one visible at a time, so the state change swaps only the picture and moves nothing around it. The slot is the page's first child and floats right, so its top edge is the heading's top edge, the heading and the flip controls stay where they are on every page, and the conversation view and the waiting area clear below it. The slot is absent when the person chose no representation. `← N / M →` controls flip through past complete turns. On the first page, and only there, the words the person opened the conversation with stand above the reply: the turn's own `user_prompt`, verbatim and as plain text, never through the markdown renderer, since a prompt was never authored as markdown. Every page is written through one function, so the flip view and the reveal moment cannot drift apart. The one navigation out of a conversation is the **Home** fixed action, which clears the active-conversation pointer and the draft. The flip controls keep their space while they do not apply, so the reply beneath them never moves. To start a different conversation, return to Home first.
+The page shows one turn at a time — Otis's reply, rendered with markdown-it plus DOMPurify; the person's own prompts are not echoed, with one exception below. It owns the wait and the reveal (see thinking time). Beside the heading, Otis is present in the person's chosen visual representation: one slot of fixed pixel size (`--otis-presence-size` in `theme_tokens.css`, `.otis-presence` in `conversation_page.css`) holding two scene images, `looking_into_the_distance` while a turn is thinking or ready and `turning_to_you` while a reply is shown — Otis looks away while it works and turns to the person when they choose to read. Both images are in the slot from the start, one visible at a time, so the state change swaps only the picture and moves nothing around it. The slot is the page's first child and floats right, so its top edge is the heading's top edge, the heading and the flip controls stay where they are on every page, and the conversation view and the waiting area clear below it. The slot is absent when the person chose no representation. `← N / M →` controls flip through past complete turns. On the first page, and only there, the words the person opened the conversation with stand above the reply: the turn's own `user_prompt`, verbatim and as plain text, never through the markdown renderer, since a prompt was never authored as markdown. Every page is written through one function, so the flip view and the reveal moment cannot drift apart. The one navigation out of a conversation is the **Home** fixed action, which clears the active-conversation pointer and leaves the conversation's unsent prompt in place. The flip controls keep their space while they do not apply, so the reply beneath them never moves. To start a different conversation, return to Home first.
 
 ### Sorting a conversation
 

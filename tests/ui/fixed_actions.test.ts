@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 import type { Route } from "@src/app_router";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
+import { read_active_conversation_pointer, set_active_conversation_pointer } from "@src/storage/session_state_store";
+import { read_unsent_prompt, save_unsent_prompt } from "@src/storage/unsent_prompt_store";
 import { create_user, read_current_user, update_current_user } from "@src/storage/user_store";
 import {
   fixed_action_slot,
@@ -82,6 +84,19 @@ describe("fixed_actions — mount_route_fixed_actions", () => {
     mount_route_fixed_actions({ name: "conversation" }, navigate);
     fixed_action_slot("top_left").querySelector("button")!.click();
     expect(navigate).toHaveBeenCalledWith({ name: "home" });
+  });
+
+  it("on the conversation, Home clears the active-conversation pointer but leaves the unsent prompt in place", () => {
+    window.localStorage.clear();
+    const user = create_user("Robin");
+    set_active_conversation_pointer("conversation-1");
+    save_unsent_prompt(user.user_id, "conversation-1", "half a thought");
+
+    mount_route_fixed_actions({ name: "conversation" }, () => {});
+    fixed_action_slot("top_left").querySelector("button")!.click();
+
+    expect(read_active_conversation_pointer()).toBeNull();
+    expect(read_unsent_prompt(user.user_id, "conversation-1")).toBe("half a thought");
   });
 
   it("clears a page's forward step and bottom-centre content on the next mount", () => {

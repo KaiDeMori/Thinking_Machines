@@ -10,7 +10,9 @@ import {
   read_record,
   read_records_by_index_key,
   run_storage_transaction,
+  run_storage_transaction_steps,
   type Storage_key,
+  type Storage_transaction_step,
 } from "@src/storage/seam/database_seam";
 import {
   expect_non_empty_string,
@@ -541,5 +543,119 @@ describe("database_seam — the transaction handle", () => {
     expect(
       await read_record({ store_name: custom_styles_store_name, key: "s3", validate: validate_test_custom_style }),
     ).toEqual({ style_id: "s3", user_id: "dave" });
+  });
+});
+
+function put_step(record: Test_person_information): Storage_transaction_step {
+  return (handle, continue_with) => {
+    handle.put_record({ store_name: person_information_store_name, record, validate: validate_person_information });
+    continue_with();
+  };
+}
+
+describe("database_seam — run_storage_transaction_steps", () => {
+  beforeEach(async () => {
+    await reset_database();
+    clear_storage_failure_handler();
+  });
+
+  it("an empty step list resolves at once, nothing issued", async () => {
+    await expect(
+      run_storage_transaction_steps({ store_names: [person_information_store_name], steps: [] }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("chains several steps through their own continuations, in order", async () => {
+    await run_storage_transaction_steps({
+      store_names: [person_information_store_name],
+      steps: [put_step({ user_id: "u1", content: "first" }), put_step({ user_id: "u2", content: "second" })],
+    });
+
+    expect(
+      await read_record({ store_name: person_information_store_name, key: "u1", validate: validate_person_information }),
+    ).toEqual({ user_id: "u1", content: "first" });
+    expect(
+      await read_record({ store_name: person_information_store_name, key: "u2", validate: validate_person_information }),
+    ).toEqual({ user_id: "u2", content: "second" });
+  });
+
+  it("a later step's read-modify-write sees an earlier step's put, because requests are issued in step order", async () => {
+    await run_storage_transaction_steps({
+      store_names: [person_information_store_name],
+      steps: [
+        put_step({ user_id: "u1", content: "seeded" }),
+        (handle, continue_with) => {
+          handle.get_record({
+            store_name: person_information_store_name,
+            key: "u1",
+            validate: validate_person_information,
+            receive_record: (record) => {
+              handle.put_record({
+                store_name: person_information_store_name,
+                record: { user_id: "u1", content: `${record?.content ?? ""}, revised` },
+                validate: validate_person_information,
+              });
+              continue_with();
+            },
+          });
+        },
+      ],
+    });
+
+    expect(
+      await read_record({ store_name: person_information_store_name, key: "u1", validate: validate_person_information }),
+    ).toEqual({ user_id: "u1", content: "seeded, revised" });
+  });
+
+  it("rejects naming the index of a step that never continues, and the transaction commits whatever it already issued", async () => {
+    const stalling_step: Storage_transaction_step = () => {
+      // Never calls continue_with.
+    };
+    let caught: unknown;
+    try {
+      await run_storage_transaction_steps({
+        store_names: [person_information_store_name],
+        steps: [put_step({ user_id: "u1", content: "issued before the stall" }), stalling_step, put_step({ user_id: "u2", content: "never issued" })],
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(Error);
+    expect((caught as Error).message).toContain("Step 1");
+    expect((caught as Error).message).toContain("never continued");
+    expect(
+      await read_record({ store_name: person_information_store_name, key: "u1", validate: validate_person_information }),
+    ).toEqual({ user_id: "u1", content: "issued before the stall" });
+    expect(
+      await read_record({ store_name: person_information_store_name, key: "u2", validate: validate_person_information }),
+    ).toBeNull();
+  });
+
+  it("aborts and rejects when a step continues twice, and nothing in that transaction lands", async () => {
+    const double_continuing_step: Storage_transaction_step = (handle, continue_with) => {
+      handle.put_record({
+        store_name: person_information_store_name,
+        record: { user_id: "u1", content: "put before the double continue" },
+        validate: validate_person_information,
+      });
+      continue_with();
+      continue_with();
+    };
+    let caught: unknown;
+    try {
+      await run_storage_transaction_steps({
+        store_names: [person_information_store_name],
+        steps: [double_continuing_step],
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(Error);
+    expect((caught as Error).message).toContain("continued more than once");
+    expect(
+      await read_record({ store_name: person_information_store_name, key: "u1", validate: validate_person_information }),
+    ).toBeNull();
   });
 });

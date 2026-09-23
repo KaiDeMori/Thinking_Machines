@@ -3,14 +3,11 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   clear_active_conversation_pointer,
   clear_onboarding_resume_step,
-  clear_turn_draft,
   delete_session_state,
   read_active_conversation_pointer,
   read_folded_category_ids,
   read_onboarding_resume_step,
-  read_turn_draft,
   save_onboarding_resume_step,
-  save_turn_draft,
   set_active_conversation_pointer,
   set_category_folded,
 } from "@src/storage/session_state_store";
@@ -25,23 +22,21 @@ function session_state_storage_key(user_id: string): string {
   return "thinking_machines.session_state." + user_id;
 }
 
-describe("session_state_store — per-user pointer, draft, and onboarding step", () => {
+describe("session_state_store — per-user pointer and onboarding step", () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
 
   it("reads null and empty for every field when no user is chosen, and every write is a no-op", () => {
     expect(read_active_conversation_pointer()).toBeNull();
-    expect(read_turn_draft()).toBeNull();
     expect(read_onboarding_resume_step()).toBeNull();
     expect(read_folded_category_ids()).toEqual([]);
 
     set_active_conversation_pointer("c1");
-    save_turn_draft("x");
+    save_onboarding_resume_step("language");
     set_category_folded("cat", true);
 
     expect(read_active_conversation_pointer()).toBeNull();
-    expect(read_turn_draft()).toBeNull();
     expect(read_onboarding_resume_step()).toBeNull();
     expect(read_folded_category_ids()).toEqual([]);
     expect(window.localStorage.length).toBe(0);
@@ -56,15 +51,6 @@ describe("session_state_store — per-user pointer, draft, and onboarding step",
     expect(read_active_conversation_pointer()).toBeNull();
   });
 
-  it("round-trips and clears the draft for the current user", () => {
-    create_user("Robin");
-    expect(read_turn_draft()).toBeNull();
-    save_turn_draft("half a thought");
-    expect(read_turn_draft()).toBe("half a thought");
-    clear_turn_draft();
-    expect(read_turn_draft()).toBeNull();
-  });
-
   it("sets, reads back, and clears the onboarding resume step for the current user", () => {
     create_user("Robin");
     expect(read_onboarding_resume_step()).toBeNull();
@@ -74,25 +60,21 @@ describe("session_state_store — per-user pointer, draft, and onboarding step",
     expect(read_onboarding_resume_step()).toBeNull();
   });
 
-  it("the pointer, the draft, and the folded categories round-trip per user and survive a switch", () => {
+  it("the pointer and the folded categories round-trip per user and survive a switch", () => {
     const alice = create_user("Alice");
     set_active_conversation_pointer("alice-conversation");
-    save_turn_draft("alice's half-written thought");
     set_category_folded("alice-category", true);
 
     const bob = create_user("Bob");
     expect(read_active_conversation_pointer()).toBeNull();
-    expect(read_turn_draft()).toBeNull();
     expect(read_folded_category_ids()).toEqual([]);
 
     set_current_user(alice.user_id);
     expect(read_active_conversation_pointer()).toBe("alice-conversation");
-    expect(read_turn_draft()).toBe("alice's half-written thought");
     expect(read_folded_category_ids()).toEqual(["alice-category"]);
 
     set_current_user(bob.user_id);
     expect(read_active_conversation_pointer()).toBeNull();
-    expect(read_turn_draft()).toBeNull();
     expect(read_folded_category_ids()).toEqual([]);
   });
 });
@@ -185,7 +167,6 @@ describe("session_state_store — the halt rule", () => {
     expect((caught as Storage_failure).message).toContain(`the storage entry "${key}"`);
     expect(received_failures).toHaveLength(1);
 
-    expect(() => read_turn_draft()).toThrow(Storage_failure);
     expect(() => read_onboarding_resume_step()).toThrow(Storage_failure);
     expect(() => read_folded_category_ids()).toThrow(Storage_failure);
 
@@ -208,14 +189,14 @@ describe("session_state_store — the halt rule", () => {
     expect(window.localStorage.getItem(key)).toBe("{oops");
   });
 
-  it("an unparseable entry raises from clear_turn_draft instead of removing the whole key", () => {
+  it("an unparseable entry raises from clear_onboarding_resume_step instead of removing the whole key", () => {
     const user = create_user("Robin");
     const key = session_state_storage_key(user.user_id);
     window.localStorage.setItem(key, "{oops");
 
     let caught: unknown;
     try {
-      clear_turn_draft();
+      clear_onboarding_resume_step();
     } catch (error) {
       caught = error;
     }
@@ -243,7 +224,7 @@ describe("session_state_store — the halt rule", () => {
   it("an empty-string entry raises instead of reading as absence", () => {
     const user = create_user("Robin");
     window.localStorage.setItem(session_state_storage_key(user.user_id), "");
-    expect(() => read_turn_draft()).toThrow(Storage_failure);
+    expect(() => read_onboarding_resume_step()).toThrow(Storage_failure);
   });
 
   it("an entry that is not an object names the whole value", () => {
@@ -252,7 +233,7 @@ describe("session_state_store — the halt rule", () => {
 
     let caught: unknown;
     try {
-      read_turn_draft();
+      read_onboarding_resume_step();
     } catch (error) {
       caught = error;
     }
@@ -260,18 +241,15 @@ describe("session_state_store — the halt rule", () => {
     expect((caught as Storage_failure).message).toContain('field "record"');
   });
 
-  it("a turn_draft that is a number names the field", () => {
+  it("a stored turn_draft is dropped on the next write rather than raising, since the validator no longer reads that field", () => {
     const user = create_user("Robin");
-    window.localStorage.setItem(session_state_storage_key(user.user_id), JSON.stringify({ turn_draft: 7 }));
+    window.localStorage.setItem(session_state_storage_key(user.user_id), JSON.stringify({ turn_draft: "leftover" }));
 
-    let caught: unknown;
-    try {
-      read_turn_draft();
-    } catch (error) {
-      caught = error;
-    }
-    expect(caught).toBeInstanceOf(Storage_failure);
-    expect((caught as Storage_failure).message).toContain('field "turn_draft"');
+    set_active_conversation_pointer("c1");
+
+    const raw = JSON.parse(window.localStorage.getItem(session_state_storage_key(user.user_id)) ?? "null");
+    expect(raw).toEqual({ active_conversation_id: "c1" });
+    expect(received_failures).toHaveLength(0);
   });
 
   it("an active_conversation_id that is the empty string names the field", () => {
@@ -342,13 +320,6 @@ describe("session_state_store — the halt rule", () => {
     expect((caught as Storage_failure).message).toContain('field "folded_category_ids[1]"');
   });
 
-  it("an empty turn_draft string is a legitimate value", () => {
-    const user = create_user("Robin");
-    window.localStorage.setItem(session_state_storage_key(user.user_id), JSON.stringify({ turn_draft: "" }));
-    expect(read_turn_draft()).toBe("");
-    expect(received_failures).toHaveLength(0);
-  });
-
   it("an empty folded_category_ids array is a legitimate value", () => {
     const user = create_user("Robin");
     window.localStorage.setItem(session_state_storage_key(user.user_id), JSON.stringify({ folded_category_ids: [] }));
@@ -372,7 +343,6 @@ describe("session_state_store — absence, creation, and the persisted shape", (
   it("absence stays a value: every read returns null or empty with no entry, and the handler is not called", () => {
     create_user("Robin");
     expect(read_active_conversation_pointer()).toBeNull();
-    expect(read_turn_draft()).toBeNull();
     expect(read_onboarding_resume_step()).toBeNull();
     expect(read_folded_category_ids()).toEqual([]);
     expect(received_failures).toHaveLength(0);
@@ -389,7 +359,7 @@ describe("session_state_store — absence, creation, and the persisted shape", (
     const user = create_user("Robin");
     const key = session_state_storage_key(user.user_id);
 
-    clear_turn_draft();
+    clear_onboarding_resume_step();
     expect(window.localStorage.getItem(key)).toBeNull();
 
     clear_active_conversation_pointer();
@@ -411,10 +381,10 @@ describe("session_state_store — absence, creation, and the persisted shape", (
   it("a write adds only its own field, leaving the other optional fields absent", () => {
     const user = create_user("Robin");
     set_active_conversation_pointer("c1");
-    save_turn_draft("hello");
+    save_onboarding_resume_step("language");
     const raw = window.localStorage.getItem(session_state_storage_key(user.user_id));
     const parsed = JSON.parse(raw ?? "{}");
-    expect(Object.keys(parsed).sort()).toEqual(["active_conversation_id", "turn_draft"]);
+    expect(Object.keys(parsed).sort()).toEqual(["active_conversation_id", "onboarding_resume_step"]);
   });
 
   it("the last field removed leaves the entry absent, and a remaining field keeps it", () => {

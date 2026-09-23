@@ -3,6 +3,7 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
 import {
+  build_category_record,
   create_category,
   rename_category,
   read_categories_for_user,
@@ -59,6 +60,23 @@ describe("conversation_category_store — find_category_by_name", () => {
 
   it("returns null when there are no categories", () => {
     expect(find_category_by_name([], "Physics")).toBeNull();
+  });
+});
+
+describe("conversation_category_store — build_category_record", () => {
+  it("normalises the name and stamps an id and a creation time", () => {
+    const record = build_category_record("u1", "  Deep   Space ");
+    expect(record.user_id).toBe("u1");
+    expect(record.name).toBe("Deep Space");
+    expect(typeof record.category_id).toBe("string");
+    expect(record.category_id).not.toBe("");
+    expect(typeof record.created_at).toBe("string");
+  });
+
+  it("generates a distinct id on every call", () => {
+    const first = build_category_record("u1", "Physics");
+    const second = build_category_record("u1", "Physics");
+    expect(first.category_id).not.toBe(second.category_id);
   });
 });
 

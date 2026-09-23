@@ -3,17 +3,29 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
 import {
+  put_tool_results_step,
   to_stored_tool_results,
-  write_tool_results_for_turn,
   read_tool_results_for_turns,
   type Stored_tool_result_outcome,
 } from "@src/storage/tool_result_store";
 import { tool_results_store_name, open_thinking_machines_database } from "@src/storage/indexed_db";
+import { run_storage_transaction_steps } from "@src/storage/seam/database_seam";
 import {
   Storage_failure,
   clear_storage_failure_handler,
   register_storage_failure_handler,
 } from "@src/storage/seam/storage_failure";
+
+// Mirrors the removed single-operation write_tool_results_for_turn: put_tool_results_step is now run directly, the way commit_conversation_turn runs it as one step among several.
+async function write_tool_results_for_turn(
+  turn_id: string,
+  entries: Parameters<typeof to_stored_tool_results>[1],
+): Promise<void> {
+  await run_storage_transaction_steps({
+    store_names: [tool_results_store_name],
+    steps: [put_tool_results_step(to_stored_tool_results(turn_id, entries))],
+  });
+}
 
 describe("tool_result_store — to_stored_tool_results", () => {
   it("zips the turn id onto every entry, keyed by the tool's real tool_use_id", () => {

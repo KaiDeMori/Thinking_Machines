@@ -3,8 +3,7 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
 import {
-  append_turn_to_conversation,
-  build_pending_turn_record,
+  append_turn_step,
   compare_by_created_at,
   count_conversations_for_user,
   create_conversation,
@@ -15,14 +14,13 @@ import {
   read_active_conversation,
   read_conversation_by_id,
   read_conversations_for_user,
-  record_send_attempt,
+  remove_awaiting_reply_turns,
   sort_conversation,
-  store_reply_awaiting_reveal,
-  store_resolved_failure,
+  sort_conversation_step,
   Turn_absent_error,
   update_conversation_intent,
   type Stored_conversation,
-  type Stored_reply_status,
+  type Stored_turn,
 } from "@src/storage/conversation_store";
 import {
   conversation_categories_store_name,
@@ -30,11 +28,13 @@ import {
   open_thinking_machines_database,
   tool_results_store_name,
 } from "@src/storage/indexed_db";
+import { run_storage_transaction_steps } from "@src/storage/seam/database_seam";
 import {
   Storage_failure,
   clear_storage_failure_handler,
   register_storage_failure_handler,
 } from "@src/storage/seam/storage_failure";
+import { read_unsent_prompt, save_unsent_prompt } from "@src/storage/unsent_prompt_store";
 import type { Message_param } from "@src/anthropic/anthropic_types";
 
 describe("conversation_store — compare_by_created_at", () => {
@@ -55,16 +55,6 @@ describe("conversation_store — compare_by_created_at", () => {
     expect(
       compare_by_created_at({ created_at: "2026-01-01T00:00:00.000Z" }, { created_at: "2026-01-01T00:00:00.000Z" }),
     ).toBe(0);
-  });
-});
-
-describe("conversation_store — build_pending_turn_record", () => {
-  it("starts a turn awaiting a reply with no transcript yet", () => {
-    const turn = build_pending_turn_record({ intent_id: "discussion", user_prompt: "Hello" });
-    expect(turn.turn_status).toBe("awaiting_reply");
-    expect(turn.messages).toBeUndefined();
-    expect(turn.intent_id).toBe("discussion");
-    expect(turn.user_prompt).toBe("Hello");
   });
 });
 
@@ -399,18 +389,14 @@ describe("conversation_store — database", () => {
       const missing_id = "conversation-missing";
       const operations: Array<() => Promise<unknown>> = [
         () => update_conversation_intent(missing_id, "discuss"),
-        () => append_turn_to_conversation(missing_id, build_pending_turn_record({ intent_id: "discuss", user_prompt: "hi" })),
-        () => store_reply_awaiting_reveal(missing_id, "turn-x", { messages: [], message_id: null }),
-        () =>
-          store_resolved_failure(missing_id, "turn-x", {
-            resolved_status: { status: "context_exhausted" },
-            messages: [],
-            message_id: null,
-          }),
-        () => record_send_attempt(missing_id, "turn-x"),
         () => mark_turn_revealed(missing_id, "turn-x"),
         () => sort_conversation(missing_id, { title: "t", summary: "s", category_id: "c" }),
         () => move_conversations([missing_id], "c"),
+        () =>
+          run_storage_transaction_steps({
+            store_names: [conversations_store_name],
+            steps: [append_turn_step(missing_id, raw_turn() as unknown as Stored_turn)],
+          }),
       ];
 
       for (const operation of operations) {
@@ -419,34 +405,19 @@ describe("conversation_store — database", () => {
       expect(received_failures).toHaveLength(0);
     });
 
-    it("store_reply_awaiting_reveal, store_resolved_failure, record_send_attempt, and mark_turn_revealed reject with a Turn_absent_error when the turn is not in the conversation, not a Storage_failure, and leave the conversation unchanged", async () => {
+    it("mark_turn_revealed rejects with a Turn_absent_error when the turn is not in the conversation, not a Storage_failure, and leaves the conversation unchanged", async () => {
       const conversation_id = "conversation-with-turn";
       const seeded = raw_conversation({ conversation_id, turns: [raw_turn({ turn_id: "turn-real" })] });
       await put_raw_record(conversations_store_name, seeded);
 
-      const missing_turn_id = "turn-missing";
-      const operations: Array<() => Promise<unknown>> = [
-        () => store_reply_awaiting_reveal(conversation_id, missing_turn_id, { messages: [], message_id: null }),
-        () =>
-          store_resolved_failure(conversation_id, missing_turn_id, {
-            resolved_status: { status: "context_exhausted" },
-            messages: [],
-            message_id: null,
-          }),
-        () => record_send_attempt(conversation_id, missing_turn_id),
-        () => mark_turn_revealed(conversation_id, missing_turn_id),
-      ];
-
-      for (const operation of operations) {
-        await expect_turn_absent_error(operation(), conversation_id, missing_turn_id);
-      }
+      await expect_turn_absent_error(mark_turn_revealed(conversation_id, "turn-missing"), conversation_id, "turn-missing");
       expect(received_failures).toHaveLength(0);
       expect(await get_raw_record(conversations_store_name, conversation_id)).toEqual(seeded);
     });
   });
 
-  describe("turn mutations", () => {
-    it("append_turn_to_conversation appends a turn, a read gives it back, and a second append leaves two turns in order", async () => {
+  describe("append_turn_step", () => {
+    it("appends a turn, a read gives it back, and a second append leaves two turns in order", async () => {
       const conversation_id = "conversation-append";
       await create_conversation({
         conversation_id,
@@ -455,66 +426,38 @@ describe("conversation_store — database", () => {
         conversation_opening: { role: "user", content: "opening" } as Message_param,
       });
 
-      const first_turn = build_pending_turn_record({ intent_id: "discuss", user_prompt: "first" });
-      await append_turn_to_conversation(conversation_id, first_turn);
+      const first_turn = raw_turn({ turn_id: "turn-1" }) as unknown as Stored_turn;
+      await run_storage_transaction_steps({
+        store_names: [conversations_store_name],
+        steps: [append_turn_step(conversation_id, first_turn)],
+      });
       expect((await read_conversation_by_id(conversation_id))?.turns).toEqual([first_turn]);
 
-      const second_turn = build_pending_turn_record({ intent_id: "discuss", user_prompt: "second" });
-      await append_turn_to_conversation(conversation_id, second_turn);
+      const second_turn = raw_turn({ turn_id: "turn-2" }) as unknown as Stored_turn;
+      await run_storage_transaction_steps({
+        store_names: [conversations_store_name],
+        steps: [append_turn_step(conversation_id, second_turn)],
+      });
       expect((await read_conversation_by_id(conversation_id))?.turns).toEqual([first_turn, second_turn]);
     });
 
-    it("record_send_attempt returns one on the first call and two on the second, persisting send_attempt_count as two", async () => {
-      const conversation_id = "conversation-attempts";
-      await put_raw_record(
-        conversations_store_name,
-        raw_conversation({ conversation_id, turns: [raw_turn({ turn_id: "turn-attempts" })] }),
+    it("throws Conversation_absent_error for a missing conversation, and a step staged after it never lands", async () => {
+      await expect_conversation_absent_error(
+        run_storage_transaction_steps({
+          store_names: [conversations_store_name],
+          steps: [
+            append_turn_step("conversation-missing", raw_turn() as unknown as Stored_turn),
+            () => {
+              throw new Error("unreachable: append_turn_step must abort before this step runs");
+            },
+          ],
+        }),
+        "conversation-missing",
       );
-
-      expect(await record_send_attempt(conversation_id, "turn-attempts")).toBe(1);
-      expect(await record_send_attempt(conversation_id, "turn-attempts")).toBe(2);
-
-      const raw = (await get_raw_record(conversations_store_name, conversation_id)) as Stored_conversation;
-      expect(raw.turns[0].send_attempt_count).toBe(2);
     });
+  });
 
-    it("store_reply_awaiting_reveal sets messages, message_id, and turn_status to ready_to_reveal", async () => {
-      const conversation_id = "conversation-reveal";
-      await put_raw_record(
-        conversations_store_name,
-        raw_conversation({ conversation_id, turns: [raw_turn({ turn_id: "turn-reveal" })] }),
-      );
-
-      const messages: Message_param[] = [
-        { role: "user", content: "hi" },
-        { role: "assistant", content: "hello" },
-      ];
-      await store_reply_awaiting_reveal(conversation_id, "turn-reveal", { messages, message_id: "message-1" });
-
-      const read_back = await read_conversation_by_id(conversation_id);
-      expect(read_back?.turns[0].messages).toEqual(messages);
-      expect(read_back?.turns[0].message_id).toBe("message-1");
-      expect(read_back?.turns[0].turn_status).toBe("ready_to_reveal");
-    });
-
-    it("store_resolved_failure sets resolved_status, messages, message_id, and turn_status to complete", async () => {
-      const conversation_id = "conversation-resolved";
-      await put_raw_record(
-        conversations_store_name,
-        raw_conversation({ conversation_id, turns: [raw_turn({ turn_id: "turn-resolved" })] }),
-      );
-
-      const messages: Message_param[] = [{ role: "user", content: "hi" }];
-      const resolved_status: Stored_reply_status = { status: "context_exhausted" };
-      await store_resolved_failure(conversation_id, "turn-resolved", { resolved_status, messages, message_id: null });
-
-      const read_back = await read_conversation_by_id(conversation_id);
-      expect(read_back?.turns[0].resolved_status).toEqual(resolved_status);
-      expect(read_back?.turns[0].messages).toEqual(messages);
-      expect(read_back?.turns[0].message_id).toBeNull();
-      expect(read_back?.turns[0].turn_status).toBe("complete");
-    });
-
+  describe("turn mutations", () => {
     it("mark_turn_revealed on a turn in ready_to_reveal sets it to complete", async () => {
       const conversation_id = "conversation-mark";
       await put_raw_record(
@@ -551,7 +494,10 @@ describe("conversation_store — database", () => {
         }),
       );
 
-      await append_turn_to_conversation(conversation_id, build_pending_turn_record({ intent_id: "discuss", user_prompt: "second" }));
+      await run_storage_transaction_steps({
+        store_names: [conversations_store_name],
+        steps: [append_turn_step(conversation_id, raw_turn({ turn_id: "turn-second" }) as unknown as Stored_turn)],
+      });
 
       const raw = (await get_raw_record(conversations_store_name, conversation_id)) as Record<string, unknown>;
       for (const field of ["title", "summary", "category_id", "sorted_at"]) {
@@ -561,6 +507,50 @@ describe("conversation_store — database", () => {
       for (const field of ["send_attempt_count", "resolved_status", "messages", "message_id"]) {
         expect(Object.keys(first_turn)).not.toContain(field);
       }
+    });
+  });
+
+  describe("remove_awaiting_reply_turns", () => {
+    it("removes every awaiting_reply turn and its tool_results rows, keeping the other turns and their rows", async () => {
+      const conversation_id = "conversation-legacy";
+      await put_raw_record(
+        conversations_store_name,
+        raw_conversation({
+          conversation_id,
+          turns: [
+            raw_turn({ turn_id: "turn-awaiting", turn_status: "awaiting_reply" }),
+            raw_turn({ turn_id: "turn-complete", turn_status: "complete" }),
+          ],
+        }),
+      );
+      await put_raw_record(tool_results_store_name, raw_tool_result({ turn_id: "turn-awaiting", tool_use_id: "t1" }));
+      const surviving = raw_tool_result({ turn_id: "turn-complete", tool_use_id: "t2" });
+      await put_raw_record(tool_results_store_name, surviving);
+
+      await remove_awaiting_reply_turns(conversation_id);
+
+      const raw = (await get_raw_record(conversations_store_name, conversation_id)) as Stored_conversation;
+      expect(raw.turns.map((turn) => turn.turn_id)).toEqual(["turn-complete"]);
+      expect(await get_all_raw_records(tool_results_store_name)).toEqual([surviving]);
+    });
+
+    it("resolves without error, and unchanged, when there is no awaiting_reply turn", async () => {
+      const conversation_id = "conversation-nothing-legacy";
+      const seeded = raw_conversation({
+        conversation_id,
+        turns: [raw_turn({ turn_id: "turn-complete", turn_status: "complete" })],
+      });
+      await put_raw_record(conversations_store_name, seeded);
+
+      await remove_awaiting_reply_turns(conversation_id);
+
+      expect(received_failures).toHaveLength(0);
+      expect(await get_raw_record(conversations_store_name, conversation_id)).toEqual(seeded);
+    });
+
+    it("resolves without error for a conversation with no record", async () => {
+      await expect(remove_awaiting_reply_turns("conversation-missing")).resolves.toBeUndefined();
+      expect(received_failures).toHaveLength(0);
     });
   });
 
@@ -597,6 +587,39 @@ describe("conversation_store — database", () => {
 
       expect(await get_raw_record(conversation_categories_store_name, "cat-shared")).not.toBeUndefined();
     });
+
+    it("resolves rather than stalling when re-sorted into the category it is already in, delete_categories_left_empty having nothing left to check", async () => {
+      const conversation_id = "conversation-resort-same-category";
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id, category_id: "cat-only" }));
+      await put_raw_record(conversation_categories_store_name, raw_category({ category_id: "cat-only" }));
+
+      await expect(
+        sort_conversation(conversation_id, { title: "Revised", summary: "Revised", category_id: "cat-only" }),
+      ).resolves.toBeUndefined();
+
+      expect(await get_raw_record(conversation_categories_store_name, "cat-only")).not.toBeUndefined();
+    });
+  });
+
+  describe("sort_conversation_step", () => {
+    it("stores exactly the sorted_at it is given, not a freshly generated one", async () => {
+      const conversation_id = "conversation-fixed-sorted-at";
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id }));
+
+      await run_storage_transaction_steps({
+        store_names: [conversations_store_name, conversation_categories_store_name],
+        steps: [
+          sort_conversation_step(
+            conversation_id,
+            { title: "Title", summary: "Summary", category_id: "cat-dest" },
+            "2020-01-01T00:00:00.000Z",
+          ),
+        ],
+      });
+
+      const raw = (await get_raw_record(conversations_store_name, conversation_id)) as Stored_conversation;
+      expect(raw.sorted_at).toBe("2020-01-01T00:00:00.000Z");
+    });
   });
 
   describe("move_conversations", () => {
@@ -614,6 +637,29 @@ describe("conversation_store — database", () => {
       expect(((await get_raw_record(conversations_store_name, second_id)) as Stored_conversation).category_id).toBe("cat-dest");
       expect(await get_raw_record(conversation_categories_store_name, "cat-source")).toBeUndefined();
       expect(await get_raw_record(conversation_categories_store_name, "cat-dest")).not.toBeUndefined();
+    });
+
+    it("resolves rather than stalling when moved into the category it is already in", async () => {
+      const conversation_id = "conversation-move-same-category";
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id, category_id: "cat-only" }));
+      await put_raw_record(conversation_categories_store_name, raw_category({ category_id: "cat-only" }));
+
+      await expect(move_conversations([conversation_id], "cat-only")).resolves.toBeUndefined();
+
+      expect(await get_raw_record(conversation_categories_store_name, "cat-only")).not.toBeUndefined();
+    });
+
+    it("throws Conversation_absent_error for a conversation missing at move time, without moving the others in the same call", async () => {
+      const present_id = "conversation-move-present";
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id: present_id }));
+      await put_raw_record(conversation_categories_store_name, raw_category({ category_id: "cat-dest" }));
+
+      await expect_conversation_absent_error(
+        move_conversations([present_id, "conversation-move-missing"], "cat-dest"),
+        "conversation-move-missing",
+      );
+
+      expect(((await get_raw_record(conversations_store_name, present_id)) as Stored_conversation).category_id).toBeUndefined();
     });
   });
 
@@ -663,6 +709,35 @@ describe("conversation_store — database", () => {
       expect(await get_all_raw_records(conversations_store_name)).toEqual(conversations_before);
       expect(await get_all_raw_records(conversation_categories_store_name)).toEqual(categories_before);
       expect(await get_all_raw_records(tool_results_store_name)).toEqual(tool_results_before);
+    });
+
+    it("removes the deleted conversation's unsent prompt", async () => {
+      const conversation_id = "conversation-with-unsent-prompt";
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id, user_id: "user-1" }));
+      save_unsent_prompt("user-1", conversation_id, "half a thought");
+
+      await delete_conversation(conversation_id);
+
+      expect(read_unsent_prompt("user-1", conversation_id)).toBeNull();
+    });
+
+    it("leaves another conversation's unsent prompt alone", async () => {
+      const conversation_id = "conversation-deleted";
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id, user_id: "user-1" }));
+      save_unsent_prompt("user-1", conversation_id, "gone");
+      save_unsent_prompt("user-1", "conversation-kept", "kept");
+
+      await delete_conversation(conversation_id);
+
+      expect(read_unsent_prompt("user-1", "conversation-kept")).toBe("kept");
+    });
+
+    it("touches no unsent prompt when the conversation had no record", async () => {
+      save_unsent_prompt("user-1", "conversation-elsewhere", "kept");
+
+      await delete_conversation("conversation-missing");
+
+      expect(read_unsent_prompt("user-1", "conversation-elsewhere")).toBe("kept");
     });
   });
 

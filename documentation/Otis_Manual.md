@@ -67,7 +67,7 @@ Deleting a conversation is possible here alone, through the `×` at the end of i
 
 `Start new conversation` opens a page of buttons, each phrased as a question. Choosing one sets the conversation's intent; the topic is the user's own and can go anywhere once the conversation runs. Some buttons appear after the user has used Otis for a while.
 
-Text typed into the prompt box is saved as a draft one second after typing stops. A draft survives a reload and a browser restart and is restored when the user returns. Sending clears it; leaving through `Home` discards it.
+Text typed into the prompt box is saved as the conversation's unsent prompt one second after typing stops, and again when the page is closed or reloaded. A new conversation is on the shelf as soon as its first words are typed. Each conversation keeps its own unsent prompt: leaving through `Home`, reading another conversation, a reload, and a browser restart all leave it in place, and it is back in the prompt box when the user returns. It is removed only once the turn that sends it has received its reply.
 
 ## The conversation
 
@@ -81,15 +81,15 @@ The conversation page shows one turn: a reply, and on the first page the prompt 
 
 ### Leaving and returning
 
-The user may leave while a reply is being prepared or is ready: through `Home`, by closing the tab, or by closing the browser. On return the conversation is where it was left. A ready reply waits behind `Show me`; a reply that was still being prepared is requested again and the wait resumes; a draft is restored.
+The user may leave while a reply is being prepared or is ready: through `Home`, by closing the tab, or by closing the browser. On return the conversation is where it was left. A ready reply waits behind `Show me`. Leaving through `Home` while a reply is being prepared lets the reply arrive and wait.
 
-While a reply is being prepared, closing the tab, closing the browser, and reloading the page each make the browser ask for confirmation first: the reply in preparation is discarded on leaving and requested anew on return. Leaving through `Home` asks nothing; the reply in preparation arrives and waits.
+While a reply is being prepared, closing the tab, closing the browser, and reloading the page each make the browser ask for confirmation first, because leaving discards the reply in preparation. Nothing is requested again on return; the prompt is still in the prompt box, ready to send again. Leaving through `Home` asks nothing.
 
 ### The reply
 
 A reply may begin with one or more blocks set apart from the reply text. Such a block reports an action that has already taken effect; its content says what happened.
 
-A turn that fails shows a notice in place of the reply, described under When something fails.
+A turn that fails is not added to the conversation; When something fails describes what it shows.
 
 ### Sorting a conversation
 
@@ -153,9 +153,9 @@ The diagnostics log records what Otis did around every turn, including the user'
 
 ## When something fails
 
-A turn that fails shows a notice in place of the reply. The notice states what happened and what helps. The technical detail beneath it, together with the diagnostics log, belongs in a problem report.
+A turn that fails shows "Otis could not answer this time. Your prompt is still in the box below — send it again whenever you are ready." with a notice beneath it. The notice states what happened and what helps. The turn is not added to the conversation, and nothing Otis did during it is kept; the prompt stays in the prompt box, ready to send again. A turn that fails while the user is elsewhere shows its notice once, on return to the conversation. The technical detail beneath the notice, together with the diagnostics log, belongs in a problem report.
 
-A turn that could not be sent at all shows "Otis's thinking was interrupted. Reload to pick it back up." A reload sends it again.
+Some stored turns show a notice in place of a reply. They record a failure and are part of their conversation.
 
 If stored data cannot be read, Otis stops and replaces the page with "Stored data could not be read". Nothing was written or deleted at that point, and everything Otis stores in this browser is unchanged. The notice is always in English, and the technical detail beneath it names the record and the field that could not be read.
 
@@ -173,7 +173,7 @@ Report the problem with that technical detail and the diagnostics log, and leave
 | turn | One prompt and the reply it receives. |
 | prompt | The user's text in a turn. |
 | reply | Otis's text in a turn. |
-| draft | Prompt text typed but still unsent. Saved automatically and restored on return. |
+| unsent prompt | Prompt text typed into a conversation's prompt box and not yet answered. Saved automatically per conversation and kept until the turn that sends it receives its reply. |
 | the shelf | The list of previous conversations on `Home`. |
 | category | A named group of conversations on the shelf. Created by sorting; gone when its last conversation leaves it. |
 | unsorted conversation | A conversation without a category. |

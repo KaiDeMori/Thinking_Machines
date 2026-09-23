@@ -5,6 +5,7 @@ vi.mock("@src/storage/user_database_deletion", () => ({
 }));
 
 import { set_active_conversation_pointer } from "@src/storage/session_state_store";
+import { read_unsent_prompt, save_unsent_prompt, unsent_prompts_key_prefix } from "@src/storage/unsent_prompt_store";
 import { delete_user_database_records } from "@src/storage/user_database_deletion";
 import { delete_user } from "@src/storage/user_deletion";
 import {
@@ -77,5 +78,18 @@ describe("user_deletion — delete_user", () => {
     await delete_user(robin.user_id);
 
     expect(window.localStorage.getItem("thinking_machines.session_state." + robin.user_id)).toBeNull();
+  });
+
+  it("removes the unsent_prompts key of the deleted user, leaving another user's entry", async () => {
+    const robin = create_user("Robin");
+    const sam = create_user("Sam");
+    save_unsent_prompt(robin.user_id, "robin-conversation", "half a thought");
+    save_unsent_prompt(sam.user_id, "sam-conversation", "sam's text");
+    set_current_user(robin.user_id);
+
+    await delete_user(robin.user_id);
+
+    expect(window.localStorage.getItem(unsent_prompts_key_prefix + robin.user_id)).toBeNull();
+    expect(read_unsent_prompt(sam.user_id, "sam-conversation")).toBe("sam's text");
   });
 });
