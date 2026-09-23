@@ -78,7 +78,7 @@ Text typed into the prompt box is saved as the conversation's unsent prompt one 
 
 ### One turn at a time
 
-The conversation page shows one turn: a reply, and on the first page the prompt that opened the conversation above it. The flip controls page through the turns.
+The conversation page shows one turn: a reply, and above it the prompt it answers, in one line cut short where it does not fit. The chevron at the end of that line shows the whole prompt and hides it again; every page opens with the prompt in one line. The flip controls page through the turns.
 
 ### Waiting for the reply
 

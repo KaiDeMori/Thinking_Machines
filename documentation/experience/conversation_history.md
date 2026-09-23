@@ -18,7 +18,7 @@ One name per thing, two to four words where a single word is ambiguous. The same
 - **the shelf** — the list of previous conversations on Home.
 - **categories region** and **unsorted region** — the two parts of the shelf.
 - **shelf title** — what a row shows: the title if the conversation has one, else its first prompt line. A computed value (`shelf_title_of`), not a field.
-- **first prompt line** — the first non-empty line of a conversation's first prompt, whitespace collapsed and capped. A computed value (`first_prompt_line_of`), not a field; `full_first_prompt_line_of` computes the same line uncapped. The whole prompt is the **first prompt**, and only the conversation page's first page shows it.
+- **first prompt line** — the first non-empty line of a conversation's first prompt, whitespace collapsed and capped. A computed value (`first_prompt_line_of`), not a field; `full_first_prompt_line_of` computes the same line uncapped. The whole prompt is the **first prompt**.
 - **abbreviated transcript** — a conversation rendered as text with every prompt whole and every reply cut to its head.
 - **conversation history overview** — one text rendering of the shelf: every category with its conversations, then the unsorted conversations. Used as the sort proposal's context and as a tool result.
 - **cap** — a default limit on how much of a stored text a read tool shows. A cap shortens the result, never the stored conversation.
