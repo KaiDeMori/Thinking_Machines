@@ -18,9 +18,11 @@ One name per thing, two to four words where a single word is ambiguous. The same
 - **the shelf** — the list of previous conversations on Home.
 - **categories region** and **unsorted region** — the two parts of the shelf.
 - **shelf title** — what a row shows: the title if the conversation has one, else its first prompt line. A computed value (`shelf_title_of`), not a field.
-- **first prompt line** — the first non-empty line of a conversation's first prompt, whitespace collapsed and capped. A computed value (`first_prompt_line_of`), not a field. The whole prompt is the **first prompt**, and only the conversation page's first page shows it.
+- **first prompt line** — the first non-empty line of a conversation's first prompt, whitespace collapsed and capped. A computed value (`first_prompt_line_of`), not a field; `full_first_prompt_line_of` computes the same line uncapped. The whole prompt is the **first prompt**, and only the conversation page's first page shows it.
 - **abbreviated transcript** — a conversation rendered as text with every prompt whole and every reply cut to its head.
 - **conversation history overview** — one text rendering of the shelf: every category with its conversations, then the unsorted conversations. Used as the sort proposal's context and as a tool result.
+- **cap** — a default limit on how much of a stored text a read tool shows. A cap shortens the result, never the stored conversation.
+- **frame line** — the first line of a read tool result that shows conversation content. It states whether a cap cut anything.
 - **meeting** — the meet-Otis conversation, in its own store.
 
 ## Principles
@@ -104,10 +106,12 @@ Unsorted
 
 ## The renderers
 
-Shared by the proposal call and the tools, in `src/conversation_history/`:
+In `src/conversation_history/`:
 
-- `render_conversation_history_overview(conversations, categories, { exclude_conversation_id })` — the overview: one `## <category>` heading per category with its conversations as `- [date] title (conversation_id: …)` and the summary on the line beneath, then `## Unsorted` with the unsorted conversations by date and first prompt line. "No categories yet." stands in for an empty categories region, "No previous conversations." for an empty shelf.
-- `render_abbreviated_transcript(conversation, reply_head_length)` — `Person:` and `Otis:` lines per turn, every prompt whole, every reply cut to the head with an ellipsis; "(no reply)" for a turn without one.
+- `render_conversation_history_overview(conversations, categories, { exclude_conversation_id, render_title })` — the overview: one `## <category>` heading per category with its conversations as `- [date] title (conversation_id: …)` and the summary on the line beneath, then `## Unsorted` with the unsorted conversations by date and first prompt line. "No categories yet." stands in for an empty categories region, "No previous conversations." for an empty shelf. `render_title` renders the title segment of each entry; without it, the entry shows the escaped shelf title, with "(untitled)" for a conversation that has neither a title nor a prompt. Shared by the proposal call, which passes no `render_title`, and the overview tool.
+- `render_abbreviated_transcript(conversation, reply_head_length)` — the proposal call's rendering of the conversation to sort: `Person:` and `Otis:` lines per turn, every prompt whole, every reply cut to the head with an ellipsis; "(no reply)" for a turn without one.
+- `resolve_history_title(conversation, uncapped)` — the shelf title as the read tools see it, as a `Capped_text`: a sorted title whole; otherwise the first prompt line from `full_first_prompt_line_of`, capped at `max_first_prompt_line_length` unless `uncapped` is set; "(untitled)" for a conversation without a prompt.
+- `cap_text(text, cap_length)` and `capped_length_note` (`capped_text.ts`) — a trimmed text as `whole`, or as `capped` with a head of exactly `cap_length` characters and the stored length; a `null` cap leaves every text whole. The note reads "first <head length> of <stored length> characters".
 - `format_history_date` — the local calendar date in ISO order, unambiguous across languages.
 
 Every foreign text in a rendering — prompts, replies, titles, summaries, category names — has its `<shown_in_chat>` markers escaped, so a tool result can never claim something was shown.
@@ -116,15 +120,50 @@ Every foreign text in a rendering — prompts, replies, titles, summaries, categ
 
 `conversation_history_read_tools.ts`: a read-only tool bundle composed into every conversation turn, beside the notebook, person-information, manual, ruse_generator, and realm bundles. Not composed into the meeting: a new person has no history. Built like the notebook tools: strict definitions, a pure evaluate function over a snapshot of the user's conversations and categories (`conversation_history_snapshot.ts`, read once per call), the active conversation left out of everything.
 
-- `conversation_history_overview()` — the conversation history overview.
-- `conversation_history_read(conversation_id)` — one previous conversation: date, title, category (or "unsorted"), summary if any, then the abbreviated transcript with a reply head of 800 characters. Errors: a missing id, the active conversation itself, an unknown id.
-- `conversation_history_search(query, mode, case_sensitive)` — a search over titles, summaries, prompts, and reply texts of every previous conversation. The first prompt needs no entry of its own: every turn's prompt is searched whole, the first one included. `mode` is required, with no default, and reads `query` one of four ways: `phrase` finds `query` as one run of characters, so it is a substring match, not a word match — `"black hole"` also finds `"black holes"`; `any_word` splits `query` on whitespace into words and matches a conversation that contains at least one of them anywhere in it; `all_words` splits the same way and matches a conversation that contains every word somewhere in it, one word in a prompt and another in a reply included; `regex` reads `query` as a JavaScript regular expression, the only engine available in a static client, and an invalid pattern is returned as an error carrying the engine's own message. `case_sensitive` is required, with no default, and applies to every mode: for the three substring modes it decides whether both sides are lower-cased before comparison, and for `regex` it decides the `i` flag. Both parameters are required so the reading is Otis's explicit choice on every call, and the result's intro line, including the miss and the capped listing, names the reading and the case handling. Hits are listed newest first as date, shelf title, category, `conversation_id`, and up to three excerpts around the matches, sixty characters to each side. Capped at twenty conversations; the result says when the cap cut something.
+Every tool takes `uncapped`, a required boolean with no default, so how much of the history Otis sees is its explicit choice on every call. A missing or non-boolean value is an error: "`uncapped` must be true or false."
+
+- `conversation_history_overview(uncapped)` — the frame line, then the conversation history overview. A capped title carries its lengths ahead of the text: `(first 300 of 412 characters) <head>…`. The empty shelf returns "No previous conversations." without a frame line.
+- `conversation_history_read(conversation_id, uncapped)` — the frame line, then one previous conversation: date, title, category (or "unsorted"), summary if any, then the transcript as numbered turns. Each turn is `Turn <n>`, `Person: <prompt>`, and `Otis: <reply>`. `<n>` is the turn's 1-based position in `conversation.turns`, and a turn with a blank prompt is left out. Every prompt is whole. A capped reply reads `Otis (first 800 of 2431 characters): <head>…`, a capped title `Title (first 300 of 412 characters): <head>…`, and a turn without a reply `Otis: (no reply)`. Errors: a missing id, the active conversation itself, an unknown id.
+- `conversation_history_search(query, mode, case_sensitive, uncapped)` — a search over titles, summaries, prompts, and reply texts of every previous conversation. The first prompt needs no entry of its own: every turn's prompt is searched whole, the first one included. `mode` is required, with no default, and reads `query` one of four ways: `phrase` finds `query` as one run of characters, so it is a substring match, not a word match — `"black hole"` also finds `"black holes"`; `any_word` splits `query` on whitespace into words and matches a conversation that contains at least one of them anywhere in it; `all_words` splits the same way and matches a conversation that contains every word somewhere in it, one word in a prompt and another in a reply included; `regex` reads `query` as a JavaScript regular expression, the only engine available in a static client, and an invalid pattern is returned as an error carrying the engine's own message. `case_sensitive` is required, with no default, and applies to every mode: for the three substring modes it decides whether both sides are lower-cased before comparison, and for `regex` it decides the `i` flag. `mode` and `case_sensitive` are both required so the reading is Otis's explicit choice on every call, and the intro line (`<n> conversations contain <reading>:`) and the miss both name the reading and the case handling.
+
+The search result is the frame line, the intro line, and the hits, newest first. A hit head carries the date, the shelf title (labelled like the overview's when capped), the category, the `conversation_id`, and the match count: `1 match` or `<n> matches`, followed by `, <shown> of <count> excerpts shown` when the excerpt cap cut the list. A match is a distinct span, and one excerpt can hold several. Each excerpt names its source — `Title`, `Summary`, `Turn <n>, Person`, or `Turn <n>, Otis`, with the read tool's turn numbers — and the continuation lines of a multi-line excerpt are indented four spaces.
+
+- With `uncapped: false`, the excerpts are the first `excerpts_per_conversation` distinct windows in round-robin order across the query's tokens, `excerpt_radius` characters on each side of the match, with `…` where a window stops short of its text. Identical windows merge within one source only.
+- With `uncapped: true`, every matching conversation is listed, and each excerpt is the whole text that contains a match, line breaks kept, in scan order: title, summary, then each turn's prompt and reply.
 
 Rules:
 
 - Silent in chat. The tools return text to Otis only; Otis mentions a lookup only when it has a reason to. Every call lands in the diagnostics log through the tool-composition logging.
 - No standing prose layer. Otis reaches for the tools when the tool descriptions make it fitting, the way it reaches for a realm.
 - Nothing rides in the recall message.
+- Every cut is stated. A cut that a result does not state reads to Otis as data that was never stored, so each description states its default caps and each result that shows conversation content states what they cut.
+
+### The caps
+
+Each default cap is a constant, and the tool descriptions state each value by interpolating it:
+
+- `read_tool_reply_head_length`, 800 characters — each reply in `conversation_history_read`.
+- `search_result_cap`, 20 — the conversations one search lists, newest first.
+- `excerpts_per_conversation`, 3 — the excerpts per search hit.
+- `excerpt_radius`, 60 characters — the context on each side of a match in a search excerpt.
+- `max_first_prompt_line_length`, 300 characters (`shelf.ts`) — the first prompt line that stands in for a missing title, in all three tools. The shelf row takes the same constant through `first_prompt_line_of`.
+
+The reply cap and the title cap cut through `cap_text` at exactly the cap length, so the first count of a note always equals the cap. `uncapped: true` lifts every cap, the title cap included. The overview and the read tool show prompts, summaries, sorted titles, and category names whole.
+
+### The frame line
+
+Every result that shows conversation content begins with the frame line and a blank line. A miss and an error carry none.
+
+`conversation_history_overview` and `conversation_history_read` resolve one of three states:
+
+- `uncapped` — "Uncapped: everything below is whole."
+- `capped_nothing_cut` — "Capped, but nothing was cut: everything below is whole."
+- `capped_with_cuts` — "Capped: <parts>." followed by "The stored conversations are complete." (overview) or "The stored conversation is complete." (read), then "Call again with uncapped: true to see everything whole." The overview's part counts the capped titles. The read tool's parts name the capped title and the turns whose replies are capped, joined as an English list.
+
+`conversation_history_search` resolves one of two states, because with `uncapped: false` the excerpt radius cuts practically every excerpt:
+
+- `uncapped` — "Uncapped: every matching conversation, every match, and each excerpt is the whole text that contains it."
+- `capped` — "Capped: <parts>. The stored conversations are complete. Search again with uncapped: true to see every match in its whole text." The parts always name the excerpt caps, and add the cut listing and the count of capped titles among the listed hits when they apply.
 
 ## Otis restructures the history
 
@@ -167,5 +206,5 @@ Defaults set in the design and kept after the user's sessions. Each is one small
 - The "Unsorted" heading shown even when no category exists yet.
 - The proposal's language: the interface language, firm. The person edits or types the fields when they want them different.
 - The read tools stay silent in chat.
-- The reply head lengths: 400 characters for the proposal, 800 for the read tool; the search cap of twenty.
+- The reply head lengths: 400 characters for the proposal, 800 for the read tool; the search cap of twenty. <!-- [DJINTB] The read-tool caps are not judged in the browser yet; all five in "The caps" await tuning. -->
 - The search's reading is explicit: mode and case handling are required parameters with no default; no automatic fallback from one reading to another.
