@@ -5,7 +5,6 @@ The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect
 ## Vocabulary
 
 - Confirmed-invalid API key — the stored API key once a request made with it has returned HTTP 401, as opposed to the `access_rejected` arm, which also covers HTTP 403.
-- The state `wrapped_awaiting_continue` — the span from the commit that writes the closing turn and the `wrapped` flag in one transaction (`commit_meeting_turn`) until the person takes the forward step to Home. Inside it, the meeting is over in storage while the page stays mounted: the composer is gone, the closing reply is the rendered text, and the forward step is the only action.
 
 ## Facts
 
@@ -32,13 +31,14 @@ The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect
 
 ## Decisions
 
-- `meeting_without_resume` discards an unwrapped meeting only, so a meeting in `wrapped_awaiting_continue` survives every later load.
-- The Home gate opens when `wrapped_awaiting_continue` opens. The person passes it by taking the forward step.
+- `discard_unwrapped_meeting` discards an unwrapped meeting only, so a meeting whose `wrapped` flag is set survives every later load.
+- The Home gate opens when `commit_meeting_turn` sets `wrapped`, together with the closing turn in one transaction. The person passes it by taking the forward step.
 - Cost is not a concern. A repeated request is not a defect on its own.
+- Accepted: a failed first Send leaves the rather-not-say offer spent; only a reload, which restarts the meeting at the opening, brings it back (`documentation/onboarding/meet_otis.md`, The meeting).
 
 ## Open decisions
 
-- [OPEN] Whether the rather-not-say offer survives a failed first Send. A failed first Send leaves the offer spent, and only a reload, which restarts the meeting at the opening, brings it back (`documentation/onboarding/meet_otis.md`, The meeting). Accepted for this milestone; not the intended end state.
+- [OPEN] Whether the rather-not-say offer survives a failed first Send. Blocks: no step of this milestone. Options: the offer returns after a failed first Send; the offer is spent at the first Send.
 
 ## Out of scope
 
@@ -47,7 +47,7 @@ The meet-Otis step (`src/pages/onboarding/meet_otis_step.ts`) has no open defect
 
 ## Steps
 
-### `meeting_without_resume`
+### The meeting runs in one go
 
 State: `built`. Plan: none.
 
@@ -106,10 +106,10 @@ On every request that uses the stored API key, a confirmed-invalid API key is re
 
 State: `open`. Plan: none.
 
-The unload guard runs from the opening until `wrapped_awaiting_continue` opens.
+The unload guard runs from the opening until `commit_meeting_turn` sets `wrapped`.
 
 - The warning states the consequence: reloading restarts the meeting at the opening.
-- The guard ends when `wrapped_awaiting_continue` opens, not at the forward step, because a reload inside that state restarts nothing, and a guard still active there would warn about a restart that does not happen.
+- The guard ends when `wrapped` is set, not at the forward step, because a reload of a wrapped meeting restarts nothing, and a guard still active there would warn about a restart that does not happen.
 - Boundary with "A confirmed-invalid API key is removed": the guard also ends before the meet-Otis page navigates to `technical_config` after a confirmed-invalid API key was removed.
 
 ### Test reconciliation

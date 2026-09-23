@@ -15,7 +15,8 @@ One step of a milestone runs through this sequence of phases. The step lives in 
 5. Implementation — Sonnet implementers, one per implementation step, in order.
 6. Tests — one Sonnet test-writer.
 7. Verification — the main model runs the full test suite, then `tsc`, then reviews the result.
-8. Close — the main model decides whether the step needs a human test and, if it does, writes it (`Tasks/the_human_tests/README.md`). It sets the step's state to `built` and updates `Status.md`.
+8. Documentation — the main model writes every statement the plan's section Documentation names, against the code as built. The documentation describes what works, so it is written once the tests pass.
+9. Close — the main model decides whether the step needs a human test and, if it does, writes it (`Tasks/the_human_tests/README.md`). It sets the step's state to `built` and updates `Status.md`.
 
 The main model does not read the plan between phases 2 and 3, and does not look at the code between phases 5 and 6. What it has not seen, it cannot steer. Two workflows enforce this: the first runs phases 2 and 3, the second runs phases 5 and 6, and each returns only what its script returns.
 
@@ -35,8 +36,9 @@ Source and tests are never one agent. An agent that owns both makes an old asser
 - Judges the findings. A finding is an unverified claim, and false positives occur. Judging a finding means reading the code the finding points at. An empty review is a claim as well; check it against a search of your own.
 - Amends the plan.
 - In Verification: runs the full suite, then `tsc`; reviews the source against the plan's design, the documentation, and the tests; fixes small defects itself; after its own test edits, runs the changed test files, then `tsc`.
+- In Documentation: writes every statement the plan's section Documentation names, following `documentation/INDEX.md`, section "Conventions".
 - In Close: decides on a human test, sets the step's state, and updates `Status.md`.
-- Owns the milestone file and `Status.md`. No agent edits either.
+- Owns the milestone file, `Status.md`, and `documentation/`. No agent edits any of them.
 
 ### Planner — Opus
 
@@ -54,7 +56,7 @@ Source and tests are never one agent. An agent that owns both makes an old asser
 ### Implementers — Sonnet
 
 - One implementer per implementation step, run in order. Each reads the whole plan and implements its own implementation step only.
-- Never read `tests/`.
+- Never read `tests/`. Never edit `documentation/`.
 - Gate: `tsc` reports no errors. In an implementation step whose removal breaks test files, the gate is `tsc` without errors in `src/`, and the errors in `tests/` are listed, not fixed.
 - The workflow stops when a gate fails.
 
@@ -101,25 +103,26 @@ It contains:
 - A numbered list, because the order matters.
 - Per implementation step: a title, each file it changes with what changes there by reference to Design, and the gate with the reason it holds.
 - The gate: `tsc` reports no errors. For a removal that breaks test files: no errors in `src/`, and the broken test files listed. For a markdown-only implementation step: `tsc` is not run.
-- The documentation step last. It applies the Documentation section.
 
 It does not contain:
 
 - Design detail that Design does not hold.
 - Tests. The test-writer works after the last implementation step, from Asserted behaviours.
+- Documentation. The main model writes it after Verification.
 - A removal ahead of the implementation step that rewrites its callers. Every implementation step ends with a tree for which `tsc` reports no errors.
 
 ### Documentation
 
-Every statement in `documentation/` that the step changes, with the text it carries afterwards, so that the documentation step needs no judgement.
+Every file and section in `documentation/` whose statement the step changes. The main model writes the statements in the phase Documentation, against the code as built.
 
 It contains:
 
-- One H3 per file, its path in backticks.
-- Per change: the section, the sentence or paragraph the change replaces or follows, and the new text verbatim, following `documentation/INDEX.md`, section "Conventions".
+- One list item per file, its path in backticks.
+- Per file: the names of the sections it changes, as sub-items.
 
 It does not contain:
 
+- Statement text. A statement written before the tests pass describes a design, not what works, and is written twice when the code changes on the way.
 - The milestone file and `Status.md`. The main model updates both in Close.
 
 ### Asserted behaviours
@@ -201,7 +204,7 @@ You are the planner for one step of a milestone of the Thinking Machines app. Yo
 
 ## Scope
 
-In scope: the step "<step name>", including the documentation statements it changes.
+In scope: the step "<step name>", including the list of documentation statements it changes.
 
 Out of scope: the other steps of the same milestone. Do not plan them, and do not remove code they own.
 
@@ -213,8 +216,8 @@ Write the plan to `<plan_path>` with these sections:
 
 1. `# <step name>`, then one paragraph naming the step in `<milestone_path>` as the specification.
 2. `## Design`: <the design questions the plan answers>.
-3. `## Implementation steps`: a numbered list, because the order matters. Each step names the files it changes and what changes in each. Every step ends with a tree for which `tsc` reports no errors. When a removal would break the build until a later step rewrites its callers, the removal belongs to that later step. Implementation steps never touch `tests/`; a separate test-writer works after the last step.
-4. `## Documentation`: each file and section whose statement changes, and the statement it carries afterwards. These statements follow the conventions in `documentation/INDEX.md`, section "Conventions". `<milestone_path>` and `Status.md` are not part of this section; the main model updates both at the close.
+3. `## Implementation steps`: a numbered list, because the order matters. Each step names the files it changes and what changes in each. Every step ends with a tree for which `tsc` reports no errors. When a removal would break the build until a later step rewrites its callers, the removal belongs to that later step. Implementation steps never touch `tests/` or `documentation/`; a separate test-writer works after the last step, and the main model writes the documentation after the tests pass.
+4. `## Documentation`: each file under `documentation/` and each section in it whose statement the step changes, as paths and section names only, without statement text. The main model writes the statements after the tests pass. `<milestone_path>` and `Status.md` are not part of this section; the main model updates both at the close.
 5. `## Asserted behaviours`: the observable behaviours the test-writer turns into tests. One behaviour per list item, each with one deterministic expected result. The test-writer has not seen this discussion.
 6. `## Out of scope`: the items listed above.
 
@@ -248,6 +251,8 @@ Read the milestone file, then the plan, then the code in your area. A finding co
 
 Out of scope for findings: <the milestone's out-of-scope items>; the other steps of the milestone.
 
+The plan's section Documentation lists paths and section names without statement text; the main model writes the statements after the tests pass. That is not a defect.
+
 ## Access rules
 
 - You change no file. You only read.
@@ -275,8 +280,8 @@ Check at least:
 - Every reference in `src/` to a symbol the plan removes or replaces (<the symbols>, and any other the plan names) is handled by a step.
 - Every implementation step ends with a tree for which `tsc` reports no errors, judged by reading the code each step changes and every caller of it.
 - Code comments in `src/` that describe the replaced behaviour, for example in <files>.
-- Every statement under `documentation/` that describes the replaced behaviour. Search the whole folder, including `documentation/Otis_Manual.md`.
-- The documentation statements the plan proposes follow `documentation/INDEX.md`, section "Conventions". Console helpers under `src/dev/` never appear in `documentation/`.
+- Every statement under `documentation/` that describes the replaced behaviour appears in the plan's section Documentation, as a path and a section name. Search the whole folder, including `documentation/Otis_Manual.md`.
+- The plan's section Documentation names nothing about the console helpers under `src/dev/`, which never appear in `documentation/`.
 - The plan stays inside its step and does not implement another step of the milestone.
 - The asserted behaviours cover every behaviour the step specifies, each with one deterministic expected result.
 ```
@@ -301,8 +306,6 @@ Change exactly what step <n> names. Do not implement another step, do not improv
 <the naming block>
 
 <the comments block>
-
-<the documentation block, for a documentation step only>
 
 <one of the three gate blocks>
 
@@ -406,19 +409,6 @@ The comments block:
 - No `aria` attributes anywhere.
 ```
 
-The documentation block:
-
-```markdown
-## Writing rules for documentation
-
-- Use every statement the plan gives, verbatim.
-- Follow `documentation/INDEX.md`, section "Conventions": plain, precise engineering English; present tense; no words such as "now", "still", "no longer", "new" that anchor a sentence to the moment it was written.
-- Never hard-wrap prose. A paragraph is one line in the file; a line break separates points, never a sentence.
-  - Correct: a paragraph of four sentences on one line.
-  - Wrong: the same paragraph broken across lines at a column width.
-- Change only the sentences and paragraphs the plan names. Do not reformat or reword anything else.
-```
-
 The gate block for a code step:
 
 ```markdown
@@ -435,7 +425,7 @@ The gate block for a removal step that breaks test files:
 Run `npx tsc` from the repository root when the step is done. It must report no errors in any file under `src/`. `tsconfig.json` includes `tests/`, so errors in files under `tests/` that import a removed identifier are expected: list each of them in your report and do not fix them. A test-writer handles them after you.
 ```
 
-The gate block for a documentation step:
+The gate block for a markdown-only step:
 
 ```markdown
 ## Gate

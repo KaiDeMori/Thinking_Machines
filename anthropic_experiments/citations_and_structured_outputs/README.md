@@ -1,6 +1,6 @@
 # citations_and_structured_outputs
 
-The **M6 Part B spike** — citations × structured outputs, before the `call_model` seam or the `ruse_generator` flow is designed. Nothing here ships.
+The **ruse_generator spike** — citations × structured outputs, before the `call_model` seam or the `ruse_generator` flow is designed. Nothing here ships.
 
 Prior spikes (`../browser_direct_call/`, `../notebook_and_structured_output/`, `../online_tools/`) already proved browser-direct calls, the `output_config.format` shape and its schema limits (on Haiku only), and the native `web_search` tool round-tripping through a manual loop. This one answers the one open question that decides the `ruse_generator` flow's call count: **can an online tool (`web_search` / `web_fetch`) ride in the same call as `output_config.format`, or does it 400?**
 

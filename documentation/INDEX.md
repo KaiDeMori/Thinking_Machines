@@ -29,7 +29,7 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 - `onboarding/onboarding.md` — the new-user steps: language → appearance → username → visual → welcome.
 - `onboarding/meet_otis.md` — the meeting and the seeding of the person read.
 
-## soundscapes/ — M5
+## soundscapes/
 
 - `soundscapes/Soundscapes.md` — the soundscapes design: audio + environment, the intent (write) and the visual (read).
 

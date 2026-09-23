@@ -1,6 +1,6 @@
 # notebook_and_structured_output
 
-The **M4 (The Notebook) where-to-drive** spike. A throwaway that de-risks two API shapes the Notebook milestone needs, before any real app code is written. Nothing here ships.
+The **Notebook where-to-drive** spike. A throwaway that de-risks two API shapes the Notebook needs, before any real app code is written. Nothing here ships.
 
 Prior spike (`../browser_direct_call/`) already proved a static page can reach the Anthropic Messages API browser-direct. This one assumes that and goes one level up: **structured output** and the **`notebook_* ` tool-call round-trip**.
 
@@ -58,7 +58,7 @@ Serve over http (don't rely on `file://`) — e.g. the VS Code **LiveServer** us
 
 ## Findings
 
-**Result (2026-07-01): both M4 API shapes WORK browser-direct — verified on `claude-haiku-4-5` (the dev model).** The Notebook milestone's where-to-drive clears; nothing in the assembler or storage plan needs rethinking to carry these calls, and the build copies the shapes here directly.
+**Result (2026-07-01): both API shapes WORK browser-direct — verified on `claude-haiku-4-5` (the dev model).** The Notebook's where-to-drive clears; nothing in the assembler or storage plan needs rethinking to carry these calls, and the build copies the shapes here directly.
 
 ### 1 — Structured output (the `about the user` seed)
 

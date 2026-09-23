@@ -1,9 +1,7 @@
 /**
  * Asks the browser to warn before the page unloads while a guarded span is active.
- * Browsers show only their own generic leave-site dialog — custom text is ignored — but the
- * dialog interrupts the reflexive reload that would discard a paid, not-yet-persisted reply
- * and re-send the whole turn on the next load. A counter keeps the warning correct when
- * guarded spans overlap.
+ * Browsers show only their own generic leave-site dialog — custom text is ignored — but the dialog interrupts the reflexive reload that would discard a paid reply that is not yet stored.
+ * A counter keeps the warning correct when guarded spans overlap.
  */
 
 let active_guard_count = 0;
