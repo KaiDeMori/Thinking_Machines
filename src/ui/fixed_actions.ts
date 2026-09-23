@@ -2,7 +2,7 @@ import "../styles/fixed_actions.css";
 
 import type { Navigate, Route } from "../app_router";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
-import { clear_active_conversation_pointer } from "../storage/session_state_store";
+import { clear_active_conversation_pointer, read_onboarding_resume_step } from "../storage/session_state_store";
 import { read_current_user } from "../storage/user_store";
 import { column_width_applies_to, read_wide_column, toggle_wide_column } from "./column_width";
 
@@ -73,6 +73,11 @@ function build_action_button(action: Fixed_action): HTMLButtonElement {
   return button;
 }
 
+// A person inside onboarding reaches Home only through the meeting's forward step, also while no API key is stored.
+function current_user_past_onboarding(): boolean {
+  return read_current_user() !== null && read_onboarding_resume_step() === null;
+}
+
 function home_action_for(route: Route, navigate: Navigate, text: UI_strings): Fixed_action | null {
   switch (route.name) {
     case "config_hub":
@@ -82,7 +87,7 @@ function home_action_for(route: Route, navigate: Navigate, text: UI_strings): Fi
     case "backup_restore":
       return { label: text.common.home, act: () => navigate({ name: "home" }) };
     case "technical_config":
-      return read_current_user() === null ? null : { label: text.common.home, act: () => navigate({ name: "home" }) };
+      return current_user_past_onboarding() ? { label: text.common.home, act: () => navigate({ name: "home" }) } : null;
     case "conversation_start":
     case "conversation":
       return {
@@ -131,9 +136,9 @@ function configuration_action_for(route: Route, navigate: Navigate, text: UI_str
     case "backup_restore":
       return { label: text.home.configuration, act: () => navigate({ name: "config_hub" }) };
     case "technical_config":
-      return read_current_user() === null
-        ? null
-        : { label: text.home.configuration, act: () => navigate({ name: "config_hub" }) };
+      return current_user_past_onboarding()
+        ? { label: text.home.configuration, act: () => navigate({ name: "config_hub" }) }
+        : null;
     default:
       return null;
   }

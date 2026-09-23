@@ -167,6 +167,9 @@ export const UI_strings_english = {
     test: "Test",
     testing_connection: "Testing connection to Anthropic…",
     invalid_key: "Anthropic rejected that API key (HTTP 401). Check the API key and try again.",
+    API_key_removed_alert:
+      "The API key is invalid. This means that this key is no longer accepted by Anthropic. You can " +
+      "re-try your key or enter a new one on the Technical Configuration page.",
     connection_failed: (detail) => `Connection failed. ${detail}`,
     caching_heading: "Caching",
     cache_label: "Prompt caching",

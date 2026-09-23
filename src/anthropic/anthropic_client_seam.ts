@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 import { auxiliary_model, missing_configured_model_ids, remember_anthropic_models } from "./anthropic_models";
+import { remove_confirmed_invalid_API_key } from "./confirmed_invalid_API_key";
 import type {
   Message,
   Message_create_params,
@@ -173,6 +174,7 @@ export async function request_otis_reply(
     return interpret_single_shot_reply(message);
   } catch (caught_error) {
     log_model_error({ round: 0, error: caught_error });
+    remove_confirmed_invalid_API_key(api_key, caught_error);
     return { ...classify_request_failure(caught_error), entries: [], messages: [], message_id: null };
   }
 }
@@ -342,6 +344,7 @@ export async function run_otis_tool_turn(
       return message;
     } catch (caught_error) {
       log_model_error({ round, error: caught_error });
+      remove_confirmed_invalid_API_key(api_key, caught_error);
       round += 1;
       throw caught_error;
     }

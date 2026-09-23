@@ -3,6 +3,7 @@ import { render_markdown_to_safe_html } from "../markdown/render_markdown";
 
 import type { Message_param } from "../anthropic/anthropic_types";
 import type { Navigate } from "../app_router";
+import { API_key_entry_needed } from "./API_key_entry";
 import { run_sort_conversation_flow } from "../conversation_history/sort_conversation_flow";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
@@ -327,6 +328,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     } finally {
       sort_button.disabled = false;
     }
+    if (API_key_entry_needed(page_heading)) navigate({ name: "technical_config" });
   }
 
   async function reload_to_latest(): Promise<void> {
@@ -353,6 +355,10 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     } else {
       render_waiting_area({ kind: "failed", failure: result });
       dismiss_conversation_turn_failure(active_conversation_id);
+    }
+    if (API_key_entry_needed(page_heading)) {
+      thinking_visual_overlay.deactivate();
+      navigate({ name: "technical_config" });
     }
   }
 

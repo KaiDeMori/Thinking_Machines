@@ -1,10 +1,12 @@
-import { describe, it, expect, vi } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import Anthropic from "@anthropic-ai/sdk";
+import type { APIError } from "@anthropic-ai/sdk";
 
 import { build_call_model_request, call_model } from "@src/anthropic/call_model";
 import { create_anthropic_client } from "@src/anthropic/anthropic_client_seam";
 import { auxiliary_model, online_native_tools, otis_model } from "@src/anthropic/anthropic_models";
 import type { Message } from "@src/anthropic/anthropic_types";
+import { read_stored_api_key, write_stored_api_key } from "@src/storage/technical_config_storage";
 
 vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => {
   const actual = await import_original<typeof import("@src/anthropic/anthropic_client_seam")>();
@@ -179,5 +181,48 @@ describe("call_model — refusal detection", () => {
     });
 
     expect(outcome).toEqual({ status: "message_ready", message });
+  });
+});
+
+describe("call_model — a confirmed-invalid API key is removed", () => {
+  function client_throwing(error: unknown): Anthropic {
+    return { beta: { messages: { create: async () => { throw error; } } } } as unknown as Anthropic;
+  }
+
+  function api_error(status: number, message = "denied"): APIError {
+    return new Anthropic.APIError(status, undefined, message, undefined, null);
+  }
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.spyOn(window, "alert").mockImplementation(() => {});
+  });
+
+  it("removes the stored API key and reports request_failed on an HTTP 401", async () => {
+    write_stored_api_key("key");
+    mocked_create_client.mockReturnValue(client_throwing(api_error(401)));
+
+    const outcome = await call_model("key", {
+      model: auxiliary_model,
+      instruction: "Audit this statement.",
+      max_tokens: 128,
+    });
+
+    expect(outcome.status).toBe("request_failed");
+    expect(read_stored_api_key()).toBeNull();
+  });
+
+  it("leaves the stored API key unchanged and reports request_failed on an HTTP 403", async () => {
+    write_stored_api_key("key");
+    mocked_create_client.mockReturnValue(client_throwing(api_error(403)));
+
+    const outcome = await call_model("key", {
+      model: auxiliary_model,
+      instruction: "Audit this statement.",
+      max_tokens: 128,
+    });
+
+    expect(outcome.status).toBe("request_failed");
+    expect(read_stored_api_key()).toBe("key");
   });
 });

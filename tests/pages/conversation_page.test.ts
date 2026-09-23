@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import Anthropic from "@anthropic-ai/sdk";
+import type { APIError } from "@anthropic-ai/sdk";
 
 import type { Conversation_turn_result } from "@src/otis/conversation_turn";
 import type { Stored_conversation, Stored_reply_status, Stored_turn } from "@src/storage/conversation_store";
+import { remove_confirmed_invalid_API_key } from "@src/anthropic/confirmed_invalid_API_key";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
 
 vi.mock("@src/storage/conversation_store", async (import_original) => ({
@@ -23,18 +26,28 @@ vi.mock("@src/otis/conversation_turn", () => ({
   start_conversation_turn: vi.fn(),
 }));
 
+vi.mock("@src/conversation_history/sort_conversation_flow", () => ({
+  run_sort_conversation_flow: vi.fn(),
+}));
+
 const { read_active_conversation, remove_awaiting_reply_turns } = await import("@src/storage/conversation_store");
 const { registered_conversation_turn, dismiss_conversation_turn_failure, start_conversation_turn } = await import(
   "@src/otis/conversation_turn"
 );
+const { run_sort_conversation_flow } = await import("@src/conversation_history/sort_conversation_flow");
 const { render_conversation_page } = await import("@src/pages/conversation_page");
 const { create_user } = await import("@src/storage/user_store");
+const { fixed_action_slot } = await import("@src/ui/fixed_actions");
+const { clear_stored_api_key, read_stored_api_key, write_stored_api_key } = await import(
+  "@src/storage/technical_config_storage"
+);
 
 const read_active_conversation_mock = vi.mocked(read_active_conversation);
 const remove_awaiting_reply_turns_mock = vi.mocked(remove_awaiting_reply_turns);
 const registered_conversation_turn_mock = vi.mocked(registered_conversation_turn);
 const dismiss_conversation_turn_failure_mock = vi.mocked(dismiss_conversation_turn_failure);
 const start_conversation_turn_mock = vi.mocked(start_conversation_turn);
+const run_sort_conversation_flow_mock = vi.mocked(run_sort_conversation_flow);
 
 function turn(user_prompt: string, reply_text: string): Stored_turn {
   return {
@@ -68,6 +81,22 @@ async function render(turns: Stored_turn[]): Promise<HTMLElement> {
   render_conversation_page(mount_point, vi.fn());
   await vi.waitFor(() => expect(mount_point.querySelector(".otis-reply")).not.toBeNull());
   return mount_point;
+}
+
+async function render_capturing_navigate(
+  turns: Stored_turn[],
+): Promise<{ mount_point: HTMLElement; navigate: ReturnType<typeof vi.fn> }> {
+  read_active_conversation_mock.mockResolvedValue(conversation(turns));
+  const mount_point = document.createElement("div");
+  document.body.append(mount_point);
+  const navigate = vi.fn();
+  render_conversation_page(mount_point, navigate);
+  await vi.waitFor(() => expect(mount_point.querySelector(".otis-reply")).not.toBeNull());
+  return { mount_point, navigate };
+}
+
+function api_error(status: number, message = "denied"): APIError {
+  return new Anthropic.APIError(status, undefined, message, undefined, null);
 }
 
 function first_prompt_of(mount_point: HTMLElement): HTMLElement {
@@ -315,5 +344,119 @@ describe("conversation_page — stored resolved-failure turns", () => {
 
     expect(mount_point.querySelector(".otis-reply .system-notice")).not.toBeNull();
     expect(mount_point.querySelector(".otis-reply .system-notice")?.textContent).not.toBe("");
+  });
+});
+
+describe("conversation_page — a confirmed-invalid API key is removed", () => {
+  let alert_spy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    create_user("Robin");
+    registered_conversation_turn_mock.mockReturnValue(null);
+    run_sort_conversation_flow_mock.mockReset();
+    fixed_action_slot("top_right").replaceChildren();
+    fixed_action_slot("bottom_centre").replaceChildren();
+    alert_spy = vi.spyOn(window, "alert").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    delete document.documentElement.dataset.thinkingVisualActive;
+    document.documentElement.style.overflow = "";
+    vi.clearAllMocks();
+    registered_conversation_turn_mock.mockReturnValue(null);
+    alert_spy.mockRestore();
+  });
+
+  it("navigates to technical_config once after a turn whose request receives HTTP 401", async () => {
+    write_stored_api_key("test-key");
+    registered_conversation_turn_mock.mockReturnValue({
+      result: (async () => {
+        remove_confirmed_invalid_API_key("test-key", api_error(401));
+        return { kind: "reply_failed", reply_status: { status: "access_rejected", http_status: 401, message: "invalid x-api-key" } };
+      })(),
+      settled: true,
+    });
+
+    const { navigate } = await render_capturing_navigate([tides]);
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: "technical_config" }));
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the active thinking visual's document markers after a turn whose request receives HTTP 401", async () => {
+    write_stored_api_key("test-key");
+    const pending = deferred<Conversation_turn_result>();
+    registered_conversation_turn_mock.mockReturnValue({ result: pending.promise, settled: false });
+
+    const { mount_point, navigate } = await render_capturing_navigate([tides]);
+    mount_point.querySelector<HTMLButtonElement>(".thinking-visual-shelf__button")!.click();
+    expect(document.documentElement.dataset.thinkingVisualActive).toBe("");
+
+    remove_confirmed_invalid_API_key("test-key", api_error(401));
+    pending.resolve({ kind: "reply_ready" });
+
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: "technical_config" }));
+    expect(document.documentElement.dataset.thinkingVisualActive).toBeUndefined();
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
+  });
+
+  it("alerts once and leaves this page's own navigate uncalled after a turn whose request receives HTTP 401 once the mount point's children have been replaced", async () => {
+    write_stored_api_key("test-key");
+    const pending = deferred<Conversation_turn_result>();
+    registered_conversation_turn_mock.mockReturnValue({ result: pending.promise, settled: false });
+
+    const { mount_point, navigate } = await render_capturing_navigate([tides]);
+    mount_point.replaceChildren();
+
+    remove_confirmed_invalid_API_key("test-key", api_error(401));
+    pending.resolve({
+      kind: "reply_failed",
+      reply_status: { status: "access_rejected", http_status: 401, message: "invalid x-api-key" },
+    });
+    await pending.promise;
+    // Checked after pending work has had a chance to run, not synchronously right after the resolve.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(alert_spy).toHaveBeenCalledTimes(1);
+    expect(read_stored_api_key()).toBeNull();
+    expect(navigate).not.toHaveBeenCalledWith({ name: "technical_config" });
+  });
+
+  it("shows the failed state and does not navigate to technical_config after a turn that fails with HTTP 403", async () => {
+    write_stored_api_key("test-key");
+    registered_conversation_turn_mock.mockReturnValue({
+      result: Promise.resolve({
+        kind: "reply_failed",
+        reply_status: { status: "access_rejected", http_status: 403, message: "denied" },
+      }),
+      settled: true,
+    });
+
+    const { mount_point, navigate } = await render_capturing_navigate([tides]);
+    await vi.waitFor(() => expect(waiting_kind_of(mount_point)).toBe("failed"));
+    // Checked after pending work has had a chance to run, not synchronously right after the settle.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(navigate).not.toHaveBeenCalledWith({ name: "technical_config" });
+    expect(read_stored_api_key()).toBe("test-key");
+  });
+
+  it("navigates to technical_config once after the Sort conversation action's flow resolves having removed the API key", async () => {
+    write_stored_api_key("test-key");
+    run_sort_conversation_flow_mock.mockImplementationOnce(async () => {
+      clear_stored_api_key();
+      return "cancelled";
+    });
+
+    const { navigate } = await render_capturing_navigate([tides]);
+    const sort_button = Array.from(fixed_action_slot("top_right").querySelectorAll("button")).find(
+      (button) => button.textContent === UI_strings_english.conversation.sort_conversation,
+    )!;
+    sort_button.click();
+
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: "technical_config" }));
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 });

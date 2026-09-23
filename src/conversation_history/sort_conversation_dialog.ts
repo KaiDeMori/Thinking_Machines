@@ -19,11 +19,14 @@ export type Sort_conversation_dialog_result =
   | { action: "sort"; title: string; summary: string; category: Sort_dialog_category }
   | { action: "cancel" };
 
+// A proposal whose request removed the API key closes the dialog, because the page leaves for technical_config next.
+export type Sort_dialog_proposal_outcome = Sort_proposal_outcome | { status: "API_key_removed" };
+
 export interface Sort_conversation_dialog_options {
   categories: readonly Stored_conversation_category[];
   // The stored fields of a conversation that already has a category; null opens with a proposal request instead.
   initial_values: Sort_dialog_initial_values | null;
-  request_proposal: () => Promise<Sort_proposal_outcome>;
+  request_proposal: () => Promise<Sort_dialog_proposal_outcome>;
 }
 
 // Category ids are UUIDs, so this option value can never collide with one.
@@ -131,6 +134,10 @@ export function open_sort_conversation_dialog(
       try {
         const outcome = await options.request_proposal();
         if (settled) return;
+        if (outcome.status === "API_key_removed") {
+          settle({ action: "cancel" });
+          return;
+        }
         if (outcome.status === "proposed") {
           apply_proposal(outcome.proposal);
           state_line.textContent = "";

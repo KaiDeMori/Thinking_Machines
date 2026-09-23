@@ -1,15 +1,23 @@
 import "fake-indexeddb/auto";
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import Anthropic from "@anthropic-ai/sdk";
+import type { APIError } from "@anthropic-ai/sdk";
 
 import { install_submit_shortcuts } from "@src/input_shortcuts";
+import { remove_confirmed_invalid_API_key } from "@src/anthropic/confirmed_invalid_API_key";
+import { classify_request_failure } from "@src/anthropic/model_response_outcome";
 import type { Message_create_params, Tool_use_block } from "@src/anthropic/anthropic_types";
 import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
 import { type Complete_meeting_turn, read_meeting } from "@src/storage/meeting_store";
 import { read_notebook } from "@src/storage/notebook_store";
 import { read_person_information } from "@src/storage/person_information_store";
-import { clear_stored_api_key, write_stored_api_key } from "@src/storage/technical_config_storage";
+import {
+  clear_stored_api_key,
+  read_stored_api_key,
+  write_stored_api_key,
+} from "@src/storage/technical_config_storage";
 import { create_user } from "@src/storage/user_store";
 import { fixed_action_slot } from "@src/ui/fixed_actions";
 
@@ -103,6 +111,22 @@ function reply_container_of(mount_point: HTMLElement): HTMLElement {
 
 function continue_button(): HTMLButtonElement {
   return fixed_action_slot("bottom_right").querySelector("button")!;
+}
+
+async function render_capturing_navigate(): Promise<{
+  mount_point: HTMLElement;
+  navigate: ReturnType<typeof vi.fn>;
+}> {
+  const mount_point = document.createElement("div");
+  document.body.append(mount_point);
+  const navigate = vi.fn();
+  render_meet_otis_step(mount_point, navigate);
+  await vi.waitFor(() => expect(mount_point.querySelector("textarea")).not.toBeNull());
+  return { mount_point, navigate };
+}
+
+function api_error(status: number, message = "denied"): APIError {
+  return new Anthropic.APIError(status, undefined, message, undefined, null);
 }
 
 // Writing .value directly fires no input event, so the disabled state does not follow it; this dispatches the same input event a real keystroke would.
@@ -576,5 +600,73 @@ describe("meet_otis_step — reload with a stored meeting", () => {
     expect(await read_meeting(user_id, "meet_otis")).not.toBeNull();
     expect(continue_button().hidden).toBe(false);
     expect(reply_container_of(mount_point).textContent?.trim()).toBe("Take care, and thank you for sitting with me.");
+  });
+});
+
+describe("meet_otis_step — a confirmed-invalid API key is removed", () => {
+  let user_id: string;
+  let alert_spy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    await reset_database();
+    user_id = create_user("Robin").user_id;
+    write_stored_api_key("test-key");
+    alert_spy = vi.spyOn(window, "alert").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.clearAllMocks();
+    alert_spy.mockRestore();
+  });
+
+  it("navigates to technical_config once and alerts once after a turn whose request receives HTTP 401 for the stored key", async () => {
+    const { mount_point, navigate } = await render_capturing_navigate();
+    run_otis_tool_turn_mock.mockImplementationOnce(async (api_key) => {
+      const error = api_error(401);
+      remove_confirmed_invalid_API_key(api_key, error);
+      return { ...classify_request_failure(error), entries: [], messages: [], message_id: null };
+    });
+
+    type_into(mount_point, "Hello Otis");
+    send_button_of(mount_point).click();
+    await wait_for_turn_to_settle(mount_point);
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith({ name: "technical_config" });
+    expect(alert_spy).toHaveBeenCalledTimes(1);
+    expect(await read_meeting(user_id, "meet_otis")).toBeNull();
+  });
+
+  it("does not navigate to technical_config, leaves the stored key unchanged, and restores the typed message after a turn whose request receives HTTP 403", async () => {
+    const { mount_point, navigate } = await render_capturing_navigate();
+    run_otis_tool_turn_mock.mockImplementationOnce(async (api_key) => {
+      const error = api_error(403);
+      remove_confirmed_invalid_API_key(api_key, error);
+      return { ...classify_request_failure(error), entries: [], messages: [], message_id: null };
+    });
+
+    type_into(mount_point, "Hello Otis");
+    send_button_of(mount_point).click();
+    await wait_for_turn_to_settle(mount_point);
+
+    expect(navigate).not.toHaveBeenCalledWith({ name: "technical_config" });
+    expect(read_stored_api_key()).toBe("test-key");
+    expect(prompt_input_of(mount_point).value).toBe("Hello Otis");
+  });
+
+  it("navigates to technical_config once for a Send with no stored API key", async () => {
+    clear_stored_api_key();
+    const { mount_point, navigate } = await render_capturing_navigate();
+
+    type_into(mount_point, "Hello Otis");
+    send_button_of(mount_point).click();
+    await wait_for_turn_to_settle(mount_point);
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith({ name: "technical_config" });
+    expect(run_otis_tool_turn_mock).not.toHaveBeenCalled();
   });
 });

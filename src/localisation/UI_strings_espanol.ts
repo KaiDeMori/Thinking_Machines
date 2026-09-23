@@ -168,6 +168,9 @@ export const UI_strings_espanol = {
     test: "Probar",
     testing_connection: "Probando la conexión con Anthropic…",
     invalid_key: "Anthropic ha rechazado esa clave (HTTP 401). Comprueba la clave e inténtalo de nuevo.",
+    API_key_removed_alert:
+      "La clave de API no es válida. Esto significa que Anthropic ya no acepta esta clave. Puedes " +
+      "volver a probar tu clave o introducir una nueva en la página Configuración técnica.",
     connection_failed: (detail) => `La conexión ha fallado. ${detail}`,
     caching_heading: "Caché",
     cache_label: "Caché de prompts",

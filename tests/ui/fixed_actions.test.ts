@@ -2,7 +2,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 import type { Route } from "@src/app_router";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
-import { read_active_conversation_pointer, set_active_conversation_pointer } from "@src/storage/session_state_store";
+import {
+  read_active_conversation_pointer,
+  save_onboarding_resume_step,
+  set_active_conversation_pointer,
+} from "@src/storage/session_state_store";
 import { read_unsent_prompt, save_unsent_prompt } from "@src/storage/unsent_prompt_store";
 import { create_user, read_current_user, update_current_user } from "@src/storage/user_store";
 import {
@@ -174,5 +178,32 @@ describe("fixed_actions — place_forward_step", () => {
     expect(button.classList.contains("fixed-action-forward-step")).toBe(true);
     button.click();
     expect(on_activate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("fixed_actions — technical_config's Home and Configuration gate", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("offers neither Home nor Configuration for a current user still inside onboarding (a saved resume step)", () => {
+    create_user("Robin");
+    save_onboarding_resume_step("meet_otis");
+    mount_route_fixed_actions({ name: "technical_config" }, () => {});
+    expect(labels_at("top_left")).toEqual([]);
+    expect(labels_at("top_right")).toEqual([]);
+  });
+
+  it("offers both Home and Configuration for a current user past onboarding, even with no stored API key", () => {
+    create_user("Robin");
+    mount_route_fixed_actions({ name: "technical_config" }, () => {});
+    expect(labels_at("top_left")).toEqual([home_label]);
+    expect(labels_at("top_right")).toEqual([configuration_label]);
+  });
+
+  it("offers neither Home nor Configuration with no current user", () => {
+    mount_route_fixed_actions({ name: "technical_config" }, () => {});
+    expect(labels_at("top_left")).toEqual([]);
+    expect(labels_at("top_right")).toEqual([]);
   });
 });

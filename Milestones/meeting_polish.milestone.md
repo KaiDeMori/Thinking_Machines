@@ -79,7 +79,7 @@ The person reaches Home only through the forward step, which shows once the meet
 
 ### A confirmed-invalid API key is removed
 
-State: `open`. Plan: none.
+State: `planned`. Plan: `Tasks/confirmed_invalid_API_key_is_removed.md`.
 
 On every request that uses the stored API key, a confirmed-invalid API key is removed from storage, a native dialog tells the person, and the app asks for an API key on `technical_config`.
 

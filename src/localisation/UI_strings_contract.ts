@@ -150,6 +150,7 @@ export interface UI_strings {
     test: string;
     testing_connection: string;
     invalid_key: string;
+    API_key_removed_alert: string;
     connection_failed: (detail: string) => string;
     caching_heading: string;
     cache_label: string;

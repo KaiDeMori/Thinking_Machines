@@ -3,6 +3,7 @@ import { otis_model_max_tokens, otis_thinking_type } from "../../anthropic/anthr
 import type { Tool } from "../../anthropic/anthropic_types";
 import type { Navigate } from "../../app_router";
 import { set_log_key } from "../../diagnostics/file_log";
+import { API_key_entry_needed } from "../API_key_entry";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
 import { render_meeting_opening } from "../../otis/meeting_opening";
@@ -273,6 +274,7 @@ async function initialize_meet_otis_step(
       }
       render_latest_reply();
       set_in_flight(false);
+      if (API_key_entry_needed(page_heading)) navigate({ name: "technical_config" });
     }
   }
 

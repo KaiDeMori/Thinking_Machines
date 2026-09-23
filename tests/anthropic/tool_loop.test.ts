@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import Anthropic from "@anthropic-ai/sdk";
+import type { APIError } from "@anthropic-ai/sdk";
 
 import {
   drive_tool_loop,
+  request_otis_reply,
   run_otis_tool_turn,
+  verify_api_key_connection,
   type Tool_result_payload,
 } from "@src/anthropic/anthropic_client_seam";
 import type {
@@ -13,12 +17,17 @@ import type {
   Tool_use_block,
 } from "@src/anthropic/anthropic_types";
 import { set_logging_enabled } from "@src/diagnostics/otis_log";
+import { read_stored_api_key, write_stored_api_key } from "@src/storage/technical_config_storage";
 
-const { create_mock } = vi.hoisted(() => ({ create_mock: vi.fn() }));
+const { create_mock, models_list_mock } = vi.hoisted(() => ({
+  create_mock: vi.fn(),
+  models_list_mock: vi.fn(),
+}));
 vi.mock("@anthropic-ai/sdk", async (import_original) => {
   const actual = await import_original<typeof import("@anthropic-ai/sdk")>();
   class Fake_anthropic {
     beta = { messages: { create: create_mock } };
+    models = { list: models_list_mock };
   }
   // Anthropic.APIError is inherited through BaseAnthropic's prototype chain, not an own property, so the static side is chained rather than copied — classify_request_failure's instanceof check still works for tests that never touch this fake client's create call.
   Object.setPrototypeOf(Fake_anthropic, actual.default);
@@ -452,5 +461,65 @@ describe("run_otis_tool_turn — the input_transformations console line", () => 
 
     expect(warn_spy).not.toHaveBeenCalled();
     warn_spy.mockRestore();
+  });
+});
+
+function api_error(status: number | undefined, message = "denied"): APIError {
+  return new Anthropic.APIError(status, undefined, message, undefined, null);
+}
+
+describe("anthropic_client_seam — a confirmed-invalid API key is removed", () => {
+  const request = {
+    model: "claude-fable-5-1",
+    max_tokens: 128,
+    messages: [{ role: "user", content: "hello" }],
+  } as unknown as Message_create_params;
+
+  beforeEach(() => {
+    create_mock.mockReset();
+    models_list_mock.mockReset();
+    window.localStorage.clear();
+    vi.spyOn(window, "alert").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("request_otis_reply removes the stored API key and reports access_rejected on an HTTP 401 the SDK request throws", async () => {
+    write_stored_api_key("test-key");
+    create_mock.mockRejectedValueOnce(api_error(401));
+
+    const outcome = await request_otis_reply("test-key", request);
+
+    expect(outcome.status).toBe("access_rejected");
+    if (outcome.status !== "access_rejected") throw new Error("unreachable");
+    expect(outcome.http_status).toBe(401);
+    expect(read_stored_api_key()).toBeNull();
+  });
+
+  it("run_otis_tool_turn removes the stored API key and reports access_rejected on an HTTP 401 in the first round", async () => {
+    write_stored_api_key("test-key");
+    create_mock.mockRejectedValueOnce(api_error(401));
+
+    const outcome = await run_otis_tool_turn("test-key", request, async () => ({ text: "", is_error: false }));
+
+    expect(outcome.status).toBe("access_rejected");
+    if (outcome.status !== "access_rejected") throw new Error("unreachable");
+    expect(outcome.http_status).toBe(401);
+    expect(read_stored_api_key()).toBeNull();
+  });
+
+  it("verify_api_key_connection leaves the stored key untouched and alerts nothing when the model listing throws HTTP 401", async () => {
+    write_stored_api_key("test-key");
+    models_list_mock.mockImplementation(() => {
+      throw api_error(401);
+    });
+
+    const outcome = await verify_api_key_connection("test-key");
+
+    expect(outcome).toEqual({ status: "invalid_api_key" });
+    expect(read_stored_api_key()).toBe("test-key");
+    expect(window.alert).not.toHaveBeenCalled();
   });
 });

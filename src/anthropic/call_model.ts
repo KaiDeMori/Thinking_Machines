@@ -2,6 +2,7 @@ import {
   create_anthropic_client,
   describe_request_failure,
 } from "./anthropic_client_seam";
+import { remove_confirmed_invalid_API_key } from "./confirmed_invalid_API_key";
 import {
   online_native_tools,
   otis_thinking_config,
@@ -99,6 +100,7 @@ export async function call_model(
     return { status: "message_ready", message };
   } catch (caught_error) {
     log_model_error({ round: 0, error: caught_error });
+    remove_confirmed_invalid_API_key(api_key, caught_error);
     const detail = describe_request_failure(caught_error);
     call_model_log.warn(`call_model failed — ${options.model}: ${detail}`, {
       instruction: preview_for_log(options.instruction, 120),

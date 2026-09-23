@@ -105,6 +105,25 @@ describe("technical_config_page — render_technical_config_page", () => {
   });
 });
 
+describe("technical_config_page — the API key input", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("is a text input with spellcheck off", () => {
+    const { page } = render();
+    const key_input = page.querySelector<HTMLInputElement>("#anthropic_api_key_input")!;
+    expect(key_input.type).toBe("text");
+    expect(key_input.spellcheck).toBe(false);
+  });
+
+  it("holds an empty value when no API key is stored", () => {
+    const { page } = render();
+    const key_input = page.querySelector<HTMLInputElement>("#anthropic_api_key_input")!;
+    expect(key_input.value).toBe("");
+  });
+});
+
 describe("technical_config_page — the hidden Model section", () => {
   beforeEach(() => {
     window.localStorage.clear();

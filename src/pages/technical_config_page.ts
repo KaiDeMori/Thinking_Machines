@@ -59,7 +59,8 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
 
   const api_key_input = document.createElement("input");
   api_key_input.id = "anthropic_api_key_input";
-  api_key_input.type = "password";
+  api_key_input.type = "text";
+  api_key_input.spellcheck = false;
   api_key_input.size = 60;
   api_key_input.autocomplete = "off";
   api_key_input.placeholder = "sk-ant-api03-…";

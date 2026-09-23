@@ -13,8 +13,8 @@ import {
 } from "../storage/conversation_store";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import { read_current_user } from "../storage/user_store";
-import { open_sort_conversation_dialog } from "./sort_conversation_dialog";
-import { request_sort_proposal, type Sort_proposal_outcome } from "./sort_proposal";
+import { open_sort_conversation_dialog, type Sort_dialog_proposal_outcome } from "./sort_conversation_dialog";
+import { request_sort_proposal } from "./sort_proposal";
 
 export type Sort_conversation_flow_result = "sorted" | "cancelled";
 
@@ -52,7 +52,7 @@ export async function run_sort_conversation_flow(conversation_id: string): Promi
   return "sorted";
 }
 
-async function request_proposal_for(conversation: Stored_conversation): Promise<Sort_proposal_outcome> {
+async function request_proposal_for(conversation: Stored_conversation): Promise<Sort_dialog_proposal_outcome> {
   const api_key = read_stored_api_key();
   if (!api_key) return { status: "failed", detail: current_UI_strings().conversation.no_api_key_detail };
   const [conversations, categories] = await Promise.all([
@@ -60,5 +60,7 @@ async function request_proposal_for(conversation: Stored_conversation): Promise<
     read_categories_for_user(conversation.user_id),
   ]);
   const language = language_hint_for_locale(resolve_locale_id(read_current_user()?.language ?? null));
-  return request_sort_proposal(api_key, conversation, conversations, categories, language);
+  const outcome = await request_sort_proposal(api_key, conversation, conversations, categories, language);
+  if (read_stored_api_key() === null) return { status: "API_key_removed" };
+  return outcome;
 }

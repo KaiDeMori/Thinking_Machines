@@ -17,6 +17,12 @@ describe("determine_initial_route", () => {
     expect(determine_initial_route()).toEqual({ name: "technical_config" });
   });
 
+  it("requires the API key ahead of a saved onboarding resume step", () => {
+    create_user("Robin");
+    save_onboarding_resume_step("meet_otis");
+    expect(determine_initial_route()).toEqual({ name: "technical_config" });
+  });
+
   it("begins onboarding at the language step once the key is set but no user exists", () => {
     write_stored_api_key("sk-ant-test");
     expect(determine_initial_route()).toEqual({ name: "onboarding", step: "language" });
