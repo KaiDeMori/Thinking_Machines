@@ -1,0 +1,20 @@
+.conversation-title-and-category {
+  margin: 0 0 var(--space-md);
+}
+
+/* Each line stays one line, cut with an ellipsis.
+   `overflow: hidden` also makes each line a block formatting context, so it ends at the edge of Otis's presence instead of running under it. */
+.conversation-title-and-category p {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conversation-title {
+  color: var(--color-ink);
+}
+
+.conversation-category {
+  color: var(--color-ink-soft);
+}

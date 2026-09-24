@@ -4,7 +4,10 @@ import { render_markdown_to_safe_html } from "../markdown/render_markdown";
 import type { Message_param } from "../anthropic/anthropic_types";
 import type { Navigate } from "../app_router";
 import { API_key_entry_needed } from "./API_key_entry";
-import { run_sort_conversation_flow } from "../conversation_history/sort_conversation_flow";
+import {
+  run_sort_conversation_flow,
+  type Sort_conversation_flow_result,
+} from "../conversation_history/sort_conversation_flow";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
 import {
@@ -14,6 +17,7 @@ import {
   type Stored_turn,
 } from "../storage/conversation_store";
 import { read_tool_results_for_turns, type Stored_tool_result } from "../storage/tool_result_store";
+import { create_conversation_title_and_category } from "./conversation_title_and_category";
 import { create_prompt_box } from "./prompt_box";
 import { create_turn_prompt } from "./turn_prompt";
 import {
@@ -95,6 +99,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   flip_forward_button.type = "button";
   flip_forward_button.textContent = "→";
   flip_controls.append(flip_back_button, position_label, flip_forward_button);
+
+  const title_and_category = create_conversation_title_and_category();
 
   // Otis looks away while it thinks and turns to the person once the reply is shown; the slot is absent when no representation is chosen.
   // It is the page's first child so that, as a float, its top edge is the heading's top edge.
@@ -319,16 +325,22 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
   async function handle_sort(): Promise<void> {
     sort_button.disabled = true;
+    let sort_result: Sort_conversation_flow_result;
     try {
-      await run_sort_conversation_flow(active_conversation_id);
+      sort_result = await run_sort_conversation_flow(active_conversation_id);
     } finally {
       sort_button.disabled = false;
+    }
+    if (sort_result === "sorted") {
+      const sorted = await read_active_conversation();
+      if (sorted) await title_and_category.show_title_and_category(sorted);
     }
     if (API_key_entry_needed(page_heading)) navigate({ name: "technical_config" });
   }
 
   async function reload_to_latest(): Promise<void> {
     const refreshed = await read_active_conversation();
+    if (refreshed) await title_and_category.show_title_and_category(refreshed);
     complete_turns = complete_turns_of(refreshed?.turns ?? []);
     tool_results_by_turn = await read_tool_results_for_turns(
       complete_turns.map((turn) => turn.turn_id),
@@ -358,10 +370,13 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     }
   }
 
+  await title_and_category.show_title_and_category(active_conversation);
+
   mount_point.append(
     otis_presence,
     page_heading,
     flip_controls,
+    title_and_category.element,
     conversation_view,
     waiting_area,
     prompt_box.container,

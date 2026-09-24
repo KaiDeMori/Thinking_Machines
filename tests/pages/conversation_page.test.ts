@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { APIError } from "@anthropic-ai/sdk";
 
 import type { Conversation_turn_result } from "@src/otis/conversation_turn";
+import type { Stored_conversation_category } from "@src/storage/conversation_category_store";
 import type { Stored_conversation, Stored_reply_status, Stored_turn } from "@src/storage/conversation_store";
 import { remove_confirmed_invalid_API_key } from "@src/anthropic/confirmed_invalid_API_key";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
@@ -17,6 +18,11 @@ vi.mock("@src/storage/conversation_store", async (import_original) => ({
 vi.mock("@src/storage/tool_result_store", async (import_original) => ({
   ...(await import_original<typeof import("@src/storage/tool_result_store")>()),
   read_tool_results_for_turns: vi.fn(async () => new Map()),
+}));
+
+vi.mock("@src/storage/conversation_category_store", async (import_original) => ({
+  ...(await import_original<typeof import("@src/storage/conversation_category_store")>()),
+  read_categories_for_user: vi.fn(async () => []),
 }));
 
 vi.mock("@src/otis/conversation_turn", () => ({
@@ -37,6 +43,7 @@ const { registered_conversation_turn, dismiss_conversation_turn_failure, start_c
   "@src/otis/conversation_turn"
 );
 const { run_sort_conversation_flow } = await import("@src/conversation_history/sort_conversation_flow");
+const { read_categories_for_user } = await import("@src/storage/conversation_category_store");
 const { render_conversation_page } = await import("@src/pages/conversation_page");
 const { create_user } = await import("@src/storage/user_store");
 const { fixed_action_slot } = await import("@src/ui/fixed_actions");
@@ -51,6 +58,7 @@ const registered_conversation_turn_mock = vi.mocked(registered_conversation_turn
 const dismiss_conversation_turn_failure_mock = vi.mocked(dismiss_conversation_turn_failure);
 const start_conversation_turn_mock = vi.mocked(start_conversation_turn);
 const run_sort_conversation_flow_mock = vi.mocked(run_sort_conversation_flow);
+const read_categories_for_user_mock = vi.mocked(read_categories_for_user);
 
 function turn(user_prompt: string, reply_text: string): Stored_turn {
   return {
@@ -78,7 +86,11 @@ function conversation(turns: Stored_turn[]): Stored_conversation {
 }
 
 async function render(turns: Stored_turn[]): Promise<HTMLElement> {
-  read_active_conversation_mock.mockResolvedValue(conversation(turns));
+  return render_stored(conversation(turns));
+}
+
+async function render_stored(stored: Stored_conversation): Promise<HTMLElement> {
+  read_active_conversation_mock.mockResolvedValue(stored);
   const mount_point = document.createElement("div");
   document.body.append(mount_point);
   render_conversation_page(mount_point, vi.fn());
@@ -234,6 +246,123 @@ describe("conversation_page — the turn's prompt on every page", () => {
     expect(mount_point.querySelector(".first-prompt")).toBeNull();
     flip_back(mount_point);
     expect(mount_point.querySelector(".first-prompt")).toBeNull();
+  });
+});
+
+const physics: Stored_conversation_category = {
+  category_id: "k1",
+  user_id: "u1",
+  name: "Physics",
+  created_at: "2026-03-12T12:00:00.000Z",
+};
+
+function sorted_conversation(turns: Stored_turn[], title: string, category_id: string): Stored_conversation {
+  return { ...conversation(turns), title, summary: "", category_id, sorted_at: "2026-03-13T12:00:00.000Z" };
+}
+
+function title_and_category_of(mount_point: HTMLElement): HTMLElement {
+  return mount_point.querySelector<HTMLElement>(".conversation-title-and-category")!;
+}
+
+function title_line_of(mount_point: HTMLElement): HTMLElement {
+  return title_and_category_of(mount_point).querySelector<HTMLElement>(".conversation-title")!;
+}
+
+function category_line_of(mount_point: HTMLElement): HTMLElement {
+  return title_and_category_of(mount_point).querySelector<HTMLElement>(".conversation-category")!;
+}
+
+describe("conversation_page — the conversation's title and category", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    create_user("Robin");
+    registered_conversation_turn_mock.mockReturnValue(null);
+    run_sort_conversation_flow_mock.mockReset();
+    read_categories_for_user_mock.mockResolvedValue([physics]);
+    fixed_action_slot("top_right").replaceChildren();
+    fixed_action_slot("bottom_centre").replaceChildren();
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.clearAllMocks();
+    registered_conversation_turn_mock.mockReturnValue(null);
+  });
+
+  it("shows Unsorted alone for an unsorted conversation, between the flip controls and the conversation view", async () => {
+    const mount_point = await render([tides]);
+    const block = title_and_category_of(mount_point);
+
+    expect(title_line_of(mount_point).hidden).toBe(true);
+    expect(category_line_of(mount_point).textContent).toBe(UI_strings_english.home.unsorted_heading);
+    expect(
+      mount_point.querySelector(".conversation-flip-controls")!.compareDocumentPosition(block) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      block.compareDocumentPosition(mount_point.querySelector(".conversation-view")!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("shows the title and the category name of a sorted conversation", async () => {
+    const mount_point = await render_stored(sorted_conversation([tides], "Tides", "k1"));
+    expect(title_line_of(mount_point).hidden).toBe(false);
+    expect(title_line_of(mount_point).textContent).toBe("Tides");
+    expect(category_line_of(mount_point).textContent).toBe("Physics");
+  });
+
+  it("keeps the block visible while a turn is thinking", async () => {
+    const pending = deferred<Conversation_turn_result>();
+    registered_conversation_turn_mock.mockReturnValue({ result: pending.promise, settled: false });
+
+    const mount_point = await render_stored(sorted_conversation([tides], "Tides", "k1"));
+    expect(waiting_kind_of(mount_point)).toBe("thinking");
+
+    const block = title_and_category_of(mount_point);
+    expect(block.hidden).toBe(false);
+    expect(block.closest(".is-invisible")).toBeNull();
+    expect(title_line_of(mount_point).textContent).toBe("Tides");
+    pending.resolve({ kind: "reply_ready" });
+  });
+
+  it("leaves both lines unchanged when the person flips back", async () => {
+    const mount_point = await render_stored(sorted_conversation([tides, moon], "Tides", "k1"));
+    flip_back(mount_point);
+    expect(title_line_of(mount_point).textContent).toBe("Tides");
+    expect(category_line_of(mount_point).textContent).toBe("Physics");
+  });
+
+  it("shows the new title and category once the Sort conversation flow has sorted the conversation", async () => {
+    const mount_point = await render([tides]);
+    run_sort_conversation_flow_mock.mockImplementationOnce(async () => {
+      read_active_conversation_mock.mockResolvedValue(sorted_conversation([tides], "Tides", "k1"));
+      return "sorted";
+    });
+
+    const sort_button = Array.from(fixed_action_slot("top_right").querySelectorAll("button")).find(
+      (button) => button.textContent === UI_strings_english.conversation.sort_conversation,
+    )!;
+    sort_button.click();
+
+    await vi.waitFor(() => expect(title_line_of(mount_point).textContent).toBe("Tides"));
+    expect(title_line_of(mount_point).hidden).toBe(false);
+    expect(category_line_of(mount_point).textContent).toBe("Physics");
+  });
+
+  it("shows a title that the re-read after Show me returns", async () => {
+    const ready_turn: Stored_turn = { ...moon, turn_status: "ready_to_reveal" };
+    const mount_point = await render([tides, ready_turn]);
+    await vi.waitFor(() => expect(waiting_kind_of(mount_point)).toBe("ready"));
+    expect(title_line_of(mount_point).hidden).toBe(true);
+
+    mark_turn_revealed_mock.mockImplementationOnce(async () => {
+      read_active_conversation_mock.mockResolvedValue(sorted_conversation([tides, moon], "Tides and the far side", "k1"));
+    });
+    fixed_action_slot("bottom_centre").querySelector<HTMLButtonElement>(".fixed-action-reveal")!.click();
+
+    await vi.waitFor(() => expect(title_line_of(mount_point).textContent).toBe("Tides and the far side"));
+    expect(category_line_of(mount_point).textContent).toBe("Physics");
   });
 });
 

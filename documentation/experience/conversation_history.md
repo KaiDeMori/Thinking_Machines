@@ -80,7 +80,7 @@ Unsorted
 
 ## Sorting a conversation
 
-**The action.** The fixed action "Sort conversation" in the top-right corner of the Conversation page, appended by the page the way it appends Show me to the bottom centre. Shown while no turn is in flight and at least one complete turn carries a reply; a conversation whose only complete turns are resolved failures has nothing to sort. On a conversation that already has a category the same action opens the dialog prefilled from the stored fields and makes no model call; "Propose again" then runs one. The flow around the dialog is `sort_conversation_flow.ts`: it reads the conversation and the categories, opens the dialog, and on "Sort conversation" creates the category if it is new and calls `sort_conversation`.
+**The action.** The fixed action "Sort conversation" in the top-right corner of the Conversation page, appended by the page the way it appends Show me to the bottom centre. Shown while no turn is in flight and at least one complete turn carries a reply; a conversation whose only complete turns are resolved failures has nothing to sort. On a conversation that already has a category the same action opens the dialog prefilled from the stored fields and makes no model call; "Propose again" then runs one. The flow around the dialog is `sort_conversation_flow.ts`: it reads the conversation and the categories, opens the dialog, and on "Sort conversation" creates the category if it is new and calls `sort_conversation`. When the flow returns `"sorted"`, the Conversation page reads the conversation again and shows the new title and category under its flip controls.
 
 **The dialog.** `sort_conversation_dialog.ts` with `sort_conversation_dialog.css`. A native `<dialog>` on the document, modal, in the app theme: Escape and a backdrop click cancel through one teardown path, and the dialog only reports its outcome while persistence stays with the flow.
 
@@ -188,7 +188,7 @@ Deletion stays the person's own act on Home. Otis never deletes.
 
 English and German (`platform/internationalisation.md`, Locale notes, for the German vocabulary).
 
-- `home` — the unsorted heading, the delete tooltip, the delete confirmation with the shelf title.
+- `home` — the unsorted heading, which is also the category line of an unsorted conversation on the Conversation page; the delete tooltip; the delete confirmation with the shelf title.
 - `conversation.sort_conversation` — the action label.
 - `sort_dialog` — heading, field labels, the "New category…" entry, the waiting line, the failure line, the three buttons, the two validation lines.
 - `conversation_history` — the three statement sentences.

@@ -68,11 +68,12 @@
   clear: both;
 }
 
-/* The wide column widens the conversation, not the page: the heading and the flip controls keep the reading column's width and position, centred on the same axis, so they sit exactly where they sit in the narrow column and on every other page.
+/* The wide column widens the conversation, not the page: the heading, the flip controls, and the title and category keep the reading column's width and position, centred on the same axis, so each sits exactly where it sits in the narrow column and the heading where it sits on every other page.
    The float cannot centre through auto margins, so it gets the same arithmetic as a right margin: half of whatever the column is wider than the reading column, floored at zero.
    The attribute exists only on Conversation start and the Conversation, so the heading rule reaches no other page. */
 :root[data-wide-column] #app > h1,
-:root[data-wide-column] #app > .conversation-flip-controls {
+:root[data-wide-column] #app > .conversation-flip-controls,
+:root[data-wide-column] #app > .conversation-title-and-category {
   max-width: calc(var(--measure) - 2 * var(--space-lg));
   margin-inline: auto;
 }
