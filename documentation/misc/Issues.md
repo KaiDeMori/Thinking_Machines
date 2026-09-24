@@ -97,3 +97,7 @@ To ameliorate the last few "friction points", Otis has a powerful tool that let'
 ## One real open point
 
 Currently, the only way to get from page 1000 to page 1 is by clicking "back" 999 times 😅. We will find a better solution for this in the future, but so far no user has reached a conversation length that made the navigation a problem.
+
+# "Chat" must leave the Otis
+
+remove all appearances of the word "chat". This needs a working persistence layer migration path, since the marker (that is already in archives) contains the word.
