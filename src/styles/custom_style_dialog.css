@@ -63,6 +63,7 @@
 
 .custom-style-dialog__hotkey-row {
   display: flex;
+  justify-content: center;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -78,17 +79,22 @@
   background: #ffffff;
   color: #1a1a1a;
   text-align: center;
+  text-transform: uppercase;
 }
 
 .custom-style-dialog__hotkey[data-rejected="true"] {
   border-color: #b3261e;
 }
 
+.custom-style-dialog__hotkey[data-rejected="true"]:focus-visible {
+  outline: 2px solid #b3261e;
+}
+
 .custom-style-dialog__actions {
   display: flex;
+  justify-content: space-between;
   gap: 8px;
   align-items: center;
-  justify-content: flex-end;
   width: 100%;
 }
 
