@@ -31,6 +31,7 @@ Keyboard:
 - `Ctrl+Enter` in a multi-line field sends it. `Enter` alone inserts a line break.
 - `Ctrl+Enter` outside a text field presses `Send` on every page that has one, while `Send` is available and no dialog is open.
 - `Enter` presses the button that has the focus. `Show me` has the focus as soon as it appears, so `Enter` shows a ready reply.
+- While a reply is being prepared, the key a visual's button shows starts that thinking visual, without `Ctrl`, `Alt`, or `Cmd`. The keys do nothing while a visual is running or the diagnostics log is open; Thinking visuals describes them.
 - After a reply is shown, and after a turn has failed, the focus is in the prompt box, so typing goes there.
 - `Anthropic API Key` shows a long API key over several lines but takes no line break: `Enter` and `Ctrl+Enter` both press `Test`.
 - `Escape` leaves a thinking visual, minimizes a maximized prompt box, cancels a dialog, and closes the diagnostics log.
@@ -110,6 +111,8 @@ The time between `Send` and the ready reply is the time Otis works. For that tim
 `Escape` returns from a visual to the waiting screen while the reply is still being prepared. When the reply is ready, the scene settles into a rest state; that change is the signal, and `Show me` appears within the scene.
 
 `Blank screen` is the plainest visual: a veil in a single colour over the page. The colour control in the bottom-left corner of the veil changes the colour. The remaining visuals are animated scenes; each explains itself when chosen.
+
+Each button of the visuals shows the key that starts it: the letter in bold within its name, or the key in parentheses after a name that does not contain it. The keys of the buttons that come with Otis are fixed: `B` for `Blank screen`, `C` for `Cartoon`, `F` for `Fluffy`, `T` for `Turbulent`, `G` for `Gooey`, `N` for `Natural`, and `W` for `Natural (WebGL)`. A style saved inside a scene takes its key from the field `Hotkey` when it is saved, or has none while the field is empty. The key is one letter or one digit. `Save` is unavailable while the field holds a key another button already uses or any other character; the field then has a red border.
 
 ## Configuration
 

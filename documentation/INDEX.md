@@ -9,7 +9,7 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 - `experience/application_flow.md` — the whole journey, the pages and navigation, and the flow diagrams.
 - `experience/interaction_loop.md` — the intent buttons, the human-initiates rule, and the escape hatches.
 - `experience/thinking_time.md` — the deferred reveal and the three thinking visuals.
-- `experience/thinking_visuals.md` — the visual worlds, the shelf of styles, custom styles, watch time, and the earned clouds intent (all built).
+- `experience/thinking_visuals.md` — the visual worlds, the shelf of styles and its hotkeys, custom styles, watch time, and the earned clouds intent (all built).
 - `experience/cloud_worlds_consolidation.md` — the shared architecture behind the cloud worlds: the meadow, the frame loop, the panels, the CSS shadow boundary, and the two fractal engines (SVG and WebGL).
 - `experience/custom_styles_plan.md` — the user-saved custom styles: the wrapper, the store and cache, the emblem, the dialog, and the controller.
 - `experience/conversation_history.md` — the conversation history: the vocabulary, the principles, the shelf's categories and unsorted region, the delete control, the sort dialog and its proposal call, Otis's read tools with their caps and frame line, and the earned "What have we talked about?" intent with its write tools.
