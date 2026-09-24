@@ -29,10 +29,16 @@ export function create_conversation_title_and_category(): Conversation_title_and
             (candidate) => candidate.category_id === conversation.category_id,
           );
 
-    title_element.textContent = title;
-    title_element.hidden = title === "";
+    const text = current_UI_strings();
     // A category_id that names no category of the user counts as unsorted, the rule the shelf applies, so the line never stays empty.
-    category_element.textContent = category ? category.name : current_UI_strings().home.unsorted_heading;
+    const category_name = category ? category.name : text.home.unsorted_heading;
+
+    // Each line cuts a long text with an ellipsis; the tooltip names the line and carries the whole of its text beneath.
+    category_element.textContent = category_name;
+    category_element.title = `${text.sort_dialog.category_label}\n${category_name}`;
+    title_element.textContent = title;
+    title_element.title = `${text.sort_dialog.title_label}\n${title}`;
+    title_element.hidden = title === "";
   }
 
   return { element, show_title_and_category };

@@ -290,18 +290,16 @@ describe("conversation_page — the conversation's title and category", () => {
     registered_conversation_turn_mock.mockReturnValue(null);
   });
 
-  it("shows Unsorted alone for an unsorted conversation, between the flip controls and the conversation view", async () => {
+  it("shows Unsorted alone for an unsorted conversation, between the heading and the flip controls", async () => {
     const mount_point = await render([tides]);
     const block = title_and_category_of(mount_point);
 
     expect(title_line_of(mount_point).hidden).toBe(true);
     expect(category_line_of(mount_point).textContent).toBe(UI_strings_english.home.unsorted_heading);
+    expect(mount_point.querySelector("h1")!.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
-      mount_point.querySelector(".conversation-flip-controls")!.compareDocumentPosition(block) &
+      block.compareDocumentPosition(mount_point.querySelector(".conversation-flip-controls")!) &
         Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      block.compareDocumentPosition(mount_point.querySelector(".conversation-view")!) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

@@ -77,6 +77,25 @@ describe("conversation_title_and_category", () => {
     expect(read_categories_for_user_mock).toHaveBeenCalledWith("u1");
   });
 
+  it("names each line in its tooltip and carries the whole text beneath", async () => {
+    const title_and_category = create_conversation_title_and_category();
+    await title_and_category.show_title_and_category(sorted_conversation("Tides", "k1"));
+
+    expect(category_line_of(title_and_category.element).title).toBe(
+      `${UI_strings_english.sort_dialog.category_label}\nPhysics`,
+    );
+    expect(title_line_of(title_and_category.element).title).toBe(`${UI_strings_english.sort_dialog.title_label}\nTides`);
+  });
+
+  it("names the category line in its tooltip for an unsorted conversation too", async () => {
+    const title_and_category = create_conversation_title_and_category();
+    await title_and_category.show_title_and_category(unsorted_conversation());
+
+    expect(category_line_of(title_and_category.element).title).toBe(
+      `${UI_strings_english.sort_dialog.category_label}\n${UI_strings_english.home.unsorted_heading}`,
+    );
+  });
+
   it("puts the category line above the title line", () => {
     const element = create_conversation_title_and_category().element;
     expect(

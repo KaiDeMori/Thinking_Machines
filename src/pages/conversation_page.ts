@@ -375,8 +375,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   mount_point.append(
     otis_presence,
     page_heading,
-    flip_controls,
     title_and_category.element,
+    flip_controls,
     conversation_view,
     waiting_area,
     prompt_box.container,

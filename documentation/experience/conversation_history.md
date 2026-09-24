@@ -190,7 +190,7 @@ English and German (`platform/internationalisation.md`, Locale notes, for the Ge
 
 - `home` — the unsorted heading, which is also the category line of an unsorted conversation on the Conversation page; the delete tooltip; the delete confirmation with the shelf title.
 - `conversation.sort_conversation` — the action label.
-- `sort_dialog` — heading, field labels, the "New category…" entry, the waiting line, the failure line, the three buttons, the two validation lines.
+- `sort_dialog` — heading, field labels (the title and category labels also name the Conversation page's title and category lines in their tooltips), the "New category…" entry, the waiting line, the failure line, the three buttons, the two validation lines.
 - `conversation_history` — the three statement sentences.
 - `conversation_start.intent_questions.talked_about` — "What have we talked about?".
 
