@@ -29,6 +29,9 @@ Keyboard:
 
 - `Enter` in a single-line field activates the field's button.
 - `Ctrl+Enter` in a multi-line field sends it. `Enter` alone inserts a line break.
+- `Ctrl+Enter` outside a text field presses `Send` on every page that has one, while `Send` is available and no dialog is open.
+- `Enter` presses the button that has the focus. `Show me` has the focus as soon as it appears, so `Enter` shows a ready reply.
+- After a reply is shown, and after a turn has failed, the focus is in the prompt box, so typing goes there.
 - `Anthropic API Key` shows a long API key over several lines but takes no line break: `Enter` and `Ctrl+Enter` both press `Test`.
 - `Escape` leaves a thinking visual, minimizes a maximized prompt box, cancels a dialog, and closes the diagnostics log.
 - `Ctrl+Shift+F` opens the diagnostics log on any page.

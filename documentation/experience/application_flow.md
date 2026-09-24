@@ -94,7 +94,7 @@ First startup is the only path that chains technical setup → preload → the i
 
 ## Structure
 
-One `render_*` function per step in its own file under `src/pages/`; the router swaps it into the mount point. The prompt box (the unsent prompt, Send, starting the turn) is shared, so it lives in its own module (`src/pages/prompt_box.ts`) that both Conversation start and Conversation compose. It carries its own size toggle (Column width and prompt box size, below). Its Send is disabled while the textarea holds nothing but whitespace and while `handle_send` runs (`send_button_disabled`, `src/ui/send_button_state.ts`, the rule meet-Otis's Send shares), and the submit shortcut skips a disabled Send (`handle_keydown`, `src/input_shortcuts.ts`).
+One `render_*` function per step in its own file under `src/pages/`; the router swaps it into the mount point. The prompt box (the unsent prompt, Send, starting the turn) is shared, so it lives in its own module (`src/pages/prompt_box.ts`) that both Conversation start and Conversation compose. It carries its own size toggle (Column width and prompt box size, below). Its Send is disabled while the textarea holds nothing but whitespace and while `handle_send` runs (`send_button_disabled`, `src/ui/send_button_state.ts`, the rule meet-Otis's Send shares), and the submit shortcut skips a disabled Send (`handle_keydown`, `src/input_shortcuts.ts`). Ctrl+Enter outside a text field presses the page's send button, the prompt box's Send or meet-Otis's, both marked `data-send-shortcut`, while it is visible and enabled and no `<dialog>` is open (`send_from_anywhere`, `src/input_shortcuts.ts`); a focused text field keeps its own Ctrl+Enter.
 
 ## Conversation start
 
@@ -130,6 +130,18 @@ Between the heading and the flip controls, beside the presence, the conversation
 On every page, the first page included, the prompt the reply answers stands above it: the turn's own `user_prompt`, verbatim and as plain text, never through the markdown renderer, since a prompt was never authored as markdown (`src/pages/turn_prompt.ts`, `turn_prompt.css`). The box opens collapsed on every page, and its expanded state is never remembered. Collapsed, the whole prompt runs as one line, cut with an ellipsis where text is hidden. A chevron at the box's top-right corner toggles it, with the prompt box's icons (`chevron_down.svg` while collapsed, `chevron_up.svg` while expanded) and no tooltip; it is always shown, also for a prompt that fits on one line, and only the chevron toggles the box, so selecting text in the prompt never does. Expanded, the person's line breaks return and the box grows with the prompt up to `--turn-prompt-expanded-max-height` (`theme_tokens.css`), scrolling beyond it.
 
 Every page is written through one function, so the flip view and the reveal moment cannot drift apart. The one navigation the person takes out of a conversation is the **Home** fixed action, which clears the active-conversation pointer and leaves the conversation's unsent prompt in place. The page itself leaves for the Technical config page when no API key is stored once it has rendered a settled turn (`API_key_entry_needed`, `src/pages/API_key_entry.ts`): it deactivates a running thinking visual first and keeps the active-conversation pointer, so a successful test reopens the conversation with its unsent prompt. A page the person has left is detached from the document and never navigates. To start a different conversation, return to Home first.
+
+### Focus
+
+The page owns focus for its states (`apply_focus_target`, `src/pages/conversation_page.ts`). Each state names the element that holds focus on the latest page:
+
+- ready, with no thinking visual running — Show me. It takes focus when it appears, also when the person moved focus elsewhere during the wait, so Enter reveals the reply.
+- idle and failed — the prompt box's textarea, focused without scrolling (`focus_input_without_scrolling`), so reading starts at the top and typing goes into the box.
+- thinking — none.
+
+An older page names none. The target applies when a state begins (`render_waiting_area`), when the page opens idle, and when flipping forward reaches the latest page. Whenever a view change hides the element that holds focus — the prompt box at Send, the shelf when the reply is ready, Show me at the reveal, the prompt box on an older page — focus moves to the state's element, or is released with `blur()` when the state names none. Focus never stays on a hidden element.
+
+Show me keeps focus against a click into nothing: a blur without a new focus target puts focus back on it, on the page and in the thinking-visual overlay alike. Moving focus to another control leaves it there. Leaving a thinking visual hands the element focused before it opened to the page (the overlay's `return_focus`): the page returns focus to it while it is shown and applies the state's element otherwise, so Escape after the reply is ready lands on the page's Show me.
 
 ### Sorting a conversation
 

@@ -23,7 +23,7 @@ The shelf offers (`thinking_visuals` in `src/thinking_visuals/thinking_visual_ca
 
 Three further visuals are built but parked out of the shelf for the tester release, held in `parked_thinking_visuals` and still reachable in the dev gallery: **Animated typography** (Aa) — salient words from the conversation, animated over the theme background; **Away** (☕) — the theme background plus a gentle suggestion to leave entirely; **Soundscape** (🎧) — one listening suggestion. Moving an entry back into `thinking_visuals` offers it again.
 
-While a visual is active the page's fixed actions are hidden beneath it; the overlay's own reveal button is the one Show me.
+While a visual is active the page's fixed actions are hidden beneath it; the overlay's own reveal button is the one Show me. It takes focus when the reply arrives, and a click into the visual that would move focus to nothing puts it back. Leaving the visual hands the element focused before it opened to the host page (`return_focus`, `thinking_visual_overlay.ts`), which returns focus to it while it is shown and otherwise applies its own focus rule, so focus never lands on a shelf button the page has hidden meanwhile.
 
 Each visual moves through **start** (synchronous, drawn immediately), **run** (the wait itself, the only place slow work lives), and **finish** (the reply has arrived: a transition to a rest state). Finish never reveals the response — it only signals, calmly, that the answer is here (the ambient readiness cue). Leaving a visual, via Show me or ESC, tears it down.
 
