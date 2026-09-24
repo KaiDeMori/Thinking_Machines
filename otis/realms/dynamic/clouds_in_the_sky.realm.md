@@ -8,4 +8,4 @@ The clouds are a live scene: a drifting sky over a meadow that grows underneath,
 
 **Two keys open the panels.** Press **C** for the **Clouds** panel (the sky) and **M** for the **Meadow** panel (what grows below). Each is a UI to adjust parameters; press the same key again to close it.
 
-**E switches to Expert-Mode.** Press **E** and the additional expert-controls appear in the two control panels. Press E again and they disappear.
+**E switches to Expert mode.** Press **E** and the additional expert-controls appear in the two control panels. Press E again and they disappear. Each cloud scene remembers the choice on its own, also for next time.
