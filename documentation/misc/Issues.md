@@ -73,3 +73,6 @@ As usual, we play with open cards, so this would be explained in the manual (whi
 
 Basically it will be a special pre-prompt in Otis-register that just tells it to clean it up. As usual: We would start the exact prompt on a first "bestguesstimate" and iterate from there. As we have done so many times already 😆.
 
+# The hardest philosophical question ever
+
+Should we make it possible for the user to change Otis' name?
