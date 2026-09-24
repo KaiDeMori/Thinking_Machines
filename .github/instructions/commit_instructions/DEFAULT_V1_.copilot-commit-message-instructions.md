@@ -8,21 +8,24 @@ Before writing the commit message, classify the diff by the changed files and vi
 
 ## `Status.md`
 
-Special hint: if the commit contains a `Status.md` file, you can almost exclusively rely on that. Use the numbering/step schema if available.
-`Status.md` commit are always either `plan` or `code`.
+`Status.md` names the current milestone and step. It describes the project, not the commit.
+
+- Never take the message from the text of `Status.md`. Describe what the diff of the other files changes.
+- When `Status.md` changes together with other files, the current step name may serve as the topic.
+- A commit that changes only `Status.md` is `plan`, and its message names the new step: `plan: Status — Set current step to <step name>`.
 
 ## Required Category Decision
 
-Pick the first matching category from this list:
+Decide the category by these rules, in this order:
 
-- `minor`: tiny text, typo, punctuation, numbering, or formatting changes only.
-- `plan`: planning, task, design, decision, or implementation-plan work.
-- `docs`: documentation or code comments only, excluding planning work.
-- `code`: implementation, runtime, test, asset, wiring, refactoring, file move, file deletion, fix, or feature work.
+1. `minor`: only typos, punctuation, whitespace, numbering, or formatting changed, in any file. A changed value, name, string, or line of logic is never `minor`.
+2. `code`: a file that is not markdown changed beyond its comments. This includes mixed commits of markdown and other files.
+3. `plan`: every changed file is markdown, and a changed file or heading refers to planning work.
+4. `docs`: every other change to documentation or to code comments only.
 
 Planning work has priority over documentation. A markdown-only commit is not automatically `docs`. A markdown-only commit must be `minor`, `plan`, or `docs`, never `code`.
 
-Use `plan` when any changed file or changed heading clearly refers to planning work. Strong signals include filenames or paths containing:
+In a markdown-only commit, use `plan` when any changed file or changed heading clearly refers to planning work. Strong signals include filenames or paths containing:
 
 - `plan`
 - `task`
@@ -69,7 +72,6 @@ minor
 Use this for planning, task, design, or decision work.
 
 This includes planning markdown, task lists, design notes, implementation plans, refactoring plans, and planning updates for already implemented code.
-Most commits fall into this category.
 
 ## docs
 
@@ -89,9 +91,9 @@ Use `code` for mixed commits that include any non-documentation implementation c
 
 ## Subject Rules
 
-- Pick one category only.
+- Write exactly one subject line, with one category and one topic. Never join several subjects into one line.
+- When the commit does more than one thing, the subject names the largest change and the body lists the others.
 - Use `plan` before `docs`.
-- Use `code` only after ruling out `minor`, `plan`, and `docs`, and only when the diff includes an implementation/runtime/test/asset/file operation change.
 - Make `topic` one to three words.
 - Prefer a literal plan title, feature name, system name, document topic, or local project term.
 - Never use filenames in the subject. The changed files are already visible in Git.
@@ -127,12 +129,29 @@ Banned filler includes:
 - `cleanup`
 - `misc`
 - `to clarify`
+- `details`
+- `related`
+- `various`
+- `functionality`
+
+`Update` needs a concrete object and says what the new state is. Prefer a precise verb: add, remove, rename, move, replace, set.
 
 ## Body Rules
 
-Add a body only when the diff needs extra factual context.
+Add a body when the commit does more than one thing. The body lists every change the subject does not name, one line each:
 
-Keep body lines factual, specific, and grounded in observable edits. Do not use the body to explain motivation, expected benefit, or speculation.
+```text
+- <topic>: <change>
+```
+
+Always list these in the body, however small they look:
+
+- a changed constant, flag, or setting value, with the old and the new value
+- an added, removed, or renamed field of stored data
+- a changed dependency version
+- an added, deleted, or moved file
+
+Body lines follow the wording rules of the subject and may name identifiers. Keep them factual and grounded in observable edits. Do not use the body to explain motivation, expected benefit, or speculation.
 
 ## Good Examples
 
@@ -160,7 +179,36 @@ code: Report — Add accelerometer summary
 code: Files — Move image tools
 ```
 
+```text
+plan: Status — Set current step to Export polish
+```
+
+```text
+code: Export — Add zip download
+
+- Settings: add optional export_format field to stored settings
+- Debug: export_debug_mode false → true
+```
+
 ## Bad Examples
+
+```text
+code: Users — Implement user deletion
+```
+
+The diff changes only `Status.md`. Describe the diff, never the work `Status.md` reports. Use `plan: Status — Set current step to <step name>`.
+
+```text
+code: Store — Export key constant code: Tests — Add restore tests
+```
+
+Write one subject line only. List further changes in the body.
+
+```text
+plan: Export — Update handling details
+```
+
+Name what changed. `details`, `handling`, and `related` say nothing on their own.
 
 ```text
 code: Planning — Update implementation plan
