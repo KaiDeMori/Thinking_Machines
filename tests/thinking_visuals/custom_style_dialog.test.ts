@@ -51,6 +51,12 @@ function type_into(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+function press_in(input: HTMLInputElement, key: string, modifiers: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...modifiers });
+  input.dispatchEvent(event);
+  return event;
+}
+
 afterEach(() => {
   document.body.replaceChildren();
 });
@@ -123,6 +129,52 @@ describe("custom_style_dialog — the hotkey row", () => {
     expect(dialog.hotkey_input.dataset.rejected).toBe("false");
     expect(dialog.hotkey_message.textContent).toBe("");
     expect(dialog.save_button.disabled).toBe(false);
+    dialog.cancel_button.click();
+  });
+
+  it("replaces the held hotkey with a pressed free letter", () => {
+    const dialog = open_dialog({ mode: "edit", initial_display_name: "Cool", initial_hotkey: "q" });
+    const event = press_in(dialog.hotkey_input, "x");
+    expect(event.defaultPrevented).toBe(true);
+    expect(dialog.hotkey_input.value).toBe("x");
+    expect(dialog.hotkey_input.dataset.rejected).toBe("false");
+    expect(dialog.hotkey_message.textContent).toBe("");
+    expect(dialog.save_button.disabled).toBe(false);
+    dialog.cancel_button.click();
+  });
+
+  it("replaces the held hotkey with a pressed taken letter and names its button", () => {
+    const dialog = open_dialog({ mode: "edit", initial_display_name: "Cool", initial_hotkey: "q" });
+    press_in(dialog.hotkey_input, "c");
+    expect(dialog.hotkey_input.value).toBe("c");
+    expect(dialog.hotkey_message.textContent).toBe("Already used by Cartoon.");
+    expect(dialog.save_button.disabled).toBe(true);
+    dialog.cancel_button.click();
+  });
+
+  it("replaces the held hotkey with a pressed character that is neither a letter nor a digit and says so", () => {
+    const dialog = open_dialog({ mode: "edit", initial_display_name: "Cool", initial_hotkey: "q" });
+    press_in(dialog.hotkey_input, "/");
+    expect(dialog.hotkey_input.value).toBe("/");
+    expect(dialog.hotkey_message.textContent).toBe("Letters and digits only.");
+    dialog.cancel_button.click();
+  });
+
+  it("empties the field on Backspace and on Delete", () => {
+    const dialog = open_dialog({ mode: "edit", initial_display_name: "Cool", initial_hotkey: "q" });
+    expect(press_in(dialog.hotkey_input, "Backspace").defaultPrevented).toBe(true);
+    expect(dialog.hotkey_input.value).toBe("");
+    dialog.hotkey_input.value = "q";
+    press_in(dialog.hotkey_input, "Delete");
+    expect(dialog.hotkey_input.value).toBe("");
+    dialog.cancel_button.click();
+  });
+
+  it("leaves Tab and a press with Ctrl to the browser", () => {
+    const dialog = open_dialog({ mode: "edit", initial_display_name: "Cool", initial_hotkey: "q" });
+    expect(press_in(dialog.hotkey_input, "Tab").defaultPrevented).toBe(false);
+    expect(press_in(dialog.hotkey_input, "v", { ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(dialog.hotkey_input.value).toBe("q");
     dialog.cancel_button.click();
   });
 

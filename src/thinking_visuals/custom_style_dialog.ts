@@ -25,6 +25,15 @@ export type Custom_style_dialog_result =
 
 const name_placeholder = "<Title>";
 
+type Hotkey_field_action = { kind: "replace"; character: string } | { kind: "clear" };
+
+// The field records a key press rather than taking typed text: every single character replaces what it holds, so a new key never waits for the old one to be deleted. Named keys such as Tab, Enter, and Escape keep their own behaviour.
+function hotkey_field_action_for(event: KeyboardEvent): Hotkey_field_action | null {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return null;
+  if (event.key === "Backspace" || event.key === "Delete") return { kind: "clear" };
+  return Array.from(event.key).length === 1 ? { kind: "replace", character: event.key } : null;
+}
+
 function is_rejection(verdict: Hotkey_entry_verdict): boolean {
   return verdict.kind === "taken" || verdict.kind === "not_letter_or_digit";
 }
@@ -171,11 +180,20 @@ export function open_custom_style_dialog(
       refresh_save_enabled();
       reset_delete_confirm();
     });
-    hotkey_input.addEventListener("input", () => {
+    function handle_hotkey_change(): void {
       refresh_hotkey_feedback();
       refresh_save_enabled();
       reset_delete_confirm();
+    }
+
+    hotkey_input.addEventListener("keydown", (event) => {
+      const action = hotkey_field_action_for(event);
+      if (action === null) return;
+      event.preventDefault();
+      hotkey_input.value = action.kind === "replace" ? action.character : "";
+      handle_hotkey_change();
     });
+    hotkey_input.addEventListener("input", handle_hotkey_change);
     cancel_button.addEventListener("click", () => settle({ action: "cancel" }));
     save_button.addEventListener("click", async () => {
       if (save_button.disabled) return;

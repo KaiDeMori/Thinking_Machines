@@ -90,15 +90,14 @@
   outline: 2px solid #b3261e;
 }
 
+/* One line is always reserved, so the card keeps its size whether or not a message shows. The dialog sizes itself to its content; contain: inline-size keeps a long style name in the message from widening it, and that name wraps instead, which needs the explicit width. */
 .custom-style-dialog__hotkey-message {
   margin: 0;
+  width: 100%;
+  min-height: 1lh;
+  contain: inline-size;
   color: #b3261e;
   text-align: center;
-}
-
-/* The line is emptied rather than removed; without this rule an empty line keeps its place in the card. */
-.custom-style-dialog__hotkey-message:empty {
-  display: none;
 }
 
 .custom-style-dialog__actions {
