@@ -77,6 +77,13 @@ describe("conversation_title_and_category", () => {
     expect(read_categories_for_user_mock).toHaveBeenCalledWith("u1");
   });
 
+  it("puts the category line above the title line", () => {
+    const element = create_conversation_title_and_category().element;
+    expect(
+      category_line_of(element).compareDocumentPosition(title_line_of(element)) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("shows Unsorted alone for an unsorted conversation, without reading the categories", async () => {
     const title_and_category = create_conversation_title_and_category();
     await title_and_category.show_title_and_category(unsorted_conversation());

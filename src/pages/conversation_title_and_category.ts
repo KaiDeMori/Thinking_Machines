@@ -18,7 +18,7 @@ export function create_conversation_title_and_category(): Conversation_title_and
   const category_element = document.createElement("p");
   category_element.className = "conversation-category";
 
-  element.append(title_element, category_element);
+  element.append(category_element, title_element);
 
   async function show_title_and_category(conversation: Stored_conversation): Promise<void> {
     const title = conversation.title?.trim() ?? "";
