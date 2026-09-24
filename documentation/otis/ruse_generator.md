@@ -45,8 +45,8 @@ Refusal is the shared primitive: `call_model` classifies a provider refusal as i
 
 ## Renderings
 
-- **to_user** — the `faulty_statement`, one verbatim block, nothing else, shown at the call's position before Otis's reply text.
-- **to_otis** — state-specific. The success rendering is the briefing (the secret side: `correct_statement`, `altered_fact`, plus the running instructions), then the sources, then the on-screen statement as a `wrap_shown_in_chat` block, last — right before Otis's reply. The chat legend carries the "already on screen, speak after it" rule, so the rendering never repeats it. Each failure state renders its own authored section.
+- **to_user** — the `faulty_statement`, one verbatim block, nothing else, shown ahead of Otis's reply, with the turn's other statement blocks in call order (`compose_turn_html`, `conversation_page.ts`).
+- **to_otis** — state-specific. The success rendering is the briefing (the secret side: `correct_statement`, `altered_fact`, plus the running instructions), then the sources, then the on-screen statement as a `wrap_shown_in_chat` block, last — right before Otis's reply. The chat legend carries the "the person reads it right before your reply — speak after it" rule, so the rendering never repeats it. Each failure state renders its own authored section.
 
 The wrapped statement is the same field `to_user` projects, so the on-screen copy and Otis's copy are identical by construction (`string_templating.md`, the `<shown_in_chat>` marker).
 
