@@ -13,6 +13,7 @@ export interface Custom_style_entry {
   style_id: string;
   world_id: string;
   display_name: string;
+  hotkey?: string;
   created_at: string;
   origin: "user";
   image_url: string;
@@ -44,6 +45,7 @@ function project(item: Cache_item): Custom_style_entry {
     style_id: item.record.style_id,
     world_id: item.record.world_id,
     display_name: item.record.display_name,
+    hotkey: item.record.hotkey,
     created_at: item.record.created_at,
     origin: "user",
     image_url: item.image_url,
@@ -100,6 +102,7 @@ export async function save_new_custom_style(parts: {
   user_id: string;
   world_id: string;
   display_name: string;
+  hotkey: string | undefined;
   settings: object;
   image_blob: Blob;
 }): Promise<Custom_style_entry> {
@@ -108,6 +111,7 @@ export async function save_new_custom_style(parts: {
     user_id: parts.user_id,
     world_id: parts.world_id,
     display_name: parts.display_name,
+    hotkey: parts.hotkey,
     created_at: new Date().toISOString(),
     image_blob: parts.image_blob,
     settings: parts.settings,
@@ -119,18 +123,23 @@ export async function save_new_custom_style(parts: {
   return project(item);
 }
 
+/** An absent display_name or settings keeps the stored value; hotkey is a required key instead, and undefined removes the style's hotkey. */
 export async function update_custom_style(
   style_id: string,
-  changes: { display_name?: string; settings?: object; image_blob: Blob },
+  changes: { display_name?: string; hotkey: string | undefined; settings?: object; image_blob: Blob },
 ): Promise<void> {
   const item = items.find((candidate) => candidate.record.style_id === style_id);
   if (!item) return;
-  const next_record: Stored_custom_style = {
-    ...item.record,
+  const next_record: Stored_custom_style = build_custom_style_record({
+    style_id: item.record.style_id,
+    user_id: item.record.user_id,
+    world_id: item.record.world_id,
     display_name: changes.display_name ?? item.record.display_name,
-    settings: changes.settings ?? item.record.settings,
+    hotkey: changes.hotkey,
+    created_at: item.record.created_at,
     image_blob: changes.image_blob,
-  };
+    settings: changes.settings ?? item.record.settings,
+  });
   await put_custom_style(next_record);
   revoke_object_url(item.image_url);
   item.record = next_record;

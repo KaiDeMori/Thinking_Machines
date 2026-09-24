@@ -9,6 +9,7 @@ import { install_otis_log_console_control } from "./diagnostics/otis_log";
 import { install_uncaught_error_logging } from "./diagnostics/uncaught_error_logging";
 import { install_submit_shortcuts } from "./input_shortcuts";
 import { install_model_selection_hotkey } from "./model_selection_hotkey";
+import { install_thinking_visual_hotkeys } from "./thinking_visuals/thinking_visual_hotkey_listener";
 import { register_bundled_fonts } from "./fonts/bundled_fonts";
 import {
   assert_user_records_readable,
@@ -33,6 +34,7 @@ install_uncaught_error_logging();
 install_submit_shortcuts();
 install_log_export_hotkey();
 install_model_selection_hotkey();
+install_thinking_visual_hotkeys();
 
 register_bundled_fonts();
 

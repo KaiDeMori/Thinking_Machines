@@ -7,6 +7,7 @@ vi.mock("@src/ui/file_download", async (import_original) => {
 
 import {
   is_log_export_hotkey,
+  is_log_export_overlay_open,
   open_log_export_overlay,
 } from "@src/diagnostics/log_export_overlay";
 import { UI_strings_deutsch } from "@src/localisation/UI_strings_deutsch";
@@ -87,6 +88,15 @@ describe("log_export_overlay — open_log_export_overlay", () => {
     expect(find_overlays()).toHaveLength(0);
     await open_log_export_overlay();
     expect(find_overlays()).toHaveLength(1);
+  });
+
+  it("reports itself open from the moment it opens until it closes", async () => {
+    expect(is_log_export_overlay_open()).toBe(false);
+    const opening = open_log_export_overlay();
+    expect(is_log_export_overlay_open()).toBe(true);
+    await opening;
+    click_button_labelled(find_overlays()[0]!, UI_strings_english.log_export.close);
+    expect(is_log_export_overlay_open()).toBe(false);
   });
 
   it("closes on Escape", async () => {

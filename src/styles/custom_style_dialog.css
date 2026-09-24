@@ -61,6 +61,29 @@
   color: #1a1a1a;
 }
 
+.custom-style-dialog__hotkey-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.custom-style-dialog__hotkey {
+  font: inherit;
+  width: 2.5em;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #c9cec7;
+  background: #ffffff;
+  color: #1a1a1a;
+  text-align: center;
+}
+
+.custom-style-dialog__hotkey[data-rejected="true"] {
+  border-color: #b3261e;
+}
+
 .custom-style-dialog__actions {
   display: flex;
   gap: 8px;

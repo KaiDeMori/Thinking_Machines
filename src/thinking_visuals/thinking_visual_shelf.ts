@@ -10,11 +10,13 @@ import {
 } from "./visuals/fractal_clouds_WebGL";
 import { all_custom_styles, subscribe as subscribe_custom_styles, type Custom_style_entry } from "./custom_styles";
 import { blank_screen_swatch_image_url, blank_screen_world_id, read_blank_screen_color } from "./visuals/blank_screen";
+import { caption_with_hotkey, shipped_hotkey_for } from "./thinking_visual_hotkeys";
 
 export interface Shelf_button_definition {
   world_id: string;
   style_id?: string;
   caption: string;
+  hotkey?: string;
   image_url: string;
   visual: Thinking_visual;
 }
@@ -60,6 +62,7 @@ export function shipped_buttons_for_world(world: Thinking_visual): Shelf_button_
         {
           world_id: world.world_id,
           caption: world.display_name,
+          hotkey: shipped_hotkey_for(world.world_id, undefined),
           image_url: blank_screen_swatch_image_url(read_blank_screen_color()),
           visual: world,
         },
@@ -69,6 +72,7 @@ export function shipped_buttons_for_world(world: Thinking_visual): Shelf_button_
         {
           world_id: world.world_id,
           caption: world.display_name,
+          hotkey: shipped_hotkey_for(world.world_id, undefined),
           image_url: shelf_image_url(placeholder_image_name),
           visual: world,
         },
@@ -120,6 +124,7 @@ function style_button(
     world_id: world.world_id,
     style_id,
     caption: display_name,
+    hotkey: shipped_hotkey_for(world.world_id, style_id),
     image_url: shelf_image_url(`${world.world_id}_${style_id}`),
     visual: {
       world_id: world.world_id,
@@ -139,6 +144,7 @@ function custom_style_button(
     world_id: world.world_id,
     style_id: entry.style_id,
     caption: entry.display_name,
+    hotkey: entry.hotkey,
     image_url: entry.image_url,
     visual: {
       world_id: world.world_id,
@@ -147,6 +153,26 @@ function custom_style_button(
       create,
     },
   };
+}
+
+// A custom style's name is the person's own text, so every part goes in as text, never as markup.
+function fill_caption(caption_element: HTMLElement, caption: string, hotkey: string | undefined): void {
+  if (hotkey === undefined) {
+    caption_element.textContent = caption;
+    return;
+  }
+  const parts = caption_with_hotkey(caption, hotkey);
+  if (parts.kind === "marked") {
+    const marked = document.createElement("span");
+    marked.className = "thinking-visual-shelf__hotkey";
+    marked.textContent = parts.marked;
+    caption_element.append(parts.before, marked, parts.after);
+  } else {
+    const suffix = document.createElement("span");
+    suffix.className = "thinking-visual-shelf__hotkey-suffix";
+    suffix.textContent = parts.suffix;
+    caption_element.append(parts.caption, suffix);
+  }
 }
 
 export function build_thinking_visual_shelf(
@@ -169,7 +195,8 @@ export function build_thinking_visual_shelf(
     image.alt = "";
     const caption = document.createElement("span");
     caption.className = "thinking-visual-shelf__caption";
-    caption.textContent = definition.caption;
+    fill_caption(caption, definition.caption, definition.hotkey);
+    if (definition.hotkey !== undefined) button.dataset.thinkingVisualHotkey = definition.hotkey;
     button.append(icon, image, caption);
     button.addEventListener("click", () => on_choose(definition.visual));
     return button;

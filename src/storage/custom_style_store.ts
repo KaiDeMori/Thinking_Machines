@@ -4,6 +4,7 @@ import {
   expect_blob,
   expect_non_empty_string,
   expect_object,
+  expect_optional_non_empty_string,
   expect_string,
   join_field_path,
   type Record_validator,
@@ -18,6 +19,8 @@ export interface Stored_custom_style {
   user_id: string;
   world_id: string;
   display_name: string;
+  /** The key that starts this style from the shelf, as hotkey_from_character returns it; absent when the style has none. */
+  hotkey?: string;
   created_at: string;
   image_blob: Blob;
   settings: object;
@@ -32,6 +35,7 @@ export function build_custom_style_record(parts: {
   user_id: string;
   world_id: string;
   display_name: string;
+  hotkey: string | undefined;
   created_at: string;
   image_blob: Blob;
   settings: object;
@@ -41,6 +45,7 @@ export function build_custom_style_record(parts: {
     user_id: parts.user_id,
     world_id: parts.world_id,
     display_name: parts.display_name,
+    ...(parts.hotkey === undefined ? {} : { hotkey: parts.hotkey }),
     created_at: parts.created_at,
     image_blob: parts.image_blob,
     settings: parts.settings,
@@ -49,11 +54,13 @@ export function build_custom_style_record(parts: {
 
 export const validate_stored_custom_style: Record_validator<Stored_custom_style> = (value, field_path_prefix = "") => {
   const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
+  const hotkey = expect_optional_non_empty_string(record.hotkey, join_field_path(field_path_prefix, "hotkey"));
   return {
     style_id: expect_non_empty_string(record.style_id, join_field_path(field_path_prefix, "style_id")),
     user_id: expect_non_empty_string(record.user_id, join_field_path(field_path_prefix, "user_id")),
     world_id: expect_non_empty_string(record.world_id, join_field_path(field_path_prefix, "world_id")),
     display_name: expect_string(record.display_name, join_field_path(field_path_prefix, "display_name")),
+    ...(hotkey === undefined ? {} : { hotkey }),
     created_at: expect_non_empty_string(record.created_at, join_field_path(field_path_prefix, "created_at")),
     image_blob: expect_blob(record.image_blob, join_field_path(field_path_prefix, "image_blob")),
     settings: expect_object(record.settings, join_field_path(field_path_prefix, "settings")),

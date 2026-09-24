@@ -1,3 +1,4 @@
+import { judge_hotkey_entry, type Hotkey_entry_verdict } from "./thinking_visual_hotkeys";
 import { canvas_to_blob, paint_thumbnail, thumbnail_size } from "./thumbnail/thumbnail";
 
 export type Custom_style_dialog_mode = "create" | "edit";
@@ -11,10 +12,14 @@ export interface Custom_style_dialog_options {
   mode: Custom_style_dialog_mode;
   /** The starting name, pre-filled in edit mode. */
   initial_display_name?: string;
+  /** The starting hotkey, pre-filled in edit mode. */
+  initial_hotkey?: string;
+  /** The hotkeys this style cannot take: every shipped hotkey and those of the user's other styles. */
+  taken_hotkeys: ReadonlySet<string>;
 }
 
 export type Custom_style_dialog_result =
-  | { action: "save"; display_name: string; image_blob: Blob }
+  | { action: "save"; display_name: string; hotkey: string | undefined; image_blob: Blob }
   | { action: "delete" }
   | { action: "cancel" };
 
@@ -61,6 +66,20 @@ export function open_custom_style_dialog(
     name_input.placeholder = name_placeholder;
     name_input.value = options.initial_display_name ?? "";
 
+    const hotkey_row = document.createElement("label");
+    hotkey_row.className = "custom-style-dialog__hotkey-row";
+    const hotkey_label = document.createElement("span");
+    hotkey_label.className = "custom-style-dialog__hotkey-label";
+    hotkey_label.textContent = "Hotkey";
+    const hotkey_input = document.createElement("input");
+    hotkey_input.type = "text";
+    hotkey_input.className = "custom-style-dialog__hotkey";
+    hotkey_input.maxLength = 1;
+    hotkey_input.autocomplete = "off";
+    hotkey_input.spellcheck = false;
+    hotkey_input.value = options.initial_hotkey ?? "";
+    hotkey_row.append(hotkey_label, hotkey_input);
+
     const actions = document.createElement("div");
     actions.className = "custom-style-dialog__actions";
 
@@ -93,8 +112,16 @@ export function open_custom_style_dialog(
       preview_context.drawImage(scratch, 0, 0);
     }
 
+    function hotkey_verdict(): Hotkey_entry_verdict {
+      return judge_hotkey_entry(hotkey_input.value, options.taken_hotkeys);
+    }
+
+    function refresh_hotkey_mark(): void {
+      hotkey_input.dataset.rejected = String(hotkey_verdict().kind === "rejected");
+    }
+
     function refresh_save_enabled(): void {
-      save_button.disabled = name_input.value.trim() === "";
+      save_button.disabled = name_input.value.trim() === "" || hotkey_verdict().kind === "rejected";
     }
 
     function reset_delete_confirm(): void {
@@ -122,11 +149,22 @@ export function open_custom_style_dialog(
       refresh_save_enabled();
       reset_delete_confirm();
     });
+    hotkey_input.addEventListener("input", () => {
+      refresh_hotkey_mark();
+      refresh_save_enabled();
+      reset_delete_confirm();
+    });
     cancel_button.addEventListener("click", () => settle({ action: "cancel" }));
     save_button.addEventListener("click", async () => {
       if (save_button.disabled) return;
       const image_blob = await canvas_to_blob(scratch);
-      settle({ action: "save", display_name: name_input.value.trim(), image_blob });
+      const verdict = hotkey_verdict();
+      settle({
+        action: "save",
+        display_name: name_input.value.trim(),
+        hotkey: verdict.kind === "accepted" ? verdict.hotkey : undefined,
+        image_blob,
+      });
     });
     delete_button?.addEventListener("click", () => {
       if (!delete_confirming) {
@@ -151,11 +189,12 @@ export function open_custom_style_dialog(
 
     if (delete_button) actions.append(delete_button);
     actions.append(cancel_button, save_button);
-    card.append(preview, reroll_button, name_input, actions);
+    card.append(preview, reroll_button, name_input, hotkey_row, actions);
     dialog.append(card);
     options.host.append(dialog);
 
     repaint();
+    refresh_hotkey_mark();
     refresh_save_enabled();
     dialog.showModal();
     name_input.focus();

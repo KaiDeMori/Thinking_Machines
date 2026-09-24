@@ -8,9 +8,11 @@ import {
   read_custom_styles_for_user,
   put_custom_style,
   delete_custom_style_record,
+  validate_stored_custom_style,
   type Stored_custom_style,
 } from "@src/storage/custom_style_store";
 import { custom_styles_store_name, open_thinking_machines_database } from "@src/storage/indexed_db";
+import { Record_validation_error } from "@src/storage/seam/record_validation";
 import {
   Storage_failure,
   clear_storage_failure_handler,
@@ -28,18 +30,20 @@ describe("custom_style_store — mint_style_id", () => {
 });
 
 describe("custom_style_store — build_custom_style_record", () => {
-  it("assembles the record from its parts", () => {
-    const image_blob = new Blob(["x"], { type: "image/avif" });
-    const settings = { target_cloud_count: 9 };
-    const record = build_custom_style_record({
-      style_id: "s1",
-      user_id: "u1",
-      world_id: "clouds_in_the_sky",
-      display_name: "Flowery hill",
-      created_at: "2026-01-01T00:00:00.000Z",
-      image_blob,
-      settings,
-    });
+  const image_blob = new Blob(["x"], { type: "image/avif" });
+  const settings = { target_cloud_count: 9 };
+  const parts = {
+    style_id: "s1",
+    user_id: "u1",
+    world_id: "clouds_in_the_sky",
+    display_name: "Flowery hill",
+    created_at: "2026-01-01T00:00:00.000Z",
+    image_blob,
+    settings,
+  };
+
+  it("assembles the record from its parts, without a hotkey property when the hotkey is undefined", () => {
+    const record = build_custom_style_record({ ...parts, hotkey: undefined });
     expect(record).toEqual({
       style_id: "s1",
       user_id: "u1",
@@ -49,6 +53,49 @@ describe("custom_style_store — build_custom_style_record", () => {
       image_blob,
       settings,
     });
+    expect(Object.hasOwn(record, "hotkey")).toBe(false);
+  });
+
+  it("carries a defined hotkey", () => {
+    expect(build_custom_style_record({ ...parts, hotkey: "q" }).hotkey).toBe("q");
+  });
+});
+
+describe("custom_style_store — validate_stored_custom_style", () => {
+  function in_memory_custom_style(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      style_id: "style-1",
+      user_id: "u1",
+      world_id: "clouds_in_the_sky",
+      display_name: "Flowery hill",
+      created_at: "2026-01-01T00:00:00.000Z",
+      image_blob: new Blob(["x"], { type: "image/avif" }),
+      settings: { target_cloud_count: 9 },
+      ...overrides,
+    };
+  }
+
+  function field_path_of_rejection(value: unknown): string | null {
+    try {
+      validate_stored_custom_style(value);
+      return null;
+    } catch (error) {
+      expect(error).toBeInstanceOf(Record_validation_error);
+      return (error as Record_validation_error).field_path;
+    }
+  }
+
+  it("reads a record without a hotkey to an object without a hotkey property", () => {
+    expect(Object.hasOwn(validate_stored_custom_style(in_memory_custom_style()), "hotkey")).toBe(false);
+  });
+
+  it("reads a record's hotkey", () => {
+    expect(validate_stored_custom_style(in_memory_custom_style({ hotkey: "q" })).hotkey).toBe("q");
+  });
+
+  it("refuses an empty hotkey and a hotkey that is not a string, naming the field \"hotkey\"", () => {
+    expect(field_path_of_rejection(in_memory_custom_style({ hotkey: "" }))).toBe("hotkey");
+    expect(field_path_of_rejection(in_memory_custom_style({ hotkey: 5 }))).toBe("hotkey");
   });
 });
 

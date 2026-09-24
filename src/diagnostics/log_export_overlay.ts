@@ -20,6 +20,10 @@ export function install_log_export_hotkey(): void {
   });
 }
 
+export function is_log_export_overlay_open(): boolean {
+  return open_overlay !== null;
+}
+
 export function is_log_export_hotkey(
   event: Pick<KeyboardEvent, "key" | "ctrlKey" | "shiftKey" | "altKey" | "metaKey">,
 ): boolean {
