@@ -19,6 +19,7 @@ export interface Prompt_box_config {
 export interface Prompt_box {
   container: HTMLElement;
   focus_input: () => void;
+  focus_input_without_scrolling: () => void;
   show_first_words_invitation: (show: boolean) => void;
   clear_input: () => void;
 }
@@ -60,6 +61,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   send_button.type = "button";
   send_button.textContent = text.prompt_box.send;
   send_button.dataset.submitShortcut = "";
+  send_button.dataset.sendShortcut = "";
 
   const size_toggle_button = document.createElement("button");
   size_toggle_button.type = "button";
@@ -188,6 +190,10 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     prompt_input.focus();
   }
 
+  function focus_input_without_scrolling(): void {
+    prompt_input.focus({ preventScroll: true });
+  }
+
   function show_first_words_invitation(show: boolean): void {
     prompt_input.placeholder = show ? text.prompt_box.first_words_placeholder : "";
   }
@@ -197,5 +203,5 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     apply_send_button_state();
   }
 
-  return { container, focus_input, show_first_words_invitation, clear_input };
+  return { container, focus_input, focus_input_without_scrolling, show_first_words_invitation, clear_input };
 }

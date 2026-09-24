@@ -303,6 +303,34 @@ describe("prompt_box — clear_input", () => {
   });
 });
 
+describe("prompt_box — focus and the send marker", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    create_user("Robin");
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  it("focuses the textarea without scrolling on focus_input_without_scrolling", () => {
+    const prompt_box = mount_prompt_box();
+    const focus_spy = vi.spyOn(textarea_of(prompt_box), "focus");
+
+    prompt_box.focus_input_without_scrolling();
+
+    expect(focus_spy).toHaveBeenCalledWith({ preventScroll: true });
+    expect(document.activeElement).toBe(textarea_of(prompt_box));
+  });
+
+  it("marks Send as the page's send button", () => {
+    const prompt_box = mount_prompt_box();
+    expect(send_button_of(prompt_box).dataset.sendShortcut).toBe("");
+  });
+});
+
 describe("prompt_box — send", () => {
   beforeEach(() => {
     window.localStorage.clear();

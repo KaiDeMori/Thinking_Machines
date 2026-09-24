@@ -142,6 +142,13 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   reveal_button.addEventListener("click", () => {
     void handle_reveal();
   });
+  // A click into nothing would leave the ready reply without focus; Show me takes it back, so Enter keeps revealing. Moving focus to a control leaves it there.
+  reveal_button.addEventListener("blur", (event) => {
+    if (event.relatedTarget !== null || !page_reveal_shown()) return;
+    setTimeout(() => {
+      if (page_reveal_shown()) reveal_button.focus();
+    }, 0);
+  });
   fixed_action_slot("bottom_centre").append(waiting_state_line, reveal_button);
 
   // The sort action takes the free top-right corner. It follows the waiting state, since a turn in flight may change what there is to sort.
@@ -161,6 +168,13 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     visual_context: build_thinking_visual_context(),
     on_visual_watched: ({ world_id, shown_at, disposed_at }) => {
       add_watch_time(world_id, disposed_at - shown_at);
+    },
+    return_focus: (previously_focused_element) => {
+      if (previously_focused_element?.isConnected && !is_hidden_by_page(previously_focused_element)) {
+        previously_focused_element.focus();
+      } else {
+        apply_focus_target();
+      }
     },
   });
 
@@ -192,6 +206,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     if (viewing_index < complete_turns.length - 1) {
       viewing_index += 1;
       render_current_view();
+      if (viewing_index >= complete_turns.length - 1) apply_focus_target();
     }
   });
 
@@ -259,6 +274,33 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       (state.kind === "idle" || state.kind === "failed") &&
       complete_turns.some(turn_has_reply)
     );
+    if (focus_is_on_hidden_element()) apply_focus_target();
+  }
+
+  // The page owns focus for its states: each state names the element that holds focus, and focus never stays on an element the page has hidden.
+  function apply_focus_target(): void {
+    const viewing_latest = viewing_index >= complete_turns.length - 1;
+    if (!viewing_latest) {
+      release_focus_from_hidden_element();
+      return;
+    }
+    switch (current_waiting_state.kind) {
+      case "ready":
+        // While a visual runs, the overlay's finish has already focused its own Show me.
+        if (!thinking_visual_overlay.is_active()) reveal_button.focus();
+        break;
+      case "idle":
+      case "failed":
+        prompt_box.focus_input_without_scrolling();
+        break;
+      case "thinking":
+        release_focus_from_hidden_element();
+        break;
+    }
+  }
+
+  function page_reveal_shown(): boolean {
+    return !reveal_button.hidden && current_waiting_state.kind === "ready" && !thinking_visual_overlay.is_active();
   }
 
   function render_waiting_area(state: Waiting_state): void {
@@ -291,6 +333,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
         break;
     }
     apply_waiting_visibility();
+    apply_focus_target();
   }
 
   async function prepare_reveal_from_storage(): Promise<void> {
@@ -395,6 +438,21 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       render_waiting_area({ kind: "ready" });
     }
   }
+  // The other states enter through render_waiting_area, which applies their focus target itself.
+  if (current_waiting_state.kind === "idle") apply_focus_target();
+}
+
+function is_hidden_by_page(element: HTMLElement): boolean {
+  return element.closest("[hidden], .is-invisible") !== null;
+}
+
+function focus_is_on_hidden_element(): boolean {
+  const focused = document.activeElement;
+  return focused instanceof HTMLElement && focused !== document.body && is_hidden_by_page(focused);
+}
+
+function release_focus_from_hidden_element(): void {
+  if (focus_is_on_hidden_element()) (document.activeElement as HTMLElement).blur();
 }
 
 function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {

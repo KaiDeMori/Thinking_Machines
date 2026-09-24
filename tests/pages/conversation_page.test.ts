@@ -364,6 +364,146 @@ describe("conversation_page — the conversation's title and category", () => {
   });
 });
 
+function textarea_of(mount_point: HTMLElement): HTMLTextAreaElement {
+  return mount_point.querySelector<HTMLTextAreaElement>(".prompt-box textarea")!;
+}
+
+function page_reveal_button(): HTMLButtonElement {
+  return fixed_action_slot("bottom_centre").querySelector<HTMLButtonElement>(".fixed-action-reveal")!;
+}
+
+function next_timer_tick(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+describe("conversation_page — focus", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    create_user("Robin");
+    registered_conversation_turn_mock.mockReturnValue(null);
+    fixed_action_slot("top_right").replaceChildren();
+    fixed_action_slot("bottom_centre").replaceChildren();
+    // The fixed actions live in a layer on the body, which an earlier test's cleanup may have detached; focus needs it in the document.
+    document.body.append(fixed_action_slot("bottom_centre").parentElement!);
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    delete document.documentElement.dataset.thinkingVisualActive;
+    document.documentElement.style.overflow = "";
+    vi.clearAllMocks();
+    vi.restoreAllMocks();
+    registered_conversation_turn_mock.mockReturnValue(null);
+  });
+
+  it("focuses the prompt box without scrolling when a conversation opens with no turn in flight", async () => {
+    const focus_spy = vi.spyOn(HTMLElement.prototype, "focus");
+    const mount_point = await render([tides]);
+    const textarea = textarea_of(mount_point);
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(textarea));
+    const textarea_call_index = focus_spy.mock.contexts.indexOf(textarea);
+    expect(focus_spy.mock.calls[textarea_call_index]).toEqual([{ preventScroll: true }]);
+  });
+
+  it("focuses the page's Show me when a registered turn settles to a reply", async () => {
+    registered_conversation_turn_mock.mockReturnValue({ result: Promise.resolve({ kind: "reply_ready" }), settled: true });
+    const mount_point = await render([tides]);
+
+    await vi.waitFor(() => expect(waiting_kind_of(mount_point)).toBe("ready"));
+    expect(document.activeElement).toBe(page_reveal_button());
+  });
+
+  it("focuses the prompt box when a registered turn settles to a failure", async () => {
+    registered_conversation_turn_mock.mockReturnValue({
+      result: Promise.resolve({ kind: "could_not_complete", detail: "network unreachable" }),
+      settled: true,
+    });
+    const mount_point = await render([tides]);
+
+    await vi.waitFor(() => expect(waiting_kind_of(mount_point)).toBe("failed"));
+    expect(document.activeElement).toBe(textarea_of(mount_point));
+  });
+
+  it("releases focus from the hidden prompt box once a sent turn is thinking", async () => {
+    write_stored_api_key("test-key");
+    const mount_point = await render([tides]);
+    const textarea = textarea_of(mount_point);
+    await vi.waitFor(() => expect(document.activeElement).toBe(textarea));
+
+    const pending = deferred<Conversation_turn_result>();
+    registered_conversation_turn_mock.mockReturnValue({ result: pending.promise, settled: false });
+    textarea.value = "And the far side?";
+    textarea.dispatchEvent(new Event("input"));
+    mount_point.querySelector<HTMLButtonElement>(".prompt-box button")!.click();
+
+    await vi.waitFor(() => expect(waiting_kind_of(mount_point)).toBe("thinking"));
+    expect(document.activeElement).toBe(document.body);
+    pending.resolve({ kind: "reply_ready" });
+  });
+
+  it("focuses the prompt box once the person has pressed Show me", async () => {
+    const ready_turn: Stored_turn = { ...moon, turn_status: "ready_to_reveal" };
+    const mount_point = await render([tides, ready_turn]);
+    await vi.waitFor(() => expect(document.activeElement).toBe(page_reveal_button()));
+
+    mark_turn_revealed_mock.mockImplementationOnce(async () => {
+      read_active_conversation_mock.mockResolvedValue(conversation([tides, moon]));
+    });
+    page_reveal_button().click();
+
+    await vi.waitFor(() => expect(waiting_kind_of(mount_point)).toBe("idle"));
+    await vi.waitFor(() => expect(document.activeElement).toBe(textarea_of(mount_point)));
+  });
+
+  it("takes focus back to the page's Show me after a blur into nothing, and leaves it on a control that took it", async () => {
+    const ready_turn: Stored_turn = { ...moon, turn_status: "ready_to_reveal" };
+    await render([tides, ready_turn]);
+    const reveal_button = page_reveal_button();
+    await vi.waitFor(() => expect(document.activeElement).toBe(reveal_button));
+
+    reveal_button.blur();
+    await next_timer_tick();
+    expect(document.activeElement).toBe(reveal_button);
+
+    const other_control = document.createElement("button");
+    other_control.type = "button";
+    document.body.append(other_control);
+    other_control.focus();
+    await next_timer_tick();
+    expect(document.activeElement).toBe(other_control);
+  });
+
+  it("returns focus to the page's Show me when the person leaves a thinking visual with Escape after the reply is ready", async () => {
+    const pending = deferred<Conversation_turn_result>();
+    registered_conversation_turn_mock.mockReturnValue({ result: pending.promise, settled: false });
+    const mount_point = await render([tides]);
+    const shelf_button = mount_point.querySelector<HTMLButtonElement>(".thinking-visual-shelf__button")!;
+    shelf_button.focus();
+    shelf_button.click();
+    expect(document.documentElement.dataset.thinkingVisualActive).toBe("");
+
+    pending.resolve({ kind: "reply_ready" });
+    await vi.waitFor(() => expect(waiting_kind_of(mount_point)).toBe("ready"));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+
+    expect(document.documentElement.dataset.thinkingVisualActive).toBeUndefined();
+    expect(document.activeElement).toBe(page_reveal_button());
+  });
+
+  it("releases focus on an older page and focuses the prompt box again on the latest one", async () => {
+    const mount_point = await render([tides, moon]);
+    await vi.waitFor(() => expect(document.activeElement).toBe(textarea_of(mount_point)));
+
+    flip_back(mount_point);
+    expect(document.activeElement).toBe(document.body);
+
+    flip_forward(mount_point);
+    expect(document.activeElement).toBe(textarea_of(mount_point));
+  });
+});
+
 function awaiting_reply_turn(): Stored_turn {
   return {
     turn_id: crypto.randomUUID(),

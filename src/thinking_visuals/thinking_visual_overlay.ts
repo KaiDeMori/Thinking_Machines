@@ -17,6 +17,8 @@ export interface Thinking_visual_overlay_config {
   visual_context: Thinking_visual_context;
   /** Fires once per watched visual, at teardown — never inside dev tooling that reuses this overlay outside a real conversation. */
   on_visual_watched?: (event: Visual_watched_event) => void;
+  /** Places focus after the overlay closes, given the element focused before the visual opened, in place of returning focus to that element unconditionally — for hosts whose page may have hidden it meanwhile. */
+  return_focus?: (previously_focused_element: HTMLElement | null) => void;
 }
 
 export interface Thinking_visual_overlay {
@@ -45,8 +47,19 @@ export function create_thinking_visual_overlay(
   reveal_button.textContent = config.reveal_label;
   reveal_button.hidden = true;
   reveal_button.addEventListener("click", () => config.on_reveal());
+  // A click into the visual moves focus to nothing; Show me takes it back, so Enter keeps revealing. Moving focus to a control leaves it there.
+  reveal_button.addEventListener("blur", (event) => {
+    if (event.relatedTarget !== null || !reveal_shown()) return;
+    setTimeout(() => {
+      if (reveal_shown()) reveal_button.focus();
+    }, 0);
+  });
 
   element.append(visual_host, reveal_button);
+
+  function reveal_shown(): boolean {
+    return !reveal_button.hidden && !element.hidden;
+  }
 
   let active_visual: Active_thinking_visual | null = null;
   let active_world_id: string | null = null;
@@ -132,7 +145,8 @@ export function create_thinking_visual_overlay(
     set_background_inert(false);
     unlock_document_scrolling();
     delete document.documentElement.dataset.thinkingVisualActive;
-    if (previously_focused_element?.isConnected) previously_focused_element.focus();
+    if (config.return_focus) config.return_focus(previously_focused_element);
+    else if (previously_focused_element?.isConnected) previously_focused_element.focus();
     previously_focused_element = null;
   }
 

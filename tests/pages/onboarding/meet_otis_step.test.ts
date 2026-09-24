@@ -161,6 +161,11 @@ describe("meet_otis_step — construction and Send state", () => {
     vi.clearAllMocks();
   });
 
+  it("marks Send as the page's send button", async () => {
+    const mount_point = await render();
+    expect(send_button_of(mount_point).dataset.sendShortcut).toBe("");
+  });
+
   it("on load with no stored meeting, Send is disabled, the rather-not-say button is in the document and not hidden, and the Continue forward step is hidden", async () => {
     const mount_point = await render();
 

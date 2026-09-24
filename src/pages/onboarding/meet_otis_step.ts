@@ -126,6 +126,7 @@ async function initialize_meet_otis_step(
   send_button.type = "button";
   send_button.textContent = text.prompt_box.send;
   send_button.dataset.submitShortcut = "";
+  send_button.dataset.sendShortcut = "";
   send_button.addEventListener("click", () => {
     if (turn_in_flight) return;
     const text_at_send = prompt_input.value;
