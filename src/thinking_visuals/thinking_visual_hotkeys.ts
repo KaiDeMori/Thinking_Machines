@@ -21,7 +21,8 @@ const hotkey_pattern = /^[\p{L}\p{Nd}]$/u;
 export type Hotkey_entry_verdict =
   | { kind: "none" }
   | { kind: "accepted"; hotkey: string }
-  | { kind: "rejected" };
+  | { kind: "taken"; taken_by: string }
+  | { kind: "not_letter_or_digit" };
 
 export type Caption_with_hotkey =
   | { kind: "marked"; before: string; marked: string; after: string }
@@ -29,10 +30,6 @@ export type Caption_with_hotkey =
 
 export function shipped_hotkey_for(world_id: string, style_id: string | undefined): string | undefined {
   return shipped_hotkeys.find((entry) => entry.world_id === world_id && entry.style_id === style_id)?.hotkey;
-}
-
-export function all_shipped_hotkeys(): string[] {
-  return shipped_hotkeys.map((entry) => entry.hotkey);
 }
 
 /** The one normalisation the dialog and the key press both go through: lower case, then exactly one letter or decimal digit. */
@@ -48,10 +45,13 @@ export function hotkey_from_key_event(
   return hotkey_from_character(event.key);
 }
 
-export function judge_hotkey_entry(entry: string, taken_hotkeys: ReadonlySet<string>): Hotkey_entry_verdict {
+/** Judges a dialog entry against the hotkeys already on the shelf, each mapped to the caption of the button that carries it. */
+export function judge_hotkey_entry(entry: string, hotkey_owners: ReadonlyMap<string, string>): Hotkey_entry_verdict {
   if (entry === "") return { kind: "none" };
   const hotkey = hotkey_from_character(entry);
-  if (hotkey === null || taken_hotkeys.has(hotkey)) return { kind: "rejected" };
+  if (hotkey === null) return { kind: "not_letter_or_digit" };
+  const taken_by = hotkey_owners.get(hotkey);
+  if (taken_by !== undefined) return { kind: "taken", taken_by };
   return { kind: "accepted", hotkey };
 }
 

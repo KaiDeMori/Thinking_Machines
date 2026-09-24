@@ -18,6 +18,7 @@ interface Open_dialog {
   name_input: HTMLInputElement;
   hotkey_row: HTMLLabelElement;
   hotkey_input: HTMLInputElement;
+  hotkey_message: HTMLParagraphElement;
   save_button: HTMLButtonElement;
   cancel_button: HTMLButtonElement;
 }
@@ -30,7 +31,7 @@ function open_dialog(options: Partial<Custom_style_dialog_options> = {}): Open_d
     world_id: "clouds_in_the_sky",
     settings: {},
     mode: "create",
-    taken_hotkeys: new Set(["c"]),
+    hotkey_owners: new Map([["c", "Cartoon"]]),
     ...options,
   });
   return {
@@ -39,6 +40,7 @@ function open_dialog(options: Partial<Custom_style_dialog_options> = {}): Open_d
     name_input: host.querySelector<HTMLInputElement>(".custom-style-dialog__name")!,
     hotkey_row: host.querySelector<HTMLLabelElement>(".custom-style-dialog__hotkey-row")!,
     hotkey_input: host.querySelector<HTMLInputElement>(".custom-style-dialog__hotkey")!,
+    hotkey_message: host.querySelector<HTMLParagraphElement>(".custom-style-dialog__hotkey-message")!,
     save_button: host.querySelector<HTMLButtonElement>(".custom-style-dialog__save")!,
     cancel_button: host.querySelector<HTMLButtonElement>(".custom-style-dialog__cancel")!,
   };
@@ -54,7 +56,7 @@ afterEach(() => {
 });
 
 describe("custom_style_dialog — the hotkey row", () => {
-  it("holds a label with the text Hotkey around a one-character input, between the name input and the actions", () => {
+  it("holds a label with the text Hotkey around a one-character input, then the message line, between the name input and the actions", () => {
     const dialog = open_dialog();
     expect(dialog.hotkey_row.tagName).toBe("LABEL");
     expect(dialog.hotkey_row.textContent).toBe("Hotkey");
@@ -63,7 +65,8 @@ describe("custom_style_dialog — the hotkey row", () => {
     const children = Array.from(dialog.card.children);
     const actions = dialog.card.querySelector(".custom-style-dialog__actions")!;
     expect(children.indexOf(dialog.hotkey_row)).toBe(children.indexOf(dialog.name_input) + 1);
-    expect(children.indexOf(actions)).toBe(children.indexOf(dialog.hotkey_row) + 1);
+    expect(children.indexOf(dialog.hotkey_message)).toBe(children.indexOf(dialog.hotkey_row) + 1);
+    expect(children.indexOf(actions)).toBe(children.indexOf(dialog.hotkey_message) + 1);
     dialog.cancel_button.click();
   });
 
@@ -73,30 +76,44 @@ describe("custom_style_dialog — the hotkey row", () => {
     dialog.cancel_button.click();
   });
 
-  it("marks a taken hotkey and disables Save", () => {
+  it("marks a taken hotkey, names the button that carries it, and disables Save", () => {
     const dialog = open_dialog();
     type_into(dialog.name_input, "Cool");
     type_into(dialog.hotkey_input, "c");
     expect(dialog.hotkey_input.dataset.rejected).toBe("true");
+    expect(dialog.hotkey_message.textContent).toBe("Already used by Cartoon.");
     expect(dialog.save_button.disabled).toBe(true);
     dialog.cancel_button.click();
   });
 
-  it("accepts a free letter and enables Save", () => {
+  it("accepts a free letter with an empty message line and enables Save", () => {
     const dialog = open_dialog();
     type_into(dialog.name_input, "Cool");
     type_into(dialog.hotkey_input, "x");
     expect(dialog.hotkey_input.dataset.rejected).toBe("false");
+    expect(dialog.hotkey_message.textContent).toBe("");
     expect(dialog.save_button.disabled).toBe(false);
     dialog.cancel_button.click();
   });
 
-  it("marks a character that is neither a letter nor a digit and disables Save", () => {
+  it("marks a character that is neither a letter nor a digit, says so, and disables Save", () => {
     const dialog = open_dialog();
     type_into(dialog.name_input, "Cool");
     type_into(dialog.hotkey_input, "/");
     expect(dialog.hotkey_input.dataset.rejected).toBe("true");
+    expect(dialog.hotkey_message.textContent).toBe("Letters and digits only.");
     expect(dialog.save_button.disabled).toBe(true);
+    dialog.cancel_button.click();
+  });
+
+  it("empties the message line once a rejected hotkey is cleared", () => {
+    const dialog = open_dialog();
+    type_into(dialog.name_input, "Cool");
+    type_into(dialog.hotkey_input, "c");
+    type_into(dialog.hotkey_input, "");
+    expect(dialog.hotkey_input.dataset.rejected).toBe("false");
+    expect(dialog.hotkey_message.textContent).toBe("");
+    expect(dialog.save_button.disabled).toBe(false);
     dialog.cancel_button.click();
   });
 
@@ -104,6 +121,7 @@ describe("custom_style_dialog — the hotkey row", () => {
     const dialog = open_dialog();
     type_into(dialog.name_input, "Cool");
     expect(dialog.hotkey_input.dataset.rejected).toBe("false");
+    expect(dialog.hotkey_message.textContent).toBe("");
     expect(dialog.save_button.disabled).toBe(false);
     dialog.cancel_button.click();
   });

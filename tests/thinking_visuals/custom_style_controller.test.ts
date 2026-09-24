@@ -2,13 +2,17 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@src/thinking_visuals/custom_style_dialog", () => ({ open_custom_style_dialog: vi.fn() }));
 vi.mock("@src/thinking_visuals/custom_style_user", () => ({ resolve_custom_style_user_id: () => "u1" }));
-vi.mock("@src/thinking_visuals/custom_styles", () => ({
-  all_custom_styles: vi.fn(),
-  custom_styles_for_world: vi.fn(),
-  delete_custom_style: vi.fn(),
-  save_new_custom_style: vi.fn(),
-  update_custom_style: vi.fn(),
-}));
+vi.mock("@src/thinking_visuals/custom_styles", async (import_original) => {
+  const actual = await import_original<typeof import("@src/thinking_visuals/custom_styles")>();
+  return {
+    ...actual,
+    all_custom_styles: vi.fn(),
+    custom_styles_for_world: vi.fn(),
+    delete_custom_style: vi.fn(),
+    save_new_custom_style: vi.fn(),
+    update_custom_style: vi.fn(),
+  };
+});
 
 import { begin_edit, begin_save_new } from "@src/thinking_visuals/custom_style_controller";
 import { open_custom_style_dialog, type Custom_style_dialog_result } from "@src/thinking_visuals/custom_style_dialog";
@@ -26,7 +30,15 @@ const custom_styles_for_world_mock = vi.mocked(custom_styles_for_world);
 const save_new_mock = vi.mocked(save_new_custom_style);
 const update_mock = vi.mocked(update_custom_style);
 
-const shipped_hotkeys = ["b", "c", "f", "t", "g", "n", "w"];
+const shipped_hotkey_owners: [string, string][] = [
+  ["b", "Blank screen"],
+  ["c", "Cartoon"],
+  ["f", "Fluffy"],
+  ["t", "Turbulent"],
+  ["g", "Gooey"],
+  ["n", "Natural"],
+  ["w", "Natural (WebGL)"],
+];
 const image_blob = new Blob(["x"], { type: "image/webp" });
 
 function entry(style_id: string, hotkey: string | undefined): Custom_style_entry {
@@ -58,12 +70,19 @@ beforeEach(() => {
 });
 
 describe("custom_style_controller — begin_save_new", () => {
-  it("opens the dialog with every shipped hotkey and every custom style's hotkey taken, and no initial hotkey", async () => {
+  it("opens the dialog with every shipped and custom hotkey mapped to its button's caption, and no initial hotkey", async () => {
     dialog_mock.mockResolvedValue({ action: "cancel" });
     await begin_save_new(host, "clouds_in_the_sky", {});
     const options = dialog_mock.mock.calls[0]![0];
-    expect([...options.taken_hotkeys].sort()).toEqual([...shipped_hotkeys, "x", "y"].sort());
+    expect([...options.hotkey_owners]).toEqual([...shipped_hotkey_owners, ["x", "Style s1"], ["y", "Style s2"]]);
     expect(options.initial_hotkey).toBeUndefined();
+  });
+
+  it("maps a hotkey carried twice to the first button in shelf order", async () => {
+    all_custom_styles_mock.mockReturnValue([entry("s4", "c")]);
+    dialog_mock.mockResolvedValue({ action: "cancel" });
+    await begin_save_new(host, "clouds_in_the_sky", {});
+    expect(dialog_mock.mock.calls[0]![0].hotkey_owners.get("c")).toBe("Cartoon");
   });
 
   it("hands the dialog's hotkey to save_new_custom_style", async () => {
@@ -87,8 +106,8 @@ describe("custom_style_controller — begin_edit", () => {
     await begin_edit(host, "s1", "clouds_in_the_sky", {});
     const options = dialog_mock.mock.calls[0]![0];
     expect(options.initial_hotkey).toBe("x");
-    expect(options.taken_hotkeys.has("x")).toBe(false);
-    expect([...options.taken_hotkeys].sort()).toEqual([...shipped_hotkeys, "y"].sort());
+    expect(options.hotkey_owners.has("x")).toBe(false);
+    expect([...options.hotkey_owners]).toEqual([...shipped_hotkey_owners, ["y", "Style s2"]]);
   });
 
   it("hands the dialog's hotkey to update_custom_style", async () => {

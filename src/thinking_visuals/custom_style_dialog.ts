@@ -14,8 +14,8 @@ export interface Custom_style_dialog_options {
   initial_display_name?: string;
   /** The starting hotkey, pre-filled in edit mode. */
   initial_hotkey?: string;
-  /** The hotkeys this style cannot take: every shipped hotkey and those of the user's other styles. */
-  taken_hotkeys: ReadonlySet<string>;
+  /** Every hotkey this style cannot take, mapped to the caption of the button that carries it: the shipped buttons and the user's other styles. */
+  hotkey_owners: ReadonlyMap<string, string>;
 }
 
 export type Custom_style_dialog_result =
@@ -24,6 +24,22 @@ export type Custom_style_dialog_result =
   | { action: "cancel" };
 
 const name_placeholder = "<Title>";
+
+function is_rejection(verdict: Hotkey_entry_verdict): boolean {
+  return verdict.kind === "taken" || verdict.kind === "not_letter_or_digit";
+}
+
+function hotkey_message_for(verdict: Hotkey_entry_verdict): string {
+  switch (verdict.kind) {
+    case "taken":
+      return `Already used by ${verdict.taken_by}.`;
+    case "not_letter_or_digit":
+      return "Letters and digits only.";
+    case "none":
+    case "accepted":
+      return "";
+  }
+}
 
 function random_seed(): number {
   return Math.floor(Math.random() * 0xffffffff);
@@ -80,6 +96,10 @@ export function open_custom_style_dialog(
     hotkey_input.value = options.initial_hotkey ?? "";
     hotkey_row.append(hotkey_label, hotkey_input);
 
+    // Always present and emptied rather than hidden, so the stylesheet alone decides whether an empty line takes space.
+    const hotkey_message = document.createElement("p");
+    hotkey_message.className = "custom-style-dialog__hotkey-message";
+
     const actions = document.createElement("div");
     actions.className = "custom-style-dialog__actions";
 
@@ -113,15 +133,17 @@ export function open_custom_style_dialog(
     }
 
     function hotkey_verdict(): Hotkey_entry_verdict {
-      return judge_hotkey_entry(hotkey_input.value, options.taken_hotkeys);
+      return judge_hotkey_entry(hotkey_input.value, options.hotkey_owners);
     }
 
-    function refresh_hotkey_mark(): void {
-      hotkey_input.dataset.rejected = String(hotkey_verdict().kind === "rejected");
+    function refresh_hotkey_feedback(): void {
+      const verdict = hotkey_verdict();
+      hotkey_input.dataset.rejected = String(is_rejection(verdict));
+      hotkey_message.textContent = hotkey_message_for(verdict);
     }
 
     function refresh_save_enabled(): void {
-      save_button.disabled = name_input.value.trim() === "" || hotkey_verdict().kind === "rejected";
+      save_button.disabled = name_input.value.trim() === "" || is_rejection(hotkey_verdict());
     }
 
     function reset_delete_confirm(): void {
@@ -150,7 +172,7 @@ export function open_custom_style_dialog(
       reset_delete_confirm();
     });
     hotkey_input.addEventListener("input", () => {
-      refresh_hotkey_mark();
+      refresh_hotkey_feedback();
       refresh_save_enabled();
       reset_delete_confirm();
     });
@@ -189,12 +211,12 @@ export function open_custom_style_dialog(
 
     if (delete_button) actions.append(delete_button);
     actions.append(cancel_button, save_button);
-    card.append(preview, reroll_button, name_input, hotkey_row, actions);
+    card.append(preview, reroll_button, name_input, hotkey_row, hotkey_message, actions);
     dialog.append(card);
     options.host.append(dialog);
 
     repaint();
-    refresh_hotkey_mark();
+    refresh_hotkey_feedback();
     refresh_save_enabled();
     dialog.showModal();
     name_input.focus();

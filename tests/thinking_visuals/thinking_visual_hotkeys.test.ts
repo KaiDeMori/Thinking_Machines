@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 
 import {
-  all_shipped_hotkeys,
   caption_with_hotkey,
   hotkey_from_character,
   hotkey_from_key_event,
@@ -9,7 +8,7 @@ import {
   shipped_hotkey_for,
 } from "@src/thinking_visuals/thinking_visual_hotkeys";
 
-describe("thinking_visual_hotkeys — shipped_hotkey_for and all_shipped_hotkeys", () => {
+describe("thinking_visual_hotkeys — shipped_hotkey_for", () => {
   it("returns the fixed hotkey of each shipped button", () => {
     expect(shipped_hotkey_for("blank_screen", undefined)).toBe("b");
     expect(shipped_hotkey_for("clouds_in_the_sky", "cartoon")).toBe("c");
@@ -23,10 +22,6 @@ describe("thinking_visual_hotkeys — shipped_hotkey_for and all_shipped_hotkeys
   it("returns undefined for a styled world asked without a style, and for a world without a shipped button", () => {
     expect(shipped_hotkey_for("clouds_in_the_sky", undefined)).toBeUndefined();
     expect(shipped_hotkey_for("away", undefined)).toBeUndefined();
-  });
-
-  it("lists every shipped hotkey in table order", () => {
-    expect(all_shipped_hotkeys()).toEqual(["b", "c", "f", "t", "g", "n", "w"]);
   });
 });
 
@@ -70,26 +65,26 @@ describe("thinking_visual_hotkeys — hotkey_from_key_event", () => {
 });
 
 describe("thinking_visual_hotkeys — judge_hotkey_entry", () => {
-  const nothing_taken: ReadonlySet<string> = new Set();
+  const no_owners: ReadonlyMap<string, string> = new Map();
 
   it("reads an empty entry as no hotkey", () => {
-    expect(judge_hotkey_entry("", nothing_taken)).toEqual({ kind: "none" });
+    expect(judge_hotkey_entry("", no_owners)).toEqual({ kind: "none" });
   });
 
   it("accepts a free letter in either case, normalised to lower case", () => {
-    expect(judge_hotkey_entry("x", nothing_taken)).toEqual({ kind: "accepted", hotkey: "x" });
-    expect(judge_hotkey_entry("X", nothing_taken)).toEqual({ kind: "accepted", hotkey: "x" });
+    expect(judge_hotkey_entry("x", no_owners)).toEqual({ kind: "accepted", hotkey: "x" });
+    expect(judge_hotkey_entry("X", no_owners)).toEqual({ kind: "accepted", hotkey: "x" });
   });
 
-  it("rejects a taken hotkey in either case", () => {
-    const taken: ReadonlySet<string> = new Set(["c"]);
-    expect(judge_hotkey_entry("c", taken)).toEqual({ kind: "rejected" });
-    expect(judge_hotkey_entry("C", taken)).toEqual({ kind: "rejected" });
+  it("reports a taken hotkey in either case with the caption of the button that carries it", () => {
+    const owners: ReadonlyMap<string, string> = new Map([["c", "Cartoon"]]);
+    expect(judge_hotkey_entry("c", owners)).toEqual({ kind: "taken", taken_by: "Cartoon" });
+    expect(judge_hotkey_entry("C", owners)).toEqual({ kind: "taken", taken_by: "Cartoon" });
   });
 
-  it("rejects a character that is neither a letter nor a digit", () => {
-    expect(judge_hotkey_entry(" ", nothing_taken)).toEqual({ kind: "rejected" });
-    expect(judge_hotkey_entry("/", nothing_taken)).toEqual({ kind: "rejected" });
+  it("reports a character that is neither a letter nor a digit", () => {
+    expect(judge_hotkey_entry(" ", no_owners)).toEqual({ kind: "not_letter_or_digit" });
+    expect(judge_hotkey_entry("/", no_owners)).toEqual({ kind: "not_letter_or_digit" });
   });
 });
 

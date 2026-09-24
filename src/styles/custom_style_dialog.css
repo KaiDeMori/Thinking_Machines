@@ -90,6 +90,17 @@
   outline: 2px solid #b3261e;
 }
 
+.custom-style-dialog__hotkey-message {
+  margin: 0;
+  color: #b3261e;
+  text-align: center;
+}
+
+/* The line is emptied rather than removed; without this rule an empty line keeps its place in the card. */
+.custom-style-dialog__hotkey-message:empty {
+  display: none;
+}
+
 .custom-style-dialog__actions {
   display: flex;
   justify-content: space-between;

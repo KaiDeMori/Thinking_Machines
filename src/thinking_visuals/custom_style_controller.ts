@@ -1,13 +1,13 @@
 import { resolve_custom_style_user_id } from "./custom_style_user";
 import { open_custom_style_dialog } from "./custom_style_dialog";
 import {
-  all_custom_styles,
   custom_styles_for_world,
   delete_custom_style,
   save_new_custom_style,
   update_custom_style,
 } from "./custom_styles";
-import { all_shipped_hotkeys } from "./thinking_visual_hotkeys";
+import { thinking_visuals } from "./thinking_visual_catalog";
+import { shipped_buttons_for_world, user_style_buttons } from "./thinking_visual_shelf";
 
 /** The style identity a world runs under. Held as mutable state: New adopts the minted id, Delete releases it, so a session started from a shipped style can become a user style and back. */
 export type Style_context =
@@ -21,12 +21,17 @@ export type Custom_style_outcome =
   | { kind: "deleted" }
   | { kind: "cancelled" };
 
-function hotkeys_taken_apart_from(style_id: string | undefined): Set<string> {
-  const taken_hotkeys = new Set(all_shipped_hotkeys());
-  for (const entry of all_custom_styles()) {
-    if (entry.style_id !== style_id && entry.hotkey !== undefined) taken_hotkeys.add(entry.hotkey);
+// The shelf's button definitions are the one source of captions and hotkeys. The shelf imports the worlds, which import this module; the cycle is safe because each side reaches the other only inside functions that run after every module has loaded. The first button in shelf order owns a hotkey, as for a key press.
+function hotkey_owners_apart_from(style_id: string | undefined): Map<string, string> {
+  const hotkey_owners = new Map<string, string>();
+  const shipped_buttons = thinking_visuals.flatMap((world) => shipped_buttons_for_world(world));
+  const saved_buttons = user_style_buttons().filter((definition) => definition.style_id !== style_id);
+  for (const definition of [...shipped_buttons, ...saved_buttons]) {
+    if (definition.hotkey !== undefined && !hotkey_owners.has(definition.hotkey)) {
+      hotkey_owners.set(definition.hotkey, definition.caption);
+    }
   }
-  return taken_hotkeys;
+  return hotkey_owners;
 }
 
 export async function begin_save_new(
@@ -39,7 +44,7 @@ export async function begin_save_new(
     world_id,
     settings,
     mode: "create",
-    taken_hotkeys: hotkeys_taken_apart_from(undefined),
+    hotkey_owners: hotkey_owners_apart_from(undefined),
   });
   if (result.action !== "save") return { kind: "cancelled" };
   const entry = await save_new_custom_style({
@@ -67,7 +72,7 @@ export async function begin_edit(
     mode: "edit",
     initial_display_name: entry?.display_name ?? "",
     initial_hotkey: entry?.hotkey,
-    taken_hotkeys: hotkeys_taken_apart_from(style_id),
+    hotkey_owners: hotkey_owners_apart_from(style_id),
   });
   if (result.action === "delete") {
     await delete_custom_style(style_id);
