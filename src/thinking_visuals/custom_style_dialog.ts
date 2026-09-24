@@ -148,7 +148,9 @@ export function open_custom_style_dialog(
     function refresh_hotkey_feedback(): void {
       const verdict = hotkey_verdict();
       hotkey_input.dataset.rejected = String(is_rejection(verdict));
-      hotkey_message.textContent = hotkey_message_for(verdict);
+      const message = hotkey_message_for(verdict);
+      hotkey_message.textContent = message;
+      hotkey_message.title = message;
     }
 
     function refresh_save_enabled(): void {

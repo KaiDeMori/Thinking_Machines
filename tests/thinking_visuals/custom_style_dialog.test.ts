@@ -88,6 +88,7 @@ describe("custom_style_dialog — the hotkey row", () => {
     type_into(dialog.hotkey_input, "c");
     expect(dialog.hotkey_input.dataset.rejected).toBe("true");
     expect(dialog.hotkey_message.textContent).toBe("Already used by Cartoon.");
+    expect(dialog.hotkey_message.title).toBe("Already used by Cartoon.");
     expect(dialog.save_button.disabled).toBe(true);
     dialog.cancel_button.click();
   });
@@ -119,6 +120,7 @@ describe("custom_style_dialog — the hotkey row", () => {
     type_into(dialog.hotkey_input, "");
     expect(dialog.hotkey_input.dataset.rejected).toBe("false");
     expect(dialog.hotkey_message.textContent).toBe("");
+    expect(dialog.hotkey_message.title).toBe("");
     expect(dialog.save_button.disabled).toBe(false);
     dialog.cancel_button.click();
   });
