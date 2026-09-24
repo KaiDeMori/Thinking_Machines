@@ -118,6 +118,12 @@
   gap: 6px;
 }
 
+/* A row's own display rule would override the hidden attribute, and expert mode hides rows through it. */
+.world-panel__row[hidden],
+.world-panel__check[hidden] {
+  display: none;
+}
+
 .world-panel__select {
   flex: 1;
   font: inherit;
