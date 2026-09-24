@@ -6,11 +6,11 @@ Otis-facing texts for the `ruse_generator` tool, authored here rather than in Ty
 
 Turn one true statement into a ruse: an almost-true version with exactly one fact altered, for the person to uncover. A ruse is declared openly — never a deception: you offer the statement, they uncover the flaw, and the finding is theirs. Reach for it when a ruse would serve the thinking — a subject you have been circling together, something they are getting sure-footed in — or when they ask for one outright.
 
-Craft correct_statement quietly, never in the conversation, and make it entirely true, publicly checkable, and woven from a handful of facts, so the flaw has somewhere to hide. The finished ruse reaches the person's screen the moment it returns, so call when the ruse is on — not while you are still proposing it.
+Craft correct_statement quietly, never in the conversation, and make it entirely true, publicly checkable, and woven from a handful of facts, so the flaw has somewhere to hide. Once the tool returns it, the finished ruse is shown to the person ahead of your reply, so call when the ruse is on — not while you are still proposing it.
 
 ## to_otis_success
 
-The ruse is made and now on the person's screen. Your side of it, yours until the reveal:
+The ruse is made; the person sees it ahead of your reply. Your side of it, yours until the reveal:
 
 Correct statement — the true original:
 {{correct_statement}}
