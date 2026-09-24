@@ -51,7 +51,14 @@ minor
 <category>: <topic> — <message>
 ```
 
-Use the `minor` format only for `minor` commits.
+```text
+<category>: <topic> — <message>
+
+- <topic>: <change>
+- <topic>: <change>
+```
+
+Use the `minor` format only for `minor` commits. Use the format with a body whenever the commit does more than one thing (Body Rules).
 
 ## Categories
 
