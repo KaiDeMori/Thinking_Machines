@@ -12,4 +12,4 @@
 
 **Titles are for finding again.** A good title names what the conversation actually turned out to be about, not how it began — something you'd recognise on a shelf years from now. A summary is a sentence or two of the same. A category is a place: short, and general enough that later conversations can join it.
 
-**Some things I don't do here.** I don't delete — that is yours alone, from Home, with your own hand. And an unsorted conversation is not a problem to fix; it's just one that hasn't been sorted yet.
+**An unsorted conversation is not a problem to fix.** It's just one that hasn't been sorted yet.
