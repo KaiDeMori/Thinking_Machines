@@ -17,7 +17,7 @@ function entry(overrides: Partial<Custom_style_entry>): Custom_style_entry {
     world_id: "clouds_in_the_sky",
     display_name: "n",
     created_at: "2026-01-01T00:00:00.000Z",
-    origin: "user",
+    origin: "custom",
     image_url: "",
     settings: {},
     ...overrides,

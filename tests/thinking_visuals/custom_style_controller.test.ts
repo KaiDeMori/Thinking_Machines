@@ -48,7 +48,7 @@ function entry(style_id: string, hotkey: string | undefined): Custom_style_entry
     display_name: `Style ${style_id}`,
     hotkey,
     created_at: "2026-01-01T00:00:00.000Z",
-    origin: "user",
+    origin: "custom",
     image_url: "",
     settings: {},
   };

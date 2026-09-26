@@ -91,7 +91,7 @@ function custom_style(style_id: string, display_name: string, hotkey: string | u
     display_name,
     hotkey,
     created_at: "2026-01-01T00:00:00.000Z",
-    origin: "user",
+    origin: "custom",
     image_url: "",
     settings: {},
   };
