@@ -72,5 +72,5 @@ The result of the workflow `persisted_shape_check` on 2026-09-25, verified again
 ## Consequences for Otis 2
 
 - The upgrade from Otis 1 to Otis 2 is not a no-op: it deletes `turn_draft`. `"pastel"` is not migrated; it resolves to the fallback (`Tasks/Notes/update_and_migration.md`, Decisions).
-- The unknown-field hard failure halts on an Otis 1 session state entry that carries `turn_draft`, unless the upgrade handles the field first.
+- [OBSOLETE] The unknown-field hard failure halts on an Otis 1 session state entry that carries `turn_draft`, unless the upgrade handles the field first.
 - The upgrade path for archives has to apply the same handling, because a restore writes the archived records unchanged.
