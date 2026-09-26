@@ -24,6 +24,11 @@ export default defineConfig({
       "@src": resolve(__dirname, "src"),
     },
   },
+  server: {
+    watch: {
+      ignored: ["**/chrome_user_profile/**", "**/archive/**"],
+    },
+  },
   build: {
     rollupOptions: {
       input: {

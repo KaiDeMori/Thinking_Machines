@@ -5,7 +5,7 @@
 # server answers. Ctrl+C stops the dev server.
 #
 # This is a dev convenience, not part of the build. It targets the same not-installed Chrome
-# and profile folder as .vscode/launch.json ("Otis app (Vite dev)"). Override any of the
+# and profile folder as .vscode/launch.json ("Otis: Chrome (dev server)"). Override any of the
 # settings below via environment variables.
 
 set -euo pipefail

@@ -19,7 +19,22 @@
          "cwd": "${workspaceFolder}",
          "runtimeExecutable": "npm",
          "runtimeArgs": ["run", "dev", "--", "--port", "5173", "--strictPort"],
-         "console": "integratedTerminal"
+         "console": "integratedTerminal",
+         "serverReadyAction": {
+            "action": "startDebugging",
+            "pattern": "ready in",
+            "name": "Otis: Chrome (dev server)"
+         }
+      },
+      {
+         "name": "Otis: Chrome (dev server)",
+         "type": "chrome",
+         "request": "launch",
+         "runtimeExecutable": "${userHome}\\Downloads\\chrome-win\\chrome.exe",
+         "runtimeArgs": ["--disable-spell-checking"],
+         "url": "http://localhost:5173/",
+         "webRoot": "${workspaceFolder}",
+         "userDataDir": "${workspaceFolder}/chrome_user_profile"
       },
       {
          "name": "browser-direct-call spike",
