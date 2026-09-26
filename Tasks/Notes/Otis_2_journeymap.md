@@ -51,9 +51,9 @@ The full name of Otis 2 is Otis Dio. "Otis" is the family name and "Dio" the giv
 - A breaking change of a stored shape makes a new generation. Within a generation, no stored shape breaks.
 - The previous generation stays hosted at its path. The person makes the Backup there and restores it in the new generation.
 
-## Before the first upload
+## Before the release of Otis 2
 
-Until the first upload of Otis 2, no Otis 2 data exists that has to be kept. A change of an Otis 2 shape is therefore not a breaking change, and it needs no upgrade path. After a shape change, the dev database on localhost is cleared by hand.
+Until the release of Otis 2, no Otis 2 data exists that has to be kept. A change of an Otis 2 shape is therefore not a breaking change, and it needs no upgrade path. After a shape change, the dev database on localhost is cleared by hand.
 
 ## No multi-user support
 

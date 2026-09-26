@@ -23,13 +23,13 @@ The user owns these; never do them on your own initiative:
 - Agents — spawning any agent needs explicit permission first; to ask, name the agents, the model, and why.
 - Global config — nothing outside this repo; if something seems to need a global or machine-level change, surface it and let the user do it.
 
-## Uploads
+## Releases
 
-The user uploads builds by hand. When they say they are about to upload one, remind them to tag the commit the build comes from, and offer to do it:
+The user puts each release on the server by hand. When they say they are about to release, remind them to tag the commit the build comes from, and offer to do it:
 
 - The working tree is clean before the build, so the build is exactly that commit.
 - The tag is annotated, named `otis_<version>` after the Otis version of the build, and pushed to `origin`.
-- At the first upload of Otis 2, `Status.md`, First upload of Otis 2, receives the date and the commit.
+- At the release of Otis 2, `Status.md`, Release of Otis 2, receives the date and the commit.
 
 ## Writing and output
 

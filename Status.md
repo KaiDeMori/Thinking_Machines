@@ -16,7 +16,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 [NONE]
 
-## First upload of Otis 2
+## Release of Otis 2
 
 [NONE]
 
