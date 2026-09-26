@@ -54,7 +54,7 @@ The pace invariant: pace is module constants and never fields of the style objec
 
 ## Custom styles
 
-Save mints a shelf button: the user names the style, may give it a shelf hotkey, the app paints an emblem offline from the settings (a 128px thumbnail, never a capture of the live scene), and the button appears in the shelf's bottom band. Rename, a change of hotkey, and delete exist for user-owned styles only.
+Save mints a shelf button: the user names the style, may give it a shelf hotkey, the app paints an emblem offline from the settings (a 128px thumbnail, never a capture of the live scene), and the button appears in the shelf's bottom band. Rename, a change of hotkey, and delete exist for custom styles only.
 
 One wrapper shape for shipped and saved styles — the wrapper owns identity and provenance, the settings object stays pure engine values. Shipped styles are the worlds' hard-coded presets; custom styles live in the per-user IndexedDB store, their emblem a Blob embedded in the same record (no separate image namespace). The settings object is exactly the engine's flat per-world type, which keeps adding or removing a knob a single change and makes a style one self-contained JSON object.
 
@@ -63,7 +63,7 @@ One wrapper shape for shipped and saved styles — the wrapper owns identity and
   "style_id": "b7c1f0e2-9a4d-4f83-8c21-1e5d0a6b7c9e",
   "world_id": "clouds_in_the_sky",
   "name": "Flowery hill",
-  "origin": "user",
+  "origin": "custom",
   "settings": {
     "silhouette": "varied",
     "turbulence": false,

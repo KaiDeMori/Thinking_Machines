@@ -8,14 +8,14 @@ import {
 } from "../storage/custom_style_store";
 import { resolve_custom_style_user_id } from "./custom_style_user";
 
-/** A cache view of one saved style: the persisted fields plus a live image URL for the shelf. `origin` marks it user-owned, which the shelf uses to separate it from the shipped styles. */
+/** A cache view of one saved style: the persisted fields plus a live image URL for the shelf. `origin` marks it custom, which the shelf uses to separate it from the shipped styles. */
 export interface Custom_style_entry {
   style_id: string;
   world_id: string;
   display_name: string;
   hotkey?: string;
   created_at: string;
-  origin: "user";
+  origin: "custom";
   image_url: string;
   settings: object;
 }
@@ -47,7 +47,7 @@ function project(item: Cache_item): Custom_style_entry {
     display_name: item.record.display_name,
     hotkey: item.record.hotkey,
     created_at: item.record.created_at,
-    origin: "user",
+    origin: "custom",
     image_url: item.image_url,
     settings: item.record.settings,
   };

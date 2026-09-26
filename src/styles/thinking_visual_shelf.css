@@ -20,7 +20,7 @@
   align-items: flex-start;
 }
 
-.thinking-visual-shelf__band--user {
+.thinking-visual-shelf__band--custom {
   gap: var(--space-xs);
 }
 

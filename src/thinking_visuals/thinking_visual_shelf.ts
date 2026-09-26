@@ -80,8 +80,8 @@ export function shipped_buttons_for_world(world: Thinking_visual): Shelf_button_
   }
 }
 
-/** The user's saved styles, all worlds intermixed in creation order — the shelf's bottom band. The world lives in the emblem, so mixing worlds keeps positions append-stable without losing which world a style belongs to. */
-export function user_style_buttons(): Shelf_button_definition[] {
+/** The custom styles, all worlds intermixed in creation order — the shelf's bottom band. The world lives in the emblem, so mixing worlds keeps positions append-stable without losing which world a style belongs to. */
+export function custom_style_buttons(): Shelf_button_definition[] {
   return all_custom_styles().flatMap((entry) => {
     const world = thinking_visuals.find((candidate) => candidate.world_id === entry.world_id);
     const create = create_from_entry(entry);
@@ -94,19 +94,19 @@ function create_from_entry(entry: Custom_style_entry): (() => Active_thinking_vi
     case "clouds_in_the_sky":
       return () =>
         create_clouds_in_the_sky(entry.settings as Clouds_in_the_sky_settings, undefined, {
-          origin: "user",
+          origin: "custom",
           style_id: entry.style_id,
         });
     case "fractal_clouds":
       return () =>
         create_fractal_clouds(entry.settings as Fractal_clouds_settings, undefined, {
-          origin: "user",
+          origin: "custom",
           style_id: entry.style_id,
         });
     case "fractal_clouds_WebGL":
       return () =>
         create_fractal_clouds_WebGL(entry.settings as Fractal_clouds_WebGL_settings, undefined, {
-          origin: "user",
+          origin: "custom",
           style_id: entry.style_id,
         });
     default:
@@ -215,14 +215,14 @@ export function build_thinking_visual_shelf(
     }
     shelf.append(shipped_band);
 
-    const user_buttons = user_style_buttons();
-    if (user_buttons.length > 0) {
+    const custom_buttons = custom_style_buttons();
+    if (custom_buttons.length > 0) {
       const seam = document.createElement("div");
       seam.className = "thinking-visual-shelf__seam";
-      const user_band = document.createElement("div");
-      user_band.className = "thinking-visual-shelf__band thinking-visual-shelf__band--user";
-      for (const definition of user_buttons) user_band.append(build_button(definition));
-      shelf.append(seam, user_band);
+      const custom_band = document.createElement("div");
+      custom_band.className = "thinking-visual-shelf__band thinking-visual-shelf__band--custom";
+      for (const definition of custom_buttons) custom_band.append(build_button(definition));
+      shelf.append(seam, custom_band);
     }
   }
 

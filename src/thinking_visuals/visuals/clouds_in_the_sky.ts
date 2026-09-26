@@ -623,7 +623,7 @@ export function create_clouds_in_the_sky(
         label: "Update 💾",
         hint: "Saves your changes to this style.",
         key: update_action_key,
-        hidden: current_style_context.origin !== "user",
+        hidden: current_style_context.origin !== "custom",
         on_activate: () => void handle_update_style(),
       },
       {
@@ -638,13 +638,13 @@ export function create_clouds_in_the_sky(
   async function handle_new_style(): Promise<void> {
     const outcome = await begin_save_new(shadow_root, "clouds_in_the_sky", current_settings);
     if (outcome.kind === "saved") {
-      current_style_context = { origin: "user", style_id: outcome.style_id };
+      current_style_context = { origin: "custom", style_id: outcome.style_id };
       panels.set_action_hidden(update_action_key, false);
     }
   }
 
   async function handle_update_style(): Promise<void> {
-    if (current_style_context.origin !== "user") return;
+    if (current_style_context.origin !== "custom") return;
     const outcome = await begin_edit(
       shadow_root,
       current_style_context.style_id,

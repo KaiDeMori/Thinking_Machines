@@ -7,12 +7,12 @@ import {
   update_custom_style,
 } from "./custom_styles";
 import { thinking_visuals } from "./thinking_visual_catalog";
-import { shipped_buttons_for_world, user_style_buttons } from "./thinking_visual_shelf";
+import { custom_style_buttons, shipped_buttons_for_world } from "./thinking_visual_shelf";
 
-/** The style identity a world runs under. Held as mutable state: New adopts the minted id, Delete releases it, so a session started from a shipped style can become a user style and back. */
+/** The style identity a world runs under. Held as mutable state: New adopts the minted id, Delete releases it, so a session started from a shipped style can become a custom style and back. */
 export type Style_context =
   | { origin: "shipped" }
-  | { origin: "user"; style_id: string };
+  | { origin: "custom"; style_id: string };
 
 /** What a dialog run did, for the world to update its binding by. */
 export type Custom_style_outcome =
@@ -25,7 +25,7 @@ export type Custom_style_outcome =
 function hotkey_owners_apart_from(style_id: string | undefined): Map<string, string> {
   const hotkey_owners = new Map<string, string>();
   const shipped_buttons = thinking_visuals.flatMap((world) => shipped_buttons_for_world(world));
-  const saved_buttons = user_style_buttons().filter((definition) => definition.style_id !== style_id);
+  const saved_buttons = custom_style_buttons().filter((definition) => definition.style_id !== style_id);
   for (const definition of [...shipped_buttons, ...saved_buttons]) {
     if (definition.hotkey !== undefined && !hotkey_owners.has(definition.hotkey)) {
       hotkey_owners.set(definition.hotkey, definition.caption);
