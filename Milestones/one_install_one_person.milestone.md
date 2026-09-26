@@ -7,6 +7,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - Personal data database, `otis_dio_personal_data` — the IndexedDB database that holds every object store of the person's data; it replaces the database `thinking_machines`.
 - Log database, `otis_dio_log` — the IndexedDB database of the diagnostics log; it replaces `thinking_machines_log`.
 - Onboarding completion flag, `otis_dio_onboarding_completion_flag` — the localStorage string entry that holds `"true"` once onboarding is complete.
+- Preference — one of the ten values the person chooses: `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`, `expert_world_ids`, `blank_screen_color`, `wide_column`, and `prompt_box_maximized`; `watch_time_by_world`, which the app accumulates, is none.
 - Trace — a localStorage key the Backup takes, or a record in any object store of the personal data database.
 - Working title — the name "Thinking Machines", in any spelling and letter case: `thinking_machines`, `Thinking_Machines`, `Thinking Machines`, `thinking-machines`, `ThinkingMachines`.
 
@@ -21,7 +22,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 
 - `Stored_user` holds `user_id`, `username`, and eleven fields: `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`, `expert_world_ids`, `watch_time_by_world`, `blank_screen_color`, `wide_column`, `prompt_box_maximized`. The roster of all user records is one JSON entry under `users_storage_key`, validated by `validate_stored_user_roster` (`src/storage/user_store.ts`).
 - Every write of a user field changes exactly one field (every caller of `update_current_user`, `update_effective_current_user`, and `update_onboarding_user`).
-- `read_effective_current_user` returns the onboarding user, else the current user. Every read of a setting goes through it or through `read_current_user` (`src/storage/user_store.ts`).
+- `read_effective_current_user` returns the onboarding user, else the current user. Every read of one of the eleven fields goes through it or through `read_current_user` (`src/storage/user_store.ts`).
 - The session state is one JSON entry per user, `session_state_key_prefix` followed by the `user_id`, of type `Stored_session_state` with the optional fields `active_conversation_id`, `onboarding_resume_step`, and `folded_category_ids`. Every write changes one field (`src/storage/session_state_store.ts`).
 - The unsent prompts are one JSON entry per user, `unsent_prompts_key_prefix` followed by the `user_id`: a map from `conversation_id` to text (`Stored_unsent_prompts`). `read_unsent_prompt`, `save_unsent_prompt`, and `remove_unsent_prompt` each concern one conversation (`src/storage/unsent_prompt_store.ts`).
 - `delete_session_state` and `delete_unsent_prompts` have one caller, `delete_user` (`src/storage/user_deletion.ts`).
@@ -74,11 +75,12 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 ### Stored values
 
 - Each of the eleven fields of `Stored_user` other than `user_id` and `username` has its own localStorage entry, `otis_dio_` followed by the field name, because a single entry is readable and editable in the devtools on its own, and one read returns exactly the value it needs.
-- A string or boolean value is a string entry: a stored string the build does not recognise reads as the default, which is never written back and not logged, as in `src/storage/technical_config_storage.ts`. `expert_world_ids`, `watch_time_by_world`, and `folded_category_ids` are JSON entries and halt when malformed.
-- The session state splits into three entries, because its three values have unrelated jobs: `otis_dio_active_conversation_id` and `otis_dio_onboarding_resume_step` are string entries, and `otis_dio_folded_category_ids` is a JSON entry. The term "session state" is removed.
+- A string or boolean preference is a string entry. Its read answers a value the build recognises, through the preference's resolver, or else the default, and never writes the default back. The first read of a present entry the build does not recognise writes one line to the diagnostics log per page load, because the reads run on every navigation and the browser log keeps only its most recent entries; an absent entry writes none, because it is the state of a fresh install.
+- `otis_dio_expert_world_ids`, `otis_dio_watch_time_by_world`, and `otis_dio_folded_categories` are JSON entries and halt when malformed.
+- The session state splits into three entries, because its three values have unrelated jobs: `otis_dio_active_conversation_id` and `otis_dio_onboarding_resume_step` are string entries, and `otis_dio_folded_categories` is a JSON entry. The terms "session state" and "active-conversation pointer" are removed; the value is the active conversation's id.
 - Each unsent prompt is its own string entry, `otis_dio_unsent_prompt_<conversation_id>`, because every operation concerns one conversation, and a string entry cannot fail to parse. No function of the unsent prompts takes a user id.
 - The readability check at boot is deleted, because each JSON entry is read by its own writer before it is written, and a failure that surfaces where the value is used keeps every path open that does not read it, typing a thought into the prompt box included.
-- Accepted: a malformed `folded_category_ids` halts Home, and a malformed `watch_time_by_world` halts Conversation start, both before any typing.
+- Accepted: a malformed `otis_dio_folded_categories` halts Home, and a malformed `otis_dio_watch_time_by_world` halts Conversation start, both before any typing.
 
 ### The database
 
@@ -113,7 +115,7 @@ None.
 
 - `Otis_Recommendations.md` and its recommendation of OS user accounts: the Manual's statements about several users are deleted, and nothing takes their place.
 - The order of pages at first startup: Technical configuration, preload, and onboarding keep their order; only the checks for a current user change.
-- The whitelist of unvaulted values in `Tasks/Notes/data_vaulting_map.md`: the storage seam keeps its rule, and the settings follow the rule of the string entries.
+- The whitelist of unvaulted values in `Tasks/Notes/data_vaulting_map.md`: the storage seam keeps its rule, and the preferences follow the rule of the string entries.
 - The version numbers: `database_version`, `log_database_version`, and `backup_format_version` are unchanged.
 - Persona prose under `otis/`: persona authoring runs beside the milestone and is not a step.
 
@@ -138,12 +140,18 @@ Every storage key and database name carries `otis_dio_`, and the working title i
 
 State: `open`. Plan: none.
 
-The eleven settings, the three values of the session state, and each unsent prompt live in their own localStorage entries. The step carries out the Decisions under "Stored values", except the deletion of the readability check at boot.
+The ten preferences, the watch time, the three values of the session state, and each unsent prompt live in their own localStorage entries. The step carries out the Decisions under "Stored values", except the deletion of the readability check at boot.
 
-- The restore selects validators for the three JSON entries `otis_dio_expert_world_ids`, `otis_dio_watch_time_by_world`, and `otis_dio_folded_category_ids`. The unsent prompts pass the restore unvalidated, as every string entry does.
+- Each storage module is named after its entries: `src/storage/preference_store.ts` owns the ten preference entries, `src/storage/watch_time_by_world_store.ts` owns `otis_dio_watch_time_by_world`, `src/storage/active_conversation_id_store.ts` owns `otis_dio_active_conversation_id`, `src/storage/onboarding_resume_step_store.ts` owns `otis_dio_onboarding_resume_step`, and `src/storage/folded_categories_store.ts` owns `otis_dio_folded_categories`. `src/storage/session_state_store.ts` is deleted.
+- The resolver of `blank_screen_color` recognises `^#[0-9a-f]{6}$`, the value format of its `<input type="color">`, and answers `#000000` for anything else.
+- `src/storage/technical_config_storage.ts` keeps its reads, which log nothing.
+- The restore selects validators for the three JSON entries `otis_dio_expert_world_ids`, `otis_dio_watch_time_by_world`, and `otis_dio_folded_categories`. The unsent prompts pass the restore unvalidated, as every string entry does.
 - The roster keeps `user_id` and `username` until the step "Onboarding without users" deletes it.
 - `delete_session_state` and `delete_unsent_prompts` are deleted, and `delete_user` no longer calls them.
-- The identifiers whose effect no longer depends on a user are renamed in this step, for example `apply_theme`.
+- Renamed in this step: `apply_current_user_theme` to `apply_theme`; `apply_current_user_font` to `apply_font`; `apply_current_user_document_language` to `apply_document_language`; `read_active_conversation_pointer`, `set_active_conversation_pointer`, and `clear_active_conversation_pointer` to `read_active_conversation_id`, `set_active_conversation_id`, and `clear_active_conversation_id`; `read_folded_category_ids` to `read_folded_categories`.
+- `read_effective_current_user` and `update_effective_current_user` lose their last callers and are deleted.
+- `render_user_appearance_page` keeps its name while the Appearance page carries the username field; the step "Onboarding without users" renames it. The identifiers of the personal data database belong to the step "The database without users".
+- The documentation phase renames `folded_category_ids` to `folded_categories` in `Tasks/Notes/data_vaulting_map.md`.
 - The readability check at boot reads the roster and is deleted in the step "Onboarding without users".
 
 ### The database without users
