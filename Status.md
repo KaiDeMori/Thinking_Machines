@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-The database without users — open; next is Discussion.
+The database without users — open; next is Plan.
 
 ## Release of Otis 2
 

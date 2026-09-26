@@ -29,11 +29,14 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 ### The database
 
 - `create_object_stores` gives `conversations`, `conversation_categories`, and `custom_styles` a `by_user` index on `user_id`. `notebooks` and `person_information` have the key path `user_id`, and `meetings` has the key path `["user_id", "meeting_kind"]` (`src/storage/indexed_db.ts`).
+- `create_object_stores` gives `conversations` the index `by_created_at` on `created_at`. No code queries it; every ordering is computed in memory with `compare_by_created_at` (`src/storage/conversation_store.ts`).
+- The Backup reads each object store with `getAll()`, which returns the records without their keys, and the restore writes each record with `store.put(record)` and no key argument (`read_all_object_stores`, `replace_all_object_stores`, `src/backup/persisted_state_transfer.ts`).
 - `Stored_conversation`, `Stored_conversation_category`, `Stored_custom_style`, `Stored_notebook`, `Stored_person_information`, and `Stored_meeting` carry `user_id`, and their validators check it.
 - The functions of these stores take a user id, and their callers pass the current user's id down: the turn write set (`src/otis/turn_write_set.ts`), the turn commits, the conversation-history tools and snapshot, the notebook and person-information tools, the custom styles, the unwrapped-meeting discard, the meet-Otis step, the user context (`src/otis/otis_user_context.ts`), the earned intents, the Home page, and the dev console helpers under `src/dev/`.
 - `delete_user_database_records` finds one user's rows through the `by_user` indexes and the `user_id` keys, and deletes them in one transaction (`src/storage/user_database_deletion.ts`).
 - `resolve_custom_style_user_id` returns the current user's id, or the stand-in `gallery_user_id` for the dev gallery (`src/thinking_visuals/custom_style_user.ts`).
 - Booting an install that holds nothing creates the database: `src/main.ts` calls `load_custom_styles_for_current_user`, which reads `custom_styles` through the storage seam.
+- `Otis_user_context` holds `person_information`, `notebook_page_titles`, and `language_hint`. `render_recall_message` renders the first two, and `run_otis_turn` receives the third (`src/otis/otis_user_context.ts`, `src/otis/recall_message.ts`).
 
 ### Users and onboarding
 
@@ -44,7 +47,15 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - `current_user_past_onboarding` decides whether the Home and Configuration fixed actions appear on the Technical configuration page: a current user exists and no resume step is saved (`src/ui/fixed_actions.ts`).
 - `render_technical_config_page` offers the restore while `read_current_user()` returns `null` (`src/pages/technical_config_page.ts`).
 - The meet-Otis step shows `Continue` only when the meeting is wrapped (`continue_button.hidden = !wrapped`). Without a current user it shows only the heading, the scene, and `Continue` (`initialize_meet_otis_step`).
-- Seven guards act on the absence of a current user: `render_home` navigates to onboarding at `language`; `render_conversation_start` and `render_user_appearance_page` navigate to Home; `run_conversation_turn` returns `could_not_complete` with "No current user for this turn."; `build_user_context_for_current_user` returns an empty context; `has_any_conversation` returns `false`; `read_listener_taste` returns `""`.
+- The guards that act on the absence of a current user:
+  - `render_home` navigates to onboarding at `language`.
+  - `render_conversation_start` and `render_user_appearance_page` navigate to Home.
+  - `run_conversation_turn` returns `could_not_complete` with "No current user for this turn."
+  - `handle_send` returns without starting the turn (`src/pages/prompt_box.ts`).
+  - `build_user_context_for_current_user` returns an empty context.
+  - `has_any_conversation` returns `false`.
+  - `read_listener_taste` returns `""`.
+  - `list_conversations` logs "No current user." and returns (`src/dev/conversation_history_console_helper.ts`).
 - Home is reached through the initial route, the meet-Otis `Continue`, the Home fixed action, the guards above, the Users page, and the Conversation page when no active conversation exists (`initialize_conversation_page`, `src/pages/conversation_page.ts`).
 - The Users page (`src/pages/users_page.ts`, `src/styles/users.css`) lists the users with a username, switches the current user, creates a user through onboarding, and deletes a user. The route `users` and the Configuration page's entry (`render_config_hub_page`) lead to it.
 - `delete_user` deletes the user's database rows and roster record, and then makes the first remaining user current or removes `current_user_id` (`src/storage/user_deletion.ts`).
@@ -80,6 +91,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 ### The database
 
 - `user_id` is deleted from every record, key, and index, because a stored shape of Otis 2 does not break after its release, so the shape carries only what one person's data needs. In `conversations`, `conversation_categories`, and `custom_styles`, the field and the `by_user` index are deleted; `notebooks` and `person_information` are single-record stores; `meetings` is keyed by `meeting_kind`.
+- `Stored_notebook` carries `notebook_id`, whose one value is `"notebook"`, and `Stored_person_information` carries `person_information_id`, whose one value is `"person_information"`. Each field is its store's key path, because the Backup carries records without their keys, so a key outside the record does not survive a restore. Each validator checks its field with `expect_one_of`, so a record under any other key fails on read and on write, and each store holds at most one record.
 - No function of a store takes a user id, and no caller passes one.
 
 ### Onboarding
@@ -95,11 +107,12 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - Deleted: the name step; the username field on the Appearance page; the Users page with its route `users`, its stylesheet, and its entry on the Configuration page; `src/storage/user_deletion.ts` and `src/storage/user_database_deletion.ts`; the roster with `Stored_user`; `current_user_id`; `onboarding_user_id`; the UI strings of the deleted pages and the deleted field in every catalog.
 - The `session_storage` area of the storage seam is deleted with `onboarding_user_id`: `Browser_storage_area`, `select_storage_area`, and the `area` parameter of `read_string_entry`, `write_string_entry`, and `remove_entry`. The three functions use `window.localStorage` directly.
 - Nothing replaces user deletion. Clearing the browser's site data erases the install.
-- The seven guards that act on the absence of a current user are deleted with nothing in their place, because no page or function among them needs a person record, and no navigation during an unfinished onboarding reaches them.
+- The guards that act on the absence of a current user are deleted with nothing in their place, because no page or function among them needs a person record, and no navigation during an unfinished onboarding reaches them.
 
 ### Names
 
 - No identifier, comment, interface text, or documentation statement keeps a meaning of the removed user. An identifier built around a user is renamed after its effect or deleted with its code; for example, `apply_current_user_theme` is `apply_theme`. The message role `user` of the Anthropic API is the API's own word and outside this rule.
+- `user_prompt` in `Stored_turn` and `user_message` in `Stored_meeting_turn` keep their names, because they name the text sent in the API's `user` role, and the API's words mark the seam between Otis and Anthropic.
 - The documentation says "the person" wherever it means the person using the app, `documentation/Otis_Manual.md` included. `documentation/misc/` is not edited.
 
 ## Open decisions
@@ -157,7 +170,27 @@ State: `open`. Plan: none.
 
 - `src/storage/user_database_deletion.ts` is deleted in this step, because it finds its rows through the `by_user` indexes and the `user_id` keys; `delete_user` no longer calls it.
 - `gallery_user_id` is deleted with `src/thinking_visuals/custom_style_user.ts`.
-- The identifiers named after a user in this area are renamed in this step, for example `read_conversations_for_user` and `Otis_user_context`.
+- The index `by_created_at` is deleted with `conversations_created_at_index_name`, because nothing reads it, and deleting an index after the release is a breaking change.
+- Renamed in this step:
+  - `read_conversations_for_user` to `read_all_conversations`.
+  - `count_conversations_for_user` to `count_conversations`.
+  - `read_categories_for_user` to `read_all_categories`.
+  - `read_custom_styles_for_user` to `read_all_custom_styles`.
+  - `load_custom_styles_for_user` and `load_custom_styles_for_current_user` to one function, `load_custom_styles`.
+- `language_hint` leaves `Otis_user_context`: `run_conversation_turn` and `submit_new_turn` read it as `language_hint_for_locale(read_language())`. What remains is what the recall message renders, and is named after it:
+  - `Otis_user_context` to `Recall_context`.
+  - `build_user_context_for_current_user` to `build_recall_context`.
+  - `assemble_user_context` to `assemble_recall_context`.
+  - The `user_context` variables and parameters to `recall_context`.
+- Deleted in this step, because each loses its index, its last caller, or the `user_id` it reads:
+  - `conversations_by_user_index_name`, `conversation_categories_by_user_index_name`, and `custom_styles_by_user_index_name`.
+  - `read_records_by_index_key` and `count_records_by_index_key` in `src/storage/seam/database_seam.ts`. The operations `get_records_by_index_key` and `count_records_by_index_key` on `Storage_transaction_handle` stay.
+  - `delete_records_with_key_prefix` on `Storage_transaction_handle`.
+  - `username_by_user_id` and `owner_of` in the dev dump helpers, together with the owner in their output.
+- New in `src/storage/seam/database_seam.ts`: `read_all_records` and `count_records`, a read and a count over a whole object store.
+- Every other function in this area loses its `user_id` parameter and keeps its name.
+- The comments in the files this step changes lose their meaning of a user in this step, for example "the user's conversations and categories" in `src/conversation_history/conversation_history_snapshot.ts` and "a user who has no record yet" in `src/storage/notebook_store.ts`.
+- The guards that act on the absence of a current user keep their check until the step "Onboarding without users"; this step deletes only the passing of the id.
 - `current_user_id` exists until the step "Onboarding without users"; no store function reads it.
 - After this step, the dev database `otis_dio_personal_data` on localhost is cleared, because `create_object_stores` runs only on a database that does not exist. `tabula_rasa` clears it.
 
