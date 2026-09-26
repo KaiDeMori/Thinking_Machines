@@ -17,12 +17,12 @@ The transparent error notices are the one user-*facing* string that also stays E
 
 ## The seam
 
-- `locale.ts` — `Locale_id` (`"english" | "deutsch" | "espanol"`, default `english`) and `resolve_locale_id(stored_language)`, which normalises case/whitespace and matches a known id exactly, falling back to the default. The id is the spelled-out language name in ASCII, never an abbreviation; the endonym carries the diacritics (`espanol` is shown as `Español`). `locale_options` carries the endonyms (`English`, `Deutsch`, `Español`), shared with the onboarding language step and the Appearance page.
+- `locale.ts` — `Locale_id` (`"english" | "deutsch" | "espanol"`, default `english`) and `resolve_locale_id(stored_language)`, which normalises case/whitespace and answers the matching id, or nothing for an unknown value; the language preference's read then answers the default (`platform/data_and_storage.md`, Preferences). The id is the spelled-out language name in ASCII, never an abbreviation; the endonym carries the diacritics (`espanol` is shown as `Español`). `locale_options` carries the endonyms (`English`, `Deutsch`, `Español`), shared with the onboarding language step and the Appearance page.
 - `UI_strings_contract.ts` — the `UI_strings` interface, the single source of truth. It doubles as the compile-time completeness check.
 - `UI_strings_english.ts` / `UI_strings_deutsch.ts` / `UI_strings_espanol.ts` — one value object per locale, each declared `satisfies UI_strings`, so TypeScript refuses to build if a locale omits a key. Any string needing a variable is a typed function on the contract (for example `shelf_entry(title, created_at)`), so there is no placeholder parsing and no runtime format step. Each catalog owns its `Intl.DateTimeFormat` instances for the dates it renders.
-- `current_UI_strings.ts` — `current_UI_strings()` resolves the effective current user's locale (`active_locale_id()`) and returns the matching catalog. Pages read `current_UI_strings().home.start_new_conversation` with full autocomplete, no magic-string keys.
+- `current_UI_strings.ts` — `current_UI_strings()` reads the language preference (`active_locale_id()`, through `read_language`) and returns the matching catalog. Pages read `current_UI_strings().home.start_new_conversation` with full autocomplete, no magic-string keys.
 - `language_hint.ts` — `language_hint_for_locale(locale_id)` derives the model-facing hint (`english → "English"`, `deutsch → "German"`, `espanol → "Spanish (Spain)"`), so the hint and the catalog flow from one source. The Spanish hint names the region so Otis writes peninsular Spanish. The sort proposal reads the same hint, as a firm target for the shelf's title, summary, and new category names (`experience/conversation_history.md`, Sorting a conversation).
-- `document_language.ts` — `language_tag_for_locale(locale_id)` maps the locale to its BCP 47 primary language tag (`en`, `de`, `es`), and `apply_current_user_document_language()` writes it to `document.documentElement.lang`, so the browser and assistive technology know the interface language.
+- `document_language.ts` — `language_tag_for_locale(locale_id)` maps the locale to its BCP 47 primary language tag (`en`, `de`, `es`), and `apply_document_language()` writes it to `document.documentElement.lang`, so the browser and assistive technology know the interface language.
 
 Adding a locale is four edits and one file: the `Locale_id` union and its `locale_options` entry, the language hint, the language tag, the catalog registration in `current_UI_strings.ts`, and the catalog itself. The `Record<Locale_id, …>` maps and the `satisfies` check make the build fail until every one is in place.
 
@@ -32,7 +32,7 @@ The router re-runs each page's render on navigation and re-applies theme, font, 
 
 ## Locale-first onboarding
 
-Because every onboarding screen after it is localised, language is the first step. Choosing a language creates the parked onboarding user (`sessionStorage` `onboarding_user_id`) with the language set, without a username, and does not make it current. Both the catalog and the theme resolve through `read_effective_current_user()` (the in-progress onboarding user while a flow runs, otherwise the chosen user), so the new user's picks take effect immediately and bleed-free. The username step promotes the record to current.
+Because every onboarding screen after it is localised, language is the first step. Choosing a language creates the parked onboarding user (`sessionStorage` `onboarding_user_id`) without a username, does not make it current, and stores the language as the preference `otis_dio_language`. The catalog reads that preference, so the language takes effect on the next screen. The username step promotes the record to current.
 
 ## Locale notes
 

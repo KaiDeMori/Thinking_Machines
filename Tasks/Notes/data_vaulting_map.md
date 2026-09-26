@@ -20,15 +20,15 @@ A value is unvaulted only when the answer to the first question is no and the an
 
 - The split is binary. Every stored value is vaulted or unvaulted; there is no third category, because a third category would blur the line that has to be drawn anyway.
 - Vaulted is the default. Unvaulted is a whitelist in the seam, and a value is unvaulted only when the mapping names it so.
-- An unvaulted value that is missing or malformed reads as its fallback: the value a fresh install starts with. The fallback is written to the diagnostics log, and the next write stores it.
+- An unvaulted value that is missing or malformed reads as its fallback: the value a fresh install starts with, and the next write stores it. A malformed value writes its fallback to the diagnostics log once per entry and page load; a missing value is the state of a fresh install and writes nothing.
 - Every failure quotes the stored value it failed on, in full and without a length cap: the halt's message for a vaulted value, which reaches the diagnostics log and the notice, and the log entry of a fallback for an unvaulted value.
-- An unvaulted value that holds a well-formed but unknown identifier keeps its stored value. The resolver maps it to the default when reading, as `resolve_theme_id` does for the theme id `"pastel"`.
+- An unvaulted value that holds a well-formed but unknown identifier keeps its stored value. The resolver answers nothing for it, and the read answers the default, as `read_theme` does for the theme id `"pastel"`.
 
 ## Unvaulted in practice: language
 
 Language is the unvaulted value whose fallback a person notices most, since the interface and Otis both switch to English. It is unvaulted all the same. Every button has a fixed place in one of the four corners, and every language appears in its own name ("Deutsch", not "German"), so a person finds the Appearance section and switches back after a few minutes of use.
 
-If a language is ever split, for example Spanish into Peninsular and Mexican Spanish, the stored `espanol` becomes an unknown identifier. Without further work, `resolve_locale_id` maps it to `default_locale_id`, which is `english`, and the person picks their Spanish again. One migration step or one resolver alias that maps `espanol` to the new Peninsular id lands the person in Spanish instead. The extra step is a courtesy, not a requirement: the worst case is one choice.
+If a language is ever split, for example Spanish into Peninsular and Mexican Spanish, the stored `espanol` becomes an unknown identifier. Without further work, `resolve_locale_id` answers nothing for it, the language read answers `default_locale_id`, which is `english`, and the person picks their Spanish again. One migration step or one resolver alias that maps `espanol` to the new Peninsular id lands the person in Spanish instead. The extra step is a courtesy, not a requirement: the worst case is one choice.
 
 ## The mapping
 
@@ -53,7 +53,7 @@ If a language is ever split, for example Spanish into Peninsular and Mexican Spa
 - `cache_TTL`
 - `code_font`
 - `expert_world_ids` – a choice, toggled per world with `E`
-- `folded_category_ids`
+- `folded_categories`
 - `font_size`
 - `language` – see "Unvaulted in practice: language"
 - `model_selection_revealed`

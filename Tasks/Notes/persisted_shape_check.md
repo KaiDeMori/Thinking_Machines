@@ -25,16 +25,15 @@ The result of the workflow `persisted_shape_check` on 2026-09-25, verified again
 ### Session state field `turn_draft`
 
 - Otis 1: the prompt box keeps its unsent text in the user's session state entry, field `turn_draft`, one text per user (`save_turn_draft` in `src/storage/session_state_store.ts`, called by `autosave_draft` in `src/pages/prompt_box.ts`). The text is saved after an input pause and removed on Send, on Home (`src/ui/fixed_actions.ts`), and when the box is emptied.
-- Otis 2: `Stored_session_state` has no `turn_draft`, and `validate_stored_session_state` does not name it, so the validated entry lacks it. The prompt box restores from `otis_dio_unsent_prompts.<user_id>` (`src/storage/unsent_prompt_store.ts`), which Otis 1 never writes.
-- Effect: `field_dropped`. The unsent text is not shown under Otis 2, and the next write to the session state entry through `mutate_JSON_entry` removes it from storage, for example setting or clearing the active-conversation pointer or folding a category.
+- Otis 2: no session state entry exists; the active conversation's id, the onboarding resume step, and the folded categories are entries of their own, and none holds a `turn_draft`. The prompt box restores from `otis_dio_unsent_prompt_<conversation_id>` (`src/storage/unsent_prompt_store.ts`), which Otis 1 never writes.
+- Effect: `field_dropped`. The unsent text is not shown under Otis 2, and nothing in Otis 2 reads the Otis 1 session state entry.
 - Occurs for a tester who left text unsent in the prompt box and did not go Home afterwards.
-- The unknown-field hard failure would halt on such an entry.
 
 ### Theme id `pastel`
 
 - Otis 1, first upload `8874c87`: `theme_option_lines` in `src/theme/theme_application.ts` offers `light`, `dark`, `pastel`, `black_on_white`, and `white_on_black`, and the appearance controls store the chosen id in `Stored_user.theme`.
 - Otis 1, second upload `f59986d`: `pastel` became `pastel_rose` with the same palette in `src/styles/theme_tokens.css`, and `pastel_bleu` was added. HEAD has the same catalog.
-- `validate_stored_user` accepts `"pastel"` as a string. `resolve_theme_id` does not find it in `theme_ids` and returns `light`, both in `apply_current_user_theme` and on the appearance controls.
+- In Otis 2 the theme is the preference `otis_dio_theme`. `resolve_theme_id` answers nothing for `"pastel"`, so `read_theme` answers `light`, both in `apply_theme` and on the appearance controls, and writes one entry to the diagnostics log per page load.
 - Effect: `identifier_defaulted`. A tester who chose the pastel theme under the first upload sees the light theme. This holds since the second upload and does not change with Otis 2. The stored value stays `"pastel"` until the person chooses a theme again.
 
 ### Turns at `awaiting_reply`

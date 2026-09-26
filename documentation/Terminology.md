@@ -18,6 +18,10 @@ The first release, marked by the git tag `otis_1`.
 
 The code in this repository, hosted at `https://peopleoftheprompt.org/Otis_Dio/`. Technical files name it "Otis 2".
 
+## Preference
+
+A value the person chooses, stored as its own localStorage entry (`src/storage/preference_store.ts`): the language, the theme, the visual representation, the reading font, the code font, the font size, the expert worlds, the blank screen colour, the column width, and the prompt box size. The watch time, which the app accumulates, is not a preference.
+
 ## Referenced file
 
 A file mentioned in a document other than by a link, for example `documentation/INDEX.md`. A link is a markdown link or an HTTP URL. The word "reference" is always written with a specifier that states which kind of reference is meant.

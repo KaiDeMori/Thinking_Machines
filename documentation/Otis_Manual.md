@@ -17,7 +17,7 @@ Otis is a place for thinking. The user brings a topic and thinks it through toge
 
 Otis is a web page, developed and tested in Firefox. Everything it keeps, from users and conversations to settings, is stored in the browser it runs in. Clearing the browser's site data removes everything; a backup, made under `Configuration → Backup and restore`, preserves it.
 
-Several people can share one browser. Each is a separate user with their own conversations and settings; users are switched under `Configuration → Users`.
+Several people can share one browser. Each is a separate user with their own conversations, and all users of the browser share the settings. Users are switched under `Configuration → Users`.
 
 Otis needs an Anthropic API key and asks for it the first time it opens. The API key is stored in the browser and can be changed later under `Configuration → Technical Configuration`. Usage is billed to the Anthropic account behind the API key, where costs and spending limits are managed.
 
@@ -118,13 +118,12 @@ Each button of the visuals shows the key that starts it: the letter in bold with
 
 ### Users
 
-`Configuration → Users` switches between the users of this browser and creates new ones. The `×` at the end of a row deletes that user, with all their conversations and settings, after a confirmation. Deletion cannot be undone; a backup made beforehand still holds the user. Deleting the current user switches to another user, or starts onboarding when no user is left.
+`Configuration → Users` switches between the users of this browser and creates new ones. The `×` at the end of a row deletes that user, with all their conversations, after a confirmation. Deletion cannot be undone; a backup made beforehand still holds the user. Deleting the current user switches to another user, or starts onboarding when no user is left.
 
 ### Appearance
 
-`Configuration → Appearance` holds the following settings of the current user, with a live preview:
+`Configuration → Appearance` holds, with a live preview, the current user's username and the following settings, which all users of the browser share:
 
-- username
 - interface language
 - theme
 - reading font
@@ -156,11 +155,11 @@ While the field holds only the first characters of `sk-ant-`, nothing is shown.
 
 #### Backup
 
-`Create backup` produces one archive of every user with their conversations and settings. The browser receives it as a download. The API key is **not** included in the resulting archive.
+`Create backup` produces one archive of every user with their conversations, and of the settings. The browser receives it as a download. The API key is **not** included in the resulting archive.
 
 #### Restore
 
-`Restore from a backup file…` takes a backup archive, deletes all existing users with their conversations and settings, and puts the users from the archive in their place. The archive is checked completely before anything is replaced: an archive that is not a backup, was made by a different version of Otis, or holds a record this version cannot read is refused, and the existing users, conversations and settings stay exactly as they are. The page then reloads and Otis comes back at the user and the conversation that were current when the backup was made. The stored API key remains as it was.
+`Restore from a backup file…` takes a backup archive, deletes all existing users with their conversations, and the settings, and puts the users and settings from the archive in their place. The archive is checked completely before anything is replaced: an archive that is not a backup, was made by a different version of Otis, or holds a record this version cannot read is refused, and the existing users, conversations and settings stay exactly as they are. The page then reloads and Otis comes back at the user and the conversation that were current when the backup was made. The stored API key remains as it was.
 
 ### Manual
 
@@ -186,7 +185,7 @@ Report the problem with that technical detail and the diagnostics log, and leave
 
 | Term | Meaning |
 |---|---|
-| user | One person's profile in this browser: username, language, appearance, visual representation, and their conversations. |
+| user | One person's profile in this browser: username and their conversations. |
 | conversation | One exchange between the user and Otis, started and continued from `Home`. It stays on the shelf and can be continued at any time. |
 | intent | The purpose a conversation is started with. Set by the button chosen under `Start new conversation`. |
 | topic | What a conversation is about after a few turns. |

@@ -15,19 +15,14 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 
 ### Storage names
 
-- The restore selects the validator of a JSON entry by exact key, through `JSON_entry_validators` (the user roster and the usage records), and by key prefix, through `JSON_entry_validator_for` (the session state and the unsent prompts) (`src/backup/archive_validation.ts`).
+- The restore selects the validator of a JSON entry by exact key, through `JSON_entry_validators`: the user roster, the usage records, the expert worlds, the watch time, and the folded categories (`src/backup/archive_validation.ts`).
 - `create_object_stores` runs only when the database does not exist; `open_personal_data_database` refuses every other stored version (`src/storage/indexed_db.ts`). `database_version` is 1.
 
 ### Stored values
 
-- `Stored_user` holds `user_id`, `username`, and eleven fields: `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`, `expert_world_ids`, `watch_time_by_world`, `blank_screen_color`, `wide_column`, `prompt_box_maximized`. The roster of all user records is one JSON entry under `users_storage_key`, validated by `validate_stored_user_roster` (`src/storage/user_store.ts`).
-- Every write of a user field changes exactly one field (every caller of `update_current_user`, `update_effective_current_user`, and `update_onboarding_user`).
-- `read_effective_current_user` returns the onboarding user, else the current user. Every read of one of the eleven fields goes through it or through `read_current_user` (`src/storage/user_store.ts`).
-- The session state is one JSON entry per user, `session_state_key_prefix` followed by the `user_id`, of type `Stored_session_state` with the optional fields `active_conversation_id`, `onboarding_resume_step`, and `folded_category_ids`. Every write changes one field (`src/storage/session_state_store.ts`).
-- The unsent prompts are one JSON entry per user, `unsent_prompts_key_prefix` followed by the `user_id`: a map from `conversation_id` to text (`Stored_unsent_prompts`). `read_unsent_prompt`, `save_unsent_prompt`, and `remove_unsent_prompt` each concern one conversation (`src/storage/unsent_prompt_store.ts`).
-- `delete_session_state` and `delete_unsent_prompts` have one caller, `delete_user` (`src/storage/user_deletion.ts`).
+- `Stored_user` holds `user_id` and `username`. The roster of all user records is one JSON entry under `users_storage_key`, validated by `validate_stored_user_roster` (`src/storage/user_store.ts`).
 - `src/main.ts` reads the user roster before anything else, through `assert_user_records_readable`.
-- `folded_category_ids` is first read when Home renders (`render_home`, `src/pages/home_page.ts`). `watch_time_by_world` is read before Conversation start shows its buttons (`earned_intents_to_show`, `src/otis/dynamic_intents.ts`). `expert_world_ids` is read when a thinking visual's panels open (`create_world_panels`, `src/thinking_visuals/panels/world_panels.ts`).
+- `otis_dio_folded_categories` is first read when Home renders (`render_home`, `src/pages/home_page.ts`). `otis_dio_watch_time_by_world` is read before Conversation start shows its buttons (`earned_intents_to_show`, `src/otis/dynamic_intents.ts`). `otis_dio_expert_world_ids` is read when a thinking visual's panels open (`create_world_panels`, `src/thinking_visuals/panels/world_panels.ts`).
 - Each read in `src/storage/technical_config_storage.ts` answers the default for a stored string it does not recognise, never writes the default back, and logs nothing.
 - `read_string_entry`, `write_string_entry`, and `remove_entry` take `area: Browser_storage_area`, which is `"local_storage" | "session_storage"` and is resolved by `select_storage_area` (`src/storage/seam/local_storage_seam.ts`). Only the three calls for `onboarding_user_id` pass `"session_storage"` (`src/storage/user_store.ts`).
 
@@ -52,7 +47,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - Seven guards act on the absence of a current user: `render_home` navigates to onboarding at `language`; `render_conversation_start` and `render_user_appearance_page` navigate to Home; `run_conversation_turn` returns `could_not_complete` with "No current user for this turn."; `build_user_context_for_current_user` returns an empty context; `has_any_conversation` returns `false`; `read_listener_taste` returns `""`.
 - Home is reached through the initial route, the meet-Otis `Continue`, the Home fixed action, the guards above, the Users page, and the Conversation page when no active conversation exists (`initialize_conversation_page`, `src/pages/conversation_page.ts`).
 - The Users page (`src/pages/users_page.ts`, `src/styles/users.css`) lists the users with a username, switches the current user, creates a user through onboarding, and deletes a user. The route `users` and the Configuration page's entry (`render_config_hub_page`) lead to it.
-- `delete_user` deletes the user's database rows, session state, unsent prompts, and roster record, and then makes the first remaining user current or removes `current_user_id` (`src/storage/user_deletion.ts`).
+- `delete_user` deletes the user's database rows and roster record, and then makes the first remaining user current or removes `current_user_id` (`src/storage/user_deletion.ts`).
 - The name step is `render_name_step` (`src/pages/onboarding/name_step.ts`). The Appearance page carries the username field (`build_username_control`, `render_user_appearance_page`).
 - `create_user` has no caller in `src/`.
 - The UI string groups `users` and `create_user`, the key `appearance.name_heading`, and the key `config_hub.users` exist in `src/localisation/UI_strings_contract.ts` and in the English, German, and Spanish catalogs.
@@ -138,9 +133,9 @@ Every storage key and database name carries `otis_dio_`, and the working title i
 
 ### One entry per stored value
 
-State: `planned`. Plan: `Tasks/one_entry_per_stored_value.md`.
+State: `built`. Plan: `Tasks/one_entry_per_stored_value.md`.
 
-The ten preferences, the watch time, the three values of the session state, and each unsent prompt live in their own localStorage entries. The step carries out the Decisions under "Stored values", except the deletion of the readability check at boot.
+The ten preferences, the watch time, the three values of the session state, and each unsent prompt live in their own localStorage entries. The step carries out the Decisions under "Stored values", except the deletion of the readability check at boot. Documented in `documentation/platform/data_and_storage.md`, localStorage and sessionStorage, Preferences, and Unreadable stored data.
 
 - Each storage module is named after its entries: `src/storage/preference_store.ts` owns the ten preference entries, `src/storage/watch_time_by_world_store.ts` owns `otis_dio_watch_time_by_world`, `src/storage/active_conversation_id_store.ts` owns `otis_dio_active_conversation_id`, `src/storage/onboarding_resume_step_store.ts` owns `otis_dio_onboarding_resume_step`, and `src/storage/folded_categories_store.ts` owns `otis_dio_folded_categories`. `src/storage/session_state_store.ts` is deleted.
 - The resolver of `blank_screen_color` recognises `^#[0-9a-f]{6}$`, the value format of its `<input type="color">`, and answers `#000000` for anything else.

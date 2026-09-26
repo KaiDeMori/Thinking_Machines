@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-One entry per stored value — implemented and verified; next is Documentation.
+The database without users — open; next is Discussion.
 
 ## Release of Otis 2
 
