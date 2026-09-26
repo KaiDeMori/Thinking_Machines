@@ -18,7 +18,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Release of Otis 2
 
-[NONE]
+[NONE] Note: this means there is no Otis 2 installation in existence at this point in time and all "preserver currently existing user data" considerations are mute.
 
 ## Pointers
 
