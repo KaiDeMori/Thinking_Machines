@@ -138,7 +138,7 @@ Every storage key and database name carries `otis_dio_`, and the working title i
 
 ### One entry per stored value
 
-State: `open`. Plan: none.
+State: `planned`. Plan: `Tasks/one_entry_per_stored_value.md`.
 
 The ten preferences, the watch time, the three values of the session state, and each unsent prompt live in their own localStorage entries. The step carries out the Decisions under "Stored values", except the deletion of the readability check at boot.
 

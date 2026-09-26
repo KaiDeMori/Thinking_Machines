@@ -30,7 +30,7 @@ Every key is a plain string literal in a constant annotated with `Prefixed_stora
 - New file `src/theme/theme_catalog.ts` holds `theme_option_lines` with its doc comment, `Theme_id`, `theme_ids`, `default_theme_id`, `resolve_theme_id`, and `is_theme_id`, moved unchanged from `src/theme/theme_application.ts`. `default_theme_id` becomes exported.
 - `src/theme/theme_application.ts` keeps only the apply function.
 
-No module that `src/storage/preference_store.ts` imports imports `preference_store.ts` back: `src/theme/theme_catalog.ts`, `src/localisation/locale.ts`, `src/fonts/font_catalog.ts`, and `src/visual_representation/visual_representation_catalog.ts` import nothing, and `src/diagnostics/file_log.ts` imports only `src/dev/file_log_route.ts` and `src/diagnostics/browser_log_store.ts`.
+No module that `src/storage/preference_store.ts` imports imports `preference_store.ts` back: `src/theme/theme_catalog.ts`, `src/localisation/locale.ts`, `src/fonts/font_catalog.ts`, and `src/visual_representation/visual_representation_catalog.ts` import nothing, and `src/diagnostics/file_log.ts` imports at runtime only `src/dev/file_log_route.ts` and `src/diagnostics/browser_log_store.ts`; its third import, from `src/anthropic/anthropic_types.ts`, is type-only and erased.
 
 ### The resolvers
 
@@ -165,7 +165,6 @@ In `src/storage/user_store.ts`:
 - `delete_session_state` and `delete_unsent_prompts`; `delete_user` (`src/storage/user_deletion.ts`) no longer calls them.
 - `read_effective_current_user` and `update_effective_current_user` (`src/storage/user_store.ts`).
 - `JSON_entry_validator_for` (`src/backup/archive_validation.ts`).
-- `locale_id_for_document_language` (`src/localisation/document_language.ts`); see The log export overlay.
 - `read_blank_screen_color`, `write_blank_screen_color`, and `default_blank_screen_color` in `src/thinking_visuals/visuals/blank_screen.ts`, which move to `src/storage/preference_store.ts`.
 - `read_wide_column` in `src/ui/column_width.ts`, which moves to `src/storage/preference_store.ts`.
 
@@ -248,11 +247,7 @@ The Backup and the restore:
 
 ### The log export overlay
 
-`open_log_export_overlay` (`src/diagnostics/log_export_overlay.ts`) reads the language from the document root because the export has to open after a storage halt, when the user record holding the language is unreadable by rule. After this step the language is a string entry, which a storage halt never makes unreadable, and its read never raises. The overlay therefore uses `current_UI_strings()`:
-
-- `const text = current_UI_strings();` replaces `const text = UI_strings_for_locale(locale_id_for_document_language());`.
-- The import of `UI_strings_for_locale` from `../localisation/current_UI_strings` becomes `current_UI_strings`. The import of `locale_id_for_document_language` goes.
-- `locale_id_for_document_language` and its doc comment are deleted from `src/localisation/document_language.ts`, and so is the import of `default_locale_id`, which loses its last use there.
+`open_log_export_overlay` (`src/diagnostics/log_export_overlay.ts`) keeps reading the language from the document root with `UI_strings_for_locale(locale_id_for_document_language())`, and `locale_id_for_document_language` (`src/localisation/document_language.ts`) keeps its body. The document root needs no storage read, so the export opens in every state of the stored data. Only the reasons their comments give change, because the language is no longer part of a user record: the comment above `const text` and the doc comment of `locale_id_for_document_language`, as in Comment texts.
 
 ### Comment texts
 
@@ -262,12 +257,6 @@ Every comment the code receives, verbatim. Comments not listed stay as they are.
 
 ```ts
 // Each preference is its own entry, so a single entry is readable and editable in the devtools on its own, and one read returns exactly the value it needs.
-```
-
-`src/storage/preference_store.ts`, above `unrecognised_preference_keys_logged`:
-
-```ts
-// The keys whose unrecognised value this page load has already logged.
 ```
 
 `src/storage/preference_store.ts`, above `read_string_preference`:
@@ -336,7 +325,13 @@ Every comment the code receives, verbatim. Comments not listed stay as they are.
 `src/diagnostics/log_export_overlay.ts`, replacing the comment above `const text`:
 
 ```ts
-// The language is a string entry, which a storage halt never makes unreadable, so the export opens in the person's language after a halt as well.
+// The language comes from the document root, which every navigation sets, so the export opens without reading storage, also after a storage halt.
+```
+
+`src/localisation/document_language.ts`, replacing the doc comment of `locale_id_for_document_language`:
+
+```ts
+/** Reads the language back from the document root, for a caller that has to work without reading storage; a tag that names no offered locale resolves to the default. */
 ```
 
 `src/storage_failure_notice.ts`, the second line of the doc comment of `render_storage_failure_notice`:
@@ -358,7 +353,7 @@ Every comment the code receives, verbatim. Comments not listed stay as they are.
 `src/backup/archive_validation.ts`, above `if (validate === undefined) continue;` in `assert_archived_entries_valid`, taking the place of the comment above the deleted `JSON_entry_validator_for`:
 
 ```ts
-// An entry with no validator is left alone: the string entries fall back on read by design, and the sweep enumerates at runtime, so an archive legitimately carries entries this module has never heard of.
+// An entry with no validator is left alone: the string entries fall back on read by design, and the Backup enumerates storage at runtime, so an archive legitimately carries entries this module has never heard of.
 ```
 
 ### The in-between state
@@ -378,6 +373,7 @@ Until the step "Onboarding without users", the roster, `current_user_id`, the Us
 - `render_user_appearance_page` keeps its name.
 - The personal data database: every record, key, and index keeps `user_id`; every store function keeps its user id parameter; `start_conversation_turn` and `run_conversation_turn` keep `parts.user_id`.
 - `resolve_visual_representation`, `resolve_reading_font_css`, `resolve_code_font_css`, `resolve_size_percent`, `reading_font_category`, `locale_options`, `default_locale_id`, `language_tag_for_locale`, `UI_strings_for_locale`, and `no_visual_representation_id`.
+- `locale_id_for_document_language` and the language read of `open_log_export_overlay`; only their comments change.
 - The Backup's enumeration, its left-out keys, and `tabula_rasa`.
 - `database_version`, `log_database_version`, and `backup_format_version`.
 - No value is migrated. The former fields of a stored roster record, `otis_dio_session_state.<user_id>`, and `otis_dio_unsent_prompts.<user_id>` are not read. `validate_stored_user` drops the former fields from the validated record, so the next write of the roster removes them. The two former entries stay in localStorage until `tabula_rasa` or a restore replaces them.
@@ -398,7 +394,7 @@ The gate of every step: `tsc` reports no errors in any file under `src/`. Errors
    - Create `src/storage/preference_store.ts` as in Design, The preference store, with its comments.
    - `src/theme/theme_application.ts`: `apply_current_user_theme` becomes `apply_theme`, reading `read_theme()`. The imports of `read_effective_current_user` and `resolve_theme_id` go.
    - `src/fonts/font_application.ts`: `apply_current_user_font` becomes `apply_font`, as in Design, The call sites.
-   - `src/localisation/document_language.ts`: `apply_current_user_document_language` becomes `apply_document_language`. Delete `locale_id_for_document_language`, its doc comment, and the import of `default_locale_id`.
+   - `src/localisation/document_language.ts`: `apply_current_user_document_language` becomes `apply_document_language`; the doc comment of `locale_id_for_document_language` as in Comment texts.
    - `src/localisation/current_UI_strings.ts`: `active_locale_id` answers `read_language()`.
    - `src/app_router.ts`: import and call `apply_theme`, `apply_font`, and `apply_document_language`.
    - `src/pages/appearance_controls.ts`, `src/pages/user_appearance_page.ts`, `src/pages/onboarding/language_step.ts`, `src/pages/onboarding/visual_representation_step.ts`, `src/visual_representation/visual_representation_scene_image.ts`, `src/otis/otis_user_context.ts`, and `src/conversation_history/sort_conversation_flow.ts`: as in Design, The call sites.
@@ -406,7 +402,7 @@ The gate of every step: `tsc` reports no errors in any file under `src/`. Errors
    - `src/ui/column_width.ts` with its doc comment, `src/ui/fixed_actions.ts`, and `src/styles/app.css`: as in Design, The call sites and Comment texts.
    - `src/pages/prompt_box.ts`: the prompt box size only, with its comment. The unsent prompts and the `user_id` capture stay until step 5, so `read_current_user` stays imported; `update_current_user` goes.
    - `src/thinking_visuals/panels/world_panels.ts`: import from `src/storage/preference_store.ts`.
-   - `src/diagnostics/log_export_overlay.ts`: as in Design, The log export overlay.
+   - `src/diagnostics/log_export_overlay.ts`: the comment above `const text` only, as in Comment texts.
    - `src/storage_failure_notice.ts` and `src/database_upgrade_notice.ts`: the comment texts.
    - `src/storage/user_store.ts` is not changed in this step; its preference fields and functions lose their callers and go in step 3.
 3. The watch time store and the reduced user record.
@@ -436,14 +432,16 @@ The main model writes these statements after the tests pass.
 - `documentation/platform/data_and_storage.md` — the introduction paragraph; localStorage and sessionStorage; Unreadable stored data; Data model; Unsent prompts and atomic turns, The unsent prompt; Backup and restore, Restore.
 - `documentation/experience/application_flow.md` — Fixed actions and inline controls (the Home fixed action, the Home page entry, and the paragraph on `src/initial_route.ts`); Conversation start; Conversation; Column width and prompt box size ("per-user sizing preferences").
 - `documentation/experience/conversation_history.md` — Data model; Home — the shelf.
-- `documentation/experience/thinking_visuals.md` — Glossary (Friendly mode / Expert mode); The worlds (`blank_screen`); Watch time: recorded per world, summed for the one earned intent.
+- `documentation/experience/thinking_visuals.md` — Glossary (Friendly mode / Expert mode); The worlds (`blank_screen`); In-visual tuning; Watch time: recorded per world, summed for the one earned intent.
+- `documentation/experience/cloud_worlds_consolidation.md` — The driver/author split and the panels.
 - `documentation/experience/thinking_time.md` — The thinking visuals (Blank screen).
 - `documentation/onboarding/onboarding.md` — The steps (Language); Resume.
 - `documentation/platform/internationalisation.md` — The seam (`locale.ts`, `current_UI_strings.ts`, `document_language.ts`); Locale-first onboarding.
 - `documentation/platform/technology.md` — Diagnostics log (the recorded events and the export's language); Theming.
-- `documentation/Otis_Manual.md` — Overview; Configuration, Users; Configuration, Appearance.
+- `documentation/Otis_Manual.md` — Overview; Configuration, Users; Configuration, Appearance; Glossary.
 - `documentation/Terminology.md` — a new section Preference.
 - `Tasks/Notes/data_vaulting_map.md` — Rules; Unvaulted in practice: language; The mapping, Unvaulted (`folded_category_ids` becomes `folded_categories`).
+- `Tasks/Notes/persisted_shape_check.md` — Findings, Session state field `turn_draft`; Findings, Theme id `pastel`.
 
 ## Asserted behaviours
 
@@ -546,7 +544,6 @@ Each behaviour runs on an empty localStorage unless it names a stored entry. "Lo
 - With `otis_dio_font_size` holding `"large"`, `apply_font()` sets the root's `style.fontSize` to `"120%"`.
 - With `otis_dio_language` holding `"espanol"`, `apply_document_language()` sets `document.documentElement.lang` to `"es"`.
 - With `otis_dio_language` holding `"deutsch"`, `current_UI_strings()` answers `UI_strings_deutsch`.
-- With `otis_dio_language` holding `"deutsch"`, the log export overlay's heading is `UI_strings_deutsch.log_export.page_heading`.
 - With `otis_dio_wide_column` absent, `toggle_wide_column({ name: "conversation" })` returns `true`, `otis_dio_wide_column` holds `"true"`, and the root carries `data-wide-column`.
 - With `otis_dio_prompt_box_maximized` holding `"true"`, a newly created prompt box carries the class `prompt-box-maximized`.
 - With `otis_dio_visual_representation` holding `"none"`, `build_visual_representation_scene_image("sit_with_me", "")` answers `null`.

@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-One entry per stored value — Discussion closed; next is Plan.
+One entry per stored value — planned; next is Implementation.
 
 ## Release of Otis 2
 
