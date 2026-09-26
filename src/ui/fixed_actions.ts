@@ -2,9 +2,11 @@ import "../styles/fixed_actions.css";
 
 import type { Navigate, Route } from "../app_router";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
-import { clear_active_conversation_pointer, read_onboarding_resume_step } from "../storage/session_state_store";
+import { clear_active_conversation_id } from "../storage/active_conversation_id_store";
+import { read_onboarding_resume_step } from "../storage/onboarding_resume_step_store";
+import { read_wide_column } from "../storage/preference_store";
 import { read_current_user } from "../storage/user_store";
-import { column_width_applies_to, read_wide_column, toggle_wide_column } from "./column_width";
+import { column_width_applies_to, toggle_wide_column } from "./column_width";
 
 export type Fixed_action_position = "top_left" | "top_right" | "bottom_left" | "bottom_centre" | "bottom_right";
 
@@ -93,7 +95,7 @@ function home_action_for(route: Route, navigate: Navigate, text: UI_strings): Fi
       return {
         label: text.common.home,
         act: () => {
-          clear_active_conversation_pointer();
+          clear_active_conversation_id();
           navigate({ name: "home" });
         },
       };

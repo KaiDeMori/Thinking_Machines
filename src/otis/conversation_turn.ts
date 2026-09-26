@@ -209,7 +209,7 @@ async function run_conversation_turn(parts: {
       tool_results: to_stored_tool_results(turn_id, outcome.entries),
       staged_steps: write_set.staged_steps(),
     });
-    remove_unsent_prompt(parts.user_id, parts.conversation_id);
+    remove_unsent_prompt(parts.conversation_id);
     return { kind: "reply_ready" };
   } catch (caught_error) {
     return {

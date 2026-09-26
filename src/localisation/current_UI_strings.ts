@@ -1,5 +1,5 @@
-import { read_effective_current_user } from "../storage/user_store";
-import { resolve_locale_id, type Locale_id } from "./locale";
+import { read_language } from "../storage/preference_store";
+import type { Locale_id } from "./locale";
 import type { UI_strings } from "./UI_strings_contract";
 import { UI_strings_english } from "./UI_strings_english";
 import { UI_strings_deutsch } from "./UI_strings_deutsch";
@@ -18,7 +18,7 @@ export function UI_strings_for_locale(locale_id: Locale_id): UI_strings {
 }
 
 export function active_locale_id(): Locale_id {
-  return resolve_locale_id(read_effective_current_user()?.language ?? null);
+  return read_language();
 }
 
 export function current_UI_strings(): UI_strings {

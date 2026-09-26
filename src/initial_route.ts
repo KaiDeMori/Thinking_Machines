@@ -1,9 +1,7 @@
 import type { Onboarding_step, Route } from "./app_router";
 import { read_stored_api_key } from "./storage/technical_config_storage";
-import {
-  read_active_conversation_pointer,
-  read_onboarding_resume_step,
-} from "./storage/session_state_store";
+import { read_active_conversation_id } from "./storage/active_conversation_id_store";
+import { read_onboarding_resume_step } from "./storage/onboarding_resume_step_store";
 import { read_current_user } from "./storage/user_store";
 
 export function determine_initial_route(): Route {
@@ -13,7 +11,7 @@ export function determine_initial_route(): Route {
   if (is_resumable_onboarding_step(onboarding_resume_step)) {
     return { name: "onboarding", step: onboarding_resume_step };
   }
-  if (read_active_conversation_pointer() !== null) return { name: "conversation" };
+  if (read_active_conversation_id() !== null) return { name: "conversation" };
   return { name: "home" };
 }
 

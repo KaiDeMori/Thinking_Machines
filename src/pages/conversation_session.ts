@@ -1,6 +1,6 @@
 import type { Available_intent } from "../otis/otis_prose_layers";
 import { render_conversation_opening } from "../otis/conversation_opening";
-import { set_active_conversation_pointer } from "../storage/session_state_store";
+import { set_active_conversation_id } from "../storage/active_conversation_id_store";
 import {
   create_conversation,
   update_conversation_intent,
@@ -39,7 +39,7 @@ export function begin_new_conversation_session(user_id: string, intent: Availabl
             intent_id: current_intent.intent_id,
             conversation_opening: render_conversation_opening(),
           });
-          set_active_conversation_pointer(conversation_id);
+          set_active_conversation_id(conversation_id);
         })();
       }
       return persist_promise;

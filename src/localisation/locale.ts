@@ -8,8 +8,7 @@ export const locale_options: readonly { id: Locale_id; endonym: string }[] = [
   { id: "espanol", endonym: "Español" },
 ];
 
-export function resolve_locale_id(stored_language: string | null): Locale_id {
-  const normalised = (stored_language ?? "").trim().toLowerCase();
-  const match = locale_options.find((option) => option.id === normalised);
-  return match ? match.id : default_locale_id;
+export function resolve_locale_id(stored_language: string): Locale_id | undefined {
+  const normalised = stored_language.trim().toLowerCase();
+  return locale_options.find((option) => option.id === normalised)?.id;
 }

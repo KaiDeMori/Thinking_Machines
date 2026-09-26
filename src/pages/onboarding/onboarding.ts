@@ -1,6 +1,6 @@
 import type { Navigate, Onboarding_step } from "../../app_router";
 import { log_onboarding_step, set_log_key } from "../../diagnostics/file_log";
-import { save_onboarding_resume_step } from "../../storage/session_state_store";
+import { save_onboarding_resume_step } from "../../storage/onboarding_resume_step_store";
 import { render_language_step } from "./language_step";
 import { render_meet_otis_step } from "./meet_otis_step";
 import { render_name_step } from "./name_step";

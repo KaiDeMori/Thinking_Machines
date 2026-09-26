@@ -1,5 +1,5 @@
 import { combine_into_dual_range_input } from "../../ui/dual_range_input";
-import { read_expert_world_ids, write_expert_world_membership } from "../../storage/user_store";
+import { read_expert_world_ids, write_expert_world_membership } from "../../storage/preference_store";
 
 /** The panels' stylesheet, exported for the worlds to carry into their shadow roots. */
 export { default as world_panels_styles } from "../../styles/world_panels.css?inline";

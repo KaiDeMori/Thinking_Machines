@@ -12,11 +12,11 @@ export function language_tag_for_locale(locale_id: Locale_id): string {
   return language_tags[locale_id];
 }
 
-export function apply_current_user_document_language(): void {
+export function apply_document_language(): void {
   document.documentElement.lang = language_tag_for_locale(active_locale_id());
 }
 
-/** Reads the language back from the document root, for a caller that has to work while the user records are unreadable; a tag that names no offered locale resolves to the default. */
+/** Reads the language back from the document root, for a caller that has to work without reading storage; a tag that names no offered locale resolves to the default. */
 export function locale_id_for_document_language(): Locale_id {
   const primary_subtag = document.documentElement.lang.split("-")[0]?.toLowerCase() ?? "";
   const match = (Object.entries(language_tags) as [Locale_id, string][]).find(([, tag]) => tag === primary_subtag);

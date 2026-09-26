@@ -2,7 +2,7 @@ import "./styles/storage_failure_notice.css";
 
 /**
  * Replaces the application when the stored data is at a schema version this build does not open.
- * Written in English regardless of the selected language, for the same reason the unreadable-data notice is: the language is itself a user record, and this notice appears before any record is read.
+ * Written in English regardless of the selected language, for the same reason the unreadable-data notice is: error text is never translated.
  */
 export function render_database_upgrade_notice(
   mount_point: HTMLElement,

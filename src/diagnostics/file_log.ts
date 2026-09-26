@@ -112,6 +112,13 @@ export function log_thinking_visual_notice(parts: { world_id: string; detail: st
   append_log_entry(`visual · ${parts.world_id}`, [{ title: "notice", body: parts.detail }]);
 }
 
+export function log_unrecognised_preference(parts: { key: string; stored_value: string; default_value: string }): void {
+  append_log_entry(`preference · ${parts.key}`, [
+    { title: "unrecognised stored value", body: parts.stored_value },
+    { title: "read as", body: parts.default_value },
+  ]);
+}
+
 export function log_uncaught_error(parts: { source: string; detail: string }): void {
   append_log_entry(`uncaught · ${parts.source}`, [{ title: "detail", body: parts.detail }]);
 }

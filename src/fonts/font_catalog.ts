@@ -92,6 +92,18 @@ export function resolve_size_percent(stored: string | null | undefined): number 
   return (size_steps.find((step) => step.id === stored) ?? size_steps.find((step) => step.id === default_size_id)!).root_percent;
 }
 
+export function resolve_reading_font_id(stored: string): string | undefined {
+  return reading_font_options.find((option) => option.id === stored)?.id;
+}
+
+export function resolve_code_font_id(stored: string): string | undefined {
+  return code_font_options.find((option) => option.id === stored)?.id;
+}
+
+export function resolve_size_id(stored: string): string | undefined {
+  return size_steps.find((step) => step.id === stored)?.id;
+}
+
 const availability_probe = "mmmmmwwwwwiiiiilllll0123456789MWil";
 const availability_generics: readonly string[] = ["serif", "sans-serif", "monospace"];
 

@@ -1,6 +1,6 @@
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
-import { update_effective_current_user } from "../../storage/user_store";
+import { write_visual_representation } from "../../storage/preference_store";
 import { preload_representation_scenes } from "../../visual_representation/visual_representation_scene_image";
 import { build_visual_representation_choices } from "../visual_representation_choice";
 
@@ -14,7 +14,7 @@ export function render_visual_representation_step(mount_point: HTMLElement, navi
   footer_note.textContent = text.onboarding.changeable_later;
 
   const choose = (visual_representation: string) => {
-    update_effective_current_user({ visual_representation });
+    write_visual_representation(visual_representation);
     preload_representation_scenes(visual_representation);
     navigate({ name: "onboarding", step: "welcome" });
   };

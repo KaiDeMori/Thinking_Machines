@@ -1,6 +1,5 @@
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { language_hint_for_locale } from "../localisation/language_hint";
-import { resolve_locale_id } from "../localisation/locale";
 import {
   create_category,
   read_categories_for_user,
@@ -11,8 +10,8 @@ import {
   sort_conversation,
   type Stored_conversation,
 } from "../storage/conversation_store";
+import { read_language } from "../storage/preference_store";
 import { read_stored_api_key } from "../storage/technical_config_storage";
-import { read_current_user } from "../storage/user_store";
 import { open_sort_conversation_dialog, type Sort_dialog_proposal_outcome } from "./sort_conversation_dialog";
 import { request_sort_proposal } from "./sort_proposal";
 
@@ -59,7 +58,7 @@ async function request_proposal_for(conversation: Stored_conversation): Promise<
     read_conversations_for_user(conversation.user_id),
     read_categories_for_user(conversation.user_id),
   ]);
-  const language = language_hint_for_locale(resolve_locale_id(read_current_user()?.language ?? null));
+  const language = language_hint_for_locale(read_language());
   const outcome = await request_sort_proposal(api_key, conversation, conversations, categories, language);
   if (read_stored_api_key() === null) return { status: "API_key_removed" };
   return outcome;

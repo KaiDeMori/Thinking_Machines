@@ -13,11 +13,8 @@ import {
   read_conversations_for_user,
   type Stored_conversation,
 } from "../storage/conversation_store";
-import {
-  read_folded_category_ids,
-  set_active_conversation_pointer,
-  set_category_folded,
-} from "../storage/session_state_store";
+import { read_folded_categories, set_category_folded } from "../storage/folded_categories_store";
+import { set_active_conversation_id } from "../storage/active_conversation_id_store";
 import { read_current_user } from "../storage/user_store";
 
 interface Shelf_row_context {
@@ -56,7 +53,7 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
     read_categories_for_user(current_user.user_id),
   ]);
   const regions = build_shelf_regions(conversations, categories);
-  const folded_category_ids = read_folded_category_ids();
+  const folded_category_ids = read_folded_categories();
   const row_context: Shelf_row_context = {
     text,
     navigate,
@@ -148,7 +145,7 @@ function build_shelf_row(conversation: Stored_conversation, context: Shelf_row_c
   title_element.textContent = title;
   entry_button.append(date, title_element);
   entry_button.addEventListener("click", () => {
-    set_active_conversation_pointer(conversation.conversation_id);
+    set_active_conversation_id(conversation.conversation_id);
     navigate({ name: "conversation" });
   });
 

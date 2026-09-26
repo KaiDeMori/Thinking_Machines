@@ -1,17 +1,13 @@
 import type { Route } from "../app_router";
-import { read_current_user, update_current_user } from "../storage/user_store";
+import { read_wide_column, write_wide_column } from "../storage/preference_store";
 
 /**
- * The wide column is a per-user preference that applies on the reading pages only: there the
+ * The wide column is a preference that applies on the reading pages only: there the
  * reply and the prompt box widen together, while every other page keeps the reading measure.
  * The preference rides on the root element, so the stylesheet and the pages need no wiring.
  */
 export function column_width_applies_to(route: Route): boolean {
   return route.name === "conversation_start" || route.name === "conversation";
-}
-
-export function read_wide_column(): boolean {
-  return read_current_user()?.wide_column ?? false;
 }
 
 export function apply_column_width(route: Route): void {
@@ -25,7 +21,7 @@ export function apply_column_width(route: Route): void {
 
 export function toggle_wide_column(route: Route): boolean {
   const next = !read_wide_column();
-  update_current_user({ wide_column: next });
+  write_wide_column(next);
   apply_column_width(route);
   return next;
 }

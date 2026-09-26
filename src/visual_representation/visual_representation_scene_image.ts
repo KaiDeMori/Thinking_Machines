@@ -1,4 +1,4 @@
-import { read_current_user } from "../storage/user_store";
+import { read_visual_representation } from "../storage/preference_store";
 import { resolve_visual_representation, visual_representations } from "./visual_representation_catalog";
 
 // Scenes are named after what the picture shows, never after the page that shows it.
@@ -43,8 +43,7 @@ export function build_visual_representation_scene_image(
   scene: Visual_representation_scene,
   alt_text: string,
 ): HTMLImageElement | null {
-  const current_user = read_current_user();
-  const representation = resolve_visual_representation(current_user?.visual_representation ?? null);
+  const representation = resolve_visual_representation(read_visual_representation());
   if (!representation) return null;
   const url = scene_image_url(representation.id, scene);
   if (!url) return null;

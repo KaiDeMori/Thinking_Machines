@@ -35,7 +35,7 @@ import {
   join_field_path,
   type Record_validator,
 } from "./seam/record_validation";
-import { read_active_conversation_pointer } from "./session_state_store";
+import { read_active_conversation_id } from "./active_conversation_id_store";
 import { remove_unsent_prompt } from "./unsent_prompt_store";
 
 // The tier-1 (request-level) failures share one shape; only their discriminant differs.
@@ -328,7 +328,7 @@ export async function read_conversation_by_id(conversation_id: string): Promise<
 }
 
 export async function read_active_conversation(): Promise<Stored_conversation | null> {
-  const active_conversation_id = read_active_conversation_pointer();
+  const active_conversation_id = read_active_conversation_id();
   return active_conversation_id ? read_conversation_by_id(active_conversation_id) : null;
 }
 
@@ -446,8 +446,8 @@ export async function move_conversations(conversation_ids: string[], category_id
 
 // The record, its tool_results rows, and the category it leaves empty, in one transaction across the three stores.
 export async function delete_conversation(conversation_id: string): Promise<void> {
-  // Captured inside the transaction, where the record is still there to read; the unsent prompt is removed only after the transaction has resolved, and only when a record existed to delete.
-  let deleted_conversation_user_id: string | undefined;
+  // Set inside the transaction, where the record is still there to read; the unsent prompt is removed only after the transaction has resolved, and only when a record existed to delete.
+  let conversation_deleted = false;
   await run_storage_transaction({
     store_names: [conversations_store_name, conversation_categories_store_name, tool_results_store_name],
     operate: (handle) => {
@@ -457,7 +457,7 @@ export async function delete_conversation(conversation_id: string): Promise<void
         validate: validate_stored_conversation,
         receive_record: (conversation) => {
           if (!conversation) return;
-          deleted_conversation_user_id = conversation.user_id;
+          conversation_deleted = true;
           handle.delete_record({ store_name: conversations_store_name, key: conversation_id });
           delete_tool_results_of_turns(
             handle,
@@ -473,8 +473,8 @@ export async function delete_conversation(conversation_id: string): Promise<void
       });
     },
   });
-  if (deleted_conversation_user_id !== undefined) {
-    remove_unsent_prompt(deleted_conversation_user_id, conversation_id);
+  if (conversation_deleted) {
+    remove_unsent_prompt(conversation_id);
   }
 }
 

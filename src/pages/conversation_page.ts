@@ -34,7 +34,7 @@ import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_vis
 import { build_thinking_visual_context } from "../thinking_visuals/thinking_visual_content";
 import { build_thinking_visual_shelf } from "../thinking_visuals/thinking_visual_shelf";
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
-import { add_watch_time } from "../storage/user_store";
+import { add_watch_time } from "../storage/watch_time_by_world_store";
 import { fixed_action_slot } from "../ui/fixed_actions";
 import { scroll_viewport_to_top } from "../ui/viewport";
 import { build_visual_representation_scene_image } from "../visual_representation/visual_representation_scene_image";

@@ -4,8 +4,9 @@ import chevron_up_icon from "../../assets/icons/chevron_up.svg?raw";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { start_conversation_turn } from "../otis/conversation_turn";
 import { read_stored_api_key } from "../storage/technical_config_storage";
+import { read_prompt_box_maximized, write_prompt_box_maximized } from "../storage/preference_store";
 import { read_unsent_prompt, save_unsent_prompt } from "../storage/unsent_prompt_store";
-import { read_current_user, update_current_user } from "../storage/user_store";
+import { read_current_user_id } from "../storage/user_store";
 import { send_button_disabled } from "../ui/send_button_state";
 import type { Conversation_session } from "./conversation_session";
 
@@ -46,9 +47,6 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
   const text = current_UI_strings();
 
-  // Captured once: a debounced save or the pagehide flush can run after the person has navigated elsewhere, so it must not depend on whichever user is current at that moment. Both pages that compose a prompt box already require a current user before they create one, so a null here means the person has no unsent prompt to restore or save.
-  const user_id = read_current_user()?.user_id ?? null;
-
   const container = document.createElement("div");
   container.className = "prompt-box";
 
@@ -73,8 +71,8 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
   const status_line = document.createElement("p");
 
-  // Per user, so the box comes back the size the person left it, on both pages that compose it.
-  let maximized = read_current_user()?.prompt_box_maximized ?? false;
+  // Stored, so the box comes back the size the person left it, on both pages that compose it.
+  let maximized = read_prompt_box_maximized();
 
   function apply_size(): void {
     container.classList.toggle("prompt-box-maximized", maximized);
@@ -85,7 +83,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
   function set_maximized(next_maximized: boolean): void {
     maximized = next_maximized;
-    update_current_user({ prompt_box_maximized: next_maximized });
+    write_prompt_box_maximized(next_maximized);
     apply_size();
     prompt_input.focus();
   }
@@ -107,8 +105,8 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
   // A session exists at construction only on the Conversation page; the start page always opens empty.
   const initial_session = get_session();
-  if (initial_session && user_id) {
-    const saved_prompt = read_unsent_prompt(user_id, initial_session.get_conversation_id());
+  if (initial_session) {
+    const saved_prompt = read_unsent_prompt(initial_session.get_conversation_id());
     if (saved_prompt) prompt_input.value = saved_prompt;
   }
   apply_send_button_state();
@@ -119,13 +117,13 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   prompt_input.addEventListener("input", () => {
     apply_send_button_state();
     const session = get_session();
-    if (!session || !user_id) return;
+    if (!session) return;
     if (!has_started_persisting && prompt_input.value.trim() !== "") {
       has_started_persisting = true;
       void session.persist_if_needed();
     }
     const conversation_id = session.get_conversation_id();
-    const save = (): void => save_unsent_prompt(user_id, conversation_id, prompt_input.value);
+    const save = (): void => save_unsent_prompt(conversation_id, prompt_input.value);
     pending_unsent_prompt_saves.set(conversation_id, save);
     if (autosave_timer !== null) clearTimeout(autosave_timer);
     // Not cancelled by navigation, so a save still pending when the person leaves lands under the conversation it captured here.
@@ -154,6 +152,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
       status_line.textContent = text.prompt_box.choose_question_first;
       return;
     }
+    const user_id = read_current_user_id();
     if (!user_id) return;
     const user_prompt = prompt_input.value.trim();
 
@@ -168,7 +167,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
         autosave_timer = null;
       }
       pending_unsent_prompt_saves.delete(conversation_id);
-      save_unsent_prompt(user_id, conversation_id, prompt_input.value);
+      save_unsent_prompt(conversation_id, prompt_input.value);
 
       await session.persist_if_needed();
 

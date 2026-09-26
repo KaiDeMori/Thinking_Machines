@@ -4,7 +4,7 @@ export type Storage_failure_phase = "boot" | "mid_session";
 
 /**
  * Replaces the application when persisted user data cannot be read.
- * Written in English regardless of the selected language, because the language is itself a user record and is unreadable in exactly this situation.
+ * Written in English regardless of the selected language, because error text is never translated.
  */
 export function render_storage_failure_notice(
   mount_point: HTMLElement,

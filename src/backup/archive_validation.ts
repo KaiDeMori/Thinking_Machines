@@ -13,12 +13,13 @@ import {
 import { validate_stored_meeting } from "../storage/meeting_store";
 import { validate_stored_notebook } from "../storage/notebook_store";
 import { validate_stored_person_information } from "../storage/person_information_store";
+import { expert_world_ids_storage_key, validate_expert_world_ids } from "../storage/preference_store";
+import { folded_categories_storage_key, validate_folded_categories } from "../storage/folded_categories_store";
 import { Record_validation_error, type Record_validator } from "../storage/seam/record_validation";
-import { session_state_key_prefix, validate_stored_session_state } from "../storage/session_state_store";
 import { validate_stored_tool_result } from "../storage/tool_result_store";
-import { unsent_prompts_key_prefix, validate_stored_unsent_prompts } from "../storage/unsent_prompt_store";
 import { usage_records_storage_key, validate_usage_record_ledger } from "../storage/usage_records_store";
 import { users_storage_key, validate_stored_user_roster } from "../storage/user_store";
+import { watch_time_by_world_storage_key, validate_watch_time_by_world } from "../storage/watch_time_by_world_store";
 import type { Persisted_state } from "./backup_archive";
 
 /**
@@ -56,6 +57,9 @@ const object_store_validators = new Map<string, Record_validator<unknown>>([
 const JSON_entry_validators = new Map<string, Record_validator<unknown>>([
   [users_storage_key, validate_stored_user_roster],
   [usage_records_storage_key, validate_usage_record_ledger],
+  [expert_world_ids_storage_key, validate_expert_world_ids],
+  [watch_time_by_world_storage_key, validate_watch_time_by_world],
+  [folded_categories_storage_key, validate_folded_categories],
 ]);
 
 export function assert_archived_state_valid(state: Persisted_state): void {
@@ -81,7 +85,8 @@ function assert_archived_records_valid(object_stores: Record<string, unknown[]>)
 
 function assert_archived_entries_valid(entries: Record<string, string>): void {
   for (const [key, raw_value] of Object.entries(entries)) {
-    const validate = JSON_entry_validator_for(key);
+    const validate = JSON_entry_validators.get(key);
+    // An entry with no validator is left alone: the string entries fall back on read by design, and the Backup enumerates storage at runtime, so an archive legitimately carries entries this module has never heard of.
     if (validate === undefined) continue;
     const location = `the archived entry "${key}"`;
     let parsed: unknown;
@@ -96,13 +101,6 @@ function assert_archived_entries_valid(entries: Record<string, string>): void {
     }
     run_validator(location, parsed, validate);
   }
-}
-
-// An entry with no validator is left alone: the string entries fall back on read by design, and the sweep enumerates at runtime, so an archive legitimately carries entries this module has never heard of.
-function JSON_entry_validator_for(key: string): Record_validator<unknown> | undefined {
-  if (key.startsWith(session_state_key_prefix)) return validate_stored_session_state;
-  if (key.startsWith(unsent_prompts_key_prefix)) return validate_stored_unsent_prompts;
-  return JSON_entry_validators.get(key);
 }
 
 function run_validator(location: string, value: unknown, validate: Record_validator<unknown>): void {

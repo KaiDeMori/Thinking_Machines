@@ -1,5 +1,3 @@
-import { delete_session_state } from "./session_state_store";
-import { delete_unsent_prompts } from "./unsent_prompt_store";
 import { delete_user_database_records } from "./user_database_deletion";
 import {
   clear_current_user_id,
@@ -11,8 +9,6 @@ import {
 
 export async function delete_user(user_id: string): Promise<void> {
   await delete_user_database_records(user_id);
-  delete_session_state(user_id);
-  delete_unsent_prompts(user_id);
   const was_current = read_current_user_id() === user_id;
   delete_user_record(user_id);
   if (was_current) {

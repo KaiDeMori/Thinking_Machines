@@ -1,24 +1,14 @@
 import "../../styles/blank_screen.css";
 
 import { current_UI_strings } from "../../localisation/current_UI_strings";
-import { read_effective_current_user, update_effective_current_user } from "../../storage/user_store";
+import { read_blank_screen_color, write_blank_screen_color } from "../../storage/preference_store";
 import type { Active_thinking_visual } from "../thinking_visual";
 
 export const blank_screen_world_id = "blank_screen";
 
-const default_blank_screen_color = "#000000";
-
 // Pace: how slowly the veil closes over the page and lifts again. Module constants, never user settings.
 const veil_fade_in_milliseconds = 6_000;
 const veil_fade_out_milliseconds = 6_000;
-
-export function read_blank_screen_color(): string {
-  return read_effective_current_user()?.blank_screen_color ?? default_blank_screen_color;
-}
-
-export function write_blank_screen_color(color: string): void {
-  update_effective_current_user({ blank_screen_color: color });
-}
 
 /** The shelf button's image: a plain swatch of the colour, painted as an inline SVG so it needs no asset and always shows the current choice. */
 export function blank_screen_swatch_image_url(color: string): string {

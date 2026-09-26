@@ -44,7 +44,7 @@ body {
   }
 }
 
-/* The wide column, a per-user preference on the reading pages (`column_width.ts`): the column
+/* The wide column, a preference on the reading pages (`column_width.ts`): the column
    and the text caps inside it widen together, so the reply and the prompt box move as one. A
    percentage of the body, not of the viewport, so the reserved gutter keeps it centred. */
 :root[data-wide-column] {

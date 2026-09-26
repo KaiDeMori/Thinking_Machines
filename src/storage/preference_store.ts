@@ -1,0 +1,230 @@
+import {
+  read_JSON_entry,
+  read_string_entry,
+  remove_entry,
+  write_JSON_entry,
+  write_string_entry,
+} from "./seam/local_storage_seam";
+import { expect_array, expect_non_empty_string, type Record_validator } from "./seam/record_validation";
+import type { Prefixed_storage_identifier } from "./storage_prefix";
+import { log_unrecognised_preference } from "../diagnostics/file_log";
+import {
+  default_code_font_id,
+  default_reading_font_id,
+  default_size_id,
+  resolve_code_font_id,
+  resolve_reading_font_id,
+  resolve_size_id,
+} from "../fonts/font_catalog";
+import { default_locale_id, resolve_locale_id, type Locale_id } from "../localisation/locale";
+import { default_theme_id, resolve_theme_id, type Theme_id } from "../theme/theme_catalog";
+import {
+  no_visual_representation_id,
+  resolve_visual_representation,
+} from "../visual_representation/visual_representation_catalog";
+
+// Each preference is its own entry, so a single entry is readable and editable in the devtools on its own, and one read returns exactly the value it needs.
+const language_storage_key: Prefixed_storage_identifier = "otis_dio_language";
+const theme_storage_key: Prefixed_storage_identifier = "otis_dio_theme";
+const visual_representation_storage_key: Prefixed_storage_identifier = "otis_dio_visual_representation";
+const reading_font_storage_key: Prefixed_storage_identifier = "otis_dio_reading_font";
+const code_font_storage_key: Prefixed_storage_identifier = "otis_dio_code_font";
+const font_size_storage_key: Prefixed_storage_identifier = "otis_dio_font_size";
+const blank_screen_color_storage_key: Prefixed_storage_identifier = "otis_dio_blank_screen_color";
+const wide_column_storage_key: Prefixed_storage_identifier = "otis_dio_wide_column";
+const prompt_box_maximized_storage_key: Prefixed_storage_identifier = "otis_dio_prompt_box_maximized";
+export const expert_world_ids_storage_key: Prefixed_storage_identifier = "otis_dio_expert_world_ids";
+
+interface String_preference<Value extends string | boolean> {
+  key: Prefixed_storage_identifier;
+  resolve: (stored: string) => Value | undefined;
+  default_value: Value;
+}
+
+const default_blank_screen_color = "#000000";
+
+const language_preference: String_preference<Locale_id> = {
+  key: language_storage_key,
+  resolve: resolve_locale_id,
+  default_value: default_locale_id,
+};
+
+const theme_preference: String_preference<Theme_id> = {
+  key: theme_storage_key,
+  resolve: resolve_theme_id,
+  default_value: default_theme_id,
+};
+
+const visual_representation_preference: String_preference<string> = {
+  key: visual_representation_storage_key,
+  resolve: resolve_visual_representation_id,
+  default_value: no_visual_representation_id,
+};
+
+const reading_font_preference: String_preference<string> = {
+  key: reading_font_storage_key,
+  resolve: resolve_reading_font_id,
+  default_value: default_reading_font_id,
+};
+
+const code_font_preference: String_preference<string> = {
+  key: code_font_storage_key,
+  resolve: resolve_code_font_id,
+  default_value: default_code_font_id,
+};
+
+const font_size_preference: String_preference<string> = {
+  key: font_size_storage_key,
+  resolve: resolve_size_id,
+  default_value: default_size_id,
+};
+
+const blank_screen_color_preference: String_preference<string> = {
+  key: blank_screen_color_storage_key,
+  resolve: resolve_blank_screen_color,
+  default_value: default_blank_screen_color,
+};
+
+const wide_column_preference: String_preference<boolean> = {
+  key: wide_column_storage_key,
+  resolve: resolve_boolean_preference,
+  default_value: false,
+};
+
+const prompt_box_maximized_preference: String_preference<boolean> = {
+  key: prompt_box_maximized_storage_key,
+  resolve: resolve_boolean_preference,
+  default_value: false,
+};
+
+// "none" is a choice of its own, so it is recognised beside the representations' ids.
+function resolve_visual_representation_id(stored: string): string | undefined {
+  return stored === no_visual_representation_id ? stored : resolve_visual_representation(stored)?.id;
+}
+
+// The value format of the blank screen's <input type="color">: a lowercase hex colour of six digits.
+function resolve_blank_screen_color(stored: string): string | undefined {
+  return /^#[0-9a-f]{6}$/.test(stored) ? stored : undefined;
+}
+
+function resolve_boolean_preference(stored: string): boolean | undefined {
+  if (stored === "true") return true;
+  if (stored === "false") return false;
+  return undefined;
+}
+
+const unrecognised_preference_keys_logged = new Set<Prefixed_storage_identifier>();
+
+// Answers the recognised value or the default, and never writes the default back. An absent entry is the state of a fresh install and logs nothing; a present entry the build does not recognise logs once per page load, because the reads run on every navigation and the browser log keeps only its most recent entries.
+function read_string_preference<Value extends string | boolean>(preference: String_preference<Value>): Value {
+  const stored = read_string_entry({ area: "local_storage", key: preference.key });
+  if (stored === null) return preference.default_value;
+  const resolved = preference.resolve(stored);
+  if (resolved !== undefined) return resolved;
+  if (!unrecognised_preference_keys_logged.has(preference.key)) {
+    unrecognised_preference_keys_logged.add(preference.key);
+    log_unrecognised_preference({
+      key: preference.key,
+      stored_value: stored,
+      default_value: String(preference.default_value),
+    });
+  }
+  return preference.default_value;
+}
+
+function write_string_preference(key: Prefixed_storage_identifier, value: string | boolean): void {
+  write_string_entry({ area: "local_storage", key, value: String(value) });
+}
+
+export function read_language(): Locale_id {
+  return read_string_preference(language_preference);
+}
+
+export function write_language(language: string): void {
+  write_string_preference(language_storage_key, language);
+}
+
+export function read_theme(): Theme_id {
+  return read_string_preference(theme_preference);
+}
+
+export function write_theme(theme: string): void {
+  write_string_preference(theme_storage_key, theme);
+}
+
+export function read_visual_representation(): string {
+  return read_string_preference(visual_representation_preference);
+}
+
+export function write_visual_representation(visual_representation: string): void {
+  write_string_preference(visual_representation_storage_key, visual_representation);
+}
+
+export function read_reading_font(): string {
+  return read_string_preference(reading_font_preference);
+}
+
+export function write_reading_font(reading_font: string): void {
+  write_string_preference(reading_font_storage_key, reading_font);
+}
+
+export function read_code_font(): string {
+  return read_string_preference(code_font_preference);
+}
+
+export function write_code_font(code_font: string): void {
+  write_string_preference(code_font_storage_key, code_font);
+}
+
+export function read_font_size(): string {
+  return read_string_preference(font_size_preference);
+}
+
+export function write_font_size(font_size: string): void {
+  write_string_preference(font_size_storage_key, font_size);
+}
+
+export function read_blank_screen_color(): string {
+  return read_string_preference(blank_screen_color_preference);
+}
+
+export function write_blank_screen_color(blank_screen_color: string): void {
+  write_string_preference(blank_screen_color_storage_key, blank_screen_color);
+}
+
+export function read_wide_column(): boolean {
+  return read_string_preference(wide_column_preference);
+}
+
+export function write_wide_column(wide_column: boolean): void {
+  write_string_preference(wide_column_storage_key, wide_column);
+}
+
+export function read_prompt_box_maximized(): boolean {
+  return read_string_preference(prompt_box_maximized_preference);
+}
+
+export function write_prompt_box_maximized(prompt_box_maximized: boolean): void {
+  write_string_preference(prompt_box_maximized_storage_key, prompt_box_maximized);
+}
+
+export const validate_expert_world_ids: Record_validator<string[]> = (value, field_path_prefix = "") =>
+  expect_array(value, field_path_prefix === "" ? "record" : field_path_prefix).map((entry, index) =>
+    expect_non_empty_string(entry, `${field_path_prefix}[${index}]`),
+  );
+
+export function read_expert_world_ids(): string[] {
+  return read_JSON_entry({ key: expert_world_ids_storage_key, validate: validate_expert_world_ids }) ?? [];
+}
+
+// Every world opens in friendly mode by default, so only the expert worlds are stored and the entry goes with the last of them.
+export function write_expert_world_membership(world_id: string, is_member: boolean): void {
+  const current = read_expert_world_ids();
+  if (current.includes(world_id) === is_member) return;
+  const next = is_member ? [...current, world_id] : current.filter((id) => id !== world_id);
+  if (next.length === 0) {
+    remove_entry({ area: "local_storage", key: expert_world_ids_storage_key });
+    return;
+  }
+  write_JSON_entry({ key: expert_world_ids_storage_key, value: next, validate: validate_expert_world_ids });
+}

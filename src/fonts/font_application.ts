@@ -1,10 +1,9 @@
-import { read_effective_current_user } from "../storage/user_store";
+import { read_code_font, read_font_size, read_reading_font } from "../storage/preference_store";
 import { resolve_code_font_css, resolve_reading_font_css, resolve_size_percent } from "./font_catalog";
 
-export function apply_current_user_font(): void {
-  const user = read_effective_current_user();
+export function apply_font(): void {
   const root = document.documentElement;
-  root.style.setProperty("--font-body", resolve_reading_font_css(user?.reading_font));
-  root.style.setProperty("--font-mono", resolve_code_font_css(user?.code_font));
-  root.style.fontSize = `${resolve_size_percent(user?.font_size)}%`;
+  root.style.setProperty("--font-body", resolve_reading_font_css(read_reading_font()));
+  root.style.setProperty("--font-mono", resolve_code_font_css(read_code_font()));
+  root.style.fontSize = `${resolve_size_percent(read_font_size())}%`;
 }

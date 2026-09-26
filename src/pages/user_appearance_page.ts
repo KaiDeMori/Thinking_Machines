@@ -1,12 +1,14 @@
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
-import { apply_current_user_document_language } from "../localisation/document_language";
-import { locale_options, resolve_locale_id } from "../localisation/locale";
-import { read_current_user, update_current_user } from "../storage/user_store";
+import { apply_document_language } from "../localisation/document_language";
+import { locale_options } from "../localisation/locale";
 import {
-  no_visual_representation_id,
-  resolve_visual_representation,
-} from "../visual_representation/visual_representation_catalog";
+  read_language,
+  read_visual_representation,
+  write_language,
+  write_visual_representation,
+} from "../storage/preference_store";
+import { read_current_user, update_current_user } from "../storage/user_store";
 import { build_appearance_controls, build_appearance_layout } from "./appearance_controls";
 import { build_visual_representation_choices } from "./visual_representation_choice";
 
@@ -34,23 +36,22 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
   language_heading.textContent = text.appearance.language_heading;
   const language_group = build_option_group(
     locale_options.map((locale) => ({ id: locale.id, label: locale.endonym })),
-    resolve_locale_id(current_user.language),
+    read_language(),
     (language) => {
-      update_current_user({ language });
-      apply_current_user_document_language();
+      write_language(language);
+      apply_document_language();
       render_user_appearance_page(mount_point, navigate);
     },
   );
 
   const visual_heading = document.createElement("h2");
   visual_heading.textContent = text.appearance.visual_representation_heading;
-  const selected_visual_id =
-    resolve_visual_representation(current_user.visual_representation)?.id ?? no_visual_representation_id;
+  const selected_visual_id = read_visual_representation();
   const visual_group = build_visual_representation_choices(
     text.appearance.visual_none_label,
     selected_visual_id,
     (visual_representation) => {
-      update_current_user({ visual_representation });
+      write_visual_representation(visual_representation);
     },
   );
 

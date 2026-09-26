@@ -39,7 +39,7 @@ export function is_log_export_hotkey(
 // Mounted on the body, not the app root, so it opens even when a page failed to render.
 export async function open_log_export_overlay(): Promise<void> {
   if (open_overlay) return;
-  // The language comes from the document root rather than from the user record, because the export has to open after a storage halt, when that record is unreadable by rule and reading it would raise again.
+  // The language comes from the document root, which every navigation sets, so the export opens without reading storage, also after a storage halt.
   const text = UI_strings_for_locale(locale_id_for_document_language());
 
   const overlay = document.createElement("section");

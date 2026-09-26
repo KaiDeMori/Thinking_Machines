@@ -35,7 +35,7 @@ import {
   read_person_information,
   write_person_information,
 } from "../../storage/person_information_store";
-import { clear_onboarding_resume_step } from "../../storage/session_state_store";
+import { clear_onboarding_resume_step } from "../../storage/onboarding_resume_step_store";
 import {
   read_selected_otis_model,
   read_selected_reasoning_effort,

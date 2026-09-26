@@ -1,14 +1,21 @@
 import "../styles/appearance_controls.css";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
-import { read_effective_current_user, update_effective_current_user } from "../storage/user_store";
-import { apply_current_user_theme, resolve_theme_id, theme_option_lines } from "../theme/theme_application";
-import { apply_current_user_font } from "../fonts/font_application";
+import {
+  read_code_font,
+  read_font_size,
+  read_reading_font,
+  read_theme,
+  write_code_font,
+  write_font_size,
+  write_reading_font,
+  write_theme,
+} from "../storage/preference_store";
+import { apply_theme } from "../theme/theme_application";
+import { theme_option_lines } from "../theme/theme_catalog";
+import { apply_font } from "../fonts/font_application";
 import {
   bundled_font_families,
   code_font_options,
-  default_code_font_id,
-  default_reading_font_id,
-  default_size_id,
   font_categories,
   is_named_font_available,
   reading_font_category,
@@ -25,8 +32,8 @@ export function build_appearance_controls(): HTMLElement {
   const text = current_UI_strings();
 
   const apply_live = () => {
-    apply_current_user_theme();
-    apply_current_user_font();
+    apply_theme();
+    apply_font();
   };
 
   const theme_group = build_choice_row(
@@ -37,9 +44,9 @@ export function build_appearance_controls(): HTMLElement {
         starts_new_line: line_index > 0 && index === 0,
       })),
     ),
-    resolve_theme_id(read_effective_current_user()?.theme ?? null),
+    read_theme(),
     (id) => {
-      update_effective_current_user({ theme: id });
+      write_theme(id);
       apply_live();
     },
   );
@@ -50,9 +57,9 @@ export function build_appearance_controls(): HTMLElement {
   const size_labels = text.appearance.size_step_labels as Record<string, string>;
   const size_group = build_choice_row(
     size_steps.map((step) => ({ id: step.id, label: size_labels[step.id] })),
-    read_effective_current_user()?.font_size ?? default_size_id,
+    read_font_size(),
     (id) => {
-      update_effective_current_user({ font_size: id });
+      write_font_size(id);
       apply_live();
     },
   );
@@ -153,7 +160,7 @@ function build_reading_font_control(text: UI_strings, apply_live: () => void): H
   const fonts_row = document.createElement("div");
   fonts_row.className = "appearance-font-options";
 
-  const stored_reading_font = read_effective_current_user()?.reading_font ?? default_reading_font_id;
+  const stored_reading_font = read_reading_font();
   let active_category = reading_font_category(stored_reading_font);
 
   const remembered_by_category = new Map<Font_category, string>([[active_category, stored_reading_font]]);
@@ -163,7 +170,7 @@ function build_reading_font_control(text: UI_strings, apply_live: () => void): H
 
   const select_reading_font = (id: string) => {
     remembered_by_category.set(active_category, id);
-    update_effective_current_user({ reading_font: id });
+    write_reading_font(id);
     apply_live();
   };
 
@@ -200,7 +207,7 @@ function build_reading_font_control(text: UI_strings, apply_live: () => void): H
 }
 
 function build_code_font_control(text: UI_strings, apply_live: () => void): HTMLElement {
-  const selected = read_effective_current_user()?.code_font ?? default_code_font_id;
+  const selected = read_code_font();
   return build_choice_row(
     code_font_options.map((option) => ({
       id: option.id,
@@ -210,7 +217,7 @@ function build_code_font_control(text: UI_strings, apply_live: () => void): HTML
     })),
     selected,
     (id) => {
-      update_effective_current_user({ code_font: id });
+      write_code_font(id);
       apply_live();
     },
   );

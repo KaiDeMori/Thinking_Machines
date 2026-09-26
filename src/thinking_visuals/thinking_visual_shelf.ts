@@ -9,7 +9,8 @@ import {
   type Fractal_clouds_WebGL_settings,
 } from "./visuals/fractal_clouds_WebGL";
 import { all_custom_styles, subscribe as subscribe_custom_styles, type Custom_style_entry } from "./custom_styles";
-import { blank_screen_swatch_image_url, blank_screen_world_id, read_blank_screen_color } from "./visuals/blank_screen";
+import { blank_screen_swatch_image_url, blank_screen_world_id } from "./visuals/blank_screen";
+import { read_blank_screen_color } from "../storage/preference_store";
 import { caption_with_hotkey, shipped_hotkey_for } from "./thinking_visual_hotkeys";
 
 export interface Shelf_button_definition {
