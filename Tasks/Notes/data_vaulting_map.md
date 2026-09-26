@@ -1,6 +1,6 @@
 # Data vaulting map
 
-Which values of the persisted state the storage seam guards with a halt, and which fall back. The terms Otis 1, Otis 2, and persisted state follow `Tasks/Notes/update_and_migration.md`, chapter Terms.
+Which values of the persisted state the storage seam guards with a halt, and which fall back. The persisted state is what `Persisted_state` (`src/backup/backup_archive.ts`) holds: localStorage entries and object stores.
 
 ## Terms
 
@@ -11,7 +11,7 @@ Which values of the persisted state the storage seam guards with a halt, and whi
 
 - The split is binary. Every stored value is vaulted or unvaulted; there is no third category, because a third category would blur the line that has to be drawn anyway.
 - Vaulted is the default. Unvaulted is a whitelist in the seam, and a value is unvaulted only when the mapping names it so.
-- An unvaulted value that is missing or malformed reads as its fallback: the value a new user or a fresh install starts with. The fallback is written to the diagnostics log, and the next write stores it.
+- An unvaulted value that is missing or malformed reads as its fallback: the value a fresh install starts with. The fallback is written to the diagnostics log, and the next write stores it.
 - Every failure quotes the stored value it failed on, in full and without a length cap: the halt's message for a vaulted value, which reaches the diagnostics log and the notice, and the log entry of a fallback for an unvaulted value.
 - An unvaulted value that holds a well-formed but unknown identifier keeps its stored value. The resolver maps it to the default when reading, as `resolve_theme_id` does for the theme id `"pastel"`.
 
@@ -27,16 +27,13 @@ If a language is ever split, for example Spanish into Peninsular and Mexican Spa
 
 - `conversation_categories`
 - `conversations`
-- `current_user_id` – absent is legitimate (fresh install, or the pointer cleared after the last named user was deleted); a present value that matches no user record, the empty string included, halts
 - `custom_styles`
 - `meetings`
 - `notebooks`
 - `person_information`
 - `tool_results`
-- `unsent_prompts`
+- `unsent_prompts` – one string entry per conversation; any string is a valid unsent prompt, so nothing about it can fail to parse
 - `usage_records` – vaulted by the documented decision that a corrupt ledger must not stay invisible
-- `user_id`
-- `username` – an empty username hides the user from the Users page
 - `watch_time_by_world` – earned, not chosen
 
 ### Unvaulted
@@ -51,7 +48,8 @@ If a language is ever split, for example Spanish into Peninsular and Mexican Spa
 - `font_size`
 - `language` – see "Unvaulted in practice: language"
 - `model_selection_revealed`
-- `onboarding_resume_step` – a lost value skips the rest of an unfinished onboarding
+- `onboarding_completion_flag` – a lost value runs onboarding again; Meet Otis finds its wrapped meeting and shows `Continue`, so nothing is discarded
+- `onboarding_resume_step` – a lost value restarts an unfinished onboarding at Language
 - `otis_model`
 - `otis_reasoning_effort`
 - `prompt_box_maximized`
