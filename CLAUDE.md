@@ -1,6 +1,6 @@
 # Thinking Machines — project instructions
 
-The shared minimum every session follows. Topic-specific detail lives in linked files; read those when the task calls for them:
+The shared minimum every session follows. Topic-specific detail lives in referenced files; read those when the task calls for them:
 
 - `prompts/Otis_and_registers.md` — judging Otis, and the persona-vs-technical writing registers.
 - `prompts/Workflows_and_reviews.md` — working with workflow agents and adversarial reviews.
