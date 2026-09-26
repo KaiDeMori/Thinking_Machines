@@ -4,11 +4,13 @@ Project-specific facts you apply only when the task touches them.
 
 ## Stored user data is irreplaceable
 
-The application is deployed and publicly reachable. Testers use it daily, and since each person brings their own API key, people unknown to this project may use it too. The conversations in all those browsers are real data that no one can reconstruct, and every stored record is treated accordingly: the application stops rather than substituting, repairing, or overwriting anything it cannot read (`documentation/platform/data_and_storage.md`, Unreadable stored data).
+Otis keeps everything in the person's browser, and no server holds a copy. A person's conversations exist only in that browser and in the Backups the person makes. Otis needs no account, only the person's own API key (BYOK), so anyone with an API key can use Otis, and this project cannot know who they are. Every stored record is treated accordingly: the application stops rather than substituting, repairing, or overwriting anything it cannot read (`documentation/platform/data_and_storage.md`, Unreadable stored data).
 
-This governs every change to a stored shape. A breaking change obliges three things together — a version bump, an upgrade path for the data in a browser, and an upgrade path for the archives written under the older version. No upgrade path is implemented, so a bump of the database version on an install that already holds data refuses to open and halts the application rather than changing anything (`documentation/platform/data_and_storage.md`, Schema versions and breaking changes).
+Otis 2 always uses the prefix `otis_dio_` for every IndexedDB database name and every localStorage key.
 
-A task that reaches a breaking change therefore stops and surfaces it to the user. Designing the upgrade mechanism is its own piece of work and is never improvised inside another task.
+Otis 2 has never been uploaded. Until its first upload, no Otis 2 data exists that has to be kept. A change of an Otis 2 shape is therefore not a breaking change and needs no upgrade path. After such a change, the dev database on localhost is cleared by hand.
+
+From the first upload of Otis 2 on, a breaking change of a stored shape makes a new generation of Otis, with its own path and its own storage prefix. Data crosses to the new generation only through a Backup, as the data of Otis 1 crosses to Otis 2. A task that reaches a breaking change stops and surfaces it to the user. A new generation is its own piece of work and is never improvised inside another task.
 
 ## Git history is unreliable
 
