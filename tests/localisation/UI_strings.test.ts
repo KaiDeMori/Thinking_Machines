@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 
 import { UI_strings_for_locale } from "@src/localisation/current_UI_strings";
+import { UI_strings_english } from "@src/localisation/UI_strings_english";
+import { UI_strings_deutsch } from "@src/localisation/UI_strings_deutsch";
+import { UI_strings_espanol } from "@src/localisation/UI_strings_espanol";
 
 const locales = ["english", "deutsch", "espanol"] as const;
 
@@ -73,13 +76,58 @@ describe("localisation — UI string catalogs", () => {
     expect(text.config_hub.manual).toBe("Manual");
   });
 
-  it("carries the user-deletion and name-heading strings, confirm_delete_user naming the given user", () => {
+  it("has none of the keys the removed user carried, on any of the three catalogs", () => {
+    for (const locale of locales) {
+      const text = UI_strings_for_locale(locale) as unknown as Record<string, unknown>;
+      expect(Object.prototype.hasOwnProperty.call(text, "users")).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(text, "create_user")).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(text.config_hub as object, "users")).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(text.appearance as object, "name_heading")).toBe(false);
+    }
+  });
+
+  it("carries onboarding.meet_otis.scene_alt on every catalog", () => {
     for (const locale of locales) {
       const text = UI_strings_for_locale(locale);
-      expect(text.users.delete_user.length).toBeGreaterThan(0);
-      expect(text.appearance.name_heading.length).toBeGreaterThan(0);
-      expect(text.users.confirm_delete_user("Robin")).toContain("Robin");
+      expect(text.onboarding.meet_otis.scene_alt.length).toBeGreaterThan(0);
     }
+  });
+
+  it("carries the exact backup_explanation text on every catalog", () => {
+    expect(UI_strings_english.backup_restore.backup_explanation).toBe(
+      "A backup holds everything Otis stores in this browser: your conversations, notebook, custom styles, and settings. The API key and the diagnostics log are not included.",
+    );
+    expect(UI_strings_deutsch.backup_restore.backup_explanation).toBe(
+      "Ein Backup enthält alles, was Otis in diesem Browser speichert: deine Konversationen, dein Notizbuch, deine eigenen Stile und deine Einstellungen. Der API-Key und das Diagnose-Log sind nicht enthalten.",
+    );
+    expect(UI_strings_espanol.backup_restore.backup_explanation).toBe(
+      "Una copia de seguridad contiene todo lo que Otis guarda en este navegador: tus conversaciones, tu cuaderno, tus estilos personalizados y tus ajustes. La clave de API y el registro de diagnóstico no se incluyen.",
+    );
+  });
+
+  it("carries the exact confirm_overwrite paragraph after the question, on every catalog", () => {
+    const after_first_break = (text: string): string => text.split("\n\n").slice(1).join("\n\n");
+    expect(after_first_break(UI_strings_english.backup_restore.confirm_overwrite(new Date(0)))).toBe(
+      "Everything Otis currently stores in this browser — your conversations, notebook, custom styles, and settings — will be replaced. This cannot be undone.",
+    );
+    expect(after_first_break(UI_strings_deutsch.backup_restore.confirm_overwrite(new Date(0)))).toBe(
+      "Alles, was Otis derzeit in diesem Browser speichert — deine Konversationen, dein Notizbuch, deine eigenen Stile und deine Einstellungen — wird ersetzt. Das lässt sich nicht rückgängig machen.",
+    );
+    expect(after_first_break(UI_strings_espanol.backup_restore.confirm_overwrite(new Date(0)))).toBe(
+      "Todo lo que Otis guarda actualmente en este navegador — tus conversaciones, tu cuaderno, tus estilos personalizados y tus ajustes — se sustituirá. Esto no se puede deshacer.",
+    );
+  });
+
+  it("carries the exact onboarding.meet_otis.scene_alt text on every catalog", () => {
+    expect(UI_strings_english.onboarding.meet_otis.scene_alt).toBe(
+      "Otis sits beside you, taking in who you are as you first meet.",
+    );
+    expect(UI_strings_deutsch.onboarding.meet_otis.scene_alt).toBe(
+      "Otis sitzt neben dir und nimmt beim ersten Kennenlernen wahr, wer du bist.",
+    );
+    expect(UI_strings_espanol.onboarding.meet_otis.scene_alt).toBe(
+      "Otis está sentado a tu lado, descubriendo quién eres en este primer encuentro.",
+    );
   });
 
   it("has no type_something_first key in prompt_box, on any of the three catalogs", () => {

@@ -5,13 +5,13 @@ import type { Prefixed_storage_identifier } from "./storage_prefix";
 const onboarding_resume_step_storage_key: Prefixed_storage_identifier = "otis_dio_onboarding_resume_step";
 
 export function read_onboarding_resume_step(): string | null {
-  return read_string_entry({ area: "local_storage", key: onboarding_resume_step_storage_key });
+  return read_string_entry({ key: onboarding_resume_step_storage_key });
 }
 
 export function save_onboarding_resume_step(step: string): void {
-  write_string_entry({ area: "local_storage", key: onboarding_resume_step_storage_key, value: step });
+  write_string_entry({ key: onboarding_resume_step_storage_key, value: step });
 }
 
 export function clear_onboarding_resume_step(): void {
-  remove_entry({ area: "local_storage", key: onboarding_resume_step_storage_key });
+  remove_entry({ key: onboarding_resume_step_storage_key });
 }

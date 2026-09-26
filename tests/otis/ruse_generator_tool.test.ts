@@ -29,7 +29,7 @@ const example_record = {
   sources: [{ title: "Encyclopaedia", url: "https://source.example/eiffel" }],
 };
 
-// Shaped to satisfy both renderer parameter types at once — Tool_entry_renderer.to_otis takes the transient Tool_call_entry (call_input included), to_user takes the persisted Stored_tool_result (turn_id included, call_input dropped) — so one literal here covers both call sites below.
+// Shaped to satisfy both renderer parameter types at once — Tool_entry_renderer.to_otis takes the transient Tool_call_entry (call_input included), to_person takes the persisted Stored_tool_result (turn_id included, call_input dropped) — so one literal here covers both call sites below.
 type Test_entry = Tool_call_entry & Pick<Stored_tool_result, "turn_id">;
 
 function ok_entry(): Test_entry {
@@ -153,6 +153,19 @@ describe("the ruse_generator dispatch — flow outcome to tool entry", () => {
   });
 });
 
+describe("the ruse_generator entry renderer — to_person", () => {
+  it("answers the faulty statement alone, for a minimal ok entry", () => {
+    const entry: Test_entry = {
+      turn_id: "turn-1",
+      tool_use_id: "call-1",
+      tool_name: ruse_generator_tool_name,
+      call_input: {},
+      result: { outcome: "ok", record: { faulty_statement: "F" } },
+    };
+    expect(ruse_generator_entry_renderer.to_person(entry)).toBe("F");
+  });
+});
+
 describe("the ruse_generator entry renderer — both renderings", () => {
   it("renders the ok entry to_otis with the statements, the altered fact, the sources, and the instructions", () => {
     const to_otis = ruse_generator_entry_renderer.to_otis(ok_entry());
@@ -163,13 +176,13 @@ describe("the ruse_generator entry renderer — both renderings", () => {
     expect(to_otis).toContain("uncover the one altered fact");
   });
 
-  it("shows the user only the ruse statement, verbatim", () => {
-    expect(ruse_generator_entry_renderer.to_user(ok_entry())).toBe(example_record.faulty_statement);
+  it("shows the person only the ruse statement, verbatim", () => {
+    expect(ruse_generator_entry_renderer.to_person(ok_entry())).toBe(example_record.faulty_statement);
   });
 
-  it("wraps the on-screen ruse statement in shown_in_chat markers, verbatim to the to_user rendering", () => {
+  it("wraps the on-screen ruse statement in shown_in_chat markers, verbatim to the to_person rendering", () => {
     const entry = ok_entry();
-    const shown = ruse_generator_entry_renderer.to_user(entry);
+    const shown = ruse_generator_entry_renderer.to_person(entry);
     expect(ruse_generator_entry_renderer.to_otis(entry)).toContain(
       `<shown_in_chat>\n${shown}\n</shown_in_chat>`,
     );
@@ -182,17 +195,17 @@ describe("the ruse_generator entry renderer — both renderings", () => {
     expect(before_block).not.toContain(example_record.faulty_statement);
   });
 
-  it("renders input_statement_faulty to_otis with the reason and a revise cue, and shows the user nothing", () => {
+  it("renders input_statement_faulty to_otis with the reason and a revise cue, and shows the person nothing", () => {
     const entry = error_entry("input_statement_faulty", "it's in Paris, not Lyon");
     const to_otis = ruse_generator_entry_renderer.to_otis(entry);
     expect(to_otis).toContain("not entirely true");
     expect(to_otis).toContain("it's in Paris, not Lyon");
-    expect(ruse_generator_entry_renderer.to_user(entry)).toBeNull();
+    expect(ruse_generator_entry_renderer.to_person(entry)).toBeNull();
   });
 
   it("renders refused to_otis as a back-off, not a revise-and-retry", () => {
     expect(ruse_generator_entry_renderer.to_otis(error_entry("refused"))).toContain("safety filter");
-    expect(ruse_generator_entry_renderer.to_user(error_entry("refused"))).toBeNull();
+    expect(ruse_generator_entry_renderer.to_person(error_entry("refused"))).toBeNull();
   });
 
   it("renders retries_exhausted to_otis as a technical retry", () => {

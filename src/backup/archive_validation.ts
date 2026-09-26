@@ -18,7 +18,6 @@ import { folded_categories_storage_key, validate_folded_categories } from "../st
 import { Record_validation_error, type Record_validator } from "../storage/seam/record_validation";
 import { validate_stored_tool_result } from "../storage/tool_result_store";
 import { usage_records_storage_key, validate_usage_record_ledger } from "../storage/usage_records_store";
-import { users_storage_key, validate_stored_user_roster } from "../storage/user_store";
 import { watch_time_by_world_storage_key, validate_watch_time_by_world } from "../storage/watch_time_by_world_store";
 import type { Persisted_state } from "./backup_archive";
 
@@ -55,7 +54,6 @@ const object_store_validators = new Map<string, Record_validator<unknown>>([
 ]);
 
 const JSON_entry_validators = new Map<string, Record_validator<unknown>>([
-  [users_storage_key, validate_stored_user_roster],
   [usage_records_storage_key, validate_usage_record_ledger],
   [expert_world_ids_storage_key, validate_expert_world_ids],
   [watch_time_by_world_storage_key, validate_watch_time_by_world],

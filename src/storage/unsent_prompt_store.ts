@@ -10,7 +10,7 @@ function unsent_prompt_key(conversation_id: string): Prefixed_storage_identifier
 }
 
 export function read_unsent_prompt(conversation_id: string): string | null {
-  return read_string_entry({ area: "local_storage", key: unsent_prompt_key(conversation_id) });
+  return read_string_entry({ key: unsent_prompt_key(conversation_id) });
 }
 
 export function save_unsent_prompt(conversation_id: string, text: string): void {
@@ -18,9 +18,9 @@ export function save_unsent_prompt(conversation_id: string, text: string): void 
     remove_unsent_prompt(conversation_id);
     return;
   }
-  write_string_entry({ area: "local_storage", key: unsent_prompt_key(conversation_id), value: text });
+  write_string_entry({ key: unsent_prompt_key(conversation_id), value: text });
 }
 
 export function remove_unsent_prompt(conversation_id: string): void {
-  remove_entry({ area: "local_storage", key: unsent_prompt_key(conversation_id) });
+  remove_entry({ key: unsent_prompt_key(conversation_id) });
 }

@@ -36,6 +36,7 @@ import {
   read_person_information,
   write_person_information,
 } from "../../storage/person_information_store";
+import { set_onboarding_completion_flag } from "../../storage/onboarding_completion_flag_store";
 import { clear_onboarding_resume_step } from "../../storage/onboarding_resume_step_store";
 import { read_language } from "../../storage/preference_store";
 import {
@@ -44,7 +45,6 @@ import {
   read_stored_api_key,
 } from "../../storage/technical_config_storage";
 import { discard_unwrapped_meeting } from "../../storage/unwrapped_meeting_discard";
-import { read_current_user } from "../../storage/user_store";
 import { send_button_disabled } from "../../ui/send_button_state";
 import { begin_unload_guard, end_unload_guard } from "../../ui/unload_guard";
 import { scroll_viewport_to_top } from "../../ui/viewport";
@@ -76,24 +76,18 @@ async function initialize_meet_otis_step(
 
   const scene_image = await build_visual_representation_scene_image_when_ready(
     "thinking_on_a_rock",
-    "Otis sits beside the user, taking in who they are as their conversation begins.",
+    text.onboarding.meet_otis.scene_alt,
   );
 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.onboarding.meet_otis.page_heading;
 
   const continue_to_next_step = () => {
+    set_onboarding_completion_flag();
     clear_onboarding_resume_step();
     navigate({ name: "home" });
   };
 
-  const current_user = read_current_user();
-  if (!current_user) {
-    if (scene_image) mount_point.append(scene_image);
-    mount_point.append(page_heading);
-    place_forward_step(text.common.continue, continue_to_next_step);
-    return;
-  }
   let turns: Stored_meeting_turn[] = [];
   let wrapped = false;
   let meeting_loaded = false;

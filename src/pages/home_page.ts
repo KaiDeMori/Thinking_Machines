@@ -11,7 +11,6 @@ import { read_all_categories } from "../storage/conversation_category_store";
 import { delete_conversation, read_all_conversations, type Stored_conversation } from "../storage/conversation_store";
 import { read_folded_categories, set_category_folded } from "../storage/folded_categories_store";
 import { set_active_conversation_id } from "../storage/active_conversation_id_store";
-import { read_current_user } from "../storage/user_store";
 
 interface Shelf_row_context {
   text: UI_strings;
@@ -25,12 +24,6 @@ export function render_home_page(mount_point: HTMLElement, navigate: Navigate): 
 }
 
 async function render_home(mount_point: HTMLElement, navigate: Navigate): Promise<void> {
-  const current_user = read_current_user();
-  if (!current_user) {
-    navigate({ name: "onboarding", step: "language" });
-    return;
-  }
-
   const text = current_UI_strings();
 
   const page_heading = document.createElement("h1");

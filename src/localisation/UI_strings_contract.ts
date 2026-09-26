@@ -19,7 +19,6 @@ export interface UI_strings {
   };
   config_hub: {
     page_heading: string;
-    users: string;
     appearance: string;
     technical_config: string;
     backup_restore: string;
@@ -55,12 +54,6 @@ export interface UI_strings {
     close: string;
     empty: string;
   };
-  users: {
-    page_heading: string;
-    create_new_user: string;
-    delete_user: string;
-    confirm_delete_user: (username: string) => string;
-  };
   conversation_start: {
     page_heading: string;
     intent_questions: {
@@ -74,15 +67,8 @@ export interface UI_strings {
       help_with_this_place: string;
     };
   };
-  create_user: {
-    page_heading: string;
-    username_label: string;
-    create: string;
-    username_required: string;
-  };
   appearance: {
     page_heading: string;
-    name_heading: string;
     language_heading: string;
     theme_heading: string;
     visual_representation_heading: string;
@@ -190,6 +176,7 @@ export interface UI_strings {
       sit_down_message: string;
       waiting_for_otis_line: string;
       rather_not_say_button: string;
+      scene_alt: string;
     };
   };
 }

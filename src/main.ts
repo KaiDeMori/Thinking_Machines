@@ -11,10 +11,6 @@ import { install_submit_shortcuts } from "./input_shortcuts";
 import { install_model_selection_hotkey } from "./model_selection_hotkey";
 import { install_thinking_visual_hotkeys } from "./thinking_visuals/thinking_visual_hotkey_listener";
 import { register_bundled_fonts } from "./fonts/bundled_fonts";
-import {
-  assert_user_records_readable,
-  clear_onboarding_user_id,
-} from "./storage/user_store";
 import { render_storage_failure_notice } from "./storage_failure_notice";
 import { install_storage_failure_halt, storage_failure_notice_was_rendered } from "./storage_failure_halt";
 import { install_database_upgrade_halt, database_upgrade_notice_was_rendered } from "./database_upgrade_halt";
@@ -46,11 +42,6 @@ if (application_root) {
 }
 
 try {
-  // Read the user records before anything else, so an unreadable store stops the application here rather than at a later write that would rewrite it.
-  assert_user_records_readable();
-
-  clear_onboarding_user_id();
-
   void load_custom_styles();
 
   if (application_root) {

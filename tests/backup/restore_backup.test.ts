@@ -21,8 +21,11 @@ import {
   clear_storage_failure_handler,
   register_storage_failure_handler,
 } from "@src/storage/seam/storage_failure";
+import { expert_world_ids_storage_key } from "@src/storage/preference_store";
 import { read_usage_records, usage_records_storage_key } from "@src/storage/usage_records_store";
-import { users_storage_key } from "@src/storage/user_store";
+
+// A prefixed key with no registered validator: the Backup takes it and a restore replaces it, unvalidated.
+const unvalidated_entry_key = "otis_dio_unvalidated_entry";
 
 const created_at = new Date("2026-01-01T00:00:00.000Z");
 
@@ -136,25 +139,6 @@ function tool_result_record(overrides: Record<string, unknown> = {}): Record<str
   };
 }
 
-function user_roster_entry(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    user_id: "u1",
-    username: "Robin",
-    language: null,
-    theme: null,
-    visual_representation: null,
-    reading_font: null,
-    code_font: null,
-    font_size: null,
-    expert_world_ids: [],
-    watch_time_by_world: {},
-    blank_screen_color: null,
-    wide_column: false,
-    prompt_box_maximized: false,
-    ...overrides,
-  };
-}
-
 function usage_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     recorded_at: "2026-01-01T00:00:00.000Z",
@@ -179,7 +163,7 @@ function valid_state(): Persisted_state {
       [tool_results_store_name]: [tool_result_record()],
     },
     local_storage: {
-      [users_storage_key]: JSON.stringify([user_roster_entry()]),
+      [unvalidated_entry_key]: "not json",
       [usage_records_storage_key]: JSON.stringify([usage_record()]),
     },
   };
@@ -213,7 +197,7 @@ describe("restore_backup — restore_from_backup_file", () => {
 
   it("a valid archive restores, replacing the seeded state", async () => {
     await put_raw_record(conversations_store_name, conversation_record({ conversation_id: "seeded" }));
-    window.localStorage.setItem(users_storage_key, "seeded-users");
+    window.localStorage.setItem(unvalidated_entry_key, "seeded-value");
 
     const outcome = await restore_from_backup_file(await backup_file(valid_state()), confirm_overwrite);
 
@@ -221,7 +205,7 @@ describe("restore_backup — restore_from_backup_file", () => {
     expect(confirm_overwrite).toHaveBeenCalledTimes(1);
     expect(confirm_overwrite).toHaveBeenCalledWith(created_at);
     expect(await get_all_raw_records(conversations_store_name)).toEqual([conversation_record()]);
-    expect(window.localStorage.getItem(users_storage_key)).toBe(valid_state().local_storage[users_storage_key]);
+    expect(window.localStorage.getItem(unvalidated_entry_key)).toBe(valid_state().local_storage[unvalidated_entry_key]);
     expect(received_failures).toHaveLength(0);
   });
 
@@ -234,7 +218,7 @@ describe("restore_backup — restore_from_backup_file", () => {
 
     expect(outcome).toBe("cancelled");
     expect(await get_all_raw_records(conversations_store_name)).toEqual([seeded_conversation]);
-    expect(window.localStorage.getItem(users_storage_key)).toBeNull();
+    expect(window.localStorage.getItem(unvalidated_entry_key)).toBeNull();
     expect(received_failures).toHaveLength(0);
   });
 
@@ -244,7 +228,7 @@ describe("restore_backup — restore_from_backup_file", () => {
 
     const seeded_conversation = conversation_record({ conversation_id: "seeded" });
     await put_raw_record(conversations_store_name, seeded_conversation);
-    window.localStorage.setItem(users_storage_key, "seeded-users");
+    window.localStorage.setItem(unvalidated_entry_key, "seeded-value");
 
     let caught: unknown;
     try {
@@ -262,15 +246,13 @@ describe("restore_backup — restore_from_backup_file", () => {
       const expected = store_name === conversations_store_name ? [seeded_conversation] : [];
       expect(await get_all_raw_records(store_name)).toEqual(expected);
     }
-    expect(window.localStorage.getItem(users_storage_key)).toBe("seeded-users");
+    expect(window.localStorage.getItem(unvalidated_entry_key)).toBe("seeded-value");
     expect(received_failures).toHaveLength(0);
   });
 
   it("a damaged archived JSON entry is refused the same way", async () => {
     const state = valid_state();
-    const damaged_user = user_roster_entry();
-    delete damaged_user.username;
-    state.local_storage[users_storage_key] = JSON.stringify([damaged_user]);
+    state.local_storage[expert_world_ids_storage_key] = JSON.stringify([5]);
 
     let caught: unknown;
     try {
@@ -280,12 +262,12 @@ describe("restore_backup — restore_from_backup_file", () => {
     }
 
     expect(caught).toBeInstanceOf(Archive_validation_error);
-    expect((caught as Archive_validation_error).message).toContain(users_storage_key);
-    expect((caught as Archive_validation_error).message).toContain('field "[0].username"');
+    expect((caught as Archive_validation_error).message).toContain(expert_world_ids_storage_key);
+    expect((caught as Archive_validation_error).message).toContain('field "[0]"');
     expect(confirm_overwrite).not.toHaveBeenCalled();
     expect(received_failures).toHaveLength(0);
     expect(await get_all_raw_records(conversations_store_name)).toEqual([]);
-    expect(window.localStorage.getItem(users_storage_key)).toBeNull();
+    expect(window.localStorage.getItem(unvalidated_entry_key)).toBeNull();
   });
 
   it("a JSON.parse failure of an archived entry is refused the same way", async () => {

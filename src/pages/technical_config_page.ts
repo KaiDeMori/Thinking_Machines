@@ -15,6 +15,7 @@ import {
   type Otis_reasoning_effort,
 } from "../anthropic/anthropic_models";
 import { build_restore_backup_control } from "../backup/restore_backup_control";
+import { is_any_trace_stored } from "../backup/trace_check";
 import { determine_initial_route } from "../initial_route";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { model_selection_section_id } from "../model_selection_hotkey";
@@ -34,7 +35,6 @@ import {
   write_stored_api_key,
   type Cache_TTL,
 } from "../storage/technical_config_storage";
-import { read_current_user } from "../storage/user_store";
 
 type Cache_selection = "no_caching" | Cache_TTL;
 
@@ -53,11 +53,13 @@ function apply_cache_selection(selection: Cache_selection): void {
 
 export function render_technical_config_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
+  void render_technical_config(mount_point, navigate);
+}
 
+async function render_technical_config(mount_point: HTMLElement, navigate: Navigate): Promise<void> {
   const text = current_UI_strings();
   // No stored key means this install has not been through its first startup: the fonts are cold and there is no page to return to. That holds on a fresh install and after a backup is restored into one.
   const is_first_startup = read_stored_api_key() === null;
-  const has_current_user = read_current_user() !== null;
 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.config_hub.technical_config;
@@ -235,6 +237,20 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     refresh_test_enabled();
   }
 
+  // Nothing is appended before the trace check answers, so the page appears at once. A navigation or a halt notice that replaces the mount point in the meantime removes the marker, and the page then appends nothing.
+  const pending_marker = document.createComment("technical_config");
+  mount_point.append(pending_marker);
+
+  // The restore is offered while no trace is stored: such an install holds nothing of the person's that a restore would replace. The settings of this page are no trace, because they are set again in a few clicks.
+  let offers_restore = false;
+  try {
+    offers_restore = !(await is_any_trace_stored());
+  } catch {
+    // A check that failed has not shown that no trace is stored, so the page shows without the restore offer. The check has logged the failure.
+  }
+  if (!pending_marker.isConnected) return;
+  pending_marker.remove();
+
   mount_point.append(
     page_heading,
     api_key_heading,
@@ -246,8 +262,7 @@ export function render_technical_config_page(mount_point: HTMLElement, navigate:
     model_section,
   );
 
-  // A fresh install has nothing to overwrite and no other way to reach a restore; once a user exists, the backup page under Configuration takes over.
-  if (!has_current_user) {
+  if (offers_restore) {
     const restore_heading = document.createElement("h2");
     restore_heading.textContent = text.technical_config.restore_backup_heading;
     mount_point.append(restore_heading, build_restore_backup_control());

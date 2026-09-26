@@ -6,7 +6,6 @@ import { start_conversation_turn } from "../otis/conversation_turn";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import { read_prompt_box_maximized, write_prompt_box_maximized } from "../storage/preference_store";
 import { read_unsent_prompt, save_unsent_prompt } from "../storage/unsent_prompt_store";
-import { read_current_user_id } from "../storage/user_store";
 import { send_button_disabled } from "../ui/send_button_state";
 import type { Conversation_session } from "./conversation_session";
 
@@ -152,7 +151,6 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
       status_line.textContent = text.prompt_box.choose_question_first;
       return;
     }
-    if (!read_current_user_id()) return;
     const user_prompt = prompt_input.value.trim();
 
     send_running = true;

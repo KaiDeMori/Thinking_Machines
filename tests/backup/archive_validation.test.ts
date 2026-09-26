@@ -19,7 +19,6 @@ import {
   register_storage_failure_handler,
 } from "@src/storage/seam/storage_failure";
 import { usage_records_storage_key } from "@src/storage/usage_records_store";
-import { users_storage_key } from "@src/storage/user_store";
 import { watch_time_by_world_storage_key } from "@src/storage/watch_time_by_world_store";
 
 function conversation_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -90,25 +89,6 @@ function tool_result_record(overrides: Record<string, unknown> = {}): Record<str
   };
 }
 
-function user_roster_entry(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    user_id: "u1",
-    username: "Robin",
-    language: null,
-    theme: null,
-    visual_representation: null,
-    reading_font: null,
-    code_font: null,
-    font_size: null,
-    expert_world_ids: [],
-    watch_time_by_world: {},
-    blank_screen_color: null,
-    wide_column: false,
-    prompt_box_maximized: false,
-    ...overrides,
-  };
-}
-
 function usage_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     recorded_at: "2026-01-01T00:00:00.000Z",
@@ -133,7 +113,6 @@ function valid_state(): Persisted_state {
       [tool_results_store_name]: [tool_result_record()],
     },
     local_storage: {
-      [users_storage_key]: JSON.stringify([user_roster_entry()]),
       [usage_records_storage_key]: JSON.stringify([usage_record()]),
       [expert_world_ids_storage_key]: JSON.stringify(["clouds_in_the_sky"]),
       [watch_time_by_world_storage_key]: JSON.stringify({ clouds_in_the_sky: 1000 }),
@@ -341,25 +320,6 @@ describe("archive_validation — assert_archived_state_valid", () => {
   });
 
   describe("the JSON entries", () => {
-    it("the user roster names the key and the field", () => {
-      const state = valid_state();
-      const damaged_user = user_roster_entry();
-      delete damaged_user.user_id;
-      state.local_storage[users_storage_key] = JSON.stringify([damaged_user]);
-
-      let caught: unknown;
-      try {
-        assert_archived_state_valid(state);
-      } catch (error) {
-        caught = error;
-      }
-
-      expect(caught).toBeInstanceOf(Archive_validation_error);
-      expect((caught as Archive_validation_error).message).toContain(users_storage_key);
-      expect((caught as Archive_validation_error).message).toContain('field "[0].user_id"');
-      expect(received_failures).toHaveLength(0);
-    });
-
     it("the usage ledger names the key and the field", () => {
       const state = valid_state();
       state.local_storage[usage_records_storage_key] = JSON.stringify([usage_record({ round: "0" })]);
@@ -431,7 +391,7 @@ describe("archive_validation — assert_archived_state_valid", () => {
 
   it("a JSON.parse failure of an archived JSON entry is refused, and the message names no field", () => {
     const state = valid_state();
-    state.local_storage[users_storage_key] = "{";
+    state.local_storage[usage_records_storage_key] = "{";
 
     let caught: unknown;
     try {
@@ -441,19 +401,26 @@ describe("archive_validation — assert_archived_state_valid", () => {
     }
 
     expect(caught).toBeInstanceOf(Archive_validation_error);
-    expect((caught as Archive_validation_error).message).toContain(users_storage_key);
+    expect((caught as Archive_validation_error).message).toContain(usage_records_storage_key);
     expect((caught as Archive_validation_error).message).not.toContain("field");
     expect(received_failures).toHaveLength(0);
   });
 
-  it("the string entries are not validated", () => {
+  it("the string entries, and an old roster's JSON entry, are not validated", () => {
     const state = valid_state();
     state.local_storage["otis_dio_current_user_id"] = "{";
+    state.local_storage["otis_dio_users"] = "not json";
     state.local_storage["otis_dio_model"] = "nonsense";
     state.local_storage["otis_dio_cache_enabled"] = "maybe";
 
     expect(() => assert_archived_state_valid(state)).not.toThrow();
     expect(received_failures).toHaveLength(0);
+  });
+
+  it("an archived otis_dio_users entry that is not valid JSON passes unvalidated", () => {
+    expect(() =>
+      assert_archived_state_valid({ local_storage: { otis_dio_users: "not json" }, object_stores: {} }),
+    ).not.toThrow();
   });
 
   it("an unknown prefixed entry is not validated", () => {

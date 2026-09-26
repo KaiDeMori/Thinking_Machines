@@ -15,7 +15,7 @@ export interface Tool_entry_renderer {
   // Transient — computed once by the dispatch that owns it, at call time, never persisted or re-rendered. Takes the live entry shape, call_input included.
   to_otis: (entry: Tool_call_entry) => string;
   // Re-derived every time a turn is displayed, from the stored side-table record.
-  to_user: (stored: Stored_tool_result) => string | null;
+  to_person: (stored: Stored_tool_result) => string | null;
 }
 
 export type Tool_entry_registry = Record<string, Tool_entry_renderer>;
@@ -27,11 +27,11 @@ export const tool_entry_registry: Tool_entry_registry = {
   [conversation_history_rename_category_tool_name]: conversation_history_write_entry_renderer,
 };
 
-export function render_entries_to_user(
+export function render_entries_to_person(
   entries: Stored_tool_result[],
   registry: Tool_entry_registry = tool_entry_registry,
 ): string[] {
   return entries
-    .map((entry) => registry[entry.tool_name]?.to_user(entry) ?? null)
+    .map((entry) => registry[entry.tool_name]?.to_person(entry) ?? null)
     .filter((block): block is string => block !== null);
 }

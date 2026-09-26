@@ -84,7 +84,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 // Diagnostic switch: rules the meadow in or out of the frame budget when bisecting rendering cost.
 const fractal_meadow_enabled = true;
 
-// Off-screen reach: how far the displacement filter's wisps spread past a cloud's geometric box, so it can be declared fully hidden before it spawns and fully hidden again before it despawns. The filter's own blur stdDeviation is fixed by its SVG markup (not a setting); only the displacement scale is user-tunable.
+// Off-screen reach: how far the displacement filter's wisps spread past a cloud's geometric box, so it can be declared fully hidden before it spawns and fully hidden again before it despawns. The filter's own blur stdDeviation is fixed by its SVG markup (not a setting); only the displacement scale is tunable, in the Clouds panel.
 const fixed_blur_reach_pixels = 3 * 6;
 
 // The spec's Perlin lattice repeats every 256 cells, so the noise field is exactly periodic every 256 / baseFrequency_x horizontal pixels. Wrapping the frame's accumulated translate by whole periods keeps every coordinate bounded on endless runs, and each wrap teleports the field by exactly one lattice period — invisible because the field is exactly periodic.

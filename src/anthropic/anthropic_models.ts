@@ -14,14 +14,9 @@ export type Auxiliary_model_id = "claude-haiku-4-5-20251001";
 export type Model_id = Online_model_id | Auxiliary_model_id;
 
 /**
- * otis_model and otis_reasoning_effort are the defaults of the per-install selection in
- * technical_config_storage.ts (read_selected_otis_model / read_selected_reasoning_effort) — still
- * edited by hand here, but a person can override either one on the Technical Configuration page.
+ * otis_model and otis_reasoning_effort are the defaults of the per-install selection in technical_config_storage.ts (read_selected_otis_model / read_selected_reasoning_effort) — still edited by hand here, but a person can override either one on the Technical Configuration page.
  *
- * otis_model runs the main conversation turn and onboarding:
- * TBD in production, Sonnet in testing and development.
- * auxiliary_model runs the connection test and the quick thinking-time side-calls: Haiku throughout,
- * never user-selectable.
+ * otis_model runs the main conversation turn and onboarding: TBD in production, Sonnet in testing and development. auxiliary_model runs the connection test and the quick thinking-time side-calls: Haiku throughout, never selectable.
  */
 export const otis_model: Online_model_id = "claude-opus-5";
 export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5-20251001";

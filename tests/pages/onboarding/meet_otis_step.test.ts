@@ -14,12 +14,14 @@ import { type Complete_meeting_turn, read_meeting } from "@src/storage/meeting_s
 import { read_notebook, write_notebook_page } from "@src/storage/notebook_store";
 import { read_person_information, write_person_information } from "@src/storage/person_information_store";
 import { read_onboarding_resume_step, save_onboarding_resume_step } from "@src/storage/onboarding_resume_step_store";
+import { read_onboarding_completion_flag } from "@src/storage/onboarding_completion_flag_store";
+import { read_visual_representation, write_visual_representation } from "@src/storage/preference_store";
+import { visual_representations } from "@src/visual_representation/visual_representation_catalog";
 import {
   clear_stored_api_key,
   read_stored_api_key,
   write_stored_api_key,
 } from "@src/storage/technical_config_storage";
-import { create_user } from "@src/storage/user_store";
 import { fixed_action_slot } from "@src/ui/fixed_actions";
 
 vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => ({
@@ -38,6 +40,11 @@ const { render_meet_otis_step } = await import("@src/pages/onboarding/meet_otis_
 
 const run_otis_tool_turn_mock = vi.mocked(run_otis_tool_turn);
 const commit_meeting_turn_mock = vi.mocked(commit_meeting_turn);
+
+// jsdom implements no image decoding at all; a real browser's decode() is what the scene image awaits before it is handed back.
+if (typeof HTMLImageElement.prototype.decode !== "function") {
+  HTMLImageElement.prototype.decode = async () => {};
+}
 
 const meeting_note =
   "<meeting_note>They pressed the button to let the question rest. My reply closes our meeting.</meeting_note>";
@@ -151,7 +158,6 @@ describe("meet_otis_step — construction and Send state", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     await reset_database();
-    create_user("Robin");
     write_stored_api_key("test-key");
     install_submit_shortcuts();
   });
@@ -244,7 +250,6 @@ describe("meet_otis_step — submit_new_turn", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     await reset_database();
-    create_user("Robin");
     write_stored_api_key("test-key");
   });
 
@@ -602,7 +607,6 @@ describe("meet_otis_step — reload with a stored meeting", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     await reset_database();
-    create_user("Robin");
     write_stored_api_key("test-key");
   });
 
@@ -697,9 +701,57 @@ describe("meet_otis_step — reload with a stored meeting", () => {
     const { navigate } = await render_capturing_navigate();
     continue_button().click();
 
+    expect(read_onboarding_completion_flag()).toBe(true);
     expect(read_onboarding_resume_step()).toBeNull();
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith({ name: "home" });
+  });
+});
+
+describe("meet_otis_step — with no meeting stored", () => {
+  beforeEach(async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    await reset_database();
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.clearAllMocks();
+  });
+
+  it("with an empty localStorage, shows a textarea inside a composer whose hidden is false", async () => {
+    const mount_point = await render();
+    expect(composer_of(mount_point).hidden).toBe(false);
+    expect(prompt_input_of(mount_point)).not.toBeNull();
+  });
+});
+
+describe("meet_otis_step — the scene image", () => {
+  beforeEach(async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    await reset_database();
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.clearAllMocks();
+  });
+
+  it("with a stored visual representation whose scenes resolve, the scene image's alt names the meeting", async () => {
+    const representation = visual_representations[0]!;
+    write_visual_representation(representation.id);
+    expect(read_visual_representation()).toBe(representation.id);
+
+    const mount_point = document.createElement("div");
+    document.body.append(mount_point);
+    render_meet_otis_step(mount_point, vi.fn());
+    await vi.waitFor(() => expect(mount_point.querySelector("img")).not.toBeNull());
+
+    expect(mount_point.querySelector("img")!.alt).toBe(
+      "Otis sits beside you, taking in who you are as you first meet.",
+    );
   });
 });
 
@@ -710,7 +762,6 @@ describe("meet_otis_step — a confirmed-invalid API key is removed", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     await reset_database();
-    create_user("Robin");
     write_stored_api_key("test-key");
     alert_spy = vi.spyOn(window, "alert").mockImplementation(() => {});
   });

@@ -3,7 +3,7 @@ import "./styles/storage_failure_notice.css";
 export type Storage_failure_phase = "boot" | "mid_session";
 
 /**
- * Replaces the application when persisted user data cannot be read.
+ * Replaces the application when stored data cannot be read.
  * Written in English regardless of the selected language, because error text is never translated.
  */
 export function render_storage_failure_notice(

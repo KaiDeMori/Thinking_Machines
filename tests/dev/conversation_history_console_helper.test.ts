@@ -9,7 +9,6 @@ import { validate_stored_conversation_category } from "@src/storage/conversation
 import { validate_stored_conversation } from "@src/storage/conversation_store";
 import { put_record } from "@src/storage/seam/database_seam";
 import { conversation_categories_store_name, conversations_store_name } from "@src/storage/indexed_db";
-import { create_user } from "@src/storage/user_store";
 
 function otis_console(): { list_conversations: () => Promise<void> } {
   return (window as unknown as { otis: { list_conversations: () => Promise<void> } }).otis;
@@ -32,8 +31,7 @@ describe("conversation_history_console_helper — otis.list_conversations", () =
     install_otis_console();
   });
 
-  it("while a current user exists, with a category and a titled, sorted conversation stored, logs exactly one formatted line", async () => {
-    create_user("Robin");
+  it("with a category and a titled, sorted conversation stored, logs exactly one formatted line", async () => {
     await put_record({
       store_name: conversation_categories_store_name,
       record: { category_id: "x", name: "Physics", created_at: "2026-01-01T00:00:00.000Z" },
@@ -57,6 +55,16 @@ describe("conversation_history_console_helper — otis.list_conversations", () =
     await otis_console().list_conversations();
 
     expect(log_spy).toHaveBeenCalledWith("c1  2026-01-01T00:00:00.000Z  [Physics]  Sea");
+    log_spy.mockRestore();
+  });
+
+  it("with an empty localStorage and a fresh database, logs 'No conversations stored yet.' and never logs 'No current user.'", async () => {
+    const log_spy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await otis_console().list_conversations();
+
+    expect(log_spy).toHaveBeenCalledWith("No conversations stored yet.");
+    expect(log_spy).not.toHaveBeenCalledWith("No current user.");
     log_spy.mockRestore();
   });
 });

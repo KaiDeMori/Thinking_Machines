@@ -5,7 +5,6 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { assemble_recall_context, build_recall_context } from "@src/otis/recall_context";
 import { write_notebook_page } from "@src/storage/notebook_store";
 import { write_person_information } from "@src/storage/person_information_store";
-import { create_user } from "@src/storage/user_store";
 
 describe("recall_context — assemble_recall_context", () => {
   it("maps the person information and every notebook page title through, with exactly two keys", () => {
@@ -41,8 +40,7 @@ describe("recall_context — build_recall_context", () => {
     await reset_database();
   });
 
-  it("while a current user exists, with the person information and a notebook page stored, answers both", async () => {
-    create_user("Robin");
+  it("with the person information and a notebook page stored, answers both", async () => {
     await write_person_information("x");
     await write_notebook_page("A", "1");
 

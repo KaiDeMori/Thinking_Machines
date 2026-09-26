@@ -5,13 +5,13 @@ import type { Prefixed_storage_identifier } from "./storage_prefix";
 const active_conversation_id_storage_key: Prefixed_storage_identifier = "otis_dio_active_conversation_id";
 
 export function read_active_conversation_id(): string | null {
-  return read_string_entry({ area: "local_storage", key: active_conversation_id_storage_key });
+  return read_string_entry({ key: active_conversation_id_storage_key });
 }
 
 export function set_active_conversation_id(conversation_id: string): void {
-  write_string_entry({ area: "local_storage", key: active_conversation_id_storage_key, value: conversation_id });
+  write_string_entry({ key: active_conversation_id_storage_key, value: conversation_id });
 }
 
 export function clear_active_conversation_id(): void {
-  remove_entry({ area: "local_storage", key: active_conversation_id_storage_key });
+  remove_entry({ key: active_conversation_id_storage_key });
 }

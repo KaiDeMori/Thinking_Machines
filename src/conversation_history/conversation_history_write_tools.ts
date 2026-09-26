@@ -151,7 +151,7 @@ export const conversation_history_write_entry_renderer: Tool_entry_renderer = {
     const statement = render_write_statement(entry.tool_name, entry.result.record);
     return statement ? wrap_shown_in_chat(statement) : "Done.";
   },
-  to_user: (stored) =>
+  to_person: (stored) =>
     stored.result.outcome === "ok" ? render_write_statement(stored.tool_name, stored.result.record) : null,
 };
 

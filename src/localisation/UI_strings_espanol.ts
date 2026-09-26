@@ -24,7 +24,6 @@ export const UI_strings_espanol = {
   },
   config_hub: {
     page_heading: "Configuración",
-    users: "Usuarios",
     appearance: "Apariencia",
     technical_config: "Configuración técnica",
     backup_restore: "Copia de seguridad y restauración",
@@ -36,9 +35,9 @@ export const UI_strings_espanol = {
     page_heading: "Copia de seguridad y restauración",
     backup_heading: "Copia de seguridad",
     backup_explanation:
-      "Una copia de seguridad contiene todo lo que Otis guarda en este navegador: cada usuario con sus " +
-      "conversaciones, su cuaderno, sus estilos personalizados y sus ajustes. La clave de API y el " +
-      "registro de diagnóstico no se incluyen.",
+      "Una copia de seguridad contiene todo lo que Otis guarda en este navegador: tus conversaciones, " +
+      "tu cuaderno, tus estilos personalizados y tus ajustes. La clave de API y el registro de " +
+      "diagnóstico no se incluyen.",
     create_backup: "Crear copia de seguridad",
     backup_failed: (detail) => `No se pudo crear la copia de seguridad. ${detail}`,
     restore_heading: "Restauración",
@@ -48,8 +47,8 @@ export const UI_strings_espanol = {
     restore_from_file: "Restaurar desde un archivo de copia de seguridad…",
     confirm_overwrite: (created_at) =>
       `¿Restaurar la copia de seguridad del ${backup_date_format.format(created_at)}?\n\n` +
-      "Todo lo que Otis guarda actualmente en este navegador — cada usuario, conversación, cuaderno, " +
-      "estilo personalizado y ajuste — se sustituirá. Esto no se puede deshacer.",
+      "Todo lo que Otis guarda actualmente en este navegador — tus conversaciones, tu cuaderno, tus " +
+      "estilos personalizados y tus ajustes — se sustituirá. Esto no se puede deshacer.",
     restoring: "Restaurando…",
     not_a_backup: "Ese archivo no es una copia de seguridad de OTIS.",
     backup_format_mismatch: (archive_version, supported_version) =>
@@ -70,13 +69,6 @@ export const UI_strings_espanol = {
     close: "Cerrar",
     empty: "El registro está vacío.",
   },
-  users: {
-    page_heading: "Usuarios",
-    create_new_user: "Crear nuevo usuario",
-    delete_user: "Eliminar usuario",
-    confirm_delete_user: (username) =>
-      `¿Eliminar al usuario «${username}» con todas sus conversaciones y ajustes? Esto no se puede deshacer.`,
-  },
   conversation_start: {
     page_heading: "Empezar una nueva conversación",
     intent_questions: {
@@ -90,15 +82,8 @@ export const UI_strings_espanol = {
       help_with_this_place: "¿Necesitas ayuda con este lugar?",
     },
   },
-  create_user: {
-    page_heading: "Crear un nuevo usuario",
-    username_label: "Nombre",
-    create: "Crear",
-    username_required: "Escribe primero un nombre.",
-  },
   appearance: {
     page_heading: "Apariencia",
-    name_heading: "Nombre",
     language_heading: "Idioma",
     theme_heading: "Tema",
     visual_representation_heading: "Representación visual",
@@ -230,6 +215,7 @@ export const UI_strings_espanol = {
       sit_down_message: "(Me siento en la roca, a tu lado.)",
       waiting_for_otis_line: "Otis está ordenando sus ideas…",
       rather_not_say_button: "Prefiero no decirlo por ahora.",
+      scene_alt: "Otis está sentado a tu lado, descubriendo quién eres en este primer encuentro.",
     },
   },
 } satisfies UI_strings;

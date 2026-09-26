@@ -117,7 +117,7 @@ const unrecognised_preference_keys_logged = new Set<Prefixed_storage_identifier>
 
 // Answers the recognised value or the default, and never writes the default back. An absent entry is the state of a fresh install and logs nothing; a present entry the build does not recognise logs once per page load, because the reads run on every navigation and the browser log keeps only its most recent entries.
 function read_string_preference<Value extends string | boolean>(preference: String_preference<Value>): Value {
-  const stored = read_string_entry({ area: "local_storage", key: preference.key });
+  const stored = read_string_entry({ key: preference.key });
   if (stored === null) return preference.default_value;
   const resolved = preference.resolve(stored);
   if (resolved !== undefined) return resolved;
@@ -133,7 +133,7 @@ function read_string_preference<Value extends string | boolean>(preference: Stri
 }
 
 function write_string_preference(key: Prefixed_storage_identifier, value: string | boolean): void {
-  write_string_entry({ area: "local_storage", key, value: String(value) });
+  write_string_entry({ key, value: String(value) });
 }
 
 export function read_language(): Locale_id {
@@ -223,7 +223,7 @@ export function write_expert_world_membership(world_id: string, is_member: boole
   if (current.includes(world_id) === is_member) return;
   const next = is_member ? [...current, world_id] : current.filter((id) => id !== world_id);
   if (next.length === 0) {
-    remove_entry({ area: "local_storage", key: expert_world_ids_storage_key });
+    remove_entry({ key: expert_world_ids_storage_key });
     return;
   }
   write_JSON_entry({ key: expert_world_ids_storage_key, value: next, validate: validate_expert_world_ids });

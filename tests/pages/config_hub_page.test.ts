@@ -17,13 +17,19 @@ describe("config_hub_page — render_config_hub_page", () => {
     expect(page.querySelector("h1")?.textContent).toBe(text.config_hub.page_heading);
     const buttons = Array.from(page.querySelectorAll("button")).map((button) => button.textContent);
     expect(buttons).toEqual([
-      text.config_hub.users,
       text.config_hub.appearance,
       text.config_hub.technical_config,
       text.config_hub.backup_restore,
       text.config_hub.reread_intro,
       text.config_hub.diagnostics_log,
     ]);
+  });
+
+  it("renders no element with the text Users", () => {
+    const page = render();
+    expect(
+      Array.from(page.querySelectorAll("*")).some((element) => element.textContent === "Users"),
+    ).toBe(false);
   });
 
   it("renders the Manual entry as a link, not a button, opening the manual document in a new tab", () => {

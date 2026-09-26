@@ -63,5 +63,5 @@ export function read_usage_records(): Usage_record[] {
 }
 
 export function clear_usage_records(): void {
-  remove_entry({ area: "local_storage", key: usage_records_storage_key });
+  remove_entry({ key: usage_records_storage_key });
 }

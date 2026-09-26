@@ -135,7 +135,7 @@ export async function replace_all_object_stores(object_stores: Record<string, un
   }
 }
 
-function backed_up_local_storage_keys(): string[] {
+export function backed_up_local_storage_keys(): string[] {
   const keys: string[] = [];
   for (let index = 0; index < window.localStorage.length; index += 1) {
     const key = window.localStorage.key(index);

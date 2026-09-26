@@ -18,7 +18,6 @@ import {
   save_unsent_prompt,
 } from "@src/storage/unsent_prompt_store";
 import { read_prompt_box_maximized, write_prompt_box_maximized } from "@src/storage/preference_store";
-import { create_user } from "@src/storage/user_store";
 
 // Not exported by unsent_prompt_store: mirrored here only to plant a raw entry directly, bypassing save_unsent_prompt's own trim-to-remove behaviour.
 const unsent_prompt_key_prefix = "otis_dio_unsent_prompt_";
@@ -84,7 +83,6 @@ describe("prompt_box — size toggle", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    create_user("Robin");
   });
 
   afterEach(() => {
@@ -164,7 +162,6 @@ describe("prompt_box — restoring the unsent prompt", () => {
   });
 
   it("restores the conversation's unsent prompt on the Conversation page", () => {
-    create_user("Robin");
     save_unsent_prompt("conv-1", "left off here");
 
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
@@ -173,7 +170,6 @@ describe("prompt_box — restoring the unsent prompt", () => {
   });
 
   it("the start page opens empty even when the user has an unsent prompt elsewhere", () => {
-    create_user("Robin");
     save_unsent_prompt("conv-1", "left off here");
 
     const prompt_box = create_prompt_box({ get_session: () => null, on_turn_started: vi.fn() });
@@ -182,7 +178,6 @@ describe("prompt_box — restoring the unsent prompt", () => {
   });
 
   it("keeps two conversations' unsent prompts separate", () => {
-    create_user("Robin");
     save_unsent_prompt("conv-1", "first conversation");
     save_unsent_prompt("conv-2", "second conversation");
 
@@ -209,7 +204,6 @@ describe("prompt_box — the debounced save and pagehide", () => {
   });
 
   it("saves 1 s after the last keystroke, and a whitespace-only text after that removes the entry", () => {
-    create_user("Robin");
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
     document.body.append(prompt_box.container);
 
@@ -226,7 +220,6 @@ describe("prompt_box — the debounced save and pagehide", () => {
   });
 
   it("restarts the timer on every keystroke, saving only once no further input follows for 1 s", () => {
-    create_user("Robin");
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
     document.body.append(prompt_box.container);
 
@@ -240,7 +233,6 @@ describe("prompt_box — the debounced save and pagehide", () => {
   });
 
   it("pagehide runs the pending save immediately, ahead of the 1 s timer", () => {
-    create_user("Robin");
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
     document.body.append(prompt_box.container);
 
@@ -253,7 +245,6 @@ describe("prompt_box — the debounced save and pagehide", () => {
   });
 
   it("a pending save that fires after navigation still writes under the conversation_id it was scheduled under", () => {
-    create_user("Robin");
     let session = build_session("conv-1");
     const prompt_box = create_prompt_box({ get_session: () => session, on_turn_started: vi.fn() });
     document.body.append(prompt_box.container);
@@ -269,7 +260,6 @@ describe("prompt_box — the debounced save and pagehide", () => {
   });
 
   it("two prompt boxes each keep their own pending save, and pagehide runs both", () => {
-    create_user("Robin");
     const box_one = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
     const box_two = create_prompt_box({ get_session: () => build_session("conv-2"), on_turn_started: vi.fn() });
     document.body.append(box_one.container, box_two.container);
@@ -295,7 +285,6 @@ describe("prompt_box — clear_input", () => {
   });
 
   it("empties the textarea without writing storage", () => {
-    create_user("Robin");
     save_unsent_prompt("conv-1", "kept in storage");
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
 
@@ -310,7 +299,6 @@ describe("prompt_box — focus and the send marker", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    create_user("Robin");
   });
 
   afterEach(() => {
@@ -346,7 +334,6 @@ describe("prompt_box — send", () => {
   });
 
   it("writes the current text synchronously, starts the turn, and calls on_turn_started", async () => {
-    create_user("Robin");
     const session = build_session("conv-1");
     const on_turn_started = vi.fn();
     const prompt_box = create_prompt_box({ get_session: () => session, on_turn_started });
@@ -366,7 +353,6 @@ describe("prompt_box — send", () => {
   });
 
   it("neither clears the textarea nor removes the unsent prompt", async () => {
-    create_user("Robin");
     const on_turn_started = vi.fn();
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started });
     document.body.append(prompt_box.container);
@@ -382,7 +368,6 @@ describe("prompt_box — send", () => {
   it("cancels the pending debounce timer, leaving no timer scheduled", async () => {
     vi.useFakeTimers();
     try {
-      create_user("Robin");
       const on_turn_started = vi.fn();
       const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started });
       document.body.append(prompt_box.container);
@@ -401,7 +386,6 @@ describe("prompt_box — send", () => {
   });
 
   it("deletes the box's pending save, so a pagehide after the commit writes nothing back", async () => {
-    create_user("Robin");
     const on_turn_started = vi.fn();
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started });
     document.body.append(prompt_box.container);
@@ -421,7 +405,6 @@ describe("prompt_box — send", () => {
   it("shows a notice and starts no turn when there is no api key", async () => {
     const { read_stored_api_key } = await import("@src/storage/technical_config_storage");
     vi.mocked(read_stored_api_key).mockReturnValueOnce(null);
-    create_user("Robin");
     const on_turn_started = vi.fn();
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started });
     document.body.append(prompt_box.container);
@@ -436,7 +419,6 @@ describe("prompt_box — send", () => {
   });
 
   it('a Send with the textarea holding "  hello  " calls start_conversation_turn with user_prompt "hello"', async () => {
-    create_user("Robin");
     const on_turn_started = vi.fn();
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started });
     document.body.append(prompt_box.container);
@@ -451,7 +433,6 @@ describe("prompt_box — send", () => {
   });
 
   it("while session.persist_if_needed() in a Send is unresolved, Send is disabled; after the Send completes, the textarea still holds the sent text and Send is enabled", async () => {
-    create_user("Robin");
     const pending = deferred<void>();
     const session: Conversation_session = {
       get_intent: () => available_intents[0],
@@ -487,20 +468,17 @@ describe("prompt_box — Send state", () => {
   });
 
   it("a prompt box created with get_session returning null has Send disabled", () => {
-    create_user("Robin");
     const prompt_box = mount_prompt_box();
     expect(send_button_of(prompt_box).disabled).toBe(true);
   });
 
   it('in a prompt box whose get_session returns null, typing "hello" enables Send', () => {
-    create_user("Robin");
     const prompt_box = mount_prompt_box();
     type_into(prompt_box, "hello");
     expect(send_button_of(prompt_box).disabled).toBe(false);
   });
 
   it('typing "hello" and then typing "   " leaves Send disabled', () => {
-    create_user("Robin");
     const prompt_box = mount_prompt_box();
     type_into(prompt_box, "hello");
     type_into(prompt_box, "   ");
@@ -508,14 +486,12 @@ describe("prompt_box — Send state", () => {
   });
 
   it('a prompt box on the Conversation page whose conversation has the unsent prompt "draft" has Send enabled at construction', () => {
-    create_user("Robin");
     save_unsent_prompt("conv-1", "draft");
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
     expect(send_button_of(prompt_box).disabled).toBe(false);
   });
 
   it('a prompt box on the Conversation page whose conversation has the unsent prompt "   " has Send disabled at construction', () => {
-    create_user("Robin");
     // Written directly, bypassing save_unsent_prompt: it treats a whitespace-only text as an empty entry and never persists it, so this is the only way to put one in storage.
     window.localStorage.setItem(unsent_prompt_key_prefix + "conv-1", "   ");
 
@@ -525,7 +501,6 @@ describe("prompt_box — Send state", () => {
   });
 
   it('after typing "hello", clear_input() leaves the textarea empty and Send disabled', () => {
-    create_user("Robin");
     const prompt_box = mount_prompt_box();
     type_into(prompt_box, "hello");
 
@@ -549,7 +524,6 @@ describe("prompt_box — the submit shortcut", () => {
   });
 
   it('with the textarea holding "   ", the submit shortcut does not call start_conversation_turn', async () => {
-    create_user("Robin");
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
     document.body.append(prompt_box.container);
 

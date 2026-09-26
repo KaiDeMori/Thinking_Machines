@@ -2,7 +2,6 @@ import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { available_intents, type Available_intent } from "../otis/otis_prose_layers";
 import { earned_intents_to_show } from "../otis/dynamic_intents";
-import { read_current_user } from "../storage/user_store";
 import { create_prompt_box } from "./prompt_box";
 import { begin_new_conversation_session, type Conversation_session } from "./conversation_session";
 
@@ -13,12 +12,6 @@ export function render_conversation_start_page(mount_point: HTMLElement, navigat
 
 // The earned intents are decided before anything is shown, so the buttons appear together rather than the earned ones a beat later.
 async function render_conversation_start(mount_point: HTMLElement, navigate: Navigate): Promise<void> {
-  const current_user = read_current_user();
-  if (!current_user) {
-    navigate({ name: "home" });
-    return;
-  }
-
   let session: Conversation_session | null = null;
   const text = current_UI_strings();
 

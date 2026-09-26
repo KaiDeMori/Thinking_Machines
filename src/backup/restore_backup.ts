@@ -10,7 +10,7 @@ import {
 export type Restore_outcome = "restored" | "cancelled";
 
 /**
- * The archive is parsed, checked against the live schema, and run through the store validators before the user is asked anything, so neither a broken file nor an archive holding a record the app could not read afterwards ever reaches the overwrite question.
+ * The archive is parsed, checked against the live schema, and run through the store validators before the person is asked anything, so neither a broken file nor an archive holding a record the app could not read afterwards ever reaches the overwrite question.
  * Storage is untouched until the confirmation; the object stores are replaced first, in one transaction, and localStorage only once that has landed.
  */
 export async function restore_from_backup_file(

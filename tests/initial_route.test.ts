@@ -1,65 +1,110 @@
 import { describe, it, expect, beforeEach } from "vitest";
 
 import { determine_initial_route } from "@src/initial_route";
-import { write_stored_api_key } from "@src/storage/technical_config_storage";
-import {
-  save_onboarding_resume_step,
-  set_active_conversation_pointer,
-} from "@src/storage/session_state_store";
-import { create_user } from "@src/storage/user_store";
+
+const api_key_key = "otis_dio_anthropic_api_key";
+const flag_key = "otis_dio_onboarding_completion_flag";
+const resume_step_key = "otis_dio_onboarding_resume_step";
+const active_conversation_id_key = "otis_dio_active_conversation_id";
+
+function store_api_key(): void {
+  window.localStorage.setItem(api_key_key, "sk-ant-test");
+}
+
+function set_flag(): void {
+  window.localStorage.setItem(flag_key, "true");
+}
+
+function store_old_roster(): void {
+  window.localStorage.setItem("otis_dio_users", JSON.stringify([{ user_id: "u1", username: "Ada" }]));
+  window.localStorage.setItem("otis_dio_current_user_id", "u1");
+}
 
 describe("determine_initial_route", () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
 
-  it("requires the API key before anything else", () => {
+  it("routes to technical_config with an empty localStorage", () => {
     expect(determine_initial_route()).toEqual({ name: "technical_config" });
   });
 
-  it("requires the API key ahead of a saved onboarding resume step", () => {
-    create_user("Robin");
-    save_onboarding_resume_step("meet_otis");
+  it("routes to technical_config with the flag set and no API key stored", () => {
+    set_flag();
     expect(determine_initial_route()).toEqual({ name: "technical_config" });
   });
 
-  it("begins onboarding at the language step once the key is set but no user exists", () => {
-    write_stored_api_key("sk-ant-test");
+  it("routes to onboarding at language with the API key stored", () => {
+    store_api_key();
     expect(determine_initial_route()).toEqual({ name: "onboarding", step: "language" });
   });
 
-  it("lands on Home with a key and a user but no active conversation", () => {
-    write_stored_api_key("sk-ant-test");
-    create_user("Robin");
+  it("routes to onboarding at language with the API key stored and an old roster stored", () => {
+    store_api_key();
+    store_old_roster();
+    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "language" });
+  });
+
+  it("resumes at appearance", () => {
+    store_api_key();
+    window.localStorage.setItem(resume_step_key, "appearance");
+    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "appearance" });
+  });
+
+  it("resumes at visual_representation", () => {
+    store_api_key();
+    window.localStorage.setItem(resume_step_key, "visual_representation");
+    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "visual_representation" });
+  });
+
+  it("resumes at welcome", () => {
+    store_api_key();
+    window.localStorage.setItem(resume_step_key, "welcome");
+    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "welcome" });
+  });
+
+  it("resumes at meet_otis", () => {
+    store_api_key();
+    window.localStorage.setItem(resume_step_key, "meet_otis");
+    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "meet_otis" });
+  });
+
+  it('falls back to language for a resume step of "name"', () => {
+    store_api_key();
+    window.localStorage.setItem(resume_step_key, "name");
+    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "language" });
+  });
+
+  it('falls back to language for a resume step of "language"', () => {
+    store_api_key();
+    window.localStorage.setItem(resume_step_key, "language");
+    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "language" });
+  });
+
+  it("routes to home with the flag set, ignoring a saved resume step of meet_otis", () => {
+    store_api_key();
+    set_flag();
+    window.localStorage.setItem(resume_step_key, "meet_otis");
     expect(determine_initial_route()).toEqual({ name: "home" });
   });
 
-  it("resumes the conversation when the active-conversation pointer is set", () => {
-    write_stored_api_key("sk-ant-test");
-    create_user("Robin");
-    set_active_conversation_pointer("conversation-123");
+  it("routes to home with the API key stored and the flag set", () => {
+    store_api_key();
+    set_flag();
+    expect(determine_initial_route()).toEqual({ name: "home" });
+  });
+
+  it("routes to the conversation with the flag set and an active conversation id stored", () => {
+    store_api_key();
+    set_flag();
+    window.localStorage.setItem(active_conversation_id_key, "c1");
     expect(determine_initial_route()).toEqual({ name: "conversation" });
   });
 
-  it("lands a promoted user back on their unfinished onboarding step", () => {
-    write_stored_api_key("sk-ant-test");
-    create_user("Robin");
-    save_onboarding_resume_step("meet_otis");
-    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "meet_otis" });
-  });
-
-  it("prefers the unfinished onboarding step over an active conversation", () => {
-    write_stored_api_key("sk-ant-test");
-    create_user("Robin");
-    set_active_conversation_pointer("conversation-123");
-    save_onboarding_resume_step("meet_otis");
-    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "meet_otis" });
-  });
-
-  it("ignores a stored step that is not a real post-promotion onboarding step", () => {
-    write_stored_api_key("sk-ant-test");
-    create_user("Robin");
-    save_onboarding_resume_step("language");
-    expect(determine_initial_route()).toEqual({ name: "home" });
+  it("treats a flag value other than \"true\" as not set, even with an active conversation id stored", () => {
+    store_api_key();
+    window.localStorage.setItem(flag_key, "yes");
+    window.localStorage.setItem(active_conversation_id_key, "c1");
+    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "language" });
   });
 });

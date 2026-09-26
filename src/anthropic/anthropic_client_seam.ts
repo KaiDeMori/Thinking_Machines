@@ -331,7 +331,7 @@ export async function run_otis_tool_turn(
     try {
       const message: Message = await anthropic_client.beta.messages.create({ ...request, messages });
       log_model_response({ round, message });
-      // The diagnostics log already holds the whole response; this line is for the browser console, where the user verifies sessions.
+      // The diagnostics log already holds the whole response; this line is for the browser console, where sessions are verified.
       if (Array.isArray(message.input_transformations) && message.input_transformations.length > 0) {
         tool_turn_log.warn(
           `input_transformations — round ${round}`,

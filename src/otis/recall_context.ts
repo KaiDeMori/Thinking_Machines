@@ -1,4 +1,3 @@
-import { read_current_user } from "../storage/user_store";
 import { read_notebook, type Stored_notebook } from "../storage/notebook_store";
 import { read_person_information } from "../storage/person_information_store";
 
@@ -8,7 +7,6 @@ export interface Recall_context {
 }
 
 export async function build_recall_context(): Promise<Recall_context> {
-  if (!read_current_user()) return assemble_recall_context(null, null);
   const [notebook, person_information] = await Promise.all([read_notebook(), read_person_information()]);
   return assemble_recall_context(person_information, notebook);
 }

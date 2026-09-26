@@ -45,7 +45,6 @@ const { registered_conversation_turn, dismiss_conversation_turn_failure, start_c
 const { run_sort_conversation_flow } = await import("@src/conversation_history/sort_conversation_flow");
 const { read_all_categories } = await import("@src/storage/conversation_category_store");
 const { render_conversation_page } = await import("@src/pages/conversation_page");
-const { create_user } = await import("@src/storage/user_store");
 const { fixed_action_slot } = await import("@src/ui/fixed_actions");
 const { clear_stored_api_key, read_stored_api_key, write_stored_api_key } = await import(
   "@src/storage/technical_config_storage"
@@ -149,7 +148,6 @@ describe("conversation_page — the turn's prompt on every page", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    create_user("Robin");
     fixed_action_slot("bottom_centre").replaceChildren();
   });
 
@@ -274,7 +272,6 @@ describe("conversation_page — the conversation's title and category", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    create_user("Robin");
     registered_conversation_turn_mock.mockReturnValue(null);
     run_sort_conversation_flow_mock.mockReset();
     read_all_categories_mock.mockResolvedValue([physics]);
@@ -378,7 +375,6 @@ describe("conversation_page — focus", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    create_user("Robin");
     registered_conversation_turn_mock.mockReturnValue(null);
     fixed_action_slot("top_right").replaceChildren();
     fixed_action_slot("bottom_centre").replaceChildren();
@@ -540,7 +536,6 @@ describe("conversation_page — legacy awaiting_reply turns", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    create_user("Robin");
     registered_conversation_turn_mock.mockReturnValue(null);
   });
 
@@ -579,7 +574,6 @@ describe("conversation_page — following a registered turn", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    create_user("Robin");
     registered_conversation_turn_mock.mockReturnValue(null);
   });
 
@@ -645,7 +639,6 @@ describe("conversation_page — stored resolved-failure turns", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    create_user("Robin");
     registered_conversation_turn_mock.mockReturnValue(null);
   });
 
@@ -670,7 +663,6 @@ describe("conversation_page — a confirmed-invalid API key is removed", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    create_user("Robin");
     registered_conversation_turn_mock.mockReturnValue(null);
     run_sort_conversation_flow_mock.mockReset();
     fixed_action_slot("top_right").replaceChildren();

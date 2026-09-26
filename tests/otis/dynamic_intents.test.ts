@@ -10,7 +10,6 @@ import {
 } from "@src/otis/dynamic_intents";
 import { clouds_in_the_sky_intent, talked_about_intent } from "@src/otis/otis_prose_layers";
 import { create_conversation } from "@src/storage/conversation_store";
-import { create_user } from "@src/storage/user_store";
 import { add_watch_time } from "@src/storage/watch_time_by_world_store";
 
 async function reset_database(): Promise<void> {
@@ -31,17 +30,14 @@ function earned_intent(intent_id: string): Dynamic_intent {
 describe("dynamic_intents — the clouds-in-the-sky intent's should_appear", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
   });
 
   it("stays hidden below the threshold", async () => {
-    create_user("Robin");
     add_watch_time("clouds_in_the_sky", 30_000);
     expect(await earned_intent("clouds_in_the_sky").should_appear()).toBe(false);
   });
 
   it("appears once the cloud worlds' combined watch time reaches the threshold", async () => {
-    create_user("Robin");
     add_watch_time("clouds_in_the_sky", 30_000);
     add_watch_time("fractal_clouds", 20_000);
     add_watch_time("fractal_clouds_WebGL", 10_000);
@@ -49,12 +45,7 @@ describe("dynamic_intents — the clouds-in-the-sky intent's should_appear", () 
   });
 
   it("ignores watch time on worlds outside the cloud group", async () => {
-    create_user("Robin");
     add_watch_time("away", 120_000);
-    expect(await earned_intent("clouds_in_the_sky").should_appear()).toBe(false);
-  });
-
-  it("stays hidden with no current user", async () => {
     expect(await earned_intent("clouds_in_the_sky").should_appear()).toBe(false);
   });
 });
@@ -62,7 +53,6 @@ describe("dynamic_intents — the clouds-in-the-sky intent's should_appear", () 
 describe("dynamic_intents — the history intent's has_any_conversation", () => {
   beforeEach(async () => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     await reset_database();
   });
 
@@ -70,29 +60,15 @@ describe("dynamic_intents — the history intent's has_any_conversation", () => 
     expect(earned_intent("talked_about").intent).toBe(talked_about_intent);
   });
 
-  it("stays hidden with no current user, without counting", async () => {
-    let counted = false;
-    expect(
-      await has_any_conversation(async () => {
-        counted = true;
-        return 5;
-      }),
-    ).toBe(false);
-    expect(counted).toBe(false);
-  });
-
-  it("while a current user exists, answers true for a given count function that answers 2", async () => {
-    create_user("Robin");
+  it("with an empty localStorage, resolves to true for a given count function that answers 2", async () => {
     expect(await has_any_conversation(async () => 2)).toBe(true);
   });
 
-  it("while a current user exists, answers false for a given count function that answers 0", async () => {
-    create_user("Robin");
+  it("with an empty localStorage, resolves to false for a given count function that answers 0", async () => {
     expect(await has_any_conversation(async () => 0)).toBe(false);
   });
 
-  it("while a current user exists, with a conversation stored, answers true using the default count function", async () => {
-    create_user("Robin");
+  it("with a conversation stored, answers true using the default count function", async () => {
     await create_conversation({
       conversation_id: "c1",
       intent_id: "discuss",
@@ -102,9 +78,7 @@ describe("dynamic_intents — the history intent's has_any_conversation", () => 
     expect(await has_any_conversation()).toBe(true);
   });
 
-  it("while a current user exists, with no conversation stored, answers false using the default count function", async () => {
-    create_user("Robin");
-
+  it("with no conversation stored, answers false using the default count function", async () => {
     expect(await has_any_conversation()).toBe(false);
   });
 });

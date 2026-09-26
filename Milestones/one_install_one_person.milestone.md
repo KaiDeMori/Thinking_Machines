@@ -193,7 +193,7 @@ State: `built`. Plan: `Tasks/the_database_without_users.md`.
 
 ### Onboarding without users
 
-State: `open`. Plan: none.
+State: `planned`. Plan: `Tasks/onboarding_without_users.md`.
 
 Onboarding runs once per install, ends with the onboarding completion flag, and knows no user; every part of the removed user is deleted. The step carries out the Decisions under "Onboarding", "Users", and "Names", and the deletion of the readability check at boot.
 

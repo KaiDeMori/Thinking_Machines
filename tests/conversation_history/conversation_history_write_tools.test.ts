@@ -240,7 +240,7 @@ describe("conversation_history_write_tools — the statements", () => {
     });
     expect(to_otis).toBe("<shown_in_chat>\nSorted “The sea” into Physics.\n</shown_in_chat>");
     expect(
-      conversation_history_write_entry_renderer.to_user({
+      conversation_history_write_entry_renderer.to_person({
         turn_id: "turn",
         tool_use_id: "t",
         tool_name: "conversation_history_sort",
@@ -255,7 +255,7 @@ describe("conversation_history_write_tools — the statements", () => {
       conversation_history_write_entry_renderer.to_otis({ tool_name: "conversation_history_sort", tool_use_id: "t", call_input: {}, result }),
     ).toBe("A title is required.");
     expect(
-      conversation_history_write_entry_renderer.to_user({ turn_id: "turn", tool_use_id: "t", tool_name: "conversation_history_sort", result }),
+      conversation_history_write_entry_renderer.to_person({ turn_id: "turn", tool_use_id: "t", tool_name: "conversation_history_sort", result }),
     ).toBeNull();
   });
 });

@@ -28,7 +28,7 @@ import {
 } from "../otis/conversation_turn";
 import { reply_text_of_transcript, tool_use_ids_in_transcript_order } from "../otis/transcript_text";
 import { chat_notice_for } from "../otis/system_notices";
-import { render_entries_to_user } from "../otis/tool_entry_registry";
+import { render_entries_to_person } from "../otis/tool_entry_registry";
 import { resume_conversation_session } from "./conversation_session";
 import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_visual_overlay";
 import { build_thinking_visual_context } from "../thinking_visuals/thinking_visual_content";
@@ -466,7 +466,7 @@ function turn_has_reply(turn: Stored_turn): boolean {
 // One canonical projection of a turn to HTML — tool-presented statement blocks ahead of Otis's reply, and, on a resolved failure, the system notice spoken by the machinery after it — so the live replay view and the reveal moment render identically. Reply text and tool-statement order are both derived from the turn's own transcript, never stored separately.
 function compose_turn_html(turn: Stored_turn | undefined, tool_results: Stored_tool_result[]): string {
   const messages = turn?.messages ?? [];
-  const statement_blocks = render_entries_to_user(order_tool_results_by_transcript(messages, tool_results))
+  const statement_blocks = render_entries_to_person(order_tool_results_by_transcript(messages, tool_results))
     .map((block) => `<div class="tool-statement">${render_markdown_to_safe_html(block)}</div>`)
     .join("");
   const reply_html = render_markdown_to_safe_html(reply_text_of_transcript(messages));

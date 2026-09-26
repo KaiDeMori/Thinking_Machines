@@ -1,5 +1,4 @@
 import { count_conversations } from "../storage/conversation_store";
-import { read_current_user_id } from "../storage/user_store";
 import { read_watch_time_by_world } from "../storage/watch_time_by_world_store";
 import { type Available_intent, clouds_in_the_sky_intent, talked_about_intent } from "./otis_prose_layers";
 
@@ -31,7 +30,6 @@ export const dynamic_intents: Dynamic_intent[] = [
 export async function has_any_conversation(
   read_conversation_count: () => Promise<number> = count_conversations,
 ): Promise<boolean> {
-  if (!read_current_user_id()) return false;
   return (await read_conversation_count()) > 0;
 }
 

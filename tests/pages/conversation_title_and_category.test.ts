@@ -11,7 +11,6 @@ vi.mock("@src/storage/conversation_category_store", async (import_original) => (
 
 const { read_all_categories } = await import("@src/storage/conversation_category_store");
 const { create_conversation_title_and_category } = await import("@src/pages/conversation_title_and_category");
-const { create_user } = await import("@src/storage/user_store");
 
 const read_all_categories_mock = vi.mocked(read_all_categories);
 
@@ -59,7 +58,6 @@ describe("conversation_title_and_category", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    create_user("Robin");
     read_all_categories_mock.mockReset();
     read_all_categories_mock.mockResolvedValue([physics, history]);
   });

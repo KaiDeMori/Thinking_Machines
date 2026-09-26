@@ -8,29 +8,16 @@ import {
   write_language,
   write_visual_representation,
 } from "../storage/preference_store";
-import { read_current_user, update_current_user } from "../storage/user_store";
 import { build_appearance_controls, build_appearance_layout } from "./appearance_controls";
 import { build_visual_representation_choices } from "./visual_representation_choice";
 
-export function render_user_appearance_page(mount_point: HTMLElement, navigate: Navigate): void {
+export function render_appearance_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
-
-  const current_user = read_current_user();
-  if (!current_user) {
-    navigate({ name: "home" });
-    return;
-  }
 
   const text = current_UI_strings();
 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.appearance.page_heading;
-
-  const name_heading = document.createElement("h2");
-  name_heading.textContent = text.appearance.name_heading;
-  const username_control = build_username_control(current_user.username, (username) => {
-    update_current_user({ username });
-  });
 
   const language_heading = document.createElement("h2");
   language_heading.textContent = text.appearance.language_heading;
@@ -40,7 +27,7 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
     (language) => {
       write_language(language);
       apply_document_language();
-      render_user_appearance_page(mount_point, navigate);
+      render_appearance_page(mount_point, navigate);
     },
   );
 
@@ -58,8 +45,6 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
   mount_point.append(
     page_heading,
     build_appearance_layout([
-      name_heading,
-      username_control,
       language_heading,
       language_group,
       build_appearance_controls(),
@@ -67,28 +52,6 @@ export function render_user_appearance_page(mount_point: HTMLElement, navigate: 
       visual_group,
     ]),
   );
-}
-
-// A text input, id "username_input" as on the onboarding name step; the two are never on the page together.
-// The commit fires on `change`, trimmed; an empty commit restores the last committed name rather than
-// writing one, since read_named_users filters on the name and an empty one would vanish the user from
-// every list.
-export function build_username_control(username: string, on_rename: (username: string) => void): HTMLInputElement {
-  let username_now = username;
-  const input = document.createElement("input");
-  input.id = "username_input";
-  input.type = "text";
-  input.value = username;
-  input.addEventListener("change", () => {
-    const next = input.value.trim();
-    if (!next) {
-      input.value = username_now;
-      return;
-    }
-    username_now = next;
-    on_rename(next);
-  });
-  return input;
 }
 
 interface Labeled_option {

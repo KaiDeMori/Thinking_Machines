@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-Onboarding without users — open; the Discussion is closed, next is Plan.
+Onboarding without users — planned; the plan is judged, next is Implementation.
 
 ## Release of Otis 2
 

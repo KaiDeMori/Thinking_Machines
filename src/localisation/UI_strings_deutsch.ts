@@ -24,7 +24,6 @@ export const UI_strings_deutsch = {
   },
   config_hub: {
     page_heading: "Konfiguration",
-    users: "User",
     appearance: "Darstellung",
     technical_config: "Technische Konfiguration",
     backup_restore: "Backup und Wiederherstellung",
@@ -36,9 +35,9 @@ export const UI_strings_deutsch = {
     page_heading: "Backup und Wiederherstellung",
     backup_heading: "Backup",
     backup_explanation:
-      "Ein Backup enthält alles, was Otis in diesem Browser speichert: jeden User mit seinen " +
-      "Konversationen, seinem Notizbuch, eigenen Stilen und Einstellungen. Der API-Key " +
-      "und das Diagnose-Log sind nicht enthalten.",
+      "Ein Backup enthält alles, was Otis in diesem Browser speichert: deine Konversationen, dein " +
+      "Notizbuch, deine eigenen Stile und deine Einstellungen. Der API-Key und das Diagnose-Log " +
+      "sind nicht enthalten.",
     create_backup: "Backup erstellen",
     backup_failed: (detail) => `Das Backup konnte nicht erstellt werden. ${detail}`,
     restore_heading: "Wiederherstellung",
@@ -48,8 +47,8 @@ export const UI_strings_deutsch = {
     restore_from_file: "Aus einer Backup-Datei wiederherstellen…",
     confirm_overwrite: (created_at) =>
       `Das Backup vom ${backup_date_format.format(created_at)} wiederherstellen?\n\n` +
-      "Alles, was Otis derzeit in diesem Browser speichert — jeder User, jede Konversation, jedes " +
-      "Notizbuch, jeder eigene Stil und jede Einstellung — wird ersetzt. Das lässt sich nicht rückgängig " +
+      "Alles, was Otis derzeit in diesem Browser speichert — deine Konversationen, dein Notizbuch, " +
+      "deine eigenen Stile und deine Einstellungen — wird ersetzt. Das lässt sich nicht rückgängig " +
       "machen.",
     restoring: "Wird wiederhergestellt…",
     not_a_backup: "Diese Datei ist kein OTIS-Backup.",
@@ -72,13 +71,6 @@ export const UI_strings_deutsch = {
     close: "Schließen",
     empty: "Das Log ist leer.",
   },
-  users: {
-    page_heading: "User",
-    create_new_user: "Neuen User erstellen",
-    delete_user: "User löschen",
-    confirm_delete_user: (username) =>
-      `User „${username}“ mit allen Konversationen und Einstellungen löschen? Das lässt sich nicht rückgängig machen.`,
-  },
   conversation_start: {
     page_heading: "Neue Konversation beginnen",
     intent_questions: {
@@ -92,15 +84,8 @@ export const UI_strings_deutsch = {
       help_with_this_place: "Brauchst du Hilfe mit diesem Ort?",
     },
   },
-  create_user: {
-    page_heading: "Neuen User erstellen",
-    username_label: "Benutzername",
-    create: "Erstellen",
-    username_required: "Bitte zuerst einen Benutzernamen eingeben.",
-  },
   appearance: {
     page_heading: "Darstellung",
-    name_heading: "Benutzername",
     language_heading: "Sprache",
     theme_heading: "Farbschema",
     visual_representation_heading: "Visuelle Darstellung",
@@ -233,6 +218,7 @@ export const UI_strings_deutsch = {
       sit_down_message: "(Ich setze mich auf den Stein neben dich.)",
       waiting_for_otis_line: "Otis sammelt seine Gedanken…",
       rather_not_say_button: "Das möchte ich im Moment lieber nicht sagen.",
+      scene_alt: "Otis sitzt neben dir und nimmt beim ersten Kennenlernen wahr, wer du bist.",
     },
   },
 } satisfies UI_strings;

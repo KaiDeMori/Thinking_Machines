@@ -3,9 +3,8 @@ import "../styles/fixed_actions.css";
 import type { Navigate, Route } from "../app_router";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
 import { clear_active_conversation_id } from "../storage/active_conversation_id_store";
-import { read_onboarding_resume_step } from "../storage/onboarding_resume_step_store";
+import { read_onboarding_completion_flag } from "../storage/onboarding_completion_flag_store";
 import { read_wide_column } from "../storage/preference_store";
-import { read_current_user } from "../storage/user_store";
 import { column_width_applies_to, toggle_wide_column } from "./column_width";
 
 export type Fixed_action_position = "top_left" | "top_right" | "bottom_left" | "bottom_centre" | "bottom_right";
@@ -75,21 +74,16 @@ function build_action_button(action: Fixed_action): HTMLButtonElement {
   return button;
 }
 
-// A person inside onboarding reaches Home only through the meeting's forward step, also while no API key is stored.
-function current_user_past_onboarding(): boolean {
-  return read_current_user() !== null && read_onboarding_resume_step() === null;
-}
-
 function home_action_for(route: Route, navigate: Navigate, text: UI_strings): Fixed_action | null {
   switch (route.name) {
     case "config_hub":
-    case "users":
     case "appearance":
     case "reread_intro":
     case "backup_restore":
       return { label: text.common.home, act: () => navigate({ name: "home" }) };
+    // A person inside onboarding reaches Home only through the meeting's forward step, also while no API key is stored.
     case "technical_config":
-      return current_user_past_onboarding() ? { label: text.common.home, act: () => navigate({ name: "home" }) } : null;
+      return read_onboarding_completion_flag() ? { label: text.common.home, act: () => navigate({ name: "home" }) } : null;
     case "conversation_start":
     case "conversation":
       return {
@@ -132,13 +126,12 @@ function build_toggle_label(label: string): HTMLSpanElement {
 function configuration_action_for(route: Route, navigate: Navigate, text: UI_strings): Fixed_action | null {
   switch (route.name) {
     case "home":
-    case "users":
     case "appearance":
     case "reread_intro":
     case "backup_restore":
       return { label: text.home.configuration, act: () => navigate({ name: "config_hub" }) };
     case "technical_config":
-      return current_user_past_onboarding()
+      return read_onboarding_completion_flag()
         ? { label: text.home.configuration, act: () => navigate({ name: "config_hub" }) }
         : null;
     default:

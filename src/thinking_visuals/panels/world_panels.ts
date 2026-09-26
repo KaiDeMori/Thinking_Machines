@@ -128,7 +128,7 @@ function readout_text(
   return definition.display_scale === undefined ? String(raw) : String(Math.round(raw * definition.display_scale));
 }
 
-/** The world's tuning UI: the Meadow and Clouds settings panels, the actions panel (only when an action lives there), and the `M`/`C`/`E` hotkeys. Panel visibility crossing between none and some is the Author Mode boundary, reported via `on_author_mode_change`; every control applies live. The expert flag is read from and persisted to the current user per world. */
+/** The world's tuning UI: the Meadow and Clouds settings panels, the actions panel (only when an action lives there), and the `M`/`C`/`E` hotkeys. Panel visibility crossing between none and some is the Author Mode boundary, reported via `on_author_mode_change`; every control applies live. The expert flag is read from and persisted per world. */
 export function create_world_panels<T extends object>(
   host: HTMLElement | ShadowRoot,
   config: World_panels_config<T>,

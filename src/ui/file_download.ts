@@ -13,7 +13,7 @@ export function build_download_filename(what: string, extension: string, now: Da
 }
 
 /**
- * Hands the content to the browser as a download under the given name — the one route every browser offers: whether a save dialog appears or the file lands in the downloads folder is the user's browser setting.
+ * Hands the content to the browser as a download under the given name — the one route every browser offers: whether a save dialog appears or the file lands in the downloads folder is the person's browser setting.
  */
 export function trigger_file_download(filename: string, content: Blob): void {
   const url = URL.createObjectURL(content);

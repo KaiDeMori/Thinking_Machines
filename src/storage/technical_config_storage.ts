@@ -13,27 +13,27 @@ import type { Prefixed_storage_identifier } from "./storage_prefix";
 export const anthropic_api_key_storage_key: Prefixed_storage_identifier = "otis_dio_anthropic_api_key";
 
 export function read_stored_api_key(): string | null {
-  return read_string_entry({ area: "local_storage", key: anthropic_api_key_storage_key });
+  return read_string_entry({ key: anthropic_api_key_storage_key });
 }
 
 export function write_stored_api_key(api_key: string): void {
-  write_string_entry({ area: "local_storage", key: anthropic_api_key_storage_key, value: api_key });
-  remove_entry({ area: "local_storage", key: API_key_removal_flag_storage_key });
+  write_string_entry({ key: anthropic_api_key_storage_key, value: api_key });
+  remove_entry({ key: API_key_removal_flag_storage_key });
 }
 
 export function clear_stored_api_key(): void {
-  remove_entry({ area: "local_storage", key: anthropic_api_key_storage_key });
+  remove_entry({ key: anthropic_api_key_storage_key });
 }
 
 export const API_key_removal_flag_storage_key: Prefixed_storage_identifier = "otis_dio_API_key_removal_flag";
 
 // Absent reads as false: only the removal of a confirmed-invalid API key sets the flag, and storing an API key removes it.
 export function read_API_key_removal_flag(): boolean {
-  return read_string_entry({ area: "local_storage", key: API_key_removal_flag_storage_key }) === "true";
+  return read_string_entry({ key: API_key_removal_flag_storage_key }) === "true";
 }
 
 export function set_API_key_removal_flag(): void {
-  write_string_entry({ area: "local_storage", key: API_key_removal_flag_storage_key, value: "true" });
+  write_string_entry({ key: API_key_removal_flag_storage_key, value: "true" });
 }
 
 /**
@@ -50,22 +50,22 @@ const cache_TTL_storage_key: Prefixed_storage_identifier = "otis_dio_cache_TTL";
 
 // Enabled by default, matching prompt caching's previous always-on behavior.
 export function read_cache_enabled(): boolean {
-  return read_string_entry({ area: "local_storage", key: cache_enabled_storage_key }) !== "false";
+  return read_string_entry({ key: cache_enabled_storage_key }) !== "false";
 }
 
 // Independent of cache_TTL's storage entry, so toggling this can never disturb the configured TTL.
 export function write_cache_enabled(cache_enabled: boolean): void {
-  write_string_entry({ area: "local_storage", key: cache_enabled_storage_key, value: String(cache_enabled) });
+  write_string_entry({ key: cache_enabled_storage_key, value: String(cache_enabled) });
 }
 
 // 1h by default, matching prompt caching's previous hard-coded TTL.
 export function read_cache_TTL(): Cache_TTL {
-  return read_string_entry({ area: "local_storage", key: cache_TTL_storage_key }) === "5m" ? "5m" : "1h";
+  return read_string_entry({ key: cache_TTL_storage_key }) === "5m" ? "5m" : "1h";
 }
 
 // Independent of cache_enabled's storage entry, so this can be set while caching is disabled.
 export function write_cache_TTL(cache_TTL: Cache_TTL): void {
-  write_string_entry({ area: "local_storage", key: cache_TTL_storage_key, value: cache_TTL });
+  write_string_entry({ key: cache_TTL_storage_key, value: cache_TTL });
 }
 
 const otis_model_storage_key: Prefixed_storage_identifier = "otis_dio_otis_model";
@@ -74,33 +74,44 @@ const model_selection_revealed_storage_key: Prefixed_storage_identifier = "otis_
 
 // Falls back to otis_model on an empty store, on a value written by an older build, or on a hand-edited one.
 export function read_selected_otis_model(): Online_model_id {
-  const stored = read_string_entry({ area: "local_storage", key: otis_model_storage_key });
+  const stored = read_string_entry({ key: otis_model_storage_key });
   return (selectable_otis_model_ids as readonly string[]).includes(stored ?? "")
     ? (stored as Online_model_id)
     : otis_model;
 }
 
 export function write_selected_otis_model(model: Online_model_id): void {
-  write_string_entry({ area: "local_storage", key: otis_model_storage_key, value: model });
+  write_string_entry({ key: otis_model_storage_key, value: model });
 }
 
 // Falls back to otis_reasoning_effort on an empty store, on a value written by an older build, or on a hand-edited one.
 export function read_selected_reasoning_effort(): Otis_reasoning_effort {
-  const stored = read_string_entry({ area: "local_storage", key: otis_reasoning_effort_storage_key });
+  const stored = read_string_entry({ key: otis_reasoning_effort_storage_key });
   return (selectable_reasoning_efforts as readonly string[]).includes(stored ?? "")
     ? (stored as Otis_reasoning_effort)
     : otis_reasoning_effort;
 }
 
 export function write_selected_reasoning_effort(effort: Otis_reasoning_effort): void {
-  write_string_entry({ area: "local_storage", key: otis_reasoning_effort_storage_key, value: effort });
+  write_string_entry({ key: otis_reasoning_effort_storage_key, value: effort });
 }
 
 // Absent reads as false: the section stays hidden until the hotkey has revealed it at least once.
 export function read_model_selection_revealed(): boolean {
-  return read_string_entry({ area: "local_storage", key: model_selection_revealed_storage_key }) === "true";
+  return read_string_entry({ key: model_selection_revealed_storage_key }) === "true";
 }
 
 export function write_model_selection_revealed(revealed: boolean): void {
-  write_string_entry({ area: "local_storage", key: model_selection_revealed_storage_key, value: String(revealed) });
+  write_string_entry({ key: model_selection_revealed_storage_key, value: String(revealed) });
 }
+
+// Every key this module owns. None of them is a trace (`is_any_trace_stored`), because the person sets each of them again in a few clicks.
+export const technical_config_storage_keys: readonly string[] = [
+  anthropic_api_key_storage_key,
+  API_key_removal_flag_storage_key,
+  cache_enabled_storage_key,
+  cache_TTL_storage_key,
+  otis_model_storage_key,
+  otis_reasoning_effort_storage_key,
+  model_selection_revealed_storage_key,
+];

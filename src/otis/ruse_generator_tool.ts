@@ -133,11 +133,11 @@ export const ruse_generator_entry_renderer: Tool_entry_renderer = {
       altered_fact: record.altered_fact,
     };
     const briefing = fill_template(ruse_generator_text("to_otis_success"), success_values);
-    // The ruse statement rides a <shown_in_chat> block — matching the to_user rendering verbatim, since both render record.faulty_statement — so the chat legend's already-shown rule governs it and Otis never restates it.
+    // The ruse statement rides a <shown_in_chat> block — matching the to_person rendering verbatim, since both render record.faulty_statement — so the chat legend's already-shown rule governs it and Otis never restates it.
     const on_screen = wrap_shown_in_chat(record.faulty_statement);
     return [briefing, render_sources(record.sources), on_screen].filter(Boolean).join("\n\n");
   },
-  to_user: (entry) => {
+  to_person: (entry) => {
     if (entry.result.outcome !== "ok") return null;
     return (entry.result.record as unknown as Ruse_record).faulty_statement;
   },

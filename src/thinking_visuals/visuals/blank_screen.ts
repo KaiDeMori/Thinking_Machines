@@ -6,7 +6,7 @@ import type { Active_thinking_visual } from "../thinking_visual";
 
 export const blank_screen_world_id = "blank_screen";
 
-// Pace: how slowly the veil closes over the page and lifts again. Module constants, never user settings.
+// Pace: how slowly the veil closes over the page and lifts again. Module constants, never preferences.
 const veil_fade_in_milliseconds = 6_000;
 const veil_fade_out_milliseconds = 6_000;
 

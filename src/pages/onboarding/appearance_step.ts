@@ -17,5 +17,7 @@ export function render_appearance_step(mount_point: HTMLElement, navigate: Navig
   );
 
   mount_point.append(page_heading, sub_line, build_appearance_layout([build_appearance_controls()]));
-  place_forward_step(text.common.continue, () => navigate({ name: "onboarding", step: "name" }));
+  place_forward_step(text.common.continue, () =>
+    navigate({ name: "onboarding", step: "visual_representation" }),
+  );
 }

@@ -11,7 +11,6 @@ import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
 import type { Complete_meeting_turn } from "@src/storage/meeting_store";
 import { clear_stored_api_key, write_stored_api_key } from "@src/storage/technical_config_storage";
-import { create_user } from "@src/storage/user_store";
 import { fixed_action_slot } from "@src/ui/fixed_actions";
 import { begin_unload_guard, end_unload_guard } from "@src/ui/unload_guard";
 
@@ -146,7 +145,6 @@ describe("meet_otis_step — the unload guard covers the meeting", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     await reset_database();
-    create_user("Robin");
     write_stored_api_key("test-key");
     alert_spy = vi.spyOn(window, "alert").mockImplementation(() => {});
   });
@@ -308,7 +306,7 @@ describe("meet_otis_step — the unload guard covers the meeting", () => {
   });
 });
 
-describe("meet_otis_step — the unload guard with no current user", () => {
+describe("meet_otis_step — the unload guard with an empty localStorage", () => {
   beforeEach(async () => {
     expect(beforeunload_cancelled()).toBe(false);
     window.localStorage.clear();
@@ -321,14 +319,12 @@ describe("meet_otis_step — the unload guard with no current user", () => {
     vi.clearAllMocks();
   });
 
-  it("does not cancel beforeunload after the page renders its heading", async () => {
-    const mount_point = document.createElement("div");
-    document.body.append(mount_point);
+  it("cancels beforeunload once the composer shows, with no API key stored", async () => {
+    const mount_point = await render();
 
-    render_meet_otis_step(mount_point, vi.fn());
-    await vi.waitFor(() => expect(mount_point.querySelector("h1")).not.toBeNull());
+    expect(mount_point.querySelector("textarea")).not.toBeNull();
+    expect(beforeunload_cancelled()).toBe(true);
 
-    expect(mount_point.querySelector("textarea")).toBeNull();
-    expect(beforeunload_cancelled()).toBe(false);
+    end_unload_guard();
   });
 });

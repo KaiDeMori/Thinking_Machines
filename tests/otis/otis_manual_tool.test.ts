@@ -25,6 +25,13 @@ describe("read_otis_manual_tool — definition", () => {
     expect(schema.required).toEqual([]);
     expect(schema.additionalProperties).toBe(false);
   });
+
+  it("starts with the person-facing framing and carries no end-user wording", () => {
+    expect(read_otis_manual_tool.description).toMatch(
+      /^Read the manual for this app — the manual the person can open for themselves\./,
+    );
+    expect(read_otis_manual_tool.description).not.toContain("end-user");
+  });
 });
 
 describe("evaluate_read_otis_manual", () => {

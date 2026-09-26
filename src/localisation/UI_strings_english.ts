@@ -24,7 +24,6 @@ export const UI_strings_english = {
   },
   config_hub: {
     page_heading: "Configuration",
-    users: "Users",
     appearance: "Appearance",
     technical_config: "Technical Configuration",
     backup_restore: "Backup and restore",
@@ -36,8 +35,8 @@ export const UI_strings_english = {
     page_heading: "Backup and restore",
     backup_heading: "Backup",
     backup_explanation:
-      "A backup holds everything Otis stores in this browser: every user with their conversations, " +
-      "notebook, custom styles, and settings. The API key and the diagnostics log are not included.",
+      "A backup holds everything Otis stores in this browser: your conversations, notebook, custom " +
+      "styles, and settings. The API key and the diagnostics log are not included.",
     create_backup: "Create backup",
     backup_failed: (detail) => `Creating the backup failed. ${detail}`,
     restore_heading: "Restore",
@@ -47,8 +46,8 @@ export const UI_strings_english = {
     restore_from_file: "Restore from a backup file…",
     confirm_overwrite: (created_at) =>
       `Restore the backup from ${backup_date_format.format(created_at)}?\n\n` +
-      "Everything Otis currently stores in this browser — every user, conversation, notebook, custom " +
-      "style, and setting — will be replaced. This cannot be undone.",
+      "Everything Otis currently stores in this browser — your conversations, notebook, custom styles, " +
+      "and settings — will be replaced. This cannot be undone.",
     restoring: "Restoring…",
     not_a_backup: "That file is not an OTIS backup.",
     backup_format_mismatch: (archive_version, supported_version) =>
@@ -69,13 +68,6 @@ export const UI_strings_english = {
     close: "Close",
     empty: "The log is empty.",
   },
-  users: {
-    page_heading: "Users",
-    create_new_user: "Create new user",
-    delete_user: "Delete user",
-    confirm_delete_user: (username) =>
-      `Delete user “${username}” with all their conversations and settings? This cannot be undone.`,
-  },
   conversation_start: {
     page_heading: "Start a new conversation",
     intent_questions: {
@@ -89,15 +81,8 @@ export const UI_strings_english = {
       help_with_this_place: "Need help with this place?",
     },
   },
-  create_user: {
-    page_heading: "Create a new user",
-    username_label: "Username",
-    create: "Create",
-    username_required: "Enter a username first.",
-  },
   appearance: {
     page_heading: "Appearance",
-    name_heading: "Username",
     language_heading: "Language",
     theme_heading: "Theme",
     visual_representation_heading: "Visual representation",
@@ -228,6 +213,7 @@ export const UI_strings_english = {
       sit_down_message: "(I sit down on the rock beside you.)",
       waiting_for_otis_line: "Otis is gathering its thoughts…",
       rather_not_say_button: "I'd rather not say at the moment.",
+      scene_alt: "Otis sits beside you, taking in who you are as you first meet.",
     },
   },
 } satisfies UI_strings;

@@ -19,7 +19,7 @@ export function set_category_folded(category_id: string, folded: boolean): void 
   if (current.includes(category_id) === folded) return;
   const next = folded ? [...current, category_id] : current.filter((id) => id !== category_id);
   if (next.length === 0) {
-    remove_entry({ area: "local_storage", key: folded_categories_storage_key });
+    remove_entry({ key: folded_categories_storage_key });
     return;
   }
   write_JSON_entry({ key: folded_categories_storage_key, value: next, validate: validate_folded_categories });

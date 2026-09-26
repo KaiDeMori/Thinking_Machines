@@ -54,7 +54,7 @@ function random_seed(): number {
   return Math.floor(Math.random() * 0xffffffff);
 }
 
-/** Opens the create/edit/delete modal and resolves when the user commits, deletes, or dismisses. The dialog only reports its outcome — persistence is the caller's. The emblem is painted on a document-level scratch canvas, where the capture path's SVG filters (injected into `document.body`) resolve, and shown in the preview via `drawImage`, so nothing depends on filter references resolving inside the shadow root the dialog lives in. */
+/** Opens the create/edit/delete modal and resolves when the person commits, deletes, or dismisses. The dialog only reports its outcome — persistence is the caller's. The emblem is painted on a document-level scratch canvas, where the capture path's SVG filters (injected into `document.body`) resolve, and shown in the preview via `drawImage`, so nothing depends on filter references resolving inside the shadow root the dialog lives in. */
 export function open_custom_style_dialog(
   options: Custom_style_dialog_options,
 ): Promise<Custom_style_dialog_result> {

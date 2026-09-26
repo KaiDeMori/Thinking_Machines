@@ -7,8 +7,7 @@ import { render_preload_page } from "./pages/preload_page";
 import { render_reread_intro_page } from "./pages/reread_intro_page";
 import { render_technical_config_page } from "./pages/technical_config_page";
 import { render_conversation_start_page } from "./pages/conversation_start_page";
-import { render_user_appearance_page } from "./pages/user_appearance_page";
-import { render_users_page } from "./pages/users_page";
+import { render_appearance_page } from "./pages/appearance_page";
 import { apply_theme } from "./theme/theme_application";
 import { apply_font } from "./fonts/font_application";
 import { apply_document_language } from "./localisation/document_language";
@@ -19,7 +18,6 @@ import { scroll_viewport_to_top } from "./ui/viewport";
 export type Onboarding_step =
   | "language"
   | "appearance"
-  | "name"
   | "visual_representation"
   | "welcome"
   | "meet_otis";
@@ -30,7 +28,6 @@ export type Route =
   | { name: "onboarding"; step: Onboarding_step }
   | { name: "home" }
   | { name: "config_hub" }
-  | { name: "users" }
   | { name: "appearance" }
   | { name: "reread_intro" }
   | { name: "backup_restore" }
@@ -72,10 +69,8 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
       return render_home_page(mount_point, navigate);
     case "config_hub":
       return render_config_hub_page(mount_point, navigate);
-    case "users":
-      return render_users_page(mount_point, navigate);
     case "appearance":
-      return render_user_appearance_page(mount_point, navigate);
+      return render_appearance_page(mount_point, navigate);
     case "reread_intro":
       return render_reread_intro_page(mount_point);
     case "backup_restore":

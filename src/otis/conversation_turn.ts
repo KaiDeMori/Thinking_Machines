@@ -25,7 +25,6 @@ import {
   read_selected_otis_model,
   read_selected_reasoning_effort,
 } from "../storage/technical_config_storage";
-import { read_current_user } from "../storage/user_store";
 import { read_language } from "../storage/preference_store";
 import { language_hint_for_locale } from "../localisation/language_hint";
 import { recall_message_to_append, render_recall_message } from "./recall_message";
@@ -114,10 +113,6 @@ async function run_conversation_turn(parts: {
     }
     const conversation_opening = [conversation.conversation_opening];
     const prior_complete_turns = conversation.turns.filter((turn) => turn.turn_status !== "awaiting_reply");
-
-    if (!read_current_user()) {
-      return { kind: "could_not_complete", detail: "No current user for this turn." };
-    }
 
     const write_set = create_turn_write_set();
 
