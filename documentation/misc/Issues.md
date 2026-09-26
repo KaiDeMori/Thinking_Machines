@@ -101,3 +101,14 @@ Currently, the only way to get from page 1000 to page 1 is by clicking "back" 99
 # "Chat" must leave the Otis
 
 remove all appearances of the word "chat". This needs a working persistence layer migration path, since the marker (that is already in archives) contains the word.
+
+# Error Symbol
+
+Delicate one.
+I think there is a need for an error icon that is overlayed over all pages and sits in one of the corners, maybe. or we find a clever place.
+What would we use it for?
+Use case: an unvaulted value that is missing or malformed was read as its fallback.
+We could open a dialog that tells the user to please report the lines that are in a textbox in the dialog. not a redirect or introduction to the in-otis debug log. The error report in the box must be "human readable", ideally markdow and we would simply inclide what we need (the original value, mostly, and maybe some context).
+The dialog would ask the user politely to report this error.
+no information where to.
+maybe we will add an email later, for now it's just a "copy" text button (And the user can of course select and copy the text themselves in the textbox)
