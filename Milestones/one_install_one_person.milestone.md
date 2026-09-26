@@ -134,7 +134,10 @@ Every storage key and database name carries `otis_dio_`, and the working title i
 - The sessionStorage key `onboarding_user_id` carries the prefix in this step; the step "Onboarding without users" deletes it.
 - The keys that later steps restructure, the user roster, the session state, and the unsent prompts, receive only the prefix in this step.
 - `package-lock.json` is regenerated with `npm install --package-lock-only` after the `name` in `package.json` has changed.
+- The confirmation of `tabula_rasa` is "Delete every localStorage entry and every IndexedDB database whose name starts with otis_dio_? This cannot be undone."
 - The documentation phase removes the working title from `documentation/` and from `Tasks/`, `documentation/Terminology.md` included.
+- In `Tasks/Notes/update_and_migration.md`, the planned database `thinking_machines_OTIS_backups` is `otis_dio_backups`, because the storage prefix already names Otis.
+- The seam boundary check (`tests/storage/seam_boundary.test.ts`) fails on the text `open_thinking_machines_database` outside the seam and its allowlist (`documentation/platform/data_and_storage.md`, The storage seam). After the rename, that text exists nowhere, and the check passes without guarding the opener. The plan's Asserted behaviours therefore state that the check fails on `open_personal_data_database` outside the seam and its allowlist, and Test reconciliation asserts it.
 - After this step, the dev storage on localhost under the old names is cleared by hand once; `tabula_rasa` does not reach it.
 
 ### One entry per stored value

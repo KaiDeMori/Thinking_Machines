@@ -10,11 +10,11 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current milestone
 
-[NONE]
+`Milestones/one_install_one_person.milestone.md`
 
 ## Current step
 
-[NONE]
+The storage prefix — Discussion closed; next is Plan.
 
 ## Release of Otis 2
 
