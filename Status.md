@@ -4,7 +4,7 @@
 
 ## Where we are
 
-The application is deployed, publicly reachable, and in daily use. The conversations in those browsers are real data that no one can reconstruct, which governs every change to a stored shape (`prompts/Project_constraints.md`).
+The code in this repository is Otis 2.
 
 What exists is documented in `documentation/`, starting at `documentation/INDEX.md`. The current milestone file specifies what is planned: its steps with their states, and its `[OPEN]` items. The code is the ground truth for both.
 
@@ -13,6 +13,10 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 [NONE]
 
 ## Current step
+
+[NONE]
+
+## First upload of Otis 2
 
 [NONE]
 
