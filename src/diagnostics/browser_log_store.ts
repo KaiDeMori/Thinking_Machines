@@ -1,7 +1,8 @@
 import { await_request, run_write_transaction } from "../storage/indexed_db";
+import type { Prefixed_storage_identifier } from "../storage/storage_prefix";
 
-// A database of its own, apart from the app data: the log is diagnostics, never user data to back up or restore.
-const log_database_name = "thinking_machines_log";
+// A database of its own, apart from the personal data database: the log is diagnostics, never backed up or restored.
+const log_database_name: Prefixed_storage_identifier = "otis_dio_log";
 const log_database_version = 1;
 const log_entries_store_name = "log_entries";
 const max_stored_log_entries = 500;

@@ -9,9 +9,10 @@
  */
 
 import { register_otis_console } from "../dev/otis_console";
+import type { Prefixed_storage_identifier } from "../storage/storage_prefix";
 
 const logging_enabled_by_default = true;
-const logging_enabled_storage_key = "otis_logging_enabled";
+export const logging_enabled_storage_key: Prefixed_storage_identifier = "otis_dio_logging_enabled";
 const default_preview_length = 200;
 
 let logging_enabled = resolve_initial_logging_enabled();

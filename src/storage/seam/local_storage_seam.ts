@@ -2,12 +2,13 @@ import type { Record_validator } from "./record_validation";
 import { Record_validation_error } from "./record_validation";
 import { report_storage_failure } from "./storage_failure";
 import type { Mutation_outcome } from "./database_seam";
+import type { Prefixed_storage_identifier } from "../storage_prefix";
 
 export type Browser_storage_area = "local_storage" | "session_storage";
 export type Entry_change_answer = "changed" | "unchanged" | "remove";
 
 export function read_JSON_entry<Value_type>(parts: {
-  key: string;
+  key: Prefixed_storage_identifier;
   validate: Record_validator<Value_type>;
 }): Value_type | null {
   assert_usable_entry_key(parts.key);
@@ -17,7 +18,7 @@ export function read_JSON_entry<Value_type>(parts: {
 }
 
 export function write_JSON_entry<Value_type>(parts: {
-  key: string;
+  key: Prefixed_storage_identifier;
   value: Value_type;
   validate: Record_validator<Value_type>;
 }): void {
@@ -27,7 +28,7 @@ export function write_JSON_entry<Value_type>(parts: {
 }
 
 export function mutate_JSON_entry<Value_type>(parts: {
-  key: string;
+  key: Prefixed_storage_identifier;
   validate: Record_validator<Value_type>;
   create?: () => Value_type;
   change: (value: Value_type) => Entry_change_answer;
@@ -54,17 +55,24 @@ export function mutate_JSON_entry<Value_type>(parts: {
   return "written";
 }
 
-export function read_string_entry(parts: { area: Browser_storage_area; key: string }): string | null {
+export function read_string_entry(parts: {
+  area: Browser_storage_area;
+  key: Prefixed_storage_identifier;
+}): string | null {
   assert_usable_entry_key(parts.key);
   return select_storage_area(parts.area).getItem(parts.key);
 }
 
-export function write_string_entry(parts: { area: Browser_storage_area; key: string; value: string }): void {
+export function write_string_entry(parts: {
+  area: Browser_storage_area;
+  key: Prefixed_storage_identifier;
+  value: string;
+}): void {
   assert_usable_entry_key(parts.key);
   select_storage_area(parts.area).setItem(parts.key, parts.value);
 }
 
-export function remove_entry(parts: { area: Browser_storage_area; key: string }): void {
+export function remove_entry(parts: { area: Browser_storage_area; key: Prefixed_storage_identifier }): void {
   assert_usable_entry_key(parts.key);
   select_storage_area(parts.area).removeItem(parts.key);
 }

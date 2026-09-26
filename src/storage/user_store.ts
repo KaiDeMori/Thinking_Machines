@@ -17,10 +17,11 @@ import {
   join_field_path,
   type Record_validator,
 } from "./seam/record_validation";
+import type { Prefixed_storage_identifier } from "./storage_prefix";
 
-export const users_storage_key = "thinking_machines.users";
-const current_user_id_storage_key = "thinking_machines.current_user_id";
-const onboarding_user_id_storage_key = "thinking_machines.onboarding_user_id";
+export const users_storage_key: Prefixed_storage_identifier = "otis_dio_users";
+const current_user_id_storage_key: Prefixed_storage_identifier = "otis_dio_current_user_id";
+const onboarding_user_id_storage_key: Prefixed_storage_identifier = "otis_dio_onboarding_user_id";
 
 export interface Stored_user {
   user_id: string;

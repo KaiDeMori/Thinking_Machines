@@ -1,5 +1,8 @@
-import { await_request, open_thinking_machines_database } from "../storage/indexed_db";
+import { await_request, open_personal_data_database } from "../storage/indexed_db";
 import { anthropic_api_key_storage_key, API_key_removal_flag_storage_key } from "../storage/technical_config_storage";
+import { logging_enabled_storage_key } from "../diagnostics/otis_log";
+import { gallery_settings_storage_prefix } from "../dev/gallery_settings_storage_prefix";
+import { storage_prefix } from "../storage/storage_prefix";
 import { log_uncaught_error } from "../diagnostics/file_log";
 import { describe_thrown_value } from "../diagnostics/uncaught_error_logging";
 import { Database_upgrade_refused, report_database_upgrade_refusal } from "../storage/database_upgrade_refusal";
@@ -9,10 +12,15 @@ import { Database_upgrade_refused, report_database_upgrade_refusal } from "../st
  * Both directions enumerate storage at runtime rather than naming each entry — every localStorage key the app owns carries one prefix, and every object store of the database is taken whole — so a store or key added later is carried without this module knowing about it.
  */
 
-const backed_up_local_storage_prefix = "thinking_machines.";
-
 // Per install, never part of an archive, and untouched by a restore.
-const local_storage_keys_left_alone: readonly string[] = [anthropic_api_key_storage_key, API_key_removal_flag_storage_key];
+const local_storage_keys_left_alone: readonly string[] = [
+  anthropic_api_key_storage_key,
+  API_key_removal_flag_storage_key,
+  logging_enabled_storage_key,
+];
+
+// Per install as well; the dev gallery writes one key per world and style, so its keys are matched by their prefix.
+const local_storage_key_prefixes_left_alone: readonly string[] = [gallery_settings_storage_prefix];
 
 /** The archive names a set of object stores the live database does not have, or lacks one it has. */
 export class Persistence_schema_error extends Error {
@@ -41,7 +49,7 @@ export function replace_backed_up_local_storage(entries: Record<string, string>)
 
 export async function read_all_object_stores(): Promise<Record<string, unknown[]>> {
   try {
-    const database = await open_thinking_machines_database();
+    const database = await open_personal_data_database();
     try {
       const store_names = Array.from(database.objectStoreNames);
       const transaction = database.transaction(store_names, "readonly");
@@ -66,7 +74,7 @@ export async function read_all_object_stores(): Promise<Record<string, unknown[]
 
 export async function read_live_object_store_names(): Promise<string[]> {
   try {
-    const database = await open_thinking_machines_database();
+    const database = await open_personal_data_database();
     try {
       return Array.from(database.objectStoreNames);
     } finally {
@@ -101,7 +109,7 @@ export function assert_store_sets_match(live_store_names: readonly string[], arc
 
 // One transaction across every store: each is cleared and refilled, and the whole replacement lands or none of it does.
 export async function replace_all_object_stores(object_stores: Record<string, unknown[]>): Promise<void> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     const store_names = Array.from(database.objectStoreNames);
     assert_store_sets_match(store_names, Object.keys(object_stores));
@@ -137,5 +145,9 @@ function backed_up_local_storage_keys(): string[] {
 }
 
 function is_backed_up_local_storage_key(key: string): boolean {
-  return key.startsWith(backed_up_local_storage_prefix) && !local_storage_keys_left_alone.includes(key);
+  return (
+    key.startsWith(storage_prefix) &&
+    !local_storage_keys_left_alone.includes(key) &&
+    !local_storage_key_prefixes_left_alone.some((prefix) => key.startsWith(prefix))
+  );
 }

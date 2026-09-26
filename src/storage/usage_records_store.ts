@@ -9,8 +9,9 @@ import {
   join_field_path,
   type Record_validator,
 } from "./seam/record_validation";
+import type { Prefixed_storage_identifier } from "./storage_prefix";
 
-export const usage_records_storage_key = "thinking_machines.usage_records";
+export const usage_records_storage_key: Prefixed_storage_identifier = "otis_dio_usage_records";
 
 export interface Usage_record {
   recorded_at: string;

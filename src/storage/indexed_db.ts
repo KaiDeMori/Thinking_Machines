@@ -1,6 +1,7 @@
 import { Database_upgrade_refused } from "./database_upgrade_refusal";
+import type { Prefixed_storage_identifier } from "./storage_prefix";
 
-const database_name = "thinking_machines";
+const personal_data_database_name: Prefixed_storage_identifier = "otis_dio_personal_data";
 
 const database_version = 1; //MUST NEVER BE CHANGED BY AND AGENT!!
 
@@ -18,9 +19,9 @@ export const custom_styles_by_user_index_name = "by_user";
 export const tool_results_store_name = "tool_results";
 export const tool_results_by_turn_index_name = "by_turn_id";
 
-export function open_thinking_machines_database(): Promise<IDBDatabase> {
+export function open_personal_data_database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const open_request = indexedDB.open(database_name, database_version);
+    const open_request = indexedDB.open(personal_data_database_name, database_version);
     let upgrade_refusal: Database_upgrade_refused | undefined;
     open_request.onupgradeneeded = (event) => {
       // A database that has never existed reports an old version of zero, so any other value means this browser already holds records written under an earlier schema. Aborting the version-change transaction rolls the whole upgrade back, leaving those records and the stored version exactly as they were.
@@ -59,7 +60,7 @@ export function open_thinking_machines_database(): Promise<IDBDatabase> {
 // A failed open reports that the version is wrong but not what it is. Opening without a version attaches to whatever version exists and never triggers an upgrade, so it reads the stored number back without touching the data. Reached only after a VersionError, which means the database exists, so the create-on-absent behaviour of a versionless open is out of reach.
 function read_stored_database_version(): Promise<number> {
   return new Promise((resolve, reject) => {
-    const probe_request = indexedDB.open(database_name);
+    const probe_request = indexedDB.open(personal_data_database_name);
     probe_request.onsuccess = () => {
       const database = probe_request.result;
       const stored_version = database.version;

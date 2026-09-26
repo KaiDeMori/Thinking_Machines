@@ -7,9 +7,8 @@ import { create_fractal_clouds, shipped_fractal_styles, type Fractal_clouds_sett
 import { create_fractal_clouds_WebGL, shipped_fractal_WebGL_styles, type Fractal_clouds_WebGL_settings } from "../thinking_visuals/visuals/fractal_clouds_WebGL";
 import type { Motion_timing } from "../thinking_visuals/visuals/capped_frame_loop";
 import { paint_thumbnail, thumbnail_size } from "../thinking_visuals/thumbnail/thumbnail";
-
-// A world is a category, never a scene by itself: it needs one of its settings — a shipped style, tuned or pristine — to start. Tuned values persist per settings button, keyed world/style, and every mount restores them merged over the style's shipped values (so removed or added fields never break a stored snapshot).
-const settings_storage_prefix = "thinking_visuals_gallery/settings/";
+import { gallery_settings_storage_prefix } from "./gallery_settings_storage_prefix";
+import type { Prefixed_storage_identifier } from "../storage/storage_prefix";
 
 interface Gallery_style {
   style_id: string;
@@ -49,8 +48,9 @@ const gallery_worlds: Gallery_world[] = [
   },
 ];
 
-function settings_storage_key(world_id: string, style_id: string): string {
-  return `${settings_storage_prefix}${world_id}/${style_id}`;
+// A world is a category, never a scene by itself: it needs one of its settings — a shipped style, tuned or pristine — to start. Tuned values persist per settings button, keyed world/style, and every mount restores them merged over the style's shipped values (so removed or added fields never break a stored snapshot).
+function settings_storage_key(world_id: string, style_id: string): Prefixed_storage_identifier {
+  return `${gallery_settings_storage_prefix}${world_id}/${style_id}`;
 }
 
 function load_stored_settings<T extends object>(storage_key: string, shipped: T): T {

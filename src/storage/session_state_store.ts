@@ -13,9 +13,10 @@ import {
   type Record_validator,
 } from "./seam/record_validation";
 import { read_current_user_id } from "./user_store";
+import type { Prefixed_storage_identifier } from "./storage_prefix";
 
 // localStorage, not IndexedDB: the router reads the active-conversation pointer and the onboarding resume step at boot, before any async work runs, so the reads must be synchronous.
-export const session_state_key_prefix = "thinking_machines.session_state.";
+export const session_state_key_prefix: Prefixed_storage_identifier = "otis_dio_session_state.";
 
 export interface Stored_session_state {
   active_conversation_id?: string;
@@ -23,8 +24,8 @@ export interface Stored_session_state {
   folded_category_ids?: string[];
 }
 
-function session_state_key(user_id: string): string {
-  return session_state_key_prefix + user_id;
+function session_state_key(user_id: string): Prefixed_storage_identifier {
+  return `${session_state_key_prefix}${user_id}`;
 }
 
 export const validate_stored_session_state: Record_validator<Stored_session_state> = (

@@ -8,8 +8,9 @@ import {
 } from "../anthropic/anthropic_models";
 import type { Cache_control } from "../anthropic/anthropic_types";
 import { read_string_entry, remove_entry, write_string_entry } from "./seam/local_storage_seam";
+import type { Prefixed_storage_identifier } from "./storage_prefix";
 
-export const anthropic_api_key_storage_key = "thinking_machines.anthropic_api_key";
+export const anthropic_api_key_storage_key: Prefixed_storage_identifier = "otis_dio_anthropic_api_key";
 
 export function read_stored_api_key(): string | null {
   return read_string_entry({ area: "local_storage", key: anthropic_api_key_storage_key });
@@ -24,7 +25,7 @@ export function clear_stored_api_key(): void {
   remove_entry({ area: "local_storage", key: anthropic_api_key_storage_key });
 }
 
-export const API_key_removal_flag_storage_key = "thinking_machines.API_key_removal_flag";
+export const API_key_removal_flag_storage_key: Prefixed_storage_identifier = "otis_dio_API_key_removal_flag";
 
 // Absent reads as false: only the removal of a confirmed-invalid API key sets the flag, and storing an API key removes it.
 export function read_API_key_removal_flag(): boolean {
@@ -44,8 +45,8 @@ export function set_API_key_removal_flag(): void {
  */
 export type Cache_TTL = NonNullable<Cache_control["ttl"]>;
 
-const cache_enabled_storage_key = "thinking_machines.cache_enabled";
-const cache_TTL_storage_key = "thinking_machines.cache_TTL";
+const cache_enabled_storage_key: Prefixed_storage_identifier = "otis_dio_cache_enabled";
+const cache_TTL_storage_key: Prefixed_storage_identifier = "otis_dio_cache_TTL";
 
 // Enabled by default, matching prompt caching's previous always-on behavior.
 export function read_cache_enabled(): boolean {
@@ -67,9 +68,9 @@ export function write_cache_TTL(cache_TTL: Cache_TTL): void {
   write_string_entry({ area: "local_storage", key: cache_TTL_storage_key, value: cache_TTL });
 }
 
-const otis_model_storage_key = "thinking_machines.otis_model";
-const otis_reasoning_effort_storage_key = "thinking_machines.otis_reasoning_effort";
-const model_selection_revealed_storage_key = "thinking_machines.model_selection_revealed";
+const otis_model_storage_key: Prefixed_storage_identifier = "otis_dio_otis_model";
+const otis_reasoning_effort_storage_key: Prefixed_storage_identifier = "otis_dio_otis_reasoning_effort";
+const model_selection_revealed_storage_key: Prefixed_storage_identifier = "otis_dio_model_selection_revealed";
 
 // Falls back to otis_model on an empty store, on a value written by an older build, or on a hand-edited one.
 export function read_selected_otis_model(): Online_model_id {

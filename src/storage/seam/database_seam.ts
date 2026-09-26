@@ -2,7 +2,7 @@ import type { Record_validator } from "./record_validation";
 import { Record_validation_error } from "./record_validation";
 import { report_storage_failure } from "./storage_failure";
 import { Database_upgrade_refused, report_database_upgrade_refusal } from "../database_upgrade_refusal";
-import { open_thinking_machines_database } from "../indexed_db";
+import { open_personal_data_database } from "../indexed_db";
 
 export type Storage_key = string | readonly Storage_key[];
 export type Mutation_outcome = "written" | "created" | "absent" | "unchanged";
@@ -232,7 +232,7 @@ export async function run_storage_transaction_steps(parts: {
 // A refused upgrade reaches its own halt handler here rather than at the opener, so it stops the application from whichever operation opened the database first, including one started inside a floating promise.
 async function open_storage_database(): Promise<IDBDatabase> {
   try {
-    return await open_thinking_machines_database();
+    return await open_personal_data_database();
   } catch (error) {
     if (error instanceof Database_upgrade_refused) report_database_upgrade_refusal(error);
     throw error;

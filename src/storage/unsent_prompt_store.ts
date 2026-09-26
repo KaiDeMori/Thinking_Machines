@@ -1,15 +1,16 @@
 import { mutate_JSON_entry, read_JSON_entry, remove_entry, write_JSON_entry } from "./seam/local_storage_seam";
 import { expect_object, expect_string, join_field_path, type Record_validator } from "./seam/record_validation";
+import type { Prefixed_storage_identifier } from "./storage_prefix";
 
 // localStorage, not IndexedDB, and synchronous like the session state: the save on `pagehide` has to complete before the page is gone, and a conversation record carries every transcript and must not be rewritten on every keystroke.
 // Every function takes the user id explicitly, unlike session_state_store.ts: a debounced save or the post-commit removal can run after the person has navigated elsewhere, so it must not depend on whichever user is current at that moment.
-export const unsent_prompts_key_prefix = "thinking_machines.unsent_prompts.";
+export const unsent_prompts_key_prefix: Prefixed_storage_identifier = "otis_dio_unsent_prompts.";
 
 // One entry per user, conversation_id to text.
 export type Stored_unsent_prompts = Record<string, string>;
 
-function unsent_prompts_key(user_id: string): string {
-  return unsent_prompts_key_prefix + user_id;
+function unsent_prompts_key(user_id: string): Prefixed_storage_identifier {
+  return `${unsent_prompts_key_prefix}${user_id}`;
 }
 
 export const validate_stored_unsent_prompts: Record_validator<Stored_unsent_prompts> = (

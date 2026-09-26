@@ -4,7 +4,7 @@ import { fill_template } from "../otis/text_template";
 // document base, and require absolute URLs in the Open Graph properties. The bundle itself is
 // origin-agnostic (`base: "./"`), so the canonical origin cannot come from the build output and is
 // substituted into the HTML entry instead.
-export const default_site_url = "https://peopleoftheprompt.org/Thinking_Machines/";
+export const default_site_url = "https://peopleoftheprompt.org/Otis_Dio/";
 
 export const site_url_environment_variable = "OTIS_SITE_URL";
 

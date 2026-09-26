@@ -1,7 +1,7 @@
 import {
   await_request,
   notebooks_store_name,
-  open_thinking_machines_database,
+  open_personal_data_database,
   person_information_store_name,
 } from "../storage/indexed_db";
 import type { Stored_notebook } from "../storage/notebook_store";
@@ -60,7 +60,7 @@ function log_notebook(notebook: Stored_notebook, owner_of: (user_id: string) => 
 }
 
 async function read_all_notebooks(): Promise<Stored_notebook[]> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     const transaction = database.transaction(notebooks_store_name, "readonly");
     const store = transaction.objectStore(notebooks_store_name);
@@ -71,7 +71,7 @@ async function read_all_notebooks(): Promise<Stored_notebook[]> {
 }
 
 async function read_all_person_information(): Promise<Stored_person_information[]> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     const transaction = database.transaction(person_information_store_name, "readonly");
     const store = transaction.objectStore(person_information_store_name);

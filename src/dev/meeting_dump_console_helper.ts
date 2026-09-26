@@ -1,7 +1,7 @@
 import {
   await_request,
   meetings_store_name,
-  open_thinking_machines_database,
+  open_personal_data_database,
 } from "../storage/indexed_db";
 import type { Stored_meeting } from "../storage/meeting_store";
 import { reply_text_of_transcript } from "../otis/transcript_text";
@@ -40,7 +40,7 @@ async function format_all_meetings(): Promise<string> {
 }
 
 async function read_all_meetings(): Promise<Stored_meeting[]> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     const transaction = database.transaction(meetings_store_name, "readonly");
     const store = transaction.objectStore(meetings_store_name);
