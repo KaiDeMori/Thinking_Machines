@@ -112,3 +112,8 @@ We could open a dialog that tells the user to please report the lines that are i
 The dialog would ask the user politely to report this error.
 no information where to.
 maybe we will add an email later, for now it's just a "copy" text button (And the user can of course select and copy the text themselves in the textbox)
+
+# hosting server for Otis
+
+Should we give Otis the exact URL its hosted at?
+We would inject it, based on an environment variable, during build.
