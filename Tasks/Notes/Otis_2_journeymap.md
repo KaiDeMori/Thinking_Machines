@@ -24,6 +24,12 @@ git push origin otis_1
 git clone --branch otis_1 <path to this repo> ../Otis_1
 ```
 
+### Step 4: stripping out the multi-user functionality
+
+- Step 4 is the first milestone. Its milestone file is written in a session of its own, with every Fact verified against the code.
+- The username goes with the users. Its only purpose is the label on the Users page (`documentation/onboarding/onboarding.md`), so the name step, the name field on Appearance, the `username` field, and their UI strings go too.
+- First startup is not part of step 4. Step 4 replaces every check for a current user, among them `determine_initial_route`, the restore offer on the Technical configuration page, and `current_user_past_onboarding`, and keeps today's order of pages.
+
 ### Step 6: restoring Otis 1 Backups
 
 - Otis 1 is checked out in a separate folder, at the tag.
