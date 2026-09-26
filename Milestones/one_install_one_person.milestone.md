@@ -8,7 +8,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - Log database, `otis_dio_log` — the IndexedDB database of the diagnostics log; it replaces `thinking_machines_log`.
 - Onboarding completion flag, `otis_dio_onboarding_completion_flag` — the localStorage string entry that holds `"true"` once onboarding is complete.
 - Preference — one of the ten values the person chooses: `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`, `expert_world_ids`, `blank_screen_color`, `wide_column`, and `prompt_box_maximized`; `watch_time_by_world`, which the app accumulates, is none.
-- Trace — a localStorage key the Backup takes, or a record in any object store of the personal data database.
+- Trace — a localStorage key the Backup takes, other than the keys `src/storage/technical_config_storage.ts` owns, or a record in any object store of the personal data database.
 - Working title — the name "Thinking Machines", in any spelling and letter case: `thinking_machines`, `Thinking_Machines`, `Thinking Machines`, `thinking-machines`, `ThinkingMachines`.
 
 ## Facts
@@ -25,6 +25,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - `otis_dio_folded_categories` is first read when Home renders (`render_home`, `src/pages/home_page.ts`). `otis_dio_watch_time_by_world` is read before Conversation start shows its buttons (`earned_intents_to_show`, `src/otis/dynamic_intents.ts`). `otis_dio_expert_world_ids` is read when a thinking visual's panels open (`create_world_panels`, `src/thinking_visuals/panels/world_panels.ts`).
 - Each read in `src/storage/technical_config_storage.ts` answers the default for a stored string it does not recognise, never writes the default back, and logs nothing.
 - `read_string_entry`, `write_string_entry`, and `remove_entry` take `area: Browser_storage_area`, which is `"local_storage" | "session_storage"` and is resolved by `select_storage_area` (`src/storage/seam/local_storage_seam.ts`). Only the three calls for `onboarding_user_id` pass `"session_storage"` (`src/storage/user_store.ts`).
+- The Backup takes every `otis_dio_` localStorage key except the API key, the API key removal flag, the logging flag, and the dev gallery's keys (`is_backed_up_local_storage_key`, `src/backup/persisted_state_transfer.ts`). Of the keys `src/storage/technical_config_storage.ts` owns, it takes `otis_dio_cache_enabled`, `otis_dio_cache_TTL`, `otis_dio_otis_model`, `otis_dio_otis_reasoning_effort`, and `otis_dio_model_selection_revealed`.
 
 ### The database
 
@@ -56,8 +57,10 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - `create_user` has no caller in `src/`.
 - The UI string groups `users` and `create_user`, the key `appearance.name_heading`, and the key `config_hub.users` exist in `src/localisation/UI_strings_contract.ts` and in the English, German, and Spanish catalogs.
 - `backup_restore.backup_explanation` ("every user with their conversations, …") and `backup_restore.confirm_overwrite` ("every user, conversation, …") name users, in all three catalogs.
-- The alt text of the meet-Otis scene is "Otis sits beside the user, taking in who they are as their conversation begins." (`initialize_meet_otis_step`).
+- The alt text of the meet-Otis scene is the English string literal "Otis sits beside the user, taking in who they are as their conversation begins." (`initialize_meet_otis_step`).
+- The alt texts of the other scenes are catalog keys: `onboarding.welcome.scene_alt`, `conversation.looking_into_the_distance_alt`, and `conversation.turning_to_you_alt`. The two keys of the Conversation address the reader: "Otis sits beside you, …".
 - The description of `read_otis_manual_tool` calls the manual "the end-user manual" (`src/otis/otis_manual_tool.ts`).
+- `Tool_entry_renderer` has `to_otis` and `to_user`, and `render_entries_to_user` renders the stored tool results that the chat shows (`src/otis/tool_entry_registry.ts`).
 
 ## Decisions
 
@@ -94,6 +97,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - Every onboarding step from `appearance` on saves its resume step, because nothing is held per tab. While the flag is not set, `determine_initial_route` routes to the saved resume step, else to `language`.
 - The onboarding steps keep their order without `name`: `language`, `appearance`, `visual_representation`, `welcome`, `meet_otis`.
 - The restore offer on the Technical configuration page appears while no trace is stored. The check looks for emptiness only and validates nothing, because the existence of a database says nothing: booting an install that holds nothing creates the personal data database.
+- The settings of the Technical configuration page are no trace, because the person sets them again in a few clicks, and a restore replaces them with the values of the Backup.
 
 ### Users
 
@@ -193,10 +197,38 @@ State: `open`. Plan: none.
 
 Onboarding runs once per install, ends with the onboarding completion flag, and knows no user; every part of the removed user is deleted. The step carries out the Decisions under "Onboarding", "Users", and "Names", and the deletion of the readability check at boot.
 
-- In `backup_restore.backup_explanation` and `backup_restore.confirm_overwrite`, the words about users are deleted, in all three catalogs.
-- The alt text of the meet-Otis scene says "the person" instead of "the user".
+- `backup_restore.backup_explanation` is, in English, German, and Spanish:
+  - "A backup holds everything Otis stores in this browser: your conversations, notebook, custom styles, and settings. The API key and the diagnostics log are not included."
+  - "Ein Backup enthält alles, was Otis in diesem Browser speichert: deine Konversationen, dein Notizbuch, deine eigenen Stile und deine Einstellungen. Der API-Key und das Diagnose-Log sind nicht enthalten."
+  - "Una copia de seguridad contiene todo lo que Otis guarda en este navegador: tus conversaciones, tu cuaderno, tus estilos personalizados y tus ajustes. La clave de API y el registro de diagnóstico no se incluyen."
+- The paragraph of `backup_restore.confirm_overwrite` after the question is, in English, German, and Spanish:
+  - "Everything Otis currently stores in this browser — your conversations, notebook, custom styles, and settings — will be replaced. This cannot be undone."
+  - "Alles, was Otis derzeit in diesem Browser speichert — deine Konversationen, dein Notizbuch, deine eigenen Stile und deine Einstellungen — wird ersetzt. Das lässt sich nicht rückgängig machen."
+  - "Todo lo que Otis guarda actualmente en este navegador — tus conversaciones, tu cuaderno, tus estilos personalizados y tus ajustes — se sustituirá. Esto no se puede deshacer."
+- The alt text of the meet-Otis scene is the catalog key `onboarding.meet_otis.scene_alt`, because every alt text is translated, as a condition of making Otis accessible. It says "meet", because the meeting is not a conversation. In English, German, and Spanish:
+  - "Otis sits beside you, taking in who you are as you first meet."
+  - "Otis sitzt neben dir und nimmt beim ersten Kennenlernen wahr, wer du bist."
+  - "Otis está sentado a tu lado, descubriendo quién eres en este primer encuentro."
 - "end-user" is deleted from the description of `read_otis_manual_tool`.
-- Every remaining identifier of the removed user is renamed or deleted.
+- Every remaining identifier of the removed user is renamed or deleted. `render_user_appearance_page` is `render_appearance_page`, in `src/pages/appearance_page.ts`.
+- The onboarding completion flag has its own module, `src/storage/onboarding_completion_flag_store.ts`, because each storage module is named after its entries.
+- `render_technical_config_page` shows the page once the trace check has answered, all at once, because nothing appears on a page after it is shown.
+- Each "user" below means a person, neither the removed user nor the message role of the Anthropic API, and changes as listed. There is no search for more, and no text the step writes names a user.
+  - `to_user` is `to_person`, and `render_entries_to_user` is `render_entries_to_person`.
+  - `src/ui/file_download.ts`: "the user's browser setting" is "the person's browser setting".
+  - `src/backup/restore_backup.ts`: "before the user is asked anything" is "before the person is asked anything".
+  - `src/thinking_visuals/custom_style_dialog.ts`: "when the user commits, deletes, or dismisses" is "when the person commits, deletes, or dismisses".
+  - `src/thinking_visuals/panels/world_panels.ts`: "persisted to the current user per world" is "persisted per world".
+  - `src/styles/thinking_visual_shelf.css`: "the user band" is "the custom style band".
+  - `src/thinking_visuals/visuals/blank_screen.ts`: "never user settings" is "never preferences".
+  - `src/anthropic/anthropic_models.ts`: "never user-selectable" is "never selectable", and each paragraph of that comment is one line.
+  - `src/thinking_visuals/visuals/fractal_clouds.ts`: "only the displacement scale is user-tunable" is "only the displacement scale is tunable, in the Clouds panel".
+  - `src/anthropic/anthropic_client_seam.ts`: "where the user verifies sessions" is "where sessions are verified".
+  - `src/dev/thinking_visuals_gallery.ts`: "exactly where the user last put it" is "exactly as it was last set".
+  - `src/storage_failure_notice.ts`: "when persisted user data cannot be read" is "when stored data cannot be read".
+- The message role `user` stays in comments as well, for example "the user's message" in `src/storage/conversation_store.ts`. The files under `src/dev/lab/` are not edited.
+- The documentation says "the person" in `documentation/prose/` as well.
+- After this step, the dev storage on localhost is cleared with `tabula_rasa`, because it holds `otis_dio_users` and `otis_dio_current_user_id` and no onboarding completion flag.
 
 ### Test reconciliation
 
