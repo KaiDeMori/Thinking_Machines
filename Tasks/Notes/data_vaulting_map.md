@@ -7,6 +7,15 @@ Which values of the persisted state the storage seam guards with a halt, and whi
 - Vaulted — a stored value the person cannot re-create. It must never be overwritten by accident, and no fallback exists for it. Anything wrong with it halts the application, and nothing is written.
 - Unvaulted — a stored value the person re-creates with one choice, or that the app clears in ordinary use. It has a defined fallback, which applies when the value is missing or malformed.
 
+## The gauge
+
+Every stored value is decided by two questions. The scenario: the person has a precious topic to discuss with Otis, and the stored value cannot be read.
+
+1. Is this value important enough to deny the person access?
+2. Is there an obvious default?
+
+A value is unvaulted only when the answer to the first question is no and the answer to the second is yes. Every other value is vaulted.
+
 ## Rules
 
 - The split is binary. Every stored value is vaulted or unvaulted; there is no third category, because a third category would blur the line that has to be drawn anyway.
