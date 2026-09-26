@@ -48,7 +48,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 ### Users and onboarding
 
 - The onboarding steps are `language`, `appearance`, `name`, `visual_representation`, `welcome`, and `meet_otis` (`Onboarding_step`, `src/app_router.ts`).
-- The language step creates a user record without a username and holds its id per tab in `onboarding_user_id` (`begin_or_resume_onboarding_user`). The name step sets the username and makes the record current (`promote_onboarding_user_to_current`). `src/main.ts` clears the per-tab pointer on every boot (`clear_onboarding_user_id`).
+- The language step creates a user record without a username and holds its id per tab in `onboarding_user_id` (`begin_or_resume_onboarding_user`). The name step sets the username and makes the record current (`promote_onboarding_user_to_current`). `src/main.ts` removes `onboarding_user_id` on every boot (`clear_onboarding_user_id`).
 - `render_onboarding_step` saves the resume step for every step except `language`, `appearance`, and `name` (`src/pages/onboarding/onboarding.ts`). `continue_to_next_step` in the meet-Otis step clears it (`src/pages/onboarding/meet_otis_step.ts`).
 - `determine_initial_route` routes to Technical configuration when no API key is stored, to onboarding at `language` when no current user exists, then to a saved resume step among `visual_representation`, `welcome`, and `meet_otis`, then to the active conversation, and otherwise to Home (`src/initial_route.ts`).
 - `current_user_past_onboarding` decides whether the Home and Configuration fixed actions appear on the Technical configuration page: a current user exists and no resume step is saved (`src/ui/fixed_actions.ts`).
@@ -57,7 +57,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - Seven guards act on the absence of a current user: `render_home` navigates to onboarding at `language`; `render_conversation_start` and `render_user_appearance_page` navigate to Home; `run_conversation_turn` returns `could_not_complete` with "No current user for this turn."; `build_user_context_for_current_user` returns an empty context; `has_any_conversation` returns `false`; `read_listener_taste` returns `""`.
 - Home is reached through the initial route, the meet-Otis `Continue`, the Home fixed action, the guards above, the Users page, and the Conversation page when no active conversation exists (`initialize_conversation_page`, `src/pages/conversation_page.ts`).
 - The Users page (`src/pages/users_page.ts`, `src/styles/users.css`) lists the users with a username, switches the current user, creates a user through onboarding, and deletes a user. The route `users` and the Configuration page's entry (`render_config_hub_page`) lead to it.
-- `delete_user` deletes the user's database rows, session state, unsent prompts, and roster record, and then makes the first remaining user current or clears the pointer (`src/storage/user_deletion.ts`).
+- `delete_user` deletes the user's database rows, session state, unsent prompts, and roster record, and then makes the first remaining user current or removes `current_user_id` (`src/storage/user_deletion.ts`).
 - The name step is `render_name_step` (`src/pages/onboarding/name_step.ts`). The Appearance page carries the username field (`build_username_control`, `render_user_appearance_page`).
 - `create_user` has no caller in `src/`.
 - The UI string groups `users` and `create_user`, the key `appearance.name_heading`, and the key `config_hub.users` exist in `src/localisation/UI_strings_contract.ts` and in the English, German, and Spanish catalogs.
@@ -88,7 +88,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 
 ### The database
 
-- `user_id` leaves every record, key, and index, because a stored shape of Otis 2 does not break after its release, so the shape carries only what one person's data needs. `conversations`, `conversation_categories`, and `custom_styles` lose the field and the `by_user` index; `notebooks` and `person_information` are single-record stores; `meetings` is keyed by `meeting_kind`.
+- `user_id` is deleted from every record, key, and index, because a stored shape of Otis 2 does not break after its release, so the shape carries only what one person's data needs. In `conversations`, `conversation_categories`, and `custom_styles`, the field and the `by_user` index are deleted; `notebooks` and `person_information` are single-record stores; `meetings` is keyed by `meeting_kind`.
 - No function of a store takes a user id, and no caller passes one.
 
 ### Onboarding
@@ -101,7 +101,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 
 ### Users
 
-- Deleted: the name step; the username field on the Appearance page; the Users page with its route `users`, its stylesheet, and its entry on the Configuration page; `src/storage/user_deletion.ts` and `src/storage/user_database_deletion.ts`; the roster with `Stored_user`; the current-user pointer; the per-tab pointer `onboarding_user_id`; the UI strings of the deleted pages and the deleted field in every catalog.
+- Deleted: the name step; the username field on the Appearance page; the Users page with its route `users`, its stylesheet, and its entry on the Configuration page; `src/storage/user_deletion.ts` and `src/storage/user_database_deletion.ts`; the roster with `Stored_user`; `current_user_id`; `onboarding_user_id`; the UI strings of the deleted pages and the deleted field in every catalog.
 - The `session_storage` area of the storage seam is deleted with `onboarding_user_id`: `Browser_storage_area`, `select_storage_area`, and the `area` parameter of `read_string_entry`, `write_string_entry`, and `remove_entry`. The three functions use `window.localStorage` directly.
 - Nothing replaces user deletion. Clearing the browser's site data erases the install.
 - The seven guards that act on the absence of a current user are deleted with nothing in their place, because no page or function among them needs a person record, and no navigation during an unfinished onboarding reaches them.
@@ -117,7 +117,7 @@ None.
 
 ## Out of scope
 
-- `Otis_Recommendations.md` and its recommendation of OS user accounts: the Manual loses its statements about several users and gains nothing in their place.
+- `Otis_Recommendations.md` and its recommendation of OS user accounts: the Manual's statements about several users are deleted, and nothing takes their place.
 - The order of pages at first startup: Technical configuration, preload, and onboarding keep their order; only the checks for a current user change.
 - The whitelist of unvaulted values in `Tasks/Notes/data_vaulting_map.md`: the storage seam keeps its rule, and the settings follow the rule of the string entries.
 - The version numbers: `database_version`, `log_database_version`, and `backup_format_version` are unchanged.
@@ -129,11 +129,11 @@ None.
 
 State: `open`. Plan: none.
 
-Every storage key and database name carries `otis_dio_`, and the working title leaves the repository. The step carries out the Decisions under "Storage names".
+Every storage key and database name carries `otis_dio_`, and the working title is deleted from the repository. The step carries out the Decisions under "Storage names".
 
 - The sessionStorage key `onboarding_user_id` carries the prefix in this step; the step "Onboarding without users" deletes it.
 - The keys that later steps restructure, the user roster, the session state, and the unsent prompts, receive only the prefix in this step.
-- The two `name` fields in `package-lock.json` are edited by hand.
+- `package-lock.json` is regenerated with `npm install --package-lock-only` after the `name` in `package.json` has changed.
 - The documentation phase removes the working title from `documentation/` and from `Tasks/`, `documentation/Terminology.md` included.
 - After this step, the dev storage on localhost under the old names is cleared by hand once; `tabula_rasa` does not reach it.
 
@@ -153,12 +153,12 @@ The eleven settings, the three values of the session state, and each unsent prom
 
 State: `open`. Plan: none.
 
-`user_id` leaves every record, key, and index of the personal data database, and no store function takes a user id. The step carries out the Decisions under "The database".
+`user_id` is deleted from every record, key, and index of the personal data database, and no store function takes a user id. The step carries out the Decisions under "The database".
 
 - `src/storage/user_database_deletion.ts` is deleted in this step, because it finds its rows through the `by_user` indexes and the `user_id` keys; `delete_user` no longer calls it.
 - `gallery_user_id` is deleted with `src/thinking_visuals/custom_style_user.ts`.
 - The identifiers named after a user in this area are renamed in this step, for example `read_conversations_for_user` and `Otis_user_context`.
-- The current-user pointer exists until the step "Onboarding without users"; no store function reads it.
+- `current_user_id` exists until the step "Onboarding without users"; no store function reads it.
 - After this step, the dev database `otis_dio_personal_data` on localhost is cleared, because `create_object_stores` runs only on a database that does not exist. `tabula_rasa` clears it.
 
 ### Onboarding without users
@@ -167,9 +167,9 @@ State: `open`. Plan: none.
 
 Onboarding runs once per install, ends with the onboarding completion flag, and knows no user; every part of the removed user is deleted. The step carries out the Decisions under "Onboarding", "Users", and "Names", and the deletion of the readability check at boot.
 
-- `backup_restore.backup_explanation` and `backup_restore.confirm_overwrite` lose their words about users, in all three catalogs.
+- In `backup_restore.backup_explanation` and `backup_restore.confirm_overwrite`, the words about users are deleted, in all three catalogs.
 - The alt text of the meet-Otis scene says "the person" instead of "the user".
-- The description of `read_otis_manual_tool` loses "end-user".
+- "end-user" is deleted from the description of `read_otis_manual_tool`.
 - Every remaining identifier of the removed user is renamed or deleted.
 
 ### Test reconciliation
