@@ -47,23 +47,13 @@ The full name of Otis 2 is Otis Dio. "Otis" is the family name and "Dio" the giv
 
 ## Generations
 
-- Each generation of Otis has its own path on `peopleoftheprompt.org` and its own storage names. Otis 1 is at `/Thinking_Machines/`, Otis 2 at `/Otis_Dio/`.
+- Each generation of Otis has its own path on `peopleoftheprompt.org` and its own storage prefix. Otis 1 is at `/Thinking_Machines/`, Otis 2 at `/Otis_Dio/` with the storage prefix `otis_dio_`.
 - A breaking change of a stored shape makes a new generation. Within a generation, no stored shape breaks.
 - The previous generation stays hosted at its path. The person makes the Backup there and restores it in the new generation.
 
 ## Before the first upload
 
 Until the first upload of Otis 2, no Otis 2 data exists that has to be kept. A change of an Otis 2 shape is therefore not a breaking change, and it needs no upgrade path. After a shape change, the dev database on localhost is cleared by hand.
-
-## Storage on the shared origin
-
-Both URLs belong to one origin, so Otis 1 and Otis 2 share one localStorage area and one set of IndexedDB databases. The separation comes from names: Otis 2 uses no storage name Otis 1 uses. Retiring "Thinking Machines" retires the `thinking_machines.` prefix and the `thinking_machines` and `thinking_machines_log` databases. The unprefixed Otis 1 names, such as `otis_logging_enabled`, are checked one by one.
-
-Accepted consequences of the shared origin:
-
-- Otis 1 and Otis 2 share one storage quota and one persistence grant.
-- One "clear site data" removes the data of both.
-- Any script on any page of the origin can read the storage of both.
 
 ## No multi-user support
 
@@ -102,7 +92,7 @@ Properties of the upgrade path:
 ## The usage ledger
 
 - Otis 2 keeps the usage ledger. A person who uses an API key someone else provides checks with it what their usage cost. The report is an estimate, and the estimate is sufficient for that purpose.
-- The Otis 2 ledger lives in IndexedDB. It grows without a cap, and the Otis 1 entries stay in localStorage on the shared origin and take part of its quota.
+- The Otis 2 ledger lives in IndexedDB. It grows without a cap.
 - `otis.usage_report()` stays a console command. Otis 2 shows neither tokens nor cost in its UI: a person who does not look for them never meets them.
 
 ## First startup
