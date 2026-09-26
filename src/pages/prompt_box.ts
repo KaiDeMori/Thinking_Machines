@@ -152,8 +152,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
       status_line.textContent = text.prompt_box.choose_question_first;
       return;
     }
-    const user_id = read_current_user_id();
-    if (!user_id) return;
+    if (!read_current_user_id()) return;
     const user_prompt = prompt_input.value.trim();
 
     send_running = true;
@@ -173,7 +172,6 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
       start_conversation_turn({
         api_key,
-        user_id,
         conversation_id,
         intent: session.get_intent(),
         user_prompt,

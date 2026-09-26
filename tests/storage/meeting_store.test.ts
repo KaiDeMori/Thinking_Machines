@@ -2,8 +2,8 @@ import "fake-indexeddb/auto";
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
-import { build_meeting_turn_record, read_meeting, type Meeting_kind } from "@src/storage/meeting_store";
-import { meetings_store_name, open_thinking_machines_database } from "@src/storage/indexed_db";
+import { build_meeting_turn_record, read_meeting, validate_stored_meeting, type Meeting_kind } from "@src/storage/meeting_store";
+import { meetings_store_name, open_personal_data_database } from "@src/storage/indexed_db";
 import {
   Storage_failure,
   clear_storage_failure_handler,
@@ -26,9 +26,16 @@ describe("meeting_store — build_meeting_turn_record", () => {
   });
 });
 
+describe("meeting_store — validate_stored_meeting", () => {
+  it("answers a record deep-equal to its input", () => {
+    const input = { meeting_kind: "meet_otis", wrapped: false, created_at: "2026-01-01T00:00:00.000Z", turns: [] };
+    expect(validate_stored_meeting(input)).toEqual(input);
+  });
+});
+
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -36,7 +43,7 @@ async function reset_database(): Promise<void> {
 }
 
 async function put_raw_record(record: unknown): Promise<void> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(meetings_store_name, "readwrite");
@@ -50,7 +57,7 @@ async function put_raw_record(record: unknown): Promise<void> {
 }
 
 async function get_raw_record(key: IDBValidKey): Promise<unknown> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     return await new Promise<unknown>((resolve, reject) => {
       const transaction = database.transaction(meetings_store_name, "readonly");
@@ -75,7 +82,6 @@ function raw_turn(overrides: Record<string, unknown> = {}): Record<string, unkno
 
 function raw_meeting(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    user_id: "u1",
     meeting_kind: "meet_otis",
     wrapped: false,
     created_at: "2026-01-01T00:00:00.000Z",
@@ -109,7 +115,7 @@ describe("meeting_store — database", () => {
   });
 
   it("read_meeting is null when nothing is stored, and the halt handler is not called", async () => {
-    expect(await read_meeting("u1", "meet_otis")).toBeNull();
+    expect(await read_meeting("meet_otis")).toBeNull();
     expect(received_failures).toHaveLength(0);
   });
 
@@ -123,7 +129,7 @@ describe("meeting_store — database", () => {
       }),
     );
 
-    const meeting = await read_meeting("u1", "meet_otis");
+    const meeting = await read_meeting("meet_otis");
     expect(meeting?.turns[0].message_id).toBeNull();
     expect(meeting?.turns[0].user_message).toBe("");
     expect(meeting?.turns[1].messages).toEqual([]);
@@ -134,31 +140,28 @@ describe("meeting_store — database", () => {
       const seed = raw_meeting({ meeting_kind: "meet_someone" });
       await put_raw_record(seed);
 
-      // The compound key is derived from meeting_kind itself, so the corrupted record is stored under "meet_someone" and has to be looked up under that same value.
-      await expect_storage_failure_naming_field(
-        read_meeting("u1", "meet_someone" as unknown as Meeting_kind),
-        "meeting_kind",
-      );
+      // The key is derived from meeting_kind itself, so the corrupted record is stored under "meet_someone" and has to be looked up under that same value.
+      await expect_storage_failure_naming_field(read_meeting("meet_someone" as unknown as Meeting_kind), "meeting_kind");
       expect(received_failures).toHaveLength(1);
-      expect(await get_raw_record(["u1", "meet_someone"])).toEqual(seed);
+      expect(await get_raw_record("meet_someone")).toEqual(seed);
     });
 
     it("a stored meeting whose wrapped is the string \"false\" raises a Storage_failure naming field \"wrapped\"", async () => {
       const seed = raw_meeting({ wrapped: "false" });
       await put_raw_record(seed);
 
-      await expect_storage_failure_naming_field(read_meeting("u1", "meet_otis"), "wrapped");
+      await expect_storage_failure_naming_field(read_meeting("meet_otis"), "wrapped");
       expect(received_failures).toHaveLength(1);
-      expect(await get_raw_record(["u1", "meet_otis"])).toEqual(seed);
+      expect(await get_raw_record("meet_otis")).toEqual(seed);
     });
 
     it("a stored meeting whose turns is an object raises a Storage_failure naming field \"turns\"", async () => {
       const seed = raw_meeting({ turns: {} });
       await put_raw_record(seed);
 
-      await expect_storage_failure_naming_field(read_meeting("u1", "meet_otis"), "turns");
+      await expect_storage_failure_naming_field(read_meeting("meet_otis"), "turns");
       expect(received_failures).toHaveLength(1);
-      expect(await get_raw_record(["u1", "meet_otis"])).toEqual(seed);
+      expect(await get_raw_record("meet_otis")).toEqual(seed);
     });
 
     it("a stored meeting whose created_at is missing raises a Storage_failure naming field \"created_at\"", async () => {
@@ -166,9 +169,9 @@ describe("meeting_store — database", () => {
       delete seed.created_at;
       await put_raw_record(seed);
 
-      await expect_storage_failure_naming_field(read_meeting("u1", "meet_otis"), "created_at");
+      await expect_storage_failure_naming_field(read_meeting("meet_otis"), "created_at");
       expect(received_failures).toHaveLength(1);
-      expect(await get_raw_record(["u1", "meet_otis"])).toEqual(seed);
+      expect(await get_raw_record("meet_otis")).toEqual(seed);
     });
 
     it("a stored meeting whose first turn has no turn_id raises a Storage_failure naming field \"turns[0].turn_id\"", async () => {
@@ -177,9 +180,9 @@ describe("meeting_store — database", () => {
       const seed = raw_meeting({ turns: [first_turn] });
       await put_raw_record(seed);
 
-      await expect_storage_failure_naming_field(read_meeting("u1", "meet_otis"), "turns[0].turn_id");
+      await expect_storage_failure_naming_field(read_meeting("meet_otis"), "turns[0].turn_id");
       expect(received_failures).toHaveLength(1);
-      expect(await get_raw_record(["u1", "meet_otis"])).toEqual(seed);
+      expect(await get_raw_record("meet_otis")).toEqual(seed);
     });
 
     it("a stored meeting whose first turn has no wraps raises a Storage_failure naming field \"turns[0].wraps\"", async () => {
@@ -188,27 +191,27 @@ describe("meeting_store — database", () => {
       const seed = raw_meeting({ turns: [first_turn] });
       await put_raw_record(seed);
 
-      await expect_storage_failure_naming_field(read_meeting("u1", "meet_otis"), "turns[0].wraps");
+      await expect_storage_failure_naming_field(read_meeting("meet_otis"), "turns[0].wraps");
       expect(received_failures).toHaveLength(1);
-      expect(await get_raw_record(["u1", "meet_otis"])).toEqual(seed);
+      expect(await get_raw_record("meet_otis")).toEqual(seed);
     });
 
     it("a stored meeting whose first turn's messages is an object raises a Storage_failure naming field \"turns[0].messages\"", async () => {
       const seed = raw_meeting({ turns: [raw_turn({ messages: {} })] });
       await put_raw_record(seed);
 
-      await expect_storage_failure_naming_field(read_meeting("u1", "meet_otis"), "turns[0].messages");
+      await expect_storage_failure_naming_field(read_meeting("meet_otis"), "turns[0].messages");
       expect(received_failures).toHaveLength(1);
-      expect(await get_raw_record(["u1", "meet_otis"])).toEqual(seed);
+      expect(await get_raw_record("meet_otis")).toEqual(seed);
     });
 
     it("a stored meeting whose first turn's message_id is a number raises a Storage_failure naming field \"turns[0].message_id\"", async () => {
       const seed = raw_meeting({ turns: [raw_turn({ message_id: 5 })] });
       await put_raw_record(seed);
 
-      await expect_storage_failure_naming_field(read_meeting("u1", "meet_otis"), "turns[0].message_id");
+      await expect_storage_failure_naming_field(read_meeting("meet_otis"), "turns[0].message_id");
       expect(received_failures).toHaveLength(1);
-      expect(await get_raw_record(["u1", "meet_otis"])).toEqual(seed);
+      expect(await get_raw_record("meet_otis")).toEqual(seed);
     });
 
     it("a stored meeting whose second turn's user_message is a number raises a Storage_failure naming field \"turns[1].user_message\"", async () => {
@@ -217,14 +220,9 @@ describe("meeting_store — database", () => {
       });
       await put_raw_record(seed);
 
-      await expect_storage_failure_naming_field(read_meeting("u1", "meet_otis"), "turns[1].user_message");
+      await expect_storage_failure_naming_field(read_meeting("meet_otis"), "turns[1].user_message");
       expect(received_failures).toHaveLength(1);
-      expect(await get_raw_record(["u1", "meet_otis"])).toEqual(seed);
+      expect(await get_raw_record("meet_otis")).toEqual(seed);
     });
-  });
-
-  it("read_meeting('', 'meet_otis') rejects with a Storage_failure — the first component of the compound key is unusable", async () => {
-    await expect(read_meeting("", "meet_otis")).rejects.toBeInstanceOf(Storage_failure);
-    expect(received_failures).toHaveLength(1);
   });
 });

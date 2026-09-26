@@ -1,8 +1,12 @@
-import { describe, it, expect } from "vitest";
+import "fake-indexeddb/auto";
+
+import { describe, it, expect, beforeEach } from "vitest";
 
 import type { Tool_use_block } from "@src/anthropic/anthropic_types";
 import {
   build_search_matcher,
+  conversation_history_overview_tool_name,
+  conversation_history_read_tool_bundle,
   conversation_history_read_tools,
   evaluate_conversation_history_read_tool,
   excerpt_radius,
@@ -14,7 +18,9 @@ import {
 } from "@src/conversation_history/conversation_history_read_tools";
 import type { Conversation_history_snapshot } from "@src/conversation_history/conversation_history_snapshot";
 import { max_first_prompt_line_length } from "@src/conversation_history/shelf";
+import { create_turn_write_set } from "@src/otis/turn_write_set";
 import type { Stored_conversation_category } from "@src/storage/conversation_category_store";
+import { create_conversation } from "@src/storage/conversation_store";
 import type { Stored_conversation, Stored_turn } from "@src/storage/conversation_store";
 
 function call(name: string, input: Record<string, unknown> = {}): Tool_use_block {
@@ -60,7 +66,6 @@ function conversation(
 ): Stored_conversation {
   return {
     conversation_id,
-    user_id: "u1",
     intent_id: "discuss",
     created_at,
     conversation_opening: { role: "user", content: "opening" },
@@ -71,7 +76,6 @@ function conversation(
 
 const physics: Stored_conversation_category = {
   category_id: "physics",
-  user_id: "u1",
   name: "Physics",
   created_at: "2026-02-01T12:00:00.000Z",
 };
@@ -582,5 +586,32 @@ describe("conversation_history_read_tools — match_conversation", () => {
   it("counts a span once even when two tokens find it", () => {
     const talk = conversation("x", "2026-01-01T12:00:00.000Z", { turns: [turn("the sea", "reply")] });
     expect(match_conversation(talk, matcher_for("sea sea", "any_word"), false)!.match_count).toBe(1);
+  });
+});
+
+async function reset_database(): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => resolve();
+  });
+}
+
+describe("conversation_history_read_tool_bundle — through a turn write set", () => {
+  beforeEach(async () => {
+    await reset_database();
+  });
+
+  it("an overview call sees every stored conversation but the active one", async () => {
+    await create_conversation({ conversation_id: "c1", intent_id: "discuss", conversation_opening: { role: "user", content: "opening" } });
+    await create_conversation({ conversation_id: "active", intent_id: "discuss", conversation_opening: { role: "user", content: "opening" } });
+    const write_set = create_turn_write_set();
+    const bundle = conversation_history_read_tool_bundle("active", write_set);
+
+    const result = await bundle.dispatch!(call(conversation_history_overview_tool_name, { uncapped: true }));
+
+    expect(result.text).toContain("conversation_id: c1");
+    expect(result.text).not.toContain("conversation_id: active");
   });
 });

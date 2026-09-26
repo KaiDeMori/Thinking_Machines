@@ -6,7 +6,7 @@ The specification is the step "The database without users" in `Milestones/one_in
 
 ### Overview
 
-After this step, no record, key, or index of the personal data database `otis_dio_personal_data` refers to a user, and no function of a store takes a user id:
+After this step, no record, key, or index of the personal data database `otis_dio_personal_data` refers to a user, no function of its stores takes a user id, and no caller passes one:
 
 - `conversations`, `conversation_categories`, and `custom_styles` lose the field `user_id` and the index `by_user`. `conversations` also loses the index `by_created_at`.
 - `notebooks` and `person_information` are single-record stores. Their records carry `notebook_id` and `person_information_id`, each field with one allowed value, and each field is its store's key path.
@@ -18,6 +18,8 @@ After this step, no record, key, or index of the personal data database `otis_di
 The guards that act on the absence of a current user keep their check; only the passing of the id goes (The guards, below). The roster, `current_user_id`, `onboarding_user_id`, and every other part of the removed user outside the database stay until the step "Onboarding without users".
 
 `database_version` stays `1`. Its line, including its comment, is not touched.
+
+In the code blocks of this plan, a comment in parentheses, such as `// (comment from Comment texts)`, stands for text that Comment texts gives or that the code keeps. It is never written literally.
 
 ### The schema
 
@@ -537,7 +539,7 @@ Each imports `language_hint_for_locale` from `src/localisation/language_hint.ts`
         api_key: parts.api_key,
         prose_layers: build_prose_layers(parts.intent),
         language_hint: language_hint_for_locale(read_language()),
-        // the remaining options unchanged
+        // (the remaining options unchanged)
       });
 ```
 
@@ -622,7 +624,7 @@ The parameter `count_conversations` is renamed `read_conversation_count`, becaus
 export async function read_listener_taste(): Promise<string> {
   if (!read_current_user_id()) return "";
   const [person_information, notebook] = await Promise.all([read_person_information(), read_notebook()]);
-  // the rest of the body unchanged
+  // (the rest of the body unchanged)
 }
 ```
 
@@ -637,13 +639,13 @@ async function list_conversations(): Promise<void> {
     return;
   }
   const [conversations, categories] = await Promise.all([read_all_conversations(), read_all_categories()]);
-  // the rest of the body unchanged
+  // (the rest of the body unchanged)
 }
 ```
 
 `src/dev/notebook_dump_console_helper.ts`: `username_by_user_id` and `owner_of` are deleted, with the owner in the output. The raw reads with `getAll()` stay.
 
-- `dump_notebook` calls `log_person_information(record)` and `log_notebook(notebook)`.
+- `dump_notebook` keeps its structure: the two raw reads, the two messages for an empty store, `` `No '${person_information_heading}' stored yet.` `` and `"No notebooks stored yet."`, and the two loops over the records the raw reads answer. The loops call `log_person_information(record)` and `log_notebook(notebook)`; the argument `owner_of` goes.
 - `log_person_information(record: Stored_person_information): void` calls `` console.log(`══ ${person_information_heading} ══`, record.content || "(empty)") ``.
 - `log_notebook(notebook: Stored_notebook): void` calls `console.log("══ notebook ══", { page_count: Object.keys(notebook.pages).length }, notebook.pages)`.
 - The import of `read_named_users` goes.
@@ -684,7 +686,7 @@ Each is handled in the section named after it:
 - `list_conversations`, `dump_notebook`, and `format_all_meetings`: The dev console helpers.
 - `delete_user` calls `delete_user_database_records`: The user database deletion.
 
-After this step, no function under `src/storage/` reads the current user.
+After this step, no function of a store of the personal data database reads the current user or `current_user_id`. `src/storage/user_store.ts` and `delete_user` still read it; both belong to the step "Onboarding without users".
 
 ### Comment texts
 
@@ -990,7 +992,7 @@ Shorthands, used by the items below:
 
 - `build_category_record("  Deep   Sea ")` answers a record with exactly the keys `category_id`, `name`, and `created_at`, whose `name` is `"Deep Sea"`.
 - After `create_category("Physics")`, the raw record under the answered `category_id` has exactly the keys `category_id`, `name`, and `created_at`.
-- With category `"x"` created at `"2026-02-01T00:00:00.000Z"` and category `"y"` created at `"2026-01-01T00:00:00.000Z"` stored, `read_all_categories()` answers `"y"`, then `"x"`.
+- With category `"x"` named `"X"` created at `"2026-02-01T00:00:00.000Z"` and category `"y"` named `"Y"` created at `"2026-01-01T00:00:00.000Z"` stored, `read_all_categories()` answers `"y"`, then `"x"`.
 
 ### The notebook store
 
@@ -1061,10 +1063,12 @@ Shorthands, used by the items below:
 
 `open_sort_conversation_dialog` (`src/conversation_history/sort_conversation_dialog.ts`) is mocked in every item.
 
-- With conversation `"c1"`, category `"x"` created at `"2026-02-01T00:00:00.000Z"`, and category `"y"` created at `"2026-01-01T00:00:00.000Z"` stored, and the dialog mocked to resolve `{ action: "cancel" }`, `run_sort_conversation_flow("c1")` hands the dialog `categories` with the ids `"y"`, `"x"`, in that order.
+- With conversation `"c1"`, category `"x"` named `"X"` created at `"2026-02-01T00:00:00.000Z"`, and category `"y"` named `"Y"` created at `"2026-01-01T00:00:00.000Z"` stored, and the dialog mocked to resolve `{ action: "cancel" }`, `run_sort_conversation_flow("c1")` hands the dialog `categories` with the ids `"y"`, `"x"`, in that order.
 - With conversation `"c1"` stored and the dialog mocked to resolve `{ action: "sort", title: "T", summary: "S", category: { kind: "new", name: "Physics" } }`, `run_sort_conversation_flow("c1")` answers `"sorted"`.
-- In the same case, `read_all_categories()` answers exactly one category, named `"Physics"`, and `read_conversation_by_id("c1")` carries its `category_id`.
-- With conversations `"c1"` and `"c2"` and category `"x"` stored, the API key stored in `otis_dio_anthropic_api_key`, `request_sort_proposal` (`src/conversation_history/sort_proposal.ts`) mocked, and the dialog mocked to call its `request_proposal` option once, `request_sort_proposal` receives, as its third argument, conversations with the ids `"c1"` and `"c2"`, and, as its fourth, category `"x"`.
+- In the same case, `read_all_categories()` answers exactly one category, named `"Physics"`.
+- In the same case, `read_conversation_by_id("c1")` answers the `category_id` of that category.
+- With conversations `"c1"` and `"c2"` and category `"x"` named `"X"` stored, the API key stored in `otis_dio_anthropic_api_key`, `request_sort_proposal` (`src/conversation_history/sort_proposal.ts`) mocked, and the dialog mocked to call its `request_proposal` option once and then resolve `{ action: "cancel" }`, `request_sort_proposal` receives, as its third argument, the conversations `"c1"` and `"c2"`.
+- In the same case, `request_sort_proposal` receives, as its fourth argument, exactly the category `"x"`.
 
 ### The title and category line
 
@@ -1138,6 +1142,7 @@ Each helper is installed with its `install_*` function and `install_otis_console
 - While a current user exists, with category `"x"` named `"Physics"` and conversation `"c1"` with `title` `"Sea"` and `category_id` `"x"` stored, `otis.list_conversations()` logs exactly the one string `c1  2026-01-01T00:00:00.000Z  [Physics]  Sea`.
 - With the notebook pages `{ A: "1" }` stored, `otis.dump_notebook()` calls `console.log` with `"══ notebook ══"`, `{ page_count: 1 }`, and `{ A: "1" }`.
 - With the person information `"x"` stored, `otis.dump_notebook()` calls `console.log` with `"══ Who I'm thinking with ══"` and `"x"`.
+- With nothing stored, `otis.dump_notebook()` calls `console.log` with `"No 'Who I'm thinking with' stored yet."`, and then with `"No notebooks stored yet."`.
 - With an unwrapped meeting stored, `otis.dump_meetings()` logs a text whose first line is `══ meet_otis — 1 turn(s), open ══`.
 
 ### Not asserted

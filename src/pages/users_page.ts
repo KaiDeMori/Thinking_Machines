@@ -9,7 +9,7 @@ import {
   set_current_user,
   type Stored_user,
 } from "../storage/user_store";
-import { load_custom_styles_for_current_user } from "../thinking_visuals/custom_styles";
+import { load_custom_styles } from "../thinking_visuals/custom_styles";
 
 export function render_users_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
@@ -52,7 +52,7 @@ function build_user_row(
   entry_button.classList.toggle("selected", user.user_id === current_user?.user_id);
   entry_button.addEventListener("click", () => {
     set_current_user(user.user_id);
-    void load_custom_styles_for_current_user();
+    void load_custom_styles();
     navigate({ name: "home" });
   });
 
@@ -65,10 +65,7 @@ function build_user_row(
     if (!confirm(text.users.confirm_delete_user(user.username))) return;
     const deleted_was_current = read_current_user_id() === user.user_id;
     await delete_user(user.user_id);
-    // Runs in every branch: the cache is keyed by whoever is current and holds object URLs of the deleted
-    // user's images when that user was current; when nothing is current it falls back to the gallery id,
-    // which is harmless.
-    void load_custom_styles_for_current_user();
+    void load_custom_styles();
     if (!deleted_was_current) {
       render_users_page(mount_point, navigate);
     } else if (read_current_user() !== null) {

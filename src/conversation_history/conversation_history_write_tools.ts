@@ -113,14 +113,13 @@ export function evaluate_conversation_history_write_tool(
 
 // Every outcome resolves to an entry rendered once through the shared renderer, so the wire text to Otis and the statement shown to the person come from one record.
 export function create_conversation_history_write_dispatch(
-  user_id: string,
   active_conversation_id: string,
   write_set: Turn_write_set,
 ): Tool_dispatch {
   return async (tool_use) => {
-    const snapshot = await write_set.read_history_snapshot(user_id, active_conversation_id);
+    const snapshot = await write_set.read_history_snapshot(active_conversation_id);
     const { result, effect } = evaluate_conversation_history_write_tool(snapshot, tool_use);
-    if (effect.kind !== "none") write_set.stage_history_effect(user_id, effect);
+    if (effect.kind !== "none") write_set.stage_history_effect(effect);
     const entry: Tool_call_entry = {
       tool_name: tool_use.name,
       tool_use_id: tool_use.id,
@@ -136,13 +135,12 @@ export function create_conversation_history_write_dispatch(
 }
 
 export function conversation_history_write_tool_bundle(
-  user_id: string,
   active_conversation_id: string,
   write_set: Turn_write_set,
 ): Tool_bundle {
   return {
     tools: conversation_history_write_tools,
-    dispatch: create_conversation_history_write_dispatch(user_id, active_conversation_id, write_set),
+    dispatch: create_conversation_history_write_dispatch(active_conversation_id, write_set),
   };
 }
 

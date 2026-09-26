@@ -27,7 +27,6 @@ function conversation(
 ): Stored_conversation {
   return {
     conversation_id,
-    user_id: "u1",
     intent_id: "discuss",
     created_at,
     conversation_opening: { role: "user", content: "opening" },
@@ -37,7 +36,7 @@ function conversation(
 }
 
 function category(category_id: string, name: string, created_at: string): Stored_conversation_category {
-  return { category_id, user_id: "u1", name, created_at };
+  return { category_id, name, created_at };
 }
 
 const physics = category("physics", "Physics", "2026-02-01T12:00:00.000Z");

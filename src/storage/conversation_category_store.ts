@@ -1,10 +1,7 @@
 import { compare_by_created_at } from "./conversation_store";
+import { conversation_categories_store_name } from "./indexed_db";
 import {
-  conversation_categories_by_user_index_name,
-  conversation_categories_store_name,
-} from "./indexed_db";
-import {
-  read_records_by_index_key,
+  read_all_records,
   run_storage_transaction_steps,
   type Storage_transaction_step,
 } from "./seam/database_seam";
@@ -18,7 +15,6 @@ import {
 // One level, no nesting, no description: the titles and summaries of the conversations inside describe a category better than a stored line could.
 export interface Stored_conversation_category {
   category_id: string;
-  user_id: string;
   name: string;
   created_at: string;
 }
@@ -30,7 +26,6 @@ export const validate_stored_conversation_category: Record_validator<Stored_conv
   const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
   return {
     category_id: expect_non_empty_string(record.category_id, join_field_path(field_path_prefix, "category_id")),
-    user_id: expect_non_empty_string(record.user_id, join_field_path(field_path_prefix, "user_id")),
     name: expect_non_empty_string(record.name, join_field_path(field_path_prefix, "name")),
     created_at: expect_non_empty_string(record.created_at, join_field_path(field_path_prefix, "created_at")),
   };
@@ -47,20 +42,17 @@ export class Category_absent_error extends Error {
 }
 
 // Creation order, oldest first.
-export async function read_categories_for_user(user_id: string): Promise<Stored_conversation_category[]> {
-  const categories = await read_records_by_index_key({
+export async function read_all_categories(): Promise<Stored_conversation_category[]> {
+  const categories = await read_all_records({
     store_name: conversation_categories_store_name,
-    index_name: conversation_categories_by_user_index_name,
-    index_key: user_id,
     validate: validate_stored_conversation_category,
   });
   return categories.sort(compare_by_created_at);
 }
 
-export function build_category_record(user_id: string, name: string): Stored_conversation_category {
+export function build_category_record(name: string): Stored_conversation_category {
   return {
     category_id: crypto.randomUUID(),
-    user_id,
     name: normalise_category_name(name),
     created_at: new Date().toISOString(),
   };
@@ -99,9 +91,9 @@ export function rename_category_step(category_id: string, name: string): Storage
   };
 }
 
-// Uniqueness of the name per user is the caller's duty through find_category_by_name; the store writes what it is given.
-export async function create_category(user_id: string, name: string): Promise<Stored_conversation_category> {
-  const category = build_category_record(user_id, name);
+// Uniqueness of the name is the caller's duty through find_category_by_name; the store writes what it is given.
+export async function create_category(name: string): Promise<Stored_conversation_category> {
+  const category = build_category_record(name);
   await run_storage_transaction_steps({
     store_names: [conversation_categories_store_name],
     steps: [put_category_step(category)],

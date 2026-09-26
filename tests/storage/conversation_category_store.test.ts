@@ -6,13 +6,13 @@ import {
   build_category_record,
   create_category,
   rename_category,
-  read_categories_for_user,
+  read_all_categories,
   find_category_by_name,
   normalise_category_name,
   Category_absent_error,
   type Stored_conversation_category,
 } from "@src/storage/conversation_category_store";
-import { conversation_categories_store_name, open_thinking_machines_database } from "@src/storage/indexed_db";
+import { conversation_categories_store_name, open_personal_data_database } from "@src/storage/indexed_db";
 import {
   Storage_failure,
   clear_storage_failure_handler,
@@ -20,7 +20,7 @@ import {
 } from "@src/storage/seam/storage_failure";
 
 function category(category_id: string, name: string): Stored_conversation_category {
-  return { category_id, user_id: "u1", name, created_at: "2026-01-01T00:00:00.000Z" };
+  return { category_id, name, created_at: "2026-01-01T00:00:00.000Z" };
 }
 
 const categories = [category("c1", "Physics"), category("c2", "Family history"), category("c3", "Äpfel und Birnen")];
@@ -64,18 +64,18 @@ describe("conversation_category_store — find_category_by_name", () => {
 });
 
 describe("conversation_category_store — build_category_record", () => {
-  it("normalises the name and stamps an id and a creation time", () => {
-    const record = build_category_record("u1", "  Deep   Space ");
-    expect(record.user_id).toBe("u1");
-    expect(record.name).toBe("Deep Space");
+  it("normalises the name and stamps an id and a creation time, with exactly three keys", () => {
+    const record = build_category_record("  Deep   Sea ");
+    expect(record.name).toBe("Deep Sea");
     expect(typeof record.category_id).toBe("string");
     expect(record.category_id).not.toBe("");
     expect(typeof record.created_at).toBe("string");
+    expect(Object.keys(record).sort()).toEqual(["category_id", "created_at", "name"]);
   });
 
   it("generates a distinct id on every call", () => {
-    const first = build_category_record("u1", "Physics");
-    const second = build_category_record("u1", "Physics");
+    const first = build_category_record("Physics");
+    const second = build_category_record("Physics");
     expect(first.category_id).not.toBe(second.category_id);
   });
 });
@@ -92,7 +92,7 @@ describe("conversation_category_store — normalise_category_name", () => {
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -100,7 +100,7 @@ async function reset_database(): Promise<void> {
 }
 
 async function put_raw_record(store_name: string, record: unknown): Promise<void> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(store_name, "readwrite");
@@ -114,7 +114,7 @@ async function put_raw_record(store_name: string, record: unknown): Promise<void
 }
 
 async function get_raw_record(store_name: string, key: IDBValidKey): Promise<unknown> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     return await new Promise<unknown>((resolve, reject) => {
       const transaction = database.transaction(store_name, "readonly");
@@ -128,7 +128,7 @@ async function get_raw_record(store_name: string, key: IDBValidKey): Promise<unk
 }
 
 async function get_all_raw_records(store_name: string): Promise<unknown[]> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     return await new Promise<unknown[]>((resolve, reject) => {
       const transaction = database.transaction(store_name, "readonly");
@@ -144,7 +144,6 @@ async function get_all_raw_records(store_name: string): Promise<unknown[]> {
 function raw_category(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     category_id: "cat-1",
-    user_id: "u1",
     name: "Physics",
     created_at: "2026-01-01T00:00:00.000Z",
     ...overrides,
@@ -188,30 +187,18 @@ describe("conversation_category_store — database", () => {
     clear_storage_failure_handler();
   });
 
-  describe("read_categories_for_user", () => {
+  describe("read_all_categories", () => {
     it("returns the empty list when nothing is stored, and the halt handler is not called", async () => {
-      expect(await read_categories_for_user("u1")).toEqual([]);
+      expect(await read_all_categories()).toEqual([]);
       expect(received_failures).toHaveLength(0);
     });
 
-    it("returns one user's categories only, oldest first by creation order", async () => {
-      await put_raw_record(
-        conversation_categories_store_name,
-        raw_category({ category_id: "cat-u1-b", created_at: "2026-02-01T00:00:00.000Z" }),
-      );
-      await put_raw_record(
-        conversation_categories_store_name,
-        raw_category({ category_id: "cat-u1-a", created_at: "2026-01-01T00:00:00.000Z" }),
-      );
-      await put_raw_record(conversation_categories_store_name, raw_category({ category_id: "cat-u2", user_id: "u2" }));
+    it("answers every stored category, oldest first by creation order", async () => {
+      await put_raw_record(conversation_categories_store_name, raw_category({ category_id: "x", name: "X", created_at: "2026-02-01T00:00:00.000Z" }));
+      await put_raw_record(conversation_categories_store_name, raw_category({ category_id: "y", name: "Y", created_at: "2026-01-01T00:00:00.000Z" }));
 
-      const result = await read_categories_for_user("u1");
-      expect(result.map((entry) => entry.category_id)).toEqual(["cat-u1-a", "cat-u1-b"]);
-    });
-
-    it("rejects with a Storage_failure for an empty user_id, calling the halt handler once — the cross-user path closed", async () => {
-      await expect(read_categories_for_user("")).rejects.toBeInstanceOf(Storage_failure);
-      expect(received_failures).toHaveLength(1);
+      const result = await read_all_categories();
+      expect(result.map((entry) => entry.category_id)).toEqual(["y", "x"]);
     });
   });
 
@@ -221,7 +208,7 @@ describe("conversation_category_store — database", () => {
       delete seed.name;
       await put_raw_record(conversation_categories_store_name, seed);
 
-      await expect_storage_failure_naming_field(read_categories_for_user("u1"), "name");
+      await expect_storage_failure_naming_field(read_all_categories(), "name");
       expect(received_failures).toHaveLength(1);
       expect(await get_raw_record(conversation_categories_store_name, "cat-1")).toEqual(seed);
     });
@@ -230,7 +217,7 @@ describe("conversation_category_store — database", () => {
       const seed = raw_category({ name: "" });
       await put_raw_record(conversation_categories_store_name, seed);
 
-      await expect_storage_failure_naming_field(read_categories_for_user("u1"), "name");
+      await expect_storage_failure_naming_field(read_all_categories(), "name");
       expect(received_failures).toHaveLength(1);
       expect(await get_raw_record(conversation_categories_store_name, "cat-1")).toEqual(seed);
     });
@@ -239,53 +226,35 @@ describe("conversation_category_store — database", () => {
       const seed = raw_category({ name: 5 });
       await put_raw_record(conversation_categories_store_name, seed);
 
-      await expect_storage_failure_naming_field(read_categories_for_user("u1"), "name");
+      await expect_storage_failure_naming_field(read_all_categories(), "name");
       expect(received_failures).toHaveLength(1);
       expect(await get_raw_record(conversation_categories_store_name, "cat-1")).toEqual(seed);
-    });
-
-    it("a stored record whose category_id is the empty string raises a Storage_failure naming field \"category_id\"", async () => {
-      const seed = raw_category({ category_id: "" });
-      await put_raw_record(conversation_categories_store_name, seed);
-
-      await expect_storage_failure_naming_field(read_categories_for_user("u1"), "category_id");
-      expect(received_failures).toHaveLength(1);
-      expect(await get_raw_record(conversation_categories_store_name, "")).toEqual(seed);
     });
 
     it("a stored record whose created_at is a number raises a Storage_failure naming field \"created_at\"", async () => {
       const seed = raw_category({ created_at: 5 });
       await put_raw_record(conversation_categories_store_name, seed);
 
-      await expect_storage_failure_naming_field(read_categories_for_user("u1"), "created_at");
+      await expect_storage_failure_naming_field(read_all_categories(), "created_at");
       expect(received_failures).toHaveLength(1);
       expect(await get_raw_record(conversation_categories_store_name, "cat-1")).toEqual(seed);
     });
   });
 
   describe("create_category", () => {
-    it("resolves to a normalised record that reads back equal, stored with exactly its four fields", async () => {
-      const created = await create_category("u1", "  Deep   Space ");
+    it("resolves to a normalised record that reads back equal, stored with exactly its three fields", async () => {
+      const created = await create_category("  Deep   Space ");
       expect(created.name).toBe("Deep Space");
 
-      const read_back = await read_categories_for_user("u1");
+      const read_back = await read_all_categories();
       expect(read_back).toEqual([created]);
 
-      const raw = (await get_raw_record(conversation_categories_store_name, created.category_id)) as Record<
-        string,
-        unknown
-      >;
-      expect(Object.keys(raw).sort()).toEqual(["category_id", "created_at", "name", "user_id"]);
+      const raw = (await get_raw_record(conversation_categories_store_name, created.category_id)) as Record<string, unknown>;
+      expect(Object.keys(raw).sort()).toEqual(["category_id", "created_at", "name"]);
     });
 
     it("rejects a blank name with a Storage_failure naming field \"name\", writing no category no caller could ever find again", async () => {
-      await expect_storage_failure_naming_field(create_category("u1", "   "), "name");
-      expect(received_failures).toHaveLength(1);
-      expect(await get_all_raw_records(conversation_categories_store_name)).toEqual([]);
-    });
-
-    it("rejects an empty user_id with a Storage_failure naming field \"user_id\"", async () => {
-      await expect_storage_failure_naming_field(create_category("", "Physics"), "user_id");
+      await expect_storage_failure_naming_field(create_category("   "), "name");
       expect(received_failures).toHaveLength(1);
       expect(await get_all_raw_records(conversation_categories_store_name)).toEqual([]);
     });
@@ -301,7 +270,6 @@ describe("conversation_category_store — database", () => {
       const raw = (await get_raw_record(conversation_categories_store_name, "cat-1")) as Record<string, unknown>;
       expect(raw.name).toBe("Natural Philosophy");
       expect(raw.category_id).toBe(seed.category_id);
-      expect(raw.user_id).toBe(seed.user_id);
       expect(raw.created_at).toBe(seed.created_at);
     });
 

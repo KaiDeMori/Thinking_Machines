@@ -1,6 +1,6 @@
 import "../styles/conversation_title_and_category.css";
 import { current_UI_strings } from "../localisation/current_UI_strings";
-import { read_categories_for_user } from "../storage/conversation_category_store";
+import { read_all_categories } from "../storage/conversation_category_store";
 import type { Stored_conversation } from "../storage/conversation_store";
 
 export interface Conversation_title_and_category {
@@ -25,12 +25,12 @@ export function create_conversation_title_and_category(): Conversation_title_and
     const category =
       conversation.category_id === undefined
         ? undefined
-        : (await read_categories_for_user(conversation.user_id)).find(
+        : (await read_all_categories()).find(
             (candidate) => candidate.category_id === conversation.category_id,
           );
 
     const text = current_UI_strings();
-    // A category_id that names no category of the user counts as unsorted, the rule the shelf applies, so the line never stays empty.
+    // A category_id that names no stored category counts as unsorted, the rule the shelf applies, so the line never stays empty.
     const category_name = category ? category.name : text.home.unsorted_heading;
 
     // Each line cuts a long text with an ellipsis; the tooltip names the line and carries the whole of its text beneath.

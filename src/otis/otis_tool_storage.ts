@@ -8,29 +8,29 @@ import type { Notebook_effect } from "./notebook_tools";
 
 // How the notebook and person-information tools reach storage. Every turn, a conversation turn and a meeting turn alike, hands its tools a `Turn_write_set` (turn_write_set.ts), which stages the writes. `direct_otis_tool_storage` reads and writes the stores at once; the write set reads the notebook through it.
 export interface Otis_tool_storage {
-  read_notebook_pages(user_id: string): Promise<Record<string, string>>;
-  apply_notebook_effect(user_id: string, effect: Notebook_effect): Promise<void>;
-  write_person_information(user_id: string, content: string): Promise<void>;
+  read_notebook_pages(): Promise<Record<string, string>>;
+  apply_notebook_effect(effect: Notebook_effect): Promise<void>;
+  write_person_information(content: string): Promise<void>;
 }
 
 export const direct_otis_tool_storage: Otis_tool_storage = {
-  async read_notebook_pages(user_id) {
-    const notebook = await read_notebook(user_id);
+  async read_notebook_pages() {
+    const notebook = await read_notebook();
     return notebook?.pages ?? {};
   },
-  async apply_notebook_effect(user_id, effect) {
+  async apply_notebook_effect(effect) {
     switch (effect.kind) {
       case "write":
-        await write_notebook_page(user_id, effect.page_title, effect.content);
+        await write_notebook_page(effect.page_title, effect.content);
         return;
       case "delete":
-        await delete_notebook_page(user_id, effect.page_title);
+        await delete_notebook_page(effect.page_title);
         return;
       case "none":
         return;
     }
   },
-  async write_person_information(user_id, content) {
-    await put_person_information(user_id, content);
+  async write_person_information(content) {
+    await put_person_information(content);
   },
 };

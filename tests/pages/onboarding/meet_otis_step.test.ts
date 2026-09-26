@@ -11,9 +11,9 @@ import type { Message_create_params, Tool_use_block } from "@src/anthropic/anthr
 import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
 import { type Complete_meeting_turn, read_meeting } from "@src/storage/meeting_store";
-import { read_notebook } from "@src/storage/notebook_store";
+import { read_notebook, write_notebook_page } from "@src/storage/notebook_store";
 import { read_person_information, write_person_information } from "@src/storage/person_information_store";
-import { read_onboarding_resume_step, save_onboarding_resume_step } from "@src/storage/session_state_store";
+import { read_onboarding_resume_step, save_onboarding_resume_step } from "@src/storage/onboarding_resume_step_store";
 import {
   clear_stored_api_key,
   read_stored_api_key,
@@ -44,7 +44,7 @@ const meeting_note =
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -176,6 +176,12 @@ describe("meet_otis_step — construction and Send state", () => {
     expect(continue_button().hidden).toBe(true);
   });
 
+  it("with no person information stored, after the step has loaded, read_person_information answers the empty string", async () => {
+    await render();
+
+    expect(await read_person_information()).toBe("");
+  });
+
   it('typing "Kai" enables Send; typing "  \\n " afterwards disables it', async () => {
     const mount_point = await render();
 
@@ -234,19 +240,51 @@ describe("meet_otis_step — construction and Send state", () => {
 });
 
 describe("meet_otis_step — submit_new_turn", () => {
-  let user_id: string;
-
   beforeEach(async () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     await reset_database();
-    user_id = create_user("Robin").user_id;
+    create_user("Robin");
     write_stored_api_key("test-key");
   });
 
   afterEach(() => {
     document.body.replaceChildren();
     vi.clearAllMocks();
+  });
+
+  it("with otis_dio_language holding 'deutsch', a Send makes the request's system prompt carry the German language hint", async () => {
+    window.localStorage.setItem("otis_dio_language", "deutsch");
+    const mount_point = await render();
+    let captured_request: Message_create_params | null = null;
+    // Reset rather than mockImplementationOnce alone: clearAllMocks (the file's afterEach) leaves a queued once-implementation in place, so a stray call queued by an earlier test could otherwise run ahead of this one's.
+    run_otis_tool_turn_mock.mockReset();
+    run_otis_tool_turn_mock.mockImplementationOnce(async (_api_key, request) => {
+      captured_request = request;
+      return reply_ready_outcome("Nice to meet you.");
+    });
+
+    type_into(mount_point, "hello");
+    send_button_of(mount_point).click();
+    // The waiting line itself renders in German once otis_dio_language is set, so the settle point here is the mocked call landing, not wait_for_turn_to_settle's English-worded comparison.
+    await vi.waitFor(() => expect(run_otis_tool_turn_mock).toHaveBeenCalledTimes(1));
+
+    const system_block = captured_request!.system as Array<{ text: string }>;
+    expect(system_block[0].text).toContain("German");
+  });
+
+  it("after a Send of the typed text 'hello' has settled, read_meeting answers a meeting with one turn whose user_message is 'hello'", async () => {
+    const mount_point = await render();
+    run_otis_tool_turn_mock.mockReset();
+    run_otis_tool_turn_mock.mockImplementationOnce(async () => reply_ready_outcome("Nice to meet you."));
+
+    type_into(mount_point, "hello");
+    send_button_of(mount_point).click();
+    await wait_for_turn_to_settle(mount_point);
+
+    const meeting = await read_meeting("meet_otis");
+    expect(meeting?.turns).toHaveLength(1);
+    expect(meeting?.turns[0].user_message).toBe("hello");
   });
 
   it("while the model request of the first typed turn is unresolved, nothing is written at Send", async () => {
@@ -258,7 +296,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     send_button_of(mount_point).click();
     await vi.waitFor(() => expect(run_otis_tool_turn_mock).toHaveBeenCalledTimes(1));
 
-    expect(await read_meeting(user_id, "meet_otis")).toBeNull();
+    expect(await read_meeting("meet_otis")).toBeNull();
 
     pending.resolve(reply_ready_outcome("Nice to meet you."));
     await wait_for_turn_to_settle(mount_point);
@@ -278,7 +316,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     send_button_of(mount_point).click();
     await vi.waitFor(() => expect(staged).toBe(true));
 
-    expect(await read_person_information(user_id)).toBe("");
+    expect(await read_person_information()).toBe("");
 
     pending.resolve(reply_ready_outcome("Nice to meet you."));
     await wait_for_turn_to_settle(mount_point);
@@ -316,7 +354,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
-    const meeting = await read_meeting(user_id, "meet_otis");
+    const meeting = await read_meeting("meet_otis");
     expect(meeting?.turns).toHaveLength(1);
     expect(meeting?.turns[0].user_message).toBe("Hello Otis");
     expect(meeting?.turns[0].wraps).toBe(false);
@@ -344,9 +382,9 @@ describe("meet_otis_step — submit_new_turn", () => {
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
-    expect(await read_person_information(user_id)).toBe("curious and warm");
-    expect((await read_notebook(user_id))?.pages).toEqual({ Impressions: "first impressions" });
-    expect((await read_meeting(user_id, "meet_otis"))?.turns).toHaveLength(1);
+    expect(await read_person_information()).toBe("curious and warm");
+    expect((await read_notebook())?.pages).toEqual({ Impressions: "first impressions" });
+    expect((await read_meeting("meet_otis"))?.turns).toHaveLength(1);
   });
 
   it("a first typed turn whose outcome is refused stores nothing, leaves the rather-not-say button out of the document, leaves the textarea holding exactly the value it held at Send, and leaves Send enabled", async () => {
@@ -358,9 +396,9 @@ describe("meet_otis_step — submit_new_turn", () => {
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
-    expect(await read_meeting(user_id, "meet_otis")).toBeNull();
-    expect(await read_person_information(user_id)).toBe("");
-    expect(await read_notebook(user_id)).toBeNull();
+    expect(await read_meeting("meet_otis")).toBeNull();
+    expect(await read_person_information()).toBe("");
+    expect(await read_notebook()).toBeNull();
     expect(prompt_input_of(mount_point).value).toBe("  Hello Otis  ");
     expect(rather_not_say.isConnected).toBe(false);
     expect(send_button_of(mount_point).disabled).toBe(false);
@@ -376,7 +414,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
-    expect(await read_meeting(user_id, "meet_otis")).toBeNull();
+    expect(await read_meeting("meet_otis")).toBeNull();
     expect(prompt_input_of(mount_point).value).toBe("Hello Otis");
   });
 
@@ -389,7 +427,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
-    expect(await read_meeting(user_id, "meet_otis")).toBeNull();
+    expect(await read_meeting("meet_otis")).toBeNull();
     expect(composer_of(mount_point).hidden).toBe(false);
     expect(continue_button().hidden).toBe(true);
     expect(prompt_input_of(mount_point).value).toBe("Hello Otis");
@@ -404,7 +442,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     await wait_for_turn_to_settle(mount_point);
 
     expect(status_line_of(mount_point).textContent).toBe(text.prompt_box.no_api_key);
-    expect(await read_meeting(user_id, "meet_otis")).toBeNull();
+    expect(await read_meeting("meet_otis")).toBeNull();
     expect(prompt_input_of(mount_point).value).toBe("Hello Otis");
     expect(run_otis_tool_turn_mock).not.toHaveBeenCalled();
   });
@@ -432,7 +470,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     expect(JSON.stringify(second_request!.messages)).not.toContain("first attempt");
     expect(second_request!.messages.at(-1)).toEqual({ role: "user", content: "second attempt" });
 
-    const meeting = await read_meeting(user_id, "meet_otis");
+    const meeting = await read_meeting("meet_otis");
     expect(meeting?.turns).toHaveLength(1);
     expect(meeting?.turns[0].user_message).toBe("second attempt");
   });
@@ -462,7 +500,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
-    const first_turn = (await read_meeting(user_id, "meet_otis"))!.turns[0];
+    const first_turn = (await read_meeting("meet_otis"))!.turns[0];
 
     let second_request: Message_create_params | null = null;
     run_otis_tool_turn_mock.mockImplementationOnce(async (_api_key, request) => {
@@ -477,7 +515,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     expect(second_request).not.toBeNull();
     expect(second_request!.messages).toEqual(expect.arrayContaining(first_turn.messages!));
 
-    const meeting = await read_meeting(user_id, "meet_otis");
+    const meeting = await read_meeting("meet_otis");
     expect(meeting?.turns.map((turn) => turn.user_message)).toEqual(["first message", "second message"]);
   });
 
@@ -492,7 +530,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     send_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
-    expect((await read_meeting(user_id, "meet_otis"))?.wrapped).toBe(true);
+    expect((await read_meeting("meet_otis"))?.wrapped).toBe(true);
     expect(composer_of(mount_point).hidden).toBe(true);
     expect(continue_button().hidden).toBe(false);
   });
@@ -518,7 +556,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     expect(captured_request).not.toBeNull();
     expect(captured_request!.messages.at(-1)).toEqual(expected_new_user_message);
 
-    const meeting = await read_meeting(user_id, "meet_otis");
+    const meeting = await read_meeting("meet_otis");
     expect(meeting?.turns).toHaveLength(1);
     expect(meeting?.turns[0].wraps).toBe(true);
     expect(meeting?.turns[0].user_message).toBe(text.onboarding.meet_otis.rather_not_say_button);
@@ -538,7 +576,7 @@ describe("meet_otis_step — submit_new_turn", () => {
     rather_not_say_button_of(mount_point).click();
     await wait_for_turn_to_settle(mount_point);
 
-    expect(await read_meeting(user_id, "meet_otis")).toBeNull();
+    expect(await read_meeting("meet_otis")).toBeNull();
     expect(prompt_input_of(mount_point).value).toBe("");
     const rather_not_say = rather_not_say_button_of(mount_point);
     expect(rather_not_say.isConnected).toBe(true);
@@ -560,13 +598,11 @@ describe("meet_otis_step — submit_new_turn", () => {
 });
 
 describe("meet_otis_step — reload with a stored meeting", () => {
-  let user_id: string;
-
   beforeEach(async () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     await reset_database();
-    user_id = create_user("Robin").user_id;
+    create_user("Robin");
     write_stored_api_key("test-key");
   });
 
@@ -594,7 +630,6 @@ describe("meet_otis_step — reload with a stored meeting", () => {
       message_id: "seed-msg",
     };
     await commit_meeting_turn({
-      user_id,
       meeting_kind: "meet_otis",
       turn: seeded_turn,
       closes_meeting: true,
@@ -603,7 +638,7 @@ describe("meet_otis_step — reload with a stored meeting", () => {
 
     const mount_point = await render();
 
-    expect(await read_meeting(user_id, "meet_otis")).not.toBeNull();
+    expect(await read_meeting("meet_otis")).not.toBeNull();
     expect(continue_button().hidden).toBe(false);
     expect(reply_container_of(mount_point).textContent?.trim()).toBe("Take care, and thank you for sitting with me.");
   });
@@ -621,18 +656,19 @@ describe("meet_otis_step — reload with a stored meeting", () => {
       message_id: "earlier-msg",
     };
     await commit_meeting_turn({
-      user_id,
       meeting_kind: "meet_otis",
       turn: earlier_turn,
       closes_meeting: false,
       staged_steps: [],
     });
-    await write_person_information(user_id, "curious and warm");
+    await write_person_information("curious and warm");
+    await write_notebook_page("A", "1");
 
     const mount_point = await render();
 
-    expect(await read_meeting(user_id, "meet_otis")).toBeNull();
-    expect(await read_person_information(user_id)).toBe("");
+    expect(await read_meeting("meet_otis")).toBeNull();
+    expect(await read_notebook()).toBeNull();
+    expect(await read_person_information()).toBe("");
     expect(reply_container_of(mount_point).textContent).toContain("And you — who are you?");
     expect(reply_container_of(mount_point).textContent).not.toContain("An earlier reply from an interrupted meeting.");
     expect(rather_not_say_button_of(mount_point).isConnected).toBe(true);
@@ -641,7 +677,6 @@ describe("meet_otis_step — reload with a stored meeting", () => {
 
   it("the Continue forward step of a wrapped meeting clears the onboarding resume step and navigates to Home", async () => {
     await commit_meeting_turn({
-      user_id,
       meeting_kind: "meet_otis",
       turn: {
         turn_id: "closing-turn",
@@ -669,14 +704,13 @@ describe("meet_otis_step — reload with a stored meeting", () => {
 });
 
 describe("meet_otis_step — a confirmed-invalid API key is removed", () => {
-  let user_id: string;
   let alert_spy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     await reset_database();
-    user_id = create_user("Robin").user_id;
+    create_user("Robin");
     write_stored_api_key("test-key");
     alert_spy = vi.spyOn(window, "alert").mockImplementation(() => {});
   });
@@ -702,7 +736,7 @@ describe("meet_otis_step — a confirmed-invalid API key is removed", () => {
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith({ name: "technical_config" });
     expect(alert_spy).toHaveBeenCalledTimes(1);
-    expect(await read_meeting(user_id, "meet_otis")).toBeNull();
+    expect(await read_meeting("meet_otis")).toBeNull();
   });
 
   it("does not navigate to technical_config, leaves the stored key unchanged, and restores the typed message after a turn whose request receives HTTP 403", async () => {

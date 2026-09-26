@@ -28,15 +28,8 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 
 ### The database
 
-- `create_object_stores` gives `conversations`, `conversation_categories`, and `custom_styles` a `by_user` index on `user_id`. `notebooks` and `person_information` have the key path `user_id`, and `meetings` has the key path `["user_id", "meeting_kind"]` (`src/storage/indexed_db.ts`).
-- `create_object_stores` gives `conversations` the index `by_created_at` on `created_at`. No code queries it; every ordering is computed in memory with `compare_by_created_at` (`src/storage/conversation_store.ts`).
 - The Backup reads each object store with `getAll()`, which returns the records without their keys, and the restore writes each record with `store.put(record)` and no key argument (`read_all_object_stores`, `replace_all_object_stores`, `src/backup/persisted_state_transfer.ts`).
-- `Stored_conversation`, `Stored_conversation_category`, `Stored_custom_style`, `Stored_notebook`, `Stored_person_information`, and `Stored_meeting` carry `user_id`, and their validators check it.
-- The functions of these stores take a user id, and their callers pass the current user's id down: the turn write set (`src/otis/turn_write_set.ts`), the turn commits, the conversation-history tools and snapshot, the notebook and person-information tools, the custom styles, the unwrapped-meeting discard, the meet-Otis step, the user context (`src/otis/otis_user_context.ts`), the earned intents, the Home page, and the dev console helpers under `src/dev/`.
-- `delete_user_database_records` finds one user's rows through the `by_user` indexes and the `user_id` keys, and deletes them in one transaction (`src/storage/user_database_deletion.ts`).
-- `resolve_custom_style_user_id` returns the current user's id, or the stand-in `gallery_user_id` for the dev gallery (`src/thinking_visuals/custom_style_user.ts`).
-- Booting an install that holds nothing creates the database: `src/main.ts` calls `load_custom_styles_for_current_user`, which reads `custom_styles` through the storage seam.
-- `Otis_user_context` holds `person_information`, `notebook_page_titles`, and `language_hint`. `render_recall_message` renders the first two, and `run_otis_turn` receives the third (`src/otis/otis_user_context.ts`, `src/otis/recall_message.ts`).
+- Booting an install that holds nothing creates the database: `src/main.ts` calls `load_custom_styles`, which reads `custom_styles` through the storage seam.
 
 ### Users and onboarding
 
@@ -52,7 +45,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
   - `render_conversation_start` and `render_user_appearance_page` navigate to Home.
   - `run_conversation_turn` returns `could_not_complete` with "No current user for this turn."
   - `handle_send` returns without starting the turn (`src/pages/prompt_box.ts`).
-  - `build_user_context_for_current_user` returns an empty context.
+  - `build_recall_context` returns an empty recall context (`src/otis/recall_context.ts`).
   - `has_any_conversation` returns `false`.
   - `read_listener_taste` returns `""`.
   - `list_conversations` logs "No current user." and returns (`src/dev/conversation_history_console_helper.ts`).
@@ -164,9 +157,9 @@ The ten preferences, the watch time, the three values of the session state, and 
 
 ### The database without users
 
-State: `open`. Plan: none.
+State: `built`. Plan: `Tasks/the_database_without_users.md`.
 
-`user_id` is deleted from every record, key, and index of the personal data database, and no store function takes a user id. The step carries out the Decisions under "The database".
+`user_id` is deleted from every record, key, and index of the personal data database, and no store function takes a user id. The step carries out the Decisions under "The database". Documented in `documentation/platform/data_and_storage.md`, IndexedDB, The storage seam, and Data model; `documentation/otis/notebook.md`; `documentation/otis/prompt_composition.md`, The conversation; and `documentation/experience/custom_styles_plan.md`.
 
 - `src/storage/user_database_deletion.ts` is deleted in this step, because it finds its rows through the `by_user` indexes and the `user_id` keys; `delete_user` no longer calls it.
 - `gallery_user_id` is deleted with `src/thinking_visuals/custom_style_user.ts`.

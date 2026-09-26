@@ -1,8 +1,11 @@
-import { describe, it, expect } from "vitest";
+import "fake-indexeddb/auto";
+
+import { describe, it, expect, beforeEach } from "vitest";
 
 import type { Tool, Tool_use_block } from "@src/anthropic/anthropic_types";
-import type { Notebook_effect } from "@src/otis/notebook_tools";
-import type { Otis_tool_storage } from "@src/otis/otis_tool_storage";
+import { notebook_tool_bundle } from "@src/otis/notebook_tools";
+import { person_information_tool_bundle } from "@src/otis/person_information_tool";
+import { create_turn_write_set } from "@src/otis/turn_write_set";
 import { compose_tool_bundles, otis_tool_bundles, type Tool_bundle } from "@src/otis/tool_composition";
 
 function tool(name: string): Tool {
@@ -13,8 +16,8 @@ function tool(name: string): Tool {
   } as Tool;
 }
 
-function call(name: string): Tool_use_block {
-  return { type: "tool_use", id: "t", name, input: {} } as unknown as Tool_use_block;
+function call(name: string, input: Record<string, unknown> = {}): Tool_use_block {
+  return { type: "tool_use", id: "t", name, input } as unknown as Tool_use_block;
 }
 
 describe("compose_tool_bundles", () => {
@@ -76,36 +79,24 @@ describe("compose_tool_bundles", () => {
   });
 });
 
-interface Fake_tool_storage extends Otis_tool_storage {
-  pages: Record<string, string>;
-  person_information: string | null;
-}
-
-function fake_tool_storage(): Fake_tool_storage {
-  return {
-    pages: {},
-    person_information: null,
-    async read_notebook_pages() {
-      return this.pages;
-    },
-    async apply_notebook_effect(_user_id, effect: Notebook_effect) {
-      if (effect.kind === "write") this.pages[effect.page_title] = effect.content;
-      if (effect.kind === "delete") delete this.pages[effect.page_title];
-    },
-    async write_person_information(_user_id, content) {
-      this.person_information = content;
-    },
-  };
-}
-
-function tool_use(name: string, input: Record<string, unknown>): Tool_use_block {
-  return { type: "tool_use", id: "t", name, input } as unknown as Tool_use_block;
+async function reset_database(): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => resolve();
+  });
 }
 
 describe("otis_tool_bundles", () => {
-  it("composes the notebook and person-information tools, and routes their calls through the given storage", async () => {
-    const storage = fake_tool_storage();
-    const { tools, dispatch } = compose_tool_bundles(otis_tool_bundles("u1", storage));
+  beforeEach(async () => {
+    await reset_database();
+  });
+
+  it("composes the notebook and person-information tools, in order, over a turn write set", async () => {
+    const write_set = create_turn_write_set();
+    const bundles = otis_tool_bundles(write_set);
+    const { tools } = compose_tool_bundles(bundles);
 
     expect(tools.map((each) => each.name)).toEqual([
       "notebook_page_titles",
@@ -115,11 +106,21 @@ describe("otis_tool_bundles", () => {
       "notebook_delete_page",
       "person_information_write",
     ]);
+  });
 
-    await dispatch(tool_use("notebook_create_page", { page_title: "Page" }));
-    expect(storage.pages).toEqual({ Page: "" });
+  it("a notebook_create_page call through notebook_tool_bundle(write_set).dispatch stages the page on the write set", async () => {
+    const write_set = create_turn_write_set();
 
-    await dispatch(tool_use("person_information_write", { full_content: "a read of the person" }));
-    expect(storage.person_information).toBe("a read of the person");
+    await notebook_tool_bundle(write_set).dispatch!(call("notebook_create_page", { page_title: "A" }));
+
+    expect(await write_set.read_notebook_pages()).toEqual({ A: "" });
+  });
+
+  it("a person_information_write call through person_information_tool_bundle(write_set).dispatch stages exactly one step", async () => {
+    const write_set = create_turn_write_set();
+
+    await person_information_tool_bundle(write_set).dispatch!(call("person_information_write", { full_content: "x" }));
+
+    expect(write_set.staged_steps()).toHaveLength(1);
   });
 });

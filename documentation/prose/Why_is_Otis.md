@@ -66,7 +66,7 @@ We don't *add* delay or fake instantaneity; we simply don't hide the real time r
 
 ## Where the persona lives, and how it's held
 
-- **A layered prompt, assembled at send time** — character (`Otis.md`) + intent + user_context + realms + activity. See `prompt_composition.md`.
+- **A layered prompt, assembled at send time** — character (`Otis.md`) + intent + recall message + realms + activity. See `prompt_composition.md`.
 - **Realms** — *modes of being, not bodies of knowing*: transient stance layers (e.g. `tender`, `scaffold_yield`) pulled in only while relevant; the core stands alone without them. See `../otis/realms/README.md`.
 - **The notebook & the person read** — how Otis keeps an honest, accreting read of the user (the person information `Who I'm thinking with`) alongside subject pages. Its own doc: `notebook.md`.
 - **Escape hatches** — when someone just wants the answer handed over, Otis declines lightly and honestly (*"for that, a plain chatbot will serve you better"*) and defaults back to helping you think. Features, not failures — they reassert what the app is for. See `interaction_loop.md`.

@@ -6,16 +6,12 @@ const personal_data_database_name: Prefixed_storage_identifier = "otis_dio_perso
 const database_version = 1; //MUST NEVER BE CHANGED BY AND AGENT!!
 
 export const conversations_store_name = "conversations";
-export const conversations_created_at_index_name = "by_created_at";
-export const conversations_by_user_index_name = "by_user";
 export const conversations_by_category_index_name = "by_category";
 export const conversation_categories_store_name = "conversation_categories";
-export const conversation_categories_by_user_index_name = "by_user";
 export const notebooks_store_name = "notebooks";
 export const person_information_store_name = "person_information";
 export const meetings_store_name = "meetings";
 export const custom_styles_store_name = "custom_styles";
-export const custom_styles_by_user_index_name = "by_user";
 export const tool_results_store_name = "tool_results";
 export const tool_results_by_turn_index_name = "by_turn_id";
 
@@ -75,33 +71,23 @@ function read_stored_database_version(): Promise<number> {
 function create_object_stores(database: IDBDatabase): void {
   if (!database.objectStoreNames.contains(conversations_store_name)) {
     const conversations = database.createObjectStore(conversations_store_name, { keyPath: "conversation_id" });
-    conversations.createIndex(conversations_created_at_index_name, "created_at");
-    conversations.createIndex(conversations_by_user_index_name, "user_id");
     // A conversation without a category carries no category_id and is absent from this index, so it holds exactly the conversations with a category and a count on it tells whether a category is empty.
     conversations.createIndex(conversations_by_category_index_name, "category_id");
   }
   if (!database.objectStoreNames.contains(conversation_categories_store_name)) {
-    const conversation_categories = database.createObjectStore(conversation_categories_store_name, {
-      keyPath: "category_id",
-    });
-    conversation_categories.createIndex(conversation_categories_by_user_index_name, "user_id");
+    database.createObjectStore(conversation_categories_store_name, { keyPath: "category_id" });
   }
   if (!database.objectStoreNames.contains(notebooks_store_name)) {
-    database.createObjectStore(notebooks_store_name, { keyPath: "user_id" });
+    database.createObjectStore(notebooks_store_name, { keyPath: "notebook_id" });
   }
   if (!database.objectStoreNames.contains(person_information_store_name)) {
-    database.createObjectStore(person_information_store_name, { keyPath: "user_id" });
+    database.createObjectStore(person_information_store_name, { keyPath: "person_information_id" });
   }
   if (!database.objectStoreNames.contains(meetings_store_name)) {
-    database.createObjectStore(meetings_store_name, {
-      keyPath: ["user_id", "meeting_kind"],
-    });
+    database.createObjectStore(meetings_store_name, { keyPath: "meeting_kind" });
   }
   if (!database.objectStoreNames.contains(custom_styles_store_name)) {
-    const custom_styles = database.createObjectStore(custom_styles_store_name, {
-      keyPath: "style_id",
-    });
-    custom_styles.createIndex(custom_styles_by_user_index_name, "user_id");
+    database.createObjectStore(custom_styles_store_name, { keyPath: "style_id" });
   }
   if (!database.objectStoreNames.contains(tool_results_store_name)) {
     const tool_results = database.createObjectStore(tool_results_store_name, {

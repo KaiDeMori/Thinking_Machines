@@ -4,7 +4,7 @@ Two separate stores that Otis maintains through narrow tools. The behavioural di
 
 ## The notebook
 
-Each user has one notebook: a set of named subject pages. A page is a title plus markdown content. Every page is a subject page; there are no reserved or special pages. Storage is one record per user in the `notebooks` IndexedDB store (`src/storage/notebook_store.ts`): `user_id` plus a map of page title → content. Page titles ride in the recall message every turn (`otis/prompt_composition.md`); bodies are read on demand.
+There is one notebook: a set of named subject pages. A page is a title plus markdown content. Every page is a subject page; there are no reserved or special pages. Storage is the one record of the `notebooks` IndexedDB store (`src/storage/notebook_store.ts`): `notebook_id`, whose one value is `"notebook"`, plus a map of page title → content. Page titles ride in the recall message every turn (`otis/prompt_composition.md`); bodies are read on demand.
 
 Five tools (`src/otis/notebook_tools.ts`), each `strict`:
 
@@ -18,7 +18,7 @@ Every result is one line of plain language plus the `is_error` flag, and every e
 
 ## Person information
 
-Otis's persistent read of the person — its honest, lightly-held model of who it is thinking with — is a single markdown string per user, kept outside the notebook, under the display heading `Who I'm thinking with`. Storage is one record per user in the `person_information` store (`src/storage/person_information_store.ts`): `user_id` plus `content`.
+Otis's persistent read of the person — its honest, lightly-held model of who it is thinking with — is a single markdown string, kept outside the notebook, under the display heading `Who I'm thinking with`. Storage is the one record of the `person_information` store (`src/storage/person_information_store.ts`): `person_information_id`, whose one value is `"person_information"`, plus `content`.
 
 Its full content rides in the recall message on every prompt, so Otis never reads it back through a tool. Because it is a permanent, always-present singleton, the only operation it needs is a write:
 

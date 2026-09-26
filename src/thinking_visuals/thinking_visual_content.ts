@@ -77,12 +77,8 @@ async function read_conversation_excerpt(): Promise<string> {
 }
 
 export async function read_listener_taste(): Promise<string> {
-  const user_id = read_current_user_id();
-  if (!user_id) return "";
-  const [person_information, notebook] = await Promise.all([
-    read_person_information(user_id),
-    read_notebook(user_id),
-  ]);
+  if (!read_current_user_id()) return "";
+  const [person_information, notebook] = await Promise.all([read_person_information(), read_notebook()]);
   const notebook_taste = notebook
     ? (notebook.pages[listening_page_title] ?? Object.values(notebook.pages).join("\n\n"))
     : "";

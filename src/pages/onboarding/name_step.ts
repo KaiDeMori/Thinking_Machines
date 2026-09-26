@@ -1,7 +1,7 @@
 import type { Navigate } from "../../app_router";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { promote_onboarding_user_to_current, update_onboarding_user } from "../../storage/user_store";
-import { load_custom_styles_for_current_user } from "../../thinking_visuals/custom_styles";
+import { load_custom_styles } from "../../thinking_visuals/custom_styles";
 import { place_forward_step } from "../../ui/fixed_actions";
 
 export function render_name_step(mount_point: HTMLElement, navigate: Navigate): void {
@@ -30,7 +30,7 @@ export function render_name_step(mount_point: HTMLElement, navigate: Navigate): 
     }
     update_onboarding_user({ username });
     promote_onboarding_user_to_current();
-    void load_custom_styles_for_current_user();
+    void load_custom_styles();
     navigate({ name: "onboarding", step: "visual_representation" });
   });
   create_button.dataset.submitShortcut = "";

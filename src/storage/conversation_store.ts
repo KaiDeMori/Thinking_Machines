@@ -2,17 +2,16 @@ import type { Message_param } from "../anthropic/anthropic_types";
 import {
   conversation_categories_store_name,
   conversations_by_category_index_name,
-  conversations_by_user_index_name,
   conversations_store_name,
   tool_results_by_turn_index_name,
   tool_results_store_name,
 } from "./indexed_db";
 import {
-  count_records_by_index_key,
+  count_records,
   mutate_record,
   put_record,
+  read_all_records,
   read_record,
-  read_records_by_index_key,
   run_storage_transaction,
   run_storage_transaction_steps,
   type Record_change_answer,
@@ -75,7 +74,6 @@ export interface Stored_turn {
 
 export interface Stored_conversation {
   conversation_id: string;
-  user_id: string;
   intent_id: string;
   created_at: string;
   // Rendered once at creation and static thereafter: a later intent change leaves the opening recording the original selection.
@@ -208,7 +206,6 @@ export const validate_stored_conversation: Record_validator<Stored_conversation>
       record.conversation_id,
       join_field_path(field_path_prefix, "conversation_id"),
     ),
-    user_id: expect_non_empty_string(record.user_id, join_field_path(field_path_prefix, "user_id")),
     intent_id: expect_non_empty_string(record.intent_id, join_field_path(field_path_prefix, "intent_id")),
     created_at: expect_non_empty_string(record.created_at, join_field_path(field_path_prefix, "created_at")),
     conversation_opening: expect_object(
@@ -274,13 +271,11 @@ function find_turn(conversation: Stored_conversation, turn_id: string, operation
 
 export async function create_conversation(parts: {
   conversation_id: string;
-  user_id: string;
   intent_id: string;
   conversation_opening: Message_param;
 }): Promise<Stored_conversation> {
   const conversation: Stored_conversation = {
     conversation_id: parts.conversation_id,
-    user_id: parts.user_id,
     intent_id: parts.intent_id,
     created_at: new Date().toISOString(),
     conversation_opening: parts.conversation_opening,
@@ -294,23 +289,17 @@ export async function create_conversation(parts: {
   return conversation;
 }
 
-// Creation order, oldest first; callers order further. The index hands back the user's records in primary-key order, so the sort restores creation order.
-export async function read_conversations_for_user(user_id: string): Promise<Stored_conversation[]> {
-  const conversations = await read_records_by_index_key({
+// Creation order, oldest first; callers order further. The store hands back its records in primary-key order, and the primary keys are random UUIDs, so the sort produces creation order.
+export async function read_all_conversations(): Promise<Stored_conversation[]> {
+  const conversations = await read_all_records({
     store_name: conversations_store_name,
-    index_name: conversations_by_user_index_name,
-    index_key: user_id,
     validate: validate_stored_conversation,
   });
   return conversations.sort(compare_by_created_at);
 }
 
-export async function count_conversations_for_user(user_id: string): Promise<number> {
-  return count_records_by_index_key({
-    store_name: conversations_store_name,
-    index_name: conversations_by_user_index_name,
-    index_key: user_id,
-  });
+export async function count_conversations(): Promise<number> {
+  return count_records({ store_name: conversations_store_name });
 }
 
 export function compare_by_created_at(first: { created_at: string }, second: { created_at: string }): number {

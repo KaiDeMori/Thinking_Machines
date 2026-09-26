@@ -13,7 +13,7 @@ import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_dela
 import { resolve_thinking_visuals_debug_outcome, thinking_visuals_debug_mode_active } from "../dev/thinking_visuals_debug_mode";
 import type { Otis_prose_layers } from "./otis_prompt_assembler";
 import { otis_manual_tool_bundle } from "./otis_manual_tool";
-import { build_user_context_for_current_user } from "./otis_user_context";
+import { build_recall_context } from "./recall_context";
 import { clouds_realm_tool_bundle, realm_tool_bundle } from "./realm_tools";
 import { run_otis_turn } from "./run_otis_turn";
 import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
@@ -26,6 +26,8 @@ import {
   read_selected_reasoning_effort,
 } from "../storage/technical_config_storage";
 import { read_current_user } from "../storage/user_store";
+import { read_language } from "../storage/preference_store";
+import { language_hint_for_locale } from "../localisation/language_hint";
 import { recall_message_to_append, render_recall_message } from "./recall_message";
 import {
   read_conversation_by_id,
@@ -61,7 +63,6 @@ const registered_conversation_turns = new Map<string, Registered_conversation_tu
  */
 export function start_conversation_turn(parts: {
   api_key: string;
-  user_id: string;
   conversation_id: string;
   intent: Available_intent;
   user_prompt: string;
@@ -97,7 +98,6 @@ export function dismiss_conversation_turn_failure(conversation_id: string): void
 
 async function run_conversation_turn(parts: {
   api_key: string;
-  user_id: string;
   conversation_id: string;
   intent: Available_intent;
   user_prompt: string;
@@ -126,7 +126,7 @@ async function run_conversation_turn(parts: {
     // The read tools ride every conversation turn on their descriptions alone; the write tools ride only the history intent's turn, whose prose asks for them.
     const history_write_bundles =
       parts.intent.intent_id === "talked_about"
-        ? [conversation_history_write_tool_bundle(parts.user_id, parts.conversation_id, write_set)]
+        ? [conversation_history_write_tool_bundle(parts.conversation_id, write_set)]
         : [];
 
     // One read per turn: the log line, the diagnostics entry, and the request must describe the same values even if the setting changes while the turn runs.
@@ -153,19 +153,19 @@ async function run_conversation_turn(parts: {
       outcome = await resolve_thinking_visuals_debug_outcome();
     } else {
       const replayed_turns = replayed_prefix_from_turns(prior_complete_turns);
-      const user_context = await build_user_context_for_current_user();
-      recall_message = recall_message_to_append(render_recall_message(user_context), replayed_turns);
+      const recall_context = await build_recall_context();
+      recall_message = recall_message_to_append(render_recall_message(recall_context), replayed_turns);
       outcome = await run_otis_turn({
         api_key: parts.api_key,
         prose_layers: build_prose_layers(parts.intent),
-        language_hint: user_context.language_hint,
+        language_hint: language_hint_for_locale(read_language()),
         conversation_opening,
         recall_message,
         replayed_turns,
         new_user_message,
         tool_bundles: [
-          ...otis_tool_bundles(parts.user_id, write_set),
-          conversation_history_read_tool_bundle(parts.user_id, parts.conversation_id, write_set),
+          ...otis_tool_bundles(write_set),
+          conversation_history_read_tool_bundle(parts.conversation_id, write_set),
           otis_manual_tool_bundle,
           ...history_write_bundles,
           ruse_generator_tool_bundle(parts.api_key),

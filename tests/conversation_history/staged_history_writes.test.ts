@@ -12,7 +12,6 @@ import type { Stored_conversation } from "@src/storage/conversation_store";
 function conversation(conversation_id: string, extra: Partial<Stored_conversation> = {}): Stored_conversation {
   return {
     conversation_id,
-    user_id: "u1",
     intent_id: "discuss",
     created_at: "2026-01-01T00:00:00.000Z",
     conversation_opening: { role: "user", content: "opening" },
@@ -22,7 +21,7 @@ function conversation(conversation_id: string, extra: Partial<Stored_conversatio
 }
 
 function category(category_id: string, name: string): Stored_conversation_category {
-  return { category_id, user_id: "u1", name, created_at: "2026-01-01T00:00:00.000Z" };
+  return { category_id, name, created_at: "2026-01-01T00:00:00.000Z" };
 }
 
 function snapshot(

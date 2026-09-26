@@ -1,15 +1,21 @@
-import { describe, it, expect } from "vitest";
+import "fake-indexeddb/auto";
+
+import { describe, it, expect, beforeEach } from "vitest";
 
 import type { Tool_use_block } from "@src/anthropic/anthropic_types";
 import type { Conversation_history_snapshot } from "@src/conversation_history/conversation_history_snapshot";
 import {
+  conversation_history_sort_tool_name,
   conversation_history_write_entry_renderer,
+  conversation_history_write_tool_bundle,
   conversation_history_write_tools,
   evaluate_conversation_history_write_tool,
   render_write_statement,
 } from "@src/conversation_history/conversation_history_write_tools";
-import type { Stored_conversation_category } from "@src/storage/conversation_category_store";
-import type { Stored_conversation } from "@src/storage/conversation_store";
+import { create_turn_write_set } from "@src/otis/turn_write_set";
+import { read_all_categories, type Stored_conversation_category } from "@src/storage/conversation_category_store";
+import { commit_conversation_turn } from "@src/storage/conversation_turn_commit";
+import { create_conversation, read_conversation_by_id, type Stored_conversation, type Stored_turn } from "@src/storage/conversation_store";
 
 function call(name: string, input: Record<string, unknown> = {}): Tool_use_block {
   return { type: "tool_use", id: "t", name, input } as unknown as Tool_use_block;
@@ -18,7 +24,6 @@ function call(name: string, input: Record<string, unknown> = {}): Tool_use_block
 function conversation(conversation_id: string, extra: Partial<Stored_conversation> = {}): Stored_conversation {
   return {
     conversation_id,
-    user_id: "u1",
     intent_id: "discuss",
     created_at: "2026-03-12T12:00:00.000Z",
     conversation_opening: { role: "user", content: "opening" },
@@ -28,7 +33,7 @@ function conversation(conversation_id: string, extra: Partial<Stored_conversatio
 }
 
 function category(category_id: string, name: string): Stored_conversation_category {
-  return { category_id, user_id: "u1", name, created_at: "2026-02-01T12:00:00.000Z" };
+  return { category_id, name, created_at: "2026-02-01T12:00:00.000Z" };
 }
 
 const physics = category("physics", "Physics");
@@ -252,5 +257,57 @@ describe("conversation_history_write_tools — the statements", () => {
     expect(
       conversation_history_write_entry_renderer.to_user({ turn_id: "turn", tool_use_id: "t", tool_name: "conversation_history_sort", result }),
     ).toBeNull();
+  });
+});
+
+async function reset_database(): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => resolve();
+  });
+}
+
+function stored_turn(): Stored_turn {
+  return {
+    turn_id: "t9",
+    intent_id: "learn_about",
+    user_prompt: "hi",
+    turn_status: "ready_to_reveal",
+    created_at: "2026-01-01T00:00:00.000Z",
+    messages: [],
+    message_id: null,
+  };
+}
+
+describe("conversation_history_write_tool_bundle — through a turn write set and a commit", () => {
+  beforeEach(async () => {
+    await reset_database();
+  });
+
+  it("a sort staged through the bundle and committed lands the category and the sorted conversation", async () => {
+    await create_conversation({ conversation_id: "c1", intent_id: "discuss", conversation_opening: { role: "user", content: "opening" } });
+    await create_conversation({ conversation_id: "active", intent_id: "discuss", conversation_opening: { role: "user", content: "opening" } });
+    const write_set = create_turn_write_set();
+    const bundle = conversation_history_write_tool_bundle("active", write_set);
+
+    await bundle.dispatch!(
+      call(conversation_history_sort_tool_name, { conversation_id: "c1", title: "T", summary: "S", category_name: "Physics" }),
+    );
+    await commit_conversation_turn({
+      conversation_id: "active",
+      turn: stored_turn(),
+      tool_results: [],
+      staged_steps: write_set.staged_steps(),
+    });
+
+    const categories = await read_all_categories();
+    expect(categories).toHaveLength(1);
+    expect(categories[0].name).toBe("Physics");
+    const sorted = await read_conversation_by_id("c1");
+    expect(sorted?.title).toBe("T");
+    expect(sorted?.summary).toBe("S");
+    expect(sorted?.category_id).toBe(categories[0].category_id);
   });
 });

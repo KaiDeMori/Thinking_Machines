@@ -74,7 +74,7 @@ export const clouds_in_the_sky_intent: Available_intent = {
 };
 
 /**
- * The conversation history's intent: earned once the user has a conversation to look back on.
+ * The conversation history's intent: earned once there is a conversation to look back on.
  */
 export const talked_about_intent: Available_intent = {
   intent_id: "talked_about",

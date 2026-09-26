@@ -22,7 +22,7 @@ vi.mock("@src/storage/tool_result_store", async (import_original) => ({
 
 vi.mock("@src/storage/conversation_category_store", async (import_original) => ({
   ...(await import_original<typeof import("@src/storage/conversation_category_store")>()),
-  read_categories_for_user: vi.fn(async () => []),
+  read_all_categories: vi.fn(async () => []),
 }));
 
 vi.mock("@src/otis/conversation_turn", () => ({
@@ -43,7 +43,7 @@ const { registered_conversation_turn, dismiss_conversation_turn_failure, start_c
   "@src/otis/conversation_turn"
 );
 const { run_sort_conversation_flow } = await import("@src/conversation_history/sort_conversation_flow");
-const { read_categories_for_user } = await import("@src/storage/conversation_category_store");
+const { read_all_categories } = await import("@src/storage/conversation_category_store");
 const { render_conversation_page } = await import("@src/pages/conversation_page");
 const { create_user } = await import("@src/storage/user_store");
 const { fixed_action_slot } = await import("@src/ui/fixed_actions");
@@ -58,7 +58,7 @@ const registered_conversation_turn_mock = vi.mocked(registered_conversation_turn
 const dismiss_conversation_turn_failure_mock = vi.mocked(dismiss_conversation_turn_failure);
 const start_conversation_turn_mock = vi.mocked(start_conversation_turn);
 const run_sort_conversation_flow_mock = vi.mocked(run_sort_conversation_flow);
-const read_categories_for_user_mock = vi.mocked(read_categories_for_user);
+const read_all_categories_mock = vi.mocked(read_all_categories);
 
 function turn(user_prompt: string, reply_text: string): Stored_turn {
   return {
@@ -77,7 +77,6 @@ function turn(user_prompt: string, reply_text: string): Stored_turn {
 function conversation(turns: Stored_turn[]): Stored_conversation {
   return {
     conversation_id: "c1",
-    user_id: "u1",
     intent_id: "discuss",
     created_at: "2026-03-12T12:00:00.000Z",
     conversation_opening: { role: "user", content: "opening" },
@@ -251,7 +250,6 @@ describe("conversation_page — the turn's prompt on every page", () => {
 
 const physics: Stored_conversation_category = {
   category_id: "k1",
-  user_id: "u1",
   name: "Physics",
   created_at: "2026-03-12T12:00:00.000Z",
 };
@@ -279,7 +277,7 @@ describe("conversation_page — the conversation's title and category", () => {
     create_user("Robin");
     registered_conversation_turn_mock.mockReturnValue(null);
     run_sort_conversation_flow_mock.mockReset();
-    read_categories_for_user_mock.mockResolvedValue([physics]);
+    read_all_categories_mock.mockResolvedValue([physics]);
     fixed_action_slot("top_right").replaceChildren();
     fixed_action_slot("bottom_centre").replaceChildren();
   });

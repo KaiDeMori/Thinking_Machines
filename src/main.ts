@@ -18,7 +18,7 @@ import {
 import { render_storage_failure_notice } from "./storage_failure_notice";
 import { install_storage_failure_halt, storage_failure_notice_was_rendered } from "./storage_failure_halt";
 import { install_database_upgrade_halt, database_upgrade_notice_was_rendered } from "./database_upgrade_halt";
-import { load_custom_styles_for_current_user } from "./thinking_visuals/custom_styles";
+import { load_custom_styles } from "./thinking_visuals/custom_styles";
 import { install_conversation_history_console_helper } from "./dev/conversation_history_console_helper";
 import { install_meeting_dump_console_helper } from "./dev/meeting_dump_console_helper";
 import { install_model_listing_console_helper } from "./dev/model_listing_console_helper";
@@ -51,7 +51,7 @@ try {
 
   clear_onboarding_user_id();
 
-  void load_custom_styles_for_current_user();
+  void load_custom_styles();
 
   if (application_root) {
     const navigate = create_navigate(application_root);

@@ -1,4 +1,3 @@
-import { resolve_custom_style_user_id } from "./custom_style_user";
 import { open_custom_style_dialog } from "./custom_style_dialog";
 import {
   custom_styles_for_world,
@@ -48,7 +47,6 @@ export async function begin_save_new(
   });
   if (result.action !== "save") return { kind: "cancelled" };
   const entry = await save_new_custom_style({
-    user_id: resolve_custom_style_user_id(),
     world_id,
     display_name: result.display_name,
     hotkey: result.hotkey,

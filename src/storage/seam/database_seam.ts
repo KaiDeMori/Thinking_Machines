@@ -16,6 +16,12 @@ export interface Storage_transaction_handle {
     receive_record: (record: Record_type | null) => void;
   }): void;
 
+  get_all_records<Record_type>(parts: {
+    store_name: string;
+    validate: Record_validator<Record_type>;
+    receive_records: (records: Record_type[]) => void;
+  }): void;
+
   get_records_by_index_key<Record_type>(parts: {
     store_name: string;
     index_name: string;
@@ -31,6 +37,8 @@ export interface Storage_transaction_handle {
     receive_keys: (keys: Storage_key[]) => void;
   }): void;
 
+  count_records(parts: { store_name: string; receive_count: (count: number) => void }): void;
+
   count_records_by_index_key(parts: {
     store_name: string;
     index_name: string;
@@ -45,8 +53,6 @@ export interface Storage_transaction_handle {
   }): void;
 
   delete_record(parts: { store_name: string; key: Storage_key }): void;
-
-  delete_records_with_key_prefix(parts: { store_name: string; key_prefix: readonly Storage_key[] }): void;
 
   mutate_record<Record_type>(parts: {
     store_name: string;
@@ -81,10 +87,8 @@ export async function read_record<Record_type>(parts: {
   return result;
 }
 
-export async function read_records_by_index_key<Record_type>(parts: {
+export async function read_all_records<Record_type>(parts: {
   store_name: string;
-  index_name: string;
-  index_key: Storage_key;
   validate: Record_validator<Record_type>;
 }): Promise<Record_type[]> {
   let result: Record_type[] = [];
@@ -92,10 +96,8 @@ export async function read_records_by_index_key<Record_type>(parts: {
     store_names: [parts.store_name],
     mode: "readonly",
     operate: (handle) => {
-      handle.get_records_by_index_key({
+      handle.get_all_records({
         store_name: parts.store_name,
-        index_name: parts.index_name,
-        index_key: parts.index_key,
         validate: parts.validate,
         receive_records: (records) => {
           result = records;
@@ -106,20 +108,14 @@ export async function read_records_by_index_key<Record_type>(parts: {
   return result;
 }
 
-export async function count_records_by_index_key(parts: {
-  store_name: string;
-  index_name: string;
-  index_key: Storage_key;
-}): Promise<number> {
+export async function count_records(parts: { store_name: string }): Promise<number> {
   let result = 0;
   await run_transaction({
     store_names: [parts.store_name],
     mode: "readonly",
     operate: (handle) => {
-      handle.count_records_by_index_key({
+      handle.count_records({
         store_name: parts.store_name,
-        index_name: parts.index_name,
-        index_key: parts.index_key,
         receive_count: (count) => {
           result = count;
         },
@@ -292,6 +288,17 @@ function create_transaction_handle(
         });
     },
 
+    get_all_records(parts) {
+      const location = all_records_location(parts.store_name);
+      const request = transaction.objectStore(parts.store_name).getAll();
+      request.onsuccess = () =>
+        run_wrapped(record_failure_and_abort, () => {
+          const raw_records = request.result as unknown[];
+          const records = raw_records.map((raw_record) => validate_or_report(location, raw_record, parts.validate));
+          parts.receive_records(records);
+        });
+    },
+
     get_records_by_index_key(parts) {
       const location = index_location(parts.store_name, parts.index_name, parts.index_key);
       assert_usable_storage_key(parts.index_key, location);
@@ -325,6 +332,14 @@ function create_transaction_handle(
         });
     },
 
+    count_records(parts) {
+      const request = transaction.objectStore(parts.store_name).count();
+      request.onsuccess = () =>
+        run_wrapped(record_failure_and_abort, () => {
+          parts.receive_count(request.result);
+        });
+    },
+
     count_records_by_index_key(parts) {
       const location = index_location(parts.store_name, parts.index_name, parts.index_key);
       assert_usable_storage_key(parts.index_key, location);
@@ -348,15 +363,6 @@ function create_transaction_handle(
       const location = record_location(parts.store_name, parts.key);
       assert_usable_storage_key(parts.key, location);
       transaction.objectStore(parts.store_name).delete(as_valid_key(parts.key));
-    },
-
-    delete_records_with_key_prefix(parts) {
-      const location = prefix_location(parts.store_name);
-      assert_usable_storage_key(parts.key_prefix, location);
-      const lower_bound = as_valid_key(parts.key_prefix);
-      const upper_bound = as_valid_key([...parts.key_prefix, []]);
-      // IndexedDB compares array keys element by element, an array sorts after every string, and a shorter array sorts before every array that extends it, so this lower bound sits below every key beginning with the prefix and the upper bound, whose extra element is the empty array, sits above every such key and below every key with a larger first element. Precondition: every key component after the prefix is a string, because an empty array sorts below a non-empty array, so a component that is itself an array would fall outside this upper bound.
-      transaction.objectStore(parts.store_name).delete(IDBKeyRange.bound(lower_bound, upper_bound));
     },
 
     mutate_record(parts) {
@@ -446,16 +452,16 @@ function record_location(store_name: string, key: Storage_key): string {
   return `the record ${describe_storage_key(key)} in store "${store_name}"`;
 }
 
+function all_records_location(store_name: string): string {
+  return `a record in store "${store_name}"`;
+}
+
 function index_location(store_name: string, index_name: string, index_key: Storage_key): string {
   return `the index "${index_name}" of store "${store_name}" with key ${describe_storage_key(index_key)}`;
 }
 
 function put_location(store_name: string): string {
   return `a record put into store "${store_name}"`;
-}
-
-function prefix_location(store_name: string): string {
-  return `a key-prefix delete on store "${store_name}"`;
 }
 
 function describe_storage_key(key: unknown): string {

@@ -46,7 +46,7 @@ describe("evaluate_person_information_tool", () => {
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -59,15 +59,15 @@ describe("create_person_information_dispatch — the meeting's direct writes lan
   });
 
   it("a dispatched write lands in storage at once, with no turn to commit it", async () => {
-    const dispatch = create_person_information_dispatch("u1", direct_otis_tool_storage);
+    const dispatch = create_person_information_dispatch(direct_otis_tool_storage);
     await dispatch(call("person_information_write", { full_content: "Likes first principles." }));
-    expect(await read_person_information("u1")).toBe("Likes first principles.");
+    expect(await read_person_information()).toBe("Likes first principles.");
   });
 
   it("a second dispatched write replaces the first at once", async () => {
-    const dispatch = create_person_information_dispatch("u1", direct_otis_tool_storage);
+    const dispatch = create_person_information_dispatch(direct_otis_tool_storage);
     await dispatch(call("person_information_write", { full_content: "first read" }));
     await dispatch(call("person_information_write", { full_content: "revised read" }));
-    expect(await read_person_information("u1")).toBe("revised read");
+    expect(await read_person_information()).toBe("revised read");
   });
 });

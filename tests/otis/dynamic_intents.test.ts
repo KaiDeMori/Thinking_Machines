@@ -1,3 +1,5 @@
+import "fake-indexeddb/auto";
+
 import { describe, it, expect, beforeEach } from "vitest";
 
 import {
@@ -7,7 +9,18 @@ import {
   type Dynamic_intent,
 } from "@src/otis/dynamic_intents";
 import { clouds_in_the_sky_intent, talked_about_intent } from "@src/otis/otis_prose_layers";
-import { add_watch_time, create_user } from "@src/storage/user_store";
+import { create_conversation } from "@src/storage/conversation_store";
+import { create_user } from "@src/storage/user_store";
+import { add_watch_time } from "@src/storage/watch_time_by_world_store";
+
+async function reset_database(): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => resolve();
+  });
+}
 
 function earned_intent(intent_id: string): Dynamic_intent {
   const intent = dynamic_intents.find((candidate) => candidate.intent.intent_id === intent_id);
@@ -47,9 +60,10 @@ describe("dynamic_intents — the clouds-in-the-sky intent's should_appear", () 
 });
 
 describe("dynamic_intents — the history intent's has_any_conversation", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
+    await reset_database();
   });
 
   it("is listed as an earned intent", () => {
@@ -67,16 +81,31 @@ describe("dynamic_intents — the history intent's has_any_conversation", () => 
     expect(counted).toBe(false);
   });
 
-  it("counts the current user's conversations and appears from the first one", async () => {
-    const robin = create_user("Robin");
-    let counted_for: string | null = null;
-    const count_for = (count: number) => async (user_id: string) => {
-      counted_for = user_id;
-      return count;
-    };
-    expect(await has_any_conversation(count_for(0))).toBe(false);
-    expect(await has_any_conversation(count_for(1))).toBe(true);
-    expect(counted_for).toBe(robin.user_id);
+  it("while a current user exists, answers true for a given count function that answers 2", async () => {
+    create_user("Robin");
+    expect(await has_any_conversation(async () => 2)).toBe(true);
+  });
+
+  it("while a current user exists, answers false for a given count function that answers 0", async () => {
+    create_user("Robin");
+    expect(await has_any_conversation(async () => 0)).toBe(false);
+  });
+
+  it("while a current user exists, with a conversation stored, answers true using the default count function", async () => {
+    create_user("Robin");
+    await create_conversation({
+      conversation_id: "c1",
+      intent_id: "discuss",
+      conversation_opening: { role: "user", content: "opening" },
+    });
+
+    expect(await has_any_conversation()).toBe(true);
+  });
+
+  it("while a current user exists, with no conversation stored, answers false using the default count function", async () => {
+    create_user("Robin");
+
+    expect(await has_any_conversation()).toBe(false);
   });
 });
 

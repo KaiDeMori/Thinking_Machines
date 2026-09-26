@@ -43,7 +43,7 @@ const text = UI_strings_english;
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -139,7 +139,6 @@ async function wrap_meeting(mount_point: HTMLElement): Promise<void> {
 }
 
 describe("meet_otis_step — the unload guard covers the meeting", () => {
-  let user_id: string;
   let alert_spy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
@@ -147,7 +146,7 @@ describe("meet_otis_step — the unload guard covers the meeting", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     await reset_database();
-    user_id = create_user("Robin").user_id;
+    create_user("Robin");
     write_stored_api_key("test-key");
     alert_spy = vi.spyOn(window, "alert").mockImplementation(() => {});
   });
@@ -241,7 +240,6 @@ describe("meet_otis_step — the unload guard covers the meeting", () => {
       message_id: "seed-msg",
     };
     await commit_meeting_turn({
-      user_id,
       meeting_kind: "meet_otis",
       turn: seeded_turn,
       closes_meeting: true,

@@ -38,7 +38,7 @@ function base_options(extra_tool_bundles: Tool_bundle[] = []): Run_otis_turn_opt
     recall_message: null,
     replayed_turns: [],
     new_user_message: { role: "user", content: "Tell me about tides." },
-    tool_bundles: [...otis_tool_bundles("user-1", direct_otis_tool_storage), ...extra_tool_bundles],
+    tool_bundles: [...otis_tool_bundles(direct_otis_tool_storage), ...extra_tool_bundles],
     model: otis_model,
     max_tokens: 512,
     reasoning_effort: "low",

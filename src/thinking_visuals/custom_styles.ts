@@ -3,10 +3,9 @@ import {
   delete_custom_style_record,
   mint_style_id,
   put_custom_style,
-  read_custom_styles_for_user,
+  read_all_custom_styles,
   type Stored_custom_style,
 } from "../storage/custom_style_store";
-import { resolve_custom_style_user_id } from "./custom_style_user";
 
 /** A cache view of one saved style: the persisted fields plus a live image URL for the shelf. `origin` marks it custom, which the shelf uses to separate it from the shipped styles. */
 export interface Custom_style_entry {
@@ -25,7 +24,7 @@ interface Cache_item {
   image_url: string;
 }
 
-// Custom styles and their images load fully at startup and change only one style at a time, so the whole user set lives here in memory; the shelf reads it synchronously and re-renders on change. Each item keeps its record (Blob included) so an update or delete needs no re-read.
+// Custom styles and their images load fully at startup and change only one style at a time, so the whole set lives here in memory; the shelf reads it synchronously and re-renders on change. Each item keeps its record (Blob included) so an update or delete needs no re-read.
 let items: Cache_item[] = [];
 const listeners = new Set<() => void>();
 
@@ -78,28 +77,22 @@ export function custom_styles_for_world(world_id: string): Custom_style_entry[] 
   return select_world_styles(items.map(project), world_id);
 }
 
-/** Every saved style across all worlds, in creation order — the shelf's user band reads this. */
+/** Every saved style across all worlds, in creation order — the shelf's bottom band reads this. */
 export function all_custom_styles(): Custom_style_entry[] {
   return items
     .map(project)
     .sort((first, second) => first.created_at.localeCompare(second.created_at));
 }
 
-/** Loads a user's saved styles into the cache, replacing whatever was held and revoking its image URLs. The one asynchronous entry point; every reader afterwards is synchronous. */
-export async function load_custom_styles_for_user(user_id: string): Promise<void> {
-  const records = await read_custom_styles_for_user(user_id);
+/** Loads every saved style into the cache, replacing whatever was held and revoking its image URLs. The one asynchronous entry point; every reader afterwards is synchronous. */
+export async function load_custom_styles(): Promise<void> {
+  const records = await read_all_custom_styles();
   for (const item of items) revoke_object_url(item.image_url);
   items = records.map((record) => ({ record, image_url: make_object_url(record.image_blob) }));
   notify();
 }
 
-/** Loads the cache for whoever is current now — the app's convenience entry point, called at boot and whenever the current user changes (onboarding promotion, user switch). */
-export function load_custom_styles_for_current_user(): Promise<void> {
-  return load_custom_styles_for_user(resolve_custom_style_user_id());
-}
-
 export async function save_new_custom_style(parts: {
-  user_id: string;
   world_id: string;
   display_name: string;
   hotkey: string | undefined;
@@ -108,7 +101,6 @@ export async function save_new_custom_style(parts: {
 }): Promise<Custom_style_entry> {
   const record = build_custom_style_record({
     style_id: mint_style_id(),
-    user_id: parts.user_id,
     world_id: parts.world_id,
     display_name: parts.display_name,
     hotkey: parts.hotkey,
@@ -132,7 +124,6 @@ export async function update_custom_style(
   if (!item) return;
   const next_record: Stored_custom_style = build_custom_style_record({
     style_id: item.record.style_id,
-    user_id: item.record.user_id,
     world_id: item.record.world_id,
     display_name: changes.display_name ?? item.record.display_name,
     hotkey: changes.hotkey,

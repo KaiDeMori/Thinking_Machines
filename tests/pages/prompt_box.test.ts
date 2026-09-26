@@ -16,9 +16,12 @@ import {
   read_unsent_prompt,
   remove_unsent_prompt,
   save_unsent_prompt,
-  unsent_prompts_key_prefix,
 } from "@src/storage/unsent_prompt_store";
-import { create_user, read_current_user, update_current_user } from "@src/storage/user_store";
+import { read_prompt_box_maximized, write_prompt_box_maximized } from "@src/storage/preference_store";
+import { create_user } from "@src/storage/user_store";
+
+// Not exported by unsent_prompt_store: mirrored here only to plant a raw entry directly, bypassing save_unsent_prompt's own trim-to-remove behaviour.
+const unsent_prompt_key_prefix = "otis_dio_unsent_prompt_";
 
 const start_conversation_turn_mock = vi.mocked(start_conversation_turn);
 
@@ -98,7 +101,7 @@ describe("prompt_box — size toggle", () => {
   });
 
   it("starts maximized when the current user left it that way", () => {
-    update_current_user({ prompt_box_maximized: true });
+    write_prompt_box_maximized(true);
     const prompt_box = mount_prompt_box();
     expect(is_maximized(prompt_box)).toBe(true);
     expect(size_toggle_of(prompt_box).title).toBe(UI_strings_english.prompt_box.minimize);
@@ -111,7 +114,7 @@ describe("prompt_box — size toggle", () => {
 
     toggle.click();
     expect(is_maximized(prompt_box)).toBe(true);
-    expect(read_current_user()?.prompt_box_maximized).toBe(true);
+    expect(read_prompt_box_maximized()).toBe(true);
     expect(toggle.title).toBe(UI_strings_english.prompt_box.minimize);
     expect(toggle.innerHTML).not.toBe(normal_icon);
     expect(toggle.querySelector("svg")).not.toBeNull();
@@ -119,7 +122,7 @@ describe("prompt_box — size toggle", () => {
 
     toggle.click();
     expect(is_maximized(prompt_box)).toBe(false);
-    expect(read_current_user()?.prompt_box_maximized).toBe(false);
+    expect(read_prompt_box_maximized()).toBe(false);
     expect(toggle.innerHTML).toBe(normal_icon);
   });
 
@@ -137,7 +140,7 @@ describe("prompt_box — size toggle", () => {
     textarea.dispatchEvent(escape_while_maximized);
     expect(escape_while_maximized.defaultPrevented).toBe(true);
     expect(is_maximized(prompt_box)).toBe(false);
-    expect(read_current_user()?.prompt_box_maximized).toBe(false);
+    expect(read_prompt_box_maximized()).toBe(false);
   });
 
   it("keeps Send first in the actions row and the toggle last, with Send still the submit target", () => {
@@ -161,8 +164,8 @@ describe("prompt_box — restoring the unsent prompt", () => {
   });
 
   it("restores the conversation's unsent prompt on the Conversation page", () => {
-    const user = create_user("Robin");
-    save_unsent_prompt(user.user_id, "conv-1", "left off here");
+    create_user("Robin");
+    save_unsent_prompt("conv-1", "left off here");
 
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
 
@@ -170,8 +173,8 @@ describe("prompt_box — restoring the unsent prompt", () => {
   });
 
   it("the start page opens empty even when the user has an unsent prompt elsewhere", () => {
-    const user = create_user("Robin");
-    save_unsent_prompt(user.user_id, "conv-1", "left off here");
+    create_user("Robin");
+    save_unsent_prompt("conv-1", "left off here");
 
     const prompt_box = create_prompt_box({ get_session: () => null, on_turn_started: vi.fn() });
 
@@ -179,9 +182,9 @@ describe("prompt_box — restoring the unsent prompt", () => {
   });
 
   it("keeps two conversations' unsent prompts separate", () => {
-    const user = create_user("Robin");
-    save_unsent_prompt(user.user_id, "conv-1", "first conversation");
-    save_unsent_prompt(user.user_id, "conv-2", "second conversation");
+    create_user("Robin");
+    save_unsent_prompt("conv-1", "first conversation");
+    save_unsent_prompt("conv-2", "second conversation");
 
     const box_one = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
     const box_two = create_prompt_box({ get_session: () => build_session("conv-2"), on_turn_started: vi.fn() });
@@ -206,24 +209,24 @@ describe("prompt_box — the debounced save and pagehide", () => {
   });
 
   it("saves 1 s after the last keystroke, and a whitespace-only text after that removes the entry", () => {
-    const user = create_user("Robin");
+    create_user("Robin");
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
     document.body.append(prompt_box.container);
 
     type_into(prompt_box, "half a thought");
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBeNull();
+    expect(read_unsent_prompt("conv-1")).toBeNull();
     vi.advanceTimersByTime(999);
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBeNull();
+    expect(read_unsent_prompt("conv-1")).toBeNull();
     vi.advanceTimersByTime(1);
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBe("half a thought");
+    expect(read_unsent_prompt("conv-1")).toBe("half a thought");
 
     type_into(prompt_box, "   ");
     vi.advanceTimersByTime(1000);
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBeNull();
+    expect(read_unsent_prompt("conv-1")).toBeNull();
   });
 
   it("restarts the timer on every keystroke, saving only once no further input follows for 1 s", () => {
-    const user = create_user("Robin");
+    create_user("Robin");
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
     document.body.append(prompt_box.container);
 
@@ -231,26 +234,26 @@ describe("prompt_box — the debounced save and pagehide", () => {
     vi.advanceTimersByTime(900);
     type_into(prompt_box, "first, revised");
     vi.advanceTimersByTime(900);
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBeNull();
+    expect(read_unsent_prompt("conv-1")).toBeNull();
     vi.advanceTimersByTime(100);
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBe("first, revised");
+    expect(read_unsent_prompt("conv-1")).toBe("first, revised");
   });
 
   it("pagehide runs the pending save immediately, ahead of the 1 s timer", () => {
-    const user = create_user("Robin");
+    create_user("Robin");
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
     document.body.append(prompt_box.container);
 
     type_into(prompt_box, "not yet due");
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBeNull();
+    expect(read_unsent_prompt("conv-1")).toBeNull();
 
     window.dispatchEvent(new Event("pagehide"));
 
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBe("not yet due");
+    expect(read_unsent_prompt("conv-1")).toBe("not yet due");
   });
 
   it("a pending save that fires after navigation still writes under the conversation_id it was scheduled under", () => {
-    const user = create_user("Robin");
+    create_user("Robin");
     let session = build_session("conv-1");
     const prompt_box = create_prompt_box({ get_session: () => session, on_turn_started: vi.fn() });
     document.body.append(prompt_box.container);
@@ -261,12 +264,12 @@ describe("prompt_box — the debounced save and pagehide", () => {
 
     vi.advanceTimersByTime(1000);
 
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBe("typed before navigating away");
-    expect(read_unsent_prompt(user.user_id, "conv-2")).toBeNull();
+    expect(read_unsent_prompt("conv-1")).toBe("typed before navigating away");
+    expect(read_unsent_prompt("conv-2")).toBeNull();
   });
 
   it("two prompt boxes each keep their own pending save, and pagehide runs both", () => {
-    const user = create_user("Robin");
+    create_user("Robin");
     const box_one = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
     const box_two = create_prompt_box({ get_session: () => build_session("conv-2"), on_turn_started: vi.fn() });
     document.body.append(box_one.container, box_two.container);
@@ -276,8 +279,8 @@ describe("prompt_box — the debounced save and pagehide", () => {
 
     window.dispatchEvent(new Event("pagehide"));
 
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBe("first box's text");
-    expect(read_unsent_prompt(user.user_id, "conv-2")).toBe("second box's text");
+    expect(read_unsent_prompt("conv-1")).toBe("first box's text");
+    expect(read_unsent_prompt("conv-2")).toBe("second box's text");
   });
 });
 
@@ -292,14 +295,14 @@ describe("prompt_box — clear_input", () => {
   });
 
   it("empties the textarea without writing storage", () => {
-    const user = create_user("Robin");
-    save_unsent_prompt(user.user_id, "conv-1", "kept in storage");
+    create_user("Robin");
+    save_unsent_prompt("conv-1", "kept in storage");
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
 
     prompt_box.clear_input();
 
     expect(textarea_of(prompt_box).value).toBe("");
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBe("kept in storage");
+    expect(read_unsent_prompt("conv-1")).toBe("kept in storage");
   });
 });
 
@@ -343,7 +346,7 @@ describe("prompt_box — send", () => {
   });
 
   it("writes the current text synchronously, starts the turn, and calls on_turn_started", async () => {
-    const user = create_user("Robin");
+    create_user("Robin");
     const session = build_session("conv-1");
     const on_turn_started = vi.fn();
     const prompt_box = create_prompt_box({ get_session: () => session, on_turn_started });
@@ -353,10 +356,9 @@ describe("prompt_box — send", () => {
     click_send(prompt_box);
     await vi.waitFor(() => expect(on_turn_started).toHaveBeenCalledTimes(1));
 
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBe("hello otis");
+    expect(read_unsent_prompt("conv-1")).toBe("hello otis");
     expect(start_conversation_turn_mock).toHaveBeenCalledWith({
       api_key: "sk-ant-test-key",
-      user_id: user.user_id,
       conversation_id: "conv-1",
       intent: session.get_intent(),
       user_prompt: "hello otis",
@@ -364,7 +366,7 @@ describe("prompt_box — send", () => {
   });
 
   it("neither clears the textarea nor removes the unsent prompt", async () => {
-    const user = create_user("Robin");
+    create_user("Robin");
     const on_turn_started = vi.fn();
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started });
     document.body.append(prompt_box.container);
@@ -374,7 +376,7 @@ describe("prompt_box — send", () => {
     await vi.waitFor(() => expect(on_turn_started).toHaveBeenCalledTimes(1));
 
     expect(textarea_of(prompt_box).value).toBe("hello otis");
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBe("hello otis");
+    expect(read_unsent_prompt("conv-1")).toBe("hello otis");
   });
 
   it("cancels the pending debounce timer, leaving no timer scheduled", async () => {
@@ -399,7 +401,7 @@ describe("prompt_box — send", () => {
   });
 
   it("deletes the box's pending save, so a pagehide after the commit writes nothing back", async () => {
-    const user = create_user("Robin");
+    create_user("Robin");
     const on_turn_started = vi.fn();
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started });
     document.body.append(prompt_box.container);
@@ -407,13 +409,13 @@ describe("prompt_box — send", () => {
     type_into(prompt_box, "hello otis");
     click_send(prompt_box);
     await vi.waitFor(() => expect(on_turn_started).toHaveBeenCalledTimes(1));
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBe("hello otis");
+    expect(read_unsent_prompt("conv-1")).toBe("hello otis");
 
     // Stands in for the turn runner removing the entry once its commit has succeeded.
-    remove_unsent_prompt(user.user_id, "conv-1");
+    remove_unsent_prompt("conv-1");
     window.dispatchEvent(new Event("pagehide"));
 
-    expect(read_unsent_prompt(user.user_id, "conv-1")).toBeNull();
+    expect(read_unsent_prompt("conv-1")).toBeNull();
   });
 
   it("shows a notice and starts no turn when there is no api key", async () => {
@@ -434,7 +436,7 @@ describe("prompt_box — send", () => {
   });
 
   it('a Send with the textarea holding "  hello  " calls start_conversation_turn with user_prompt "hello"', async () => {
-    const user = create_user("Robin");
+    create_user("Robin");
     const on_turn_started = vi.fn();
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started });
     document.body.append(prompt_box.container);
@@ -444,7 +446,7 @@ describe("prompt_box — send", () => {
     await vi.waitFor(() => expect(on_turn_started).toHaveBeenCalledTimes(1));
 
     expect(start_conversation_turn_mock).toHaveBeenCalledWith(
-      expect.objectContaining({ user_id: user.user_id, user_prompt: "hello" }),
+      expect.objectContaining({ user_prompt: "hello" }),
     );
   });
 
@@ -506,16 +508,16 @@ describe("prompt_box — Send state", () => {
   });
 
   it('a prompt box on the Conversation page whose conversation has the unsent prompt "draft" has Send enabled at construction', () => {
-    const user = create_user("Robin");
-    save_unsent_prompt(user.user_id, "conv-1", "draft");
+    create_user("Robin");
+    save_unsent_prompt("conv-1", "draft");
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
     expect(send_button_of(prompt_box).disabled).toBe(false);
   });
 
   it('a prompt box on the Conversation page whose conversation has the unsent prompt "   " has Send disabled at construction', () => {
-    const user = create_user("Robin");
+    create_user("Robin");
     // Written directly, bypassing save_unsent_prompt: it treats a whitespace-only text as an empty entry and never persists it, so this is the only way to put one in storage.
-    window.localStorage.setItem(unsent_prompts_key_prefix + user.user_id, JSON.stringify({ "conv-1": "   " }));
+    window.localStorage.setItem(unsent_prompt_key_prefix + "conv-1", "   ");
 
     const prompt_box = create_prompt_box({ get_session: () => build_session("conv-1"), on_turn_started: vi.fn() });
 

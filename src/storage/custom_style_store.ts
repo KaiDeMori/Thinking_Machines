@@ -1,5 +1,5 @@
-import { custom_styles_by_user_index_name, custom_styles_store_name } from "./indexed_db";
-import { delete_record, put_record, read_records_by_index_key } from "./seam/database_seam";
+import { custom_styles_store_name } from "./indexed_db";
+import { delete_record, put_record, read_all_records } from "./seam/database_seam";
 import {
   expect_blob,
   expect_non_empty_string,
@@ -16,7 +16,6 @@ import {
  */
 export interface Stored_custom_style {
   style_id: string;
-  user_id: string;
   world_id: string;
   display_name: string;
   /** The key that starts this style from the shelf, as hotkey_from_character returns it; absent when the style has none. */
@@ -32,7 +31,6 @@ export function mint_style_id(): string {
 
 export function build_custom_style_record(parts: {
   style_id: string;
-  user_id: string;
   world_id: string;
   display_name: string;
   hotkey: string | undefined;
@@ -42,7 +40,6 @@ export function build_custom_style_record(parts: {
 }): Stored_custom_style {
   return {
     style_id: parts.style_id,
-    user_id: parts.user_id,
     world_id: parts.world_id,
     display_name: parts.display_name,
     ...(parts.hotkey === undefined ? {} : { hotkey: parts.hotkey }),
@@ -57,7 +54,6 @@ export const validate_stored_custom_style: Record_validator<Stored_custom_style>
   const hotkey = expect_optional_non_empty_string(record.hotkey, join_field_path(field_path_prefix, "hotkey"));
   return {
     style_id: expect_non_empty_string(record.style_id, join_field_path(field_path_prefix, "style_id")),
-    user_id: expect_non_empty_string(record.user_id, join_field_path(field_path_prefix, "user_id")),
     world_id: expect_non_empty_string(record.world_id, join_field_path(field_path_prefix, "world_id")),
     display_name: expect_string(record.display_name, join_field_path(field_path_prefix, "display_name")),
     ...(hotkey === undefined ? {} : { hotkey }),
@@ -67,13 +63,8 @@ export const validate_stored_custom_style: Record_validator<Stored_custom_style>
   };
 };
 
-export async function read_custom_styles_for_user(user_id: string): Promise<Stored_custom_style[]> {
-  return read_records_by_index_key({
-    store_name: custom_styles_store_name,
-    index_name: custom_styles_by_user_index_name,
-    index_key: user_id,
-    validate: validate_stored_custom_style,
-  });
+export async function read_all_custom_styles(): Promise<Stored_custom_style[]> {
+  return read_all_records({ store_name: custom_styles_store_name, validate: validate_stored_custom_style });
 }
 
 export async function put_custom_style(record: Stored_custom_style): Promise<void> {

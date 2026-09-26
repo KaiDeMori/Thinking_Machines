@@ -20,14 +20,14 @@ import { direct_otis_tool_storage, type Otis_tool_storage } from "./otis_tool_st
 
 // One staged write of the turn, in the order Otis's tool calls produced it — staged_steps() replays this same order as store steps.
 type Staged_turn_write =
-  | { kind: "notebook_write"; user_id: string; page_title: string; content: string }
-  | { kind: "notebook_delete"; user_id: string; page_title: string }
-  | { kind: "person_information"; user_id: string; content: string }
+  | { kind: "notebook_write"; page_title: string; content: string }
+  | { kind: "notebook_delete"; page_title: string }
+  | { kind: "person_information"; content: string }
   | { kind: "history"; write: Staged_history_write };
 
 export interface Turn_write_set extends Otis_tool_storage {
-  read_history_snapshot(user_id: string, active_conversation_id: string): Promise<Conversation_history_snapshot>;
-  stage_history_effect(user_id: string, effect: Conversation_history_write_effect): void;
+  read_history_snapshot(active_conversation_id: string): Promise<Conversation_history_snapshot>;
+  stage_history_effect(effect: Conversation_history_write_effect): void;
   staged_steps(): Storage_transaction_step[];
 }
 
@@ -35,51 +35,50 @@ export interface Turn_write_set extends Otis_tool_storage {
 export function create_turn_write_set(): Turn_write_set {
   const staged_writes: Staged_turn_write[] = [];
 
-  async function read_notebook_pages(user_id: string): Promise<Record<string, string>> {
-    const pages = { ...(await direct_otis_tool_storage.read_notebook_pages(user_id)) };
+  async function read_notebook_pages(): Promise<Record<string, string>> {
+    const pages = { ...(await direct_otis_tool_storage.read_notebook_pages()) };
     for (const write of staged_writes) {
-      if (write.kind === "notebook_write" && write.user_id === user_id) {
+      if (write.kind === "notebook_write") {
         pages[write.page_title] = write.content;
-      } else if (write.kind === "notebook_delete" && write.user_id === user_id) {
+      } else if (write.kind === "notebook_delete") {
         delete pages[write.page_title];
       }
     }
     return pages;
   }
 
-  async function apply_notebook_effect(user_id: string, effect: Notebook_effect): Promise<void> {
+  async function apply_notebook_effect(effect: Notebook_effect): Promise<void> {
     if (effect.kind === "write") {
-      staged_writes.push({ kind: "notebook_write", user_id, page_title: effect.page_title, content: effect.content });
+      staged_writes.push({ kind: "notebook_write", page_title: effect.page_title, content: effect.content });
     } else if (effect.kind === "delete") {
-      staged_writes.push({ kind: "notebook_delete", user_id, page_title: effect.page_title });
+      staged_writes.push({ kind: "notebook_delete", page_title: effect.page_title });
     }
   }
 
-  async function write_person_information(user_id: string, content: string): Promise<void> {
-    staged_writes.push({ kind: "person_information", user_id, content });
+  async function write_person_information(content: string): Promise<void> {
+    staged_writes.push({ kind: "person_information", content });
   }
 
   async function read_history_snapshot(
-    user_id: string,
     active_conversation_id: string,
   ): Promise<Conversation_history_snapshot> {
-    const snapshot = await read_conversation_history_snapshot(user_id, active_conversation_id);
+    const snapshot = await read_conversation_history_snapshot(active_conversation_id);
     const history_writes = staged_writes.flatMap((write) => (write.kind === "history" ? [write.write] : []));
     return apply_staged_history_writes(snapshot, history_writes);
   }
 
   // A "new" category target is resolved into a record at staging time and staged as its own creation, so a later tool call in the same turn — its read going through read_history_snapshot — finds the category by name as "existing".
-  function stage_category_target(user_id: string, target: Category_target): string {
+  function stage_category_target(target: Category_target): string {
     if (target.kind === "existing") return target.category_id;
-    const category = build_category_record(user_id, target.name);
+    const category = build_category_record(target.name);
     staged_writes.push({ kind: "history", write: { kind: "create_category", category } });
     return category.category_id;
   }
 
-  function stage_history_effect(user_id: string, effect: Conversation_history_write_effect): void {
+  function stage_history_effect(effect: Conversation_history_write_effect): void {
     switch (effect.kind) {
       case "sort": {
-        const category_id = stage_category_target(user_id, effect.category);
+        const category_id = stage_category_target(effect.category);
         staged_writes.push({
           kind: "history",
           write: {
@@ -92,7 +91,7 @@ export function create_turn_write_set(): Turn_write_set {
         return;
       }
       case "move": {
-        const category_id = stage_category_target(user_id, effect.category);
+        const category_id = stage_category_target(effect.category);
         staged_writes.push({
           kind: "history",
           write: { kind: "move", conversation_ids: effect.conversation_ids, category_id },
@@ -114,11 +113,11 @@ export function create_turn_write_set(): Turn_write_set {
     return staged_writes.map((write) => {
       switch (write.kind) {
         case "notebook_write":
-          return write_notebook_page_step(write.user_id, write.page_title, write.content);
+          return write_notebook_page_step(write.page_title, write.content);
         case "notebook_delete":
-          return delete_notebook_page_step(write.user_id, write.page_title);
+          return delete_notebook_page_step(write.page_title);
         case "person_information":
-          return write_person_information_step(write.user_id, write.content);
+          return write_person_information_step(write.content);
         case "history":
           return to_storage_step(write.write);
       }

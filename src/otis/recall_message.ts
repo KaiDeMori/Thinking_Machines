@@ -1,6 +1,6 @@
 import type { Message_param } from "../anthropic/anthropic_types";
 import { person_information_heading } from "../storage/person_information_store";
-import type { Otis_user_context } from "./otis_user_context";
+import type { Recall_context } from "./recall_context";
 import { escape_shown_in_chat_markers } from "./shown_in_chat";
 
 const empty_state_placeholder = "(empty — nothing written here yet)";
@@ -8,12 +8,12 @@ const empty_state_placeholder = "(empty — nothing written here yet)";
 const person_notes_tag = "my_notes_on_this_person";
 
 // Rendered fresh from the stores at request-composition time, appended only when it changed, and then stored inside that turn's transcript, so the conversation stays append-only.
-export function render_recall_message(user_context: Otis_user_context): Message_param | null {
-  const page_titles = user_context.notebook_page_titles ?? [];
-  if (user_context.person_information === null && page_titles.length === 0) return null;
+export function render_recall_message(recall_context: Recall_context): Message_param | null {
+  const page_titles = recall_context.notebook_page_titles ?? [];
+  if (recall_context.person_information === null && page_titles.length === 0) return null;
 
   const content = [
-    render_tag_section(person_notes_tag, render_person_section(user_context.person_information)),
+    render_tag_section(person_notes_tag, render_person_section(recall_context.person_information)),
     render_tag_section("my_notebook_pages", render_pages_section(page_titles)),
   ].join("\n\n");
 

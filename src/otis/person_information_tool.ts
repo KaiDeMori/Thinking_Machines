@@ -54,19 +54,19 @@ export function evaluate_person_information_tool(
   };
 }
 
-export function create_person_information_dispatch(user_id: string, tool_storage: Otis_tool_storage): Tool_dispatch {
+export function create_person_information_dispatch(tool_storage: Otis_tool_storage): Tool_dispatch {
   return async (tool_use) => {
     const { result, effect } = evaluate_person_information_tool(tool_use);
     if (effect.kind === "write") {
-      await tool_storage.write_person_information(user_id, effect.content);
+      await tool_storage.write_person_information(effect.content);
     }
     return result;
   };
 }
 
-export function person_information_tool_bundle(user_id: string, tool_storage: Otis_tool_storage): Tool_bundle {
+export function person_information_tool_bundle(tool_storage: Otis_tool_storage): Tool_bundle {
   return {
     tools: [person_information_tool],
-    dispatch: create_person_information_dispatch(user_id, tool_storage),
+    dispatch: create_person_information_dispatch(tool_storage),
   };
 }

@@ -7,12 +7,8 @@ import {
 } from "../conversation_history/shelf";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
-import { read_categories_for_user } from "../storage/conversation_category_store";
-import {
-  delete_conversation,
-  read_conversations_for_user,
-  type Stored_conversation,
-} from "../storage/conversation_store";
+import { read_all_categories } from "../storage/conversation_category_store";
+import { delete_conversation, read_all_conversations, type Stored_conversation } from "../storage/conversation_store";
 import { read_folded_categories, set_category_folded } from "../storage/folded_categories_store";
 import { set_active_conversation_id } from "../storage/active_conversation_id_store";
 import { read_current_user } from "../storage/user_store";
@@ -48,10 +44,7 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
   const shelf_heading = document.createElement("h2");
   shelf_heading.textContent = text.home.previous_conversations_heading;
 
-  const [conversations, categories] = await Promise.all([
-    read_conversations_for_user(current_user.user_id),
-    read_categories_for_user(current_user.user_id),
-  ]);
+  const [conversations, categories] = await Promise.all([read_all_conversations(), read_all_categories()]);
   const regions = build_shelf_regions(conversations, categories);
   const folded_category_ids = read_folded_categories();
   const row_context: Shelf_row_context = {

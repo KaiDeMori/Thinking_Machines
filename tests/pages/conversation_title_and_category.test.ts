@@ -6,25 +6,23 @@ import { UI_strings_english } from "@src/localisation/UI_strings_english";
 
 vi.mock("@src/storage/conversation_category_store", async (import_original) => ({
   ...(await import_original<typeof import("@src/storage/conversation_category_store")>()),
-  read_categories_for_user: vi.fn(async () => []),
+  read_all_categories: vi.fn(async () => []),
 }));
 
-const { read_categories_for_user } = await import("@src/storage/conversation_category_store");
+const { read_all_categories } = await import("@src/storage/conversation_category_store");
 const { create_conversation_title_and_category } = await import("@src/pages/conversation_title_and_category");
 const { create_user } = await import("@src/storage/user_store");
 
-const read_categories_for_user_mock = vi.mocked(read_categories_for_user);
+const read_all_categories_mock = vi.mocked(read_all_categories);
 
 const physics: Stored_conversation_category = {
   category_id: "k1",
-  user_id: "u1",
   name: "Physics",
   created_at: "2026-03-12T12:00:00.000Z",
 };
 
 const history: Stored_conversation_category = {
   category_id: "k2",
-  user_id: "u1",
   name: "History",
   created_at: "2026-03-12T13:00:00.000Z",
 };
@@ -32,7 +30,6 @@ const history: Stored_conversation_category = {
 function unsorted_conversation(): Stored_conversation {
   return {
     conversation_id: "c1",
-    user_id: "u1",
     intent_id: "discuss",
     created_at: "2026-03-12T12:00:00.000Z",
     conversation_opening: { role: "user", content: "opening" },
@@ -63,8 +60,8 @@ describe("conversation_title_and_category", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     create_user("Robin");
-    read_categories_for_user_mock.mockReset();
-    read_categories_for_user_mock.mockResolvedValue([physics, history]);
+    read_all_categories_mock.mockReset();
+    read_all_categories_mock.mockResolvedValue([physics, history]);
   });
 
   it("shows the title and the category name of a sorted conversation", async () => {
@@ -74,7 +71,15 @@ describe("conversation_title_and_category", () => {
     expect(title_line_of(title_and_category.element).textContent).toBe("Tides");
     expect(title_line_of(title_and_category.element).hidden).toBe(false);
     expect(category_line_of(title_and_category.element).textContent).toBe("Physics");
-    expect(read_categories_for_user_mock).toHaveBeenCalledWith("u1");
+  });
+
+  it("sets the category line's text to Unsorted when no category is stored", async () => {
+    read_all_categories_mock.mockResolvedValue([]);
+    const title_and_category = create_conversation_title_and_category();
+
+    await title_and_category.show_title_and_category(sorted_conversation("Tides", "x"));
+
+    expect(category_line_of(title_and_category.element).textContent).toBe(UI_strings_english.home.unsorted_heading);
   });
 
   it("names each line in its tooltip and carries the whole text beneath", async () => {
@@ -109,10 +114,10 @@ describe("conversation_title_and_category", () => {
 
     expect(title_line_of(title_and_category.element).hidden).toBe(true);
     expect(category_line_of(title_and_category.element).textContent).toBe(UI_strings_english.home.unsorted_heading);
-    expect(read_categories_for_user_mock).not.toHaveBeenCalled();
+    expect(read_all_categories_mock).not.toHaveBeenCalled();
   });
 
-  it("counts a category_id that names no category of the user as unsorted", async () => {
+  it("counts a category_id that names no stored category as unsorted", async () => {
     const title_and_category = create_conversation_title_and_category();
     await title_and_category.show_title_and_category(sorted_conversation("Tides", "gone"));
 

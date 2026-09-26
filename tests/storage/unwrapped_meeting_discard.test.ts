@@ -11,7 +11,7 @@ import { discard_unwrapped_meeting } from "@src/storage/unwrapped_meeting_discar
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -29,21 +29,20 @@ function turn(): Complete_meeting_turn {
   };
 }
 
-// A meeting of one turn, wrapped or not, next to the person information and one notebook page of the same user.
-async function seed_meeting_with_person_information_and_notebook(user_id: string, wrapped: boolean): Promise<void> {
+// A meeting of one turn, wrapped or not, next to the person information and one notebook page.
+async function seed_meeting_with_person_information_and_notebook(wrapped: boolean): Promise<void> {
   await commit_meeting_turn({
-    user_id,
     meeting_kind: "meet_otis",
     turn: turn(),
     closes_meeting: wrapped,
     staged_steps: [],
   });
-  await seed_person_information_and_notebook(user_id);
+  await seed_person_information_and_notebook();
 }
 
-async function seed_person_information_and_notebook(user_id: string): Promise<void> {
-  await write_person_information(user_id, "curious and warm");
-  await write_notebook_page(user_id, "Impressions", "first impressions");
+async function seed_person_information_and_notebook(): Promise<void> {
+  await write_person_information("curious and warm");
+  await write_notebook_page("Impressions", "first impressions");
 }
 
 describe("unwrapped_meeting_discard — discard_unwrapped_meeting", () => {
@@ -51,45 +50,38 @@ describe("unwrapped_meeting_discard — discard_unwrapped_meeting", () => {
     await reset_database();
   });
 
-  it("deletes an unwrapped meeting together with the user's person information and notebook, and returns null", async () => {
-    await seed_meeting_with_person_information_and_notebook("u1", false);
+  it("with no meeting stored, answers null", async () => {
+    expect(await discard_unwrapped_meeting("meet_otis")).toBeNull();
+  });
 
-    expect(await discard_unwrapped_meeting("u1", "meet_otis")).toBeNull();
+  it("deletes an unwrapped meeting together with the notebook and the person information, and returns null", async () => {
+    await seed_meeting_with_person_information_and_notebook(false);
 
-    expect(await read_meeting("u1", "meet_otis")).toBeNull();
-    expect(await read_person_information("u1")).toBeNull();
-    expect(await read_notebook("u1")).toBeNull();
+    expect(await discard_unwrapped_meeting("meet_otis")).toBeNull();
+
+    expect(await read_meeting("meet_otis")).toBeNull();
+    expect(await read_person_information()).toBeNull();
+    expect(await read_notebook()).toBeNull();
   });
 
   it("returns a wrapped meeting and leaves it, the person information, and the notebook in place", async () => {
-    await seed_meeting_with_person_information_and_notebook("u1", true);
+    await seed_meeting_with_person_information_and_notebook(true);
 
-    const surviving_meeting = await discard_unwrapped_meeting("u1", "meet_otis");
+    const surviving_meeting = await discard_unwrapped_meeting("meet_otis");
 
     expect(surviving_meeting?.wrapped).toBe(true);
     expect(surviving_meeting?.turns).toHaveLength(1);
-    expect((await read_meeting("u1", "meet_otis"))?.wrapped).toBe(true);
-    expect(await read_person_information("u1")).toBe("curious and warm");
-    expect((await read_notebook("u1"))?.pages).toEqual({ Impressions: "first impressions" });
+    expect((await read_meeting("meet_otis"))?.wrapped).toBe(true);
+    expect(await read_person_information()).toBe("curious and warm");
+    expect((await read_notebook())?.pages).toEqual({ Impressions: "first impressions" });
   });
 
   it("with no meeting record, returns null and leaves the person information and the notebook in place", async () => {
-    await seed_person_information_and_notebook("u1");
+    await seed_person_information_and_notebook();
 
-    expect(await discard_unwrapped_meeting("u1", "meet_otis")).toBeNull();
+    expect(await discard_unwrapped_meeting("meet_otis")).toBeNull();
 
-    expect(await read_person_information("u1")).toBe("curious and warm");
-    expect((await read_notebook("u1"))?.pages).toEqual({ Impressions: "first impressions" });
-  });
-
-  it("leaves another user's unwrapped meeting, person information, and notebook in place", async () => {
-    await seed_meeting_with_person_information_and_notebook("u1", false);
-    await seed_meeting_with_person_information_and_notebook("u2", false);
-
-    await discard_unwrapped_meeting("u1", "meet_otis");
-
-    expect((await read_meeting("u2", "meet_otis"))?.turns).toHaveLength(1);
-    expect(await read_person_information("u2")).toBe("curious and warm");
-    expect((await read_notebook("u2"))?.pages).toEqual({ Impressions: "first impressions" });
+    expect(await read_person_information()).toBe("curious and warm");
+    expect((await read_notebook())?.pages).toEqual({ Impressions: "first impressions" });
   });
 });

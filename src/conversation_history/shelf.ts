@@ -16,7 +16,7 @@ export interface Shelf_regions {
 
 /**
  * Groups the shelf into its two regions, whatever order the inputs arrive in.
- * A conversation whose category_id names no category of the user counts as unsorted, so nothing is ever hidden.
+ * A conversation whose category_id names none of the given categories counts as unsorted, so nothing is ever hidden.
  */
 export function build_shelf_regions(
   conversations: readonly Stored_conversation[],

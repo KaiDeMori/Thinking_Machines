@@ -16,7 +16,6 @@ import type { Stored_conversation } from "@src/storage/conversation_store";
 function conversation(conversation_id: string, extra: Partial<Stored_conversation> = {}): Stored_conversation {
   return {
     conversation_id,
-    user_id: "u1",
     intent_id: "discuss",
     created_at: "2026-03-12T12:00:00.000Z",
     conversation_opening: { role: "user", content: "opening" },
@@ -39,7 +38,6 @@ function conversation(conversation_id: string, extra: Partial<Stored_conversatio
 
 const physics: Stored_conversation_category = {
   category_id: "physics",
-  user_id: "u1",
   name: "Physics",
   created_at: "2026-02-01T12:00:00.000Z",
 };

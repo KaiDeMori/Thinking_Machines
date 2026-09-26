@@ -1,19 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-vi.mock("@src/storage/user_database_deletion", () => ({
-  delete_user_database_records: vi.fn().mockResolvedValue(undefined),
-}));
 vi.mock("@src/thinking_visuals/custom_styles", () => ({
-  load_custom_styles_for_current_user: vi.fn().mockResolvedValue(undefined),
+  load_custom_styles: vi.fn().mockResolvedValue(undefined),
 }));
 
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
 import { render_users_page } from "@src/pages/users_page";
-import { delete_user_database_records } from "@src/storage/user_database_deletion";
+import { load_custom_styles } from "@src/thinking_visuals/custom_styles";
 import { create_user, read_current_user_id, read_named_users, set_current_user } from "@src/storage/user_store";
 
 const text = UI_strings_english.users;
-const database_deletion_mock = vi.mocked(delete_user_database_records);
+const load_custom_styles_mock = vi.mocked(load_custom_styles);
 
 function render(navigate = vi.fn()): HTMLElement {
   const mount_point = document.createElement("main");
@@ -35,8 +32,7 @@ describe("users_page — render_users_page", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    database_deletion_mock.mockClear();
-    database_deletion_mock.mockResolvedValue(undefined);
+    load_custom_styles_mock.mockClear();
   });
 
   afterEach(() => {
@@ -61,7 +57,7 @@ describe("users_page — render_users_page", () => {
     expect(robin_delete.title).toBe(text.delete_user);
   });
 
-  it("clicking an entry sets it current and navigates Home", () => {
+  it("clicking an entry sets it current, reloads the custom styles cache, and navigates Home", () => {
     const robin = create_user("Robin");
     create_user("Sam");
     const navigate = vi.fn();
@@ -70,6 +66,7 @@ describe("users_page — render_users_page", () => {
     entry_named(mount_point, "Robin").click();
 
     expect(read_current_user_id()).toBe(robin.user_id);
+    expect(load_custom_styles_mock).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith({ name: "home" });
   });
 
@@ -83,13 +80,12 @@ describe("users_page — render_users_page", () => {
     delete_button_for(mount_point, "Robin").click();
     await Promise.resolve();
 
-    expect(database_deletion_mock).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
     expect(mount_point.querySelectorAll(".users-list__row")).toHaveLength(2);
   });
 
   it("an accepted confirm on a non-current user calls delete_user and re-renders without that row", async () => {
-    const robin = create_user("Robin");
+    create_user("Robin");
     create_user("Sam");
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const navigate = vi.fn();
@@ -98,7 +94,6 @@ describe("users_page — render_users_page", () => {
     delete_button_for(mount_point, "Robin").click();
 
     await vi.waitFor(() => expect(mount_point.querySelectorAll(".users-list__row")).toHaveLength(1));
-    expect(database_deletion_mock).toHaveBeenCalledWith(robin.user_id);
     expect(navigate).not.toHaveBeenCalled();
     expect(read_named_users().map((user) => user.username)).toEqual(["Sam"]);
     expect(entry_named(mount_point, "Sam")).toBeTruthy();

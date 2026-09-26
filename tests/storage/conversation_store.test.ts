@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   append_turn_step,
   compare_by_created_at,
-  count_conversations_for_user,
+  count_conversations,
   create_conversation,
   Conversation_absent_error,
   delete_conversation,
@@ -13,19 +13,20 @@ import {
   move_conversations,
   read_active_conversation,
   read_conversation_by_id,
-  read_conversations_for_user,
+  read_all_conversations,
   remove_awaiting_reply_turns,
   sort_conversation,
   sort_conversation_step,
   Turn_absent_error,
   update_conversation_intent,
+  validate_stored_conversation,
   type Stored_conversation,
   type Stored_turn,
 } from "@src/storage/conversation_store";
 import {
   conversation_categories_store_name,
   conversations_store_name,
-  open_thinking_machines_database,
+  open_personal_data_database,
   tool_results_store_name,
 } from "@src/storage/indexed_db";
 import { run_storage_transaction_steps } from "@src/storage/seam/database_seam";
@@ -58,9 +59,32 @@ describe("conversation_store — compare_by_created_at", () => {
   });
 });
 
+describe("conversation_store — validate_stored_conversation", () => {
+  function record_of(conversation_id: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      conversation_id,
+      intent_id: "learn_about",
+      created_at: "2026-01-01T00:00:00.000Z",
+      conversation_opening: { role: "user", content: "opening" },
+      turns: [],
+      ...extra,
+    };
+  }
+
+  it("answers a record deep-equal to its input, when the input carries no user_id", () => {
+    const input = record_of("c1");
+    expect(validate_stored_conversation(input)).toEqual(input);
+  });
+
+  it("drops a user_id the stored record still carries", () => {
+    const validated = validate_stored_conversation(record_of("c1", { user_id: "u1" }));
+    expect(Object.hasOwn(validated, "user_id")).toBe(false);
+  });
+});
+
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -68,7 +92,7 @@ async function reset_database(): Promise<void> {
 }
 
 async function put_raw_record(store_name: string, record: unknown): Promise<void> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(store_name, "readwrite");
@@ -82,7 +106,7 @@ async function put_raw_record(store_name: string, record: unknown): Promise<void
 }
 
 async function get_raw_record(store_name: string, key: IDBValidKey): Promise<unknown> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     return await new Promise<unknown>((resolve, reject) => {
       const transaction = database.transaction(store_name, "readonly");
@@ -96,7 +120,7 @@ async function get_raw_record(store_name: string, key: IDBValidKey): Promise<unk
 }
 
 async function get_all_raw_records(store_name: string): Promise<unknown[]> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     return await new Promise<unknown[]>((resolve, reject) => {
       const transaction = database.transaction(store_name, "readonly");
@@ -112,7 +136,6 @@ async function get_all_raw_records(store_name: string): Promise<unknown[]> {
 function raw_conversation(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     conversation_id: "conversation-1",
-    user_id: "user-1",
     intent_id: "discuss",
     created_at: "2026-01-01T00:00:00.000Z",
     conversation_opening: { role: "user", content: "opening" },
@@ -135,7 +158,6 @@ function raw_turn(overrides: Record<string, unknown> = {}): Record<string, unkno
 function raw_category(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     category_id: "category-1",
-    user_id: "user-1",
     name: "Category",
     created_at: "2026-01-01T00:00:00.000Z",
     ...overrides,
@@ -212,15 +234,14 @@ describe("conversation_store — database", () => {
       expect(received_failures).toHaveLength(0);
     });
 
-    it("read_conversations_for_user and count_conversations_for_user return empty for a user with no conversations", async () => {
-      expect(await read_conversations_for_user("user-none")).toEqual([]);
-      expect(await count_conversations_for_user("user-none")).toBe(0);
+    it("read_all_conversations and count_conversations answer empty and 0 with nothing stored", async () => {
+      expect(await read_all_conversations()).toEqual([]);
+      expect(await count_conversations()).toBe(0);
     });
 
     it("create_conversation stores the record, returns it, and read_conversation_by_id reads it back", async () => {
       const conversation = await create_conversation({
         conversation_id: "conversation-created",
-        user_id: "user-1",
         intent_id: "discuss",
         conversation_opening: { role: "user", content: "opening" } as Message_param,
       });
@@ -228,39 +249,38 @@ describe("conversation_store — database", () => {
 
       const read_back = await read_conversation_by_id("conversation-created");
       expect(read_back?.conversation_id).toBe("conversation-created");
-      expect(read_back?.user_id).toBe("user-1");
       expect(read_back?.intent_id).toBe("discuss");
       expect(read_back?.conversation_opening).toEqual({ role: "user", content: "opening" });
       expect(read_back?.turns).toEqual([]);
     });
 
-    it("read_conversations_for_user returns one user's conversations only, sorted by created_at oldest first", async () => {
-      await put_raw_record(
-        conversations_store_name,
-        raw_conversation({ conversation_id: "conversation-u1-b", user_id: "user-1", created_at: "2026-02-01T00:00:00.000Z" }),
-      );
-      await put_raw_record(
-        conversations_store_name,
-        raw_conversation({ conversation_id: "conversation-u1-a", user_id: "user-1", created_at: "2026-01-01T00:00:00.000Z" }),
-      );
-      await put_raw_record(
-        conversations_store_name,
-        raw_conversation({ conversation_id: "conversation-u2", user_id: "user-2", created_at: "2026-01-15T00:00:00.000Z" }),
-      );
+    it("the raw record create_conversation writes has exactly the keys conversation_id, intent_id, created_at, conversation_opening, and turns", async () => {
+      await create_conversation({
+        conversation_id: "c1",
+        intent_id: "learn_about",
+        conversation_opening: { role: "user", content: "opening" } as Message_param,
+      });
 
-      const conversations = await read_conversations_for_user("user-1");
-      expect(conversations.map((conversation) => conversation.conversation_id)).toEqual([
-        "conversation-u1-a",
-        "conversation-u1-b",
-      ]);
+      const raw = (await get_raw_record(conversations_store_name, "c1")) as Record<string, unknown>;
+      expect(Object.keys(raw).sort()).toEqual(
+        ["conversation_id", "intent_id", "created_at", "conversation_opening", "turns"].sort(),
+      );
     });
 
-    it("read_conversations_for_user and count_conversations_for_user raise a Storage_failure for an empty user_id, calling the halt handler once each", async () => {
-      await expect(read_conversations_for_user("")).rejects.toBeInstanceOf(Storage_failure);
-      expect(received_failures).toHaveLength(1);
+    it("read_all_conversations answers every stored conversation, oldest created_at first", async () => {
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id: "a", created_at: "2026-03-01T00:00:00.000Z" }));
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id: "b", created_at: "2026-01-01T00:00:00.000Z" }));
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id: "c", created_at: "2026-02-01T00:00:00.000Z" }));
 
-      await expect(count_conversations_for_user("")).rejects.toBeInstanceOf(Storage_failure);
-      expect(received_failures).toHaveLength(2);
+      const conversations = await read_all_conversations();
+      expect(conversations.map((conversation) => conversation.conversation_id)).toEqual(["b", "c", "a"]);
+    });
+
+    it("count_conversations answers the whole store's count", async () => {
+      expect(await count_conversations()).toBe(0);
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id: "a" }));
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id: "b" }));
+      expect(await count_conversations()).toBe(2);
     });
   });
 
@@ -268,7 +288,6 @@ describe("conversation_store — database", () => {
     it("a stored conversation whose first turn has no turn_id raises a Storage_failure naming turns[0].turn_id, and the halt handler is called exactly once", async () => {
       await put_raw_record(conversations_store_name, {
         conversation_id: "conversation-bad-turn-id",
-        user_id: "user-1",
         intent_id: "discuss",
         created_at: "2026-01-01T00:00:00.000Z",
         conversation_opening: { role: "user", content: "opening" },
@@ -282,7 +301,6 @@ describe("conversation_store — database", () => {
     it("a stored conversation whose conversation_opening is a string raises a Storage_failure naming conversation_opening", async () => {
       await put_raw_record(conversations_store_name, {
         conversation_id: "conversation-bad-opening",
-        user_id: "user-1",
         intent_id: "discuss",
         created_at: "2026-01-01T00:00:00.000Z",
         conversation_opening: "not an object",
@@ -295,7 +313,6 @@ describe("conversation_store — database", () => {
     it("a stored turn whose messages is an object rather than an array raises a Storage_failure naming turns[0].messages", async () => {
       await put_raw_record(conversations_store_name, {
         conversation_id: "conversation-bad-messages",
-        user_id: "user-1",
         intent_id: "discuss",
         created_at: "2026-01-01T00:00:00.000Z",
         conversation_opening: { role: "user", content: "opening" },
@@ -421,7 +438,6 @@ describe("conversation_store — database", () => {
       const conversation_id = "conversation-append";
       await create_conversation({
         conversation_id,
-        user_id: "user-1",
         intent_id: "discuss",
         conversation_opening: { role: "user", content: "opening" } as Message_param,
       });
@@ -713,31 +729,31 @@ describe("conversation_store — database", () => {
 
     it("removes the deleted conversation's unsent prompt", async () => {
       const conversation_id = "conversation-with-unsent-prompt";
-      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id, user_id: "user-1" }));
-      save_unsent_prompt("user-1", conversation_id, "half a thought");
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id }));
+      save_unsent_prompt(conversation_id, "half a thought");
 
       await delete_conversation(conversation_id);
 
-      expect(read_unsent_prompt("user-1", conversation_id)).toBeNull();
+      expect(read_unsent_prompt(conversation_id)).toBeNull();
     });
 
     it("leaves another conversation's unsent prompt alone", async () => {
       const conversation_id = "conversation-deleted";
-      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id, user_id: "user-1" }));
-      save_unsent_prompt("user-1", conversation_id, "gone");
-      save_unsent_prompt("user-1", "conversation-kept", "kept");
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id }));
+      save_unsent_prompt(conversation_id, "gone");
+      save_unsent_prompt("conversation-kept", "kept");
 
       await delete_conversation(conversation_id);
 
-      expect(read_unsent_prompt("user-1", "conversation-kept")).toBe("kept");
+      expect(read_unsent_prompt("conversation-kept")).toBe("kept");
     });
 
     it("touches no unsent prompt when the conversation had no record", async () => {
-      save_unsent_prompt("user-1", "conversation-elsewhere", "kept");
+      save_unsent_prompt("conversation-elsewhere", "kept");
 
       await delete_conversation("conversation-missing");
 
-      expect(read_unsent_prompt("user-1", "conversation-elsewhere")).toBe("kept");
+      expect(read_unsent_prompt("conversation-elsewhere")).toBe("kept");
     });
   });
 

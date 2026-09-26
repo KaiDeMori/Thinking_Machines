@@ -12,9 +12,11 @@ vi.mock("@src/dev/artificial_thinking_delay", () => ({
   apply_artificial_thinking_delay: vi.fn(async () => {}),
 }));
 
+vi.mock("@src/otis/run_otis_turn", () => ({ run_otis_turn: vi.fn() }));
+
 import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
-import type { Message_param } from "@src/anthropic/anthropic_types";
-import { resolve_thinking_visuals_debug_outcome } from "@src/dev/thinking_visuals_debug_mode";
+import type { Message_param, Tool_use_block } from "@src/anthropic/anthropic_types";
+import { resolve_thinking_visuals_debug_outcome, thinking_visuals_debug_mode_active } from "@src/dev/thinking_visuals_debug_mode";
 import { available_intents } from "@src/otis/otis_prose_layers";
 import {
   compose_new_user_message,
@@ -25,17 +27,23 @@ import {
   start_conversation_turn,
   to_stored_reply_status,
 } from "@src/otis/conversation_turn";
+import { run_otis_turn, type Run_otis_turn_options } from "@src/otis/run_otis_turn";
+import { compose_tool_bundles } from "@src/otis/tool_composition";
 import { reply_text_of_transcript, tool_use_ids_in_transcript_order } from "@src/otis/transcript_text";
 import {
   create_conversation,
   read_conversation_by_id,
   type Stored_turn,
 } from "@src/storage/conversation_store";
-import { set_active_conversation_pointer } from "@src/storage/session_state_store";
+import { read_notebook } from "@src/storage/notebook_store";
+import { write_person_information } from "@src/storage/person_information_store";
+import { set_active_conversation_id } from "@src/storage/active_conversation_id_store";
 import { read_unsent_prompt, save_unsent_prompt } from "@src/storage/unsent_prompt_store";
 import { create_user, set_current_user } from "@src/storage/user_store";
 
 const resolve_debug_outcome_mock = vi.mocked(resolve_thinking_visuals_debug_outcome);
+const debug_mode_active_mock = vi.mocked(thinking_visuals_debug_mode_active);
+const run_otis_turn_mock = vi.mocked(run_otis_turn);
 const discuss_intent = available_intents.find((intent) => intent.intent_id === "discuss")!;
 
 function turn_with_messages(turn_id: string, messages: Message_param[]): Stored_turn {
@@ -357,7 +365,7 @@ describe("tool_use_ids_in_transcript_order — call order, not storage order", (
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -395,7 +403,6 @@ async function seed_user_and_conversation(conversation_id: string): Promise<stri
   set_current_user(user.user_id);
   await create_conversation({
     conversation_id,
-    user_id: user.user_id,
     intent_id: "discuss",
     conversation_opening: { role: "user", content: "opening" },
   });
@@ -412,11 +419,11 @@ describe("start_conversation_turn / registered_conversation_turn — the registr
 
   it("registers a running turn as unsettled, and a second start for the same conversation does nothing", async () => {
     const conversation_id = "reg-inflight";
-    const user_id = await seed_user_and_conversation(conversation_id);
+    await seed_user_and_conversation(conversation_id);
     const pending = deferred<Otis_reply_outcome>();
     resolve_debug_outcome_mock.mockReturnValueOnce(pending.promise);
 
-    start_conversation_turn({ api_key: "key", user_id, conversation_id, intent: discuss_intent, user_prompt: "hello" });
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "hello" });
 
     const entry = registered_conversation_turn(conversation_id);
     expect(entry).not.toBeNull();
@@ -424,7 +431,7 @@ describe("start_conversation_turn / registered_conversation_turn — the registr
     // Waits until the turn has genuinely reached the model call and is in flight, so the second start below finds it unsettled rather than racing it.
     await vi.waitFor(() => expect(resolve_debug_outcome_mock).toHaveBeenCalledTimes(1));
 
-    start_conversation_turn({ api_key: "key", user_id, conversation_id, intent: discuss_intent, user_prompt: "ignored" });
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "ignored" });
     expect(resolve_debug_outcome_mock).toHaveBeenCalledTimes(1);
     expect(registered_conversation_turn(conversation_id)).toBe(entry);
 
@@ -434,10 +441,10 @@ describe("start_conversation_turn / registered_conversation_turn — the registr
 
   it("a reply_ready turn deletes the registry entry once it settles", async () => {
     const conversation_id = "reg-ready-delete";
-    const user_id = await seed_user_and_conversation(conversation_id);
+    await seed_user_and_conversation(conversation_id);
     resolve_debug_outcome_mock.mockResolvedValueOnce(reply_ready_outcome());
 
-    start_conversation_turn({ api_key: "key", user_id, conversation_id, intent: discuss_intent, user_prompt: "hello" });
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "hello" });
     const entry = registered_conversation_turn(conversation_id)!;
     const result = await entry.result;
 
@@ -447,10 +454,10 @@ describe("start_conversation_turn / registered_conversation_turn — the registr
 
   it("a failure keeps its entry registered and settled until dismissed", async () => {
     const conversation_id = "reg-failure-keeps";
-    const user_id = await seed_user_and_conversation(conversation_id);
+    await seed_user_and_conversation(conversation_id);
     resolve_debug_outcome_mock.mockResolvedValueOnce(context_exhausted_outcome());
 
-    start_conversation_turn({ api_key: "key", user_id, conversation_id, intent: discuss_intent, user_prompt: "hello" });
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "hello" });
     await registered_conversation_turn(conversation_id)!.result;
 
     const settled_entry = registered_conversation_turn(conversation_id);
@@ -467,15 +474,15 @@ describe("start_conversation_turn / registered_conversation_turn — the registr
 
   it("a start after a settled failure replaces the entry with a new run", async () => {
     const conversation_id = "reg-replace";
-    const user_id = await seed_user_and_conversation(conversation_id);
+    await seed_user_and_conversation(conversation_id);
     resolve_debug_outcome_mock.mockResolvedValueOnce(context_exhausted_outcome());
 
-    start_conversation_turn({ api_key: "key", user_id, conversation_id, intent: discuss_intent, user_prompt: "first" });
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "first" });
     const first_entry = registered_conversation_turn(conversation_id)!;
     await first_entry.result;
 
     resolve_debug_outcome_mock.mockResolvedValueOnce(reply_ready_outcome());
-    start_conversation_turn({ api_key: "key", user_id, conversation_id, intent: discuss_intent, user_prompt: "second" });
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "second" });
 
     const second_entry = registered_conversation_turn(conversation_id);
     expect(second_entry).not.toBe(first_entry);
@@ -493,11 +500,11 @@ describe("start_conversation_turn — the commit", () => {
 
   it("a reply_ready outcome commits the turn as ready_to_reveal and removes the unsent prompt", async () => {
     const conversation_id = "commit-ready";
-    const user_id = await seed_user_and_conversation(conversation_id);
-    save_unsent_prompt(user_id, conversation_id, "hello");
+    await seed_user_and_conversation(conversation_id);
+    save_unsent_prompt(conversation_id, "hello");
     resolve_debug_outcome_mock.mockResolvedValueOnce(reply_ready_outcome());
 
-    start_conversation_turn({ api_key: "key", user_id, conversation_id, intent: discuss_intent, user_prompt: "hello" });
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "hello" });
     const result = await registered_conversation_turn(conversation_id)!.result;
 
     expect(result).toEqual({ kind: "reply_ready" });
@@ -509,37 +516,36 @@ describe("start_conversation_turn — the commit", () => {
       messages: [{ role: "user", content: "hello" }, { role: "assistant", content: "an answer" }],
       message_id: "msg-1",
     });
-    expect(read_unsent_prompt(user_id, conversation_id)).toBeNull();
+    expect(read_unsent_prompt(conversation_id)).toBeNull();
   });
 
   it("any outcome other than reply_ready stores nothing, and the unsent prompt stays", async () => {
     const conversation_id = "commit-failure";
-    const user_id = await seed_user_and_conversation(conversation_id);
-    save_unsent_prompt(user_id, conversation_id, "hello");
+    await seed_user_and_conversation(conversation_id);
+    save_unsent_prompt(conversation_id, "hello");
     resolve_debug_outcome_mock.mockResolvedValueOnce(context_exhausted_outcome());
 
-    start_conversation_turn({ api_key: "key", user_id, conversation_id, intent: discuss_intent, user_prompt: "hello" });
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "hello" });
     const result = await registered_conversation_turn(conversation_id)!.result;
 
     expect(result).toEqual({ kind: "reply_failed", reply_status: { status: "context_exhausted" } });
     expect((await read_conversation_by_id(conversation_id))?.turns).toEqual([]);
-    expect(read_unsent_prompt(user_id, conversation_id)).toBe("hello");
+    expect(read_unsent_prompt(conversation_id)).toBe("hello");
   });
 
   it("reads the conversation by id, not through the active-conversation pointer, which may point elsewhere", async () => {
     const conversation_id = "commit-pointer-a";
     const other_conversation_id = "commit-pointer-b";
-    const user_id = await seed_user_and_conversation(conversation_id);
+    await seed_user_and_conversation(conversation_id);
     await create_conversation({
       conversation_id: other_conversation_id,
-      user_id,
       intent_id: "discuss",
       conversation_opening: { role: "user", content: "opening" },
     });
-    set_active_conversation_pointer(other_conversation_id);
+    set_active_conversation_id(other_conversation_id);
     resolve_debug_outcome_mock.mockResolvedValueOnce(reply_ready_outcome());
 
-    start_conversation_turn({ api_key: "key", user_id, conversation_id, intent: discuss_intent, user_prompt: "hello" });
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "hello" });
     await registered_conversation_turn(conversation_id)!.result;
 
     expect((await read_conversation_by_id(conversation_id))?.turns).toHaveLength(1);
@@ -547,11 +553,10 @@ describe("start_conversation_turn — the commit", () => {
   });
 
   it("an absent conversation resolves to could_not_complete, naming it, and stores nothing", async () => {
-    const user_id = await seed_user_and_conversation("commit-absent-seed");
+    await seed_user_and_conversation("commit-absent-seed");
 
     start_conversation_turn({
       api_key: "key",
-      user_id,
       conversation_id: "commit-absent-missing",
       intent: discuss_intent,
       user_prompt: "hello",
@@ -567,15 +572,88 @@ describe("start_conversation_turn — the commit", () => {
     const conversation_id = "commit-no-user";
     await create_conversation({
       conversation_id,
-      user_id: "some-user",
       intent_id: "discuss",
       conversation_opening: { role: "user", content: "opening" },
     });
-    // No user created at all, so read_current_user() is null regardless of the user_id passed here.
+    // No user created at all, so read_current_user() is null regardless.
 
-    start_conversation_turn({ api_key: "key", user_id: "some-user", conversation_id, intent: discuss_intent, user_prompt: "hello" });
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "hello" });
     const result = await registered_conversation_turn(conversation_id)!.result;
 
     expect(result).toEqual({ kind: "could_not_complete", detail: "No current user for this turn." });
+  });
+});
+
+function run_otis_turn_reply_ready_outcome(): Otis_reply_outcome {
+  return {
+    status: "reply_ready",
+    reply_text: "r",
+    entries: [],
+    messages: [{ role: "assistant", content: [{ type: "text", text: "r" }] }],
+    message_id: "m1",
+  };
+}
+
+// This section bypasses debug mode so run_otis_turn is genuinely called, letting each test inspect the options it receives.
+describe("start_conversation_turn — the request handed to run_otis_turn", () => {
+  beforeEach(async () => {
+    await reset_database();
+    window.localStorage.clear();
+    debug_mode_active_mock.mockReturnValue(false);
+    run_otis_turn_mock.mockReset();
+  });
+
+  it("with otis_dio_language holding 'deutsch', run_otis_turn receives language_hint 'German'", async () => {
+    const conversation_id = "language-german";
+    await seed_user_and_conversation(conversation_id);
+    window.localStorage.setItem("otis_dio_language", "deutsch");
+    run_otis_turn_mock.mockResolvedValueOnce(run_otis_turn_reply_ready_outcome());
+
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "hi" });
+    await registered_conversation_turn(conversation_id)!.result;
+
+    expect(run_otis_turn_mock.mock.calls[0]![0].language_hint).toBe("German");
+  });
+
+  it("with otis_dio_language absent, run_otis_turn receives language_hint 'English'", async () => {
+    const conversation_id = "language-english";
+    await seed_user_and_conversation(conversation_id);
+    run_otis_turn_mock.mockResolvedValueOnce(run_otis_turn_reply_ready_outcome());
+
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "hi" });
+    await registered_conversation_turn(conversation_id)!.result;
+
+    expect(run_otis_turn_mock.mock.calls[0]![0].language_hint).toBe("English");
+  });
+
+  it("with the person information stored, run_otis_turn receives a recall_message whose content contains it", async () => {
+    const conversation_id = "recall-person-information";
+    await seed_user_and_conversation(conversation_id);
+    await write_person_information("Ada likes tides");
+    run_otis_turn_mock.mockResolvedValueOnce(run_otis_turn_reply_ready_outcome());
+
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "hi" });
+    await registered_conversation_turn(conversation_id)!.result;
+
+    const options = run_otis_turn_mock.mock.calls[0]![0];
+    expect(options.recall_message?.content).toContain("Ada likes tides");
+  });
+
+  it("a notebook_create_page tool use dispatched before run_otis_turn answers still lands, and the turn's result is reply_ready", async () => {
+    const conversation_id = "tool-call-before-reply";
+    await seed_user_and_conversation(conversation_id);
+    run_otis_turn_mock.mockImplementationOnce(async (options: Run_otis_turn_options) => {
+      const { dispatch } = compose_tool_bundles(options.tool_bundles);
+      await dispatch(
+        { type: "tool_use", id: "t1", name: "notebook_create_page", input: { page_title: "A" } } as unknown as Tool_use_block,
+      );
+      return run_otis_turn_reply_ready_outcome();
+    });
+
+    start_conversation_turn({ api_key: "key", conversation_id, intent: discuss_intent, user_prompt: "hi" });
+    const result = await registered_conversation_turn(conversation_id)!.result;
+
+    expect(result).toEqual({ kind: "reply_ready" });
+    expect((await read_notebook())?.pages).toEqual({ A: "" });
   });
 });

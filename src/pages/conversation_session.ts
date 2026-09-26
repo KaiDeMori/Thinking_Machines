@@ -14,7 +14,7 @@ export interface Conversation_session {
   persist_if_needed(): Promise<void>;
 }
 
-export function begin_new_conversation_session(user_id: string, intent: Available_intent): Conversation_session {
+export function begin_new_conversation_session(intent: Available_intent): Conversation_session {
   const conversation_id = crypto.randomUUID();
   let current_intent = intent;
   // Memoised so concurrent callers create the record once: the first call starts the creation, and every later call, including one racing it, returns the same promise instead of starting a second.
@@ -35,7 +35,6 @@ export function begin_new_conversation_session(user_id: string, intent: Availabl
         persist_promise = (async () => {
           await create_conversation({
             conversation_id,
-            user_id,
             intent_id: current_intent.intent_id,
             conversation_opening: render_conversation_opening(),
           });

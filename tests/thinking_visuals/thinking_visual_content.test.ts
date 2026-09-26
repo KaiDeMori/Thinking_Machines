@@ -1,3 +1,5 @@
+import "fake-indexeddb/auto";
+
 import { describe, it, expect, beforeEach } from "vitest";
 
 import {
@@ -5,6 +7,18 @@ import {
   parse_salient_words,
   read_listener_taste,
 } from "@src/thinking_visuals/thinking_visual_content";
+import { write_notebook_page } from "@src/storage/notebook_store";
+import { write_person_information } from "@src/storage/person_information_store";
+import { create_user } from "@src/storage/user_store";
+
+async function reset_database(): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => resolve();
+  });
+}
 
 describe("thinking_visual_content — parse_salient_words", () => {
   it("splits a one-per-line list into clean words", () => {
@@ -48,11 +62,21 @@ describe("thinking_visual_content — graceful degradation", () => {
 });
 
 describe("thinking_visual_content — read_listener_taste", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     window.localStorage.clear();
+    await reset_database();
   });
 
   it("reads no taste with no current user", async () => {
     expect(await read_listener_taste()).toBe("");
+  });
+
+  it("while a current user exists, joins the person information and the Listening page", async () => {
+    create_user("Robin");
+    await write_person_information("calm");
+    await write_notebook_page("Listening", "jazz");
+    await write_notebook_page("Other", "x");
+
+    expect(await read_listener_taste()).toBe("calm\n\njazz");
   });
 });

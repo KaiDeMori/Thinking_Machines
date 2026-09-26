@@ -20,8 +20,8 @@ export interface Composed_tools {
 }
 
 // The always-on pair every Otis turn (conversation or meet-Otis) composes alongside its intent-specific bundles.
-export function otis_tool_bundles(user_id: string, tool_storage: Otis_tool_storage): Tool_bundle[] {
-  return [notebook_tool_bundle(user_id, tool_storage), person_information_tool_bundle(user_id, tool_storage)];
+export function otis_tool_bundles(tool_storage: Otis_tool_storage): Tool_bundle[] {
+  return [notebook_tool_bundle(tool_storage), person_information_tool_bundle(tool_storage)];
 }
 
 export function compose_tool_bundles(bundles: Tool_bundle[]): Composed_tools {

@@ -11,8 +11,8 @@ import {
   person_information_store_name,
   tool_results_store_name,
 } from "@src/storage/indexed_db";
-import { session_state_key_prefix } from "@src/storage/session_state_store";
-import { unsent_prompts_key_prefix } from "@src/storage/unsent_prompt_store";
+import { expert_world_ids_storage_key } from "@src/storage/preference_store";
+import { folded_categories_storage_key } from "@src/storage/folded_categories_store";
 import {
   Storage_failure,
   clear_storage_failure_handler,
@@ -20,11 +20,11 @@ import {
 } from "@src/storage/seam/storage_failure";
 import { usage_records_storage_key } from "@src/storage/usage_records_store";
 import { users_storage_key } from "@src/storage/user_store";
+import { watch_time_by_world_storage_key } from "@src/storage/watch_time_by_world_store";
 
 function conversation_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     conversation_id: "conversation-1",
-    user_id: "u1",
     intent_id: "discuss",
     created_at: "2026-01-01T00:00:00.000Z",
     conversation_opening: {},
@@ -44,7 +44,6 @@ function conversation_record(overrides: Record<string, unknown> = {}): Record<st
 function category_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     category_id: "category-1",
-    user_id: "u1",
     name: "Category",
     created_at: "2026-01-01T00:00:00.000Z",
     ...overrides,
@@ -52,16 +51,15 @@ function category_record(overrides: Record<string, unknown> = {}): Record<string
 }
 
 function notebook_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return { user_id: "u1", pages: { "The sea": "text" }, ...overrides };
+  return { notebook_id: "notebook", pages: { "The sea": "text" }, ...overrides };
 }
 
 function person_information_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return { user_id: "u1", content: "notes", ...overrides };
+  return { person_information_id: "person_information", content: "notes", ...overrides };
 }
 
 function meeting_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    user_id: "u1",
     meeting_kind: "meet_otis",
     wrapped: false,
     created_at: "2026-01-01T00:00:00.000Z",
@@ -73,7 +71,6 @@ function meeting_record(overrides: Record<string, unknown> = {}): Record<string,
 function custom_style_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     style_id: "style-1",
-    user_id: "u1",
     world_id: "world-1",
     display_name: "Style",
     created_at: "2026-01-01T00:00:00.000Z",
@@ -138,10 +135,11 @@ function valid_state(): Persisted_state {
     local_storage: {
       [users_storage_key]: JSON.stringify([user_roster_entry()]),
       [usage_records_storage_key]: JSON.stringify([usage_record()]),
-      [`${session_state_key_prefix}u1`]: JSON.stringify({ active_conversation_id: "c1" }),
-      [`${unsent_prompts_key_prefix}u1`]: JSON.stringify({ "conversation-1": "half a thought" }),
-      "thinking_machines.current_user_id": "u1",
-      "thinking_machines.otis_model": "claude-sonnet-5",
+      [expert_world_ids_storage_key]: JSON.stringify(["clouds_in_the_sky"]),
+      [watch_time_by_world_storage_key]: JSON.stringify({ clouds_in_the_sky: 1000 }),
+      [folded_categories_storage_key]: JSON.stringify(["category-1"]),
+      "otis_dio_current_user_id": "u1",
+      "otis_dio_model": "claude-sonnet-5",
     },
   };
 }
@@ -263,6 +261,51 @@ describe("archive_validation — assert_archived_state_valid", () => {
     }
   });
 
+  it("an archived notebooks record written before this step, carrying user_id and no notebook_id, is refused naming field notebook_id", () => {
+    const state: Persisted_state = { local_storage: {}, object_stores: { notebooks: [{ user_id: "u1", pages: {} }] } };
+
+    let caught: unknown;
+    try {
+      assert_archived_state_valid(state);
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(Archive_validation_error);
+    expect((caught as Archive_validation_error).location).toBe('the archived record notebooks[0], field "notebook_id"');
+  });
+
+  it("an archived person_information record whose person_information_id names no allowed value is refused naming field person_information_id", () => {
+    const state: Persisted_state = {
+      local_storage: {},
+      object_stores: { person_information: [{ person_information_id: "other", content: "" }] },
+    };
+
+    let caught: unknown;
+    try {
+      assert_archived_state_valid(state);
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(Archive_validation_error);
+    expect((caught as Archive_validation_error).location).toBe(
+      'the archived record person_information[0], field "person_information_id"',
+    );
+  });
+
+  it("a well-formed notebooks record alongside a conversation passes", () => {
+    const state: Persisted_state = {
+      local_storage: {},
+      object_stores: {
+        notebooks: [{ notebook_id: "notebook", pages: { A: "1" } }],
+        conversations: [conversation_record()],
+      },
+    };
+
+    expect(() => assert_archived_state_valid(state)).not.toThrow();
+  });
+
   it("the index names the record's position", () => {
     const state = valid_state();
     const second_conversation = conversation_record({ conversation_id: "conversation-2" });
@@ -297,7 +340,7 @@ describe("archive_validation — assert_archived_state_valid", () => {
     expect(received_failures).toHaveLength(0);
   });
 
-  describe("the four JSON entries", () => {
+  describe("the JSON entries", () => {
     it("the user roster names the key and the field", () => {
       const state = valid_state();
       const damaged_user = user_roster_entry();
@@ -334,10 +377,9 @@ describe("archive_validation — assert_archived_state_valid", () => {
       expect(received_failures).toHaveLength(0);
     });
 
-    it("a session-state entry names the key and the field", () => {
+    it("the expert_world_ids entry names the key and the field", () => {
       const state = valid_state();
-      const key = `${session_state_key_prefix}u1`;
-      state.local_storage[key] = JSON.stringify({ active_conversation_id: 7 });
+      state.local_storage[expert_world_ids_storage_key] = JSON.stringify([5]);
 
       let caught: unknown;
       try {
@@ -347,15 +389,14 @@ describe("archive_validation — assert_archived_state_valid", () => {
       }
 
       expect(caught).toBeInstanceOf(Archive_validation_error);
-      expect((caught as Archive_validation_error).message).toContain(key);
-      expect((caught as Archive_validation_error).message).toContain('field "active_conversation_id"');
+      expect((caught as Archive_validation_error).message).toContain(expert_world_ids_storage_key);
+      expect((caught as Archive_validation_error).message).toContain('field "[0]"');
       expect(received_failures).toHaveLength(0);
     });
 
-    it("an unsent-prompts entry names the key and the field", () => {
+    it("the watch_time_by_world entry names the key and the field", () => {
       const state = valid_state();
-      const key = `${unsent_prompts_key_prefix}u1`;
-      state.local_storage[key] = JSON.stringify({ "conversation-1": 7 });
+      state.local_storage[watch_time_by_world_storage_key] = JSON.stringify({ clouds_in_the_sky: "not a number" });
 
       let caught: unknown;
       try {
@@ -365,69 +406,27 @@ describe("archive_validation — assert_archived_state_valid", () => {
       }
 
       expect(caught).toBeInstanceOf(Archive_validation_error);
-      expect((caught as Archive_validation_error).message).toContain(key);
-      expect((caught as Archive_validation_error).message).toContain('field "conversation-1"');
+      expect((caught as Archive_validation_error).message).toContain(watch_time_by_world_storage_key);
+      expect((caught as Archive_validation_error).message).toContain('field "clouds_in_the_sky"');
       expect(received_failures).toHaveLength(0);
     });
-  });
 
-  it("the session-state match is by prefix and not by exact key", () => {
-    const state = valid_state();
-    delete state.local_storage[`${session_state_key_prefix}u1`];
-    state.local_storage[session_state_key_prefix] = JSON.stringify({ active_conversation_id: 7 });
+    it("the folded_categories entry names the key and the field", () => {
+      const state = valid_state();
+      state.local_storage[folded_categories_storage_key] = JSON.stringify([""]);
 
-    let caught: unknown;
-    try {
-      assert_archived_state_valid(state);
-    } catch (error) {
-      caught = error;
-    }
+      let caught: unknown;
+      try {
+        assert_archived_state_valid(state);
+      } catch (error) {
+        caught = error;
+      }
 
-    expect(caught).toBeInstanceOf(Archive_validation_error);
-    expect((caught as Archive_validation_error).message).toContain(session_state_key_prefix);
-  });
-
-  it("the unsent-prompts match is by prefix and not by exact key", () => {
-    const state = valid_state();
-    delete state.local_storage[`${unsent_prompts_key_prefix}u1`];
-    state.local_storage[unsent_prompts_key_prefix] = JSON.stringify({ "conversation-1": 7 });
-
-    let caught: unknown;
-    try {
-      assert_archived_state_valid(state);
-    } catch (error) {
-      caught = error;
-    }
-
-    expect(caught).toBeInstanceOf(Archive_validation_error);
-    expect((caught as Archive_validation_error).message).toContain(unsent_prompts_key_prefix);
-  });
-
-  it("a legacy session-state entry carrying turn_draft still restores, since the validator only reads the fields it still declares", () => {
-    const state = valid_state();
-    state.local_storage[`${session_state_key_prefix}u1`] = JSON.stringify({
-      active_conversation_id: "c1",
-      turn_draft: "a half-written thought from before the update",
+      expect(caught).toBeInstanceOf(Archive_validation_error);
+      expect((caught as Archive_validation_error).message).toContain(folded_categories_storage_key);
+      expect((caught as Archive_validation_error).message).toContain('field "[0]"');
+      expect(received_failures).toHaveLength(0);
     });
-
-    expect(() => assert_archived_state_valid(state)).not.toThrow();
-    expect(received_failures).toHaveLength(0);
-  });
-
-  it("two valid session-state entries for two different user ids pass", () => {
-    const state = valid_state();
-    state.local_storage[`${session_state_key_prefix}u2`] = JSON.stringify({ active_conversation_id: "c2" });
-
-    expect(() => assert_archived_state_valid(state)).not.toThrow();
-    expect(received_failures).toHaveLength(0);
-  });
-
-  it("two valid unsent-prompts entries for two different user ids pass", () => {
-    const state = valid_state();
-    state.local_storage[`${unsent_prompts_key_prefix}u2`] = JSON.stringify({ "conversation-2": "another" });
-
-    expect(() => assert_archived_state_valid(state)).not.toThrow();
-    expect(received_failures).toHaveLength(0);
   });
 
   it("a JSON.parse failure of an archived JSON entry is refused, and the message names no field", () => {
@@ -449,9 +448,9 @@ describe("archive_validation — assert_archived_state_valid", () => {
 
   it("the string entries are not validated", () => {
     const state = valid_state();
-    state.local_storage["thinking_machines.current_user_id"] = "{";
-    state.local_storage["thinking_machines.otis_model"] = "nonsense";
-    state.local_storage["thinking_machines.cache_enabled"] = "maybe";
+    state.local_storage["otis_dio_current_user_id"] = "{";
+    state.local_storage["otis_dio_model"] = "nonsense";
+    state.local_storage["otis_dio_cache_enabled"] = "maybe";
 
     expect(() => assert_archived_state_valid(state)).not.toThrow();
     expect(received_failures).toHaveLength(0);
@@ -459,7 +458,7 @@ describe("archive_validation — assert_archived_state_valid", () => {
 
   it("an unknown prefixed entry is not validated", () => {
     const state = valid_state();
-    state.local_storage["thinking_machines.something_added_later"] = "{";
+    state.local_storage["otis_dio_something_added_later"] = "{";
 
     expect(() => assert_archived_state_valid(state)).not.toThrow();
     expect(received_failures).toHaveLength(0);

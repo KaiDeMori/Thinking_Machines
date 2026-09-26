@@ -19,7 +19,6 @@ async function render_conversation_start(mount_point: HTMLElement, navigate: Nav
     return;
   }
 
-  const current_user_id = current_user.user_id;
   let session: Conversation_session | null = null;
   const text = current_UI_strings();
 
@@ -40,7 +39,7 @@ async function render_conversation_start(mount_point: HTMLElement, navigate: Nav
     intent_button.type = "button";
     intent_button.textContent = text.conversation_start.intent_questions[intent.intent_id];
     intent_button.addEventListener("click", () => {
-      if (!session) session = begin_new_conversation_session(current_user_id, intent);
+      if (!session) session = begin_new_conversation_session(intent);
       else void session.set_intent(intent);
       for (const other of intent_buttons_container.querySelectorAll<HTMLButtonElement>("button")) {
         other.classList.remove("selected");

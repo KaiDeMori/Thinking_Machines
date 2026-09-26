@@ -30,7 +30,6 @@ export interface Stored_meeting_turn {
 export type Complete_meeting_turn = Stored_meeting_turn & { messages: Message_param[]; message_id: string | null };
 
 export interface Stored_meeting {
-  user_id: string;
   meeting_kind: Meeting_kind;
   wrapped: boolean;
   created_at: string;
@@ -75,7 +74,6 @@ export const validate_stored_meeting: Record_validator<Stored_meeting> = (value,
   const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
   const turns_path = join_field_path(field_path_prefix, "turns");
   return {
-    user_id: expect_non_empty_string(record.user_id, join_field_path(field_path_prefix, "user_id")),
     meeting_kind: expect_one_of(record.meeting_kind, meeting_kinds, join_field_path(field_path_prefix, "meeting_kind")),
     wrapped: expect_boolean(record.wrapped, join_field_path(field_path_prefix, "wrapped")),
     created_at: expect_non_empty_string(record.created_at, join_field_path(field_path_prefix, "created_at")),
@@ -85,13 +83,10 @@ export const validate_stored_meeting: Record_validator<Stored_meeting> = (value,
   };
 };
 
-export async function read_meeting(
-  user_id: string,
-  meeting_kind: Meeting_kind,
-): Promise<Stored_meeting | null> {
+export async function read_meeting(meeting_kind: Meeting_kind): Promise<Stored_meeting | null> {
   return read_record({
     store_name: meetings_store_name,
-    key: [user_id, meeting_kind],
+    key: meeting_kind,
     validate: validate_stored_meeting,
   });
 }
@@ -100,13 +95,12 @@ export function is_meeting_wrapped(meeting: Stored_meeting): boolean {
   return meeting.wrapped || meeting.turns.some((turn) => turn.wraps && turn.messages !== undefined);
 }
 
-function build_meeting_record(user_id: string, meeting_kind: Meeting_kind): Stored_meeting {
-  return { user_id, meeting_kind, wrapped: false, created_at: new Date().toISOString(), turns: [] };
+function build_meeting_record(meeting_kind: Meeting_kind): Stored_meeting {
+  return { meeting_kind, wrapped: false, created_at: new Date().toISOString(), turns: [] };
 }
 
 // The seam runs `change` on the record `create` returns and puts it, so the first successful turn creates the meeting record.
 export function append_meeting_turn_step(parts: {
-  user_id: string;
   meeting_kind: Meeting_kind;
   turn: Complete_meeting_turn;
   closes_meeting: boolean;
@@ -114,9 +108,9 @@ export function append_meeting_turn_step(parts: {
   return (handle, continue_with) => {
     handle.mutate_record<Stored_meeting>({
       store_name: meetings_store_name,
-      key: [parts.user_id, parts.meeting_kind],
+      key: parts.meeting_kind,
       validate: validate_stored_meeting,
-      create: () => build_meeting_record(parts.user_id, parts.meeting_kind),
+      create: () => build_meeting_record(parts.meeting_kind),
       change: (meeting) => {
         meeting.turns.push(parts.turn);
         if (parts.closes_meeting) {

@@ -11,14 +11,14 @@ The result of the workflow `persisted_shape_check` on 2026-09-25, verified again
 
 ## Result
 
-- Nothing halts. Otis 2's validators accept every shape Otis 1 writes.
+- [OBSOLETE] Nothing halts. Otis 2's validators accept every shape Otis 1 writes.
 - Two stored shapes differ from what Otis 2 reads:
   - the session state field `turn_draft`, changed after Otis 1, which Otis 2 drops;
   - the theme id `pastel`, changed between the two uploads of Otis 1, which the second upload and Otis 2 both resolve to `light`.
 - Two behaviours changed on shapes Otis 1 writes, both by decision:
   - a turn at `awaiting_reply` is removed instead of resumed;
   - an unwrapped meeting is discarded instead of resumed.
-- The Otis 1 backup archives of 2026-09-24 restore under Otis 2.
+- [OBSOLETE] The Otis 1 backup archives of 2026-09-24 restore under Otis 2.
 
 ## Findings
 
@@ -53,7 +53,7 @@ The result of the workflow `persisted_shape_check` on 2026-09-25, verified again
 ### Backup archives
 
 - The format name `OTIS_backup`, the format version 1, the file layout, the Blob references, and the set of object stores are the same in Otis 1 and Otis 2.
-- Otis 2 adds `assert_archived_state_valid` (`src/backup/archive_validation.ts`) before the overwrite question. It runs the same validators as the live read path, and they accept every Otis 1 shape, so no Otis 1 archive is refused. The agent's classification `archive_refused` describes the mechanism, one failing record refuses the whole archive, not an Otis 1 case.
+- [OBSOLETE] Otis 2 adds `assert_archived_state_valid` (`src/backup/archive_validation.ts`) before the overwrite question. It runs the same validators as the live read path, and they accept every Otis 1 shape, so no Otis 1 archive is refused. The agent's classification `archive_refused` describes the mechanism, one failing record refuses the whole archive, not an Otis 1 case.
 - A restore writes the archived records unchanged. Restored Otis 1 data therefore carries `turn_draft` and `"pastel"` exactly as the live data does.
 
 ## Coverage

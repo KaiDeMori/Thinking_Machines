@@ -5,7 +5,6 @@ import {
 } from "../storage/indexed_db";
 import type { Stored_meeting } from "../storage/meeting_store";
 import { reply_text_of_transcript } from "../otis/transcript_text";
-import { read_named_users } from "../storage/user_store";
 import { register_otis_console } from "./otis_console";
 
 async function dump_meetings(): Promise<void> {
@@ -16,15 +15,10 @@ async function format_all_meetings(): Promise<string> {
   const meetings = await read_all_meetings();
   if (meetings.length === 0) return "No meetings stored yet.";
 
-  const username_by_user_id = new Map(
-    read_named_users().map((user) => [user.user_id, user.username]),
-  );
-
   return meetings
     .map((meeting) => {
-      const owner = username_by_user_id.get(meeting.user_id) ?? "(unnamed / in-progress)";
       const wrap_state = meeting.wrapped ? "wrapped" : "open";
-      const header = `══ ${meeting.meeting_kind} — ${owner} — ${meeting.user_id} — ${meeting.turns.length} turn(s), ${wrap_state} ══`;
+      const header = `══ ${meeting.meeting_kind} — ${meeting.turns.length} turn(s), ${wrap_state} ══`;
       if (meeting.turns.length === 0) return `${header}\n(no turns yet)`;
       const turns = meeting.turns
         .map(

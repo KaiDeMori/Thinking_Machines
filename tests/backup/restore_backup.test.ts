@@ -12,7 +12,7 @@ import {
   custom_styles_store_name,
   meetings_store_name,
   notebooks_store_name,
-  open_thinking_machines_database,
+  open_personal_data_database,
   person_information_store_name,
   tool_results_store_name,
 } from "@src/storage/indexed_db";
@@ -28,7 +28,7 @@ const created_at = new Date("2026-01-01T00:00:00.000Z");
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -36,7 +36,7 @@ async function reset_database(): Promise<void> {
 }
 
 async function put_raw_record(store_name: string, record: unknown): Promise<void> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(store_name, "readwrite");
@@ -50,7 +50,7 @@ async function put_raw_record(store_name: string, record: unknown): Promise<void
 }
 
 async function get_all_raw_records(store_name: string): Promise<unknown[]> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     return await new Promise<unknown[]>((resolve, reject) => {
       const transaction = database.transaction(store_name, "readonly");
@@ -71,7 +71,6 @@ async function backup_file(state: Persisted_state, name = "OTIS_backup.zip"): Pr
 function conversation_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     conversation_id: "conversation-1",
-    user_id: "u1",
     intent_id: "discuss",
     created_at: "2026-01-01T00:00:00.000Z",
     conversation_opening: {},
@@ -91,7 +90,6 @@ function conversation_record(overrides: Record<string, unknown> = {}): Record<st
 function category_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     category_id: "category-1",
-    user_id: "u1",
     name: "Category",
     created_at: "2026-01-01T00:00:00.000Z",
     ...overrides,
@@ -99,16 +97,15 @@ function category_record(overrides: Record<string, unknown> = {}): Record<string
 }
 
 function notebook_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return { user_id: "u1", pages: { "The sea": "text" }, ...overrides };
+  return { notebook_id: "notebook", pages: { "The sea": "text" }, ...overrides };
 }
 
 function person_information_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return { user_id: "u1", content: "notes", ...overrides };
+  return { person_information_id: "person_information", content: "notes", ...overrides };
 }
 
 function meeting_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    user_id: "u1",
     meeting_kind: "meet_otis",
     wrapped: false,
     created_at: "2026-01-01T00:00:00.000Z",
@@ -120,7 +117,6 @@ function meeting_record(overrides: Record<string, unknown> = {}): Record<string,
 function custom_style_record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     style_id: "style-1",
-    user_id: "u1",
     world_id: "world-1",
     display_name: "Style",
     created_at: "2026-01-01T00:00:00.000Z",
@@ -216,7 +212,7 @@ describe("restore_backup — restore_from_backup_file", () => {
   });
 
   it("a valid archive restores, replacing the seeded state", async () => {
-    await put_raw_record(conversations_store_name, conversation_record({ conversation_id: "seeded", user_id: "u9" }));
+    await put_raw_record(conversations_store_name, conversation_record({ conversation_id: "seeded" }));
     window.localStorage.setItem(users_storage_key, "seeded-users");
 
     const outcome = await restore_from_backup_file(await backup_file(valid_state()), confirm_overwrite);
@@ -230,7 +226,7 @@ describe("restore_backup — restore_from_backup_file", () => {
   });
 
   it("a cancelled restore changes nothing", async () => {
-    const seeded_conversation = conversation_record({ conversation_id: "seeded", user_id: "u9" });
+    const seeded_conversation = conversation_record({ conversation_id: "seeded" });
     await put_raw_record(conversations_store_name, seeded_conversation);
 
     confirm_overwrite.mockReturnValue(false);
@@ -246,7 +242,7 @@ describe("restore_backup — restore_from_backup_file", () => {
     const state = valid_state();
     (state.object_stores[conversations_store_name]![0] as Record<string, unknown>).turns = [{}];
 
-    const seeded_conversation = conversation_record({ conversation_id: "seeded", user_id: "u9" });
+    const seeded_conversation = conversation_record({ conversation_id: "seeded" });
     await put_raw_record(conversations_store_name, seeded_conversation);
     window.localStorage.setItem(users_storage_key, "seeded-users");
 
@@ -349,12 +345,12 @@ describe("restore_backup — restore_from_backup_file", () => {
 
   it("the string entries survive a restore unvalidated", async () => {
     const state = valid_state();
-    state.local_storage["thinking_machines.otis_model"] = "nonsense";
+    state.local_storage["otis_dio_model"] = "nonsense";
 
     const outcome = await restore_from_backup_file(await backup_file(state), confirm_overwrite);
 
     expect(outcome).toBe("restored");
-    expect(window.localStorage.getItem("thinking_machines.otis_model")).toBe("nonsense");
+    expect(window.localStorage.getItem("otis_dio_model")).toBe("nonsense");
   });
 
   it("the restored ledger is the one the store reads", async () => {

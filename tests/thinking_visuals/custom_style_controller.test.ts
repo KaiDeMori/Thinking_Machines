@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@src/thinking_visuals/custom_style_dialog", () => ({ open_custom_style_dialog: vi.fn() }));
-vi.mock("@src/thinking_visuals/custom_style_user", () => ({ resolve_custom_style_user_id: () => "u1" }));
 vi.mock("@src/thinking_visuals/custom_styles", async (import_original) => {
   const actual = await import_original<typeof import("@src/thinking_visuals/custom_styles")>();
   return {

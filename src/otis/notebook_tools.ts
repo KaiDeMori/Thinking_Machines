@@ -103,17 +103,17 @@ export function evaluate_notebook_tool(
   }
 }
 
-export function create_notebook_dispatch(user_id: string, tool_storage: Otis_tool_storage): Tool_dispatch {
+export function create_notebook_dispatch(tool_storage: Otis_tool_storage): Tool_dispatch {
   return async (tool_use) => {
-    const pages = await tool_storage.read_notebook_pages(user_id);
+    const pages = await tool_storage.read_notebook_pages();
     const { result, effect } = evaluate_notebook_tool(pages, tool_use);
-    if (effect.kind !== "none") await tool_storage.apply_notebook_effect(user_id, effect);
+    if (effect.kind !== "none") await tool_storage.apply_notebook_effect(effect);
     return result;
   };
 }
 
-export function notebook_tool_bundle(user_id: string, tool_storage: Otis_tool_storage): Tool_bundle {
-  return { tools: notebook_tools, dispatch: create_notebook_dispatch(user_id, tool_storage) };
+export function notebook_tool_bundle(tool_storage: Otis_tool_storage): Tool_bundle {
+  return { tools: notebook_tools, dispatch: create_notebook_dispatch(tool_storage) };
 }
 
 function has_page(pages: Record<string, string>, page_title: string): boolean {

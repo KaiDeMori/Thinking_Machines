@@ -105,7 +105,7 @@ describe("evaluate_notebook_tool", () => {
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -118,27 +118,27 @@ describe("create_notebook_dispatch — the meeting's direct writes land immediat
   });
 
   it("a dispatched notebook_create_page writes the page to storage at once, with no turn to commit it", async () => {
-    const dispatch = create_notebook_dispatch("u1", direct_otis_tool_storage);
+    const dispatch = create_notebook_dispatch(direct_otis_tool_storage);
     await dispatch(call("notebook_create_page", { page_title: "First words" }));
-    expect((await read_notebook("u1"))?.pages).toEqual({ "First words": "" });
+    expect((await read_notebook())?.pages).toEqual({ "First words": "" });
   });
 
   it("a dispatched notebook_write_page overwrites the stored page at once", async () => {
-    await write_notebook_page("u1", "Existing", "old");
-    const dispatch = create_notebook_dispatch("u1", direct_otis_tool_storage);
+    await write_notebook_page("Existing", "old");
+    const dispatch = create_notebook_dispatch(direct_otis_tool_storage);
     await dispatch(call("notebook_write_page", { page_title: "Existing", full_page_content: "new" }));
-    expect((await read_notebook("u1"))?.pages).toEqual({ Existing: "new" });
+    expect((await read_notebook())?.pages).toEqual({ Existing: "new" });
   });
 
   it("a dispatched notebook_delete_page removes the stored page at once", async () => {
-    await write_notebook_page("u1", "Existing", "old");
-    const dispatch = create_notebook_dispatch("u1", direct_otis_tool_storage);
+    await write_notebook_page("Existing", "old");
+    const dispatch = create_notebook_dispatch(direct_otis_tool_storage);
     await dispatch(call("notebook_delete_page", { page_title: "Existing" }));
-    expect((await read_notebook("u1"))?.pages).toEqual({});
+    expect((await read_notebook())?.pages).toEqual({});
   });
 
-  it("a dispatched read sees a page written by an earlier dispatch on the same user", async () => {
-    const dispatch = create_notebook_dispatch("u1", direct_otis_tool_storage);
+  it("a dispatched read sees a page written by an earlier dispatch", async () => {
+    const dispatch = create_notebook_dispatch(direct_otis_tool_storage);
     await dispatch(call("notebook_create_page", { page_title: "Page" }));
     await dispatch(call("notebook_write_page", { page_title: "Page", full_page_content: "content" }));
     const result = await dispatch(call("notebook_read_page", { page_title: "Page" }));

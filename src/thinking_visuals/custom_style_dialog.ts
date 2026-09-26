@@ -14,7 +14,7 @@ export interface Custom_style_dialog_options {
   initial_display_name?: string;
   /** The starting hotkey, pre-filled in edit mode. */
   initial_hotkey?: string;
-  /** Every hotkey this style cannot take, mapped to the caption of the button that carries it: the shipped buttons and the user's other styles. */
+  /** Every hotkey this style cannot take, mapped to the caption of the button that carries it: the shipped buttons and every other saved style. */
   hotkey_owners: ReadonlyMap<string, string>;
 }
 

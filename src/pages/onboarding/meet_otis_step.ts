@@ -7,10 +7,11 @@ import { API_key_entry_needed } from "../API_key_entry";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
 import { render_meeting_opening } from "../../otis/meeting_opening";
-import { build_user_context_for_current_user } from "../../otis/otis_user_context";
+import { build_recall_context } from "../../otis/recall_context";
 import { realm_tool_bundle } from "../../otis/realm_tools";
 import { run_otis_turn } from "../../otis/run_otis_turn";
 import { recall_message_to_append, render_recall_message } from "../../otis/recall_message";
+import { language_hint_for_locale } from "../../localisation/language_hint";
 import { otis_tool_bundles, type Tool_bundle } from "../../otis/tool_composition";
 import {
   compose_new_user_message,
@@ -36,6 +37,7 @@ import {
   write_person_information,
 } from "../../storage/person_information_store";
 import { clear_onboarding_resume_step } from "../../storage/onboarding_resume_step_store";
+import { read_language } from "../../storage/preference_store";
 import {
   read_selected_otis_model,
   read_selected_reasoning_effort,
@@ -92,20 +94,18 @@ async function initialize_meet_otis_step(
     place_forward_step(text.common.continue, continue_to_next_step);
     return;
   }
-  const user_id = current_user.user_id;
-
   let turns: Stored_meeting_turn[] = [];
   let wrapped = false;
   let meeting_loaded = false;
   let initial_status_text = "";
   try {
-    const surviving_meeting = await discard_unwrapped_meeting(user_id, meet_otis_meeting_kind);
+    const surviving_meeting = await discard_unwrapped_meeting(meet_otis_meeting_kind);
     turns = surviving_meeting?.turns ?? [];
     wrapped = surviving_meeting !== null;
     // The discard removes the person information, so the empty creation runs after it.
-    const person_information = await read_person_information(user_id);
+    const person_information = await read_person_information();
     if (person_information === null) {
-      await write_person_information(user_id, "");
+      await write_person_information("");
     }
     meeting_loaded = true;
   } catch (caught_error) {
@@ -227,8 +227,8 @@ async function initialize_meet_otis_step(
         },
       };
       const replayed_turns = replayed_prefix_from_turns(turns);
-      const user_context = await build_user_context_for_current_user();
-      const recall_message = recall_message_to_append(render_recall_message(user_context), replayed_turns);
+      const recall_context = await build_recall_context();
+      const recall_message = recall_message_to_append(render_recall_message(recall_context), replayed_turns);
       // Only the rather-not-say turn wraps, so `wraps` selects its two-block message; a typed turn keeps the one-string message a conversation turn sends.
       const new_user_message = wraps
         ? compose_rather_not_say_user_message(user_message)
@@ -243,12 +243,12 @@ async function initialize_meet_otis_step(
           intent: otis_meet_otis_script_layer,
           notebook_stance: otis_notebook_stance_layer,
         },
-        language_hint: user_context.language_hint,
+        language_hint: language_hint_for_locale(read_language()),
         conversation_opening: render_meeting_opening(text.onboarding.meet_otis),
         recall_message,
         replayed_turns,
         new_user_message,
-        tool_bundles: [...otis_tool_bundles(user_id, write_set), realm_tool_bundle, end_meeting_bundle],
+        tool_bundles: [...otis_tool_bundles(write_set), realm_tool_bundle, end_meeting_bundle],
         model: selected_model,
         max_tokens: otis_model_max_tokens,
         reasoning_effort: selected_effort,
@@ -266,7 +266,6 @@ async function initialize_meet_otis_step(
         message_id: outcome.message_id,
       };
       await commit_meeting_turn({
-        user_id,
         meeting_kind: meet_otis_meeting_kind,
         turn: complete_turn,
         closes_meeting,

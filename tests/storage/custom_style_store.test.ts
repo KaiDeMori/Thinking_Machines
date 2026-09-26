@@ -5,13 +5,13 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   build_custom_style_record,
   mint_style_id,
-  read_custom_styles_for_user,
+  read_all_custom_styles,
   put_custom_style,
   delete_custom_style_record,
   validate_stored_custom_style,
   type Stored_custom_style,
 } from "@src/storage/custom_style_store";
-import { custom_styles_store_name, open_thinking_machines_database } from "@src/storage/indexed_db";
+import { custom_styles_store_name, open_personal_data_database } from "@src/storage/indexed_db";
 import { Record_validation_error } from "@src/storage/seam/record_validation";
 import {
   Storage_failure,
@@ -34,25 +34,19 @@ describe("custom_style_store — build_custom_style_record", () => {
   const settings = { target_cloud_count: 9 };
   const parts = {
     style_id: "s1",
-    user_id: "u1",
-    world_id: "clouds_in_the_sky",
-    display_name: "Flowery hill",
+    world_id: "fractal_clouds",
+    display_name: "Mine",
     created_at: "2026-01-01T00:00:00.000Z",
     image_blob,
     settings,
   };
 
-  it("assembles the record from its parts, without a hotkey property when the hotkey is undefined", () => {
+  it("assembles the record from its parts, with exactly the six fields when the hotkey is undefined", () => {
     const record = build_custom_style_record({ ...parts, hotkey: undefined });
-    expect(record).toEqual({
-      style_id: "s1",
-      user_id: "u1",
-      world_id: "clouds_in_the_sky",
-      display_name: "Flowery hill",
-      created_at: "2026-01-01T00:00:00.000Z",
-      image_blob,
-      settings,
-    });
+    expect(record).toEqual(parts);
+    expect(Object.keys(record).sort()).toEqual(
+      ["style_id", "world_id", "display_name", "created_at", "image_blob", "settings"].sort(),
+    );
     expect(Object.hasOwn(record, "hotkey")).toBe(false);
   });
 
@@ -65,9 +59,8 @@ describe("custom_style_store — validate_stored_custom_style", () => {
   function in_memory_custom_style(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
       style_id: "style-1",
-      user_id: "u1",
-      world_id: "clouds_in_the_sky",
-      display_name: "Flowery hill",
+      world_id: "fractal_clouds",
+      display_name: "Mine",
       created_at: "2026-01-01T00:00:00.000Z",
       image_blob: new Blob(["x"], { type: "image/avif" }),
       settings: { target_cloud_count: 9 },
@@ -85,8 +78,9 @@ describe("custom_style_store — validate_stored_custom_style", () => {
     }
   }
 
-  it("reads a record without a hotkey to an object without a hotkey property", () => {
-    expect(Object.hasOwn(validate_stored_custom_style(in_memory_custom_style()), "hotkey")).toBe(false);
+  it("answers a record deep-equal to its input", () => {
+    const input = in_memory_custom_style();
+    expect(validate_stored_custom_style(input)).toEqual(input);
   });
 
   it("reads a record's hotkey", () => {
@@ -101,7 +95,7 @@ describe("custom_style_store — validate_stored_custom_style", () => {
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -109,7 +103,7 @@ async function reset_database(): Promise<void> {
 }
 
 async function put_raw_record(store_name: string, record: unknown): Promise<void> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(store_name, "readwrite");
@@ -123,7 +117,7 @@ async function put_raw_record(store_name: string, record: unknown): Promise<void
 }
 
 async function get_raw_record(store_name: string, key: IDBValidKey): Promise<unknown> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     return await new Promise<unknown>((resolve, reject) => {
       const transaction = database.transaction(store_name, "readonly");
@@ -137,7 +131,7 @@ async function get_raw_record(store_name: string, key: IDBValidKey): Promise<unk
 }
 
 async function get_all_raw_records(store_name: string): Promise<unknown[]> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     return await new Promise<unknown[]>((resolve, reject) => {
       const transaction = database.transaction(store_name, "readonly");
@@ -153,9 +147,8 @@ async function get_all_raw_records(store_name: string): Promise<unknown[]> {
 function raw_custom_style(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     style_id: "style-1",
-    user_id: "u1",
-    world_id: "clouds_in_the_sky",
-    display_name: "Flowery hill",
+    world_id: "fractal_clouds",
+    display_name: "Mine",
     created_at: "2026-01-01T00:00:00.000Z",
     image_blob: new Blob(["x"], { type: "image/avif" }),
     settings: { target_cloud_count: 9 },
@@ -187,15 +180,10 @@ describe("custom_style_store — database", () => {
     clear_storage_failure_handler();
   });
 
-  describe("read_custom_styles_for_user", () => {
+  describe("read_all_custom_styles", () => {
     it("returns the empty list when nothing is stored, and the halt handler is not called", async () => {
-      expect(await read_custom_styles_for_user("u1")).toEqual([]);
+      expect(await read_all_custom_styles()).toEqual([]);
       expect(received_failures).toHaveLength(0);
-    });
-
-    it("rejects with a Storage_failure for an empty user_id, calling the halt handler once — the second cross-user path closed", async () => {
-      await expect(read_custom_styles_for_user("")).rejects.toBeInstanceOf(Storage_failure);
-      expect(received_failures).toHaveLength(1);
     });
   });
 
@@ -206,7 +194,7 @@ describe("custom_style_store — database", () => {
       await put_raw_record(custom_styles_store_name, seed);
       const stored_before = await get_raw_record(custom_styles_store_name, "style-1");
 
-      await expect_storage_failure_naming_field(read_custom_styles_for_user("u1"), "image_blob");
+      await expect_storage_failure_naming_field(read_all_custom_styles(), "image_blob");
       expect(received_failures).toHaveLength(1);
       expect(await get_raw_record(custom_styles_store_name, "style-1")).toEqual(stored_before);
     });
@@ -217,7 +205,7 @@ describe("custom_style_store — database", () => {
       await put_raw_record(custom_styles_store_name, seed);
       const stored_before = await get_raw_record(custom_styles_store_name, "style-1");
 
-      await expect_storage_failure_naming_field(read_custom_styles_for_user("u1"), "image_blob");
+      await expect_storage_failure_naming_field(read_all_custom_styles(), "image_blob");
       expect(received_failures).toHaveLength(1);
       expect(await get_raw_record(custom_styles_store_name, "style-1")).toEqual(stored_before);
     });
@@ -227,7 +215,7 @@ describe("custom_style_store — database", () => {
       await put_raw_record(custom_styles_store_name, seed);
       const stored_before = await get_raw_record(custom_styles_store_name, "");
 
-      await expect_storage_failure_naming_field(read_custom_styles_for_user("u1"), "style_id");
+      await expect_storage_failure_naming_field(read_all_custom_styles(), "style_id");
       expect(received_failures).toHaveLength(1);
       expect(await get_raw_record(custom_styles_store_name, "")).toEqual(stored_before);
     });
@@ -238,7 +226,7 @@ describe("custom_style_store — database", () => {
       await put_raw_record(custom_styles_store_name, seed);
       const stored_before = await get_raw_record(custom_styles_store_name, "style-1");
 
-      await expect_storage_failure_naming_field(read_custom_styles_for_user("u1"), "world_id");
+      await expect_storage_failure_naming_field(read_all_custom_styles(), "world_id");
       expect(received_failures).toHaveLength(1);
       expect(await get_raw_record(custom_styles_store_name, "style-1")).toEqual(stored_before);
     });
@@ -248,7 +236,7 @@ describe("custom_style_store — database", () => {
       await put_raw_record(custom_styles_store_name, seed);
       const stored_before = await get_raw_record(custom_styles_store_name, "style-1");
 
-      await expect_storage_failure_naming_field(read_custom_styles_for_user("u1"), "created_at");
+      await expect_storage_failure_naming_field(read_all_custom_styles(), "created_at");
       expect(received_failures).toHaveLength(1);
       expect(await get_raw_record(custom_styles_store_name, "style-1")).toEqual(stored_before);
     });
@@ -258,7 +246,7 @@ describe("custom_style_store — database", () => {
       await put_raw_record(custom_styles_store_name, seed);
       const stored_before = await get_raw_record(custom_styles_store_name, "style-1");
 
-      await expect_storage_failure_naming_field(read_custom_styles_for_user("u1"), "display_name");
+      await expect_storage_failure_naming_field(read_all_custom_styles(), "display_name");
       expect(received_failures).toHaveLength(1);
       expect(await get_raw_record(custom_styles_store_name, "style-1")).toEqual(stored_before);
     });
@@ -266,9 +254,8 @@ describe("custom_style_store — database", () => {
     it("the write validates too: put_custom_style with a string image_blob rejects with a Storage_failure naming field \"image_blob\", writing nothing", async () => {
       const malformed = {
         style_id: "style-bad",
-        user_id: "u1",
-        world_id: "clouds_in_the_sky",
-        display_name: "Flowery hill",
+        world_id: "fractal_clouds",
+        display_name: "Mine",
         created_at: "2026-01-01T00:00:00.000Z",
         image_blob: "not a blob",
         settings: {},

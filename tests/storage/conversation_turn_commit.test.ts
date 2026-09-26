@@ -6,7 +6,7 @@ import type { Message_param } from "@src/anthropic/anthropic_types";
 import {
   build_category_record,
   put_category_step,
-  read_categories_for_user,
+  read_all_categories,
   rename_category_step,
 } from "@src/storage/conversation_category_store";
 import {
@@ -17,14 +17,15 @@ import {
   type Stored_turn,
 } from "@src/storage/conversation_store";
 import { commit_conversation_turn } from "@src/storage/conversation_turn_commit";
-import { conversations_store_name, open_thinking_machines_database } from "@src/storage/indexed_db";
+import { conversations_store_name, open_personal_data_database } from "@src/storage/indexed_db";
 import { read_notebook, write_notebook_page_step } from "@src/storage/notebook_store";
 import { write_person_information_step, read_person_information } from "@src/storage/person_information_store";
 import { read_tool_results_for_turns, type Stored_tool_result } from "@src/storage/tool_result_store";
+import { create_turn_write_set } from "@src/otis/turn_write_set";
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -66,7 +67,6 @@ describe("conversation_turn_commit — commit_conversation_turn", () => {
   it("commits the turn, the staged writes, and the tool_results rows in one transaction", async () => {
     await create_conversation({
       conversation_id: "c1",
-      user_id: "u1",
       intent_id: "discuss",
       conversation_opening: conversation_opening(),
     });
@@ -75,12 +75,12 @@ describe("conversation_turn_commit — commit_conversation_turn", () => {
       conversation_id: "c1",
       turn: turn(),
       tool_results: [tool_result()],
-      staged_steps: [write_notebook_page_step("u1", "Page", "content"), write_person_information_step("u1", "notes")],
+      staged_steps: [write_notebook_page_step("Page", "content"), write_person_information_step("notes")],
     });
 
     expect((await read_conversation_by_id("c1"))?.turns).toEqual([turn()]);
-    expect((await read_notebook("u1"))?.pages).toEqual({ Page: "content" });
-    expect(await read_person_information("u1")).toBe("notes");
+    expect((await read_notebook())?.pages).toEqual({ Page: "content" });
+    expect(await read_person_information()).toBe("notes");
     expect((await read_tool_results_for_turns(["turn-1"])).get("turn-1")).toEqual([tool_result()]);
   });
 
@@ -91,31 +91,29 @@ describe("conversation_turn_commit — commit_conversation_turn", () => {
         conversation_id: "conversation-missing",
         turn: turn(),
         tool_results: [tool_result()],
-        staged_steps: [write_notebook_page_step("u1", "Page", "content")],
+        staged_steps: [write_notebook_page_step("Page", "content")],
       });
     } catch (error) {
       caught = error;
     }
 
     expect(caught).toBeDefined();
-    expect(await read_notebook("u1")).toBeNull();
+    expect(await read_notebook()).toBeNull();
     expect((await read_tool_results_for_turns(["turn-1"])).has("turn-1")).toBe(false);
   });
 
   it("a staged move targeting a conversation deleted during the turn aborts the whole commit", async () => {
     await create_conversation({
       conversation_id: "active",
-      user_id: "u1",
       intent_id: "discuss",
       conversation_opening: conversation_opening(),
     });
     await create_conversation({
       conversation_id: "target",
-      user_id: "u1",
       intent_id: "discuss",
       conversation_opening: conversation_opening(),
     });
-    const category = build_category_record("u1", "Destination");
+    const category = build_category_record("Destination");
     await commit_conversation_turn({
       conversation_id: "active",
       turn: turn({ turn_id: "turn-setup" }),
@@ -124,7 +122,7 @@ describe("conversation_turn_commit — commit_conversation_turn", () => {
     });
 
     // The target conversation is deleted between the tool call that staged the move and the commit — the moment the plan's atomicity guarantee has to hold against.
-    const database = await open_thinking_machines_database();
+    const database = await open_personal_data_database();
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(conversations_store_name, "readwrite");
       transaction.oncomplete = () => resolve();
@@ -140,7 +138,7 @@ describe("conversation_turn_commit — commit_conversation_turn", () => {
         turn: turn({ turn_id: "turn-2" }),
         tool_results: [tool_result({ turn_id: "turn-2" })],
         staged_steps: [
-          write_notebook_page_step("u1", "Staged before the move", "should not land"),
+          write_notebook_page_step("Staged before the move", "should not land"),
           move_conversations_step(["target"], category.category_id),
         ],
       });
@@ -150,14 +148,13 @@ describe("conversation_turn_commit — commit_conversation_turn", () => {
 
     expect(caught).toBeDefined();
     expect((await read_conversation_by_id("active"))?.turns).toEqual([turn({ turn_id: "turn-setup" })]);
-    expect(await read_notebook("u1")).toBeNull();
+    expect(await read_notebook()).toBeNull();
     expect((await read_tool_results_for_turns(["turn-2"])).has("turn-2")).toBe(false);
   });
 
   it("lands two staged writes to the same notebook record", async () => {
     await create_conversation({
       conversation_id: "c1",
-      user_id: "u1",
       intent_id: "discuss",
       conversation_opening: conversation_opening(),
     });
@@ -166,23 +163,19 @@ describe("conversation_turn_commit — commit_conversation_turn", () => {
       conversation_id: "c1",
       turn: turn(),
       tool_results: [],
-      staged_steps: [
-        write_notebook_page_step("u1", "A", "first"),
-        write_notebook_page_step("u1", "B", "second"),
-      ],
+      staged_steps: [write_notebook_page_step("A", "first"), write_notebook_page_step("B", "second")],
     });
 
-    expect((await read_notebook("u1"))?.pages).toEqual({ A: "first", B: "second" });
+    expect((await read_notebook())?.pages).toEqual({ A: "first", B: "second" });
   });
 
   it("lands a category created and then renamed in the same turn", async () => {
     await create_conversation({
       conversation_id: "c1",
-      user_id: "u1",
       intent_id: "discuss",
       conversation_opening: conversation_opening(),
     });
-    const category = build_category_record("u1", "Original name");
+    const category = build_category_record("Original name");
 
     await commit_conversation_turn({
       conversation_id: "c1",
@@ -191,18 +184,17 @@ describe("conversation_turn_commit — commit_conversation_turn", () => {
       staged_steps: [put_category_step(category), rename_category_step(category.category_id, "Renamed")],
     });
 
-    const categories = await read_categories_for_user("u1");
+    const categories = await read_all_categories();
     expect(categories).toEqual([{ ...category, name: "Renamed" }]);
   });
 
   it("continues past a re-sort into the current category to land the notebook write staged after it", async () => {
     await create_conversation({
       conversation_id: "c1",
-      user_id: "u1",
       intent_id: "discuss",
       conversation_opening: conversation_opening(),
     });
-    const category = build_category_record("u1", "Kept category");
+    const category = build_category_record("Kept category");
     await commit_conversation_turn({
       conversation_id: "c1",
       turn: turn({ turn_id: "turn-setup" }),
@@ -228,14 +220,35 @@ describe("conversation_turn_commit — commit_conversation_turn", () => {
           { title: "Title, revised", summary: "Summary, revised", category_id: category.category_id },
           "2026-02-01T00:00:00.000Z",
         ),
-        write_notebook_page_step("u1", "Notes", "written alongside the re-sort"),
+        write_notebook_page_step("Notes", "written alongside the re-sort"),
       ],
     });
 
     const conversation = await read_conversation_by_id("c1");
     expect(conversation?.title).toBe("Title, revised");
     expect(conversation?.category_id).toBe(category.category_id);
-    expect((await read_notebook("u1"))?.pages).toEqual({ Notes: "written alongside the re-sort" });
-    expect(await read_categories_for_user("u1")).toEqual([category]);
+    expect((await read_notebook())?.pages).toEqual({ Notes: "written alongside the re-sort" });
+    expect(await read_all_categories()).toEqual([category]);
+  });
+
+  it("lands a write set's staged notebook write and person-information write together with the turn", async () => {
+    await create_conversation({
+      conversation_id: "c1",
+      intent_id: "discuss",
+      conversation_opening: conversation_opening(),
+    });
+    const write_set = create_turn_write_set();
+    await write_set.apply_notebook_effect({ kind: "write", page_title: "A", content: "1" });
+    await write_set.write_person_information("x");
+
+    await commit_conversation_turn({
+      conversation_id: "c1",
+      turn: turn(),
+      tool_results: [],
+      staged_steps: write_set.staged_steps(),
+    });
+
+    expect((await read_notebook())?.pages).toEqual({ A: "1" });
+    expect(await read_person_information()).toBe("x");
   });
 });

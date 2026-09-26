@@ -1,4 +1,3 @@
-import { delete_user_database_records } from "./user_database_deletion";
 import {
   clear_current_user_id,
   delete_user_record,
@@ -8,7 +7,6 @@ import {
 } from "./user_store";
 
 export async function delete_user(user_id: string): Promise<void> {
-  await delete_user_database_records(user_id);
   const was_current = read_current_user_id() === user_id;
   delete_user_record(user_id);
   if (was_current) {

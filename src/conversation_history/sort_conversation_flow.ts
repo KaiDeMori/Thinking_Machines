@@ -2,11 +2,11 @@ import { current_UI_strings } from "../localisation/current_UI_strings";
 import { language_hint_for_locale } from "../localisation/language_hint";
 import {
   create_category,
-  read_categories_for_user,
+  read_all_categories,
 } from "../storage/conversation_category_store";
 import {
+  read_all_conversations,
   read_conversation_by_id,
-  read_conversations_for_user,
   sort_conversation,
   type Stored_conversation,
 } from "../storage/conversation_store";
@@ -24,7 +24,7 @@ export type Sort_conversation_flow_result = "sorted" | "cancelled";
 export async function run_sort_conversation_flow(conversation_id: string): Promise<Sort_conversation_flow_result> {
   const conversation = await read_conversation_by_id(conversation_id);
   if (!conversation) return "cancelled";
-  const categories = await read_categories_for_user(conversation.user_id);
+  const categories = await read_all_categories();
 
   const result = await open_sort_conversation_dialog({
     categories,
@@ -42,7 +42,7 @@ export async function run_sort_conversation_flow(conversation_id: string): Promi
   const category_id =
     result.category.kind === "existing"
       ? result.category.category_id
-      : (await create_category(conversation.user_id, result.category.name)).category_id;
+      : (await create_category(result.category.name)).category_id;
   await sort_conversation(conversation.conversation_id, {
     title: result.title,
     summary: result.summary,
@@ -54,10 +54,7 @@ export async function run_sort_conversation_flow(conversation_id: string): Promi
 async function request_proposal_for(conversation: Stored_conversation): Promise<Sort_dialog_proposal_outcome> {
   const api_key = read_stored_api_key();
   if (!api_key) return { status: "failed", detail: current_UI_strings().conversation.no_api_key_detail };
-  const [conversations, categories] = await Promise.all([
-    read_conversations_for_user(conversation.user_id),
-    read_categories_for_user(conversation.user_id),
-  ]);
+  const [conversations, categories] = await Promise.all([read_all_conversations(), read_all_categories()]);
   const language = language_hint_for_locale(read_language());
   const outcome = await request_sort_proposal(api_key, conversation, conversations, categories, language);
   if (read_stored_api_key() === null) return { status: "API_key_removed" };

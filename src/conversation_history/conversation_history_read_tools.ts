@@ -141,25 +141,20 @@ export function evaluate_conversation_history_read_tool(
 }
 
 export function create_conversation_history_read_dispatch(
-  user_id: string,
   active_conversation_id: string,
   write_set: Turn_write_set,
 ): Tool_dispatch {
   return async (tool_use) =>
-    evaluate_conversation_history_read_tool(
-      await write_set.read_history_snapshot(user_id, active_conversation_id),
-      tool_use,
-    );
+    evaluate_conversation_history_read_tool(await write_set.read_history_snapshot(active_conversation_id), tool_use);
 }
 
 export function conversation_history_read_tool_bundle(
-  user_id: string,
   active_conversation_id: string,
   write_set: Turn_write_set,
 ): Tool_bundle {
   return {
     tools: conversation_history_read_tools,
-    dispatch: create_conversation_history_read_dispatch(user_id, active_conversation_id, write_set),
+    dispatch: create_conversation_history_read_dispatch(active_conversation_id, write_set),
   };
 }
 
