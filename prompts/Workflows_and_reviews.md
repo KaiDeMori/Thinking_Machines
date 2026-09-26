@@ -181,7 +181,7 @@ The wording below produced a run without drift, without git use, and without har
 ```markdown
 # Task: plan the step "<step name>"
 
-You are the planner for one step of a milestone of the Thinking Machines app. You write exactly one file, the plan file `<plan_path>`. You change no source file, no test file, and no other documentation file.
+You are the planner for one step of a milestone of the Otis app. You write exactly one file, the plan file `<plan_path>`. You change no source file, no test file, and no other documentation file.
 
 ## What to read
 

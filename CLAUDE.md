@@ -1,4 +1,4 @@
-# Thinking Machines — project instructions
+# Otis — project instructions
 
 The shared minimum every session follows. Topic-specific detail lives in referenced files; read those when the task calls for them:
 
