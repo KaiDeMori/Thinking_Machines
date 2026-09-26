@@ -58,7 +58,12 @@ minor
 - <topic>: <change>
 ```
 
-Use the `minor` format only for `minor` commits. Use the format with a body whenever the commit does more than one thing (Body Rules).
+Decide the format by these rules, in this order:
+
+1. A `minor` commit uses the `minor` format.
+2. A commit with four or more changed files uses the format without a body.
+3. A commit that does more than one thing uses the format with a body (Body Rules).
+4. Every other commit uses the format without a body.
 
 ## Categories
 
@@ -99,7 +104,7 @@ Use `code` for mixed commits that include any non-documentation implementation c
 ## Subject Rules
 
 - Write exactly one subject line, with one category and one topic. Never join several subjects into one line.
-- When the commit does more than one thing, the subject names the largest change and the body lists the others.
+- When the commit does more than one thing, the subject names only the largest change.
 - Use `plan` before `docs`.
 - Make `topic` one to three words.
 - Prefer a literal plan title, feature name, system name, document topic, or local project term.
@@ -145,13 +150,13 @@ Banned filler includes:
 
 ## Body Rules
 
-Add a body when the commit does more than one thing. The body lists every change the subject does not name, one line each:
+Add a body when the commit does more than one thing and has at most three changed files. The body lists every change the subject does not name, one line each:
 
 ```text
 - <topic>: <change>
 ```
 
-Always list these in the body, however small they look:
+When the commit has a body, always list these in it, however small they look:
 
 - a changed constant, flag, or setting value, with the old and the new value
 - an added, removed, or renamed field of stored data
@@ -209,7 +214,18 @@ The diff changes only `Status.md`. Describe the diff, never the work `Status.md`
 code: Store — Export key constant code: Tests — Add restore tests
 ```
 
-Write one subject line only. List further changes in the body.
+Write one subject line only. With at most three changed files, list further changes in the body.
+
+```text
+code: Backup — Add restore from zip
+
+- Settings: add last_backup_date field to stored settings
+- Import: add zip reader
+- Menu: add restore entry
+- Tests: add restore tests
+```
+
+The diff changes five files. With four or more changed files, use the format without a body: `code: Backup — Add restore from zip`.
 
 ```text
 plan: Export — Update handling details

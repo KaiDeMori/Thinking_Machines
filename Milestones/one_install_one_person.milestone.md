@@ -127,7 +127,7 @@ None.
 
 ### The storage prefix
 
-State: `open`. Plan: none.
+State: `planned`. Plan: `Tasks/the_storage_prefix.md`.
 
 Every storage key and database name carries `otis_dio_`, and the working title is deleted from the repository. The step carries out the Decisions under "Storage names".
 

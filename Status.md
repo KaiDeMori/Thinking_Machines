@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-The storage prefix — Discussion closed; next is Plan.
+The storage prefix — planned; next is Implementation.
 
 ## Release of Otis 2
 
