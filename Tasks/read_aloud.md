@@ -111,7 +111,7 @@ The key enters the app, and the availability map exists.
 - `src/openai/openai_api_key_format.ts`: the well-formedness guard, in the shape of `src/anthropic/api_key_format.ts`.
 - `src/openai/openai_connection_outcome.ts`: the outcomes `connection_ok`, `invalid_api_key`, `request_failed`, with the missing-HTTP-status signature, in the shape of `src/anthropic/connection_outcome.ts`.
 - `src/openai/openai_client_seam.ts`: `verify_openai_api_key_connection` over `GET /v1/models`, plain `fetch`. The speech request joins this file in Milestone 4.
-- `src/storage/technical_config_storage.ts`: `thinking_machines.openai_api_key` with read, write, and clear. `src/backup/persistence_sweep.ts`: the key joins `local_storage_keys_left_alone`.
+- `src/storage/technical_config_storage.ts`: `otis_dio_openai_api_key` with read, write, and clear. `src/backup/persistence_sweep.ts`: the key joins `local_storage_keys_left_alone`.
 - The availability map: one module holding the typed feature list, the key each feature requires, and `is_feature_available`. Its one entry is `read_aloud`.
 - `src/pages/technical_config_page.ts`: a second section for the OpenAI key with its input, its Test, and its outcome line. Success stores the key and stays on the page; an emptied field removes the key. The Anthropic section, its navigation on success, and the first-startup path are untouched.
 - UI strings under `technical_config` for the heading, the outcome lines, and the test.

@@ -4,22 +4,22 @@ What is stored and where. All client-side. The boundary is explicit: small confi
 
 ## localStorage and sessionStorage
 
-Keys owned by the app:
+Keys owned by the app, each starting with the storage prefix `otis_dio_`:
 
-- `thinking_machines.users` — the array of user records (`Stored_user`: `user_id`, `username`, `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`, `expert_world_ids`, `watch_time_by_world`, `blank_screen_color`, `wide_column`, `prompt_box_maximized`), owned by `src/storage/user_store.ts`. One entry holds the whole roster rather than one entry per user, and an unreadable roster fails as a whole either way, so the split would gain nothing.
-- `thinking_machines.current_user_id` — the chosen user.
-- `thinking_machines.anthropic_api_key` — per-install, owned by `src/storage/technical_config_storage.ts`.
-- `thinking_machines.API_key_removal_flag` — per-install, the string `"true"` while a confirmed-invalid API key was removed and no API key has been stored since, owned by `src/storage/technical_config_storage.ts`. `remove_confirmed_invalid_API_key` sets it together with `clear_stored_api_key`, and `write_stored_api_key` removes it, so it shares the lifetime of the stored API key and survives a reload and a browser restart (`platform/model_providers.md`, API key and cost). Absent reads as not set.
-- `thinking_machines.cache_enabled` / `thinking_machines.cache_TTL` — per-install prompt-cache configuration (bool; `"5m" | "1h"`), owned by `src/storage/technical_config_storage.ts`, independent entries so toggling one never disturbs the other (`platform/model_providers.md`, Caching).
-- `thinking_machines.otis_model` / `thinking_machines.otis_reasoning_effort` / `thinking_machines.model_selection_revealed` — per-install model selection (an `Online_model_id`; an effort level; a bool for whether the Technical Configuration page shows the section), owned by `src/storage/technical_config_storage.ts`, validated on read, defaults from `anthropic_models.ts` (`platform/model_providers.md`, Models). They are in the backup like every other prefixed key.
-- `thinking_machines.usage_records` — the token-usage log (`{ recorded_at, purpose, conversation_id?, round, model, message_id, usage }` per response, unbounded), owned by `src/storage/usage_records_store.ts` (`platform/model_providers.md`, Token usage tracking).
-- `thinking_machines.session_state.<user_id>` — per-user session state (`active_conversation_id`, `onboarding_resume_step`, `folded_category_ids`), owned by `src/storage/session_state_store.ts`. localStorage rather than IndexedDB because the router reads the active-conversation pointer and the onboarding resume step at boot, before any async work. `folded_category_ids` lists the conversation categories the person folded shut on Home; categories are open by default, so only the exceptions are stored and the field goes with the last of them.
-- `thinking_machines.unsent_prompts.<user_id>` — the unsent prompts of one user, a map from `conversation_id` to the text typed into that conversation's prompt box and not yet sent (`Stored_unsent_prompts`), owned by `src/storage/unsent_prompt_store.ts`. localStorage because the save on `pagehide` has to complete before the page is gone, and because a conversation record carries every transcript and must not be rewritten per keystroke. A whitespace-only text removes its entry, and the key goes with the last entry. The functions take the `user_id` explicitly, since a debounced save and the removal after a commit can run after navigation. The lifecycle is Unsent prompts and atomic turns, below.
-- `thinking_machines.onboarding_user_id` (sessionStorage) — the per-tab pointer to an in-progress onboarding user, so an unfinished flow never disturbs the chosen user.
+- `otis_dio_users` — the array of user records (`Stored_user`: `user_id`, `username`, `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`, `expert_world_ids`, `watch_time_by_world`, `blank_screen_color`, `wide_column`, `prompt_box_maximized`), owned by `src/storage/user_store.ts`. One entry holds the whole roster rather than one entry per user, and an unreadable roster fails as a whole either way, so the split would gain nothing.
+- `otis_dio_current_user_id` — the chosen user.
+- `otis_dio_anthropic_api_key` — per-install, owned by `src/storage/technical_config_storage.ts`.
+- `otis_dio_API_key_removal_flag` — per-install, the string `"true"` while a confirmed-invalid API key was removed and no API key has been stored since, owned by `src/storage/technical_config_storage.ts`. `remove_confirmed_invalid_API_key` sets it together with `clear_stored_api_key`, and `write_stored_api_key` removes it, so it shares the lifetime of the stored API key and survives a reload and a browser restart (`platform/model_providers.md`, API key and cost). Absent reads as not set.
+- `otis_dio_cache_enabled` / `otis_dio_cache_TTL` — per-install prompt-cache configuration (bool; `"5m" | "1h"`), owned by `src/storage/technical_config_storage.ts`, independent entries so toggling one never disturbs the other (`platform/model_providers.md`, Caching).
+- `otis_dio_otis_model` / `otis_dio_otis_reasoning_effort` / `otis_dio_model_selection_revealed` — per-install model selection (an `Online_model_id`; an effort level; a bool for whether the Technical Configuration page shows the section), owned by `src/storage/technical_config_storage.ts`, validated on read, defaults from `anthropic_models.ts` (`platform/model_providers.md`, Models). They are in the backup like every other prefixed key.
+- `otis_dio_usage_records` — the token-usage log (`{ recorded_at, purpose, conversation_id?, round, model, message_id, usage }` per response, unbounded), owned by `src/storage/usage_records_store.ts` (`platform/model_providers.md`, Token usage tracking).
+- `otis_dio_session_state.<user_id>` — per-user session state (`active_conversation_id`, `onboarding_resume_step`, `folded_category_ids`), owned by `src/storage/session_state_store.ts`. localStorage rather than IndexedDB because the router reads the active-conversation pointer and the onboarding resume step at boot, before any async work. `folded_category_ids` lists the conversation categories the person folded shut on Home; categories are open by default, so only the exceptions are stored and the field goes with the last of them.
+- `otis_dio_unsent_prompts.<user_id>` — the unsent prompts of one user, a map from `conversation_id` to the text typed into that conversation's prompt box and not yet sent (`Stored_unsent_prompts`), owned by `src/storage/unsent_prompt_store.ts`. localStorage because the save on `pagehide` has to complete before the page is gone, and because a conversation record carries every transcript and must not be rewritten per keystroke. A whitespace-only text removes its entry, and the key goes with the last entry. The functions take the `user_id` explicitly, since a debounced save and the removal after a commit can run after navigation. The lifecycle is Unsent prompts and atomic turns, below.
+- `otis_dio_onboarding_user_id` (sessionStorage) — the per-tab pointer to an in-progress onboarding user, so an unfinished flow never disturbs the chosen user.
 
 ## IndexedDB
 
-Database `thinking_machines`, version 1 (`src/storage/indexed_db.ts`). Changing that number is governed by Schema versions and breaking changes, below. Object stores:
+The personal data database, `otis_dio_personal_data`, version 1 (`src/storage/indexed_db.ts`). Changing that number is governed by Schema versions and breaking changes, below. Object stores:
 
 - `conversations` — keyed by `conversation_id`, with `by_created_at`, `by_user`, and `by_category` indexes. `by_category` is on `category_id`, which a conversation carries only while it has a category, so the index holds exactly the conversations with one.
 - `conversation_categories` — keyed by `category_id`, with a `by_user` index on `user_id` (the categories of the shelf).
@@ -29,7 +29,7 @@ Database `thinking_machines`, version 1 (`src/storage/indexed_db.ts`). Changing 
 - `custom_styles` — keyed by `style_id`, with a `by_user` index on `user_id` (the user-saved styles for the visual worlds).
 - `tool_results` — keyed `[turn_id, tool_use_id]`, with a `by_turn_id` index; the structured record of a tool call that never crossed the wire (the `ruse_generator`'s `faulty_statement`, `altered_fact` and `sources`; the conversation-history write tools' record of what they changed), joined back in at render time by the transcript's own `tool_use_id`. Deleting a conversation removes its rows through that index, turn by turn.
 
-A second database, `thinking_machines_log` (version 1, one store `log_entries` with auto-increment keys), holds the diagnostics log — not user data, never part of backup/restore (`platform/technology.md`, Diagnostics log).
+The log database, `otis_dio_log` (version 1, one store `log_entries` with auto-increment keys), holds the diagnostics log — not user data, never part of backup/restore (`platform/technology.md`, Diagnostics log).
 
 ## Schema versions and breaking changes
 
@@ -37,8 +37,8 @@ Stored user data is irreplaceable. The application is deployed and publicly reac
 
 Three version numbers carry the generations, each a whole integer owned by one file:
 
-- `database_version` (`src/storage/indexed_db.ts`) — the `thinking_machines` database that holds the user data.
-- `log_database_version` (`src/diagnostics/browser_log_store.ts`) — the `thinking_machines_log` database that holds the diagnostics log.
+- `database_version` (`src/storage/indexed_db.ts`) — the personal data database, `otis_dio_personal_data`.
+- `log_database_version` (`src/diagnostics/browser_log_store.ts`) — the log database, `otis_dio_log`, that holds the diagnostics log.
 - `backup_format_version` (`src/backup/backup_archive.ts`) — the archive layout, written into `manifest.json` and checked on every restore.
 
 A breaking change obliges three things together: the bump of the version number that covers it, an upgrade path for the data sitting in a browser, and an upgrade path for the archives written under the older number. None of the three is optional, because an install and an archive can each be older than the build that meets them.
@@ -47,7 +47,7 @@ A breaking change obliges three things together: the bump of the version number 
 
 No upgrade path is implemented, and every mechanism a breaking change meets refuses rather than proceeding:
 
-- `open_thinking_machines_database` refuses both directions of a version mismatch, which arrive by different routes. A stored version below the one the build opens runs the upgrade handler: a database that has never existed reports an old version of zero and only then are the object stores created, while any other value makes the opener abort the version-change transaction, which rolls the upgrade back and leaves both the records and the stored version untouched. A stored version above the one the build opens never runs that handler at all — the request fails outright with a `VersionError` — so the opener recognises that error, reads the stored number back through a versionless open, which attaches to the existing database without triggering an upgrade, and refuses on that. Either route rejects with `Database_upgrade_refused` carrying both numbers.
+- `open_personal_data_database` refuses both directions of a version mismatch, which arrive by different routes. A stored version below the one the build opens runs the upgrade handler: a database that has never existed reports an old version of zero and only then are the object stores created, while any other value makes the opener abort the version-change transaction, which rolls the upgrade back and leaves both the records and the stored version untouched. A stored version above the one the build opens never runs that handler at all — the request fails outright with a `VersionError` — so the opener recognises that error, reads the stored number back through a versionless open, which attaches to the existing database without triggering an upgrade, and refuses on that. Either route rejects with `Database_upgrade_refused` carrying both numbers.
 - `open_storage_database` (`src/storage/seam/database_seam.ts`) hands that refusal to its own halt handler (`src/storage/database_upgrade_refusal.ts`, registered in `src/main.ts` through `src/database_upgrade_halt.ts`), which replaces the application with a notice carrying both version numbers and the statement that nothing has been changed or deleted. The handler is separate from the unreadable-data one because the two failures are not the same statement: an unreadable record names a value that can be repaired by hand, while a version the build does not open names a condition the person cannot act on. The notice reads the two numbers to tell the directions apart: stored data below the build's version is the ordinary consequence of a version bump, while stored data above it cannot arise on a machine moving forward through time, so that case says so and asks the person to report both numbers — the one route by which the project would learn how it happened. Reporting runs before the raise, as it does for an unreadable record, so a refusal reached from a floating promise halts the application just as one reached from an awaited call does. Both handlers render into the same element, so they arbitrate through one latch (`src/halt_notice_latch.ts`): the first failure to reach the screen keeps it, and a failure behind it is logged without replacing what is shown, since the first is the cause and the ones behind it are its consequences.
 - `read_manifest` compares an archive's `format_version` for equality and refuses any other value as unreadable, so a bump of `backup_format_version` makes every archive written under the older number unrestorable.
 - `assert_store_sets_match` (`src/backup/persisted_state_transfer.ts`) refuses an archive whose set of object stores differs from the live database's, in either direction.
@@ -72,7 +72,7 @@ The two schemas are enforced in different places, and a change can break one wit
 Absorbed without a bump:
 
 - A new optional field on a record. The validator accepts it absent, so existing records and older archives read unchanged.
-- A new localStorage key under the `thinking_machines.` prefix. The persistence sweep enumerates at runtime and picks it up, and a restore passes an unknown prefixed key through unvalidated.
+- A new localStorage key with the storage prefix. The Backup enumerates the keys at runtime and takes it, and a restore passes an unknown prefixed key through unvalidated.
 
 Breaking:
 
@@ -85,7 +85,7 @@ Every contact with localStorage, sessionStorage, and IndexedDB happens in one la
 
 - `record_validation.ts` — the building blocks every validator is composed from (a string, a non-empty string, a boolean, a number, an array, an object, a `Blob`, one of a fixed set of literals, and an optional variant of each) and `Record_validation_error`, which carries the field path. Pure: it knows nothing about storage or the DOM.
 - `storage_failure.ts` — the `Storage_failure` error, the handler registry, and `report_storage_failure`, which builds the failure, hands it to the registered handler, and then raises it.
-- `local_storage_seam.ts` — the JSON entries, which are localStorage only, and the string entries, in either area.
+- `local_storage_seam.ts` — the JSON entries, which are localStorage only, and the string entries, in either area. Every key it takes has the type `Prefixed_storage_identifier` (`src/storage/storage_prefix.ts`), a string that starts with the storage prefix, so a key without it fails the typecheck.
 - `database_seam.ts` — the object stores: the single-request operations, the transaction handle, and the read-modify-write primitive.
 
 The contract holds everywhere:
@@ -100,9 +100,9 @@ The contract holds everywhere:
 
 A failure halts the application before it raises. `install_storage_failure_halt` (`src/storage_failure_halt.ts`) registers the handler in `src/main.ts` before anything reads; the handler logs the failure and replaces the application with the notice, and `report_storage_failure` raises only once it has run. No caller ever receives a substitute, and no catch further up can hide the halt — at most it can decide what its own path does afterwards.
 
-`src/storage/indexed_db.ts` keeps the schema (`onupgradeneeded`, the store and index names, the version constant) and the opener, single-sourced, and the seam opens the database through it. `run_write_transaction` and `await_request` also live there, for the four modules that reach storage raw by design: the diagnostics log store, the backup's persistence sweep, and the two dev dump helpers.
+`src/storage/indexed_db.ts` keeps the schema (`onupgradeneeded`, the store and index names, the version constant) and the opener, single-sourced, and the seam opens the database through it. `run_write_transaction` and `await_request` also live there, for the four modules that reach storage raw by design: the diagnostics log store, the Backup's `src/backup/persisted_state_transfer.ts`, and the two dev dump helpers.
 
-The seam's reach is a test, not a convention. `tests/storage/seam_boundary.test.ts` reads every file under `src/` as text and fails on `localStorage`, `sessionStorage`, `indexedDB`, an `IDB` type name, `open_thinking_machines_database`, or an `as Stored_` cast outside `src/storage/seam/` and outside a short allowlist: `src/backup/`, which enumerates storage at runtime by design, `src/diagnostics/`, which owns the separate log database and the logging flag, `src/dev/`, and the schema module.
+The seam's reach is a test, not a convention. `tests/storage/seam_boundary.test.ts` reads every file under `src/` as text and fails on `localStorage`, `sessionStorage`, `indexedDB`, an `IDB` type name, `open_personal_data_database`, or an `as Stored_` cast outside `src/storage/seam/` and outside a short allowlist: `src/backup/`, which enumerates storage at runtime by design, `src/diagnostics/`, which owns the separate log database and the logging flag, `src/dev/`, and the schema module.
 
 ## Unreadable stored data
 
@@ -192,14 +192,16 @@ Configuration → Backup and restore (`src/pages/backup_restore_page.ts`, module
 
 ### What the backup holds
 
-The backup enumerates storage at runtime rather than naming each entry (`src/backup/persisted_state_transfer.ts`): every localStorage key with the `thinking_machines.` prefix, as its raw string, and every object store of the `thinking_machines` database, read whole. A key or store added later is picked up without that module knowing about it. Deliberately left out:
+The backup enumerates storage at runtime rather than naming each entry (`src/backup/persisted_state_transfer.ts`): every localStorage key that starts with the storage prefix (`storage_prefix`, `src/storage/storage_prefix.ts`), as its raw string, and every object store of the personal data database, read whole. A key or store added later is picked up without that module knowing about it. Deliberately left out:
 
-- `thinking_machines.anthropic_api_key` — per install, never written to an archive, and untouched by a restore.
-- `thinking_machines.API_key_removal_flag` — likewise, because it describes the stored API key of this install; carried into another install, it would name a removal that never happened there.
-- `thinking_machines_log` — the diagnostics log database.
-- `otis_logging_enabled` — the console log stream flag.
-- `thinking_machines.onboarding_user_id` in sessionStorage — the per-tab onboarding pointer.
-- The dev gallery's `thinking_visuals_gallery/…` keys.
+- `otis_dio_anthropic_api_key` — per install, never written to an archive, and untouched by a restore.
+- `otis_dio_API_key_removal_flag` — likewise, because it describes the stored API key of this install; carried into another install, it would name a removal that never happened there.
+- `otis_dio_log` — the diagnostics log database.
+- `otis_dio_logging_enabled` — the console log stream flag.
+- `otis_dio_onboarding_user_id` in sessionStorage — the per-tab onboarding pointer.
+- The dev gallery's `otis_dio_thinking_visuals_gallery/settings/…` keys, matched by their prefix.
+
+A restore writes only the keys the backup takes. An archived entry under a key left out above, or under a key without the storage prefix, is not written, and the live value stays.
 
 ### The archive
 

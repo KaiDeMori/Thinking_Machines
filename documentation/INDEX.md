@@ -1,6 +1,6 @@
 # Documentation — the map
 
-This folder is the documentation source of truth for *Thinking Machines* (the "Otis" app). Each doc covers one aspect and stands on its own; **this file is the only index** — the docs do not link to each other, so start here and open what you need.
+This folder is the documentation source of truth for the Otis app. Each doc covers one aspect and stands on its own; **this file is the only index** — the docs do not link to each other, so start here and open what you need.
 
 The code is the ground truth. Anything stated as fact in these docs is based on the actual code; where a doc and the code disagree, the code wins. This folder describes what is built. What is planned lives in the current milestone file, which `Status.md` (repo root) names, together with the milestone's `[OPEN]` items.
 

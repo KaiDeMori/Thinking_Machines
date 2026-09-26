@@ -31,7 +31,7 @@ Scripts (`package.json`):
 - `launch` — `scripts/build_and_launch.sh`: build, restart the dev server on a fixed port, open a dedicated not-installed Chrome with its own gitignored profile folder. Chrome path, profile, and port are env-overridable.
 - `predev` / `prebuild` — `scripts/convert_png_sources_to_avif.mjs` regenerates the AVIF assets under `generated/`.
 
-Dev and diagnostic browser helpers are unified under one `window.otis` namespace (`src/dev/otis_console.ts`): `otis.logging.on()` / `.off()` / `.status()` gates the diagnostic log stream (`src/diagnostics/otis_log.ts`); `otis.tabula_rasa()`, `otis.dump_notebook()`, and `otis.dump_meetings()` are installed unconditionally (from `src/dev/`); `otis.list_anthropic_models()` is installed behind `import.meta.env.DEV`.
+Dev and diagnostic browser helpers are unified under one `window.otis` namespace (`src/dev/otis_console.ts`): `otis.logging.on()` / `.off()` / `.status()` gates the diagnostic log stream (`src/diagnostics/otis_log.ts`); `otis.tabula_rasa()`, `otis.dump_notebook()`, and `otis.dump_meetings()` are installed unconditionally (from `src/dev/`); `otis.list_anthropic_models()` is installed behind `import.meta.env.DEV`. `otis.tabula_rasa()` asks for a confirmation, then deletes every localStorage entry and every IndexedDB database whose name starts with the storage prefix `otis_dio_`, and nothing else.
 
 ## Diagnostics log
 
@@ -40,7 +40,7 @@ Dev and diagnostic browser helpers are unified under one `window.otis` namespace
 Two transports carry the same entries, each behind its own flag in `file_log.ts`:
 
 - File transport (`file_logging_enabled`, dev server only): POSTs each entry to the Vite plugin receiver (`src/dev/file_log_dev_plugin.ts`), which appends it to `logs/<key>.log.md` — one file per conversation, plus `onboarding` and `meet_otis`.
-- Browser transport (`browser_logging_enabled`, every build including the hosted one): appends each entry to the `thinking_machines_log` IndexedDB database (`src/diagnostics/browser_log_store.ts`), capped at a fixed entry count with the oldest deleted first, so the log survives a reload and a crash mid-turn. Writes are queued in call order and a failed write is dropped silently.
+- Browser transport (`browser_logging_enabled`, every build including the hosted one): appends each entry to the log database, `otis_dio_log` (`src/diagnostics/browser_log_store.ts`), capped at a fixed entry count with the oldest deleted first, so the log survives a reload and a crash mid-turn. Writes are queued in call order and a failed write is dropped silently.
 
 Both transports are off under the test runner.
 

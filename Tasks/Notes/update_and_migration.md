@@ -7,8 +7,8 @@ Working notes for the update discussion. Nothing here is a plan.
 - Otis 1 — the first release, uploaded twice: commit `8874c87` on 2026-09-20 and commit `f59986d` on 2026-09-21. The server carries `f59986d`. Every version number it stores is 1: `database_version`, `backup_format_version`, and `log_database_version`.
 - Otis 2 — the release under design: every change made after Otis 1, plus the stability work these notes decide.
 - These notes name releases only as "Otis 1" and "Otis 2". Relative terms such as "next release" or "this release" are not used. In code the version is the plain integer.
-- Persisted state — what `Persisted_state` (`src/backup/backup_archive.ts`) holds: the app's localStorage entries (`local_storage`) and every object store of the `thinking_machines` database (`object_stores`). Its scope is the backup's scope. Outside it, and named by key when they matter: `thinking_machines.anthropic_api_key`, `thinking_machines.API_key_removal_flag`, `thinking_machines.onboarding_user_id` in sessionStorage, the `thinking_machines_log` database, `otis_logging_enabled`, and the dev gallery's keys.
-- Backup — the zip archive of the persisted state that `build_backup_archive` produces, wherever it is stored: downloaded as a file, or stored in the IndexedDB database `thinking_machines_OTIS_backups`. A backup is a backup in either place; no compound term distinguishes them, and the word "snapshot" is not used for either.
+- Persisted state — what `Persisted_state` (`src/backup/backup_archive.ts`) holds: the app's localStorage entries (`local_storage`) and every object store of the personal data database, `otis_dio_personal_data` (`object_stores`). Its scope is the backup's scope. Outside it, and named by key when they matter: `otis_dio_anthropic_api_key`, `otis_dio_API_key_removal_flag`, `otis_dio_onboarding_user_id` in sessionStorage, the log database `otis_dio_log`, `otis_dio_logging_enabled`, and the dev gallery's keys.
+- Backup — the zip archive of the persisted state that `build_backup_archive` produces, wherever it is stored: downloaded as a file, or stored in the IndexedDB database `otis_dio_backups`. A backup is a backup in either place; no compound term distinguishes them, and the word "snapshot" is not used for either.
 - Vaulted, unvaulted — defined in `Tasks/Notes/data_vaulting_map.md`.
 - Server version — the Otis version in `otis_server_version.json` on the server. Full name "otis server version", used where "server" alone is ambiguous.
 - Client version — the Otis version of the code running in this browser: "Otis on this client has version X". Full name "otis client version", used where "client" alone is ambiguous, for example beside the Anthropic SDK client or the API's client tools.
@@ -31,7 +31,7 @@ The Facts describe Otis 1 and the code before Otis 2. Several of them are resolv
 
 ### Update delivery
 
-- An open tab runs the build it loaded until it is reloaded. A tab opened before an upload runs the previous build beside a tab that runs the new one, and both read and write the same localStorage and the same `thinking_machines` database.
+- An open tab runs the build it loaded until it is reloaded. A tab opened before an upload runs the previous build beside a tab that runs the new one, and both read and write the same localStorage and the same personal data database.
 - The upload writes files one at a time, so a page load during the upload can receive a mix of old and new files.
 - An open tab fetches assets after its initial load: the bundled fonts on first use (`src/fonts/bundled_fonts.ts`) and the scene images when a page shows them (`src/visual_representation/visual_representation_scene_image.ts`). Both carry content-hashed URLs, so deleting the previous build's assets from the server leaves such a tab without those fonts and images.
 - No module in `src/` uses a dynamic `import(`, so an open tab fetches no script after its initial load.
@@ -40,7 +40,7 @@ The Facts describe Otis 1 and the code before Otis 2. Several of them are resolv
 
 ### Version numbers in Otis 1
 
-- `open_thinking_machines_database` refuses every existing database stored at a version other than the one the build opens, and the application halts. Moving `database_version` off 1 therefore needs at least a no-op upgrade path.
+- The database opener refuses every existing database stored at a version other than the one the build opens, and the application halts. Moving `database_version` off 1 therefore needs at least a no-op upgrade path.
 - `read_manifest` (`src/backup/backup_archive.ts`) accepts an archive only when its `format_version` equals `backup_format_version`. The testers' backups of 2026-09-24 are Otis 1 archives with format version 1, so Otis 2 restores them only with a no-op upgrade path for archives.
 
 ### What the storage seam covers
@@ -70,8 +70,8 @@ The Facts describe Otis 1 and the code before Otis 2. Several of them are resolv
 
 - The caching headers of `index.html` are in scope. The host is Apache and serves `.htaccess` files.
 - The update latch is a boot gate in `src/main.ts`, not `vite-plugin-pwa`: full control, no dependency on a plugin, and nothing the plugin does that the app cannot do itself. The boot gate runs on a page load only: one the person starts (opening Otis, a reload, a browser start) or the reload at a transition after an update check found an update.
-- Every update stores a backup in `thinking_machines_OTIS_backups`.
-- `thinking_machines_OTIS_backups` is a separate IndexedDB database outside the persisted state, holding each backup as a `Blob` in its one object store, `backup_entries`. The store name follows `log_entries` in `thinking_machines_log`, the other separate database with one store, a fixed count, and the oldest deleted first.
+- Every update stores a backup in `otis_dio_backups`.
+- `otis_dio_backups` is a separate IndexedDB database outside the persisted state, holding each backup as a `Blob` in its one object store, `backup_entries`. The store name follows `log_entries` in `otis_dio_log`, the other separate database with one store, a fixed count, and the oldest deleted first.
   - The name states what the database holds and no trigger, so it stays correct if something other than an update ever stores a backup. It matches the backup format name `OTIS_backup` (`backup_format_name` in `src/backup/backup_archive.ts`) and the download filename prefix.
   - The existing backup code builds each backup (`read_all_object_stores`, `read_backed_up_local_storage`, `build_backup_archive`). The boot gate reads the old data through a versionless open, before the database is opened at the new version.
   - The person gets no restore for these backups; they exist to recover data by hand. A console snippet reads a `Blob` and hands it to the browser as a download, and the downloaded file restores through the Backup and restore page like any other backup.
@@ -95,7 +95,7 @@ The Facts describe Otis 1 and the code before Otis 2. Several of them are resolv
   - Every boot requests it again while `navigator.storage.persisted()` answers false: the permission is the one thing worth asking for repeatedly. In Chromium a repeated request is silent and catches a refusal that later turns into a grant. Whether Firefox asks again after a refusal is the browser's decision.
 - Atomic deploy: a symlink swap, run as a bash script over SSH. The previous build's `assets/` folder is copied into the new release folder before the swap.
 - Update check: every transition starts a fetch of `otis_server_version.json` with `cache: "no-store"`, in the background, without delaying the navigation. It compares the server version with the client version:
-  - Client version below server version: an update. The running code stores a backup in `thinking_machines_OTIS_backups` in the background.
+  - Client version below server version: an update. The running code stores a backup in `otis_dio_backups` in the background.
   - Client version equal to server version: no update.
   - Client version above server version: ignored.
   - A malformed file or an unparsable version reads as no update and is written to the diagnostics log. A failed fetch reads as no update and is not logged, since being offline is ordinary.

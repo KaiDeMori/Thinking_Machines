@@ -24,8 +24,8 @@ The result of the workflow `persisted_shape_check` on 2026-09-25, verified again
 
 ### Session state field `turn_draft`
 
-- Otis 1: the prompt box keeps its unsent text in `thinking_machines.session_state.<user_id>`, field `turn_draft`, one text per user (`save_turn_draft` in `src/storage/session_state_store.ts`, called by `autosave_draft` in `src/pages/prompt_box.ts`). The text is saved after an input pause and removed on Send, on Home (`src/ui/fixed_actions.ts`), and when the box is emptied.
-- Otis 2: `Stored_session_state` has no `turn_draft`, and `validate_stored_session_state` does not name it, so the validated entry lacks it. The prompt box restores from `thinking_machines.unsent_prompts.<user_id>` (`src/storage/unsent_prompt_store.ts`), which Otis 1 never writes.
+- Otis 1: the prompt box keeps its unsent text in the user's session state entry, field `turn_draft`, one text per user (`save_turn_draft` in `src/storage/session_state_store.ts`, called by `autosave_draft` in `src/pages/prompt_box.ts`). The text is saved after an input pause and removed on Send, on Home (`src/ui/fixed_actions.ts`), and when the box is emptied.
+- Otis 2: `Stored_session_state` has no `turn_draft`, and `validate_stored_session_state` does not name it, so the validated entry lacks it. The prompt box restores from `otis_dio_unsent_prompts.<user_id>` (`src/storage/unsent_prompt_store.ts`), which Otis 1 never writes.
 - Effect: `field_dropped`. The unsent text is not shown under Otis 2, and the next write to the session state entry through `mutate_JSON_entry` removes it from storage, for example setting or clearing the active-conversation pointer or folding a category.
 - Occurs for a tester who left text unsent in the prompt box and did not go Home afterwards.
 - The unknown-field hard failure would halt on such an entry.
@@ -60,7 +60,7 @@ The result of the workflow `persisted_shape_check` on 2026-09-25, verified again
 ## Coverage
 
 - Four areas, each compared by one Sonnet agent with read-only git access and verified by a second Sonnet agent that also re-checked the surfaces reported without discrepancy: IndexedDB records; localStorage and sessionStorage entries; stored identifiers; backup archives with the database opener.
-- An Opus critic enumerated every stored surface on both sides and found one uncovered group: the `thinking_machines_log` database and the dev gallery's `thinking_visuals_gallery/…` keys. Both were compared and classified `absorbed`; both are outside the persisted state.
+- An Opus critic enumerated every stored surface on both sides and found one uncovered group: the log database and the dev gallery's keys. Both were compared and classified `absorbed`; both are outside the persisted state.
 - The main model checked, against the code on both sides:
   - the user roster, including every caller that writes a user field;
   - the conversation and turn writers, including `to_stored_reply_status`;

@@ -12,7 +12,7 @@ Always written with a qualifying word, such as "HTTP origin", because the word a
 
 ## Otis 1
 
-The first release, marked by the git tag `otis_1` and hosted at `https://peopleoftheprompt.org/Thinking_Machines/`.
+The first release, marked by the git tag `otis_1`.
 
 ## Otis 2
 

@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-The storage prefix — implemented and verified; next is Documentation.
+One entry per stored value — open; next is Discussion.
 
 ## Release of Otis 2
 

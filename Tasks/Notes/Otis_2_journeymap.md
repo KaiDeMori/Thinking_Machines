@@ -42,10 +42,9 @@ git clone --branch otis_1 <path to this repo> ../Otis_1
 
 ## Otis 1 and Otis 2
 
-- Otis 1 is the running application at `https://peopleoftheprompt.org/Thinking_Machines/`. It is never released again, and its stored data stays where it is.
+- Otis 1 is the running application, marked by the git tag `otis_1`. It is never released again, and its stored data stays where it is.
 - Otis 2 has no in-browser upgrade path and handles Otis 1 shapes only in the converter. It stays in this repository.
 - Otis 2 is hosted at `https://peopleoftheprompt.org/Otis_Dio/`.
-- "Thinking Machines" was a working title. Otis 2 carries it nowhere: not in code, documentation, or storage names.
 
 ## The name
 
@@ -53,7 +52,7 @@ The full name of Otis 2 is Otis Dio. "Otis" is the family name and "Dio" the giv
 
 ## Generations
 
-- Each generation of Otis has its own path on `peopleoftheprompt.org` and its own storage prefix. Otis 1 is at `/Thinking_Machines/`, Otis 2 at `/Otis_Dio/` with the storage prefix `otis_dio_`.
+- Each generation of Otis has its own path on `peopleoftheprompt.org` and its own storage prefix. Otis 2 is at `/Otis_Dio/`, with the storage prefix `otis_dio_`.
 - A breaking change of a stored shape makes a new generation. Within a generation, no stored shape breaks.
 - The previous generation stays hosted at its path. The person makes the Backup there and restores it in the new generation.
 

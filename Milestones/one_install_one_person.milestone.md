@@ -14,14 +14,8 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 
 ### Storage names
 
-- Every localStorage key of the app starts with `thinking_machines.`, except `otis_logging_enabled` (`src/diagnostics/otis_log.ts`, `logging_enabled_storage_key`) and the dev gallery's keys under `thinking_visuals_gallery/settings/` (`src/dev/thinking_visuals_gallery.ts`, `settings_storage_prefix`).
-- The one sessionStorage entry is `thinking_machines.onboarding_user_id` (`src/storage/user_store.ts`, `onboarding_user_id_storage_key`).
-- The database is `thinking_machines` (`src/storage/indexed_db.ts`, `database_name`), opened by `open_thinking_machines_database`. The diagnostics log database is `thinking_machines_log` (`src/diagnostics/browser_log_store.ts`, `log_database_name`).
-- The Backup takes every localStorage key that starts with `backed_up_local_storage_prefix`, except the keys in `local_storage_keys_left_alone`: the API key and the API key removal flag (`src/backup/persisted_state_transfer.ts`). The logging flag and the dev gallery's keys are outside the Backup because they carry no prefix.
 - The restore selects the validator of a JSON entry by exact key, through `JSON_entry_validators` (the user roster and the usage records), and by key prefix, through `JSON_entry_validator_for` (the session state and the unsent prompts) (`src/backup/archive_validation.ts`).
-- `tabula_rasa` calls `localStorage.clear()` and deletes every database that `indexedDB.databases()` lists, after the confirmation "Delete all localStorage and IndexedDBs? This cannot be undone." (`src/dev/storage_reset_console_helper.ts`). `src/main.ts` installs it in every build.
-- The `name` in `package.json` and both `name` fields in `package-lock.json` are `thinking-machines`. `default_site_url` is `https://peopleoftheprompt.org/Thinking_Machines/` (`src/site_metadata/site_metadata.ts`).
-- `create_object_stores` runs only when the database does not exist; `open_thinking_machines_database` refuses every other stored version (`src/storage/indexed_db.ts`). `database_version` is 1.
+- `create_object_stores` runs only when the database does not exist; `open_personal_data_database` refuses every other stored version (`src/storage/indexed_db.ts`). `database_version` is 1.
 
 ### Stored values
 
@@ -127,9 +121,9 @@ None.
 
 ### The storage prefix
 
-State: `planned`. Plan: `Tasks/the_storage_prefix.md`.
+State: `built`. Plan: `Tasks/the_storage_prefix.md`.
 
-Every storage key and database name carries `otis_dio_`, and the working title is deleted from the repository. The step carries out the Decisions under "Storage names".
+Every storage key and database name carries `otis_dio_`, and the working title is deleted from the repository. The step carries out the Decisions under "Storage names". Documented in `documentation/platform/data_and_storage.md`, localStorage and sessionStorage, IndexedDB, The storage seam, and What the backup holds.
 
 - The sessionStorage key `onboarding_user_id` carries the prefix in this step; the step "Onboarding without users" deletes it.
 - The keys that later steps restructure, the user roster, the session state, and the unsent prompts, receive only the prefix in this step.
