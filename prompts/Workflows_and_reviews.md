@@ -8,7 +8,7 @@ The main model is the model of the chat session. Every other model in a run is a
 
 One step of a milestone runs through this sequence of phases. The step lives in its milestone file, whose format `Milestones/milestone.blueprint.md` defines, and `Status.md` names the current milestone file and the current step.
 
-1. Discussion — the main model and the user close every decision of the step in chat, one at a time. The main model then writes the decisions into the step in the milestone file, in one piece, and removes the `[OPEN]` items they close. From here on the step, together with the milestone's Vocabulary, Facts, Decisions, and Out of scope, is the specification. A step is planned only when no `[OPEN]` item blocks it.
+1. Discussion — the main model and the user close every decision of the step in chat, one at a time. The main model then writes the decisions into the step in the milestone file, in one piece, and removes the `[OPEN]` items they close. From here on the step, together with the milestone's Terminology, Facts, Decisions, and Out of scope, is the specification. A step is planned only when no `[OPEN]` item blocks it.
 2. Plan — one Opus planner writes the plan file `Tasks/<step_name>.md`. The main model then sets the step's state to `planned` and records the plan path.
 3. Review — Sonnet reviewers check the plan against the code, one reviewer per area.
 4. Judging — the main model reads the plan and the findings, judges each finding against the code, and amends the plan.
@@ -186,7 +186,7 @@ You are the planner for one step of a milestone of the Thinking Machines app. Yo
 ## What to read
 
 1. `documentation/INDEX.md`.
-2. `<milestone_path>`: the chapters Vocabulary, Facts, Decisions, and Out of scope, and in the chapter Steps the step "<step name>". Together they are the specification. Their decisions are closed; do not reopen them.
+2. `<milestone_path>`: the chapters Terminology, Facts, Decisions, and Out of scope, and in the chapter Steps the step "<step name>". Together they are the specification. Their decisions are closed; do not reopen them.
 3. <the documentation files and sections the step touches>
 4. The code: <the files the step touches>, and every further file the design touches.
 
@@ -243,7 +243,7 @@ Return only the plan path and the number of implementation steps.
 ```markdown
 # Task: adversarial review of a plan against the code
 
-A planner wrote `<plan_path>` for the step "<step name>" in `<milestone_path>`. The step, together with the milestone's Vocabulary, Facts, Decisions, and Out of scope, is the specification. Your job is to find defects in the plan: statements about the code that are false, designs that break under the code's actual behaviour, missing cases, and implementation steps that leave the tree failing `tsc`.
+A planner wrote `<plan_path>` for the step "<step name>" in `<milestone_path>`. The step, together with the milestone's Terminology, Facts, Decisions, and Out of scope, is the specification. Your job is to find defects in the plan: statements about the code that are false, designs that break under the code's actual behaviour, missing cases, and implementation steps that leave the tree failing `tsc`.
 
 You review one area. <number> other reviewers cover the other areas.
 

@@ -25,7 +25,7 @@ The phases and roles are those of `prompts/Workflows_and_reviews.md`. No agent e
 | Chapter | Written by | Phase |
 |---|---|---|
 | Title and goal | main model with the user | Discussion |
-| Vocabulary | main model with the user | Discussion |
+| Terminology | main model with the user | Discussion |
 | Facts | main model | Discussion |
 | Decisions | main model with the user | Discussion |
 | Open decisions | main model with the user | Discussion |
@@ -39,7 +39,7 @@ The phases and roles are those of `prompts/Workflows_and_reviews.md`. No agent e
 
 <The goal: what is true when the milestone closes, first for the person using the app, then in the code.>
 
-## Vocabulary
+## Terminology
 
 - <Term>, `<identifier>` — <definition in one sentence>.
 
@@ -96,7 +96,7 @@ It does not contain:
 
 Example: "A conversation turn is binary: either Otis completes the whole turn and everything commits in one transaction, or nothing is stored and the text is still in the prompt box."
 
-### Vocabulary
+### Terminology
 
 Fixes each term the milestone introduces or narrows, before any other chapter uses it.
 
@@ -212,7 +212,7 @@ It does not contain:
 
 - The plan. Design, Implementation steps, Documentation, Asserted behaviours, and the plan's Out of scope are the plan file's sections (`prompts/Workflows_and_reviews.md`, The plan file).
 - A rule without implementation. It is a decision.
-- A term. It belongs to Vocabulary.
+- A term. It belongs to Terminology.
 - Human tests. The main model decides at the Close whether a step needs one (`Tasks/the_human_tests/README.md`).
 
 Example:
