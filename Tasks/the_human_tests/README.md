@@ -43,11 +43,11 @@ A step states the expected result as a fact. A step that cannot state one is not
 Every snippet is pasted into the browser console as one block and follows these rules:
 
 - Self-contained: one `async` IIFE, no dependency on another snippet or on a variable left in the console.
-- Scoped: it names the store, the key, and the field it touches, resolves them from the current user and the active conversation, and touches nothing else.
+- Scoped: it names the store, the key, and the field it touches, resolves them from the stored state, such as the active conversation, and touches nothing else.
 - Reversible: a corruption renames a field inside the record instead of deleting it, so the original value stays in the record and no other storage is used as a stash. The restore snippet renames it back and refuses when the record is not in the corrupted state.
 - Read-only where possible: an `inspect` snippet reads and reports, and writes nothing.
 - One line of output: `console.log` of one line starting with a fixed prefix, `<TEST>_PROBE <action> <JSON>`, so the user pastes one line back and the session model reads structured data. The JSON carries the ids resolved, the action taken, and whatever the session model needs to judge the step, such as `Object.keys` of a record or whether the storage failure notice is on screen.
-- A snippet adds no key under the `thinking_machines.` prefix in localStorage, because the backup sweep picks up every key with that prefix. A corruption of an entry that lives under the prefix edits that one entry in place and nothing else.
+- A snippet adds no key under the `otis_dio_` prefix in localStorage, because the backup sweep picks up every key with that prefix. A corruption of an entry that lives under the prefix edits that one entry in place and nothing else.
 
 ## Results
 
