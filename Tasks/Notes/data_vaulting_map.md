@@ -6,6 +6,7 @@ Which values of the persisted state the storage seam guards with a halt, and whi
 
 - Vaulted — a stored value the person cannot re-create. It must never be overwritten by accident, and no fallback exists for it. Anything wrong with it halts the application, and nothing is written.
 - Unvaulted — a stored value the person re-creates with one choice, or that the app clears in ordinary use. It has a defined fallback, which applies when the value is missing or malformed.
+- Vault halt — what happens when a vaulted value is present and cannot be read: the application halts, writes nothing, and shows the storage failure notice. An absent value is the state of a fresh install and causes no vault halt.
 
 ## The gauge
 

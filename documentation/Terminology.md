@@ -33,3 +33,7 @@ A build put on the server by hand, with its own version. Not every version is re
 ## Storage prefix, `otis_dio_`
 
 The prefix of every IndexedDB database name and every localStorage key of Otis 2.
+
+## Vault halt
+
+What happens when a vaulted value (`Tasks/Notes/data_vaulting_map.md`) is present and cannot be read: the application halts, writes nothing, and shows the storage failure notice (`src/storage_failure_notice.ts`). An absent value is the state of a fresh install and causes no vault halt.
