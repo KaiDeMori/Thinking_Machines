@@ -18,6 +18,10 @@ The first release, marked by the git tag `otis_1` and hosted at `https://peopleo
 
 The code in this repository, hosted at `https://peopleoftheprompt.org/Otis_Dio/`. Technical files name it "Otis 2".
 
+## Referenced file
+
+A file mentioned in a document other than by a link, for example `documentation/INDEX.md`. A link is a markdown link or an HTTP URL. The word "reference" is always written with a specifier that states which kind of reference is meant.
+
 ## Release
 
 A build put on the server by hand, with its own version. Not every version is released, and the version number never moves back. The commit it comes from receives the annotated tag `otis_<version>` (`CLAUDE.md`, Releases), and the release of Otis 2 is recorded in `Status.md`, Release of Otis 2.
