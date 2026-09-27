@@ -337,16 +337,10 @@ The step is implemented in `src/`. The plan is `<plan_path>`. Your input is its 
 
 ## Facts
 
-<one list item per fact: the existing test files that use removed identifiers, the test files to create, an existing test that shows the pattern, and the module to mock to reach the code under test>
+<one list item per fact: the test files to create, and the module to mock to reach the code under test>
 - The test environment is jsdom with no IndexedDB of its own. Import `fake-indexeddb/auto` at the top of each test file that needs a database, never through a global setup.
 - Tests import from `src/` through the `@src` alias.
 - <the behaviours a later step changes, which the tests do not assert>
-
-## Existing tests
-
-- Before you delete a test, name the behaviour it asserts and the test that asserts that behaviour afterwards. A behaviour that no test asserts afterwards is rewritten against the new code, not deleted.
-- A test whose name describes a behaviour the step removes is renamed after the behaviour it asserts.
-- A test that asserts that something did not happen checks after pending work has had a chance to run, never synchronously right after the triggering event.
 
 <the naming block>
 
