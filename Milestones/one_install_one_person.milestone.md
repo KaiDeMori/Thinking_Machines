@@ -8,7 +8,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 
 ## Open decisions
 
-- [OPEN] How the tests are written anew. Blocks: Test reconciliation. The test files that asserted or built on a stored shape nothing writes, or were in doubt, were deleted on 2026-09-27, not edited; git holds them.
+- [OPEN] How the tests are written anew. Blocks: Test reconciliation. Every test file was deleted on 2026-09-27, not edited; git holds them. `tests/setup.ts` stays.
 
 ## Steps
 
