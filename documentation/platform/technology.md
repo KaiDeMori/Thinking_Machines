@@ -16,6 +16,8 @@ The app is made for a desktop or laptop computer with a screen, a keyboard, and 
 
 The supported browsers are a recent Firefox and Chrome. Safari works as well.
 
+Every hotkey that uses `Ctrl` works with `Cmd` as well, so the hotkeys work the same on macOS.
+
 ## Build
 
 Source: `package.json`, `vite.config.ts`, `tsconfig.json`, and `scripts/`.
