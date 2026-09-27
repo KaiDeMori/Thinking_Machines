@@ -32,9 +32,7 @@ The other scripts under `scripts/` build the favicons, the preview images for sh
 
 ## Delivering an update
 
-Not implemented.
-
-TBD
+Not implemented. An open page keeps running the version it loaded, and a new version arrives with the next load of the page.
 
 ## Diagnostics log
 
