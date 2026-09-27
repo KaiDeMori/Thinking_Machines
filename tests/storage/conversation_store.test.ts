@@ -528,7 +528,7 @@ describe("conversation_store — database", () => {
 
   describe("remove_awaiting_reply_turns", () => {
     it("removes every awaiting_reply turn and its tool_results rows, keeping the other turns and their rows", async () => {
-      const conversation_id = "conversation-legacy";
+      const conversation_id = "conversation-awaiting";
       await put_raw_record(
         conversations_store_name,
         raw_conversation({
@@ -551,7 +551,7 @@ describe("conversation_store — database", () => {
     });
 
     it("resolves without error, and unchanged, when there is no awaiting_reply turn", async () => {
-      const conversation_id = "conversation-nothing-legacy";
+      const conversation_id = "conversation-nothing-awaiting";
       const seeded = raw_conversation({
         conversation_id,
         turns: [raw_turn({ turn_id: "turn-complete", turn_status: "complete" })],

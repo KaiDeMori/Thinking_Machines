@@ -223,14 +223,14 @@ describe("the ruse_generator entry renderer — both renderings", () => {
     );
   });
 
-  it("falls back to the technical section for a legacy entry that carries no status", () => {
-    const legacy: Test_entry = {
+  it("falls back to the technical section for an entry that carries no status", () => {
+    const entry_without_status: Test_entry = {
       turn_id: "turn-1",
       tool_use_id: "call-1",
       tool_name: ruse_generator_tool_name,
       call_input: {},
-      result: { outcome: "error", detail: "old shape" },
+      result: { outcome: "error", detail: "x" },
     };
-    expect(ruse_generator_entry_renderer.to_otis(legacy)).toContain("technical problem");
+    expect(ruse_generator_entry_renderer.to_otis(entry_without_status)).toContain("technical problem");
   });
 });

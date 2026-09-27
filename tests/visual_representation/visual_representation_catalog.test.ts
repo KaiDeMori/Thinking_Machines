@@ -12,7 +12,7 @@ describe("visual_representation_catalog — resolve_visual_representation", () =
     expect(resolve_visual_representation("anacron")?.id).toBe("anacron");
   });
 
-  it("still accepts the legacy display label for back-compat", () => {
+  it("maps each representation's display label to its entry", () => {
     expect(resolve_visual_representation("Soki")?.id).toBe("soki");
     expect(resolve_visual_representation("Hypa")?.id).toBe("hypa");
     expect(resolve_visual_representation("Anacron")?.id).toBe("anacron");

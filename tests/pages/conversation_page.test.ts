@@ -529,7 +529,7 @@ function deferred<Value_type>(): { promise: Promise<Value_type>; resolve: (value
   return { promise, resolve };
 }
 
-describe("conversation_page — legacy awaiting_reply turns", () => {
+describe("conversation_page — awaiting_reply turns", () => {
   beforeEach(() => {
     window.localStorage.clear();
     registered_conversation_turn_mock.mockReturnValue(null);
