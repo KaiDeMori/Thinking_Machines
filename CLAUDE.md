@@ -20,7 +20,6 @@ Hand-over: this is a long-running, multi-session project. At session start read 
 The user owns these; never do them on your own initiative:
 
 - Servers — don't launch a dev, preview, or any long-running server; build, typecheck, and test as needed, then hand over.
-- Agents — spawning any agent needs explicit permission first; to ask, name the agents, the model, and why.
 - Global config — nothing outside this repo; if something seems to need a global or machine-level change, surface it and let the user do it.
 
 ## Releases
@@ -58,14 +57,6 @@ Collaboration — brainstorm and design as one shared pile of ideas, sorted for 
 
 The other scripts (`dev`, `preview`, `launch`) start servers — the user's to run, not yours.
 
-## Read-restricted `tests/` folder
-
-The workspace folder `tests/` need explicit permission from the user for any read opeations (incl `grep`, `glob`, etc).
-
-**Planning and reasoning is always based on actual code**
-
-Never use tests to reason for planning and architectural reasoning.
-
 ## Testing
 
 A full test-suite run can take up to 5 minutes!
@@ -73,8 +64,9 @@ Only run the necessary tests. If you want to run the full suite you must ask the
 
 ## Environment
 
-Out-of-memory: under memory pressure the machine fails work that has nothing wrong with it — `tsc` reporting `Fatal process out of memory`, or many tests crashing at once with no real assertion behind them. That is the environment, not the code — stop and hand back to the user; don't debug, "fix", or retry, since retrying makes it worse. Prefer not to run vitest and `tsc` concurrently in the same directory.
-
+You do not know what other processes are running and under how much load the system is.
+The user will tell you.
+Sometimes that means waiting for a "go", sometimes it means "do everything".
 Always ignore these folders: `chrome_user_profile` (thousands of irrelevant files — enumerating it will time out and fail), `dist`, `node_modules`, and `archive` (the user handles it).
 
 **Always read `documentation/INDEX.md` at least once.**
