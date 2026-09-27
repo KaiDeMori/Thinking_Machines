@@ -36,9 +36,9 @@ The reading in steps 1 to 3 does most of the work: once everything wrong in the 
 
 The new text of a file is written in this order:
 
-1. Sources. The user's answers in the chat, the files already cleared, and an agent's overview of the code are the sources. A statement from the old file is a claim: it enters the new file only when Claude names it in the chat for the user to check.
+1. Sources. The user's answers in the chat, the files already cleared, and an agent's overview of the code are the sources. A statement from the old file is a claim: it enters the new file only when Claude names it in the chat for the user to check. Where the user's answers and the overview differ, the user's answers hold, because they are the specification and the code follows them. Claude names each difference in the chat, as work for the code phase.
 2. Frame. The user's answers decide the core of the file and what leaves it. A subject that belongs to the file and is not known yet gets its chapter, marked "TBD".
-3. One subject. The title names the file's subject. A sentence whose subject is another one leaves the file.
+3. One subject. The title names the file's subject, and each chapter heading names the chapter's subject. A sentence whose subject is another one leaves the file or the chapter. When an overview covers more than the chapter's subject, the chapter takes only its own part, and the rest waits for the chapter it belongs to. Example: the overview of the diagnostics log also described the console log stream, which belongs to Console helpers.
 4. The words of the cleared files. A term defined in a cleared file is used in the exact wording of its definition, so the new file adds no second definition.
 5. The reader test. The file answers what a reader who has not read the code wants to know, at the highest level. A reader who knows the code does not need the file. Detail that a small change in the code makes wrong stays out.
 6. Positive statements. Every statement says what the app does.
@@ -50,7 +50,7 @@ A chapter follows the path of a reader who arrives with the question "how does t
 
 1. The first line names the source folder, so the reader knows where to look. Example: "Source folder: `src/markdown/`."
 2. One paragraph says roughly how it works.
-3. The next question that reader asks follows, with its answer. Example: after the paragraph on markdown rendering, "which libraries does it use?"
+3. The next question that reader asks follows, with its answer, and then the question after it. The chapter ends at the first question the reader would rather answer elsewhere: in the code, in the file that owns its subject, or in the running app itself. Examples: after the paragraph on markdown rendering, "which libraries does it use?" gets its answer, and "which options does the parser get?" is a question for the code, so the chapter ends there. In Console helpers, "which helpers are there?" is answered by typing `otis` in the console, so no list of helpers follows.
 
 ## Filling a TBD chapter
 

@@ -42,7 +42,18 @@ The pipeline is built on these libraries:
 
 ## Console helpers
 
-TBD
+Source folders: `src/dev/` and `src/diagnostics/`.
+
+The app offers helpers in the browser console, all under one name, `otis`: typing `otis` in the console shows every helper the running build offers. Some helpers exist in every build, the hosted one included, and others only on the dev server.
+
+Where a helper differs from the rest of the app:
+
+- A failure inside a helper lands in the diagnostics log as an uncaught error, and the running app stays as it is, also when the failure is a vaulted value that is present and cannot be read.
+- The dump helpers, `otis.dump_notebook()` and `otis.dump_meetings()`, read stored data directly, outside the storage seam, so they also show data that fails the seam's check.
+
+`otis.logging.on()` switches on the console log stream, lines tagged by channel such as `[otis:realms]`, and `otis.logging.off()` switches it off. The choice is stored, so it survives a reload.
+
+`otis.tabula_rasa()` deletes every localStorage entry and every IndexedDB database whose name starts with the storage prefix `otis_dio_`, after a confirmation. It exists in every build.
 
 ## Testing
 
