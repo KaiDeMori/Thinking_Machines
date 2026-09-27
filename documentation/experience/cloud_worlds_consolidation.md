@@ -1,6 +1,6 @@
 # Cloud worlds — the shared architecture
 
-The as-built architecture behind the tunable cloud worlds: what they share, how they are grounded, stepped, tuned, and styled. The user-facing design (worlds, the shelf, earned intents) lives in `thinking_visuals.md`; the custom-styles feature in `custom_styles_plan.md`; the driver/author vocabulary in `visuals_nomenclature.md`. This doc is the engineering substrate under those.
+The as-built architecture behind the tunable cloud worlds: what they share, how they are grounded, stepped, tuned, and styled. The design the person meets (worlds, the shelf, earned intents) lives in `thinking_visuals.md`; the custom-styles feature in `custom_styles_plan.md`; the driver/author vocabulary in `visuals_nomenclature.md`. This doc is the engineering substrate under those.
 
 ## The worlds
 

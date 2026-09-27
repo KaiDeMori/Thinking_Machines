@@ -15,16 +15,13 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 
 ### Storage names
 
-- The restore selects the validator of a JSON entry by exact key, through `JSON_entry_validators`: the user roster, the usage records, the expert worlds, the watch time, and the folded categories (`src/backup/archive_validation.ts`).
+- The restore selects the validator of a JSON entry by exact key, through `JSON_entry_validators`: the usage records, the expert worlds, the watch time, and the folded categories (`src/backup/archive_validation.ts`).
 - `create_object_stores` runs only when the database does not exist; `open_personal_data_database` refuses every other stored version (`src/storage/indexed_db.ts`). `database_version` is 1.
 
 ### Stored values
 
-- `Stored_user` holds `user_id` and `username`. The roster of all user records is one JSON entry under `users_storage_key`, validated by `validate_stored_user_roster` (`src/storage/user_store.ts`).
-- `src/main.ts` reads the user roster before anything else, through `assert_user_records_readable`.
 - `otis_dio_folded_categories` is first read when Home renders (`render_home`, `src/pages/home_page.ts`). `otis_dio_watch_time_by_world` is read before Conversation start shows its buttons (`earned_intents_to_show`, `src/otis/dynamic_intents.ts`). `otis_dio_expert_world_ids` is read when a thinking visual's panels open (`create_world_panels`, `src/thinking_visuals/panels/world_panels.ts`).
 - Each read in `src/storage/technical_config_storage.ts` answers the default for a stored string it does not recognise, never writes the default back, and logs nothing.
-- `read_string_entry`, `write_string_entry`, and `remove_entry` take `area: Browser_storage_area`, which is `"local_storage" | "session_storage"` and is resolved by `select_storage_area` (`src/storage/seam/local_storage_seam.ts`). Only the three calls for `onboarding_user_id` pass `"session_storage"` (`src/storage/user_store.ts`).
 - The Backup takes every `otis_dio_` localStorage key except the API key, the API key removal flag, the logging flag, and the dev gallery's keys (`is_backed_up_local_storage_key`, `src/backup/persisted_state_transfer.ts`). Of the keys `src/storage/technical_config_storage.ts` owns, it takes `otis_dio_cache_enabled`, `otis_dio_cache_TTL`, `otis_dio_otis_model`, `otis_dio_otis_reasoning_effort`, and `otis_dio_model_selection_revealed`.
 
 ### The database
@@ -32,35 +29,11 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - The Backup reads each object store with `getAll()`, which returns the records without their keys, and the restore writes each record with `store.put(record)` and no key argument (`read_all_object_stores`, `replace_all_object_stores`, `src/backup/persisted_state_transfer.ts`).
 - Booting an install that holds nothing creates the database: `src/main.ts` calls `load_custom_styles`, which reads `custom_styles` through the storage seam.
 
-### Users and onboarding
+### Onboarding
 
-- The onboarding steps are `language`, `appearance`, `name`, `visual_representation`, `welcome`, and `meet_otis` (`Onboarding_step`, `src/app_router.ts`).
-- The language step creates a user record without a username and holds its id per tab in `onboarding_user_id` (`begin_or_resume_onboarding_user`). The name step sets the username and makes the record current (`promote_onboarding_user_to_current`). `src/main.ts` removes `onboarding_user_id` on every boot (`clear_onboarding_user_id`).
-- `render_onboarding_step` saves the resume step for every step except `language`, `appearance`, and `name` (`src/pages/onboarding/onboarding.ts`). `continue_to_next_step` in the meet-Otis step clears it (`src/pages/onboarding/meet_otis_step.ts`).
-- `determine_initial_route` routes to Technical configuration when no API key is stored, to onboarding at `language` when no current user exists, then to a saved resume step among `visual_representation`, `welcome`, and `meet_otis`, then to the active conversation, and otherwise to Home (`src/initial_route.ts`).
-- `current_user_past_onboarding` decides whether the Home and Configuration fixed actions appear on the Technical configuration page: a current user exists and no resume step is saved (`src/ui/fixed_actions.ts`).
-- `render_technical_config_page` offers the restore while `read_current_user()` returns `null` (`src/pages/technical_config_page.ts`).
-- The meet-Otis step shows `Continue` only when the meeting is wrapped (`continue_button.hidden = !wrapped`). Without a current user it shows only the heading, the scene, and `Continue` (`initialize_meet_otis_step`).
-- The guards that act on the absence of a current user:
-  - `render_home` navigates to onboarding at `language`.
-  - `render_conversation_start` and `render_user_appearance_page` navigate to Home.
-  - `run_conversation_turn` returns `could_not_complete` with "No current user for this turn."
-  - `handle_send` returns without starting the turn (`src/pages/prompt_box.ts`).
-  - `build_recall_context` returns an empty recall context (`src/otis/recall_context.ts`).
-  - `has_any_conversation` returns `false`.
-  - `read_listener_taste` returns `""`.
-  - `list_conversations` logs "No current user." and returns (`src/dev/conversation_history_console_helper.ts`).
-- Home is reached through the initial route, the meet-Otis `Continue`, the Home fixed action, the guards above, the Users page, and the Conversation page when no active conversation exists (`initialize_conversation_page`, `src/pages/conversation_page.ts`).
-- The Users page (`src/pages/users_page.ts`, `src/styles/users.css`) lists the users with a username, switches the current user, creates a user through onboarding, and deletes a user. The route `users` and the Configuration page's entry (`render_config_hub_page`) lead to it.
-- `delete_user` deletes the user's database rows and roster record, and then makes the first remaining user current or removes `current_user_id` (`src/storage/user_deletion.ts`).
-- The name step is `render_name_step` (`src/pages/onboarding/name_step.ts`). The Appearance page carries the username field (`build_username_control`, `render_user_appearance_page`).
-- `create_user` has no caller in `src/`.
-- The UI string groups `users` and `create_user`, the key `appearance.name_heading`, and the key `config_hub.users` exist in `src/localisation/UI_strings_contract.ts` and in the English, German, and Spanish catalogs.
-- `backup_restore.backup_explanation` ("every user with their conversations, …") and `backup_restore.confirm_overwrite` ("every user, conversation, …") name users, in all three catalogs.
-- The alt text of the meet-Otis scene is the English string literal "Otis sits beside the user, taking in who they are as their conversation begins." (`initialize_meet_otis_step`).
-- The alt texts of the other scenes are catalog keys: `onboarding.welcome.scene_alt`, `conversation.looking_into_the_distance_alt`, and `conversation.turning_to_you_alt`. The two keys of the Conversation address the reader: "Otis sits beside you, …".
-- The description of `read_otis_manual_tool` calls the manual "the end-user manual" (`src/otis/otis_manual_tool.ts`).
-- `Tool_entry_renderer` has `to_otis` and `to_user`, and `render_entries_to_user` renders the stored tool results that the chat shows (`src/otis/tool_entry_registry.ts`).
+- The meet-Otis step shows `Continue` only when the meeting is wrapped (`continue_button.hidden = !wrapped`, `initialize_meet_otis_step`).
+- Home is reached through the initial route, the meet-Otis `Continue`, the Home fixed action, and the Conversation page when no active conversation exists (`initialize_conversation_page`, `src/pages/conversation_page.ts`).
+- The alt texts of the scenes are catalog keys: `onboarding.welcome.scene_alt`, `onboarding.meet_otis.scene_alt`, `conversation.looking_into_the_distance_alt`, and `conversation.turning_to_you_alt`.
 
 ## Decisions
 
@@ -130,7 +103,7 @@ None.
 
 State: `built`. Plan: `Tasks/the_storage_prefix.md`.
 
-Every storage key and database name carries `otis_dio_`, and the working title is deleted from the repository. The step carries out the Decisions under "Storage names". Documented in `documentation/platform/data_and_storage.md`, localStorage and sessionStorage, IndexedDB, The storage seam, and What the backup holds.
+Every storage key and database name carries `otis_dio_`, and the working title is deleted from the repository. The step carries out the Decisions under "Storage names". Documented in `documentation/platform/data_and_storage.md`, localStorage, IndexedDB, The storage seam, and What the backup holds.
 
 - The sessionStorage key `onboarding_user_id` carries the prefix in this step; the step "Onboarding without users" deletes it.
 - The keys that later steps restructure, the user roster, the session state, and the unsent prompts, receive only the prefix in this step.
@@ -145,7 +118,7 @@ Every storage key and database name carries `otis_dio_`, and the working title i
 
 State: `built`. Plan: `Tasks/one_entry_per_stored_value.md`.
 
-The ten preferences, the watch time, the three values of the session state, and each unsent prompt live in their own localStorage entries. The step carries out the Decisions under "Stored values", except the deletion of the readability check at boot. Documented in `documentation/platform/data_and_storage.md`, localStorage and sessionStorage, Preferences, and Unreadable stored data.
+The ten preferences, the watch time, the three values of the session state, and each unsent prompt live in their own localStorage entries. The step carries out the Decisions under "Stored values", except the deletion of the readability check at boot. Documented in `documentation/platform/data_and_storage.md`, localStorage, Preferences, and Unreadable stored data.
 
 - Each storage module is named after its entries: `src/storage/preference_store.ts` owns the ten preference entries, `src/storage/watch_time_by_world_store.ts` owns `otis_dio_watch_time_by_world`, `src/storage/active_conversation_id_store.ts` owns `otis_dio_active_conversation_id`, `src/storage/onboarding_resume_step_store.ts` owns `otis_dio_onboarding_resume_step`, and `src/storage/folded_categories_store.ts` owns `otis_dio_folded_categories`. `src/storage/session_state_store.ts` is deleted.
 - The resolver of `blank_screen_color` recognises `^#[0-9a-f]{6}$`, the value format of its `<input type="color">`, and answers `#000000` for anything else.
@@ -193,9 +166,9 @@ State: `built`. Plan: `Tasks/the_database_without_users.md`.
 
 ### Onboarding without users
 
-State: `planned`. Plan: `Tasks/onboarding_without_users.md`.
+State: `built`. Plan: `Tasks/onboarding_without_users.md`.
 
-Onboarding runs once per install, ends with the onboarding completion flag, and knows no user; every part of the removed user is deleted. The step carries out the Decisions under "Onboarding", "Users", and "Names", and the deletion of the readability check at boot.
+Onboarding runs once per install, ends with the onboarding completion flag, and knows no user; every part of the removed user is deleted. The step carries out the Decisions under "Onboarding", "Users", and "Names", and the deletion of the readability check at boot. Documented in `documentation/onboarding/onboarding.md`; `documentation/onboarding/meet_otis.md`; `documentation/experience/application_flow.md`, The whole journey, Pages and the router, and Fixed actions and inline controls; `documentation/platform/data_and_storage.md`, localStorage, Unreadable stored data, Data model, and Backup and restore; and `documentation/Otis_Manual.md`.
 
 - `backup_restore.backup_explanation` is, in English, German, and Spanish:
   - "A backup holds everything Otis stores in this browser: your conversations, notebook, custom styles, and settings. The API key and the diagnostics log are not included."

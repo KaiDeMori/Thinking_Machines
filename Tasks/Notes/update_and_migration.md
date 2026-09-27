@@ -56,7 +56,7 @@ The Facts describe Otis 1 and the code before Otis 2. Several of them are resolv
 
 ### Two builds side by side
 
-- The older build drops the fields the newer build added (What the storage seam does not cover). `add_watch_time` rewrites the whole user roster, so one watched visual in the old tab drops such a field for every user.
+- [OBSOLETE] The older build drops the fields the newer build added (What the storage seam does not cover). `add_watch_time` rewrites the whole user roster, so one watched visual in the old tab drops such a field for every user.
 - When the database version moves, the old tab's next open fails with `VersionError` and shows the notice for stored data from a later version (`src/database_upgrade_notice.ts`), whose text states that this cannot arise.
 - Every seam operation opens its own connection and closes it afterwards, so an old tab rarely holds a connection that blocks an upgrade.
 

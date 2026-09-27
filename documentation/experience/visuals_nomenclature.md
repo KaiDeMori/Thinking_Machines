@@ -6,7 +6,7 @@ Core principle: a Style describes exactly one state — the Completed Scene.
 
 ## Driver
 
-Owns Scene Time and the transport events. Operated by the app and the gallery, never by the end-user.
+Owns Scene Time and the transport events. Operated by the app and the gallery, never by the person.
 
 ## Author Mode
 

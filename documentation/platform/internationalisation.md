@@ -11,9 +11,9 @@ The bridge is the `language_hint`: one soft line in the system prompt telling Ot
 
 ## Instructions stay English
 
-The persona prose and all system instructions are English-only regardless of interface language. A model follows English instructions most reliably and still produces fluent output in any language; the reply language is a surface choice. Keeping one English persona and letting the model render it preserves more of Otis than N hand-translated personas, and an un-translated frame lets Otis switch languages mid-conversation when the user explores a foreign word.
+The persona prose and all system instructions are English-only regardless of interface language. A model follows English instructions most reliably and still produces fluent output in any language; the reply language is a surface choice. Keeping one English persona and letting the model render it preserves more of Otis than N hand-translated personas, and an un-translated frame lets Otis switch languages mid-conversation when the person explores a foreign word.
 
-The transparent error notices are the one user-*facing* string that also stays English on purpose (`otis/system_notices.md`, the per-state chat sentences shown when a turn fails): a failure notice is technical truth, and translating it would obfuscate what happened rather than clarify it. This deliberately reversed an earlier stance that wanted the error strings translated.
+The transparent error notices are the one string the person sees that also stays English on purpose (`otis/system_notices.md`, the per-state chat sentences shown when a turn fails): a failure notice is technical truth, and translating it would obfuscate what happened rather than clarify it. This deliberately reversed an earlier stance that wanted the error strings translated.
 
 ## The seam
 
@@ -32,13 +32,13 @@ The router re-runs each page's render on navigation and re-applies theme, font, 
 
 ## Locale-first onboarding
 
-Because every onboarding screen after it is localised, language is the first step. Choosing a language creates the parked onboarding user (`sessionStorage` `onboarding_user_id`) without a username, does not make it current, and stores the language as the preference `otis_dio_language`. The catalog reads that preference, so the language takes effect on the next screen. The username step promotes the record to current.
+Because every onboarding screen after it is localised, language is the first step. Choosing a language stores it as the preference `otis_dio_language`. The catalog reads that preference, so the language takes effect on the next screen.
 
 ## Locale notes
 
 The English catalog is the reference the other two are written from. Authoring and translation are continuous craft, never a gate.
 
-The German catalog uses the internationally common technical term, not a German coinage: "Backup", "User", "API-Key", "Diagnose-Log", "Sans-serif". Readers with even a little technical background find the coinages confusing, and Otis explains any term at the level a person needs. Compounds follow German spelling: "API-Key", "Backup-Datei", "Backup-Format". The exceptions are "wiederherstellen" and "Wiederherstellung" for restore, since "Restore" does not work in a German sentence; "Benutzername" for the username, which is established and separates the username from the name Otis uses for the person; "Farbschema" for the theme; and "Startseite" for Home.
+The German catalog uses the internationally common technical term, not a German coinage: "Backup", "API-Key", "Diagnose-Log", "Sans-serif". Readers with even a little technical background find the coinages confusing, and Otis explains any term at the level a person needs. Compounds follow German spelling: "API-Key", "Backup-Datei", "Backup-Format". The exceptions are "wiederherstellen" and "Wiederherstellung" for restore, since "Restore" does not work in a German sentence; "Farbschema" for the theme; and "Startseite" for Home.
 
 The German vocabulary of the conversation history: a conversation is a "Konversation", an intent an "Intention", a title a "Titel", a category a "Kategorie", and the sort action "einsortieren" — the same words in the shelf, the dialog, and the statement sentences. The topic ("Thema") appears in no UI string, in German as in English.
 

@@ -1,6 +1,6 @@
 # The interaction loop
 
-How a session flows, once the user is on Home.
+How a session flows, once the person is on Home.
 
 ## Session start — the intent buttons
 
@@ -17,7 +17,7 @@ Two more buttons earn their place, evaluated fresh on every render of the page (
 
 ## The human initiates
 
-After the goal is chosen, the first prompt is answered by the human. Nothing is pre-filled — no templates, examples, or suggestions. This is the first mental step into thinking, and the app does not take it for the user.
+After the goal is chosen, the first prompt is answered by the human. Nothing is pre-filled — no templates, examples, or suggestions. This is the first mental step into thinking, and the app does not take it for the person.
 
 ## Assembling Otis
 
@@ -25,11 +25,11 @@ The turn is composed at send time from the global character, the always-on chat 
 
 ## The conversation
 
-Instead of answering, Otis begins by asking the user about the topic — to gauge what they already know and where they are coming from — then thinks with them: light and playful, never an interrogation. Throughout, Otis maintains a model of the user (the person information) and per-conversation notes.
+Instead of answering, Otis begins by asking the person about the topic — to gauge what they already know and where they are coming from — then thinks with them: light and playful, never an interrogation. Throughout, Otis maintains a model of the person (the person information) and per-conversation notes.
 
 ## Ruse rounds
 
-A key learning mechanic: Otis presents an almost-true statement and the user hunts for the one planted flaw — declared openly, started in conversation. The ruse is verified by the ruse_generator's audit steps, whose cost is hidden by the thinking-time wait. The design is in `otis/ruse_generator.md`.
+A key learning mechanic: Otis presents an almost-true statement and the person hunts for the one planted flaw — declared openly, started in conversation. The ruse is verified by the ruse_generator's audit steps, whose cost is hidden by the thinking-time wait. The design is in `otis/ruse_generator.md`.
 
 ## Looking back — the conversation history
 
@@ -39,4 +39,4 @@ The "What have we talked about?" conversation is where the shelf is kept. Its in
 
 ## Escape hatches
 
-If the user just wants the answer handed over, Otis declines lightly and honestly and defaults back to helping them think. The whole thing works only if the user wants to think; the dismissals reassert that, gently. These are features, not failures.
+If the person just wants the answer handed over, Otis declines lightly and honestly and defaults back to helping them think. The whole thing works only if the person wants to think; the dismissals reassert that, gently. These are features, not failures.

@@ -1,16 +1,16 @@
 # Otis Manual — writing guidelines
 
-The binding rules for writing `documentation/Otis_Manual.md`, the end-user manual. They were settled with the user over several editing rounds and hold for every later edit.
+The binding rules for writing `documentation/Otis_Manual.md`, the manual the person reads. They were settled with the user over several editing rounds and hold for every later edit.
 
 ## Audience and register
 
-- The manual addresses a skilled end user of the application.
+- The manual addresses a skilled person using the application.
 - The register is strictly technical.
 - The manual is English only and is never translated, although the interface is localised.
 
 ## What the manual covers
 
-- Describe what the user cannot see: the rules, the invisible behaviour, and the reason behind a behaviour.
+- Describe what the person cannot see: the rules, the invisible behaviour, and the reason behind a behaviour.
 - Leave out what the page already shows.
 - Write positive statements. A negation that merely names what was left out does not belong in the manual.
 - Write no speculation.
@@ -24,7 +24,7 @@ The binding rules for writing `documentation/Otis_Manual.md`, the end-user manua
 
 ## Typography and markup
 
-- Interface labels and paths are inline code: `Configuration → Users`.
+- Interface labels and paths are inline code: `Configuration → Appearance`.
 - Keys and key combinations are inline code: `Ctrl+Shift+F`.
 - Sentences that appear on screen are quoted verbatim in double quotation marks.
 

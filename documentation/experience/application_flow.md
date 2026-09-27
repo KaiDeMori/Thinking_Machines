@@ -1,8 +1,8 @@
 # Application flow, pages, and navigation
 
-How a person moves through the app, and the top-level screens they move between. Everything joins at **Home**: first startup arrives there after onboarding, a returning user lands there directly (or resumes straight into an in-progress conversation), and a new conversation can be started only from there.
+How a person moves through the app, and the top-level screens they move between. Everything joins at **Home**: first startup arrives there after onboarding, a returning person lands there directly (or resumes straight into an in-progress conversation), and a new conversation can be started only from there.
 
-The guiding rule: technical setup (per-install) is strictly separate from new-user onboarding (per-user).
+The guiding rule: technical setup is strictly separate from onboarding, which runs once per install, after it.
 
 ## The whole journey
 
@@ -11,38 +11,34 @@ flowchart TD
     OPEN(["App opens"]) --> HASKEY{"API key set?"}
     HASKEY -- "No — first startup" --> TECH["Technical config page"]
     TECH --> PRELOAD["Preload — warm fonts into cache"]
-    PRELOAD -- "the initial route" --> HASUSER
+    PRELOAD -- "the initial route" --> DONE
     TECH -. "Restore a backup → reload" .-> OPEN
-    HASKEY -- "Yes" --> HASUSER{"Current user?"}
-    HASUSER -- "No" --> ONB
-    HASUSER -- "Yes" --> RESUMEONB{"Onboarding resume step?"}
-    RESUMEONB -- "Yes" --> ONB
-    RESUMEONB -- "No" --> RESUME{"Active conversation?"}
+    HASKEY -- "Yes" --> DONE{"Onboarding complete?"}
+    DONE -- "No — at the saved step, else Language" --> ONB
+    DONE -- "Yes" --> RESUME{"Active conversation?"}
     RESUME -- "Yes — resume" --> RENDER
     RESUME -- "No" --> HOME
 
-    HOME["Home — previous conversations + config"] -- "Config → Users → New user" --> ONB
-    HOME -- "Start new conversation" --> Q
+    HOME["Home — previous conversations + config"] -- "Start new conversation" --> Q
     HOME -- "Continue a conversation" --> RENDER
 
-    subgraph ONB["New-user onboarding"]
+    subgraph ONB["Onboarding — once per install"]
       direction TB
       LANG["Language — bare, comes first"] --> APPEARANCE["Appearance — theme · fonts · size"]
-      APPEARANCE --> NAME["Username — promotes the new user"]
-      NAME --> VIS["Visual representation"]
+      APPEARANCE --> VIS["Visual representation"]
       VIS --> WELCOME["Welcome — empty seat + the idea in short"]
       WELCOME --> MEET["Meet Otis — seed the person read"]
     end
-    ONB --> HOME
+    ONB -- "Continue — sets the completion flag" --> HOME
 
     subgraph TS["Conversation start — one file"]
       direction TB
       Q["6 intent buttons — none selected"]
-      Q --> CLICK["User clicks one"]
+      Q --> CLICK["The person clicks one"]
       CLICK --> MEM["New conversation in memory<br/>intent set — not persisted"]
       MEM --> ACT["Prompt box revealed + focused"]
     end
-    ACT --> TYPE["User types"]
+    ACT --> TYPE["The person types"]
     TYPE -. "first input" .-> CREATE[("Persist conversation")]
     TYPE -. "1s idle / pagehide" .-> SAVE[("Save unsent prompt")]
     TYPE --> SEND["Send — start the turn"]
@@ -66,7 +62,7 @@ flowchart TD
 
 ## Pages and the router
 
-`src/app_router.ts` holds the route union and `create_navigate`, which applies the theme, the font, and the document language, then renders one `render_*` function into the mount point. Routes: `technical_config`, `preload`, `onboarding` (with a step), `home`, `config_hub`, `users`, `appearance`, `reread_intro`, `backup_restore`, `conversation_start`, `conversation`.
+`src/app_router.ts` holds the route union and `create_navigate`, which applies the theme, the font, and the document language, then renders one `render_*` function into the mount point. Routes: `technical_config`, `preload`, `onboarding` (with a step), `home`, `config_hub`, `appearance`, `reread_intro`, `backup_restore`, `conversation_start`, `conversation`.
 
 ## Fixed actions and inline controls
 
@@ -74,21 +70,21 @@ Every button is one of two kinds. **Fixed actions** are the app's own verbs: eac
 
 The fixed actions and their positions (`src/ui/fixed_actions.ts`, mounted by the router before each page renders, so a page's own actions never outlive the page):
 
-- top-left — **Home**, on every page except Home, onboarding, and preload, and on technical config only for a current user past onboarding: one with no saved onboarding resume step (`current_user_past_onboarding`, `src/ui/fixed_actions.ts`). A person inside onboarding therefore reaches Home only through the meeting's forward step, also while no API key is stored. From Conversation start and the Conversation it also clears the active conversation's id; the unsent prompt stays with its conversation.
-- top-right — **Configuration**, on Home and on the configuration sub-pages (Users, Appearance, Technical configuration, re-read intro, Backup and restore), never on the configuration hub itself. On Technical configuration it follows the same condition as Home. On the Conversation the corner holds **Sort conversation** instead, appended by the page and shown while no turn is in flight and at least one complete turn carries a reply (Conversation, below).
-- bottom-right — the **forward step**: the one action that moves the current page on, labelled per page (Continue, Take a seat, Create). A page places it through `place_forward_step`.
+- top-left — **Home**, on every page except Home, onboarding, and preload, and on technical config only while the onboarding completion flag is set (`read_onboarding_completion_flag`, `src/storage/onboarding_completion_flag_store.ts`). A person inside onboarding therefore reaches Home only through the meeting's forward step, also while no API key is stored. From Conversation start and the Conversation it also clears the active conversation's id; the unsent prompt stays with its conversation.
+- top-right — **Configuration**, on Home and on the configuration sub-pages (Appearance, Technical configuration, re-read intro, Backup and restore), never on the configuration hub itself. On Technical configuration it follows the same condition as Home. On the Conversation the corner holds **Sort conversation** instead, appended by the page and shown while no turn is in flight and at least one complete turn carries a reply (Conversation, below).
+- bottom-right — the **forward step**: the one action that moves the current page on, labelled per page (Continue, Take a seat). A page places it through `place_forward_step`.
 - bottom-centre — **Show me** with the waiting state line above it, on the Conversation while a turn is thinking or ready.
 - bottom-left — **Wide** / **Narrow**, on Conversation start and the Conversation: the column-width toggle (Column width and prompt box size, below).
 
 The router resets the viewport to the top on every navigation; the conversation page and meet-Otis do the same whenever their main content changes in place.
 
 - **Home** — the landing once set up: the shelf of previous conversations; Configuration is reached through the header. The only place a conversation is started or continued. The shelf has two regions (`home.css`; the grouping is the pure `build_shelf_regions` in `src/conversation_history/shelf.ts`). The categories region comes first: one header button per conversation category, in category creation order, carrying a fold marker, the category name, and the count, followed by the category's conversations as sibling rows, oldest first, so a category reads as a timeline. The count shows only while the category is folded. Folding sets `hidden` on the category's rows; the fold state is remembered in `otis_dio_folded_categories`, open by default. Below it the unsorted region: a plain heading "Unsorted" over the unsorted conversations newest first, never folded. Either region is absent when empty, and a category with no conversation in it is not shown. One row per conversation: the creation date and time in a first column, then the shelf title, cut with an ellipsis to the row's width and shown whole in the row's tooltip, with the summary beneath it. The shelf title is the title if the conversation is sorted, else the first line of the first prompt (`first_prompt_line_of`, derived from the turn that holds the prompt and capped at a generous ceiling), else the intent's question, else Untitled conversation. The whole shelf is one three-column grid — date, title, delete control — so the browser sizes the date column to the widest date and every title starts at the same x; the row button spans the date and title columns as a subgrid. The rows are quiet — no surface, no border, the hover surface alone marks a row. A delete control ("×") ends every row in a third column, a sibling of the row button; soft ink at rest, `--color-danger` on hover (a token in every palette, equal to the ink in the two pure themes). A native confirm names the shelf title and states that deletion cannot be undone; on confirmation `delete_conversation` runs and Home re-renders in place. Above the breakpoint the shelf and its heading span `--wide-column-width` while the page heading and the Start button keep the reading column (the `app-home` class the router sets on the mount point); this is the page's own layout, not the column-width preference.
-- **Config hub** — leads to Users (switch/create users; creating one triggers onboarding; each row ends in a "×" that deletes the user after a native confirm naming them, and deleting the current user goes Home on the first remaining user or into onboarding when none remains), Appearance (username, language, theme, visual representation, fonts, size), the Technical config page, Backup and restore (`platform/data_and_storage.md`), a link to re-read the intro, the Manual entry — the one entry that leaves the app: a link, not a button, opening the rendered `Otis_Manual.html` in a new tab (`platform/technology.md`, The manual document) and styled to match the other entries — and the Diagnostics log overlay.
-- **Technical config** — per-install: the API key field (plain text, spellcheck off, sized to show a whole API key in the code font, focused on arrival), the check messages under it, and a test-connection check. The same page is used at first startup and after a confirmed-invalid API key was removed; in the second case it shows the removal notice under the empty field (`platform/model_providers.md`, API key and cost). After a successful test, a page that opened without a stored API key runs the preload and then enters at the initial route — onboarding on a fresh install, Home or the active conversation after a backup was restored into one, and the meeting or the conversation the person was in after a removal; a page that opened with an API key returns to the Config hub. While no current user exists the page also offers Restore a backup, so a fresh install can be restored before any API key is entered; a completed restore reloads the page. The page also carries a hidden `Model` section, shown once `Ctrl+Shift+L`, pressed on this page, has revealed it (`platform/model_providers.md`, Models).
+- **Config hub** — leads to Appearance (language, theme, visual representation, fonts, size), the Technical config page, Backup and restore (`platform/data_and_storage.md`), a link to re-read the intro, the Manual entry — the one entry that leaves the app: a link, not a button, opening the rendered `Otis_Manual.html` in a new tab (`platform/technology.md`, The manual document) and styled to match the other entries — and the Diagnostics log overlay.
+- **Technical config** — per-install: the API key field (plain text, spellcheck off, sized to show a whole API key in the code font, focused on arrival), the check messages under it, and a test-connection check. The same page is used at first startup and after a confirmed-invalid API key was removed; in the second case it shows the removal notice under the empty field (`platform/model_providers.md`, API key and cost). After a successful test, a page that opened without a stored API key runs the preload and then enters at the initial route — onboarding on a fresh install, Home or the active conversation after a backup was restored into one, and the meeting or the conversation the person was in after a removal; a page that opened with an API key returns to the Config hub. While no trace is stored, the page also offers Restore a backup, so a fresh install can be restored before any API key is entered; a completed restore reloads the page. A trace is a localStorage key the Backup takes, other than the keys `src/storage/technical_config_storage.ts` owns, or a record in any object store (`is_any_trace_stored`, `src/backup/trace_check.ts`); the check looks for emptiness only. The page appears once the check has answered, all at once, and a failed check shows it without the offer. The page also carries a hidden `Model` section, shown once `Ctrl+Shift+L`, pressed on this page, has revealed it (`platform/model_providers.md`, Models).
 - **Preload** — a transient first-startup screen that warms the bundled fonts, shown after the connection test and before onboarding.
 - **Conversation start** and **Conversation** — below.
 
-`src/initial_route.ts` decides the entry route on boot: no API key → technical config; no current user → onboarding at the language step; a resumable onboarding step saved (`visual_representation`, `welcome`, `meet_otis`) → resume it; an active conversation's id stored → conversation; otherwise Home. `main.ts` clears the per-tab onboarding pointer on every boot, so an abandoned flow never resumes.
+`src/initial_route.ts` decides the entry route on boot: no API key → technical config; the onboarding completion flag not set → onboarding at the saved resume step (any step from `appearance` on), else at the language step; an active conversation's id stored → conversation; otherwise Home.
 
 First startup is the only path that chains technical setup → preload → the initial route (onboarding, or the restored state) into Home; everything else is reached through the header's Configuration action on Home.
 
@@ -113,7 +109,7 @@ stateDiagram-v2
     unsent_prompt_saved --> in_flight: Send
     in_flight --> unsent_prompt_saved: failure / reload — nothing stored
     in_flight --> ready_to_reveal: reply — turn and staged writes committed, unsent prompt removed
-    ready_to_reveal --> complete: user clicks "Show me"
+    ready_to_reveal --> complete: the person clicks "Show me"
     complete --> [*]
 ```
 
