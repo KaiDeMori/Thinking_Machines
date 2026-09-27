@@ -67,7 +67,7 @@ export interface Tool_call_entry {
 }
 
 // The main turn resolves into exactly one of these: a ready reply, or one of the failure states below. The tier-1 request failures reuse Request_failure_outcome's payload verbatim.
-// `messages` carries the turn's own contribution — everything appended beyond the replayed prefix it was handed — so a caller can persist the verbatim wire transcript alongside the derived fields above. `message_id` is the terminal response's own id, null when no response came back (the request-failure arms).
+// On the ready reply, `messages` carries the turn's own contribution — everything appended beyond the replayed prefix it was handed — so a caller can persist the verbatim wire transcript, and `message_id` is the terminal response's own id.
 export type Otis_reply_outcome =
   | {
       status: "reply_ready";
@@ -80,34 +80,24 @@ export type Otis_reply_outcome =
       status: "reply_truncated";
       reply_text: string;
       output_tokens?: number;
-      messages: Message_param[];
-      message_id: string | null;
     }
   | {
       status: "reply_empty";
       content_block_types: string[];
-      messages: Message_param[];
-      message_id: string | null;
     }
   | {
       status: "refused";
       category?: NonNullable<Refusal_stop_details["category"]>;
       explanation?: string;
-      messages: Message_param[];
-      message_id: string | null;
     }
   | {
       status: "context_exhausted";
-      messages: Message_param[];
-      message_id: string | null;
     }
   | {
       status: "tool_rounds_exhausted";
       round_limit: number;
-      messages: Message_param[];
-      message_id: string | null;
     }
-  | (Request_failure_outcome & { messages: Message_param[]; message_id: string | null });
+  | Request_failure_outcome;
 
 // A concise, technical summary of a resolved turn, for the diagnostics log and status line — deliberately not the authored chat notice, so it stays terse English, free of persona.
 export function describe_reply_failure(outcome: Otis_reply_outcome): string {
@@ -143,7 +133,7 @@ export function interpret_single_shot_reply(message: Message): Otis_reply_outcom
   const classified = classify_model_response(message);
   const messages: Message_param[] = [{ role: "assistant", content: message.content }];
   if (classified.status === "refused") {
-    return { ...classified, messages, message_id: message.id };
+    return classified;
   }
   return {
     status: "reply_ready",
@@ -170,7 +160,7 @@ export async function request_otis_reply(
   } catch (caught_error) {
     log_model_error({ round: 0, error: caught_error });
     remove_confirmed_invalid_API_key(api_key, caught_error);
-    return { ...classify_request_failure(caught_error), messages: [], message_id: null };
+    return classify_request_failure(caught_error);
   }
 }
 
@@ -198,16 +188,13 @@ export async function drive_tool_loop(
   const messages: Message_param[] = [...initial_messages];
   const entries: Tool_call_entry[] = [];
   const own_contribution = (): Message_param[] => messages.slice(initial_messages.length);
-  // Tracks the most recently received response's id outside the per-round `message` binding, for the fallback return after the loop (reached only if every round were a pause_turn resumption).
-  let last_message_id: string | null = null;
   for (let round = 0; round < max_tool_rounds; round += 1) {
     let message: Message;
     try {
       message = await create_message(messages);
     } catch (caught_error) {
-      return { ...classify_request_failure(caught_error), messages: [], message_id: null };
+      return classify_request_failure(caught_error);
     }
-    last_message_id = message.id;
     const classified = classify_model_response(message);
     // A native tool (e.g. web_search) can run long enough that Anthropic pauses the turn server-side. Resuming is a re-call with the assistant content re-appended and no new user message — the same shape the model already used to carry on.
     if (classified.status === "pause") {
@@ -215,59 +202,33 @@ export async function drive_tool_loop(
       continue;
     }
     if (classified.status === "completed") {
-      messages.push({ role: "assistant", content: message.content });
       const reply_text = extract_all_text(message);
-      return reply_text
-        ? { status: "reply_ready", reply_text, entries, messages: own_contribution(), message_id: message.id }
-        : {
-            status: "reply_empty",
-            content_block_types: message.content.map((block) => block.type),
-            messages: own_contribution(),
-            message_id: message.id,
-          };
+      if (!reply_text) {
+        return { status: "reply_empty", content_block_types: message.content.map((block) => block.type) };
+      }
+      messages.push({ role: "assistant", content: message.content });
+      return { status: "reply_ready", reply_text, entries, messages: own_contribution(), message_id: message.id };
     }
     if (classified.status === "refused") {
-      messages.push({ role: "assistant", content: message.content });
       return {
         status: "refused",
         ...(classified.category ? { category: classified.category } : {}),
         ...(classified.explanation ? { explanation: classified.explanation } : {}),
-        messages: own_contribution(),
-        message_id: message.id,
       };
     }
     if (classified.status === "truncated") {
-      messages.push({ role: "assistant", content: message.content });
       return {
         status: "reply_truncated",
         reply_text: extract_all_text(message),
         ...(message.usage ? { output_tokens: message.usage.output_tokens } : {}),
-        messages: own_contribution(),
-        message_id: message.id,
       };
     }
     if (classified.status === "context_exhausted") {
-      messages.push({ role: "assistant", content: message.content });
-      return { status: "context_exhausted", messages: own_contribution(), message_id: message.id };
+      return { status: "context_exhausted" };
     }
-    // On the last permitted round, running the requested tools would produce results the model never sees, since the turn ends here regardless — so this round is captured, not dispatched. A tool_use with no matching tool_result is otherwise rejected by the API on any later request that replays this transcript, so each one gets a synthetic error result instead; it is the only synthetic content anywhere in this design.
+    // On the last permitted round, running the requested tools would produce results the model never sees, since the turn ends here regardless, so this round is not dispatched.
     if (round === max_tool_rounds - 1) {
-      messages.push({ role: "assistant", content: message.content });
-      const synthetic_results: Tool_result_block_param[] = message.content
-        .filter((block): block is Tool_use_block => block.type === "tool_use")
-        .map((block) => ({
-          type: "tool_result",
-          tool_use_id: block.id,
-          content: "Tool round limit reached before this call could run.",
-          is_error: true,
-        }));
-      messages.push({ role: "user", content: synthetic_results });
-      return {
-        status: "tool_rounds_exhausted",
-        round_limit: max_tool_rounds,
-        messages: own_contribution(),
-        message_id: message.id,
-      };
+      return { status: "tool_rounds_exhausted", round_limit: max_tool_rounds };
     }
     const tool_results: Tool_result_block_param[] = [];
     // Dispatched one at a time, not in parallel: tools in a round may write the same store (the notebook), and sequential dispatch keeps those writes from racing.
@@ -295,12 +256,7 @@ export async function drive_tool_loop(
     );
   }
   // Reached only when every round up to the limit was a pause_turn resumption — the boundary check above already returns for a tool_use round.
-  return {
-    status: "tool_rounds_exhausted",
-    round_limit: max_tool_rounds,
-    messages: own_contribution(),
-    message_id: last_message_id,
-  };
+  return { status: "tool_rounds_exhausted", round_limit: max_tool_rounds };
 }
 
 export async function run_otis_tool_turn(

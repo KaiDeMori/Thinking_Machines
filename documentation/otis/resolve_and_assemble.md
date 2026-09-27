@@ -18,7 +18,7 @@ Take the resolved state and the situation, and produce the receiver's directive 
 
 The receiver varies by situation: the agent (a tool hands Otis a directive), the person (a turn-level failure renders a notice in chat), or nobody (a decorative side-call silently substitutes its fallback). The mechanics are identical in every case — typed state in, per-state authored output out; only the audience changes.
 
-One situation can have two receivers at once — though a receiver need not get an assembled rendering at all; sometimes it simply sees what was actually exchanged, with nothing to reconstruct. A turn-level failure shows the person one fixed authored sentence per state — general, actionable, no raw mechanism, assembled fresh at render time from the persisted state. Otis's own view of the same failure is not assembled to match: a response-came-back failure stores the model's actual response verbatim as its transcript entry, with no notice framing added, so Otis sees exactly what it said (or, on a tool-rounds-exhausted turn, the genuine tool history plus one synthetic closing result). Verbatim capture is the deliberate exception to the two-receivers shape — the turn-level failure used to hand the agent the same authored sentence as background; now that receiver gets no rendering of its own, because the wire transcript already is its view.
+A situation need not reach every possible receiver. A turn-level failure shows the person one fixed authored sentence per state — general, actionable, no raw mechanism — assembled at render time from the failure's resolved state. Otis gets no rendering of it, because a failed turn stores nothing and is never replayed.
 
 ## Detect once, interpret per situation
 
