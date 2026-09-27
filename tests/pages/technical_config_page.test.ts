@@ -5,10 +5,10 @@ vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => {
   return { ...actual, verify_api_key_connection: vi.fn() };
 });
 vi.mock("@src/preload/asset_preloading", () => ({ preload_then_enter: vi.fn() }));
-vi.mock("@src/backup/trace_check", () => ({ is_any_trace_stored: vi.fn() }));
+vi.mock("@src/backup/personal_data_check", () => ({ is_any_personal_data_stored: vi.fn() }));
 
 import { verify_api_key_connection } from "@src/anthropic/anthropic_client_seam";
-import { is_any_trace_stored } from "@src/backup/trace_check";
+import { is_any_personal_data_stored } from "@src/backup/personal_data_check";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
 import { model_selection_section_id } from "@src/model_selection_hotkey";
 import { render_technical_config_page } from "@src/pages/technical_config_page";
@@ -24,7 +24,7 @@ import {
 
 const verify_mock = vi.mocked(verify_api_key_connection);
 const preload_mock = vi.mocked(preload_then_enter);
-const trace_check_mock = vi.mocked(is_any_trace_stored);
+const personal_data_check_mock = vi.mocked(is_any_personal_data_stored);
 const text = UI_strings_english;
 
 const well_formed_key = "sk-ant-api03-" + "a".repeat(95);
@@ -84,11 +84,11 @@ function deferred<Value_type>(): { promise: Promise<Value_type>; resolve: (value
   return { promise, resolve };
 }
 
-describe("technical_config_page — the restore offer follows the trace check", () => {
+describe("technical_config_page — the restore offer follows the personal data check", () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.body.replaceChildren();
-    trace_check_mock.mockReset();
+    personal_data_check_mock.mockReset();
   });
 
   afterEach(() => {
@@ -96,7 +96,7 @@ describe("technical_config_page — the restore offer follows the trace check", 
   });
 
   it("when the check answers false, holds the Restore a backup heading followed by the restore control's button", async () => {
-    trace_check_mock.mockResolvedValue(false);
+    personal_data_check_mock.mockResolvedValue(false);
     const { page } = render();
 
     await vi.waitFor(() => expect(has_restore_heading(page)).toBe(true));
@@ -108,7 +108,7 @@ describe("technical_config_page — the restore offer follows the trace check", 
   });
 
   it("when the check answers true, holds no Restore a backup heading", async () => {
-    trace_check_mock.mockResolvedValue(true);
+    personal_data_check_mock.mockResolvedValue(true);
     const { page } = render();
 
     await vi.waitFor(() => expect(key_input_of(page)).not.toBeNull());
@@ -116,7 +116,7 @@ describe("technical_config_page — the restore offer follows the trace check", 
   });
 
   it("when the check fails, holds no Restore a backup heading, and holds the API key textarea", async () => {
-    trace_check_mock.mockRejectedValue(new Error("boom"));
+    personal_data_check_mock.mockRejectedValue(new Error("boom"));
     const { page } = render();
 
     await vi.waitFor(() => expect(key_input_of(page)).not.toBeNull());
@@ -125,14 +125,14 @@ describe("technical_config_page — the restore offer follows the trace check", 
   });
 
   it("when the check answers false, the API key input is focused once the page is shown", async () => {
-    trace_check_mock.mockResolvedValue(false);
+    personal_data_check_mock.mockResolvedValue(false);
     const { page } = render();
 
     await vi.waitFor(() => expect(document.activeElement).toBe(key_input_of(page)));
   });
 
   it("when the check fails, the API key input is focused once the page is shown", async () => {
-    trace_check_mock.mockRejectedValue(new Error("boom"));
+    personal_data_check_mock.mockRejectedValue(new Error("boom"));
     const { page } = render();
 
     await vi.waitFor(() => expect(document.activeElement).toBe(key_input_of(page)));
@@ -140,7 +140,7 @@ describe("technical_config_page — the restore offer follows the trace check", 
 
   it("holds no element while the check is held open", () => {
     const pending = deferred<boolean>();
-    trace_check_mock.mockReturnValue(pending.promise);
+    personal_data_check_mock.mockReturnValue(pending.promise);
     const { page } = render();
 
     expect(page.childElementCount).toBe(0);
@@ -148,7 +148,7 @@ describe("technical_config_page — the restore offer follows the trace check", 
 
   it("appends every element in order once the held-open check resolves to false", async () => {
     const pending = deferred<boolean>();
-    trace_check_mock.mockReturnValue(pending.promise);
+    personal_data_check_mock.mockReturnValue(pending.promise);
     const { page } = render();
 
     pending.resolve(false);
@@ -179,7 +179,7 @@ describe("technical_config_page — the restore offer follows the trace check", 
 
   it("appends nothing when the mount point is emptied while the check is held open, even once it resolves to false", async () => {
     const pending = deferred<boolean>();
-    trace_check_mock.mockReturnValue(pending.promise);
+    personal_data_check_mock.mockReturnValue(pending.promise);
     const { page } = render();
 
     page.replaceChildren();
@@ -193,7 +193,7 @@ describe("technical_config_page — the restore offer follows the trace check", 
   it("with an old roster stored, when the check answers false, holds the Restore a backup heading", async () => {
     window.localStorage.setItem("otis_dio_users", JSON.stringify([{ user_id: "u1", username: "Ada" }]));
     window.localStorage.setItem("otis_dio_current_user_id", "u1");
-    trace_check_mock.mockResolvedValue(false);
+    personal_data_check_mock.mockResolvedValue(false);
     const { page } = render();
 
     await vi.waitFor(() => expect(has_restore_heading(page)).toBe(true));
@@ -206,9 +206,9 @@ describe("technical_config_page — render_technical_config_page", () => {
     document.body.replaceChildren();
     verify_mock.mockReset();
     preload_mock.mockReset();
-    trace_check_mock.mockReset();
+    personal_data_check_mock.mockReset();
     verify_mock.mockResolvedValue({ status: "connection_ok" });
-    trace_check_mock.mockResolvedValue(true);
+    personal_data_check_mock.mockResolvedValue(true);
   });
 
   it("on a fresh install, after the test, preloads into onboarding", async () => {
@@ -252,8 +252,8 @@ describe("technical_config_page — the API key input", () => {
     document.body.replaceChildren();
     verify_mock.mockReset();
     preload_mock.mockReset();
-    trace_check_mock.mockReset();
-    trace_check_mock.mockResolvedValue(true);
+    personal_data_check_mock.mockReset();
+    personal_data_check_mock.mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -343,8 +343,8 @@ describe("technical_config_page — the hidden Model section", () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.body.replaceChildren();
-    trace_check_mock.mockReset();
-    trace_check_mock.mockResolvedValue(true);
+    personal_data_check_mock.mockReset();
+    personal_data_check_mock.mockResolvedValue(true);
   });
 
   it("is present but hidden when the reveal flag is off", async () => {

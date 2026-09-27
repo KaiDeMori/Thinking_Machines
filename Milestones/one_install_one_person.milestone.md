@@ -8,7 +8,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - Log database, `otis_dio_log` — the IndexedDB database of the diagnostics log; it replaces `thinking_machines_log`.
 - Onboarding completion flag, `otis_dio_onboarding_completion_flag` — the localStorage string entry that holds `"true"` once onboarding is complete.
 - Preference — one of the ten values the person chooses: `language`, `theme`, `visual_representation`, `reading_font`, `code_font`, `font_size`, `expert_world_ids`, `blank_screen_color`, `wide_column`, and `prompt_box_maximized`; `watch_time_by_world`, which the app accumulates, is none.
-- Trace — a localStorage key the Backup takes, other than the keys `src/storage/technical_config_storage.ts` owns, or a record in any object store of the personal data database.
+- Personal data — every localStorage key the Backup takes, other than the keys `src/storage/technical_config_storage.ts` owns, and every record in any object store of the personal data database.
 - Working title — the name "Thinking Machines", in any spelling and letter case: `thinking_machines`, `Thinking_Machines`, `Thinking Machines`, `thinking-machines`, `ThinkingMachines`.
 
 ## Facts
@@ -69,8 +69,8 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - Accepted: a lost flag runs onboarding again. Meet Otis finds its wrapped meeting and shows `Continue`, so nothing is discarded.
 - Every onboarding step from `appearance` on saves its resume step, because nothing is held per tab. While the flag is not set, `determine_initial_route` routes to the saved resume step, else to `language`.
 - The onboarding steps keep their order without `name`: `language`, `appearance`, `visual_representation`, `welcome`, `meet_otis`.
-- The restore offer on the Technical configuration page appears while no trace is stored. The check looks for emptiness only and validates nothing, because the existence of a database says nothing: booting an install that holds nothing creates the personal data database.
-- The settings of the Technical configuration page are no trace, because the person sets them again in a few clicks, and a restore replaces them with the values of the Backup.
+- The restore offer on the Technical configuration page appears while no personal data is stored. The check looks for emptiness only and validates nothing, because the existence of a database says nothing: booting an install that holds nothing creates the personal data database.
+- The settings of the Technical configuration page are not personal data, because the person sets them again in a few clicks, and a restore replaces them with the values of the Backup.
 
 ### Users
 
@@ -185,7 +185,7 @@ Onboarding runs once per install, ends with the onboarding completion flag, and 
 - "end-user" is deleted from the description of `read_otis_manual_tool`.
 - Every remaining identifier of the removed user is renamed or deleted. `render_user_appearance_page` is `render_appearance_page`, in `src/pages/appearance_page.ts`.
 - The onboarding completion flag has its own module, `src/storage/onboarding_completion_flag_store.ts`, because each storage module is named after its entries.
-- `render_technical_config_page` shows the page once the trace check has answered, all at once, because nothing appears on a page after it is shown.
+- `render_technical_config_page` shows the page once the personal data check has answered, all at once, because nothing appears on a page after it is shown.
 - Each "user" below means a person, neither the removed user nor the message role of the Anthropic API, and changes as listed. There is no search for more, and no text the step writes names a user.
   - `to_user` is `to_person`, and `render_entries_to_user` is `render_entries_to_person`.
   - `src/ui/file_download.ts`: "the user's browser setting" is "the person's browser setting".

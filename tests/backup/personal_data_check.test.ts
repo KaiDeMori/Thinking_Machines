@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 
 import { describe, it, expect, beforeEach } from "vitest";
 
-import { is_any_trace_stored } from "@src/backup/trace_check";
+import { is_any_personal_data_stored } from "@src/backup/personal_data_check";
 import { validate_stored_meeting } from "@src/storage/meeting_store";
 import { put_record } from "@src/storage/seam/database_seam";
 import { meetings_store_name } from "@src/storage/indexed_db";
@@ -17,14 +17,14 @@ async function reset_database(): Promise<void> {
   });
 }
 
-describe("trace_check — is_any_trace_stored", () => {
+describe("personal_data_check — is_any_personal_data_stored", () => {
   beforeEach(async () => {
     window.localStorage.clear();
     await reset_database();
   });
 
   it("resolves to false with an empty localStorage and a fresh database", async () => {
-    expect(await is_any_trace_stored()).toBe(false);
+    expect(await is_any_personal_data_stored()).toBe(false);
   });
 
   it("resolves to false with the technical configuration keys stored", async () => {
@@ -35,34 +35,34 @@ describe("trace_check — is_any_trace_stored", () => {
     window.localStorage.setItem("otis_dio_otis_model", "x");
     window.localStorage.setItem("otis_dio_otis_reasoning_effort", "x");
     window.localStorage.setItem("otis_dio_model_selection_revealed", "true");
-    expect(await is_any_trace_stored()).toBe(false);
+    expect(await is_any_personal_data_stored()).toBe(false);
   });
 
   it("resolves to false with the console logging flag and a dev gallery key stored", async () => {
     window.localStorage.setItem("otis_dio_logging_enabled", "true");
     window.localStorage.setItem("otis_dio_thinking_visuals_gallery/settings/x", "{}");
-    expect(await is_any_trace_stored()).toBe(false);
+    expect(await is_any_personal_data_stored()).toBe(false);
   });
 
   it("resolves to true with the language preference stored", async () => {
     window.localStorage.setItem("otis_dio_language", "en");
-    expect(await is_any_trace_stored()).toBe(true);
+    expect(await is_any_personal_data_stored()).toBe(true);
   });
 
   it("resolves to true with the onboarding completion flag set", async () => {
     window.localStorage.setItem("otis_dio_onboarding_completion_flag", "true");
-    expect(await is_any_trace_stored()).toBe(true);
+    expect(await is_any_personal_data_stored()).toBe(true);
   });
 
   it("resolves to true with an onboarding resume step stored", async () => {
     window.localStorage.setItem("otis_dio_onboarding_resume_step", "appearance");
-    expect(await is_any_trace_stored()).toBe(true);
+    expect(await is_any_personal_data_stored()).toBe(true);
   });
 
   it("resolves to true with an old roster stored", async () => {
     window.localStorage.setItem("otis_dio_users", JSON.stringify([{ user_id: "u1", username: "Ada" }]));
     window.localStorage.setItem("otis_dio_current_user_id", "u1");
-    expect(await is_any_trace_stored()).toBe(true);
+    expect(await is_any_personal_data_stored()).toBe(true);
   });
 
   it("resolves to true with a wrapped meeting stored and an empty localStorage", async () => {
@@ -85,16 +85,16 @@ describe("trace_check — is_any_trace_stored", () => {
       },
       validate: validate_stored_meeting,
     });
-    expect(await is_any_trace_stored()).toBe(true);
+    expect(await is_any_personal_data_stored()).toBe(true);
   });
 
   it("resolves to true with the person information stored as an empty string, and an empty localStorage", async () => {
     await write_person_information("");
-    expect(await is_any_trace_stored()).toBe(true);
+    expect(await is_any_personal_data_stored()).toBe(true);
   });
 
   it("resolves to false with a localStorage key lacking the storage prefix", async () => {
     window.localStorage.setItem("otis_x", "1");
-    expect(await is_any_trace_stored()).toBe(false);
+    expect(await is_any_personal_data_stored()).toBe(false);
   });
 });

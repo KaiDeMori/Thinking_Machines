@@ -105,7 +105,7 @@ export function write_model_selection_revealed(revealed: boolean): void {
   write_string_entry({ key: model_selection_revealed_storage_key, value: String(revealed) });
 }
 
-// Every key this module owns. None of them is a trace (`is_any_trace_stored`), because the person sets each of them again in a few clicks.
+// Every key this module owns. None of them is personal data (`is_any_personal_data_stored`), because the person sets each of them again in a few clicks.
 export const technical_config_storage_keys: readonly string[] = [
   anthropic_api_key_storage_key,
   API_key_removal_flag_storage_key,
