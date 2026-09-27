@@ -1,6 +1,6 @@
 # Workflow description
 
-The documentation is rewritten file by file. This file tracks the progress.
+The documentation is rewritten file by file. This file tracks the progress. The workflow is experimental: it changes whenever the rewrite shows a better way.
 
 ## Order
 
@@ -12,11 +12,12 @@ The code is almost complete, and the documentation is not. So the documentation 
 
 ## Rules
 
-- The code is not read. Reading a file under `src/` needs the user's permission for that one file.
-- A documentation file explains how something works, not how it is implemented.
-- A documentation file may name a folder under `src/`, never a file. Most documentation files name their folders once, at the beginning.
+- Claude reads a file under `src/` only with the user's permission for that one file. An agent reads the code instead (Filling a TBD chapter).
+- A documentation file may name a folder under `src/`, never a file.
 - A documentation file states only correct behaviour. A wrong or misleading statement is worse than no statement.
 - A statement that explains how something is not done is raised in the chat and discussed. Its wording is then adjusted, or it is deleted.
+- A chapter whose subject is not implemented says "Not implemented."
+- A list is introduced without its count: "these libraries", never "three libraries".
 
 ## Steps per file
 
@@ -24,24 +25,44 @@ The code is almost complete, and the documentation is not. So the documentation 
 2. Claude sorts the file into one of three categories:
    - Direct rewrite — every concept is clear.
    - Salvageable — one or more concepts are unclear, and a few rounds of questions may be needed to clear them.
-   - Unclear in general — not even the key concept is understandable. The file is written from scratch, starting with the user explaining the key idea and the concepts again.
+   - Unclear in general — not even the key concept is understandable. The file is emptied to its title and "TBD", and written anew from the user's answers.
 3. Claude opens the discussion of the file in the chat with the filename as an H1 heading, written as a clickable link. Claude then presents the category. For a direct rewrite, Claude explains the key idea and every concept briefly. For the other two categories, Claude briefly names the key idea or the concepts that are unclear. Each key question or concept question gets its own H2 heading in the chat: a letter and a descriptive title, for example "B. Where the vaulted value is defined".
-4. Claude and the user iterate over the file and edit it.
+4. Claude and the user edit the file. An emptied file first gets its minimal new version (Writing a file), and its TBD chapters are then filled one at a time (Filling a TBD chapter).
 5. When the file is cleared, its box under Files is checked.
+
+The reading in steps 1 to 3 does most of the work: once everything wrong in the old file is sorted out, what is clearly true is the new file.
 
 ## Writing a file
 
 The new text of a file is written in this order:
 
-1. Sources. Only the user's answers in the chat and the files already cleared are sources. A statement from the old file is a claim: it enters the new file only when Claude names it in the chat for the user to check.
-2. Frame. The user's answers to the key questions and concept questions decide the core of the file and what leaves it. A concept the user has not specified yet stays out.
+1. Sources. The user's answers in the chat, the files already cleared, and an agent's overview of the code are the sources. A statement from the old file is a claim: it enters the new file only when Claude names it in the chat for the user to check.
+2. Frame. The user's answers decide the core of the file and what leaves it. A subject that belongs to the file and is not known yet gets its chapter, marked "TBD".
 3. One subject. The title names the file's subject. A sentence whose subject is another one leaves the file.
 4. The words of the cleared files. A term defined in a cleared file is used in the exact wording of its definition, so the new file adds no second definition.
-5. Effects, not mechanisms. The file states what happens, not how the code does it. A reason is stated as its effect, for example "so a value can only be written in a shape it can be read back in".
+5. The reader test. The file answers what a reader who has not read the code wants to know, at the highest level. A reader who knows the code does not need the file. Detail that a small change in the code makes wrong stays out.
 6. Positive statements. Every statement says what the app does.
 7. Report. In the chat, Claude names every claim taken from the old file and everything left out.
 
-The reading in steps 1 to 3 of Steps per file does most of the work: once everything wrong in the old file is sorted out, what is clearly true is the new file.
+## Writing a chapter
+
+A chapter follows the path of a reader who arrives with the question "how does this work?":
+
+1. The first line names the source folder, so the reader knows where to look. Example: "Source folder: `src/markdown/`."
+2. One paragraph says roughly how it works.
+3. The next question that reader asks follows, with its answer. Example: after the paragraph on markdown rendering, "which libraries does it use?"
+
+## Filling a TBD chapter
+
+- One Sonnet agent reads the code and gives an overview. It runs as a one-agent workflow, because only a workflow sets the effort: model `sonnet`, effort `xhigh`.
+- The prompt is short and open, and carries no concept from the old file. Only its topic changes per chapter:
+
+  ```
+  please give me a high-level overview, how Otis 2 app renders markdown. reason only from the code in `src` folder
+  ```
+
+- The overview is the source for the chapter, taken as it stands. This is a deliberate exception to the rule in the global `CLAUDE.md` that every agent claim is checked, and it holds for this workflow only.
+- Claude writes the chapter from the overview (Writing a chapter) and names in the chat what it left out.
 
 # Files
 
