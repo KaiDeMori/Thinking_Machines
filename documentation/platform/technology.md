@@ -1,18 +1,20 @@
 # Technology
 
-TBD
+The technical ground the app stands on: where it runs, how it is built and tested, and the facilities every part of the app shares.
 
 ## Static client
 
 Source folder: `src/anthropic/`.
 
-The app runs entirely in the browser. Its server delivers the app's own files, the page, the fonts, the images, and the manual, some of them only when they are first needed. Beyond those files, the hosted app's network traffic goes from the browser directly to Anthropic's API, through the Anthropic SDK. It is authenticated with the API key the person brings, which is stored in the browser and travels only to Anthropic. When Otis searches the web, the request uses Anthropic's web search tool, and the search runs on Anthropic's servers. An image that the markdown of a reply names is loaded from the address it names.
+The app runs entirely in the browser. Its server delivers the app's own files, the page, the fonts, the images, and the manual, some of them only when they are first needed. Beyond those files, the hosted app's network traffic goes from the browser directly to Anthropic's API, through the Anthropic SDK. The one exception is an image that the markdown of a reply names: the browser loads it from the address it names. The traffic to Anthropic is authenticated with the API key the person brings, which is stored in the browser and travels only to Anthropic. When Otis searches the web, the request uses Anthropic's web search tool, and the search runs on Anthropic's servers.
 
 The app learns whether Anthropic can be reached from the outcome of each request: a request that never reached Anthropic means there is no connection, and an HTTP 401 means the API key is invalid.
 
 ## Target platform
 
-TBD
+The app is made for a desktop or laptop computer with a screen, a keyboard, and a mouse. On a tablet, the app works, with quirks.
+
+The supported browsers are a recent Firefox and Chrome. Safari works as well.
 
 ## Build
 
