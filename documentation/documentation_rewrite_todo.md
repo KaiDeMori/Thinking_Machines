@@ -26,7 +26,8 @@ The code is almost complete, and the documentation is not. So the documentation 
    - Salvageable — one or more concepts are unclear, and a few rounds of questions may be needed to clear them.
    - Unclear in general — not even the key concept is understandable. The file is written from scratch, starting with the user explaining the key idea and the concepts again.
 3. Claude presents the category. For a direct rewrite, Claude explains the key idea and every concept briefly. For the other two categories, Claude briefly names the key idea or the concepts that are unclear.
-4. When the file is cleared, its box under Files is checked.
+4. Claude and the user iterate over the file and edit it.
+5. When the file is cleared, its box under Files is checked.
 
 # Files
 
