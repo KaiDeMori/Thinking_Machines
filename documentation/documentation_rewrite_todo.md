@@ -1,6 +1,34 @@
-# Documentation rewrite
+# Workflow description
 
-Tracks the rewrite of the files under `documentation/`.
+The documentation is rewritten file by file. This file tracks the progress.
+
+## Order
+
+1. Documentation.
+2. Code.
+3. Tests.
+
+The code is almost complete, and the documentation is not. So the documentation is written first, and the code and then the tests follow it.
+
+## Rules
+
+- The code is not read. Reading a file under `src/` needs the user's permission for that one file.
+- A documentation file explains how something works, not how it is implemented.
+- A documentation file may name a folder under `src/`, never a file. Most documentation files name their folders once, at the beginning.
+- A documentation file states only correct behaviour. A wrong or misleading statement is worse than no statement.
+- A statement that explains how something is not done is raised in the chat and discussed. Its wording is then adjusted, or it is deleted.
+
+## Steps per file
+
+1. Claude reads the file.
+2. Claude sorts the file into one of three categories:
+   - Direct rewrite — every concept is clear.
+   - Salvageable — one or more concepts are unclear, and a few rounds of questions may be needed to clear them.
+   - Unclear in general — not even the key concept is understandable. The file is written from scratch, starting with the user explaining the key idea and the concepts again.
+3. Claude presents the category. For a direct rewrite, Claude explains the key idea and every concept briefly. For the other two categories, Claude briefly names the key idea or the concepts that are unclear.
+4. When the file is cleared, its box under Files is checked.
+
+# Files
 
 ## Root
 
