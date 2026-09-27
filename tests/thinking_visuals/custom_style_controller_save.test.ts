@@ -19,7 +19,7 @@ async function reset_database(): Promise<void> {
   });
 }
 
-// Reads the raw records, bypassing validate_stored_custom_style: jsdom's fake-indexeddb does not hand a stored Blob back as an instance of Blob, so a validated read of a real image_blob always fails here, independent of this store or this step.
+// Reads the raw records, bypassing validate_stored_custom_style: the test harness hands a stored Blob back as a plain object, so a validated read of a real image_blob fails here.
 async function get_all_raw_records(): Promise<Record<string, unknown>[]> {
   const database = await open_personal_data_database();
   try {

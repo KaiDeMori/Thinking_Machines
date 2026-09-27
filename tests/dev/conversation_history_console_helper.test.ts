@@ -58,13 +58,12 @@ describe("conversation_history_console_helper — otis.list_conversations", () =
     log_spy.mockRestore();
   });
 
-  it("with an empty localStorage and a fresh database, logs 'No conversations stored yet.' and never logs 'No current user.'", async () => {
+  it("with an empty localStorage and a fresh database, logs 'No conversations stored yet.'", async () => {
     const log_spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
     await otis_console().list_conversations();
 
     expect(log_spy).toHaveBeenCalledWith("No conversations stored yet.");
-    expect(log_spy).not.toHaveBeenCalledWith("No current user.");
     log_spy.mockRestore();
   });
 });

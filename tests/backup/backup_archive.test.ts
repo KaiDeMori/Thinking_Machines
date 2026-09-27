@@ -17,14 +17,13 @@ const png_bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a
 function sample_state(): Persisted_state {
   return {
     local_storage: {
-      "thinking_machines.users": JSON.stringify([{ user_id: "u1", username: "Robin" }]),
-      "thinking_machines.current_user_id": "u1",
+      otis_dio_theme: "dark",
+      otis_dio_wide_column: "true",
     },
     object_stores: {
       conversations: [
         {
           conversation_id: "t1",
-          user_id: "u1",
           turns: [{ turn_id: "x", messages: [{ role: "user", content: "hi ☁ 😀" }], message_id: null }],
         },
       ],
@@ -32,11 +31,10 @@ function sample_state(): Persisted_state {
       custom_styles: [
         {
           style_id: "s1",
-          user_id: "u1",
           image_blob: new Blob([png_bytes], { type: "image/png" }),
           settings: { density: 0.5, layers: [1, 2] },
         },
-        { style_id: "s2", user_id: "u1", image_blob: new Blob([new Uint8Array([9, 9])], { type: "" }), settings: {} },
+        { style_id: "s2", image_blob: new Blob([new Uint8Array([9, 9])], { type: "" }), settings: {} },
       ],
     },
   };
@@ -144,7 +142,42 @@ describe("backup_archive — build_backup_archive", () => {
   });
 });
 
+function state_naming_the_whole_schema(): Persisted_state {
+  return {
+    local_storage: { otis_dio_theme: "dark" },
+    object_stores: {
+      conversations: [
+        {
+          conversation_id: "c1",
+          intent_id: "learn_about",
+          created_at: "2026-01-01T00:00:00.000Z",
+          conversation_opening: { role: "user", content: "opening" },
+          turns: [],
+        },
+      ],
+      conversation_categories: [],
+      notebooks: [],
+      person_information: [],
+      meetings: [],
+      custom_styles: [],
+      tool_results: [],
+    },
+  };
+}
+
 describe("backup_archive — parse_backup_archive", () => {
+  it("answers a state deep-equal to one naming every store of the schema", async () => {
+    const state = state_naming_the_whole_schema();
+    const parsed = parse_backup_archive(await build_backup_archive(state, new Date("2026-01-01T00:00:00.000Z")));
+    expect(parsed.state).toEqual(state);
+  });
+
+  it("answers the creation time it was built with", async () => {
+    const state = state_naming_the_whole_schema();
+    const parsed = parse_backup_archive(await build_backup_archive(state, new Date("2026-01-01T00:00:00.000Z")));
+    expect(parsed.created_at).toEqual(new Date("2026-01-01T00:00:00.000Z"));
+  });
+
   it("round-trips the localStorage entries, the records, and the creation time", async () => {
     const state = sample_state();
     const parsed = parse_backup_archive(await build_backup_archive(state, created_at));
@@ -225,7 +258,7 @@ describe("backup_archive — parse_backup_archive", () => {
   it("refuses a localStorage entry that is not a string", async () => {
     const archive = zipSync({
       "manifest.json": manifest_bytes(),
-      "local_storage.json": strToU8(JSON.stringify({ "thinking_machines.users": [] })),
+      "local_storage.json": strToU8(JSON.stringify({ otis_dio_x: [] })),
     });
     expect_archive_error(await caught(() => parse_backup_archive(archive)), "unreadable");
   });

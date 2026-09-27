@@ -34,9 +34,9 @@ describe("notebook_store — validate_stored_notebook", () => {
     }
   });
 
-  it("throws naming field notebook_id for a record carrying no notebook_id at all", () => {
+  it("throws naming field notebook_id for a record without a notebook_id", () => {
     try {
-      validate_stored_notebook({ user_id: "u1", pages: {} });
+      validate_stored_notebook({ pages: {} });
       throw new Error("expected validate_stored_notebook to throw");
     } catch (error) {
       expect(error).toBeInstanceOf(Record_validation_error);

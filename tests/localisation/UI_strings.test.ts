@@ -76,16 +76,6 @@ describe("localisation — UI string catalogs", () => {
     expect(text.config_hub.manual).toBe("Manual");
   });
 
-  it("has none of the keys the removed user carried, on any of the three catalogs", () => {
-    for (const locale of locales) {
-      const text = UI_strings_for_locale(locale) as unknown as Record<string, unknown>;
-      expect(Object.prototype.hasOwnProperty.call(text, "users")).toBe(false);
-      expect(Object.prototype.hasOwnProperty.call(text, "create_user")).toBe(false);
-      expect(Object.prototype.hasOwnProperty.call(text.config_hub as object, "users")).toBe(false);
-      expect(Object.prototype.hasOwnProperty.call(text.appearance as object, "name_heading")).toBe(false);
-    }
-  });
-
   it("carries onboarding.meet_otis.scene_alt on every catalog", () => {
     for (const locale of locales) {
       const text = UI_strings_for_locale(locale);

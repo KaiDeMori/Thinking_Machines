@@ -6,10 +6,9 @@ import { locale_options } from "@src/localisation/locale";
 describe("language_step — render_language_step", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
   });
 
-  it("a click on the first language button navigates to the appearance step, writes the language, and touches no user storage", () => {
+  it("a click on the first language button navigates to the appearance step and writes the language", () => {
     const mount_point = document.createElement("main");
     const navigate = vi.fn();
 
@@ -19,7 +18,5 @@ describe("language_step — render_language_step", () => {
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith({ name: "onboarding", step: "appearance" });
     expect(window.localStorage.getItem("otis_dio_language")).toBe(locale_options[0]!.id);
-    expect(window.localStorage.getItem("otis_dio_users")).toBeNull();
-    expect(window.sessionStorage.length).toBe(0);
   });
 });

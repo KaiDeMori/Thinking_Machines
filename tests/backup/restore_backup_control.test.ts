@@ -77,7 +77,7 @@ describe("restore_backup_control — build_restore_backup_control", () => {
     expect(confirm_spy).toHaveBeenCalledWith(text.confirm_overwrite(created_at));
   });
 
-  it("clears the status and re-enables the button when the user declines the overwrite", async () => {
+  it("clears the status and re-enables the button when the person declines the overwrite", async () => {
     restore_mock.mockResolvedValue("cancelled");
     const { button, file_input, status_line } = build_control();
     pick_file(file_input, sample_file());

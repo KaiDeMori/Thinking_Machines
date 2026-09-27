@@ -118,7 +118,7 @@ A failure halts the application before it raises. `install_storage_failure_halt`
 
 `src/storage/indexed_db.ts` keeps the schema (`onupgradeneeded`, the store and index names, the version constant) and the opener, single-sourced, and the seam opens the database through it. `run_write_transaction` and `await_request` also live there, for the four modules that reach storage raw by design: the diagnostics log store, the Backup's `src/backup/persisted_state_transfer.ts`, and the two dev dump helpers.
 
-The seam's reach is a test, not a convention. `tests/storage/seam_boundary.test.ts` reads every file under `src/` as text and fails on `localStorage`, `sessionStorage`, `indexedDB`, an `IDB` type name, `open_personal_data_database`, or an `as Stored_` cast outside `src/storage/seam/` and outside a short allowlist: `src/backup/`, which enumerates storage at runtime by design, `src/diagnostics/`, which owns the separate log database and the logging flag, `src/dev/`, and the schema module.
+The seam's reach is a test, not a convention. `tests/storage/seam_boundary.test.ts` reads every file under `src/` as text and fails on `localStorage`, `sessionStorage`, `indexedDB`, an `IDB` type name, `open_personal_data_database`, or an `as Stored_` cast in a line that is not a comment, outside `src/storage/seam/` and outside a short allowlist: `src/backup/`, which enumerates storage at runtime by design, `src/diagnostics/`, which owns the separate log database and the logging flag, `src/dev/`, and the schema module.
 
 ## Unreadable stored data
 

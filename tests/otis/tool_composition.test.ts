@@ -108,6 +108,12 @@ describe("otis_tool_bundles", () => {
     ]);
   });
 
+  it("answers exactly two bundles", async () => {
+    const write_set = create_turn_write_set();
+
+    expect(otis_tool_bundles(write_set)).toHaveLength(2);
+  });
+
   it("a notebook_create_page call through notebook_tool_bundle(write_set).dispatch stages the page on the write set", async () => {
     const write_set = create_turn_write_set();
 

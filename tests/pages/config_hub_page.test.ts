@@ -25,11 +25,19 @@ describe("config_hub_page — render_config_hub_page", () => {
     ]);
   });
 
-  it("renders no element with the text Users", () => {
+  it("renders the buttons and the Manual link in this order: Appearance, Technical Configuration, Backup and restore, Re-read the intro, the link Manual, then the button Diagnostics log", () => {
     const page = render();
-    expect(
-      Array.from(page.querySelectorAll("*")).some((element) => element.textContent === "Users"),
-    ).toBe(false);
+    const entries = Array.from(page.children).filter(
+      (element) => element.tagName === "BUTTON" || element.tagName === "A",
+    );
+    expect(entries.map((element) => element.textContent)).toEqual([
+      text.config_hub.appearance,
+      text.config_hub.technical_config,
+      text.config_hub.backup_restore,
+      text.config_hub.reread_intro,
+      text.config_hub.manual,
+      text.config_hub.diagnostics_log,
+    ]);
   });
 
   it("renders the Manual entry as a link, not a button, opening the manual document in a new tab", () => {

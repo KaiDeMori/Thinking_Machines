@@ -156,7 +156,6 @@ const text = UI_strings_english;
 describe("meet_otis_step — construction and Send state", () => {
   beforeEach(async () => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     await reset_database();
     write_stored_api_key("test-key");
     install_submit_shortcuts();
@@ -248,7 +247,6 @@ describe("meet_otis_step — construction and Send state", () => {
 describe("meet_otis_step — submit_new_turn", () => {
   beforeEach(async () => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     await reset_database();
     write_stored_api_key("test-key");
   });
@@ -605,7 +603,6 @@ describe("meet_otis_step — submit_new_turn", () => {
 describe("meet_otis_step — reload with a stored meeting", () => {
   beforeEach(async () => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     await reset_database();
     write_stored_api_key("test-key");
   });
@@ -711,7 +708,6 @@ describe("meet_otis_step — reload with a stored meeting", () => {
 describe("meet_otis_step — with no meeting stored", () => {
   beforeEach(async () => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     await reset_database();
   });
 
@@ -730,7 +726,6 @@ describe("meet_otis_step — with no meeting stored", () => {
 describe("meet_otis_step — the scene image", () => {
   beforeEach(async () => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     await reset_database();
   });
 
@@ -760,7 +755,6 @@ describe("meet_otis_step — a confirmed-invalid API key is removed", () => {
 
   beforeEach(async () => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     await reset_database();
     write_stored_api_key("test-key");
     alert_spy = vi.spyOn(window, "alert").mockImplementation(() => {});

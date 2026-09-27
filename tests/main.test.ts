@@ -4,12 +4,12 @@ import { describe, it, expect, beforeEach } from "vitest";
 
 import { locale_options } from "@src/localisation/locale";
 
-describe("main — boot with an unreadable otis_dio_users entry", () => {
+describe("main — boot with an unreadable otis_dio_folded_categories entry", () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.body.innerHTML = '<div id="app"></div>';
     window.localStorage.setItem("otis_dio_anthropic_api_key", "sk-ant-test");
-    window.localStorage.setItem("otis_dio_users", "not json");
+    window.localStorage.setItem("otis_dio_folded_categories", "not json");
   });
 
   it("shows no heading 'Stored data could not be read', and the mount point shows one button per locale, the language step", async () => {

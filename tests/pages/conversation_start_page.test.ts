@@ -27,7 +27,6 @@ async function reset_database(): Promise<void> {
 describe("conversation_start_page — render_conversation_start_page", () => {
   beforeEach(async () => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     await reset_database();
     write_stored_api_key("sk-ant-test");
   });

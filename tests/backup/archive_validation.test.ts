@@ -117,7 +117,7 @@ function valid_state(): Persisted_state {
       [expert_world_ids_storage_key]: JSON.stringify(["clouds_in_the_sky"]),
       [watch_time_by_world_storage_key]: JSON.stringify({ clouds_in_the_sky: 1000 }),
       [folded_categories_storage_key]: JSON.stringify(["category-1"]),
-      "otis_dio_current_user_id": "u1",
+      "otis_dio_theme": "dark",
       "otis_dio_model": "claude-sonnet-5",
     },
   };
@@ -240,8 +240,8 @@ describe("archive_validation — assert_archived_state_valid", () => {
     }
   });
 
-  it("an archived notebooks record written before this step, carrying user_id and no notebook_id, is refused naming field notebook_id", () => {
-    const state: Persisted_state = { local_storage: {}, object_stores: { notebooks: [{ user_id: "u1", pages: {} }] } };
+  it("an archived notebooks record without notebook_id is refused naming field notebook_id", () => {
+    const state: Persisted_state = { local_storage: {}, object_stores: { notebooks: [{ pages: {} }] } };
 
     let caught: unknown;
     try {
@@ -406,10 +406,11 @@ describe("archive_validation — assert_archived_state_valid", () => {
     expect(received_failures).toHaveLength(0);
   });
 
-  it("the string entries, and an old roster's JSON entry, are not validated", () => {
+  it("the string entries are not validated", () => {
     const state = valid_state();
-    state.local_storage["otis_dio_current_user_id"] = "{";
-    state.local_storage["otis_dio_users"] = "not json";
+    state.local_storage["otis_dio_theme"] = "{";
+    state.local_storage["otis_dio_unsent_prompt_c1"] = "{";
+    state.local_storage["otis_dio_wide_column"] = "not json";
     state.local_storage["otis_dio_model"] = "nonsense";
     state.local_storage["otis_dio_cache_enabled"] = "maybe";
 
@@ -417,9 +418,9 @@ describe("archive_validation — assert_archived_state_valid", () => {
     expect(received_failures).toHaveLength(0);
   });
 
-  it("an archived otis_dio_users entry that is not valid JSON passes unvalidated", () => {
+  it("an archived otis_dio_theme entry that is not valid JSON passes unvalidated", () => {
     expect(() =>
-      assert_archived_state_valid({ local_storage: { otis_dio_users: "not json" }, object_stores: {} }),
+      assert_archived_state_valid({ local_storage: { otis_dio_theme: "pastel" }, object_stores: {} }),
     ).not.toThrow();
   });
 
@@ -429,6 +430,12 @@ describe("archive_validation — assert_archived_state_valid", () => {
 
     expect(() => assert_archived_state_valid(state)).not.toThrow();
     expect(received_failures).toHaveLength(0);
+  });
+
+  it("an archived entry outside the app's keys passes unvalidated, with empty object stores", () => {
+    expect(() =>
+      assert_archived_state_valid({ local_storage: { unrelated_key: "{}" }, object_stores: {} }),
+    ).not.toThrow();
   });
 
   it("the ledger is validated as a whole: valid JSON that is not an array is refused naming record", () => {
@@ -446,5 +453,39 @@ describe("archive_validation — assert_archived_state_valid", () => {
     expect((caught as Archive_validation_error).message).toContain(usage_records_storage_key);
     expect((caught as Archive_validation_error).message).toContain('field "record"');
     expect(received_failures).toHaveLength(0);
+  });
+
+  it("the expert_world_ids entry is validated as a whole: a JSON string, not an array, is refused naming record", () => {
+    let caught: unknown;
+    try {
+      assert_archived_state_valid({
+        local_storage: { [expert_world_ids_storage_key]: '"x"' },
+        object_stores: {},
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(Archive_validation_error);
+    expect((caught as Archive_validation_error).location).toBe(
+      `the archived entry "${expert_world_ids_storage_key}", field "record"`,
+    );
+  });
+
+  it("an archived otis_dio_folded_categories entry that is not valid JSON is refused, naming no field", () => {
+    let caught: unknown;
+    try {
+      assert_archived_state_valid({
+        local_storage: { [folded_categories_storage_key]: "not json" },
+        object_stores: {},
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(Archive_validation_error);
+    expect((caught as Archive_validation_error).location).toBe(
+      `the archived entry "${folded_categories_storage_key}"`,
+    );
   });
 });

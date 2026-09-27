@@ -147,7 +147,6 @@ const sun = turn("Does the sun pull too?", "It does, and when it lines up with t
 describe("conversation_page — the turn's prompt on every page", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     fixed_action_slot("bottom_centre").replaceChildren();
   });
 
@@ -271,7 +270,6 @@ function category_line_of(mount_point: HTMLElement): HTMLElement {
 describe("conversation_page — the conversation's title and category", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     registered_conversation_turn_mock.mockReturnValue(null);
     run_sort_conversation_flow_mock.mockReset();
     read_all_categories_mock.mockResolvedValue([physics]);
@@ -374,7 +372,6 @@ function next_timer_tick(): Promise<void> {
 describe("conversation_page — focus", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     registered_conversation_turn_mock.mockReturnValue(null);
     fixed_action_slot("top_right").replaceChildren();
     fixed_action_slot("bottom_centre").replaceChildren();
@@ -535,7 +532,6 @@ function deferred<Value_type>(): { promise: Promise<Value_type>; resolve: (value
 describe("conversation_page — legacy awaiting_reply turns", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     registered_conversation_turn_mock.mockReturnValue(null);
   });
 
@@ -573,7 +569,6 @@ describe("conversation_page — legacy awaiting_reply turns", () => {
 describe("conversation_page — following a registered turn", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     registered_conversation_turn_mock.mockReturnValue(null);
   });
 
@@ -638,7 +633,6 @@ describe("conversation_page — following a registered turn", () => {
 describe("conversation_page — stored resolved-failure turns", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     registered_conversation_turn_mock.mockReturnValue(null);
   });
 
@@ -662,7 +656,6 @@ describe("conversation_page — a confirmed-invalid API key is removed", () => {
 
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     registered_conversation_turn_mock.mockReturnValue(null);
     run_sort_conversation_flow_mock.mockReset();
     fixed_action_slot("top_right").replaceChildren();

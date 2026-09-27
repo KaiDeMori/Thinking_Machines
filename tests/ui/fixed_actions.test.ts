@@ -204,13 +204,6 @@ describe("fixed_actions — technical_config's Home and Configuration gate", () 
     mount_route_fixed_actions({ name: "technical_config" }, () => {});
     expect(labels_at("top_left")).toEqual([]);
   });
-
-  it("offers neither with an old roster stored and no flag", () => {
-    window.localStorage.setItem("otis_dio_users", JSON.stringify([{ user_id: "u1", username: "Ada" }]));
-    window.localStorage.setItem("otis_dio_current_user_id", "u1");
-    mount_route_fixed_actions({ name: "technical_config" }, () => {});
-    expect(labels_at("top_left")).toEqual([]);
-  });
 });
 
 describe("fixed_actions — the Configuration page and the routes", () => {

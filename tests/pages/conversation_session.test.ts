@@ -35,13 +35,15 @@ describe("conversation_session — begin_new_conversation_session", () => {
     await reset_database();
   });
 
-  it("persist_if_needed stores a conversation whose raw record has no key user_id", async () => {
+  it("persist_if_needed stores a conversation whose raw record has exactly the keys conversation_id, intent_id, created_at, conversation_opening, and turns", async () => {
     const session = begin_new_conversation_session(available_intents[0]);
 
     await session.persist_if_needed();
 
     const raw = (await get_raw_record(session.get_conversation_id())) as Record<string, unknown>;
     expect(raw).not.toBeUndefined();
-    expect(Object.hasOwn(raw, "user_id")).toBe(false);
+    expect(Object.keys(raw).sort()).toEqual(
+      ["conversation_id", "intent_id", "created_at", "conversation_opening", "turns"].sort(),
+    );
   });
 });

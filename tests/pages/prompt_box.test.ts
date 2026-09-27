@@ -90,7 +90,7 @@ describe("prompt_box — size toggle", () => {
     document.body.replaceChildren();
   });
 
-  it("starts normal for a user without the preference, offering Maximize as an inline icon", () => {
+  it("starts normal without the preference stored, offering Maximize as an inline icon", () => {
     const prompt_box = mount_prompt_box();
     expect(is_maximized(prompt_box)).toBe(false);
     const toggle = size_toggle_of(prompt_box);
@@ -99,14 +99,14 @@ describe("prompt_box — size toggle", () => {
     expect(toggle.textContent?.trim()).toBe("");
   });
 
-  it("starts maximized when the current user left it that way", () => {
+  it("starts maximized when it was left maximized", () => {
     write_prompt_box_maximized(true);
     const prompt_box = mount_prompt_box();
     expect(is_maximized(prompt_box)).toBe(true);
     expect(size_toggle_of(prompt_box).title).toBe(UI_strings_english.prompt_box.minimize);
   });
 
-  it("maximizes on click, remembers it per user, swaps the icon, and returns focus to the textarea", () => {
+  it("maximizes on click, remembers it, swaps the icon, and returns focus to the textarea", () => {
     const prompt_box = mount_prompt_box();
     const toggle = size_toggle_of(prompt_box);
     const normal_icon = toggle.innerHTML;
@@ -169,7 +169,7 @@ describe("prompt_box — restoring the unsent prompt", () => {
     expect(textarea_of(prompt_box).value).toBe("left off here");
   });
 
-  it("the start page opens empty even when the user has an unsent prompt elsewhere", () => {
+  it("the start page opens empty even when another conversation has an unsent prompt", () => {
     save_unsent_prompt("conv-1", "left off here");
 
     const prompt_box = create_prompt_box({ get_session: () => null, on_turn_started: vi.fn() });

@@ -189,15 +189,6 @@ describe("technical_config_page — the restore offer follows the personal data 
 
     expect(page.childElementCount).toBe(0);
   });
-
-  it("with an old roster stored, when the check answers false, holds the Restore a backup heading", async () => {
-    window.localStorage.setItem("otis_dio_users", JSON.stringify([{ user_id: "u1", username: "Ada" }]));
-    window.localStorage.setItem("otis_dio_current_user_id", "u1");
-    personal_data_check_mock.mockResolvedValue(false);
-    const { page } = render();
-
-    await vi.waitFor(() => expect(has_restore_heading(page)).toBe(true));
-  });
 });
 
 describe("technical_config_page — render_technical_config_page", () => {

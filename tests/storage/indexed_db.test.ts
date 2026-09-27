@@ -57,6 +57,15 @@ describe("indexed_db — create_object_stores", () => {
     }
   });
 
+  it("opens named otis_dio_personal_data", async () => {
+    const database = await open_personal_data_database();
+    try {
+      expect(database.name).toBe("otis_dio_personal_data");
+    } finally {
+      database.close();
+    }
+  });
+
   it("keys conversations by conversation_id, with exactly the by_category index on category_id", async () => {
     const database = await open_personal_data_database();
     try {

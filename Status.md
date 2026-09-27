@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-Test reconciliation — planned (`Tasks/test_reconciliation.md`); next is the triage.
+Test reconciliation — built. Every step of the milestone is built.
 
 ## Release of Otis 2
 

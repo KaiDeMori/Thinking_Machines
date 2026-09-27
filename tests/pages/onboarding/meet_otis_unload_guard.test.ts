@@ -143,7 +143,6 @@ describe("meet_otis_step — the unload guard covers the meeting", () => {
   beforeEach(async () => {
     expect(beforeunload_cancelled()).toBe(false);
     window.localStorage.clear();
-    window.sessionStorage.clear();
     await reset_database();
     write_stored_api_key("test-key");
     alert_spy = vi.spyOn(window, "alert").mockImplementation(() => {});
@@ -310,7 +309,6 @@ describe("meet_otis_step — the unload guard with an empty localStorage", () =>
   beforeEach(async () => {
     expect(beforeunload_cancelled()).toBe(false);
     window.localStorage.clear();
-    window.sessionStorage.clear();
     await reset_database();
   });
 

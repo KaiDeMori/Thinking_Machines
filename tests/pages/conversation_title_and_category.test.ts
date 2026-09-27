@@ -57,7 +57,6 @@ function category_line_of(element: HTMLElement): HTMLElement {
 describe("conversation_title_and_category", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     read_all_categories_mock.mockReset();
     read_all_categories_mock.mockResolvedValue([physics, history]);
   });

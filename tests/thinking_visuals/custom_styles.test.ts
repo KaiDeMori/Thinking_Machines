@@ -102,7 +102,7 @@ describe("custom_styles — save_new_custom_style", () => {
     expect(all_custom_styles()).toHaveLength(1);
     expect(all_custom_styles()[0].display_name).toBe("Mine");
 
-    // Read raw rather than through read_all_custom_styles: jsdom's fake-indexeddb does not hand a stored Blob back as an instance of Blob, so a validated read of a real image_blob always fails here (confirmed independently of this store or this step) — the raw read below checks the same landed record without going through that check.
+    // Read raw rather than through read_all_custom_styles: the test harness hands a stored Blob back as a plain object, so a validated read of a real image_blob fails here; the raw read checks the same landed record.
     const database = await open_personal_data_database();
     const raw = await new Promise<Record<string, unknown>[]>((resolve, reject) => {
       const transaction = database.transaction(custom_styles_store_name, "readonly");

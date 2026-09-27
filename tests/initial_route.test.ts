@@ -15,11 +15,6 @@ function set_flag(): void {
   window.localStorage.setItem(flag_key, "true");
 }
 
-function store_old_roster(): void {
-  window.localStorage.setItem("otis_dio_users", JSON.stringify([{ user_id: "u1", username: "Ada" }]));
-  window.localStorage.setItem("otis_dio_current_user_id", "u1");
-}
-
 describe("determine_initial_route", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -36,12 +31,6 @@ describe("determine_initial_route", () => {
 
   it("routes to onboarding at language with the API key stored", () => {
     store_api_key();
-    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "language" });
-  });
-
-  it("routes to onboarding at language with the API key stored and an old roster stored", () => {
-    store_api_key();
-    store_old_roster();
     expect(determine_initial_route()).toEqual({ name: "onboarding", step: "language" });
   });
 

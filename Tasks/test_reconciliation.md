@@ -517,10 +517,7 @@ Every item uses the turn setup.
 - `build_custom_style_record({ style_id: "s1", world_id: "fractal_clouds", display_name: "Mine", hotkey: undefined, created_at: "2026-01-01T00:00:00.000Z", image_blob: new Blob(["x"]), settings: {} })` answers a record with exactly the keys `style_id`, `world_id`, `display_name`, `created_at`, `image_blob`, and `settings`.
 - `validate_stored_custom_style` of that record answers a record deep-equal to it.
 - After `save_new_custom_style({ world_id: "fractal_clouds", display_name: "Mine", hotkey: undefined, settings: {}, image_blob: new Blob(["x"]) })`, `all_custom_styles()` holds one entry, whose `display_name` is `"Mine"`.
-- In the same case, `read_all_custom_styles()` answers one record, whose `display_name` is `"Mine"`.
-- With the styles `"s1"` created at `"2026-02-01T00:00:00.000Z"` and `"s2"` created at `"2026-01-01T00:00:00.000Z"` stored with `put_custom_style`, after `load_custom_styles()`, `all_custom_styles()` answers `"s2"`, then `"s1"`.
 - On an install without the personal data database, after `load_custom_styles()`, `indexedDB.databases()` lists `otis_dio_personal_data`.
-- With `open_custom_style_dialog` (`src/thinking_visuals/custom_style_dialog.ts`) mocked to resolve `{ action: "save", display_name: "Mine", hotkey: undefined, image_blob: new Blob(["x"]) }`, `begin_save_new(document.body, "fractal_clouds", {})` answers `{ kind: "saved", style_id }`, whose `style_id` is the `style_id` of the one record `read_all_custom_styles()` answers.
 
 ### The dev console helpers
 
@@ -677,7 +674,8 @@ Each item names the plan it comes from and the rule that deletes it.
 - `Tasks/the_database_without_users.md`, The conversation store: `validate_stored_conversation` of the record with `user_id: "u1"` added answers a record without `user_id`. Rule test data; carried with the neutral field `unknown_field`.
 - `Tasks/the_database_without_users.md`, The notebook store and The restore: `validate_stored_notebook({ user_id: "u1", pages: {} })` and the archived notebook `{ user_id: "u1", pages: {} }`. Rule test data; carried with `{ pages: {} }`.
 - `Tasks/the_database_without_users.md`, Home and the conversation session: the raw record has no key `user_id`. Rule absence check; carried as the exact set of keys in The conversation session.
-- `Tasks/the_database_without_users.md`, The custom styles: one style stored and no `otis_dio_current_user_id`, after `load_custom_styles()`, `all_custom_styles()` has length `1`. Rule stored shape; the ordering item in The custom styles loads from the same state.
+- `Tasks/the_database_without_users.md`, The custom styles: one style stored and no `otis_dio_current_user_id`, after `load_custom_styles()`, `all_custom_styles()` has length `1`. Rule stored shape.
+- This plan, The custom styles: `read_all_custom_styles()` answering the saved record, `all_custom_styles()` after `load_custom_styles()` answering `"s2"`, then `"s1"`, and the `style_id` of `begin_save_new` compared with the record `read_all_custom_styles()` answers. Each reads a stored `Blob` back through `validate_stored_custom_style`, and the harness hands a stored `Blob` back as an empty object, so the read fails at the field `image_blob` (`documentation/platform/technology.md`, Testing: the known and accepted gap). The round trip of a custom style is a browser check.
 - `Tasks/the_database_without_users.md`, Not asserted: `delete_user`, the Users page, the name step, and the reloads of the custom styles cache they trigger. Rule stored shape.
 - `Tasks/the_database_without_users.md`, Not asserted: the effects of the in-between state, several users that see the same records and a second onboarding that finds the wrapped meeting. Rule stored shape.
 - `Tasks/onboarding_without_users.md`, The initial route: with the API key stored and an old roster stored, `determine_initial_route()` answers the language step. Rule test data.

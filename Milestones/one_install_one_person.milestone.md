@@ -205,9 +205,9 @@ Onboarding runs once per install, ends with the onboarding completion flag, and 
 
 ### Test reconciliation
 
-State: `planned`. Plan: `Tasks/test_reconciliation.md`.
+State: `built`. Plan: `Tasks/test_reconciliation.md`.
 
-Restores green and re-asserts the intended behaviour of every step of this milestone.
+Restores green and re-asserts the intended behaviour of every step of this milestone. Documented in `documentation/platform/data_and_storage.md`, The storage seam.
 
 - Experimental: the step runs a sequence fitted to it, set out in the items below, and the run shows whether that shape holds.
 - The step starts from a `tests/` folder the earlier steps left broken on purpose: `tsc` reports errors only in files under `tests/`, and the full suite fails, among them every test file that imports a deleted module such as `src/storage/user_store.ts`. The test-writers of "The database without users" and "Onboarding without users" kept the files they wrote clean and left every other broken test file to this step. "The storage prefix" and "One entry per stored value" left no tests: no test names `storage_prefix`, `tabula_rasa`, `read_theme`, `apply_theme`, `read_language`, or `read_folded_categories`.

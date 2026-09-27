@@ -8,7 +8,7 @@ import {
   read_tool_results_for_turns,
   type Stored_tool_result_outcome,
 } from "@src/storage/tool_result_store";
-import { tool_results_store_name, open_thinking_machines_database } from "@src/storage/indexed_db";
+import { tool_results_store_name, open_personal_data_database } from "@src/storage/indexed_db";
 import { run_storage_transaction_steps } from "@src/storage/seam/database_seam";
 import {
   Storage_failure,
@@ -61,7 +61,7 @@ describe("tool_result_store — to_stored_tool_results", () => {
 
 async function reset_database(): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase("thinking_machines");
+    const request = indexedDB.deleteDatabase("otis_dio_personal_data");
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     request.onblocked = () => resolve();
@@ -69,7 +69,7 @@ async function reset_database(): Promise<void> {
 }
 
 async function put_raw_record(record: unknown): Promise<void> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(tool_results_store_name, "readwrite");
@@ -83,7 +83,7 @@ async function put_raw_record(record: unknown): Promise<void> {
 }
 
 async function get_raw_record(key: IDBValidKey): Promise<unknown> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     return await new Promise<unknown>((resolve, reject) => {
       const transaction = database.transaction(tool_results_store_name, "readonly");
@@ -97,7 +97,7 @@ async function get_raw_record(key: IDBValidKey): Promise<unknown> {
 }
 
 async function get_all_raw_records(): Promise<unknown[]> {
-  const database = await open_thinking_machines_database();
+  const database = await open_personal_data_database();
   try {
     return await new Promise<unknown[]>((resolve, reject) => {
       const transaction = database.transaction(tool_results_store_name, "readonly");

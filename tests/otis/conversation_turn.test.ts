@@ -640,6 +640,43 @@ describe("start_conversation_turn — the request handed to run_otis_turn", () =
     expect(options.recall_message?.content).toContain("Ada likes tides");
   });
 
+  it("with otis_dio_unsent_prompt_c1 holding 'draft', removes it once the turn has ended in reply_ready", async () => {
+    await create_conversation({
+      conversation_id: "c1",
+      intent_id: "learn_about",
+      conversation_opening: { role: "user", content: "opening" },
+    });
+    save_unsent_prompt("c1", "draft");
+    run_otis_turn_mock.mockResolvedValueOnce(run_otis_turn_reply_ready_outcome());
+
+    start_conversation_turn({ api_key: "k", conversation_id: "c1", intent: available_intents[0], user_prompt: "hi" });
+    await registered_conversation_turn("c1")!.result;
+
+    expect(read_unsent_prompt("c1")).toBeNull();
+  });
+
+  it("with otis_dio_unsent_prompt_c1 holding 'draft' and run_otis_turn answering reply_empty, the turn's result names reply_empty and the unsent prompt still holds 'draft'", async () => {
+    await create_conversation({
+      conversation_id: "c1",
+      intent_id: "learn_about",
+      conversation_opening: { role: "user", content: "opening" },
+    });
+    save_unsent_prompt("c1", "draft");
+    run_otis_turn_mock.mockResolvedValueOnce({
+      status: "reply_empty",
+      entries: [],
+      content_block_types: [],
+      messages: [],
+      message_id: null,
+    });
+
+    start_conversation_turn({ api_key: "k", conversation_id: "c1", intent: available_intents[0], user_prompt: "hi" });
+    const result = await registered_conversation_turn("c1")!.result;
+
+    expect(result).toEqual({ kind: "reply_failed", reply_status: { status: "reply_empty", content_block_types: [] } });
+    expect(read_unsent_prompt("c1")).toBe("draft");
+  });
+
   it("a notebook_create_page tool use dispatched before run_otis_turn answers still lands, and the turn's result is reply_ready", async () => {
     const conversation_id = "tool-call-before-reply";
     await seed_conversation(conversation_id);

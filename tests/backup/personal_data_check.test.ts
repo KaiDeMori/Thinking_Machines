@@ -59,12 +59,6 @@ describe("personal_data_check — is_any_personal_data_stored", () => {
     expect(await is_any_personal_data_stored()).toBe(true);
   });
 
-  it("resolves to true with an old roster stored", async () => {
-    window.localStorage.setItem("otis_dio_users", JSON.stringify([{ user_id: "u1", username: "Ada" }]));
-    window.localStorage.setItem("otis_dio_current_user_id", "u1");
-    expect(await is_any_personal_data_stored()).toBe(true);
-  });
-
   it("resolves to true with a wrapped meeting stored and an empty localStorage", async () => {
     await put_record({
       store_name: meetings_store_name,

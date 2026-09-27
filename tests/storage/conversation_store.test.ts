@@ -71,14 +71,14 @@ describe("conversation_store — validate_stored_conversation", () => {
     };
   }
 
-  it("answers a record deep-equal to its input, when the input carries no user_id", () => {
+  it("answers a record deep-equal to its input", () => {
     const input = record_of("c1");
     expect(validate_stored_conversation(input)).toEqual(input);
   });
 
-  it("drops a user_id the stored record still carries", () => {
-    const validated = validate_stored_conversation(record_of("c1", { user_id: "u1" }));
-    expect(Object.hasOwn(validated, "user_id")).toBe(false);
+  it("drops a field the validator does not know", () => {
+    const validated = validate_stored_conversation(record_of("c1", { unknown_field: "x" }));
+    expect(Object.hasOwn(validated, "unknown_field")).toBe(false);
   });
 });
 
@@ -758,8 +758,18 @@ describe("conversation_store — database", () => {
   });
 
   describe("read_active_conversation", () => {
-    it("returns null when no current user and no pointer are in localStorage", async () => {
+    it("returns null when no active conversation id is stored", async () => {
       expect(await read_active_conversation()).toBeNull();
+    });
+
+    it("with otis_dio_active_conversation_id holding a stored conversation's id, answers that conversation", async () => {
+      const conversation_id = "conversation-active";
+      await put_raw_record(conversations_store_name, raw_conversation({ conversation_id }));
+      window.localStorage.setItem("otis_dio_active_conversation_id", conversation_id);
+
+      const active = await read_active_conversation();
+
+      expect(active?.conversation_id).toBe(conversation_id);
     });
   });
 });

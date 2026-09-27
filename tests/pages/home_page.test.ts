@@ -18,7 +18,6 @@ async function reset_database(): Promise<void> {
 describe("home_page — render_home_page", () => {
   beforeEach(async () => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     await reset_database();
   });
 
