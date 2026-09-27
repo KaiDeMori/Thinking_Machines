@@ -9,7 +9,6 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 ## Open decisions
 
 - [OPEN] How the tests are written anew. Blocks: Test reconciliation. The test files that asserted or built on a stored shape nothing writes, or were in doubt, were deleted on 2026-09-27, not edited; git holds them.
-- [OPEN] Which lines of `Tasks/Notes/update_and_migration.md` and `Tasks/Notes/persisted_shape_check.md` receive `[OBSOLETE]`. Both hold lines about Otis 1 and the code before Otis 2 without `[OBSOLETE]`, for example the Facts of `update_and_migration.md`, which cite `validate_stored_user` in `src/storage/user_store.ts`, a file that does not exist.
 
 ## Steps
 

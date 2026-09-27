@@ -35,7 +35,6 @@ git clone --branch otis_1 <path to this repo> ../Otis_1
 - Otis 1 is checked out in a separate folder, at the tag.
 - The Otis 1 Backup map records the layout of an Otis 1 Backup, the keys and object stores present, their shapes, and what they mean. The subject is the Backup, because the Backup is the converter's only input: the persisted storage minus the entries an Otis 1 Backup leaves out.
 - The Otis 1 Backup map is derived from the Otis 1 writers at both upload commits, `8874c87` and `f59986d`. Otis 1 has no validators: the storage seam came after Otis 1, and Otis 1 reads stored data with casts. A value written under the first upload stays stored under the second, for example the theme id `pastel`, so a Backup can hold shapes of both uploads.
-- `Tasks/Notes/persisted_shape_check.md` compares the writers of both uploads with the validators at `HEAD`.
 - A commit after the second upload never ran in a browser and wrote no Backup, so the map does not consider it.
 - The converter is built on the Otis 1 Backup map and verified against the checked-out Otis 1.
 - Step 6 follows step 5 because the converter's output is the Otis 2 Backup format, which settles in steps 4 and 5.
@@ -43,7 +42,7 @@ git clone --branch otis_1 <path to this repo> ../Otis_1
 ## Otis 1 and Otis 2
 
 - Otis 1 is the running application, marked by the git tag `otis_1`. It is never released again, and its stored data stays where it is.
-- Otis 2 has no in-browser upgrade path and handles Otis 1 shapes only in the converter. It stays in this repository.
+- Otis 2 has no in-browser upgrade path from Otis 1 and handles Otis 1 shapes only in the converter. It stays in this repository.
 - Otis 2 is hosted at `https://peopleoftheprompt.org/Otis_Dio/`.
 
 ## The name
@@ -53,8 +52,8 @@ The full name of Otis 2 is Otis Dio. "Otis" is the family name and "Dio" the giv
 ## Generations
 
 - Each generation of Otis has its own path on `peopleoftheprompt.org` and its own storage prefix. Otis 2 is at `/Otis_Dio/`, with the storage prefix `otis_dio_`.
-- A breaking change of a stored shape makes a new generation. Within a generation, no stored shape breaks.
-- The previous generation stays hosted at its path. The person makes the Backup there and restores it in the new generation.
+- Otis 1 stays hosted at its path. The person makes the Backup there and restores it in Otis 2.
+- Otis 2 updates in place; a change of a stored shape or a key within Otis 2 is handled by its own upgrade path (`Tasks/Notes/otis_2_update.md`).
 
 ## Before the release of Otis 2
 
@@ -72,14 +71,14 @@ Reasons:
 - In Otis 1, every setting and every feature has to answer "per user or per install".
 - No tester uses more than one Otis 1 user, and every tester has their own OS user account.
 
-## The Backup as the only upgrade path
+## The Backup as the only route from Otis 1
 
-Otis 2 has Backup and restore. The restore recognises whether a Backup comes from Otis 1 or Otis 2 and converts an Otis 1 Backup before restoring it. The Backup is the only route by which data crosses from one generation to the next, and every later breaking change takes the same route: Backup, converter, restore. The in-browser upgrade path does not exist as a category.
+Otis 2 has Backup and restore. The restore recognises whether a Backup comes from Otis 1 or Otis 2 and converts an Otis 1 Backup before restoring it. The Backup is the only route by which Otis 1 data enters Otis 2.
 
 Properties of the upgrade path:
 
 - The input never changes. Otis 1 is never released again, so the Otis 1 Backup format is fixed.
-- The input is a file the person holds, never live storage. There is no in-place upgrade, no half-upgraded database, and no upgrade code at boot. A failed conversion changes nothing, and the Backup is unchanged.
+- The input is a file the person holds, never live storage. There is no in-place upgrade of Otis 1 data, no half-upgraded database, and no code for Otis 1 data at boot. A failed conversion changes nothing, and the Backup is unchanged.
 - The converter is a pure function: a Backup in, Otis 2 records out, without storage and without the DOM.
 - The converted records run through the Otis 2 validators like the records of any Otis 2 Backup, so a converter defect is refused before anything is written.
 - Otis 1 exists in exactly one module of Otis 2, the converter. The Otis 1 shapes that Otis 1 no longer writes, such as `awaiting_reply` turns and `resolved_status` turns, are handled there, once.
