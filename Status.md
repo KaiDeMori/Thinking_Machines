@@ -14,7 +14,7 @@ none.
 
 ## Current step
 
-Test reconciliation.
+Dottore Cartella.
 
 ## Release of Otis 2
 
