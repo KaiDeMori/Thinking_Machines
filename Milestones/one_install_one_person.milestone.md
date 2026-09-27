@@ -39,21 +39,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 
 - The plan `Tasks/test_reconciliation.md` asserts, under Preferences, that a stored `"Soki"` reads as `"soki"`, while its "Rule stored shape" deletes every behaviour that exists only for a stored shape nothing writes.
 - After the run of Test reconciliation, test files passed on fixtures in shapes nothing writes, for example the default turn of `raw_turn()` in `tests/storage/conversation_store.test.ts`, at `awaiting_reply` without `messages`, because the validators under `src/` accepted those shapes. The step changed no file under `src/` by decision.
-- On 2026-09-27, the code under `src/` stopped reading the stored shapes that nothing writes (`Tasks/Notes/persisted_shape_check.md`, Shapes that nothing writes), without a plan. The test files that asserted or built on such a shape, or were in doubt, were deleted, not edited. The deleted files, each ending in `.test.ts`:
-  - `tests/`: `initial_route`, `main`
-  - `tests/anthropic/`: `side_call`, `tool_loop`
-  - `tests/backup/`: `archive_validation`, `backup_archive`, `personal_data_check`, `restore_backup`
-  - `tests/conversation_history/`: `abbreviated_transcript`, `conversation_history_overview`, `conversation_history_read_tools`, `conversation_history_write_tools`, `shelf`, `sort_conversation_flow`, `sort_proposal`
-  - `tests/dev/`: `gallery_settings_storage_prefix`, `meeting_dump_console_helper`
-  - `tests/diagnostics/`: `otis_log`
-  - `tests/localisation/`: `UI_strings`
-  - `tests/otis/`: `conversation_turn`, `otis_manual_tool`, `otis_prose_layers`, `realm_tools`, `ruse_generator_tool`, `run_otis_turn`, `soundscape_repertoire`, `system_notices`, `tool_entry_registry`, `turn_write_set`
-  - `tests/pages/`: `appearance_page`, `conversation_page`, `onboarding/meet_otis_step`, `onboarding/meet_otis_unload_guard`
-  - `tests/site_metadata/`: `site_metadata`
-  - `tests/storage/`: `conversation_store`, `conversation_turn_commit`, `meeting_store`, `meeting_turn_commit`, `preference_store`, `seam/local_storage_seam_string_entries`, `seam/record_validation`, `storage_prefix`, `technical_config_storage`, `tool_result_store`, `unwrapped_meeting_discard`, `usage_records_store`
-  - `tests/thinking_visuals/`: `custom_style_controller_save`, `custom_styles`, `thinking_visual_catalog`, `thinking_visual_content`
-  - `tests/ui/`: `fixed_actions`
-  - `tests/visual_representation/`: `visual_representation_catalog`
+- On 2026-09-27, the code under `src/` stopped reading the stored shapes that nothing writes (`Tasks/Notes/persisted_shape_check.md`, Shapes that nothing writes), without a plan. The test files that asserted or built on such a shape, or were in doubt, were deleted, not edited.
 
 ### Loose ends in the code and the files
 
@@ -244,7 +230,6 @@ Restores green and re-asserts the intended behaviour of every step of this miles
 - Experimental: the step runs a sequence fitted to it, set out in the items below, and the run shows whether that shape holds.
 - The step starts from a `tests/` folder the earlier steps left broken on purpose: `tsc` reports errors only in files under `tests/`, and the full suite fails, among them every test file that imports a deleted module such as `src/storage/user_store.ts`. The test-writers of "The database without users" and "Onboarding without users" kept the files they wrote clean and left every other broken test file to this step. "The storage prefix" and "One entry per stored value" left no tests: no test names `storage_prefix`, `tabula_rasa`, `read_theme`, `apply_theme`, `read_language`, or `read_folded_categories`.
 - Before the step, four test files pass without asserting what they state: the fallback tests in `tests/storage/technical_config_storage.test.ts` and the halt test in `tests/diagnostics/log_export_overlay.test.ts` seed `thinking_machines.` keys that no code reads, `tests/storage/seam_boundary.test.ts` guards `open_thinking_machines_database`, which no file contains, and the sample data of `tests/backup/backup_archive.test.ts` carries the working title and `user_id`.
-- No file under `src/` changes. A test that fails against the code is a finding for the main model.
 - The sequence: Discussion, Plan, Review, and Judging as in the standard sequence; no implementers; then the triage, the main model's judging of the triage, the area writers, and Verification, Documentation, and Close as in the standard sequence.
 - The plan's Asserted behaviours are one list for the whole milestone, in the final state of the code. The planner builds it from the code and from the Asserted behaviours of the four plans, each item in its final form, together with the items those plans name as not asserted and the two items this step owns: the seam boundary check fails on `open_personal_data_database` outside the seam and its allowlist, and the working title leaves `tests/`.
 - The plan's Implementation steps are the areas of the area writers, in this order: storage names and the seam; stored values; Backup and restore; the database without users; onboarding, routes, and pages.
@@ -252,5 +237,5 @@ Restores green and re-asserts the intended behaviour of every step of this miles
 - A test in doubt is deleted and written from scratch (`prompts/Workflows_and_reviews.md`, Test-writer — Sonnet). The main model deletes the files the triage marks for deletion before the area writers start.
 - The area writers are five Sonnet test-writers, one per area, one after another and never concurrently. Each writes only the files of its area.
 - An asserted behaviour whose property holds for any data is kept, with neutral data. An asserted behaviour that exists only for a stored shape nothing writes any more is deleted. No test writes `otis_dio_users`, `otis_dio_current_user_id`, a `user_id` field, or a key or database name that carries the working title into storage as test data, because no code reads them. For example, the deletion of the readability check at boot is asserted with a malformed `otis_dio_folded_categories`, which only Home reads.
-- The absence checks of "The storage prefix" and "Onboarding without users" are deleted: a test for the working title would contain the working title, and this step changes no file under `src/`. At Verification, the main model searches `tests/` once for the working title and for the identifiers of the removed user.
+- The absence checks of "The storage prefix" and "Onboarding without users" are deleted: a test for the working title would contain the working title. At Verification, the main model searches `tests/` once for the working title and for the identifiers of the removed user.
 - The calls of `window.sessionStorage.clear()` in `tests/` are deleted, because no code uses sessionStorage.
