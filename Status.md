@@ -14,7 +14,9 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-Test reconciliation — built. Every step of the milestone is built.
+Test reconciliation — reopened on 2026-09-27. The code no longer reads stored shapes that nothing writes (`Tasks/Notes/persisted_shape_check.md`, Shapes that nothing writes), and 52 test files are deleted and are written again from scratch. The open questions are in the milestone file, Open decisions.
+
+The last full-suite run was green, before the final changes to `src/anthropic/anthropic_client_seam.ts`, `src/conversation_history/`, and `otis/system_notices.md`; the run on the final state was skipped by decision. `tsc` is clean on the final state.
 
 ## Release of Otis 2
 

@@ -35,6 +35,33 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 - Home is reached through the initial route, the meet-Otis `Continue`, the Home fixed action, and the Conversation page when no active conversation exists (`initialize_conversation_page`, `src/pages/conversation_page.ts`).
 - The alt texts of the scenes are catalog keys: `onboarding.welcome.scene_alt`, `onboarding.meet_otis.scene_alt`, `conversation.looking_into_the_distance_alt`, and `conversation.turning_to_you_alt`.
 
+### Tests
+
+- The plan `Tasks/test_reconciliation.md` asserts, under Preferences, that a stored `"Soki"` reads as `"soki"`, while its "Rule stored shape" deletes every behaviour that exists only for a stored shape nothing writes.
+- After the run of Test reconciliation, test files passed on fixtures in shapes nothing writes, for example the default turn of `raw_turn()` in `tests/storage/conversation_store.test.ts`, at `awaiting_reply` without `messages`, because the validators under `src/` accepted those shapes. The step changed no file under `src/` by decision.
+- On 2026-09-27, the code under `src/` stopped reading the stored shapes that nothing writes (`Tasks/Notes/persisted_shape_check.md`, Shapes that nothing writes), without a plan. The test files that asserted or built on such a shape, or were in doubt, were deleted, not edited. The deleted files, each ending in `.test.ts`:
+  - `tests/`: `initial_route`, `main`
+  - `tests/anthropic/`: `side_call`, `tool_loop`
+  - `tests/backup/`: `archive_validation`, `backup_archive`, `personal_data_check`, `restore_backup`
+  - `tests/conversation_history/`: `abbreviated_transcript`, `conversation_history_overview`, `conversation_history_read_tools`, `conversation_history_write_tools`, `shelf`, `sort_conversation_flow`, `sort_proposal`
+  - `tests/dev/`: `gallery_settings_storage_prefix`, `meeting_dump_console_helper`
+  - `tests/diagnostics/`: `otis_log`
+  - `tests/localisation/`: `UI_strings`
+  - `tests/otis/`: `conversation_turn`, `otis_manual_tool`, `otis_prose_layers`, `realm_tools`, `ruse_generator_tool`, `run_otis_turn`, `soundscape_repertoire`, `system_notices`, `tool_entry_registry`, `turn_write_set`
+  - `tests/pages/`: `appearance_page`, `conversation_page`, `onboarding/meet_otis_step`, `onboarding/meet_otis_unload_guard`
+  - `tests/site_metadata/`: `site_metadata`
+  - `tests/storage/`: `conversation_store`, `conversation_turn_commit`, `meeting_store`, `meeting_turn_commit`, `preference_store`, `seam/local_storage_seam_string_entries`, `seam/record_validation`, `storage_prefix`, `technical_config_storage`, `tool_result_store`, `unwrapped_meeting_discard`, `usage_records_store`
+  - `tests/thinking_visuals/`: `custom_style_controller_save`, `custom_styles`, `thinking_visual_catalog`, `thinking_visual_content`
+  - `tests/ui/`: `fixed_actions`
+  - `tests/visual_representation/`: `visual_representation_catalog`
+
+### Loose ends in the code and the files
+
+- `Stored_reply_status` is no longer stored. It is defined in `src/storage/conversation_store.ts` and used by `Conversation_turn_result` (`src/otis/conversation_turn.ts`) and by `chat_notice_for` and `technical_detail_of` (`src/otis/system_notices.ts`).
+- `conversation_history_write_entry_renderer.to_otis` falls back to "The change could not be made." for an error outcome without `detail` (`src/conversation_history/conversation_history_write_tools.ts`). Its `failure` always sets `detail`. `Tool_entry_result` keeps `detail` optional, because `ruse_generator_tool` writes error outcomes without it.
+- `Tasks/Notes/update_and_migration.md` and `Tasks/Notes/persisted_shape_check.md` hold lines about Otis 1 and the code before Otis 2 without `[OBSOLETE]`, for example the Facts of `update_and_migration.md`, which cite `validate_stored_user` in `src/storage/user_store.ts`, a file that does not exist.
+- `documentation/INDEX.md` does not list `platform/API_thinking_handling.md`, `platform/model_refusals.md`, `prose/Philosophy.md`, `prose/Why_is_Otis.md`, `soundscapes/authoring_notes/authoring_rules.md`, `soundscapes/authoring_notes/choosing_instincts.md`, or `Otis_Manual_writing_guidelines.md`. `Otis_Manual.md` is listed nowhere by decision (`documentation/Otis_Manual_writing_guidelines.md`).
+
 ## Decisions
 
 ### Storage names
@@ -87,7 +114,12 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 
 ## Open decisions
 
-None.
+- [OPEN] How the deleted test files are written again (Facts, Tests). Blocks: Test reconciliation.
+- [OPEN] Where the result of the Test reconciliation run is recorded; the step says the run shows whether its shape holds, and no file records the result (Facts, Tests).
+- [OPEN] The name and the module of `Stored_reply_status` (Facts, Loose ends in the code and the files).
+- [OPEN] Whether `conversation_history_write_entry_renderer.to_otis` keeps its fallback for a missing `detail` (Facts, Loose ends in the code and the files).
+- [OPEN] Which lines of `Tasks/Notes/update_and_migration.md` and `Tasks/Notes/persisted_shape_check.md` receive `[OBSOLETE]` (Facts, Loose ends in the code and the files).
+- [OPEN] Which files under `documentation/` `documentation/INDEX.md` lists (Facts, Loose ends in the code and the files).
 
 ## Out of scope
 
@@ -205,7 +237,7 @@ Onboarding runs once per install, ends with the onboarding completion flag, and 
 
 ### Test reconciliation
 
-State: `built`. Plan: `Tasks/test_reconciliation.md`.
+State: `open`. Plan: `Tasks/test_reconciliation.md`.
 
 Restores green and re-asserts the intended behaviour of every step of this milestone. Documented in `documentation/platform/data_and_storage.md`, The storage seam.
 

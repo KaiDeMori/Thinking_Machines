@@ -20,10 +20,6 @@ The reply contained no text.
 
 Otis kept using tools past the round limit, so the turn was stopped.
 
-## send_attempts_exhausted
-
-This message was sent several times without a reply ever arriving, so the app stopped re-sending it. It can be sent again as a fresh message.
-
 ## request_unreachable
 
 The request never reached Anthropic — you may be offline, or the network is blocking it.

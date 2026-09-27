@@ -78,7 +78,6 @@ export type Otis_reply_outcome =
     }
   | {
       status: "reply_truncated";
-      reply_text: string;
       output_tokens?: number;
     }
   | {
@@ -219,7 +218,6 @@ export async function drive_tool_loop(
     if (classified.status === "truncated") {
       return {
         status: "reply_truncated",
-        reply_text: extract_all_text(message),
         ...(message.usage ? { output_tokens: message.usage.output_tokens } : {}),
       };
     }
