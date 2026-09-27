@@ -1,6 +1,6 @@
 # agent-lsp tools
 
-Reach for these tools whenever they help. Starting the server needs no permission.
+Always start the server first, at the beginning of every session: run Setup steps 1 to 3. Starting it needs no permission. Then reach for these tools whenever they help.
 
 ## Setup
 
@@ -20,4 +20,5 @@ Reach for these tools whenever they help. Starting the server needs no permissio
 ## Limits
 
 - `get_diagnostics`, `type_hierarchy`, and `format_range` are unsupported; typecheck with `tsc`.
+- Never pass `scope` to `start_lsp`: it backs up the repo's `tsconfig.json` and swaps in a generated one.
 - If calls fail mid-session, read `~/.cache/agent-lsp/spawn-logs/typescript.log`.
