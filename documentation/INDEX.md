@@ -4,6 +4,8 @@ This folder is the documentation source of truth for the Otis app. Each doc cove
 
 The code is the ground truth. Anything stated as fact in these docs is based on the actual code; where a doc and the code disagree, the code wins. This folder describes what is built. What is planned lives in the current milestone file, which `Status.md` (repo root) names, together with the milestone's `[OPEN]` items.
 
+Files under this folder that this index does not list are handed to a session by the user when the task needs them.
+
 ## experience/ — the person's journey
 
 - `experience/application_flow.md` — the whole journey, the pages and navigation, and the flow diagrams.
