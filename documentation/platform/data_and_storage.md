@@ -49,15 +49,11 @@ The log database, `otis_dio_log` (version 1, one store `log_entries` with auto-i
 
 ## Schema versions and breaking changes
 
-The person's stored data is irreplaceable. The application is deployed and publicly reachable, testers use it daily, people unknown to this project may use it too, and a conversation a person cares about exists nowhere else. Every change to a stored shape answers to that, and a breaking change is a designed piece of work rather than a side effect of another change.
-
 Three version numbers carry the generations, each a whole integer owned by one file:
 
 - `database_version` (`src/storage/indexed_db.ts`) — the personal data database, `otis_dio_personal_data`.
 - `log_database_version` (`src/diagnostics/browser_log_store.ts`) — the log database, `otis_dio_log`, that holds the diagnostics log.
 - `backup_format_version` (`src/backup/backup_archive.ts`) — the archive layout, written into `manifest.json` and checked on every restore.
-
-A breaking change obliges three things together: the bump of the version number that covers it, an upgrade path for the data sitting in a browser, and an upgrade path for the archives written under the older number. None of the three is optional, because an install and an archive can each be older than the build that meets them.
 
 ### What a version change does
 

@@ -10,12 +10,6 @@ Otis 2 always uses the prefix `otis_dio_` for every IndexedDB database name and 
 
 Until the release of Otis 2 (`Status.md`, Release of Otis 2), no Otis 2 data exists that has to be kept. A change of an Otis 2 shape is therefore not a breaking change and needs no upgrade path. After such a change, the dev database on localhost is cleared by hand.
 
-From the release of Otis 2 on, a breaking change of a stored shape makes a new generation of Otis, with its own path and its own storage prefix. Data crosses to the new generation only through a Backup, as the data of Otis 1 crosses to Otis 2. A task that reaches a breaking change stops and surfaces it to the user. A new generation is its own piece of work and is never improvised inside another task.
-
-## Git history is unreliable
-
-Most git commit messages are written by a poor LLM and are either wrong or misleading. Do not rely on git history for insight. The documentation and the code are the only basis for understanding the project.
-
 ## No aria attributes
 
 This project uses no `aria` attributes. If we want aria, we will implement it properly later.
