@@ -22,9 +22,11 @@ TBD
 
 ## Diagnostics log
 
-Every fallback is written to the diagnostics log.
+Source folder: `src/diagnostics/`.
 
-TBD
+The diagnostics log records the requests to the model and their responses, every tool call, and the start and the outcome of every conversation turn. It also records each onboarding step, every uncaught error, and every fallback. Each entry is a markdown block. The entries are stored in the browser, in their own database, `otis_dio_log`, which keeps only the most recent ones. On the dev server, the same entries are also written to files under `logs/`.
+
+The log is read through its export: `Ctrl+Shift+F` or `Cmd+Shift+F` opens it on any page, in a full-page overlay that copies the log to the clipboard or saves it as a file. The overlay opens even when the app failed to render.
 
 ## Markdown rendering
 
