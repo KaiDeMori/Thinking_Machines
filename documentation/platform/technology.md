@@ -4,7 +4,11 @@ TBD
 
 ## Static client
 
-TBD
+Source folder: `src/anthropic/`.
+
+The app runs entirely in the browser. Its server delivers the app's own files, the page, the fonts, the images, and the manual, some of them only when they are first needed. Beyond those files, the hosted app's network traffic goes from the browser directly to Anthropic's API, through the Anthropic SDK. It is authenticated with the API key the person brings, which is stored in the browser and travels only to Anthropic. When Otis searches the web, the request uses Anthropic's web search tool, and the search runs on Anthropic's servers. An image that the markdown of a reply names is loaded from the address it names.
+
+The app learns whether Anthropic can be reached from the outcome of each request: a request that never reached Anthropic means there is no connection, and an HTTP 401 means the API key is invalid.
 
 ## Target platform
 
@@ -12,7 +16,15 @@ TBD
 
 ## Build
 
-TBD
+Source: `package.json`, `vite.config.ts`, `tsconfig.json`, and `scripts/`.
+
+The app is a TypeScript project, type-checked by `tsc` and bundled by Vite. `npm run build` runs the type check first and bundles only when it passes. The result is a static site with relative paths, so it can be served from any path. Before every build and every start of the dev server, a script converts the PNG sources of the visual representations and the thinking visuals under `assets/` into AVIF files under `generated/`, re-encoding only the images that changed.
+
+`npm run dev` starts the dev server. `npm run launch` builds first, then starts the dev server and opens it in a dedicated Chrome profile.
+
+Beside the app, the build emits the manual as one self-contained HTML file, `Otis_Manual.html`, and the dev pages under `src/dev/`. The bundle carries these libraries: the Anthropic SDK, the libraries of the markdown pipeline (Markdown rendering), and fflate, the zip library behind the Backup.
+
+The other scripts under `scripts/` build the favicons, the preview images for shared links, and the web fonts. They run by hand.
 
 ## Delivering an update
 
@@ -32,7 +44,7 @@ The log is read through its export: `Ctrl+Shift+F` or `Cmd+Shift+F` opens it on 
 
 Source folder: `src/markdown/`.
 
-Otis's replies and every other markdown text the app shows render through one pipeline. Model output is untrusted, so the last step of the pipeline sanitises the result, and that step is the security boundary.
+Otis's replies and every other markdown text shown inside the app render through one pipeline. Model output is untrusted, so the last step of the pipeline sanitises the result, and that step is the security boundary.
 
 The pipeline is built on these libraries:
 
@@ -57,4 +69,10 @@ Where a helper differs from the rest of the app:
 
 ## Testing
 
-TBD
+Source folder: `tests/`.
+
+The tests run on Vitest, configured in the `test` block of `vite.config.ts`, in jsdom, a simulated browser. Test files live under `tests/` and are named `*.test.ts`. A shared setup file, `tests/setup.ts`, runs before them and stubs the browser features jsdom lacks. The test functions are available without imports, and `tsconfig.json` includes `tests/`, so `tsc` type-checks the tests with the rest of the project. `npm test` runs the suite once, and `npm run test:watch` runs it in watch mode.
+
+A test file that needs a database imports `fake-indexeddb/auto` at its top, which provides IndexedDB inside jsdom.
+
+Test files: Not implemented.
