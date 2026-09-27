@@ -147,7 +147,7 @@ export function conversation_history_write_tool_bundle(
 // The statement the person sees, rendered from the stored record, and the same sentence wrapped for Otis so it is never restated.
 export const conversation_history_write_entry_renderer: Tool_entry_renderer = {
   to_otis: (entry) => {
-    if (entry.result.outcome !== "ok") return entry.result.detail ?? "The change could not be made.";
+    if (entry.result.outcome !== "ok") return entry.result.detail;
     const statement = render_write_statement(entry.tool_name, entry.result.record);
     return statement ? wrap_shown_in_chat(statement) : "Done.";
   },

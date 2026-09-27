@@ -41,12 +41,12 @@ The flow resolves into one discriminated union of six mutually-exclusive states 
 | `retries_exhausted` | transient failures exhaust retries at any model step | none |
 | `refused` | a model call is declined | none |
 
-Refusal is the shared primitive: `call_model` classifies a provider refusal as its own outcome, so a refusal is detected once for every caller and never retried. Assemble is per-state — each failure hands Otis a directive (revise the statement, re-call as-is, or back off), never a single generic failure. The stored entry carries the discriminant, so the renderer produces identical text live and on replay.
+Refusal is the shared primitive: `call_model` classifies a provider refusal as its own outcome, so a refusal is detected once for every caller and never retried. Assemble is per-state — each failure hands Otis a directive (revise the statement, re-call as-is, or back off), never a single generic failure. The dispatch resolves each failure state to its authored section and stores it as the entry's `detail`, the sentence Otis reads; the stored entry carries the discriminant and that sentence.
 
 ## Renderings
 
 - **to_person** — the `faulty_statement`, one verbatim block, nothing else, shown ahead of Otis's reply, with the turn's other statement blocks in call order (`compose_turn_html`, `conversation_page.ts`).
-- **to_otis** — state-specific. The success rendering is the briefing (the secret side: `correct_statement`, `altered_fact`, plus the running instructions), then the sources, then the on-screen statement as a `wrap_shown_in_chat` block, last — right before Otis's reply. The chat legend carries the "the person reads it right before your reply — speak after it" rule, so the rendering never repeats it. Each failure state renders its own authored section.
+- **to_otis** — state-specific. The success rendering is the briefing (the secret side: `correct_statement`, `altered_fact`, plus the running instructions), then the sources, then the on-screen statement as a `wrap_shown_in_chat` block, last — right before Otis's reply. The chat legend carries the "the person reads it right before your reply — speak after it" rule, so the rendering never repeats it. A failure renders the entry's `detail`: the authored section of its state, with `{{reason}}` filled for `input_statement_faulty`.
 
 The wrapped statement is the same field `to_person` projects, so the on-screen copy and Otis's copy are identical by construction (`string_templating.md`, the `<shown_in_chat>` marker).
 

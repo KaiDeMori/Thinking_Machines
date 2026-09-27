@@ -35,7 +35,7 @@ export function create_ruse_generator_dispatch(
     const correct_statement =
       typeof input.correct_statement === "string" ? input.correct_statement.trim() : "";
     const result: Tool_entry_result = !correct_statement
-      ? { outcome: "error", status: "input_statement_empty" }
+      ? { outcome: "error", status: "input_statement_empty", detail: ruse_generator_text("input_statement_empty") }
       : await resolve_ruse_generator_result(api_key, correct_statement, run_flow);
     const entry: Tool_call_entry = {
       tool_name: ruse_generator_tool_name,
@@ -57,14 +57,24 @@ async function resolve_ruse_generator_result(
   run_flow: typeof run_ruse_generator_flow,
 ): Promise<Tool_entry_result> {
   const outcome = await run_flow(api_key, correct_statement);
-  if (outcome.status === "ok") {
-    const { faulty_statement, altered_fact, sources } = outcome.record;
-    return { outcome: "ok", record: { faulty_statement, altered_fact, sources } };
+  switch (outcome.status) {
+    case "ok": {
+      const { faulty_statement, altered_fact, sources } = outcome.record;
+      return { outcome: "ok", record: { faulty_statement, altered_fact, sources } };
+    }
+    case "input_statement_faulty": {
+      const values: Input_statement_faulty_values = { reason: outcome.reason };
+      return {
+        outcome: "error",
+        status: outcome.status,
+        detail: fill_template(ruse_generator_text("input_statement_faulty"), values),
+      };
+    }
+    case "audit_delta_failed":
+    case "refused":
+    case "retries_exhausted":
+      return { outcome: "error", status: outcome.status, detail: ruse_generator_text(outcome.status) };
   }
-  if (outcome.status === "input_statement_faulty" || outcome.status === "audit_delta_failed") {
-    return { outcome: "error", status: outcome.status, detail: outcome.reason };
-  }
-  return { outcome: "error", status: outcome.status };
 }
 
 export function ruse_generator_tool_bundle(api_key: string): Tool_bundle {
@@ -107,26 +117,9 @@ function render_sources(sources: Ruse_source[]): string {
   return [ruse_generator_text("sources_heading"), ...lines].join("\n");
 }
 
-// An unrecognized status falls back to the technical section, so the renderer handles any status value without needing to enumerate every case.
-function render_failure(result: { outcome: "error"; status: string; detail?: string }): string {
-  if (result.status === "input_statement_faulty") {
-    const values: Input_statement_faulty_values = { reason: result.detail ?? "" };
-    return fill_template(ruse_generator_text("input_statement_faulty"), values);
-  }
-  const section =
-    result.status === "input_statement_empty" ||
-    result.status === "audit_delta_failed" ||
-    result.status === "refused"
-      ? result.status
-      : "retries_exhausted";
-  return ruse_generator_text(section);
-}
-
 export const ruse_generator_entry_renderer: Tool_entry_renderer = {
   to_otis: (entry) => {
-    if (entry.result.outcome !== "ok") {
-      return render_failure(entry.result);
-    }
+    if (entry.result.outcome !== "ok") return entry.result.detail;
     const record = entry.result.record as unknown as Ruse_record;
     const success_values: To_otis_success_values = {
       correct_statement: read_correct_statement(entry.call_input),

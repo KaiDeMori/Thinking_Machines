@@ -9,9 +9,7 @@ One install of Otis 2 belongs to one person: there are no users, no username, an
 ## Open decisions
 
 - [OPEN] How the tests are written anew. Blocks: Test reconciliation. The test files that asserted or built on a stored shape nothing writes, or were in doubt, were deleted on 2026-09-27, not edited; git holds them.
-- [OPEN] Whether `conversation_history_write_entry_renderer.to_otis` keeps its fallback "The change could not be made." for an error outcome without `detail` (`src/conversation_history/conversation_history_write_tools.ts`). Its `failure` always sets `detail`. `Tool_entry_result` keeps `detail` optional, because `ruse_generator_tool` writes error outcomes without it.
 - [OPEN] Which lines of `Tasks/Notes/update_and_migration.md` and `Tasks/Notes/persisted_shape_check.md` receive `[OBSOLETE]`. Both hold lines about Otis 1 and the code before Otis 2 without `[OBSOLETE]`, for example the Facts of `update_and_migration.md`, which cite `validate_stored_user` in `src/storage/user_store.ts`, a file that does not exist.
-- [OPEN] Which files under `documentation/` `documentation/INDEX.md` lists. It does not list `platform/API_thinking_handling.md`, `platform/model_refusals.md`, `prose/Philosophy.md`, `prose/Why_is_Otis.md`, `soundscapes/authoring_notes/authoring_rules.md`, `soundscapes/authoring_notes/choosing_instincts.md`, or `Otis_Manual_writing_guidelines.md`. `Otis_Manual.md` is listed nowhere by decision (`documentation/Otis_Manual_writing_guidelines.md`).
 
 ## Steps
 
