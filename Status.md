@@ -10,7 +10,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current milestone
 
-`Milestones/one_install_one_person.milestone.md`
+none.
 
 ## Current step
 
