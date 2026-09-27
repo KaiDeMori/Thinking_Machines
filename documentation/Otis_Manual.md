@@ -166,8 +166,6 @@ A turn that fails shows "Otis could not answer this time. Your prompt is still i
 
 A request that Anthropic answers with an invalid API key (HTTP 401) is handled apart from the other failures; First startup describes what follows. A valid API key that is denied access to a model or a resource (HTTP 403) is kept, and the turn fails with its notice.
 
-Some stored turns show a notice in place of a reply. They record a failure and are part of their conversation.
-
 If stored data cannot be read, Otis stops and replaces the page with "Stored data could not be read". Nothing was written or deleted at that point, and everything Otis stores in this browser is unchanged. The notice is always in English, and the technical detail beneath it names the record and the field that could not be read.
 
 Report the problem with that technical detail and the diagnostics log, and leave everything as it is in the meantime. Repairing the affected record keeps every conversation, including the ones written since the last backup, and requires expert knowledge. Restoring from a backup is the fallback once the repair is ruled out: it deletes everything Otis stored since that backup was made.
