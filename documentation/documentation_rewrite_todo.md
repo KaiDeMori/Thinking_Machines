@@ -1,6 +1,6 @@
 # Documentation rewrite
 
-Tracks the rewrite of the files under `documentation/`, which follows `prompts/Code_to_documentation_workflow_blueprint.md`.
+Tracks the rewrite of the files under `documentation/`, which follows `prompts/Code_to_documentation_workflow.blueprint.md`.
 
 ## Root
 
