@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-Test reconciliation — open; next is Discussion.
+Test reconciliation — open; next is Plan.
 
 ## Release of Otis 2
 
