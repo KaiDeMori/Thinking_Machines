@@ -66,6 +66,8 @@ Source and tests are never one agent. An agent that owns both makes an old asser
 - Writes the tests from the plan's asserted behaviours and from the code. The existing tests are replaceable.
 - A test that fails against the code, and a type error that can only be fixed in `src/`, are findings for the main model.
 - Gate: the targeted vitest run, then `tsc`, one after the other. Vitest does not typecheck, and `tsconfig.json` includes `tests/`, so a test file can fail `tsc` while every case passes. The prompt writes the `tsc` step out: an agent told only that its gate is "tests plus typecheck" skipped `tsc` and handed back type errors.
+- A test in doubt is deleted and written from scratch; that is the default. The main model deletes the test and spawns one Sonnet agent through the Agent tool, model `sonnet`, under the test-writer prompt below. The Agent tool takes no effort setting.
+- That agent takes the expected results from the intended behaviour: the plan's section Asserted behaviours and the milestone file. The current code supplies the signatures and the setup. A test that restates what the code does passes by construction and asserts nothing.
 
 ## The plan file
 
