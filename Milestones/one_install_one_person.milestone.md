@@ -208,3 +208,5 @@ Onboarding runs once per install, ends with the onboarding completion flag, and 
 State: `open`. Plan: none.
 
 Restores green and re-asserts the intended behaviour of every step of this milestone.
+
+- The step starts from a `tests/` folder the earlier steps left broken on purpose: `tsc` reports errors only in files under `tests/`, and the full suite fails, among them every test file that imports a deleted module such as `src/storage/user_store.ts`. The test-writers of the earlier steps kept the files they wrote clean and left every other broken test file to this step.
