@@ -28,7 +28,6 @@ export const excerpt_radius = 60;
 const unsorted_category_label = "unsorted";
 const person_label = "Person";
 const otis_label = "Otis";
-const no_reply_placeholder = "(no reply)";
 const no_turns_placeholder = "(no turns yet)";
 
 export const search_modes = ["phrase", "any_word", "all_words", "regex"] as const;
@@ -214,7 +213,7 @@ type Read_frame =
 interface Read_turn {
   turn_number: number;
   user_prompt: string;
-  reply: Capped_text | null;
+  reply: Capped_text;
 }
 
 function read_conversation(
@@ -251,11 +250,11 @@ function read_conversation(
       return {
         turn_number,
         user_prompt: turn.user_prompt,
-        reply: reply_text ? cap_text(reply_text, reply_cap_length) : null,
+        reply: cap_text(reply_text, reply_cap_length),
       };
     });
   const capped_reply_turn_numbers = read_turns
-    .filter((read_turn) => read_turn.reply?.kind === "capped")
+    .filter((read_turn) => read_turn.reply.kind === "capped")
     .map((read_turn) => read_turn.turn_number);
   const title_capped = title.kind === "capped";
   const frame: Read_frame = uncapped
@@ -282,7 +281,7 @@ function render_read_turn(read_turn: Read_turn): string {
   return [
     `Turn ${read_turn.turn_number}`,
     `${person_label}: ${escape_shown_in_chat_markers(read_turn.user_prompt.trim())}`,
-    read_turn.reply ? render_labelled_line(otis_label, read_turn.reply) : `${otis_label}: ${no_reply_placeholder}`,
+    render_labelled_line(otis_label, read_turn.reply),
   ].join("\n");
 }
 

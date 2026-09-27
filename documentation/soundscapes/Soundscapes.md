@@ -45,4 +45,4 @@ The write side is the **soundscape intent** (a session-start intent, its button 
 - Catalogue (repertoire) — `otis/soundscapes/repertoire/` (one prose file per source, outside the realm glob; assembled at build by `src/otis/soundscape_repertoire.ts`, a flat raw glob, path-sorted and blank-line joined, attached by the read-side side-call).
 - Intent — `otis/intents/soundscape.intent.md`, registered in `src/otis/otis_prose_layers.ts`; the button label in `intent_questions` (localisation).
 - Read side — `request_soundscape` in `src/thinking_visuals/thinking_visual_content.ts`, composing the catalogue body, the listener's taste, and the conversation over Haiku via `request_side_call`, with `src/thinking_visuals/prompts/soundscape.md`.
-- Visual — `src/thinking_visuals/visuals/soundscape.ts`, parked out of the shelf for the tester release (`parked_thinking_visuals` in `thinking_visual_catalog.ts`); the intent stays.
+- Visual — `src/thinking_visuals/visuals/soundscape.ts`, parked out of the shelf (`parked_thinking_visuals` in `thinking_visual_catalog.ts`); the intent stays.
