@@ -92,7 +92,7 @@ The reading in steps 1 to 3 of Steps per file does most of the work: once everyt
 ## platform/
 
 - [ ] `platform/API_thinking_handling.md`
-- [ ] `platform/data_and_storage.md`
+- [x] `platform/data_and_storage.md`
 - [ ] `platform/internationalisation.md`
 - [ ] `platform/model_providers.md`
 - [ ] `platform/model_refusals.md`
