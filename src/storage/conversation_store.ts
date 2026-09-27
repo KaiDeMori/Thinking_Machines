@@ -32,25 +32,6 @@ import {
 import { read_active_conversation_id } from "./active_conversation_id_store";
 import { remove_unsent_prompt } from "./unsent_prompt_store";
 
-// The tier-1 (request-level) failures share one shape; only their discriminant differs.
-interface Stored_request_failure_fields {
-  http_status?: number;
-  error_type?: string;
-  message: string;
-  request_id?: string;
-}
-
-// A failed reply reduced to what its notice needs: the reply-outcome failure without its entries, its transcript, and its reply text. chat_notice_for derives the notice from it.
-export type Stored_reply_status =
-  | { status: "reply_truncated"; output_tokens?: number }
-  | { status: "reply_empty"; content_block_types: string[] }
-  | { status: "refused"; category?: string; explanation?: string }
-  | { status: "context_exhausted" }
-  | { status: "tool_rounds_exhausted"; round_limit: number }
-  | ({
-      status: "request_unreachable" | "access_rejected" | "provider_transient" | "request_invalid";
-    } & Stored_request_failure_fields);
-
 export interface Stored_turn {
   turn_id: string;
   intent_id: string;

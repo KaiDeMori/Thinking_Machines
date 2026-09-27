@@ -304,7 +304,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       case "failed":
         failure_line.textContent = text.conversation.turn_failed;
         if (state.failure.kind === "reply_failed") {
-          failure_notice.innerHTML = render_markdown_to_safe_html(chat_notice_for(state.failure.reply_status));
+          failure_notice.innerHTML = render_markdown_to_safe_html(chat_notice_for(state.failure.reply_failure));
           waiting_failure_detail.textContent = "";
         } else {
           failure_notice.innerHTML = "";

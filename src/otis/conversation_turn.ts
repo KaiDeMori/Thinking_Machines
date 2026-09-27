@@ -19,6 +19,7 @@ import { run_otis_turn } from "./run_otis_turn";
 import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
 import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
 import { escape_shown_in_chat_markers } from "./shown_in_chat";
+import { to_reply_failure, type Reply_failure } from "./system_notices";
 import { otis_tool_bundles } from "./tool_composition";
 import { create_turn_write_set } from "./turn_write_set";
 import {
@@ -28,11 +29,7 @@ import {
 import { read_language } from "../storage/preference_store";
 import { language_hint_for_locale } from "../localisation/language_hint";
 import { recall_message_to_append, render_recall_message } from "./recall_message";
-import {
-  read_conversation_by_id,
-  type Stored_reply_status,
-  type Stored_turn,
-} from "../storage/conversation_store";
+import { read_conversation_by_id, type Stored_turn } from "../storage/conversation_store";
 import { commit_conversation_turn } from "../storage/conversation_turn_commit";
 import { to_stored_tool_results } from "../storage/tool_result_store";
 import { remove_unsent_prompt } from "../storage/unsent_prompt_store";
@@ -42,7 +39,7 @@ const turn_log = create_logger("turn");
 
 export type Conversation_turn_result =
   | { kind: "reply_ready" }
-  | { kind: "reply_failed"; reply_status: Stored_reply_status }
+  | { kind: "reply_failed"; reply_failure: Reply_failure }
   | { kind: "could_not_complete"; detail: string };
 
 export type Conversation_turn_failure = Exclude<Conversation_turn_result, { kind: "reply_ready" }>;
@@ -179,7 +176,7 @@ async function run_conversation_turn(parts: {
       turn_log.error(`turn failed — ${failure_detail}`);
       log_turn_outcome(failure_detail);
       await apply_artificial_thinking_delay();
-      return { kind: "reply_failed", reply_status: to_stored_reply_status(outcome) };
+      return { kind: "reply_failed", reply_failure: to_reply_failure(outcome) };
     }
     turn_log.log(`turn ready — ${preview_for_log(outcome.reply_text, 120)}`);
     log_turn_outcome("reply_ready");
@@ -212,42 +209,6 @@ async function run_conversation_turn(parts: {
     };
   } finally {
     end_unload_guard();
-  }
-}
-
-// Keeps only what the notice needs, because a failed turn stores nothing.
-export function to_stored_reply_status(
-  outcome: Exclude<Otis_reply_outcome, { status: "reply_ready" }>,
-): Stored_reply_status {
-  switch (outcome.status) {
-    case "reply_truncated":
-      return {
-        status: "reply_truncated",
-        ...(outcome.output_tokens === undefined ? {} : { output_tokens: outcome.output_tokens }),
-      };
-    case "reply_empty":
-      return { status: "reply_empty", content_block_types: outcome.content_block_types };
-    case "refused":
-      return {
-        status: "refused",
-        ...(outcome.category ? { category: outcome.category } : {}),
-        ...(outcome.explanation ? { explanation: outcome.explanation } : {}),
-      };
-    case "context_exhausted":
-      return { status: "context_exhausted" };
-    case "tool_rounds_exhausted":
-      return { status: "tool_rounds_exhausted", round_limit: outcome.round_limit };
-    case "request_unreachable":
-    case "access_rejected":
-    case "provider_transient":
-    case "request_invalid":
-      return {
-        status: outcome.status,
-        ...(outcome.http_status === undefined ? {} : { http_status: outcome.http_status }),
-        ...(outcome.error_type ? { error_type: outcome.error_type } : {}),
-        message: outcome.message,
-        ...(outcome.request_id ? { request_id: outcome.request_id } : {}),
-      };
   }
 }
 
