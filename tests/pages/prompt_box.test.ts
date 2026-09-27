@@ -1,3 +1,5 @@
+import "fake-indexeddb/auto";
+
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("@src/otis/conversation_turn", () => ({ start_conversation_turn: vi.fn() }));
@@ -9,7 +11,7 @@ vi.mock("@src/storage/technical_config_storage", async (import_original) => {
 import { install_submit_shortcuts } from "@src/input_shortcuts";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
 import { create_prompt_box, type Prompt_box } from "@src/pages/prompt_box";
-import type { Conversation_session } from "@src/pages/conversation_session";
+import { begin_new_conversation_session, type Conversation_session } from "@src/pages/conversation_session";
 import { available_intents } from "@src/otis/otis_prose_layers";
 import { start_conversation_turn } from "@src/otis/conversation_turn";
 import {
@@ -82,7 +84,6 @@ function build_session(conversation_id: string): Conversation_session {
 describe("prompt_box — size toggle", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
   });
 
   afterEach(() => {
@@ -154,7 +155,6 @@ describe("prompt_box — size toggle", () => {
 describe("prompt_box — restoring the unsent prompt", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
   });
 
   afterEach(() => {
@@ -194,7 +194,6 @@ describe("prompt_box — the debounced save and pagehide", () => {
     // Flushes and clears any pending save a previous test left in the module-level map, before the fresh state below.
     window.dispatchEvent(new Event("pagehide"));
     window.localStorage.clear();
-    window.sessionStorage.clear();
     vi.useFakeTimers();
   });
 
@@ -277,7 +276,6 @@ describe("prompt_box — the debounced save and pagehide", () => {
 describe("prompt_box — clear_input", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
   });
 
   afterEach(() => {
@@ -298,7 +296,6 @@ describe("prompt_box — clear_input", () => {
 describe("prompt_box — focus and the send marker", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
   });
 
   afterEach(() => {
@@ -325,7 +322,6 @@ describe("prompt_box — focus and the send marker", () => {
 describe("prompt_box — send", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     start_conversation_turn_mock.mockReset();
   });
 
@@ -460,7 +456,6 @@ describe("prompt_box — send", () => {
 describe("prompt_box — Send state", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
   });
 
   afterEach(() => {
@@ -514,7 +509,6 @@ describe("prompt_box — Send state", () => {
 describe("prompt_box — the submit shortcut", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.sessionStorage.clear();
     start_conversation_turn_mock.mockReset();
     install_submit_shortcuts();
   });
@@ -535,5 +529,38 @@ describe("prompt_box — the submit shortcut", () => {
     // Checked after pending work has had a chance to run, not synchronously right after the keydown.
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(start_conversation_turn_mock).not.toHaveBeenCalled();
+  });
+});
+
+describe("prompt_box — send with a real conversation session", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    start_conversation_turn_mock.mockReset();
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("calls start_conversation_turn once, with exactly api_key, conversation_id, intent, and user_prompt", async () => {
+    const { read_stored_api_key } = await import("@src/storage/technical_config_storage");
+    vi.mocked(read_stored_api_key).mockReturnValueOnce("sk-ant-test");
+
+    const session = begin_new_conversation_session(available_intents[0]);
+    const on_turn_started = vi.fn();
+    const prompt_box = create_prompt_box({ get_session: () => session, on_turn_started });
+    document.body.append(prompt_box.container);
+
+    type_into(prompt_box, "hi");
+    click_send(prompt_box);
+    await vi.waitFor(() => expect(on_turn_started).toHaveBeenCalledTimes(1));
+
+    expect(start_conversation_turn_mock).toHaveBeenCalledTimes(1);
+    expect(start_conversation_turn_mock).toHaveBeenCalledWith({
+      api_key: "sk-ant-test",
+      conversation_id: session.get_conversation_id(),
+      intent: session.get_intent(),
+      user_prompt: "hi",
+    });
   });
 });

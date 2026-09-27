@@ -143,7 +143,7 @@ describe("usage_records_store", () => {
     }
 
     expect(caught).toBeInstanceOf(Storage_failure);
-    expect((caught as Storage_failure).message).toContain("thinking_machines.usage_records");
+    expect((caught as Storage_failure).message).toContain("otis_dio_usage_records");
     expect(received_failures).toHaveLength(1);
     expect(raw_entry()).toBe("{");
   });
@@ -276,5 +276,9 @@ describe("usage_records_store", () => {
     const record = usage_record();
     expect(validate_usage_record(record)).toEqual(record);
     expect(validate_usage_record_ledger([record])).toEqual([record]);
+  });
+
+  it("names its storage key with the storage prefix", () => {
+    expect(usage_records_storage_key).toBe("otis_dio_usage_records");
   });
 });

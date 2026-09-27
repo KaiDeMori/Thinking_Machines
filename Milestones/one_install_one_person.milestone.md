@@ -205,7 +205,7 @@ Onboarding runs once per install, ends with the onboarding completion flag, and 
 
 ### Test reconciliation
 
-State: `open`. Plan: none.
+State: `planned`. Plan: `Tasks/test_reconciliation.md`.
 
 Restores green and re-asserts the intended behaviour of every step of this milestone.
 

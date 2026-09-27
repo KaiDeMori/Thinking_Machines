@@ -16,7 +16,7 @@ const forbidden_patterns: readonly Forbidden_pattern[] = [
   { name: "sessionStorage", pattern: /\bsessionStorage\b/ },
   { name: "indexedDB", pattern: /\bindexedDB\b/ },
   { name: "an IDB type name", pattern: /\bIDB[A-Z]\w*/ },
-  { name: "open_thinking_machines_database", pattern: /\bopen_thinking_machines_database\b/ },
+  { name: "open_personal_data_database", pattern: /\bopen_personal_data_database\b/ },
   { name: "a Stored_ cast", pattern: /\bas\s+Stored_/ },
 ];
 
@@ -69,21 +69,24 @@ function matching_lines(text: string, pattern: RegExp): string[] {
     .filter((line) => pattern.test(line));
 }
 
+// The check's whole decision for one file, given its path under src/ and its text: every forbidden-pattern violation that text raises, or none when the path lies in the seam or the allowlist. Kept apart from the file system so the decision itself is exercised with a path and a text, never a file written to disk.
+function violations_in_file(file_path: string, text: string): string[] {
+  if (file_path.startsWith(seam_path_prefix)) return [];
+  if (is_allowlisted_file(file_path)) return [];
+  const violations: string[] = [];
+  for (const forbidden_pattern of forbidden_patterns) {
+    for (const line of matching_lines(text, forbidden_pattern.pattern)) {
+      violations.push(`${file_path}: ${forbidden_pattern.name} — "${line.trim()}"`);
+    }
+  }
+  return violations;
+}
+
 describe("seam_boundary", () => {
   const source_files = list_source_files();
 
   it("matches no forbidden pattern outside src/storage/seam/ and outside the allowlist", () => {
-    const violations: string[] = [];
-    for (const file_path of source_files) {
-      if (file_path.startsWith(seam_path_prefix)) continue;
-      if (is_allowlisted_file(file_path)) continue;
-      const text = read_source_text(file_path);
-      for (const forbidden_pattern of forbidden_patterns) {
-        for (const line of matching_lines(text, forbidden_pattern.pattern)) {
-          violations.push(`${file_path}: ${forbidden_pattern.name} — "${line.trim()}"`);
-        }
-      }
-    }
+    const violations = source_files.flatMap((file_path) => violations_in_file(file_path, read_source_text(file_path)));
     expect(violations).toEqual([]);
   });
 
@@ -104,5 +107,23 @@ describe("seam_boundary", () => {
       if (!matches_any) unmatched.push(entry);
     }
     expect(unmatched).toEqual([]);
+  });
+});
+
+describe("seam_boundary — the rule applied to a path and a text", () => {
+  it("reports a violation for a path outside the seam and outside the allowlist", () => {
+    expect(violations_in_file("src/pages/example.ts", "open_personal_data_database();")).not.toEqual([]);
+  });
+
+  it("reports no violation for an allowlisted path", () => {
+    expect(violations_in_file("src/backup/example.ts", "open_personal_data_database();")).toEqual([]);
+  });
+
+  it("reports no violation for the schema module", () => {
+    expect(violations_in_file("src/storage/indexed_db.ts", "open_personal_data_database();")).toEqual([]);
+  });
+
+  it("reports no violation for a path inside the seam", () => {
+    expect(violations_in_file("src/storage/seam/example.ts", "open_personal_data_database();")).toEqual([]);
   });
 });

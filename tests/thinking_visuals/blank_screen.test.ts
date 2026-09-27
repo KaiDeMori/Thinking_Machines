@@ -1,10 +1,9 @@
 import { describe, it, expect, beforeEach } from "vitest";
 
-import { create_user } from "@src/storage/user_store";
+import { read_blank_screen_color } from "@src/storage/preference_store";
 import {
   blank_screen_swatch_image_url,
   create_blank_screen,
-  read_blank_screen_color,
 } from "@src/thinking_visuals/visuals/blank_screen";
 
 function veil_of(element: HTMLElement): HTMLElement {
@@ -18,7 +17,6 @@ function color_input_of(element: HTMLElement): HTMLInputElement {
 describe("blank_screen — create_blank_screen", () => {
   beforeEach(() => {
     localStorage.clear();
-    create_user("tester");
   });
 
   it("starts transparent, veils on start, and lifts on finish", () => {

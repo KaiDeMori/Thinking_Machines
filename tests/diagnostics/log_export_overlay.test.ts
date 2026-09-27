@@ -120,10 +120,12 @@ describe("log_export_overlay — open_log_export_overlay", () => {
     );
   });
 
-  it("opens in the document's language after a storage halt, without reading the user records", async () => {
+  it("opens in the document's language after a storage halt, without calling the storage failure handler", async () => {
     const halt_handler_calls: number[] = [];
     register_storage_failure_handler(() => halt_handler_calls.push(1));
-    window.localStorage.setItem("thinking_machines.users", "not json");
+    window.localStorage.setItem("otis_dio_folded_categories", "not json");
+    window.localStorage.setItem("otis_dio_watch_time_by_world", "not json");
+    window.localStorage.setItem("otis_dio_expert_world_ids", "not json");
     document.documentElement.lang = "de";
     try {
       await open_log_export_overlay();

@@ -10,6 +10,8 @@ import {
   site_url_environment_variable,
 } from "@src/site_metadata/site_metadata";
 import { site_metadata_plugin } from "@src/site_metadata/site_metadata_plugin";
+import package_json from "../../package.json";
+import package_lock_json from "../../package-lock.json";
 
 const index_html = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
 
@@ -143,5 +145,20 @@ describe("site metadata — the preview tags in the HTML entry", () => {
 
   it("asks for the wide preview layout", () => {
     expect(content_of('meta[name="twitter:card"]')).toBe("summary_large_image");
+  });
+});
+
+describe("site metadata — the package and the site URL", () => {
+  it("resolves the canonical URL with nothing configured", () => {
+    expect(resolve_site_url(undefined)).toBe("https://peopleoftheprompt.org/Otis_Dio/");
+  });
+
+  it("names the package otis_dio in package.json", () => {
+    expect(package_json.name).toBe("otis_dio");
+  });
+
+  it("names the package otis_dio in package-lock.json, at the top level and under packages[\"\"]", () => {
+    expect(package_lock_json.name).toBe("otis_dio");
+    expect(package_lock_json.packages[""].name).toBe("otis_dio");
   });
 });

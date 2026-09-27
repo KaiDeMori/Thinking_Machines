@@ -11,7 +11,7 @@ import {
   read_stored_api_key,
   write_stored_api_key,
 } from "@src/storage/technical_config_storage";
-import { create_user, update_current_user } from "@src/storage/user_store";
+import { write_language } from "@src/storage/preference_store";
 
 // APIError.makeMessage prefixes the given message with the status code whenever status is truthy, and status is the field remove_confirmed_invalid_API_key and classify_request_failure both read — the raw message text is never asserted on here.
 function api_error(status: number | undefined, message = "denied"): APIError {
@@ -37,17 +37,15 @@ describe("remove_confirmed_invalid_API_key", () => {
     expect(window.localStorage.getItem(anthropic_api_key_storage_key)).toBeNull();
   });
 
-  it("alerts once with the English text for a current user whose language is English", () => {
-    create_user("Robin");
+  it("alerts once with the English text when the language is English", () => {
     write_stored_api_key("K");
     remove_confirmed_invalid_API_key("K", api_error(401));
     expect(alert_spy).toHaveBeenCalledTimes(1);
     expect(alert_spy).toHaveBeenCalledWith(UI_strings_english.technical_config.API_key_removed_alert);
   });
 
-  it("alerts once with the German text for a current user whose language is deutsch", () => {
-    create_user("Robin");
-    update_current_user({ language: "deutsch" });
+  it("alerts once with the German text when the language is deutsch", () => {
+    write_language("deutsch");
     write_stored_api_key("K");
     remove_confirmed_invalid_API_key("K", api_error(401));
     expect(alert_spy).toHaveBeenCalledTimes(1);
