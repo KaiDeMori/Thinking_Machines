@@ -23,9 +23,17 @@ After the intent is chosen, the person writes the first prompt to Otis. The app 
 
 The turn is composed at send time from the global character, the always-on chat legend, the chosen intent, the always-on notebook stance, the language hint, and the recall message, with the notebook, person-information, conversation-history read, manual, ruse_generator, and realm tools passed alongside. The full layer model is in `otis/prompt_composition.md`.
 
-## The conversation
+## Thinking with the person
 
-Instead of answering, Otis begins by asking the person about the topic — to gauge what they already know and where they are coming from — then thinks with them: light and playful, never an interrogation. Throughout, Otis maintains a model of the person (the person information) and per-conversation notes.
+The behaviour in this chapter is steered by prose: the prose layers ask Otis for it, and a test asserts that they are composed into the turn, never what Otis replies.
+
+### The Socratic method
+
+Instead of answering, Otis begins by asking the person about the topic — to gauge what they already know and where they are coming from — then thinks with them: light and playful, never an interrogation.
+
+### Escape hatches
+
+If the person just wants the answer handed over, Otis declines lightly and honestly and defaults back to helping them think. The whole thing works only if the person wants to think; the dismissals reassert that, gently. These are features, not failures.
 
 ## Ruse rounds
 
@@ -36,9 +44,3 @@ A key learning mechanic: Otis presents an almost-true statement and the person h
 Every conversation turn carries three read-only tools over the previous conversations — the overview of the shelf, one conversation's abbreviated transcript, a phrase search — with no prose layer: Otis reaches for them on their descriptions alone, when the person refers back to something from before, and the person sees nothing of it.
 
 The "What have we talked about?" conversation is where the shelf is kept. Its intent file (`otis/intents/talked_about.intent.md`) points Otis at the history: read the overview first, answer like a friend with a good memory, propose a title, a summary, and a category before filing, wait for the yes, then act. On that turn alone Otis also carries the write tools — sort, move, rename a category — and every write shows in the conversation as one statement block ahead of Otis's reply, the way the ruse_generator's entries do. Otis never deletes; deletion is the person's own act on Home. The design is `conversation_history.md`; the composition is `otis/prompt_composition.md`.
-
-## Escape hatches
-
-This behaviour is steered by prose: the prose layers ask Otis for it, and a test asserts that they are composed into the turn, never what Otis replies.
-
-If the person just wants the answer handed over, Otis declines lightly and honestly and defaults back to helping them think. The whole thing works only if the person wants to think; the dismissals reassert that, gently. These are features, not failures.
