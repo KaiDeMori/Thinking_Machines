@@ -29,6 +29,20 @@ The code is almost complete, and the documentation is not. So the documentation 
 4. Claude and the user iterate over the file and edit it.
 5. When the file is cleared, its box under Files is checked.
 
+## Writing a file
+
+The new text of a file is written in this order:
+
+1. Sources. Only the user's answers in the chat and the files already cleared are sources. A statement from the old file is a claim: it enters the new file only when Claude names it in the chat for the user to check.
+2. Frame. The user's answers to the key questions and concept questions decide the core of the file and what leaves it. A concept the user has not specified yet stays out.
+3. One subject. The title names the file's subject. A sentence whose subject is another one leaves the file.
+4. The words of the cleared files. A term defined in a cleared file is used in the exact wording of its definition, so the new file adds no second definition.
+5. Effects, not mechanisms. The file states what happens, not how the code does it. A reason is stated as its effect, for example "so a value can only be written in a shape it can be read back in".
+6. Positive statements. Every statement says what the app does.
+7. Report. In the chat, Claude names every claim taken from the old file and everything left out.
+
+The reading in steps 1 to 3 of Steps per file does most of the work: once everything wrong in the old file is sorted out, what is clearly true is the new file.
+
 # Files
 
 ## Root
