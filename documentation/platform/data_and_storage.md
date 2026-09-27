@@ -23,7 +23,7 @@ The app keeps nothing in sessionStorage.
 
 ### Preferences
 
-A preference is one of the ten values the person chooses (`Terminology.md`, Preference). Each string entry is read through its resolver, a function that answers a value the build recognises or nothing: `resolve_locale_id`, `resolve_theme_id`, `resolve_reading_font_id`, `resolve_code_font_id`, and `resolve_size_id` for their catalogs; a representation id or `"none"` for the visual representation, where a stored display label such as `"Soki"` resolves to its id; a lowercase `#rrggbb` colour for the blank screen, the value format of its `<input type="color">`; and `"true"` or `"false"` for `otis_dio_wide_column` and `otis_dio_prompt_box_maximized`.
+A preference is one of the ten values the person chooses (`Terminology.md`, Preference). Each string entry is read through its resolver, a function that answers a value the build recognises or nothing: `resolve_locale_id`, `resolve_theme_id`, `resolve_reading_font_id`, `resolve_code_font_id`, and `resolve_size_id` for their catalogs; a representation id or `"none"` for the visual representation, where a stored display label such as `"Soki"`, which nothing writes, resolves to its id; a lowercase `#rrggbb` colour for the blank screen, the value format of its `<input type="color">`; and `"true"` or `"false"` for `otis_dio_wide_column` and `otis_dio_prompt_box_maximized`.
 
 - The read answers the recognised value, else the preference's default, the value a fresh install starts with. It never writes the default back, so the stored string stays until the next write of that preference.
 - An absent entry is the state of a fresh install and reads as the default silently.

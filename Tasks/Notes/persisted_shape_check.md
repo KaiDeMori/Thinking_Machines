@@ -74,3 +74,18 @@ The result of the workflow `persisted_shape_check` on 2026-09-25, verified again
 - The upgrade from Otis 1 to Otis 2 is not a no-op: it deletes `turn_draft`. `"pastel"` is not migrated; it resolves to the fallback (`Tasks/Notes/update_and_migration.md`, Decisions).
 - [OBSOLETE] The unknown-field hard failure halts on an Otis 1 session state entry that carries `turn_draft`, unless the upgrade handles the field first.
 - The upgrade path for archives has to apply the same handling, because a restore writes the archived records unchanged.
+
+## Shapes that nothing writes
+
+Recorded on 2026-09-27 by the main model, against the code of that day; it is not part of the workflow's result above. The code reads four stored shapes that no writer in `src/` produces.
+
+- `turn_status: "awaiting_reply"`: `Stored_turn` carries it and `validate_stored_turn` accepts it (`src/storage/conversation_store.ts`); `initialize_conversation_page` removes such turns through `remove_awaiting_reply_turns`, and `run_conversation_turn` filters them out (`src/otis/conversation_turn.ts`). The writers set only `ready_to_reveal` (`run_conversation_turn`) and `complete` (`mark_turn_revealed`).
+- `resolved_status` on a turn: `validate_stored_turn` accepts it, and `compose_turn_html` (`src/pages/conversation_page.ts`) renders its system notice. No writer sets it.
+- A meeting turn without `messages` or `message_id`: `validate_stored_meeting_turn` (`src/storage/meeting_store.ts`) accepts it; `commit_meeting_turn` always writes both.
+- A display label as the stored visual representation, such as `"Soki"`: `resolve_visual_representation` (`src/visual_representation/visual_representation_catalog.ts`) matches the id or the `display_label`, so `read_visual_representation` answers `soki`. Both writers, the Appearance page and the onboarding step, store the `option_id` that `build_visual_representation_choices` hands over. The files record no reason; a test name deleted on 2026-09-27 called it "the legacy display label for back-compat".
+
+The documentation states the first three (`documentation/platform/data_and_storage.md`, Data model) and the fourth (Preferences).
+
+`Tasks/Notes/Otis_2_journeymap.md`, The Backup as the only upgrade path, decides that Otis 1 exists in exactly one module of Otis 2, the converter, and names `awaiting_reply` turns and `resolved_status` turns among the shapes handled there. On 2026-09-27 no converter exists, and the code reads both shapes outside one. The files do not state whether that reading code is deleted once the converter exists, and do not record whether the meeting turns without `messages` and the display label are Otis 1 shapes.
+
+Not done: a search of the other validators for further shapes that nothing writes.
