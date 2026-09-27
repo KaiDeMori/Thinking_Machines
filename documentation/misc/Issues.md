@@ -28,7 +28,9 @@ The hotkey enabled log could need a little upgrade:
 
 ## Privacy
 
-a checkbox "strip personal data" that is enabled by default.
+personal data must never reach the logs!
+
+## Feature: "strip personal data"
 This will strip (as the name suggests) any **direct** personal data, meaning chat contents and notebook values. It will **not** change any structure. All it does it set the critical strings to "___redacted___".
 The exact list of redacted key is to be specified.
 
