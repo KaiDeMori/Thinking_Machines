@@ -88,4 +88,10 @@ The documentation states the first three (`documentation/platform/data_and_stora
 
 `Tasks/Notes/Otis_2_journeymap.md`, The Backup as the only upgrade path, decides that Otis 1 exists in exactly one module of Otis 2, the converter, and names `awaiting_reply` turns and `resolved_status` turns among the shapes handled there. On 2026-09-27 no converter exists, and the code reads both shapes outside one. The files do not state whether that reading code is deleted once the converter exists, and do not record whether the meeting turns without `messages` and the display label are Otis 1 shapes.
 
-Not done: a search of the other validators for further shapes that nothing writes.
+[OBSOLETE] Not done: a search of the other validators for further shapes that nothing writes.
+
+Resolved on 2026-09-27, the same day:
+
+- The question needs no converter. `Status.md` names no release of Otis 2, so no Otis 2 data holds these shapes, and before the release a change of an Otis 2 shape is not a breaking change (`prompts/Project_constraints.md`). Whether a shape is an Otis 1 shape does not matter for Otis 2, because the converter is built from the Otis 1 writers (`Tasks/Notes/Otis_2_journeymap.md`, Step 6).
+- The reading code of all four shapes is deleted, together with `send_attempt_count` and the discriminant `send_attempts_exhausted`. `messages` and `message_id` are required on `Stored_turn` and `Stored_meeting_turn`, and `message_id` is a string. The documentation states none of the four.
+- The search of the other validators and the preference resolvers found two more, deleted as well: an error outcome without `status` (`Stored_tool_result_outcome`, `Tool_entry_result`), and a stored language that `resolve_locale_id` matched after trimming and lower-casing.
