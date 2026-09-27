@@ -36,7 +36,7 @@ The code is almost complete, and the documentation is not. So the documentation 
 - [ ] `INDEX.md`
 - [ ] `Otis_Manual.md`
 - [ ] `Otis_Manual_writing_guidelines.md`
-- [ ] `Terminology.md`
+- [x] `Terminology.md`
 
 ## experience/
 
