@@ -9,6 +9,5 @@ export const locale_options: readonly { id: Locale_id; endonym: string }[] = [
 ];
 
 export function resolve_locale_id(stored_language: string): Locale_id | undefined {
-  const normalised = stored_language.trim().toLowerCase();
-  return locale_options.find((option) => option.id === normalised)?.id;
+  return locale_options.find((option) => option.id === stored_language)?.id;
 }

@@ -12,7 +12,5 @@ export const visual_representations: readonly Visual_representation[] = [
 export const no_visual_representation_id = "none";
 
 export function resolve_visual_representation(stored_value: string | null): Visual_representation | undefined {
-  return visual_representations.find(
-    (representation) => representation.id === stored_value || representation.display_label === stored_value,
-  );
+  return visual_representations.find((representation) => representation.id === stored_value);
 }

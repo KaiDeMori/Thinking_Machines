@@ -13,7 +13,7 @@ export function render_abbreviated_transcript(conversation: Stored_conversation,
   if (turns.length === 0) return no_turns_placeholder;
   return turns
     .map((turn) => {
-      const reply_text = reply_text_of_transcript(turn.messages ?? []);
+      const reply_text = reply_text_of_transcript(turn.messages);
       const reply_head = reply_text ? cut_to_head(reply_text, reply_head_length) : no_reply_placeholder;
       return [
         `${person_label}: ${escape_shown_in_chat_markers(turn.user_prompt.trim())}`,

@@ -54,10 +54,10 @@ export async function verify_api_key_connection(
   return { status: "connection_ok" };
 }
 
-// On the error arm, `status` is the tool-specific resolved state — opaque here; the tool's renderer interprets it — and `detail` carries a reason where one exists. A plain tool sets only `detail`.
+// On the error arm, `status` is the tool-specific resolved state — opaque here; the tool's renderer interprets it — and `detail` carries a reason where one exists.
 export type Tool_entry_result =
   | { outcome: "ok"; record: Record<string, unknown> }
-  | { outcome: "error"; status?: string; detail?: string };
+  | { outcome: "error"; status: string; detail?: string };
 
 export interface Tool_call_entry {
   tool_name: string;
@@ -66,7 +66,7 @@ export interface Tool_call_entry {
   result: Tool_entry_result;
 }
 
-// The main turn resolves into exactly one of these: a ready reply, or one of the failure states below. Every failure carries the tool entries already dispatched — and already shown in chat — before the turn failed, so persistence and replay reproduce the visible cards ahead of the failure notice. The tier-1 request failures reuse Request_failure_outcome's payload verbatim, adding only the entries.
+// The main turn resolves into exactly one of these: a ready reply, or one of the failure states below. Every failure carries the tool entries already dispatched — and already shown in chat — before the turn failed. The tier-1 request failures reuse Request_failure_outcome's payload verbatim, adding only the entries.
 // `messages` carries the turn's own contribution — everything appended beyond the replayed prefix it was handed — so a caller can persist the verbatim wire transcript alongside the derived fields above. `message_id` is the terminal response's own id, null when no response came back (the request-failure arms).
 export type Otis_reply_outcome =
   | {
@@ -74,7 +74,7 @@ export type Otis_reply_outcome =
       reply_text: string;
       entries: Tool_call_entry[];
       messages: Message_param[];
-      message_id: string | null;
+      message_id: string;
     }
   | {
       status: "reply_truncated";

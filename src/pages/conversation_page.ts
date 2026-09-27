@@ -10,12 +10,7 @@ import {
 } from "../conversation_history/sort_conversation_flow";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
-import {
-  mark_turn_revealed,
-  read_active_conversation,
-  remove_awaiting_reply_turns,
-  type Stored_turn,
-} from "../storage/conversation_store";
+import { mark_turn_revealed, read_active_conversation, type Stored_turn } from "../storage/conversation_store";
 import { read_tool_results_for_turns, type Stored_tool_result } from "../storage/tool_result_store";
 import { create_conversation_title_and_category } from "./conversation_title_and_category";
 import { create_prompt_box } from "./prompt_box";
@@ -51,20 +46,10 @@ export function render_conversation_page(mount_point: HTMLElement, navigate: Nav
 }
 
 async function initialize_conversation_page(mount_point: HTMLElement, navigate: Navigate): Promise<void> {
-  let active_conversation = await read_active_conversation();
+  const active_conversation = await read_active_conversation();
   if (!active_conversation) {
     navigate({ name: "home" });
     return;
-  }
-
-  // A turn stuck at awaiting_reply cannot be resumed, so opening its conversation removes it.
-  if (active_conversation.turns.some((turn) => turn.turn_status === "awaiting_reply")) {
-    await remove_awaiting_reply_turns(active_conversation.conversation_id);
-    active_conversation = await read_active_conversation();
-    if (!active_conversation) {
-      navigate({ name: "home" });
-      return;
-    }
   }
 
   const text = current_UI_strings();
@@ -269,11 +254,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       replace_conversation_view || complete_turns.length === 0,
     );
     prompt_box.container.hidden = !(viewing_latest && (state.kind === "idle" || state.kind === "failed"));
-    // A conversation whose only complete turns are resolved failures has nothing to sort.
-    sort_button.hidden = !(
-      (state.kind === "idle" || state.kind === "failed") &&
-      complete_turns.some(turn_has_reply)
-    );
+    sort_button.hidden = !((state.kind === "idle" || state.kind === "failed") && complete_turns.length > 0);
     if (focus_is_on_hidden_element()) apply_focus_target();
   }
 
@@ -339,7 +320,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   async function prepare_reveal_from_storage(): Promise<void> {
     const refreshed = await read_active_conversation();
     const ready_turn = latest_turn_with_status(refreshed?.turns ?? [], "ready_to_reveal");
-    if (!ready_turn?.messages?.length) {
+    if (!ready_turn) {
       pending_reveal = null;
       return;
     }
@@ -459,21 +440,14 @@ function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
   return turns.filter((turn) => turn.turn_status === "complete");
 }
 
-function turn_has_reply(turn: Stored_turn): boolean {
-  return reply_text_of_transcript(turn.messages ?? []) !== "";
-}
-
-// One canonical projection of a turn to HTML — tool-presented statement blocks ahead of Otis's reply, and, on a resolved failure, the system notice spoken by the machinery after it — so the live replay view and the reveal moment render identically. Reply text and tool-statement order are both derived from the turn's own transcript, never stored separately.
+// One canonical projection of a turn to HTML — tool-presented statement blocks ahead of Otis's reply — so the live replay view and the reveal moment render identically. Reply text and tool-statement order are both derived from the turn's own transcript, never stored separately.
 function compose_turn_html(turn: Stored_turn | undefined, tool_results: Stored_tool_result[]): string {
   const messages = turn?.messages ?? [];
   const statement_blocks = render_entries_to_person(order_tool_results_by_transcript(messages, tool_results))
     .map((block) => `<div class="tool-statement">${render_markdown_to_safe_html(block)}</div>`)
     .join("");
   const reply_html = render_markdown_to_safe_html(reply_text_of_transcript(messages));
-  const notice_html = turn?.resolved_status
-    ? `<div class="system-notice">${render_markdown_to_safe_html(chat_notice_for(turn.resolved_status))}</div>`
-    : "";
-  return statement_blocks + reply_html + notice_html;
+  return statement_blocks + reply_html;
 }
 
 // The side table is keyed by the model's random tool_use_id, so its storage order carries no meaning — this re-sorts to the order the calls actually happened in, dropping any tool_use with no side-table row.

@@ -247,7 +247,7 @@ function read_conversation(
     .map((turn, index) => ({ turn, turn_number: index + 1 }))
     .filter(({ turn }) => turn.user_prompt.trim().length > 0)
     .map(({ turn, turn_number }) => {
-      const reply_text = reply_text_of_transcript(turn.messages ?? []);
+      const reply_text = reply_text_of_transcript(turn.messages);
       return {
         turn_number,
         user_prompt: turn.user_prompt,
@@ -548,7 +548,7 @@ function scanned_texts_of(conversation: Stored_conversation): Scanned_text[] {
     { source: { kind: "summary" }, text: conversation.summary ?? "" },
     ...conversation.turns.flatMap((turn, index): Scanned_text[] => [
       { source: { kind: "prompt", turn_number: index + 1 }, text: turn.user_prompt },
-      { source: { kind: "reply", turn_number: index + 1 }, text: reply_text_of_transcript(turn.messages ?? []) },
+      { source: { kind: "reply", turn_number: index + 1 }, text: reply_text_of_transcript(turn.messages) },
     ]),
   ];
 }

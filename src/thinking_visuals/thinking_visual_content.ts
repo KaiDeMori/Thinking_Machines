@@ -69,7 +69,7 @@ async function read_conversation_excerpt(): Promise<string> {
   const parts: string[] = [];
   for (const turn of active_conversation.turns) {
     if (turn.user_prompt.trim()) parts.push(turn.user_prompt.trim());
-    const reply_text = reply_text_of_transcript(turn.messages ?? []);
+    const reply_text = reply_text_of_transcript(turn.messages);
     if (reply_text) parts.push(reply_text);
   }
   return parts.join("\n\n");

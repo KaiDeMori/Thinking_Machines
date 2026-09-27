@@ -20,7 +20,7 @@ export const templated_notice_keys: Record<string, readonly string[]> = {
   provider_transient: ["http_status"],
 };
 
-// Otis never receives this text — a turn-level failure's transcript entry is the model's own response (or, on tool_rounds_exhausted, the genuine tool history) captured verbatim, with no notice framing added.
+// Otis never receives this text: a failed turn stores nothing, so the notice reaches the person only.
 export function chat_notice_for(status: Stored_reply_status): string {
   const sentence =
     status.status === "provider_transient"

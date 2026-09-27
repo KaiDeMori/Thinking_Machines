@@ -107,8 +107,8 @@ function render_sources(sources: Ruse_source[]): string {
   return [ruse_generator_text("sources_heading"), ...lines].join("\n");
 }
 
-// An unrecognized or missing status falls back to the technical section, so the renderer handles any status value without needing to enumerate every case.
-function render_failure(result: { outcome: "error"; status?: string; detail?: string }): string {
+// An unrecognized status falls back to the technical section, so the renderer handles any status value without needing to enumerate every case.
+function render_failure(result: { outcome: "error"; status: string; detail?: string }): string {
   if (result.status === "input_statement_faulty") {
     const values: Input_statement_faulty_values = { reason: result.detail ?? "" };
     return fill_template(ruse_generator_text("input_statement_faulty"), values);

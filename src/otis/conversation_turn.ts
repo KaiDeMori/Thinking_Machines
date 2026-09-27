@@ -112,7 +112,6 @@ async function run_conversation_turn(parts: {
       return { kind: "could_not_complete", detail: `No conversation found for id "${parts.conversation_id}".` };
     }
     const conversation_opening = [conversation.conversation_opening];
-    const prior_complete_turns = conversation.turns.filter((turn) => turn.turn_status !== "awaiting_reply");
 
     const write_set = create_turn_write_set();
 
@@ -147,7 +146,7 @@ async function run_conversation_turn(parts: {
     if (thinking_visuals_debug_mode_active()) {
       outcome = await resolve_thinking_visuals_debug_outcome();
     } else {
-      const replayed_turns = replayed_prefix_from_turns(prior_complete_turns);
+      const replayed_turns = replayed_prefix_from_turns(conversation.turns);
       const recall_context = await build_recall_context();
       recall_message = recall_message_to_append(render_recall_message(recall_context), replayed_turns);
       outcome = await run_otis_turn({
@@ -216,7 +215,7 @@ async function run_conversation_turn(parts: {
   }
 }
 
-// Entries and reply text are dropped here — they persist separately (tool_results side table) and are recovered from the transcript at render time.
+// Keeps only what the notice needs, because a failed turn stores nothing.
 export function to_stored_reply_status(
   outcome: Exclude<Otis_reply_outcome, { status: "reply_ready" }>,
 ): Stored_reply_status {
@@ -261,17 +260,15 @@ export function build_prose_layers(selected_intent: Available_intent): Otis_pros
 }
 
 // Typed structurally, not against Stored_turn, so meet-Otis's Stored_meeting_turn — same messages field, different shape — replays through this same function.
-export function replayed_prefix_from_turns(prior_turns: { messages?: Message_param[] }[]): Message_param[] {
-  return prior_turns.flatMap((turn) => turn.messages ?? []);
+export function replayed_prefix_from_turns(prior_turns: { messages: Message_param[] }[]): Message_param[] {
+  return prior_turns.flatMap((turn) => turn.messages);
 }
 
-// message_id is null only on the request-failure arms of Otis_reply_outcome — nothing was exchanged there, so replay skips the turn for free.
 export function compose_turn_transcript(
   recall_message_to_append: Message_param | null,
   new_user_message: Message_param,
-  outcome: Otis_reply_outcome,
+  outcome: Extract<Otis_reply_outcome, { status: "reply_ready" }>,
 ): Message_param[] {
-  if (outcome.message_id === null) return [];
   return [
     ...(recall_message_to_append ? [recall_message_to_append] : []),
     new_user_message,

@@ -8,13 +8,14 @@ import {
   expect_object,
   expect_one_of,
   expect_optional_string,
+  expect_string,
   join_field_path,
   type Record_validator,
 } from "./seam/record_validation";
 
 export type Stored_tool_result_outcome =
   | { outcome: "ok"; record: Record<string, unknown> }
-  | { outcome: "error"; status?: string; detail?: string };
+  | { outcome: "error"; status: string; detail?: string };
 
 // The structured record behind a tool call that never crossed the wire — everything else (tool_name, call_input) is already recoverable, verbatim, from the turn's own transcript.
 // Keyed by the model's own tool_use_id, not a synthetic index.
@@ -53,12 +54,11 @@ export const validate_stored_tool_result_outcome: Record_validator<Stored_tool_r
     case "ok":
       return { outcome, record: expect_object(record.record, join_field_path(field_path_prefix, "record")) };
     default: {
-      const status = expect_optional_string(record.status, join_field_path(field_path_prefix, "status"));
       const detail = expect_optional_string(record.detail, join_field_path(field_path_prefix, "detail"));
       return {
         outcome,
+        status: expect_string(record.status, join_field_path(field_path_prefix, "status")),
         // An optional field is added only when the stored record carries it: the seam puts the object this function builds, so a key written here holding undefined would become an own property of the stored record and would change the persisted shape on every write.
-        ...(status === undefined ? {} : { status }),
         ...(detail === undefined ? {} : { detail }),
       };
     }

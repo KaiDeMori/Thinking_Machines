@@ -7,10 +7,7 @@ import {
   expect_non_empty_string,
   expect_object,
   expect_one_of,
-  expect_optional_array,
   expect_string,
-  expectation_allowing_absence,
-  expectation_allowing_null,
   join_field_path,
   type Record_validator,
 } from "./seam/record_validation";
@@ -22,12 +19,9 @@ export interface Stored_meeting_turn {
   user_message: string;
   wraps: boolean;
   created_at: string;
-  // Optional because stored meetings may hold turns written without them; `commit_meeting_turn` always writes `messages` and `message_id`.
-  messages?: Message_param[];
-  message_id?: string | null;
+  messages: Message_param[];
+  message_id: string;
 }
-
-export type Complete_meeting_turn = Stored_meeting_turn & { messages: Message_param[]; message_id: string | null };
 
 export interface Stored_meeting {
   meeting_kind: Meeting_kind;
@@ -36,37 +30,17 @@ export interface Stored_meeting {
   turns: Stored_meeting_turn[];
 }
 
-export function build_meeting_turn_record(
-  user_message: string,
-  wraps: boolean,
-): Stored_meeting_turn {
-  return {
-    turn_id: crypto.randomUUID(),
-    user_message,
-    wraps,
-    created_at: new Date().toISOString(),
-  };
-}
-
 const meeting_kinds: readonly Meeting_kind[] = ["meet_otis"];
 
 export const validate_stored_meeting_turn: Record_validator<Stored_meeting_turn> = (value, field_path_prefix = "") => {
   const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
-  const messages = expect_optional_array(record.messages, join_field_path(field_path_prefix, "messages")) as
-    | Message_param[]
-    | undefined;
-  const message_id = expectation_allowing_absence(expectation_allowing_null(expect_string))(
-    record.message_id,
-    join_field_path(field_path_prefix, "message_id"),
-  );
   return {
     turn_id: expect_non_empty_string(record.turn_id, join_field_path(field_path_prefix, "turn_id")),
     user_message: expect_string(record.user_message, join_field_path(field_path_prefix, "user_message")),
     wraps: expect_boolean(record.wraps, join_field_path(field_path_prefix, "wraps")),
     created_at: expect_non_empty_string(record.created_at, join_field_path(field_path_prefix, "created_at")),
-    // An optional field is added only when the stored record carries it: the seam's mutate puts the object this function builds, so a key written here holding undefined would become an own property of the stored record and would change the persisted shape on every write.
-    ...(messages === undefined ? {} : { messages }),
-    ...(message_id === undefined ? {} : { message_id }),
+    messages: expect_array(record.messages, join_field_path(field_path_prefix, "messages")) as Message_param[],
+    message_id: expect_string(record.message_id, join_field_path(field_path_prefix, "message_id")),
   };
 };
 
@@ -91,10 +65,6 @@ export async function read_meeting(meeting_kind: Meeting_kind): Promise<Stored_m
   });
 }
 
-export function is_meeting_wrapped(meeting: Stored_meeting): boolean {
-  return meeting.wrapped || meeting.turns.some((turn) => turn.wraps && turn.messages !== undefined);
-}
-
 function build_meeting_record(meeting_kind: Meeting_kind): Stored_meeting {
   return { meeting_kind, wrapped: false, created_at: new Date().toISOString(), turns: [] };
 }
@@ -102,7 +72,7 @@ function build_meeting_record(meeting_kind: Meeting_kind): Stored_meeting {
 // The seam runs `change` on the record `create` returns and puts it, so the first successful turn creates the meeting record.
 export function append_meeting_turn_step(parts: {
   meeting_kind: Meeting_kind;
-  turn: Complete_meeting_turn;
+  turn: Stored_meeting_turn;
   closes_meeting: boolean;
 }): Storage_transaction_step {
   return (handle, continue_with) => {

@@ -1,5 +1,5 @@
 import { meetings_store_name, notebooks_store_name, person_information_store_name } from "./indexed_db";
-import { is_meeting_wrapped, validate_stored_meeting, type Meeting_kind, type Stored_meeting } from "./meeting_store";
+import { validate_stored_meeting, type Meeting_kind, type Stored_meeting } from "./meeting_store";
 import { single_notebook_id } from "./notebook_store";
 import { single_person_information_id } from "./person_information_store";
 import { run_storage_transaction } from "./seam/database_seam";
@@ -22,7 +22,7 @@ export async function discard_unwrapped_meeting(meeting_kind: Meeting_kind): Pro
         validate: validate_stored_meeting,
         receive_record: (record) => {
           if (record === null) return;
-          if (is_meeting_wrapped(record)) {
+          if (record.wrapped) {
             surviving_meeting = record;
             return;
           }

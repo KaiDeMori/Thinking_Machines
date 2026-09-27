@@ -1,5 +1,5 @@
 import { meetings_store_name, notebooks_store_name, person_information_store_name } from "./indexed_db";
-import { append_meeting_turn_step, type Complete_meeting_turn, type Meeting_kind } from "./meeting_store";
+import { append_meeting_turn_step, type Meeting_kind, type Stored_meeting_turn } from "./meeting_store";
 import { run_storage_transaction_steps, type Storage_transaction_step } from "./seam/database_seam";
 
 /**
@@ -7,7 +7,7 @@ import { run_storage_transaction_steps, type Storage_transaction_step } from "./
  */
 export async function commit_meeting_turn(parts: {
   meeting_kind: Meeting_kind;
-  turn: Complete_meeting_turn;
+  turn: Stored_meeting_turn;
   closes_meeting: boolean;
   staged_steps: readonly Storage_transaction_step[];
 }): Promise<void> {

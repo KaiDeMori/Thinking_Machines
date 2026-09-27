@@ -23,9 +23,7 @@ async function format_all_meetings(): Promise<string> {
       const turns = meeting.turns
         .map(
           (turn) =>
-            `─── user ───\n${turn.user_message}\n─── otis ───\n${
-              turn.messages ? reply_text_of_transcript(turn.messages) : "(awaiting reply)"
-            }`,
+            `─── user ───\n${turn.user_message}\n─── otis ───\n${reply_text_of_transcript(turn.messages)}`,
         )
         .join("\n\n");
       return `${header}\n\n${turns}`;

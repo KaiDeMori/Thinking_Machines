@@ -26,11 +26,7 @@ import {
   otis_notebook_stance_layer,
 } from "../../otis/otis_prose_layers";
 import { create_turn_write_set } from "../../otis/turn_write_set";
-import {
-  build_meeting_turn_record,
-  type Complete_meeting_turn,
-  type Stored_meeting_turn,
-} from "../../storage/meeting_store";
+import type { Stored_meeting_turn } from "../../storage/meeting_store";
 import { commit_meeting_turn } from "../../storage/meeting_turn_commit";
 import {
   read_person_information,
@@ -177,7 +173,7 @@ async function initialize_meet_otis_step(
   function render_latest_reply(): void {
     const latest_from_turns = [...turns]
       .reverse()
-      .map((turn) => (turn.messages ? reply_text_of_transcript(turn.messages) : ""))
+      .map((turn) => reply_text_of_transcript(turn.messages))
       .find((reply) => reply);
     const latest_reply = latest_from_turns ?? text.onboarding.meet_otis.otis_opening_paragraphs.join("\n\n");
     reply_container.innerHTML = render_markdown_to_safe_html(latest_reply);
@@ -197,7 +193,8 @@ async function initialize_meet_otis_step(
   ): Promise<void> {
     set_log_key("meet_otis");
     set_in_flight(true);
-    const pending_turn = build_meeting_turn_record(user_message, wraps);
+    const turn_id = crypto.randomUUID();
+    const created_at = new Date().toISOString();
     reply_container.replaceChildren();
     status_line.textContent = text.onboarding.meet_otis.waiting_for_otis_line;
     scroll_viewport_to_top();
@@ -254,8 +251,11 @@ async function initialize_meet_otis_step(
         return;
       }
       const closes_meeting = wraps || otis_ended_meeting;
-      const complete_turn: Complete_meeting_turn = {
-        ...pending_turn,
+      const complete_turn: Stored_meeting_turn = {
+        turn_id,
+        user_message,
+        wraps,
+        created_at,
         messages: compose_turn_transcript(recall_message, new_user_message, outcome),
         message_id: outcome.message_id,
       };
