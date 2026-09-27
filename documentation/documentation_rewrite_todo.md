@@ -25,7 +25,7 @@ The code is almost complete, and the documentation is not. So the documentation 
    - Direct rewrite — every concept is clear.
    - Salvageable — one or more concepts are unclear, and a few rounds of questions may be needed to clear them.
    - Unclear in general — not even the key concept is understandable. The file is written from scratch, starting with the user explaining the key idea and the concepts again.
-3. Claude presents the category. For a direct rewrite, Claude explains the key idea and every concept briefly. For the other two categories, Claude briefly names the key idea or the concepts that are unclear.
+3. Claude opens the discussion of the file in the chat with the filename as an H1 heading, written as a clickable link. Claude then presents the category. For a direct rewrite, Claude explains the key idea and every concept briefly. For the other two categories, Claude briefly names the key idea or the concepts that are unclear. Each key question or concept question gets its own H2 heading in the chat: a letter and a descriptive title, for example "B. Where the vaulted value is defined".
 4. Claude and the user iterate over the file and edit it.
 5. When the file is cleared, its box under Files is checked.
 
