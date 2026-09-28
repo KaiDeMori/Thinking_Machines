@@ -37,7 +37,7 @@ If the person just wants the answer handed over, Otis declines lightly and hones
 
 ## Ruse rounds
 
-A key learning mechanic: Otis presents an almost-true statement and the person hunts for the one planted flaw — declared openly, started in conversation. The ruse is verified by the ruse_generator's audit steps, whose cost is hidden by the thinking-time wait. The design is in `documentation/otis/ruse_generator.md`.
+In a ruse round, Otis presents an almost-true statement, and the person hunts for its one planted flaw; the design is in `documentation/otis/ruse_generator.md`.
 
 ## Looking back — the conversation history
 
