@@ -4,23 +4,23 @@ Every model call is assembled at send time from a few prose layers plus a set of
 
 One conversation turn is:
 
-- The system prompt, in this order (The layers, below):
+- The system prompt:
   1. `character`
   2. `chat_legend`
   3. `intent`
   4. `notebook_stance`
-- The messages, in this order (The conversation, below):
+- The messages:
   1. the opening
-  2. the prior turns' stored transcripts
-  3. the recall message, when it travels with this turn
+  2. the prior turns
+  3. the recall message
   4. the new user message
-- The tool bundles (Tools per turn, below):
-  - the notebook bundle
-  - the person-information bundle
-  - the conversation-history read bundle
-  - the manual bundle
-  - the ruse_generator bundle
-  - the realm bundle, with `read_realm` among its tools, the way a realm enters
+- The tool bundles:
+  - notebook
+  - person information
+  - conversation history
+  - manual
+  - ruse_generator
+  - realm
 
 ## The layers
 
