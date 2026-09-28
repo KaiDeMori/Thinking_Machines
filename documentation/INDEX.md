@@ -6,7 +6,7 @@ The code is the ground truth. Anything stated as fact in these docs is based on 
 
 Files under this folder that this index does not list are handed to a session by the user when the task needs them.
 
-## experience/ — the person's journey
+## `documentation/experience/` — the person's journey
 
 - `documentation/experience/application_flow.md` — the whole journey, the pages and navigation, and the flow diagrams.
 - `documentation/experience/interaction_loop.md` — the intent buttons, the human-initiates rule, and the escape hatches.
@@ -17,7 +17,7 @@ Files under this folder that this index does not list are handed to a session by
 - `documentation/experience/conversation_history.md` — the conversation history: the vocabulary, the principles, the shelf's categories and unsorted region, the delete control, the sort dialog and its proposal call, Otis's read tools with their caps and frame line, and the earned "What have we talked about?" intent with its write tools.
 - `documentation/experience/visuals_nomenclature.md` — the quick-reference card for the driver/author terminology (Scene Time, Complete Scene, author mode).
 
-## otis/ — how Otis is assembled
+## `documentation/otis/` — how Otis is assembled
 
 - `documentation/otis/prompt_composition.md` — the prose layers, the assembler, the intents, the tool bundles, and the side-calls.
 - `documentation/otis/notebook.md` — the notebook pages and the person information, with their tools and stores.
@@ -26,16 +26,16 @@ Files under this folder that this index does not list are handed to a session by
 - `documentation/otis/resolve_and_assemble.md` — the resolve/assemble pattern: how a tool unfolds deterministic signals into typed state, then renders per-state directives to the receiver.
 - `documentation/otis/string_templating.md` — the `{{name}}` templating mechanism for authored markdown: flat, total, checked at build.
 
-## onboarding/
+## `documentation/onboarding/`
 
 - `documentation/onboarding/onboarding.md` — the steps (language → appearance → visual → welcome → meet Otis), the onboarding completion flag, and the resume.
 - `documentation/onboarding/meet_otis.md` — the meeting and the seeding of the person read.
 
-## soundscapes/
+## `documentation/soundscapes/`
 
 - `documentation/soundscapes/Soundscapes.md` — the soundscapes design: audio + environment, the intent (write) and the visual (read).
 
-## platform/ — the technical substrate
+## `documentation/platform/` — the technical substrate
 
 - `documentation/platform/technology.md` — the build stack, the static-client constraint, the target platform, markdown, theming, fonts, testing, and naming.
 - `documentation/platform/model_providers.md` — the Anthropic seam, the models, caching, the native tools, and document intake.
