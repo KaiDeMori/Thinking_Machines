@@ -36,6 +36,8 @@ Brevity is king — keep answers brief and to the point; the user will ask when 
 
 Proper markdown — use real structure (headings, subheadings, paragraphs). Numbered lists only when order matters, emphasis sparingly, and never bold a line as a stand-in for a heading.
 
+A number word that only counts items is left out: "the intents", not "the six intents"; it goes stale the day the list changes.
+
 ## File references in docs
 
 - Filesystem paths in docs: backtick-fenced literal. Example: `documentation/INDEX.md`
