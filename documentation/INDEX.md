@@ -9,7 +9,7 @@ Files under this folder that this index does not list are handed to a session by
 ## `documentation/experience/` — the person's journey
 
 - `documentation/experience/application_flow.md` — the whole journey, the pages and navigation, and the flow diagrams.
-- `documentation/experience/interaction_loop.md` — the intent buttons, the human-initiates rule, and the escape hatches.
+- `documentation/experience/interaction_loop.md` — the intent buttons, the human-initiates rule, and thinking with the person: the Socratic method and the escape hatches.
 - `documentation/experience/thinking_time.md` — the deferred reveal and the thinking visuals.
 - `documentation/experience/thinking_visuals.md` — the visual worlds, the shelf of styles and its hotkeys, custom styles, watch time, and the earned clouds intent (all built).
 - `documentation/experience/cloud_worlds_consolidation.md` — the shared architecture behind the cloud worlds: the meadow, the frame loop, the panels, the CSS shadow boundary, and the fractal engines (SVG and WebGL).
