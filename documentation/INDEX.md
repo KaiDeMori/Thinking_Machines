@@ -10,9 +10,9 @@ Files under this folder that this index does not list are handed to a session by
 
 - `documentation/experience/application_flow.md` — the whole journey, the pages and navigation, and the flow diagrams.
 - `documentation/experience/interaction_loop.md` — the intent buttons, the human-initiates rule, and the escape hatches.
-- `documentation/experience/thinking_time.md` — the deferred reveal and the three thinking visuals.
+- `documentation/experience/thinking_time.md` — the deferred reveal and the thinking visuals.
 - `documentation/experience/thinking_visuals.md` — the visual worlds, the shelf of styles and its hotkeys, custom styles, watch time, and the earned clouds intent (all built).
-- `documentation/experience/cloud_worlds_consolidation.md` — the shared architecture behind the cloud worlds: the meadow, the frame loop, the panels, the CSS shadow boundary, and the two fractal engines (SVG and WebGL).
+- `documentation/experience/cloud_worlds_consolidation.md` — the shared architecture behind the cloud worlds: the meadow, the frame loop, the panels, the CSS shadow boundary, and the fractal engines (SVG and WebGL).
 - `documentation/experience/custom_styles_plan.md` — the custom styles the person saves: the wrapper, the store and cache, the emblem, the dialog, and the controller.
 - `documentation/experience/conversation_history.md` — the conversation history: the vocabulary, the principles, the shelf's categories and unsorted region, the delete control, the sort dialog and its proposal call, Otis's read tools with their caps and frame line, and the earned "What have we talked about?" intent with its write tools.
 - `documentation/experience/visuals_nomenclature.md` — the quick-reference card for the driver/author terminology (Scene Time, Complete Scene, author mode).
@@ -22,7 +22,7 @@ Files under this folder that this index does not list are handed to a session by
 - `documentation/otis/prompt_composition.md` — the prose layers, the assembler, the intents, the tool bundles, and the side-calls.
 - `documentation/otis/notebook.md` — the notebook pages and the person information, with their tools and stores.
 - `documentation/otis/realms/realms.md` — the `read_realm` seam and the realm roster.
-- `documentation/otis/ruse_generator.md` — the ruse_generator activity: the flow, the six resolved states, and the two renderings.
+- `documentation/otis/ruse_generator.md` — the ruse_generator activity: the flow, the resolved states, and the renderings.
 - `documentation/otis/resolve_and_assemble.md` — the resolve/assemble pattern: how a tool unfolds deterministic signals into typed state, then renders per-state directives to the receiver.
 - `documentation/otis/string_templating.md` — the `{{name}}` templating mechanism for authored markdown: flat, total, checked at build.
 
