@@ -8,7 +8,7 @@ Otis holds the conversation, authors a `correct_statement` it believes entirely 
 
 ## The flow
 
-The dispatch is a deterministic flow of `call_model` steps (`src/otis/ruse_generator_flow.ts`), each setting its own model and effort as typed literals. All three steps run on the selected Otis model, read fresh per step (`platform/model_providers.md`, Models).
+The dispatch is a deterministic flow of `call_model` steps (`src/otis/ruse_generator_flow.ts`), each setting its own model and effort as typed literals. All steps run on the selected Otis model, read fresh per step (`documentation/platform/model_providers.md`, Models).
 
 1. **audit_input** — online: is `correct_statement` entirely true? Otherwise the round fails. This step doubles as the source harvest (title + url, deduped), scanning its own `web_search` / `web_fetch` result blocks.
 2. **manipulate** — offline: produce `faulty_statement` (exactly one fact altered) and `altered_fact`.
@@ -30,7 +30,7 @@ Per-step retries are bounded and apply only to *transient* failures (malformed o
 
 ## Resolved states
 
-The flow resolves into one discriminated union of six mutually-exclusive states — the single, lossless outcome of the resolve layer (see `resolve_and_assemble.md`). A short-circuit gate chain returns at the first failing gate, so exactly one state is produced.
+The flow resolves into one discriminated union of mutually-exclusive states — the single, lossless outcome of the resolve layer (see `documentation/otis/resolve_and_assemble.md`). A short-circuit gate chain returns at the first failing gate, so exactly one state is produced.
 
 | status | produced at | payload |
 |---|---|---|
@@ -45,14 +45,14 @@ Refusal is the shared primitive: `call_model` classifies a provider refusal as i
 
 ## Renderings
 
-- **to_person** — the `faulty_statement`, one verbatim block, nothing else, shown ahead of Otis's reply, with the turn's other statement blocks in call order (`compose_turn_html`, `conversation_page.ts`).
+- **to_person** — the `faulty_statement`, one verbatim block, nothing else, shown ahead of Otis's reply, with the turn's other statement blocks in call order (`compose_turn_html`, `src/pages/conversation_page.ts`).
 - **to_otis** — state-specific. The success rendering is the briefing (the secret side: `correct_statement`, `altered_fact`, plus the running instructions), then the sources, then the on-screen statement as a `wrap_shown_in_chat` block, last — right before Otis's reply. The chat legend carries the "the person reads it right before your reply — speak after it" rule, so the rendering never repeats it. A failure renders the entry's `detail`: the authored section of its state, with `{{reason}}` filled for `input_statement_faulty`.
 
-The wrapped statement is the same field `to_person` projects, so the on-screen copy and Otis's copy are identical by construction (`string_templating.md`, the `<shown_in_chat>` marker).
+The wrapped statement is the same field `to_person` projects, so the on-screen copy and Otis's copy are identical by construction (`documentation/otis/string_templating.md`, the `<shown_in_chat>` marker).
 
 ## The authored texts
 
-The Otis-facing texts — the tool description, the per-round instructions, and the per-state render templates — live in `otis/activities/ruse_generator.activity.md`, loaded by `src/otis/ruse_generator_activity.ts` (`?raw`, a `##`-section parser, throw-on-missing accessor) and filled through `text_template.ts`.
+The Otis-facing texts — the tool description, the per-round instructions, and the per-state render templates — live in `otis/activities/ruse_generator.activity.md`, loaded by `src/otis/ruse_generator_activity.ts` (`?raw`, a `##`-section parser, throw-on-missing accessor) and filled through `src/otis/text_template.ts`.
 
 ## Glossary
 
