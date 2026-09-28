@@ -8,38 +8,38 @@ Files under this folder that this index does not list are handed to a session by
 
 ## `documentation/experience/` — the person's journey
 
-- `documentation/experience/application_flow.md` — the whole journey, the pages and navigation, and the flow diagrams.
-- `documentation/experience/interaction_loop.md` — the intent buttons, the human-initiates rule, and thinking with the person: the Socratic method and the escape hatches.
-- `documentation/experience/thinking_time.md` — the deferred reveal and the thinking visuals.
-- `documentation/experience/thinking_visuals.md` — the visual worlds, the shelf of styles and its hotkeys, custom styles, watch time, and the earned clouds intent (all built).
-- `documentation/experience/cloud_worlds_consolidation.md` — the shared architecture behind the cloud worlds: the meadow, the frame loop, the panels, the CSS shadow boundary, and the fractal engines (SVG and WebGL).
-- `documentation/experience/custom_styles_plan.md` — the custom styles the person saves: the wrapper, the store and cache, the emblem, the dialog, and the controller.
-- `documentation/experience/conversation_history.md` — the conversation history: the vocabulary, the principles, the shelf's categories and unsorted region, the delete control, the sort dialog and its proposal call, Otis's read tools with their caps and frame line, and the earned "What have we talked about?" intent with its write tools.
-- `documentation/experience/visuals_nomenclature.md` — the quick-reference card for the driver/author terminology (Scene Time, Complete Scene, author mode).
+- `documentation/experience/application_flow.md` — the whole journey through the pages.
+- `documentation/experience/interaction_loop.md` — the flow of a conversation.
+- `documentation/experience/thinking_time.md` — the deferred reveal.
+- `documentation/experience/thinking_visuals.md` — the visual worlds.
+- `documentation/experience/cloud_worlds_consolidation.md` — the shared architecture behind the cloud worlds.
+- `documentation/experience/custom_styles_plan.md` — the custom styles the person saves.
+- `documentation/experience/conversation_history.md` — the conversation history.
+- `documentation/experience/visuals_nomenclature.md` — the driver/author terminology of the visuals.
 
 ## `documentation/otis/` — how Otis is assembled
 
-- `documentation/otis/prompt_composition.md` — the prose layers, the assembler, the intents, the tool bundles, and the side-calls.
-- `documentation/otis/notebook.md` — the notebook pages and the person information, with their tools and stores.
-- `documentation/otis/realms/realms.md` — the `read_realm` seam and the realm roster.
-- `documentation/otis/ruse_generator.md` — the ruse_generator activity: the flow, the resolved states, and the renderings.
-- `documentation/otis/resolve_and_assemble.md` — the resolve/assemble pattern: how a tool unfolds deterministic signals into typed state, then renders per-state directives to the receiver.
-- `documentation/otis/string_templating.md` — the `{{name}}` templating mechanism for authored markdown: flat, total, checked at build.
+- `documentation/otis/prompt_composition.md` — the composition of every model call.
+- `documentation/otis/notebook.md` — the notebook pages and the person information.
+- `documentation/otis/realms/realms.md` — the realms.
+- `documentation/otis/ruse_generator.md` — the ruse_generator activity.
+- `documentation/otis/resolve_and_assemble.md` — the resolve/assemble pattern.
+- `documentation/otis/string_templating.md` — the `{{name}}` templating of authored markdown.
 
 ## `documentation/onboarding/`
 
-- `documentation/onboarding/onboarding.md` — the steps (language → appearance → visual → welcome → meet Otis), the onboarding completion flag, and the resume.
-- `documentation/onboarding/meet_otis.md` — the meeting and the seeding of the person read.
+- `documentation/onboarding/onboarding.md` — the onboarding steps.
+- `documentation/onboarding/meet_otis.md` — the meeting with Otis.
 
 ## `documentation/soundscapes/`
 
-- `documentation/soundscapes/Soundscapes.md` — the soundscapes design: audio + environment, the intent (write) and the visual (read).
+- `documentation/soundscapes/Soundscapes.md` — the soundscapes.
 
 ## `documentation/platform/` — the technical substrate
 
-- `documentation/platform/technology.md` — the build stack, the static-client constraint, the target platform, markdown, theming, fonts, testing, and naming.
-- `documentation/platform/model_providers.md` — the Anthropic seam, the models, caching, the native tools, and document intake.
-- `documentation/platform/data_and_storage.md` — the stores, the localStorage/IndexedDB split, the schema versions and what a breaking change obliges, the storage seam and what happens when stored data cannot be read, the unsent prompts and the atomic conversation and meeting turns, and backup/restore.
+- `documentation/platform/technology.md` — the technology the app is built on.
+- `documentation/platform/model_providers.md` — the Anthropic seam.
+- `documentation/platform/data_and_storage.md` — the stored data.
 - `documentation/platform/internationalisation.md` — the i18n architecture.
 
 ## Conventions
