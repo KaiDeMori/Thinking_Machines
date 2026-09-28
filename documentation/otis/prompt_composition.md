@@ -2,6 +2,26 @@
 
 Every model call is assembled at send time from a few prose layers plus a set of tools, so each concern lives in its own editable file. The assembler is `src/otis/otis_prompt_assembler.ts`; the authored prose lives under `otis/`.
 
+One conversation turn is:
+
+- The system prompt, in this order (The layers, below):
+  1. `character`
+  2. `chat_legend`
+  3. `intent`
+  4. `notebook_stance`
+- The messages, in this order (The conversation, below):
+  1. the opening
+  2. the prior turns' stored transcripts
+  3. the recall message, when it travels with this turn
+  4. the new user message
+- The tool bundles (Tools per turn, below):
+  - the notebook bundle
+  - the person-information bundle
+  - the conversation-history read bundle
+  - the manual bundle
+  - the ruse_generator bundle
+  - the realm bundle, with `read_realm` among its tools, the way a realm enters
+
 ## The layers
 
 `assemble_otis_system_prompt(prose_layers, language_hint, chat_legend)` composes the system prompt in a fixed order, trimming and dropping empty sections:
@@ -32,9 +52,6 @@ The `messages` a request carries are built from four pieces, in order: a fixed *
 ## Tools per turn
 
 Tools are combined by a generic tool-bundle seam (`compose_tool_bundles`, `tool_composition.ts`): each bundle carries its tool definitions and, usually, a dispatch function; two bundles defining the same tool name is an error regardless. The conversation turn composes the notebook bundle, the person-information bundle, the conversation-history read bundle, the manual bundle, the ruse_generator bundle, and a realm bundle — the base one, except on the one intent gated to a wider roster, which composes the union of the base and gated registries instead (see `realms/realms.md`, Gated realms). The history intent's turn alone adds the conversation-history write bundle (Conversation history, below). Meet-Otis composes the notebook bundle, the person-information bundle, the base realm bundle, and its own `end_meeting` bundle — no history bundle, since a new person has no history, and no manual bundle, since the meeting is not the place for the app's own documentation. These are custom tools we write and dispatch ourselves. Anthropic's native server-side online tools (`web_search`, `web_fetch`) are different in kind — server-executed, no local dispatch — so they ride a dispatch-less bundle instead (`dispatch` is optional on `Tool_bundle`; a call to one never arrives as a `tool_use` block to route). They enter the request through the online realm, coupled with its ground-rules prose and gated by the `enable_online_mode` config flag (see `platform/model_providers.md`, Server-side online tools, and Realms below).
-
-So one conversation turn is `character + chat_legend + intent + notebook_stance` as the system prompt, the opening/replayed-turns/recall-message/new-message conversation as the messages (The conversation, above), and the notebook, person-information, conversation-history read, manual, ruse_generator, and realm tools alongside — with `read_realm` among them, the way a realm enters.
-
 The tools that write reach storage through an `Otis_tool_storage` (`src/otis/otis_tool_storage.ts`) handed to their bundle. Every turn hands them its own `Turn_write_set` (`src/otis/turn_write_set.ts`): the writes are staged, a read later in the same turn sees them, and they commit together with the turn only when it ends in a reply (`platform/data_and_storage.md`, Unsent prompts and atomic turns). A conversation turn stages notebook, person-information, and conversation-history writes. A meeting turn stages notebook and person-information writes, because it composes no history bundle.
 
 ## Realms — a tools concern
