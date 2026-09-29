@@ -68,7 +68,7 @@ Source folder: `src/otis/`.
 
 The conversation turn carries the notebook bundle, the person-information bundle, the conversation-history read bundle, the manual bundle, the ruse_generator bundle, the realm bundle, and the native code execution tool. The `talked_about` turn adds the conversation-history write bundle.
 
-Meet-Otis carries the notebook bundle, the person-information bundle, the realm bundle, and its own `end_meeting` bundle. The other bundles belong to the conversation turn: a new person has no history yet, and the meeting is about the person.
+Meet-Otis carries the notebook bundle, the person-information bundle, the realm bundle without the online realm, and its own `end_meeting` bundle. The other bundles belong to the conversation turn: a new person has no history yet, and the meeting is about the person.
 
 The app's own tools are custom tools, dispatched in the browser. The native tools run on Anthropic's servers and travel in a bundle without a dispatch function: `code_execution` on every conversation turn, and the online tools `web_search` and `web_fetch` with the online realm.
 
