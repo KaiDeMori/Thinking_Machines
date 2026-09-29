@@ -15,7 +15,7 @@ Tracks the rewrite of the files under `documentation/`, which follows `prompts/C
 - [ ] `experience/cloud_worlds_consolidation.md`
 - [ ] `experience/conversation_history.md`
 - [ ] `experience/custom_styles_plan.md`
-- [ ] `experience/interaction_loop.md`
+- [x] `experience/interaction_loop.md`
 - [ ] `experience/thinking_time.md`
 - [ ] `experience/thinking_visuals.md`
 - [ ] `experience/visuals_nomenclature.md`
