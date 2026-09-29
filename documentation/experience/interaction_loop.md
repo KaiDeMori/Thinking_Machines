@@ -4,6 +4,8 @@ How a conversation flows, once the person is on Home.
 
 ## The intent buttons
 
+Source folder: `src/otis/`.
+
 A new conversation begins with a small choice of intents — one of the few places fixed options are offered, because they set the kind of conversation, not its topic:
 
 - What do you want to learn about?
@@ -11,13 +13,13 @@ A new conversation begins with a small choice of intents — one of the few plac
 - What is currently on your mind?
 - What do you want to discuss?
 
-They are `learn_about`, `interests`, `on_your_mind`, and `discuss`. "How about music?" (`soundscape`) is the one deliberate topic among the intents, opening the listening space and letting Otis get to know the person as a listener (design in `documentation/soundscapes/Soundscapes.md`). "Need help with this place?" (`help_with_this_place`) is the one intent whose topic is the app itself rather than something to think about, and on its turn, as on every other, Otis reads the manual through `read_otis_manual` (`documentation/otis/prompt_composition.md`, The manual). All these intents are `available_intents` in `src/otis/otis_prose_layers.ts`. Clicking one selects it and loads its intent file, which shapes how Otis runs this kind of conversation.
+They are `learn_about`, `interests`, `on_your_mind`, and `discuss`. "How about music?" (`soundscape`) is the one deliberate topic among the intents, opening the listening space and letting Otis get to know the person as a listener (design in `documentation/soundscapes/Soundscapes.md`). "Need help with this place?" (`help_with_this_place`) is the one intent whose topic is the app itself rather than something to think about, and on its turn, as on every other, Otis reads the manual through `read_otis_manual` (`documentation/otis/prompt_composition.md`, The manual). All these intents are `available_intents`. Clicking one selects it and loads its intent file, which shapes how Otis runs this kind of conversation.
 
-More buttons earn their place, evaluated fresh on every render of the page (`src/otis/dynamic_intents.ts`): "What about those clouds in the sky?" (`clouds_in_the_sky`) once the cloud worlds have been watched long enough (`documentation/experience/thinking_visuals.md`, Watch time), and "What have we talked about?" (`talked_about`) once at least one conversation is stored. The checks are asynchronous — the history check counts the stored conversations in IndexedDB — and the page awaits all of them before it renders any button, so the buttons appear together.
+More buttons earn their place, evaluated fresh on every render of the page: "What about those clouds in the sky?" (`clouds_in_the_sky`) once the cloud worlds have been watched long enough (`documentation/experience/thinking_visuals.md`, Watch time), and "What have we talked about?" (`talked_about`) once at least one conversation is stored. The checks are asynchronous — the history check counts the stored conversations in IndexedDB — and the page awaits all of them before it renders any button, so the buttons appear together.
 
 ## The human initiates
 
-After the intent is chosen, the person writes the first prompt to Otis. The app offers no templates, examples, or suggestions: putting the thought into words is the first step into thinking, and the app does not take it for the person.
+After the intent is chosen, the person writes the first prompt to Otis in their own words: putting the thought into words is the first step into thinking.
 
 ## Assembling Otis
 
