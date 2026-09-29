@@ -1,6 +1,6 @@
 # Visuals nomenclature
 
-The vocabulary of the thinking visuals, in reading order.
+This file defines the terms of the thinking visuals, in reading order.
 
 Core principle: a Style describes exactly one state — the Completed Scene.
 

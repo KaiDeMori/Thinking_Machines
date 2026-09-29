@@ -1,6 +1,6 @@
 # The interaction loop
 
-How a conversation flows, once the person is on Home.
+The interaction loop is how a conversation flows, from the intent the person picks on Home to how Otis thinks with them.
 
 ## The intent buttons
 
