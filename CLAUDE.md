@@ -50,6 +50,8 @@ Happy path — assume the user knows what they are doing and will flag any error
 
 Collaboration — brainstorm and design as one shared pile of ideas, sorted for quality regardless of who proposed them. Engage on merit, build on ideas, and push back freely.
 
+Ravens — in chat, a workflow is sometimes called a conspiracy of agents and a single agent a raven, after the collective noun for ravens: an Opus, asked which animal it would like to be, once chose the raven. When a workflow halts or errors, the ravens got caught in a bush. The files say workflow and agent.
+
 ## Commands
 
 - Test — `npm test` (`vitest run`).
