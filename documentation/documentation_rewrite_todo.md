@@ -40,7 +40,7 @@ Tracks the rewrite of the files under `documentation/`, which follows `prompts/C
 ## otis/
 
 - [ ] `otis/notebook.md`
-- [ ] `otis/prompt_composition.md`
+- [x] `otis/prompt_composition.md`
 - [ ] `otis/realms/realms.md`
 - [ ] `otis/resolve_and_assemble.md`
 - [ ] `otis/ruse_generator.md`
