@@ -1,10 +1,13 @@
 # Otis — project instructions
 
-The shared minimum every session follows. Topic-specific detail lives in referenced files; read those when the task calls for them:
+The shared minimum every session follows. `documentation/INDEX.md` routes the documentation; the files under `prompts/` are routed here, each read when its task comes:
 
-- `prompts/Otis_and_registers.md` — judging Otis, and the persona-vs-technical writing registers.
-- `prompts/Project_constraints.md` — stored user data is irreplaceable, no aria.
-
+- `prompts/Otis_and_registers.md` — every task that writes: the two registers, and what reaches Otis.
+- `prompts/Project_constraints.md` — a task that touches stored data or the storage names in the code.
+- `prompts/Interface_rules.md` — a task that touches what the person sees.
+- `prompts/Workflows_and_reviews.md` — before any agent or workflow: the standard sequence, the roles, and the prompt blocks.
+- `prompts/HandOver_protocol.md` — how `Status.md` hands the work from one session to the next.
+- `prompts/Code_to_documentation_workflow.blueprint.md` — a task that rewrites a file under `documentation/`.
 ## Orientation (read first)
 
 All project knowledge lives in the workspace, never in agent memory — state, decisions, plans, and hand-overs are markdown files in this repo.
@@ -19,6 +22,8 @@ The user owns these; never do them on your own initiative:
 
 - Servers — don't launch a dev, preview, or any long-running server; build, typecheck, and test as needed, then hand over.
 - Global config — nothing outside this repo; if something seems to need a global or machine-level change, surface it and let the user do it.
+- The full test suite — run only the tests the task needs; the full suite takes up to five minutes and runs only after the user's go.
+- Agents — spawn an agent or run a workflow only after the user's go; name the agents, their models, and the reason first.
 
 ## Releases
 
@@ -34,7 +39,7 @@ Never hard-wrap prose by introducing arbitrary line breaks; let the editor soft-
 
 Brevity is king — keep answers brief and to the point; the user will ask when they want detail.
 
-Proper markdown — use real structure (headings, subheadings, paragraphs). Numbered lists only when order matters, emphasis sparingly, and never bold a line as a stand-in for a heading.
+Proper markdown — use real structure (headings, subheadings, paragraphs). Numbered lists only when order matters, letters for points labelled only so they can be answered (A, B, C), emphasis sparingly, and never bold a line as a stand-in for a heading.
 
 ## Words
 
@@ -48,6 +53,14 @@ Example: "key" varies by what kind of key it is, by provider, and by the kind of
 A deliberate removal is written "delete", in chat and in files alike.
 
 A number word that only counts items is left out: "the intents", not "the six intents"; it goes stale the day the list changes.
+
+A name promises the effect, not the mechanism: a type is named after what it guarantees.
+
+A relative name, such as "legacy" or "next release", stays out of the files; a fixed name takes its place, such as "Otis 2".
+
+A phrase nobody has defined, such as "first principles", stays out of the files.
+
+A word the project has left behind, "user" among them, is corrected where a task passes it and is never written anew. In the files for developers, "the user" names the owner of this project and stays.
 
 ## File references
 
@@ -66,18 +79,6 @@ Happy path — assume the user knows what they are doing and will flag any error
 Collaboration — brainstorm and design as one shared pile of ideas, sorted for quality regardless of who proposed them. Engage on merit, build on ideas, and push back freely.
 
 Ravens — in chat, a workflow is sometimes called a conspiracy of agents and a single agent a raven, after the collective noun for ravens: an Opus, asked which animal it would like to be, once chose the raven. When a workflow halts or errors, the ravens got caught in a bush. The files say workflow and agent.
-
-## Commands
-
-- Test — `npm test` (`vitest run`).
-- Build — `npm run build` (`tsc && vite build`, so the typecheck is folded in). For typecheck alone, run `tsc`.
-
-The other scripts (`dev`, `preview`, `launch`) start servers — the user's to run, not yours.
-
-## Testing
-
-A full test-suite run can take up to 5 minutes!
-Only run the necessary tests. If you want to run the full suite you must ask the user first.
 
 ## Environment
 

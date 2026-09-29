@@ -20,7 +20,7 @@ That is our baseline detection.
 
 ## DB and localstorage
 
-out of scope. We do not plan to change the shapes in the near future. DB and localstorage migration will get their dedicated milestone once the need is there.
+out of scope. We do not plan to change the shapes in the near future. DB and localstorage upgrade handlers will get their dedicated milestone once the need is there.
 
 ## What then?
 

@@ -39,6 +39,8 @@ Source and tests are never one agent. An agent that owns both makes an old asser
 - In Documentation: writes every statement the plan's section Documentation names, following `documentation/INDEX.md`, section "Conventions".
 - In Close: decides on a human test, sets the step's state, and updates `Status.md`.
 - Owns the milestone file, `Status.md`, and `documentation/`. No agent edits any of them.
+- Reasons from the code, `documentation/`, and the user, never from tests: tests are written after the code, and they are its output, never its specification.
+- Renames only a symbol the user asked it to rename. A requested rename covers every reference, the tests, and the documentation.
 
 ### Planner — Opus
 

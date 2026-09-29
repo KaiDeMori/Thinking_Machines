@@ -24,7 +24,7 @@ Source: `package.json`, `vite.config.ts`, `tsconfig.json`, and `scripts/`.
 
 The app is a TypeScript project, type-checked by `tsc` and bundled by Vite. `npm run build` runs the type check first and bundles only when it passes. The result is a static site with relative paths, so it can be served from any path. Before every build and every start of the dev server, a script converts the PNG sources of the visual representations and the thinking visuals under `assets/` into AVIF files under `generated/`, re-encoding only the images that changed.
 
-`npm run dev` starts the dev server. `npm run launch` builds first, then starts the dev server and opens it in a dedicated Chrome profile.
+`npm run dev` starts the dev server, and `npm run preview` serves the built site. `npm run launch` builds first, then starts the dev server and opens it in a dedicated Chrome profile.
 
 Beside the app, the build emits the manual as one self-contained HTML file, `Otis_Manual.html`, and the dev pages under `src/dev/`. The bundle carries these libraries: the Anthropic SDK, the libraries of the markdown pipeline (Markdown rendering), and fflate, the zip library behind the Backup.
 

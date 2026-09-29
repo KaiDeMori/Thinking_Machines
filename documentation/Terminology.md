@@ -1,6 +1,6 @@
 # Terminology
 
-The terms of the project, one word for one thing. Each entry fixes one term: the term, its identifier where the code carries one, and its definition. Code, documentation, notes, and prompts use a term defined here with exactly this meaning. Common abbreviations like BYOK, DB, JS need no definition.
+The terms of the project, one word for one thing. A new term is given only to a new thing, and it is built from words the files already use. Each entry fixes one term: the term, its identifier where the code carries one, and its definition. Code, documentation, notes, and prompts use a term defined here with exactly this meaning. Common abbreviations like BYOK, DB, JS need no definition.
 
 
 ## Otis 1
@@ -46,6 +46,10 @@ A file mentioned in a document other than by a link, for example `documentation/
 ## Release
 
 A build put on the server by hand, with its own version. A version is released when it is put on the server, and each version number is higher than the one before. The commit it comes from receives the annotated tag `otis_<version>` (`CLAUDE.md`, Releases), and the release of Otis 2 is recorded in `Status.md`, Release of Otis 2.
+
+## Update
+
+The arrival of a new release in a browser that runs an older one: the client version in the browser is below the version the server announces. When the release changes a stored shape, its upgrade handler moves the stored data with it. "Upgrade" names only that handler, after the IndexedDB API's name for the step.
 
 ## Storage prefix, `otis_dio_`
 

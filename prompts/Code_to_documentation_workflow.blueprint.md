@@ -15,6 +15,7 @@ The code is almost complete, and the documentation is not. So the documentation 
 - Claude reads a file under `src/` only with the user's permission for that one file. An agent reads the code instead (Filling a TBD chapter).
 - A documentation file may name a folder under `src/`, never a file.
 - A documentation file states only correct behaviour. A wrong or misleading statement is worse than no statement.
+- A documentation file states no purpose the code does not state. A guard is described by what it guards against, and everything else is out of scope.
 - A statement that explains how something is not done is raised in the chat and discussed. Its wording is then adjusted, or it is deleted.
 - A chapter whose subject is not implemented says "Not implemented."
 - A list is introduced without its count: "these libraries", never "three libraries".
