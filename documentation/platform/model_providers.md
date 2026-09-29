@@ -102,7 +102,7 @@ Coupled, never bare. The online tools travel with a governing realm: the ground-
 
 ## Server-side code execution
 
-`code_execution` runs code in a sandbox on Anthropic's side, so Otis computes numbers exactly. Its tool type is declared in `code_execution_native_tools`; the app sends only the name and the type, and the description Otis reads is Anthropic's own. It travels in a dispatch-less bundle, like the online tools, and the conversation turn alone carries it (`documentation/otis/prompt_composition.md`, Tools per turn).
+`code_execution` runs code in a sandbox on Anthropic's side, so Otis computes numbers exactly. Its tool type is declared in `code_execution_native_tools`; the app sends only the name and the type, and the description Otis reads is Anthropic's own. It travels in a dispatch-less bundle, like the online tools, and the conversation turn alone carries it.
 
 ## Documents intake (planned)
 

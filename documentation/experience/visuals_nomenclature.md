@@ -26,11 +26,11 @@ The one key that presses a shelf button on the waiting screen: fixed for a shipp
 
 ## Panel
 
-One surface of the in-visual tuning UI, owned by a world. The cloud worlds have the Meadow panel (top-left corner), the Clouds panel (bottom-right corner), and the actions panel (top edge, centered). The Meadow panel and the Clouds panel are the settings panels.
+One surface of the controls a world shows over its scene, owned by the world. The cloud worlds have the Meadow panel (top-left corner), the Clouds panel (bottom-right corner), and the actions panel (top edge, centered). The Meadow panel and the Clouds panel are the settings panels.
 
 ## Friendly controls and expert controls
 
-The two sets of a settings panel's controls: the friendly controls are a small hand-picked subset, the expert controls are the rest of the panel's group. `E` toggles the world's expert flag, which shows or hides the expert controls of all the world's panels at once and persists per world.
+The two sets of a settings panel's controls: the friendly controls are a small hand-picked subset, the expert controls are the rest of the panel's controls. `E` toggles the world's expert flag, which shows or hides the expert controls of all the world's panels at once and is stored per world.
 
 ## Pace
 
