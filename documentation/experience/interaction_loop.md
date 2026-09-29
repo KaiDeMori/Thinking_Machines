@@ -15,7 +15,7 @@ A new conversation begins with a small choice of intents — one of the few plac
 
 They are `learn_about`, `interests`, `on_your_mind`, and `discuss`. "How about music?" (`soundscape`) is the one deliberate topic among the intents, opening the listening space and letting Otis get to know the person as a listener. "Need help with this place?" (`help_with_this_place`) is the one intent whose topic is the app itself rather than something to think about; on its turn, as on every other, Otis carries `read_otis_manual`, the tool that returns the whole manual. All these intents are `available_intents`. Clicking one selects it, and its intent file becomes the intent layer of the system prompt, which shapes how Otis runs this kind of conversation.
 
-More buttons earn their place, evaluated fresh on every render of the page: "What about those clouds in the sky?" (`clouds_in_the_sky`) once the cloud worlds have been watched long enough, and "What have we talked about?" (`talked_about`) once at least one conversation is stored. The checks are asynchronous — the history check counts the stored conversations in IndexedDB — and the page awaits all of them before it renders any button, so the buttons appear together.
+"What have we talked about?" (`talked_about`) shows once at least one conversation is stored, checked fresh on every render of the page. The check is asynchronous — it counts the stored conversations in IndexedDB — and the page awaits it before it renders any button, so the buttons appear together.
 
 ## The human initiates
 

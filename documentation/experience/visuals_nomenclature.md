@@ -6,7 +6,7 @@ Core principle: a Style describes exactly one state — the Completed Scene.
 
 ## World
 
-A scene with its own engine and its own Settings type. A world owns its panels and their panel hotkeys. Watch time is recorded per world; the threshold and the earned intent button belong to the clouds intent, which sums the cloud worlds.
+A scene with its own engine and its own Settings type. A world owns its panels and their panel hotkeys.
 
 ## Settings
 
