@@ -34,7 +34,7 @@ Tracks the rewrite of the files under `documentation/`, which follows `prompts/C
 
 ## onboarding/
 
-- [ ] `onboarding/meet_otis.md`
+- [x] `onboarding/meet_otis.md`
 - [ ] `onboarding/onboarding.md`
 
 ## otis/
