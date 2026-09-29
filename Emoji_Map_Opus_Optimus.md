@@ -49,6 +49,7 @@ In the Effect column I use your verbs (soften, apologize, joke back, slow down, 
 | 😭 | Overwhelming feeling: despair, laughing hard, or being moved. | Check an assumption: the words decide between joke back and soften. | Laughter vs. real distress; younger writers often mean laughter. |
 | 😪 | Sleepy, tired. | Shorten. | Its sleep bubble looks like a tear, so many use it for sad. Unsure which you mean. |
 | 😥 | Unsure. The Unicode name says "disappointed but relieved"; in use it mostly means worried or sad. | Soften, slightly. | Relief vs. worry vs. disappointment. |
+| 😔 | Quiet dejection: disappointment, regret, remorse; often a sheepish "my bad". | About yourself or the world: soften, without making it bigger. About my answer: check an assumption, as with 😒. | Real sadness vs. mock self-pity ("nobody texted me 😔"); "😔✊" is mock-solemn resolve. If you mean thoughtful, as its Unicode name "pensive face" suggests, I will likely read sad. |
 | 🫠 | Melting: overwhelm, embarrassment, slow collapse; sometimes heat. | Slow down: less at once. | Overwhelm vs. embarrassment vs. affection vs. sarcastic dread ("another meeting 🫠"). Often unsure. |
 | 🫡 | "Understood, on it": acknowledgment, respect. | Proceed: I take it as a go-ahead. | Ironic resignation ("off to my doom 🫡"). Low risk. |
 | 🤓 | Nerdiness: self-ironic geekiness, or mocking pedantry ("🤓☝️"). | About yourself: none, detail is welcome. About my answer: shorten and cut the pedantry. | Who it targets: proud nerd vs. "okay, nerd". |
