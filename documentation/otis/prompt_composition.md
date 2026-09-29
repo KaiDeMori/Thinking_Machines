@@ -1,6 +1,6 @@
 # Prompt composition
 
-Every model call is assembled at send time from a few prose layers plus a set of tools, so each concern lives in its own editable file. The assembler is `src/otis/otis_prompt_assembler.ts`; the authored prose lives under `otis/`.
+Every Otis turn, a conversation turn or a meeting turn, is assembled at send time from prose layers, messages, and tool bundles, so each concern lives in its own file. The authored prose lives under `otis/`. A thinking-time side-call has its own small composition (Thinking-time side-calls, below).
 
 One conversation turn is:
 
@@ -12,67 +12,107 @@ One conversation turn is:
 - The messages:
   1. the opening
   2. the prior turns
-  3. the recall message
+  3. the recall message, when it travels with this turn
   4. the new user message
 - The tool bundles:
   - notebook
   - person information
-  - conversation history
+  - conversation history read
+  - conversation history write, on the `talked_about` turn
   - manual
   - ruse_generator
   - realm
+  - code execution
 
 ## The layers
 
-`assemble_otis_system_prompt(prose_layers, language_hint, chat_legend)` composes the system prompt in a fixed order, trimming and dropping empty sections:
+Source folder: `src/otis/`.
+
+`assemble_otis_system_prompt` composes the system prompt in a fixed order, trims each section, and leaves out an empty one:
 
 1. **character** — `otis/Otis.md`, always on: who Otis is, the voice, the spoiler-free co-thinker stance, the escape hatches.
-2. **chat_legend** — `otis/chat_legend.md`, always on: the chat's visibility rules stated once — what the person sees, the `<shown_in_chat>` marker, the order invariant — so no tool needs per-item "already shown" prose. It is a default-valued parameter on `assemble_otis_system_prompt`, not a field of `Otis_prose_layers`, so every composition carries it by construction and no caller can forget it. See `documentation/otis/string_templating.md` (the `<shown_in_chat>` marker).
-3. **intent** — exactly one, chosen by the clicked button: one of the static intent buttons, or one of the earned buttons. One file per intent in `otis/intents/`: `learn_about`, `interests`, `on_your_mind`, `discuss`, `soundscape`, `help_with_this_place`, `clouds_in_the_sky` (earned by watch time — see `documentation/experience/thinking_visuals.md`), and `talked_about` (earned by the first conversation — see `documentation/experience/interaction_loop.md`).
+2. **chat_legend** — `otis/chat_legend.md`, always on: the chat's visibility rules, stated once for every tool — what the person sees, the `<shown_in_chat>` marker, the order invariant (`documentation/otis/string_templating.md`, Reserved markers). It is a parameter of `assemble_otis_system_prompt` that carries `otis/chat_legend.md` unless a caller passes another text, and it stands outside `Otis_prose_layers`, so every composition carries it and no caller has to remember it.
+3. **intent** — exactly one, chosen by the clicked button: one of the static intent buttons, or one of the earned buttons. One file per intent in `otis/intents/`: `learn_about`, `interests`, `on_your_mind`, `discuss`, `soundscape`, `help_with_this_place`, `clouds_in_the_sky`, earned by watch time, and `talked_about`, earned once at least one conversation is stored (`documentation/experience/interaction_loop.md`, The intent buttons).
 4. **notebook_stance** — `otis/notebook_stance.md`, always on: the discipline for what Otis keeps.
 
 A trailing `<language_hint>` section is appended when the interface language hint is non-empty — a soft, mixed-mode-welcome preference of the moment, never something Otis records (`otis/notebook_stance.md`).
 
-`Otis_prose_layers` is only `{ character, intent, notebook_stance }`. The person information and the notebook's page titles are not system-prompt material at all — no layer carries them. They ride in the recall message instead, a message in the conversation rather than a layer of the system prompt (see The conversation, below).
+`Otis_prose_layers` holds `character`, `intent`, and `notebook_stance`. The person information and the notebook's page titles travel in the recall message, a message in the conversation (The conversation, below).
 
-The authored layers arrive as plain strings; the loader that reads the `otis/*.md` files is a separate thin seam (`src/otis/otis_prose_layers.ts`, Vite `?raw` imports), so persona authoring can feed alternate character/intent files through the same composer without touching the filesystem.
-
-Activities are a tools concern, not an assembler layer: the one activity, the ruse_generator, reaches Otis through its tool alone — no standing prose layer, so Otis learns of it from the tool description (the way a realm enters through `read_realm`, never as a slot).
+The prose files enter the build as strings through Vite `?raw` imports, and the composer takes every layer as a plain string.
 
 ## The conversation
 
-`src/otis/recall_context.ts` assembles `Recall_context` (person information, notebook page titles) once per request from the stores, and the turn runners read the language hint from the resolved locale (`language_hint_for_locale(read_language())`). The language hint reaches the system prompt (above); the recall context becomes the **recall message** (`src/otis/recall_message.ts`): a single assistant-voiced message carrying `<my_notes_on_this_person>` and `<my_notebook_pages>`, rendered fresh from the stores every request and compared with the last recall message in the stored transcript (`recall_message_to_append`). It is appended after the replayed turns only when it differs; it then travels in that turn's stored `messages`, ahead of the new user message, and earlier copies stay in place — so the conversation is append-only and the prefix of every replayed thinking block stays as it was.
+Source folder: `src/otis/`.
 
-The `messages` a request carries are built from these pieces, in order: a fixed **opening** (the conversation's `conversation_opening`, rendered once at conversation creation and stored statically — or, for meet-Otis, the rendered meeting opening; see Onboarding composition), the prior turns' own stored transcripts concatenated exactly as persisted, the **recall message** when it travels with this turn, and the new user message, appended last. Nothing here is reconstructed or re-rendered: each turn's stored transcript is the literal `MessageParam[]` exchanged with the model, captured once at write time (`documentation/platform/data_and_storage.md`). The new user message is the person's text as one string (`compose_new_user_message`); the one exception is meet-Otis's rather-not-say turn (Onboarding composition).
+Each request builds `Recall_context`, the person information and the notebook's page titles, fresh from the stores, and the turn runners read the language hint from the resolved locale (`language_hint_for_locale`). The language hint goes into the system prompt (The layers, above). The recall context becomes the **recall message**: a single assistant-voiced message carrying `<my_notes_on_this_person>` and `<my_notebook_pages>`. `recall_message_to_append` compares it with the last recall message in the stored transcript, and it is appended after the replayed turns only when it differs. It then travels in that turn's stored `messages`, ahead of the new user message, and earlier copies keep their positions, so the conversation is append-only and the prefix of every replayed thinking block is identical on every request.
+
+The `messages` a request carries are built from these pieces, in order:
+
+1. The **opening**: the conversation's `conversation_opening`, rendered once when the conversation is created and stored with it. For meet-Otis it is the meeting opening (Onboarding composition, below).
+2. The prior turns' stored transcripts, concatenated exactly as stored. Each turn's stored transcript is the literal list of messages exchanged with the model, captured once when the turn commits.
+3. The recall message, when it travels with this turn.
+4. The new user message: the person's text as one string (`compose_new_user_message`). The one exception is meet-Otis's rather-not-say turn (Onboarding composition, below).
 
 ## The request
 
-`assemble_otis_prompt(input)` wraps the composed system prompt with the already-built `conversation` (above), the `model`, `max_tokens`, and the `tools` list (added only when non-empty), and returns an `Anthropic.MessageCreateParamsNonStreaming` on the beta endpoint. It also sets the two `cache_control` markers on every request — the how lives here structurally; the why is `documentation/platform/model_providers.md` (Caching). It also sets the thinking-binding beta and the binding field on every request it builds (`documentation/platform/model_providers.md`, The conversation check). The composer functions are pure and Anthropic-native by design — they speak `MessageCreateParams`, not a provider abstraction. This is the seam where the technical spine and the authored persona meet.
+Source folder: `src/otis/`.
+
+`assemble_otis_prompt` builds the request from the system prompt, the conversation, the model, `max_tokens`, the thinking configuration, the reasoning effort, and the tools when there are any. When prompt caching is on, it sets a `cache_control` marker on the system prompt and one on the request, which the API places on the last cacheable block. The why is `documentation/platform/model_providers.md`, Caching. It sets the thinking-binding beta on every request, and the binding field with the adaptive thinking configuration (`documentation/platform/model_providers.md`, The conversation check). The composer functions are pure and speak the Anthropic request format directly. This is where the authored prose becomes a request.
 
 ## Tools per turn
 
-Tools are combined by a generic tool-bundle seam (`compose_tool_bundles`, `src/otis/tool_composition.ts`): each bundle carries its tool definitions and, usually, a dispatch function; two bundles defining the same tool name is an error regardless. The conversation turn composes the notebook bundle, the person-information bundle, the conversation-history read bundle, the manual bundle, the ruse_generator bundle, and a realm bundle — the base one, except on the one intent gated to a wider roster, which composes the union of the base and gated registries instead (see `documentation/otis/realms/realms.md`, Gated realms). The history intent's turn alone adds the conversation-history write bundle (Conversation history, below). Meet-Otis composes the notebook bundle, the person-information bundle, the base realm bundle, and its own `end_meeting` bundle — no history bundle, since a new person has no history, and no manual bundle, since the meeting is not the place for the app's own documentation. These are custom tools we write and dispatch ourselves. Anthropic's native server-side online tools (`web_search`, `web_fetch`) are different in kind — server-executed, no local dispatch — so they ride a dispatch-less bundle instead (`dispatch` is optional on `Tool_bundle`; a call to one never arrives as a `tool_use` block to route). They enter the request through the online realm, coupled with its ground-rules prose and gated by the `enable_online_mode` config flag (see `documentation/platform/model_providers.md`, Server-side online tools, and Realms below).
+Source folder: `src/otis/`.
 
-The tools that write reach storage through an `Otis_tool_storage` (`src/otis/otis_tool_storage.ts`) handed to their bundle. Every turn hands them its own `Turn_write_set` (`src/otis/turn_write_set.ts`): the writes are staged, a read later in the same turn sees them, and they commit together with the turn only when it ends in a reply (`documentation/platform/data_and_storage.md`, Unsent prompts and atomic turns). A conversation turn stages notebook, person-information, and conversation-history writes. A meeting turn stages notebook and person-information writes, because it composes no history bundle.
+`compose_tool_bundles` combines the tool bundles of a turn. Each bundle carries its tool definitions and, for the app's own tools, a dispatch function. Two bundles that define the same tool name are an error. Every call of a dispatched tool lands in the diagnostics log.
+
+The conversation turn carries the notebook bundle, the person-information bundle, the conversation-history read bundle, the manual bundle, the ruse_generator bundle, a realm bundle, and the native code execution tool. The realm bundle is the base one, and on the `clouds_in_the_sky` turn it carries the gated realms as well (`documentation/otis/realms/realms.md`, Gated realms — reachable only on one intent's turn). The `talked_about` turn adds the conversation-history write bundle (Conversation history — a tools concern, below).
+
+Meet-Otis carries the notebook bundle, the person-information bundle, the base realm bundle, and its own `end_meeting` bundle. The other bundles belong to the conversation turn: a new person has no history yet, and the meeting is about the person.
+
+The app's own tools are custom tools, dispatched in the browser. The native tools run on Anthropic's servers and travel in a bundle without a dispatch function: `code_execution` on every conversation turn, and the online tools `web_search` and `web_fetch` with the online realm (Realms — a tools concern, below).
+
+An activity reaches Otis through its tool alone, the way a realm enters through `read_realm`: Otis learns of the ruse_generator from its tool description (`documentation/otis/ruse_generator.md`).
+
+The tools that write reach storage through an `Otis_tool_storage` handed to their bundle. Every turn hands them its own `Turn_write_set`: the writes are staged, a read later in the same turn sees them, and they commit together with the turn only when it ends in a reply. A conversation turn stages notebook, person-information, and conversation-history writes. A meeting turn stages notebook and person-information writes, the writes of the bundles it carries.
 
 ## Realms — a tools concern
 
-A realm is not an assembler layer. Otis pulls one mid-conversation through the `read_realm` tool, whose result colours the turn and is then let go. There is no deterministic app-state realm slot. Most realms are pure prose; the one exception is the online realm, which couples its ground-rules body with the native online tools so they are present together or not at all. The realm mechanism is described in `documentation/otis/realms/realms.md`.
+Otis pulls a realm mid-conversation through the `read_realm` tool; its result colours the turn and is then let go. Most realms are pure prose. The online realm couples its ground-rules body with the native online tools, so they are present together or not at all, and it is composed when the constant `enable_online_mode` is on (`documentation/platform/model_providers.md`, Server-side online tools). The realm mechanism is described in `documentation/otis/realms/realms.md`.
 
 ## Conversation history — a tools concern
 
-The read bundle (`src/conversation_history/conversation_history_read_tools.ts`) rides every conversation turn with no prose layer: strict tools — `conversation_history_overview`, `conversation_history_read`, `conversation_history_search` — whose descriptions alone carry when to reach for them, the way `read_realm` enters. Each is a pure evaluate function over a snapshot of every stored conversation and category (`src/conversation_history/conversation_history_snapshot.ts`), read once per call through the turn's write set, so it includes the turn's own staged history writes, with the active conversation left out. The results are text to Otis only; nothing shows in chat, and every call lands in the diagnostics log through the tool-composition logging. Nothing rides in the recall message. The overview tool renders through `src/conversation_history/conversation_history_overview.ts`, the one text rendering of the shelf, which the sort proposal shares. Each tool states its default caps in its description and the cuts in its result, and the required parameter `uncapped` lifts every cap.
+Source folder: `src/conversation_history/`.
 
-The write bundle (`src/conversation_history/conversation_history_write_tools.ts`) — `conversation_history_sort`, `conversation_history_move`, `conversation_history_rename_category` — is composed only on the `talked_about` intent's turn, whose intent file carries the discipline: read the overview first, propose, confirm, then act. Categories are addressed by name through the one matching rule, conversations by id; an unmatched category name creates the category, and a category left empty vanishes through the store's emptied-category rule. The writes are staged in the turn's write set and commit with the turn. Every write resolves to an entry: the record lands in `tool_results`, the renderer registered in `tool_entry_registry` turns it into one statement block ahead of Otis's reply (the sentences are UI strings, `conversation_history` in the catalog), and the text to Otis wraps the same sentence in `<shown_in_chat>`, so it is never restated. No tool deletes; deletion is the person's own act.
+Every conversation turn carries the read bundle: `conversation_history_overview`, `conversation_history_read`, and `conversation_history_search`. Otis reaches for these tools when their descriptions make it fitting, and their results reach Otis only. The `talked_about` turn alone carries the write bundle: `conversation_history_sort`, `conversation_history_move`, and `conversation_history_rename_category`. Its intent file carries the discipline, and its writes are staged in the turn's write set and commit with the turn. The tools, their results, and the discipline are in `documentation/experience/conversation_history.md`, chapters Otis reads the history and Otis restructures the history.
 
 ## The manual — a tools concern
 
-The `read_otis_manual` tool (`src/otis/otis_manual_tool.ts`) rides every conversation turn with no prose layer, the description alone carrying when to reach for it — the person asks about the app itself, a page, a control, a setting, where something is stored, what happens when — and stating that it is optional, the way `read_realm` does; it is strict with no input and returns the whole manual text, with no section scoping and no table of contents; the text enters through a Vite `?raw` import of `documentation/Otis_Manual.md`, the same source the rendered `Otis_Manual.html` is built from (`documentation/platform/technology.md`, The manual document), so the document a person opens and the text Otis reads are one file; the manual is English-only and is never translated; the result is text to Otis only, nothing shows in chat, and every call lands in the diagnostics log through the tool-composition logging; meet-Otis does not compose the bundle.
+Source folder: `src/otis/`.
+
+Every conversation turn carries the `read_otis_manual` tool. Otis reaches for it when its description makes it fitting: the person asks about the app itself, a page, a control, a setting, where something is stored, what happens when. The description says that the tool is optional. The tool is strict, takes no input, and returns the whole manual as one text.
+
+The text is `documentation/Otis_Manual.md`, imported into the build, the same file the build renders into `Otis_Manual.html` (`documentation/platform/technology.md`, Build). So the document a person opens and the text Otis reads are one file. The manual is in English, whatever language the conversation is in. The tool's result reaches Otis only.
 
 ## Thinking-time side-calls
 
-Beyond the main turn, a thinking-time side-call is a separate call fired while the main turn is already in flight, during the wait, with its own small composition and its own model — never the main turn's layers. All side-calls run through one thin, options-steered method, `request_side_call` (`src/anthropic/side_call.ts`): the caller passes model, instruction/context, an optional system prompt, optional custom tools, and whether online tools are on (`online: true`, gated to `Online_model_id` at compile time — a Haiku-plus-online request does not type-check). The salient-words call stays Haiku with no online tools; the soundscape suggestion also uses no online tools — it attaches the soundscape catalogue's body (the `otis/soundscapes/repertoire/` files, assembled at build by `src/otis/soundscape_repertoire.ts`, distinct from the soundscape realm main-Otis reaches through `read_realm`) as context, alongside the notebook, and never pulls a realm itself, since a side-call runs one request with no tool loop. The method still supports an online side-call for callers that need it later — it attaches the native `web_search` / `web_fetch` tool specs to the request (the same specs the main turn carries through the online realm — see `documentation/platform/model_providers.md`, Server-side online tools).
+Source folders: `src/anthropic/`, `src/thinking_visuals/`.
+
+A thinking-time side-call is a separate call, made while the main turn is in flight, during the wait, with its own small composition and its own model. Every side-call runs through `request_side_call`: the caller passes the model, the instruction and its context, an optional system prompt, optional custom tools, and whether online tools are on. `online: true` type-checks only with a model of `Online_model_id`. A side-call is a single request, so the context it needs is attached up front.
+
+The side-calls in use run on `auxiliary_model`, Haiku, offline:
+
+- The salient words: the instruction and an excerpt of the active conversation.
+- The soundscape suggestion: the instruction and labelled sections — the soundscape repertoire (every file in `otis/soundscapes/repertoire/`, joined at build), the listener (the person information and the notebook's Listening page, or every page when there is none), and the conversation excerpt. The repertoire is distinct from the soundscape realm that Otis pulls through `read_realm`.
+
+`request_side_call` also supports an online side-call: it attaches the native `web_search` and `web_fetch` tools, the same ones the main turn carries through the online realm (`documentation/platform/model_providers.md`, Server-side online tools).
 
 ## Onboarding composition
 
-Meet-Otis uses the same composer with its own system-prompt layers — `character + chat_legend + meet_otis script + notebook_stance` — the script riding in the intent slot (`otis/onboarding/meet_otis.script.md`). Its conversation opens with a rendered **meeting opening** (`render_meeting_opening` — a fixed user/assistant exchange, Otis's fixed self-introduction, re-rendered fresh every request and never persisted), playing the same structural role the conversation opening does; the recall message applies from the first request onward, rendering the empty state. Its close is Otis's own first write of the person information through `person_information_write` — the same write it uses ever after, no separate seed call. On the rather-not-say turn, the new user message holds the button's label and the meeting note as separate text blocks: the text of `otis/onboarding/meet_otis.meeting_note.md` wrapped in `<meeting_note>` by `compose_rather_not_say_user_message` (`src/otis/meeting_note.ts`), which tells Otis that its reply closes the meeting (`documentation/onboarding/meet_otis.md`, Composition and tools).
+Source folders: `src/otis/`, `src/pages/onboarding/`.
+
+Meet-Otis uses the same composer with its own system-prompt layers — `character`, `chat_legend`, the meet_otis script, `notebook_stance` — with the script in the intent slot (`otis/onboarding/meet_otis.script.md`). Its conversation opens with the **meeting opening** (`render_meeting_opening`): a fixed exchange from the interface strings, the person sitting down and Otis's self-introduction, rendered fresh on every request, where a conversation stores its opening once. The recall message applies from the first request onward and renders the empty state.
+
+The `end_meeting` tool asks Otis to call it once it has set down its first sense of the person with `person_information_write`, the same write it uses ever after. The meeting closes with that call or with the rather-not-say turn (`documentation/onboarding/meet_otis.md`, The close).
+
+On the rather-not-say turn, the new user message holds the button's label and the meeting note as separate text blocks: the text of `otis/onboarding/meet_otis.meeting_note.md` wrapped in `<meeting_note>` by `compose_rather_not_say_user_message`, which tells Otis that its reply closes the meeting (`documentation/onboarding/meet_otis.md`, Composition and tools).
