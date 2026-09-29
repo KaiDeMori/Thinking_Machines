@@ -45,6 +45,7 @@ A deliberate removal is written "delete", in chat and in files alike.
 - Filesystem paths in docs: backtick-fenced literal. Example: `documentation/INDEX.md`
 - Markdown links only for real external URLs.
 - Exception: chat replies use markdown links (IDE renders them clickable).
+- In chat, a passage of a file is shown as a link to its line range instead of a quote, for example `[thinking_visuals.md:97-99](documentation/experience/thinking_visuals.md#L97-L99)`.
 
 ## Working style
 
