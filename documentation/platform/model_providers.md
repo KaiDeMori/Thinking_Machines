@@ -100,6 +100,10 @@ Gated by one hand-edited config flag, `enable_online_mode` (default `true`, not 
 
 Coupled, never bare. The online tools travel with a governing realm: the ground-rules prose and the tool specs are composed as one unit, so the request can never hold the tools without the rules that discipline them (see `otis/realms/realms.md`, the online realm). Consent is soft-prose — the realm body tells Otis to go online only when the person asks it to or wants a citation, and to ask first; followed, not enforced. Per-search hard consent is impossible for server-side tools anyway (they execute before the app sees them), so the config flag is the only hard on/off.
 
+## Server-side code execution
+
+`code_execution` runs code in a sandbox on Anthropic's side, so Otis computes numbers exactly. Its tool type is declared in `code_execution_native_tools`; the app sends only the name and the type, and the description Otis reads is Anthropic's own. It travels in a dispatch-less bundle, like the online tools, and the conversation turn alone carries it (`documentation/otis/prompt_composition.md`, Tools per turn).
+
 ## Documents intake (planned)
 
 Two native paths, neither built: upload a file (PDF, image, markdown, text) via the Files API (upload once, reference by `file_id`), and provide a URL that the model retrieves with `web_fetch`. Claude reads PDFs and images directly. The only acceptable limits are gentle silly-mistake safeguards (a size or character cap); the app does not defend against the person.
