@@ -19,7 +19,6 @@ The binding rules for writing `documentation/Otis_Manual.md`, the manual the per
 ## Vocabulary
 
 - The manual's established vocabulary is binding, and the glossary is its source.
-- Never introduce a new term in passing.
 - The plain strong verb beats the softer phrase: `deletes`, not `is given up`.
 
 ## Typography and markup
