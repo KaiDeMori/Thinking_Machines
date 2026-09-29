@@ -119,3 +119,7 @@ maybe we will add an email later, for now it's just a "copy" text button (And th
 
 Should we give Otis the exact URL its hosted at?
 We would inject it, based on an environment variable, during build.
+
+# code_execution
+
+should we give Otis a *hint* about Kopfrechnen?
