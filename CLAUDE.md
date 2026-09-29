@@ -8,6 +8,7 @@ The shared minimum every session follows. `documentation/INDEX.md` routes the do
 - `prompts/Workflows_and_reviews.md` — before any agent or workflow: the standard sequence, the roles, and the prompt blocks.
 - `prompts/HandOver_protocol.md` — how `Status.md` hands the work from one session to the next.
 - `prompts/Code_to_documentation_workflow.blueprint.md` — a task that rewrites a file under `documentation/`.
+
 ## Orientation (read first)
 
 All project knowledge lives in the workspace, never in agent memory — state, decisions, plans, and hand-overs are markdown files in this repo.
