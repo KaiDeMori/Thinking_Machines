@@ -44,7 +44,6 @@ If a language is ever split, for example Spanish into Peninsular and Mexican Spa
 - `tool_results`
 - `unsent_prompts` – one string entry per conversation; any string is a valid unsent prompt, so nothing about it can fail to parse
 - `usage_records` – vaulted by the documented decision that a corrupt ledger must not stay invisible
-- `watch_time_by_world` – earned, not chosen
 
 ### Unvaulted
 
