@@ -36,13 +36,25 @@ Brevity is king — keep answers brief and to the point; the user will ask when 
 
 Proper markdown — use real structure (headings, subheadings, paragraphs). Numbered lists only when order matters, emphasis sparingly, and never bold a line as a stand-in for a heading.
 
-A number word that only counts items is left out: "the intents", not "the six intents"; it goes stale the day the list changes.
+## Words
+
+The more things a word can mean on its own, the more words it needs beside it. Judge along how many independent axes the word varies; each companion fixes one axis, until exactly one reading is left.
+
+Example: "key" varies by what kind of key it is, by provider, and by the kind of key at that provider. "OpenAI admin API key" fixes all three. "Admin API key" leaves the provider open, and a reader lands on Anthropic.
+
+- Wrong: "An admin key is sorted into `OpenAI_API_key`."
+- Correct: "An OpenAI admin API key is sorted into `OpenAI_API_key`."
 
 A deliberate removal is written "delete", in chat and in files alike.
 
-## File references in docs
+A number word that only counts items is left out: "the intents", not "the six intents"; it goes stale the day the list changes.
+
+## File references
 
 - Filesystem paths in docs: backtick-fenced literal. Example: `documentation/INDEX.md`
+- A doc names another file only as content, never as a pointer to more; the index routes the reader.
+  - Correct: "The character layer is `otis/Otis.md`."
+  - Wrong: "(see `documentation/otis/realms/realms.md`)"
 - Markdown links only for real external URLs.
 - Exception: chat replies use markdown links (IDE renders them clickable).
 - In chat, a passage of a file is shown as a link to its line range instead of a quote, for example `[thinking_visuals.md:97-99](documentation/experience/thinking_visuals.md#L97-L99)`.
