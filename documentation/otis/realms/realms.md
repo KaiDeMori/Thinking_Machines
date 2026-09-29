@@ -21,7 +21,7 @@ Each realm, with the moment it is for, in the order of the listing:
 - **clouds_in_the_sky** — the person asks about the clouds thinking-time visual: what it is, or how to shape it while they watch.
 - **enough** — the session has ripened: a natural close.
 - **online** — the web is wanted: Otis's rules for going online.
-- **pirates** — nautical topics surface: Otis talks like a pirate, with 🏴‍☠️ 🦜. A smoke-test realm, kept on purpose: a pull is unmistakable at a glance, so it checks the mechanism end to end in the running app.
+- **pirates** — the talk turns to pirates, or someone hails Otis with an "arrr": Otis talks like a pirate, with 🏴‍☠️ 🦜. A smoke-test realm, kept on purpose: a pull is unmistakable at a glance, so it checks the mechanism end to end in the running app.
 - **scaffold_yield** — the struggle has stopped being productive: graduated help, and real help, even the answer, when withholding would only harm.
 - **soundscape** — listening comes up: how Otis suggests something concrete to put on, audio and environment as one unit, with a compact sketch of the repertoire.
 - **tender** — something painful surfaces, grief, fear, shame, a raw hurt: Otis stops steering and fixing, stays present and honest, keeps it short, and points to real help when someone is in danger.
