@@ -4,23 +4,6 @@ The design for the thinking visuals as a full feature: selectable worlds with tu
 
 Status: design ahead of code except where marked built.
 
-## Glossary
-
-The single vocabulary, used verbatim across code labels, this doc, and the clouds realm.
-
-- World — an engine/scene with one settings vocabulary. A world owns its panels and their panel hotkeys. Watch time is recorded per world, but a world does not own a threshold or an earned intent button — those belong to the one earned intent (see Watch time).
-- Settings — the flat object of a world's engine values, its own type per world (`Clouds_in_the_sky_settings`, `Fractal_clouds_settings`, `Fractal_clouds_WebGL_settings`; each a sky half plus the shared `Meadow_settings`). Pure look/motion knobs; carries no identity and no pace fields.
-- Style — a world's Settings, named (and, when saved, with an image): World + Settings, named = Style. Shipped or custom.
-- Mode — a style we shipped (cartoon, fluffy, turbulent, gooey). Every mode is a style; not every style is a mode.
-- Shelf — the selection UI on the waiting screen: every style is one button, image plus caption; shipped styles clustered by world in a fixed top band, the saved styles intermixed in a bottom band.
-- Shelf hotkey — the one key that presses a shelf button on the waiting screen: fixed for a shipped button, chosen in the custom-style dialog for a saved style, and optional there. Distinct from a world's panel hotkeys (`M`, `C`, `E`), which act only inside a running visual.
-- Panel — one surface of the in-visual tuning UI, owned by a world. The cloud worlds have three: the Meadow panel (top-left corner), the Clouds panel (bottom-right corner), and the actions panel (top edge, centered).
-- Friendly mode / Expert mode — the two levels of a settings panel's controls: friendly is a small hand-picked subset, expert is the full set of the panel's group. One expert flag per world, toggled by `E`, switches all of the world's panels at once and persists per world.
-- Driver — a world's animation simulation; owns Scene Time and the transport events.
-- Pace — ramp-up, ramp-down, and growth timing. Module constants, never style fields.
-
-The driver/author vocabulary — Scene Time, the transport events, Author Mode, and the run-time/spawn-time field categories — lives in `visuals_nomenclature.md`, extending this glossary.
-
 ## The worlds
 
 - `blank_screen` — the base visual (`visuals/blank_screen.ts`): a veil in the person's colour, fading in on start and out on finish, with one control — the colour, persisted as the preference `otis_dio_blank_screen_color`. No panel, no styles.

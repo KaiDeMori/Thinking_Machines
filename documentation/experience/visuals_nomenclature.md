@@ -1,12 +1,44 @@
 # Visuals nomenclature
 
-Extends the glossary in `thinking_visuals.md`; those terms keep their meanings.
+The vocabulary of the thinking visuals, in reading order.
 
 Core principle: a Style describes exactly one state — the Completed Scene.
 
+## World
+
+A scene with its own engine and its own Settings type. A world owns its panels and their panel hotkeys. Watch time is recorded per world; the threshold and the earned intent button belong to the clouds intent, which sums the cloud worlds.
+
+## Settings
+
+The flat object of a world's engine values, its own type per world (`Clouds_in_the_sky_settings`, `Fractal_clouds_settings`, `Fractal_clouds_WebGL_settings`; each a sky half plus the shared `Meadow_settings`). Pure look and motion knobs; carries no identity and no pace fields.
+
+## Style
+
+A world's Settings under a name. A shipped style is one of a world's own presets. A custom style is one the person saved, with its emblem.
+
+## Shelf
+
+The selection on the waiting screen: one button per style, and one per world without styles, each an image plus a caption. The shipped styles are clustered by world in a fixed top band, the custom styles intermixed in a bottom band.
+
+## Shelf hotkey
+
+The one key that presses a shelf button on the waiting screen: fixed for a shipped style, chosen in the custom style dialog for a custom style, and optional there. Distinct from a world's panel hotkeys (`M`, `C`, `E`), which act only inside a running visual.
+
+## Panel
+
+One surface of the in-visual tuning UI, owned by a world. The cloud worlds have the Meadow panel (top-left corner), the Clouds panel (bottom-right corner), and the actions panel (top edge, centered). The Meadow panel and the Clouds panel are the settings panels.
+
+## Friendly controls and expert controls
+
+The two sets of a settings panel's controls: the friendly controls are a small hand-picked subset, the expert controls are the rest of the panel's group. `E` toggles the world's expert flag, which shows or hides the expert controls of all the world's panels at once and persists per world.
+
+## Pace
+
+Ramp-up, ramp-down, and growth timing. Module constants, never Settings fields.
+
 ## Driver
 
-Owns Scene Time and the transport events. Operated by the app and the gallery, never by the person.
+A world's animation simulation. It owns Scene Time and the transport events, and the app and the gallery operate it, never the person.
 
 ## Author Mode
 
