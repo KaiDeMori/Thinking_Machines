@@ -38,6 +38,8 @@ Proper markdown — use real structure (headings, subheadings, paragraphs). Numb
 
 A number word that only counts items is left out: "the intents", not "the six intents"; it goes stale the day the list changes.
 
+A deliberate removal is written "delete", in chat and in files alike.
+
 ## File references in docs
 
 - Filesystem paths in docs: backtick-fenced literal. Example: `documentation/INDEX.md`
