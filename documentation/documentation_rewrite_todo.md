@@ -51,7 +51,7 @@ Tracks the rewrite of the files under `documentation/`, which follows `prompts/C
 - [ ] `platform/API_thinking_handling.md`
 - [x] `platform/data_and_storage.md`
 - [ ] `platform/internationalisation.md`
-- [ ] `platform/model_providers.md`
+- [x] `platform/model_providers.md`
 - [ ] `platform/model_refusals.md`
 - [ ] `platform/technology.md`
 
