@@ -33,7 +33,7 @@ Every shipped button carries a fixed shelf hotkey. A custom style carries the ho
 
 Source folder: `src/thinking_visuals/panels/`.
 
-Each cloud world owns its panels: the Meadow panel in the top-left corner, the Clouds panel in the bottom-right corner, and the actions panel centered on the top edge, where there is more sky than hill to spare. The Meadow panel and the Clouds panel are the settings panels, and a world opens with them closed. `M` toggles the Meadow panel and `C` the Clouds panel; the actions panel shows while at least one settings panel is open.
+Each cloud world owns its panels: the Meadow panel in the top-left corner, the Clouds panel in the bottom-right corner, and the actions panel centered on the top edge, where there is more sky than hill to spare. The Meadow panel and the Clouds panel are the settings panels, and a world opens with them closed. `M` toggles the Meadow panel and `C` the Clouds panel; the actions panel shows while at least one settings panel is open. While a settings panel is open, a frame-rate readout shows in the world's bottom-left corner.
 
 A settings panel shows its friendly controls, a small hand-picked set of simple ones, and, while the world's expert flag is on, its expert controls as well. The expert controls take their places among the friendly ones in the panel's order, so the friendly controls shift when the expert controls appear. `E` toggles the world's expert flag for all its panels at once; the flag starts off and is stored per world in the preference `otis_dio_expert_world_ids`. Every control declares its panel and whether it is friendly, so moving a control between the two sets is a one-field change.
 
