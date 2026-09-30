@@ -30,6 +30,6 @@ Each realm, with the moment it is for, in the order of the listing:
 
 It exists so Otis can reach the web — verify a claim, pull a concrete citation — when a moment genuinely calls for it.
 
-Every other realm is pure prose: `read_realm` returns its body, and the tools of the turn stay as they are. The online realm is composed together with the native web tools `web_search` and `web_fetch`: the realm and the tools are in a turn together or not at all, and both are composed into the conversation turn when the constant `enable_online_mode` is on.
+Every other realm is pure prose: `read_realm` returns its body, and the tools of the turn stay as they are. The online realm is composed together with the online tools `web_search` and `web_fetch`: the realm and the tools are in a turn together or not at all, and both are composed into the conversation turn when the constant `enable_online_mode` is on.
 
-The web tools are in the request whenever the online realm is composed, so Otis can call them on any conversation turn. The realm body holds Otis's rules for going online, and the listing names the realm for the moments the web is wanted. There is no hard per-search gate: native server-side tools run before the app sees the call, so none can exist.
+The online tools are in the request whenever the online realm is composed, so Otis can call them on any conversation turn. The realm body holds Otis's rules for going online, and the listing names the realm for the moments the web is wanted. There is no hard per-search gate: native server-side tools run before the app sees the call, so none can exist.
