@@ -100,7 +100,7 @@ Source folders: `src/anthropic/`, `src/thinking_visuals/`.
 
 A thinking-time side-call is a separate call, made while the conversation turn is in flight, during the wait, with its own small composition and its own model. Every side-call runs through `request_side_call`: the caller passes the model, the instruction and its context, an optional system prompt, and optional custom tools. A side-call is a single request, so the context it needs is attached up front.
 
-The side-calls run on `auxiliary_model`, Haiku, offline:
+The side-calls run on `auxiliary_model`, Haiku, without `online_native_tools`:
 
 - The salient words: the instruction and an excerpt of the active conversation.
 - The soundscape suggestion: the instruction and labelled sections — the soundscape repertoire (every file in `otis/soundscapes/repertoire/`, joined at build), the listener (the person information and the notebook's Listening page, or every page when there is none), and the conversation excerpt. The repertoire is distinct from the soundscape realm that Otis pulls through `read_realm`.
