@@ -18,7 +18,7 @@ Dottore Cartella.
 
 ## Release of Otis 2
 
-[NONE] Note: this means there is no Otis 2 installation in existence at this point in time and all "preserver currently existing user data" considerations are mute until this line gets an actual value.
+[NONE] Note: no Otis 2 installation exists at this point, so every consideration about preserving existing personal data is moot until this line holds the release's date and commit.
 
 ## Pointers
 
