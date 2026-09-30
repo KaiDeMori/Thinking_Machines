@@ -52,3 +52,12 @@ Deleted:
 - The `online_native_tools` branch of `build_side_call_request`, and the use of `online` in the log line of `request_side_call`.
 
 The comment above `online_native_tools` in `src/anthropic/anthropic_models.ts` names the paths that carry them: the conversation turn with the online realm, and the ruse_generator's audit steps through `call_model`.
+
+## Adaptive thinking
+
+Every call on the Otis model thinks adaptively, and no code path can send a disabled thinking configuration.
+
+Deleted:
+
+- `Otis_thinking_type` and `otis_thinking_type` in `src/anthropic/anthropic_models.ts`, with every parameter, option, and log field that carries them: the conversation turn, meet-Otis, the ruse_generator steps, and the `thinking=` field of the turn's log line.
+- The `"disabled"` branch of `otis_thinking_config`, and the adaptive check in `otis_conversation_thinking_config`.
