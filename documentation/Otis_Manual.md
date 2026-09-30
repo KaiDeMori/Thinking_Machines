@@ -71,7 +71,7 @@ Deleting a conversation is possible here alone, through the `×` at the end of i
 
 ## Starting a conversation
 
-`Start new conversation` opens a page of buttons, each phrased as a question. Choosing one sets the conversation's intent; the topic is the person's own and can go anywhere once the conversation runs. Some buttons appear after the person has used Otis for a while.
+`Start new conversation` opens a page of buttons, each phrased as a question. Choosing one sets the conversation's intent; the topic is the person's own and can go anywhere once the conversation runs. The button `What have we talked about?` appears once a first conversation is stored.
 
 Text typed into the prompt box is saved as the conversation's unsent prompt one second after typing stops, and again when the page is closed or reloaded. A new conversation is on the shelf as soon as its first words are typed. Each conversation keeps its own unsent prompt: leaving through `Home`, reading another conversation, a reload, and a browser restart all leave it in place, and it is back in the prompt box when the person returns. It is removed only once the turn that sends it has received its reply.
 
