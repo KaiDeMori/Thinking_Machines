@@ -33,13 +33,12 @@ While a visual runs, the overlay makes the page beneath it inert, locks the docu
 
 The overlay drives each visual through its life cycle:
 
-1. `start` — the overlay creates the visual, shows it, and calls `start`, which draws the visual at once.
-2. The wait — the visual runs between `start` and `finish`. Slow work, such as a thinking-time side-call, belongs to this stretch.
-3. `finish` — when the turn enters `ready`, the overlay calls `finish`: the visual moves to its rest state, and the overlay's Show me appears. The reply shows on Show me.
-4. `dispose` — Show me, `Escape`, and a failed turn each end the visual, and the overlay calls `dispose`.
+1. `start` — the overlay creates the visual, shows it, and calls `start`, which begins the visual's opening transition and returns at once. A visual that fetches content through its context issues the request here, and the reply arrives later.
+2. `finish` — when the turn enters `ready`, the overlay calls `finish`, which begins the visual's transition to its rest state, and the overlay's Show me appears. The reply shows on Show me.
+3. `dispose` — Show me, `Escape`, and a failed turn each end the visual, and the overlay calls `dispose`. Until then the visual runs on, its frames and pending replies included.
 
 ## The ambient readiness cue
 
 Source folders: `src/pages/`, `src/thinking_visuals/`.
 
-When the turn enters `ready`, the change on the screen is the cue: a running visual moves to its rest state, and Show me appears at the bottom centre of the viewport, the page's own beneath the state line while no visual runs, or the overlay's while one does.
+When the turn enters `ready`, the change on the screen is the cue: a running visual begins its transition to its rest state, and Show me appears at the bottom centre of the viewport, the page's own beneath the state line while no visual runs, or the overlay's while one does.

@@ -12,12 +12,10 @@ The catalog holds the shelf's worlds in `thinking_visuals`, in shelf order, and 
 - `clouds_in_the_sky` — the Bliss-style scene, with the shipped styles Cartoon, Fluffy, Turbulent, and Gooey.
 - `fractal_clouds` — the SVG photoreal cloud engine: whole-sky noise displacement and fractal cloud edges, drawn through the world's own SVG filters. Its shipped style is Natural.
 - `fractal_clouds_WebGL` — the GPU sibling of `fractal_clouds`: the same clouds and shared population engine, drawn on a baked noise texture, with the SVG world's hardcoded values exposed as real fields. Its shipped style is Natural (WebGL).
-- `animated_typography` — salient words from the conversation, fetched through a thinking-time side-call and animated over the theme background. Built; parked out of the shelf.
+- `animated_typography` — salient words from the conversation's earlier turns, fetched through a thinking-time side-call and animated over the theme background; when no Anthropic API key is stored or the call fails, it shows the bare background. Built; parked out of the shelf.
 - `away` — the theme background and a fixed suggestion to leave entirely. Built; parked out of the shelf; no panel, no styles.
-- `soundscape` — one listening suggestion. Built; parked out of the shelf.
+- `soundscape` — one listening suggestion, fetched through a thinking-time side-call, or a fixed sentence when no Anthropic API key is stored or the call fails. Built; parked out of the shelf.
 - `starfield` — finished in another workspace; parked.
-
-A world that fetches its content through a thinking-time side-call does without it when no API key is stored or the call fails.
 
 The meadow, hills with growing grass and flowers, is one shared component that grounds every cloud world. The scene starts at an empty hill; grass grows almost imperceptibly; flowers start later and grow slower; both cap into the Completed Scene, which outlasts the clearing sky. Change too slow to watch rewards leaving and returning.
 

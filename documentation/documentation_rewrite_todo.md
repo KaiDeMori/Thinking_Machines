@@ -16,7 +16,7 @@ Tracks the rewrite of the files under `documentation/`, which follows `prompts/C
 - [ ] `experience/conversation_history.md`
 - [ ] `experience/custom_styles_plan.md`
 - [x] `experience/interaction_loop.md`
-- [ ] `experience/thinking_time.md`
+- [x] `experience/thinking_time.md`
 - [x] `experience/thinking_visuals.md`
 - [ ] `experience/visuals_nomenclature.md`
 
