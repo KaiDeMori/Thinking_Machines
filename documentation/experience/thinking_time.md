@@ -8,7 +8,7 @@ Source folders: `src/pages/`, `src/storage/`.
 
 A reply shows when the person asks for it. When the turn ends in `reply_ready`, it is committed with `turn_status` `ready_to_reveal`, and the page enters `ready`. The page composes the reply for display while the person waits, so Show me shows it at once: it marks the turn `complete` (`mark_turn_revealed`) and shows the reply. The flip controls page through `complete` turns only.
 
-A `ready_to_reveal` turn waits for Show me across navigation, reloads, and browser restarts: the conversation page opens in `ready` when the conversation holds one. A turn in flight runs on while the person moves elsewhere in the app, and the page finds it again on return (`registered_conversation_turn`). A reload or a closed tab ends a turn in flight, and nothing of it is stored.
+A `ready_to_reveal` turn waits for Show me across navigation, reloads, and browser restarts: the conversation page opens in `ready` when the conversation holds one. A turn in flight runs on while the person moves elsewhere in the app, and the page finds it again on return (`registered_conversation_turn`). An unload guard (`begin_unload_guard`) spans the turn in flight: before a reload or a closed tab, the browser shows its own leave-site dialog. A reload or a closed tab ends a turn in flight, and nothing of it is stored.
 
 ## The waiting states
 
@@ -18,7 +18,7 @@ The conversation page follows the turn through `Waiting_state`: `idle`, `thinkin
 
 - `thinking` — the shelf of thinking visuals, and at the bottom centre the state line (`conversation.thinking_state_line`).
 - `ready` — the state line changes (`conversation.ready_state_line`), and Show me appears beneath it.
-- `failed` — the last complete turn, beneath it the failure line (`conversation.turn_failed`) with the system notice for the failure (`chat_notice_for`), or, for a turn that could not complete at all, its detail in a monospace block, and the prompt box with the person's text.
+- `failed` — the last complete turn, beneath it the failure line (`conversation.turn_failed`) with the system notice for a `reply_failed` (`chat_notice_for`) or the detail of a `could_not_complete` in a monospace block, and the prompt box with the person's text.
 - `idle` — the latest complete turn and the prompt box.
 
 The state line is one fixed sentence per state. A turn that fails while the person is elsewhere shows its failure once, when they return to the conversation.
