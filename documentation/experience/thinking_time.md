@@ -18,10 +18,12 @@ The conversation page follows the turn through `Waiting_state`: `idle`, `thinkin
 
 - `thinking` — the shelf of thinking visuals, and at the bottom centre the state line (`conversation.thinking_state_line`).
 - `ready` — the state line changes (`conversation.ready_state_line`), and Show me appears beneath it.
-- `failed` — the latest `complete` turn, beneath it the failure line (`conversation.turn_failed`) with the system notice for a `reply_failed` (`chat_notice_for`) or the detail of a `could_not_complete` in a monospace block, and the prompt box with the person's text.
+- `failed` — the latest `complete` turn, the failure line (`conversation.turn_failed`) with the failure beneath it, and the prompt box with the person's text.
 - `idle` — the latest `complete` turn and the prompt box.
 
-The state line is one fixed sentence per state. A turn that fails while the person is elsewhere shows its failure once, when they return to the conversation.
+The state line is one fixed sentence per state.
+
+A `reply_failed` shows as its system notice (`chat_notice_for`), a `could_not_complete` as its detail in a monospace block. A turn that fails while the person is elsewhere shows its failure once, when they return to the conversation.
 
 ## The thinking visuals
 
