@@ -95,9 +95,7 @@ Native tools ride a dispatch-less `Tool_bundle` (`dispatch` is optional; `compos
 
 Online tier only. The online tool versions in `online_native_tools` require the online tier; the auxiliary tier is excluded and there is no fallback. This is enforced at compile time, not by a runtime check: the model catalog is typed as a union (`Online_model_id`, `Auxiliary_model_id`, `Model_id` = either), and every path that carries online tools — the main turn and the ruse_generator's audit steps through `call_model` — takes an `Online_model_id`, so an auxiliary-plus-online request does not type-check.
 
-Gated by one hand-edited config flag, `enable_online_mode` (default `true`, not exposed in the UI) — the on/off for the whole capability. There is deliberately no control in the interface: Otis is trusted to reach for the web only when it fits, the same way it is trusted elsewhere.
-
-Coupled, never bare. The online tools travel with a governing realm: the ground-rules prose and the tool specs are composed as one unit, so the request can never hold the tools without the rules that discipline them (see `otis/realms/realms.md`, the online realm). Consent is soft-prose — the realm body tells Otis to go online only when the person asks it to or wants a citation, and to ask first; followed, not enforced. Per-search hard consent is impossible for server-side tools anyway (they execute before the app sees them), so the config flag is the only hard on/off.
+Coupled, never bare. The online tools travel with a governing realm: the ground-rules prose and the tool specs are composed as one unit, so the request can never hold the tools without the rules that discipline them (see `otis/realms/realms.md`, the online realm). Consent is soft-prose — the realm body tells Otis to go online only when the person asks it to or wants a citation, and to ask first; followed, not enforced. Per-search hard consent is impossible for server-side tools anyway (they execute before the app sees them).
 
 ## Server-side code execution
 

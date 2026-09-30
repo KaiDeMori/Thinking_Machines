@@ -61,3 +61,11 @@ Deleted:
 
 - `Otis_thinking_type` and `otis_thinking_type` in `src/anthropic/anthropic_models.ts`, with every parameter, option, and log field that carries them: the conversation turn, meet-Otis, the ruse_generator steps, and the `thinking=` field of the turn's log line.
 - The `"disabled"` branch of `otis_thinking_config`, and the adaptive check in `otis_conversation_thinking_config`.
+
+## The online switch
+
+The online realm and the online tools are composed into every conversation turn.
+
+Deleted:
+
+- `enable_online_mode` in `src/anthropic/anthropic_models.ts`, with its comment, and its checks in `src/otis/realm_tools.ts`: `gated_online_realm` and the `enabled=` field of the online-coupling log line.

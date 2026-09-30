@@ -78,7 +78,7 @@ The tools that write reach storage through an `Otis_tool_storage` handed to thei
 
 ## Realms — a tools concern
 
-Otis pulls a realm mid-conversation through the `read_realm` tool; its result colours the turn and is then let go. Most realms are pure prose. The online realm couples its ground-rules body with the native online tools, so they are present together or not at all, and it is composed when the constant `enable_online_mode` is on.
+Otis pulls a realm mid-conversation through the `read_realm` tool; its result colours the turn and is then let go. Most realms are pure prose. The online realm couples its ground-rules body with the native online tools, so they are present together or not at all, and it is composed into every conversation turn.
 
 ## Conversation history — a tools concern
 
