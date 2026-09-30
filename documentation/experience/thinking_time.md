@@ -1,33 +1,45 @@
 # Thinking time — the deferred reveal and the thinking visuals
 
-The heart of the experience: the machine waits for the person, never the other way around. Implemented in `src/pages/conversation_page.ts` and `src/thinking_visuals/`.
+Thinking time is the time from Send until the person reveals the reply. It spans the waiting states `thinking`, while Otis works and the person can step into a thinking visual, and `ready`, while the reply waits for the person.
 
 ## The deferred reveal
 
-The response is never shown until the person asks for it. When a turn is sent, Otis works out of sight; the reply is stored as `ready_to_reveal` (cached, pre-rendered) and never auto-shown. When it is ready, the person clicks a calm **Show me** button, which marks the turn `complete` and reveals the cached reply — instant, because the waiting was already done. Nothing is ever pushed.
+Source folders: `src/pages/`, `src/storage/`.
 
-Why it matters: attention sovereignty (the person never waits for the machine); leaving without penalty (the answer waits however long the person is gone); and free latency (slow multi-pass verification and slow frontier models cost zero UX once the person has walked away, which directly serves factual correctness).
+A reply shows when the person asks for it. When the turn ends in `reply_ready`, it is committed with `turn_status` `ready_to_reveal`, and the page enters `ready`. The page composes the reply for display while the person waits, so Show me shows it at once: it marks the turn `complete` (`mark_turn_revealed`) and shows the reply. The flip controls page through `complete` turns only.
 
-The waiting screen has four states (`idle` / `thinking` / `ready` / `failed`). While Otis works it shows a single fuzzy line ("Let me think about that…"); when the reply lands the line changes and Show me appears. Through `thinking` and `ready` the chosen visual representation looks into the distance above the waiting area, and turns to the person only on the reveal (`experience/application_flow.md`, Conversation). A turn that ends in anything other than a reply stores nothing and shows the `failed` state: the line "Otis could not answer this time…" (`conversation.turn_failed`), then either the muted system-notice card for the failure (`chat_notice_for`, `otis/system_notices.md`) or, for a turn that could not complete at all, its detail in a monospace block. The view stays on the last complete turn, and the prompt box beneath holds the person's text, ready to send again. A turn that fails while the person is elsewhere shows its failure once, when they return to the conversation. The gate is soft: fuzzy timing language, never a countdown, never an artificial timer — the wait is exactly the real work.
+A `ready_to_reveal` turn waits for Show me across navigation, reloads, and browser restarts: the conversation page opens in `ready` when the conversation holds one. A turn in flight runs on while the person moves elsewhere in the app, and the page finds it again on return (`registered_conversation_turn`). A reload or a closed tab ends a turn in flight, and nothing of it is stored.
+
+## The waiting states
+
+Source folder: `src/pages/`.
+
+The conversation page follows the turn through `Waiting_state`: `idle`, `thinking`, `ready`, and `failed`. `thinking` lasts until the turn settles: a reply leads to `ready`, any other outcome to `failed`. Through `thinking` and `ready`, the conversation view is hidden and the visual representation looks into the distance; the reveal shows the reply and turns the representation to the person.
+
+- `thinking` — the shelf of thinking visuals, and at the bottom centre the state line (`conversation.thinking_state_line`).
+- `ready` — the state line changes (`conversation.ready_state_line`), and Show me appears beneath it.
+- `failed` — the last complete turn, beneath it the failure line (`conversation.turn_failed`) with the system notice for the failure (`chat_notice_for`), or, for a turn that could not complete at all, its detail in a monospace block, and the prompt box with the person's text.
+- `idle` — the latest complete turn and the prompt box.
+
+The state line is one fixed sentence per state. A turn that fails while the person is elsewhere shows its failure once, when they return to the conversation.
 
 ## The thinking visuals
 
-A set of full-viewport visuals shown during the wait, offered as the buttons of the shelf in a fixed place and order. The person picks one to step into, or none — a visual never appears on its own. Pressing **ESC** deactivates the visual and returns to the waiting screen; that is purely visual — the request keeps running and the answer keeps waiting. There is no remembered default; the choice is made fresh each time.
+Source folders: `src/thinking_visuals/`, `src/pages/`.
 
-The worlds, the shelf of styles, custom styles, and the earned intents are in `thinking_visuals.md`.
+The shelf offers the thinking visuals while the turn is `thinking`, and a click on a shelf button starts that visual in the overlay, where it fills the whole viewport. Every `thinking` state begins without a visual, so the person picks one anew for every turn, or none. `Escape` leaves the visual for the waiting screen, and the turn runs on.
 
-Three further visuals are built but parked out of the shelf, held in `parked_thinking_visuals` and still reachable in the dev gallery: **Animated typography** (Aa) — salient words from the conversation, animated over the theme background; **Away** (☕) — the theme background plus a gentle suggestion to leave entirely; **Soundscape** (🎧) — one listening suggestion. Moving an entry back into `thinking_visuals` offers it again.
+While a visual runs, the overlay makes the page beneath it inert, locks the document's scrolling, and hides the page's fixed actions, the page's Show me among them. The overlay carries its own Show me.
 
-While a visual is active the page's fixed actions are hidden beneath it; the overlay's own reveal button is the one Show me. It takes focus when the reply arrives, and a click into the visual that would move focus to nothing puts it back. Leaving the visual hands the element focused before it opened to the host page (`return_focus`, `thinking_visual_overlay.ts`), which returns focus to it while it is shown and otherwise applies its own focus rule, so focus never lands on a shelf button the page has hidden meanwhile.
+The overlay drives each visual through its life cycle:
 
-Each visual moves through **start** (synchronous, drawn immediately), **run** (the wait itself, the only place slow work lives), and **finish** (the reply has arrived: a transition to a rest state). Finish never reveals the response — it only signals, calmly, that the answer is here (the ambient readiness cue). Leaving a visual, via Show me or ESC, tears it down.
-
-## The quick Haiku call
-
-A thinking visual may make a small auxiliary call for its content, pinned to Haiku for speed (`request_side_call` in `src/anthropic/side_call.ts`, the shared thinking-time side-call method — see `otis/prompt_composition.md`), never shown as a reply. It degrades gracefully: with no API key or on failure the visual simply does without. Animated typography (parked) uses it to fetch the salient words (up to seven, parsed from the reply, driven by `src/thinking_visuals/prompts/salient_words.md` over a conversation excerpt).
-
-Away (parked) is architected for the same personalisation — drawing a line tailored from the notebook — but currently returns a static first line from `src/thinking_visuals/prompts/away_hints.md`. Personalisation depends on the notebook being rich enough; until then away shows the static invitation.
+1. `start` — the overlay creates the visual, shows it, and calls `start`, which draws the visual at once.
+2. The wait — the visual runs between `start` and `finish`. Slow work, such as a thinking-time side-call, belongs to this stretch.
+3. `finish` — when the turn enters `ready`, the overlay calls `finish`: the visual moves to its rest state, and the overlay's Show me appears. The reply shows on Show me.
+4. `dispose` — Show me, `Escape`, and a failed turn each end the visual, and the overlay calls `dispose`.
 
 ## The ambient readiness cue
 
-Readiness is discovered, not announced: no badges, no pings, no alerts. If a visual is active, its finish transition is the cue. At the same moment Show me appears at the bottom centre of the viewport: the page's fixed action with the state line above it when no visual is active (`experience/application_flow.md`, Fixed actions and inline controls), or the overlay's own reveal button while one is. The Show me click is then a small, deliberate threshold — the person choosing to re-enter their attention.
+Source folders: `src/pages/`, `src/thinking_visuals/`.
+
+When the turn enters `ready`, the change on the screen is the cue: a running visual moves to its rest state, and Show me appears at the bottom centre of the viewport, the page's own beneath the state line while no visual runs, or the overlay's while one does.

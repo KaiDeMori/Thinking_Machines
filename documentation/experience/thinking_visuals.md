@@ -6,16 +6,18 @@ The thinking visuals are the scenes the person can step into while Otis thinks. 
 
 Source folder: `src/thinking_visuals/`.
 
-The catalog holds the shelf's worlds in `thinking_visuals`, in shelf order, and the parked ones in `parked_thinking_visuals`.
+The catalog holds the shelf's worlds in `thinking_visuals`, in shelf order, and the parked ones in `parked_thinking_visuals`. A parked world is reachable in the dev gallery, and moving its entry into `thinking_visuals` puts it on the shelf.
 
 - `blank_screen` — the base visual: a veil in the person's colour, fading in on start and out on finish, so the page itself is its rest state. Its one control, the colour, sits in the veil's bottom-left corner and fades with it; the colour is stored as the preference `otis_dio_blank_screen_color`. No panel, no styles.
 - `clouds_in_the_sky` — the Bliss-style scene, with the shipped styles Cartoon, Fluffy, Turbulent, and Gooey.
 - `fractal_clouds` — the SVG photoreal cloud engine: whole-sky noise displacement and fractal cloud edges, drawn through the world's own SVG filters. Its shipped style is Natural.
 - `fractal_clouds_WebGL` — the GPU sibling of `fractal_clouds`: the same clouds and shared population engine, drawn on a baked noise texture, with the SVG world's hardcoded values exposed as real fields. Its shipped style is Natural (WebGL).
-- `animated_typography` — built; parked out of the shelf (`parked_thinking_visuals` in the catalog).
-- `away` — built; parked out of the shelf; no panel, no styles.
-- `soundscape` — built; parked out of the shelf.
+- `animated_typography` — salient words from the conversation, fetched through a thinking-time side-call and animated over the theme background. Built; parked out of the shelf.
+- `away` — the theme background and a fixed suggestion to leave entirely. Built; parked out of the shelf; no panel, no styles.
+- `soundscape` — one listening suggestion. Built; parked out of the shelf.
 - `starfield` — finished in another workspace; parked.
+
+A world that fetches its content through a thinking-time side-call does without it when no API key is stored or the call fails.
 
 The meadow, hills with growing grass and flowers, is one shared component that grounds every cloud world. The scene starts at an empty hill; grass grows almost imperceptibly; flowers start later and grow slower; both cap into the Completed Scene, which outlasts the clearing sky. Change too slow to watch rewards leaving and returning.
 
