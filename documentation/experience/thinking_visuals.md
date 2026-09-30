@@ -6,7 +6,9 @@ The thinking visuals are the scenes the person can step into while Otis thinks. 
 
 Source folder: `src/thinking_visuals/`.
 
-- `blank_screen` — the base visual: a veil in the person's colour, fading in on start and out on finish, with one control — the colour, stored as the preference `otis_dio_blank_screen_color`. No panel, no styles.
+The catalog holds the shelf's worlds in `thinking_visuals`, in shelf order, and the parked ones in `parked_thinking_visuals`.
+
+- `blank_screen` — the base visual: a veil in the person's colour, fading in on start and out on finish, so the page itself is its rest state. Its one control, the colour, sits in the veil's bottom-left corner and fades with it; the colour is stored as the preference `otis_dio_blank_screen_color`. No panel, no styles.
 - `clouds_in_the_sky` — the Bliss-style scene, with the shipped styles Cartoon, Fluffy, Turbulent, and Gooey.
 - `fractal_clouds` — the SVG photoreal cloud engine: whole-sky noise displacement and fractal cloud edges, drawn through the world's own SVG filters. Its shipped style is Natural.
 - `fractal_clouds_WebGL` — the GPU sibling of `fractal_clouds`: the same clouds and shared population engine, drawn on a baked noise texture, with the SVG world's hardcoded values exposed as real fields. Its shipped style is Natural (WebGL).
