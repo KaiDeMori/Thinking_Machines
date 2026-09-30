@@ -1,6 +1,6 @@
 # Model providers — Anthropic
 
-How Otis talks to a model, which models are used, and how the API key is configured. Otis is built directly on the Anthropic Messages API via the official SDK (`@anthropic-ai/sdk`), used browser-direct. Web search and fact-checking are native to Anthropic (server-side `web_search` / `web_fetch` / citations), which is the reason for choosing it.
+How Otis talks to a model, which models are used, and how the API key is configured. Otis is built directly on the Anthropic Messages API via the official SDK (`@anthropic-ai/sdk`), used browser-direct. Web search and fact-checking are native to Anthropic: the online tools `web_search` and `web_fetch` run on Anthropic's servers.
 
 ## Models
 
