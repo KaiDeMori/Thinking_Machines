@@ -25,8 +25,6 @@ Files under this folder that this index does not list are handed to a session by
   - visual worlds
   - shelf of styles and its hotkeys
   - custom styles
-  - watch time
-  - earned clouds intent
 - `documentation/experience/cloud_worlds_consolidation.md` — shared architecture behind the cloud worlds
   - meadow
   - frame loop
@@ -114,12 +112,8 @@ Files under this folder that this index does not list are handed to a session by
   - native tools
   - document intake
 - `documentation/platform/data_and_storage.md`
-  - stores
   - localStorage/IndexedDB split
-  - schema versions and what a breaking change obliges
   - storage seam and what happens when stored data cannot be read
-  - unsent prompts and atomic conversation and meeting turns
-  - backup/restore
 - `documentation/platform/internationalisation.md` — i18n architecture
 
 ## Conventions
