@@ -41,3 +41,14 @@ Deleted:
 ## Comments
 
 - The comment above `placeholder_image_name` in `src/thinking_visuals/thinking_visual_shelf.ts` says that every shipped button shares the placeholder. Every shipped style has its own image, and the placeholder stands in for a missing one.
+
+## The online side-call
+
+`request_side_call` has no `online` option, so no side-call carries `online_native_tools`.
+
+Deleted:
+
+- The `online` member of `Side_call_options` and its `Online_model_id` branch, in `src/anthropic/side_call.ts`.
+- The `online_native_tools` branch of `build_side_call_request`, and the use of `online` in the log line of `request_side_call`.
+
+The comment above `online_native_tools` in `src/anthropic/anthropic_models.ts` names the paths that carry them: the conversation turn with the online realm, and the ruse_generator's audit steps through `call_model`.
