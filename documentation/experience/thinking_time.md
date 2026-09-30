@@ -6,7 +6,7 @@ Thinking time is the time from Send until the person reveals the reply. It spans
 
 Source folders: `src/pages/`, `src/storage/`.
 
-A reply shows when the person asks for it. When the turn ends in `reply_ready`, it is committed with `turn_status` `ready_to_reveal`, and the page enters `ready`. The page composes the reply for display while the person waits, so Show me shows it at once: it marks the turn `complete` (`mark_turn_revealed`) and shows the reply. The flip controls page through `complete` turns only.
+A reply shows when the person asks for it. When a conversation turn ends in `reply_ready`, it is committed with `turn_status` `ready_to_reveal`, and the conversation page enters `ready`. The page composes the reply for display while the person waits, so Show me shows it at once: it marks the turn `complete` (`mark_turn_revealed`) and shows the reply. The flip controls page through `complete` turns only.
 
 A `ready_to_reveal` turn waits for Show me across navigation, reloads, and browser restarts: the conversation page opens in `ready` when the conversation holds one. A turn in flight runs on while the person moves elsewhere in the app, and the page finds it again on return (`registered_conversation_turn`). An unload guard (`begin_unload_guard`) spans the turn in flight: before a reload or a closed tab, the browser shows its own leave-site dialog. A reload or a closed tab ends a turn in flight, and nothing of it is stored.
 
@@ -18,8 +18,8 @@ The conversation page follows the turn through `Waiting_state`: `idle`, `thinkin
 
 - `thinking` — the shelf of thinking visuals, and at the bottom centre the state line (`conversation.thinking_state_line`).
 - `ready` — the state line changes (`conversation.ready_state_line`), and Show me appears beneath it.
-- `failed` — the last complete turn, beneath it the failure line (`conversation.turn_failed`) with the system notice for a `reply_failed` (`chat_notice_for`) or the detail of a `could_not_complete` in a monospace block, and the prompt box with the person's text.
-- `idle` — the latest complete turn and the prompt box.
+- `failed` — the latest `complete` turn, beneath it the failure line (`conversation.turn_failed`) with the system notice for a `reply_failed` (`chat_notice_for`) or the detail of a `could_not_complete` in a monospace block, and the prompt box with the person's text.
+- `idle` — the latest `complete` turn and the prompt box.
 
 The state line is one fixed sentence per state. A turn that fails while the person is elsewhere shows its failure once, when they return to the conversation.
 
@@ -27,15 +27,15 @@ The state line is one fixed sentence per state. A turn that fails while the pers
 
 Source folders: `src/thinking_visuals/`, `src/pages/`.
 
-The shelf offers the thinking visuals while the turn is `thinking`, and a click on a shelf button starts that visual in the overlay, where it fills the whole viewport. Every `thinking` state begins without a visual, so the person picks one anew for every turn, or none. `Escape` leaves the visual for the waiting screen, and the turn runs on.
+The shelf offers the thinking visuals while the turn is `thinking`, and a click on a shelf button starts that visual in the thinking visual overlay, where it fills the whole viewport. Every `thinking` state begins without a visual, so the person picks one anew for every turn, or none. `Escape` leaves the visual for the waiting screen, and the turn runs on.
 
 While a visual runs, the overlay makes the page beneath it inert, locks the document's scrolling, and hides the page's fixed actions, the page's Show me among them. The overlay carries its own Show me.
 
 The overlay drives each visual through its life cycle:
 
-1. `start` — the overlay creates the visual, shows it, and calls `start`, which begins the visual's opening transition and returns at once. A visual that fetches content through its context issues the request here, and the reply arrives later.
+1. `start` — the overlay creates the visual, shows it, and calls `start`, which begins the visual's opening transition and returns at once. A visual that fetches content through its `Thinking_visual_context` issues that request here, and the result arrives later.
 2. `finish` — when the turn enters `ready`, the overlay calls `finish`, which begins the visual's transition to its rest state, and the overlay's Show me appears. The reply shows on Show me.
-3. `dispose` — Show me, `Escape`, and a failed turn each end the visual, and the overlay calls `dispose`. Until then the visual runs on, its frames and pending replies included.
+3. `dispose` — Show me, `Escape`, and a failed turn each end the visual, and the overlay calls `dispose`. Until then the visual runs on, its animation frames and pending requests included.
 
 ## The ambient readiness cue
 
