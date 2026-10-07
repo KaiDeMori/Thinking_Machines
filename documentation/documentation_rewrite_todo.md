@@ -12,13 +12,11 @@ Tracks the rewrite of the files under `documentation/`, which follows `prompts/C
 ## experience/
 
 - [x] `experience/application_flow.md`
-- [ ] `experience/cloud_worlds_consolidation.md`
+- [x] `experience/cloud_worlds.md`
 - [x] `experience/conversation_history.md`
-- [ ] `experience/custom_styles_plan.md`
 - [x] `experience/interaction_loop.md`
 - [x] `experience/thinking_time.md`
 - [x] `experience/thinking_visuals.md`
-- [ ] `experience/visuals_nomenclature.md`
 
 ## misc/
 

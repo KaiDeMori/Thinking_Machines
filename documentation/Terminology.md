@@ -79,6 +79,30 @@ The list of previous conversations on Home, in two regions: the categories regio
 
 The row of thinking visuals on the waiting screen of the Conversation page.
 
+## World
+
+A thinking visual with its own engine and its own settings type. The cloud worlds own panels and panel hotkeys; `blank_screen` is a world with a null engine.
+
+## Settings
+
+The flat object of a world's engine values, its own type per world: look and motion, no identity, no pace.
+
+## Style
+
+A world's settings under a name. A shipped style is one of a world's presets; a custom style is one the person saved, with its emblem.
+
+## Shelf hotkey
+
+The one key that presses a visual shelf button: fixed for a shipped style, chosen in the custom style dialog for a custom style. Distinct from the panel hotkeys `M`, `C` and `E`, which act inside a running world.
+
+## Panel
+
+One surface of controls a cloud world shows over its scene: the Meadow panel, the Clouds panel, and the actions panel.
+
+## Pace
+
+The ramp-up, ramp-down and growth timing of a world. Module constants, never settings.
+
 ## Meeting
 
 The meet-Otis conversation, in its own store.

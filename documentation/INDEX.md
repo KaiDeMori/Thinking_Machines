@@ -12,10 +12,8 @@ Files under this folder that this map does not list are handed to a session by t
 - `documentation/experience/interaction_loop.md` — the intents, and how Otis thinks with the person.
 - `documentation/experience/thinking_time.md` — the deferred reveal, the waiting states, the thinking visuals' life cycle.
 - `documentation/experience/thinking_visuals.md` — the worlds, the visual shelf, the panels, the custom styles.
-- `documentation/experience/cloud_worlds_consolidation.md` — the shared architecture of the cloud worlds.
-- `documentation/experience/custom_styles_plan.md` — the custom styles' data model and control flow.
+- `documentation/experience/cloud_worlds.md` — the shared architecture of the cloud worlds and the custom styles' records.
 - `documentation/experience/conversation_history.md` — the taxonomy, the shelf, taxonomizing, Otis's history tools.
-- `documentation/experience/visuals_nomenclature.md` — the terms of the thinking visuals.
 
 ## `documentation/otis/` — how Otis is assembled
 

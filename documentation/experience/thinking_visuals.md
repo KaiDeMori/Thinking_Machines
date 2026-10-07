@@ -19,11 +19,11 @@ The catalog holds the shelf's worlds in `thinking_visuals`, in shelf order, and 
 
 The meadow, hills with growing grass and flowers, is one shared component that grounds every cloud world. The scene starts at an empty hill; grass grows almost imperceptibly; flowers start later and grow slower; both cap into the Completed Scene, which outlasts the clearing sky. Change too slow to watch rewards leaving and returning.
 
-## The shelf
+## The visual shelf
 
 Source folder: `src/thinking_visuals/`.
 
-The shelf is the selection on the waiting screen. Every selectable visual is one button — an image with a caption beneath — so the person chooses on the waiting screen, and the visual itself carries no selection. The shelf has two bands: a top band of the shipped styles, clustered by world in fixed order, and a bottom band of the custom styles, all worlds intermixed in creation order, with a thin seam between them that shows once a custom style exists. The split keeps every shipped button in its place, since a new custom style only grows the bottom band, and mixing worlds costs nothing, since a custom style's emblem carries its world.
+The visual shelf is the selection on the waiting screen. Every selectable visual is one button — an image with a caption beneath — so the person chooses on the waiting screen, and the visual itself carries no selection. The shelf has two bands: a top band of the shipped styles, clustered by world in fixed order, and a bottom band of the custom styles, all worlds intermixed in creation order, with a thin seam between them that shows once a custom style exists. The split keeps every shipped button in its place, since a new custom style only grows the bottom band, and mixing worlds costs nothing, since a custom style's emblem carries its world.
 
 The blank screen's button shows a swatch of the current colour. Every shipped style's button shows its own prepared image (`{world_id}_{style_id}`), with the shared `Mode_placeholder` image in place of a missing one. A custom style's button shows its emblem, a 128 px thumbnail painted from the Settings: recognition over fidelity. Every button also shows its world's `hint_icon` in the corner, with the world's `display_name` as its tooltip. The icon pins its colour and an emoji font family instead of the theme tokens, and a symbol that has a text form carries the emoji variation selector (`U+FE0F`), so a bundled reading font cannot draw its own glyph for it.
 
@@ -37,7 +37,7 @@ Each cloud world owns its panels: the Meadow panel in the top-left corner, the C
 
 A settings panel shows its friendly controls, a small hand-picked set of simple ones, and, while the world's expert flag is on, its expert controls as well. The expert controls take their places among the friendly ones in the panel's order, so the friendly controls shift when the expert controls appear. `E` toggles the world's expert flag for all its panels at once; the flag starts off and is stored per world in the preference `otis_dio_expert_world_ids`. Every control declares its panel and whether it is friendly, so moving a control between the two sets is a one-field change.
 
-While a settings panel is open, the person can edit the Settings, and the scene is completed and frozen. Every control applies live. The meadow stands full-grown while a panel is open and returns to its growth when the last panel closes. The clouds hold still, a change of cloud count reconciles the population at once, and the Clouds panel carries Animate, which lets the clouds move, and Respawn, which replaces the sky's clouds from the current Settings. Animate is off whenever a panel opens.
+While a settings panel is open, the person can edit the Settings, and the scene is completed and frozen. Every control applies live. The meadow stands full-grown while a panel is open and returns to its growth when the last panel closes. The clouds hold still, a change of cloud count reconciles the population at once, and the Clouds panel carries Animate, which lets the clouds move, and Respawn, which replaces the sky's clouds from the current Settings.
 
 The actions panel carries New and Update. New saves the current Settings as a new custom style. Update shows while the world runs a custom style, one it was started from or one New has just saved, and saves the changes to that style; its dialog also deletes the style, and Update then hides again.
 
