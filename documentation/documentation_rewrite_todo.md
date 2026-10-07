@@ -18,6 +18,7 @@ Tracks the rewrite of the files under `documentation/`, one file at a time, and 
 - `fill_template` decides membership with `name in values`, which is true for inherited names as well, so a placeholder named like an Object prototype member would resolve to that member; `Object.hasOwn` closes it.
 - The key check of the templates against their key lists is not implemented; `documentation/otis/string_templating.md`, The key check, states what exists.
 - The description of `person_information_write` passes the refusal classifier on Fable with the two adjectives of its first sentence; a plainer tail for that sentence would move it further from the threshold, checked with the probe's candidate form.
+- The comment on `Stored_tool_result` says `tool_name` is recoverable from the transcript and not stored; the row stores it, and `render_entries_to_person` reads it from the row.
 
 ## For the manual round
 
