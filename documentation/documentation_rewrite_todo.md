@@ -44,7 +44,6 @@ Tracks the rewrite of the files under `documentation/`, one file at a time, and 
 
 ## platform/
 
-- [ ] `platform/API_thinking_handling.md`
 - [x] `platform/data_and_storage.md`
 - [x] `platform/internationalisation.md`
 - [x] `platform/model_providers.md`
