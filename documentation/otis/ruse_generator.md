@@ -1,63 +1,51 @@
 # The ruse_generator
 
-A learning activity: Otis presents an almost-true statement, and the person hunts for the one planted flaw. The flaw is declared openly and the round starts in conversation — no UI control. Otis learns of the activity from its tool description alone; there is no standing prose layer for it.
+The ruse_generator is a learning activity: Otis presents an almost-true statement, and the person hunts for the one planted flaw. The round starts in conversation, and the flaw is declared openly. Otis learns of the activity from its tool description.
+
+Source folders: `src/otis/`, `src/pages/`.
 
 ## How a round runs
 
-Otis holds the conversation, authors a `correct_statement` it believes entirely true, and calls `ruse_generator(correct_statement)` — one atomic tool call. The alteration is one *fact* — semantic, not textual; sentence restructuring is allowed. The person then hunts; Otis keeps the correct statement and the altered fact secret and confirms the find.
+Otis authors a `correct_statement` it holds entirely true and calls `ruse_generator(correct_statement)`, one tool call. The tool verifies the statement, alters one fact in it, verifies the alteration, and hands back the altered statement, which the person reads on screen ahead of Otis's reply, and a briefing Otis alone reads.
 
 ## The flow
 
-The dispatch is a deterministic flow of `call_model` steps (`src/otis/ruse_generator_flow.ts`), each setting its own model and effort as typed literals. All steps run on the selected Otis model, read fresh per step (`documentation/platform/model_providers.md`, Models).
+The dispatch guards the input first: a blank `correct_statement` resolves to the state `input_statement_empty` and runs no step. Otherwise `run_ruse_generator_flow` runs the steps in order, each a `call_model` request with a structured output format, on the selected Otis model read at the step, at effort `high`:
 
-1. **audit_input** — online: is `correct_statement` entirely true? Otherwise the round fails. This step doubles as the source harvest (title + url, deduped), scanning its own `web_search` / `web_fetch` result blocks.
-2. **manipulate** — offline: produce `faulty_statement` (exactly one fact altered) and `altered_fact`.
-3. **audit_delta** — online: exactly the declared fact differs, the faulty version is false, and no secondary inconsistency slipped in.
+1. `audit_input`, online: is the statement entirely true? The reply's web search and web fetch result blocks are harvested as the sources, title and URL, without duplicates and without a source whose URL is empty.
+2. `manipulate`, offline: rewrite the statement with exactly one fact altered, keep the other details, restructuring allowed, and name the altered fact. The result is `faulty_statement` and `altered_fact`.
+3. `audit_delta`, online: exactly the declared fact differs, the altered statement is false, and no other detail changed. The model answers with three booleans and notes, which the flow resolves into one verdict.
 
-Per-step retries are bounded and apply only to *transient* failures (malformed output, request errors). A semantic verdict — the statement is untrue, or the delta audit rejects the alteration — fails immediately and is never retried, since re-asking the same input cannot flip a truth verdict.
+A step attempt resolves to `ok`, `semantic_failure`, `transient_failure` or `refused`. A transient failure, unparseable output or a failed request, is retried up to a bounded number of attempts. A semantic failure and a refusal end the flow at once, because repeating the same input changes neither a truth verdict nor a deterministic decline.
 
-## Ruse_record
+## The resolved states
 
-```json
-{
-  "faulty_statement": "…",
-  "altered_fact": "…",
-  "sources": [{ "title": "…", "url": "…" }]
-}
-```
-
-`correct_statement` is the tool input and persists with the tool entry. `url` must be non-empty; `sources: []` is legal.
-
-## Resolved states
-
-The flow resolves into one discriminated union of mutually-exclusive states — the single, lossless outcome of the resolve layer (see `documentation/otis/resolve_and_assemble.md`). A short-circuit gate chain returns at the first failing gate, so exactly one state is produced.
+The flow returns exactly one state, and the dispatch adds the input guard's:
 
 | status | produced at | payload |
 |---|---|---|
-| `ok` | every step passed | the `Ruse_record` |
+| `ok` | all steps passed | the `Ruse_record` |
 | `input_statement_empty` | the dispatch guard, before the flow | none |
-| `input_statement_faulty` | `audit_input` rejects the truth check | the reason |
-| `audit_delta_failed` | `audit_delta` rejects the alteration | the reason |
-| `retries_exhausted` | transient failures exhaust retries at any model step | none |
+| `input_statement_faulty` | `audit_input` finds the statement untrue | the model's reason |
+| `audit_delta_failed` | `audit_delta` rejects the alteration | the model's notes |
+| `retries_exhausted` | transient failures exhaust the attempts of a step | none |
 | `refused` | a model call is declined | none |
 
-Refusal is the shared primitive: `call_model` classifies a provider refusal as its own outcome, so a refusal is detected once for every caller and never retried. Assemble is per-state — each failure hands Otis a directive (revise the statement, re-call as-is, or back off), never a single generic failure. The dispatch resolves each failure state to its authored section and stores it as the entry's `detail`, the sentence Otis reads; the stored entry carries the discriminant and that sentence.
+The `Ruse_record` is `faulty_statement`, `altered_fact`, and `sources`, a list of title and URL that may be empty. The `correct_statement` is the tool's input and stays in the turn's transcript.
 
-## Renderings
+## What Otis and the person read
 
-- **to_person** — the `faulty_statement`, one verbatim block, nothing else, shown ahead of Otis's reply, with the turn's other statement blocks in call order (`compose_turn_html`, `src/pages/conversation_page.ts`).
-- **to_otis** — state-specific. The success rendering is the briefing (the secret side: `correct_statement`, `altered_fact`, plus the running instructions), then the sources, then the on-screen statement as a `wrap_shown_in_chat` block, last — right before Otis's reply. The chat legend carries the "the person reads it right before your reply — speak after it" rule, so the rendering never repeats it. A failure renders the entry's `detail`: the authored section of its state, with `{{reason}}` filled for `input_statement_faulty`.
+The tool result is a `Tool_entry_result`: on `ok` the record, on a failure the `status` and a `detail`, the section of the activity file written for that state, with the model's reason filled into `input_statement_faulty`. The result is rendered once, through the ruse_generator's `Tool_entry_renderer`:
 
-The wrapped statement is the same field `to_person` projects, so the on-screen copy and Otis's copy are identical by construction (`documentation/otis/string_templating.md`, the `<shown_in_chat>` marker).
+- `to_otis`, the text in the tool result: on a failure the `detail`; on success the briefing, the `to_otis_success` section filled with the `correct_statement` and the `altered_fact`, then the sources, then the `faulty_statement` in a `<shown_in_chat>` block, last, right before Otis's reply. The chat legend tells Otis what a shown block means, so the rendering repeats nothing of it.
+- `to_person`, the block on screen: the `faulty_statement`, on success only. `compose_turn_html` renders the turn's statement blocks in the order of the calls, ahead of Otis's reply, live and on replay alike.
+
+The on-screen block and the block inside the `<shown_in_chat>` markers are the same field, so the person's copy and Otis's copy are identical by construction.
 
 ## The authored texts
 
-The Otis-facing texts — the tool description, the per-round instructions, and the per-state render templates — live in `otis/activities/ruse_generator.activity.md`, loaded by `src/otis/ruse_generator_activity.ts` (`?raw`, a `##`-section parser, throw-on-missing accessor) and filled through `src/otis/text_template.ts`.
+The Otis-facing texts, the tool description, the briefing, the sources heading and source line, and the sentence for each failure state, are the sections of `otis/activities/ruse_generator.activity.md`, read by `ruse_generator_text` and filled by `fill_template`.
 
-## Glossary
+## Storage
 
-- **ruse** — deliberately kept semantically open.
-- **ruse statement** — the artifact: one almost-true statement with exactly one altered fact (≡ `faulty_statement`).
-- **`correct_statement`** — the Otis-authored true statement; input to `ruse_generator`.
-- **`altered_fact`** — locator plus intent of the alteration.
-- **`call_model`** — one request/response with a model (`src/anthropic/call_model.ts`).
+A tool call that resolves to a record is stored as a `Stored_tool_result` in the `tool_results` store of `otis_dio_personal_data`, keyed by the turn and the model's `tool_use_id`, with the `result` as resolved. The tool name and the input are recoverable from the turn's transcript, so the stored result carries the record alone, and the renderer re-derives the person's block from it on each display.

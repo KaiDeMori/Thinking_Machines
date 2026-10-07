@@ -71,5 +71,3 @@ Tracks the rewrite of the files under `documentation/`, one file at a time, and 
 ## soundscapes/
 
 - [ ] `soundscapes/Soundscapes.md`
-- [ ] `soundscapes/authoring_notes/authoring_rules.md`
-- [ ] `soundscapes/authoring_notes/choosing_instincts.md`

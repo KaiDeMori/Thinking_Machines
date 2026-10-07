@@ -31,7 +31,7 @@ Files under this folder that this map does not list are handed to a session by t
 
 ## `documentation/soundscapes/`
 
-- `documentation/soundscapes/Soundscapes.md` — the soundscape intent and the soundscape visual; parked.
+- `documentation/soundscapes/Soundscapes.md` — the soundscape intent, the suggestion side-call, and the repertoire; the soundscape world is parked.
 
 ## `documentation/platform/` — the technical substrate
 
