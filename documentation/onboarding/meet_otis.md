@@ -28,7 +28,7 @@ The meeting note is the persona prose of `otis/onboarding/meet_otis.meeting_note
 
 Source folders: `src/pages/onboarding/`, `src/storage/`.
 
-A meeting turn is binary, like a conversation turn. The tools stage their writes in the turn's `Turn_write_set`, and on `reply_ready` one transaction stores the complete turn together with the staged writes. Any other outcome stores nothing. A message the person typed returns to the textarea exactly as it was at Send, and the person sends it again as a new turn, unless the turn removed the API key. A failed "I'd rather not say at the moment" returns nothing to the textarea, because its text is the button's label.
+A meeting turn is binary, like a conversation turn. The tools stage their writes in the turn's `Turn_write_set`, and on `reply_ready` one transaction stores the complete turn together with the staged writes. Any other outcome stores no personal data; the usage ledger and the diagnostics log record every response regardless of the outcome. A message the person typed returns to the textarea exactly as it was at Send, and the person sends it again as a new turn, unless the turn removed the API key. A failed "I'd rather not say at the moment" returns nothing to the textarea, because its text is the button's label.
 
 ## The close
 
@@ -42,9 +42,9 @@ Either party can wrap: the person's button or Otis's `end_meeting`. The rather-n
 
 Source folders: `src/pages/onboarding/`, `src/storage/`, `src/ui/`.
 
-On load, before anything renders, a stored meeting that is not wrapped is discarded, so an interruption of any kind restarts the meeting at the opening. A failed turn stores nothing and leaves the page in place; only a reload restarts the meeting. `discard_unwrapped_meeting` reads the meeting record and, for a record whose `wrapped` is false, deletes it together with the person information and the notebook in one transaction, so the reset happens whole. It returns the wrapped meeting it leaves in place, and that is the only meeting the page renders.
+On load, before anything renders, a stored meeting that is not wrapped is discarded, so an interruption of any kind restarts the meeting at the opening. A failed turn stores no personal data and leaves the page in place; only a reload restarts the meeting. `discard_unwrapped_meeting` reads the meeting record and, for a record whose `wrapped` is false, deletes it together with the person information and the notebook in one transaction, so the reset happens whole. It returns the wrapped meeting it leaves in place, and that is the only meeting the page renders.
 
-The discard covers everything the abandoned run wrote, because the person is not yet established. Outside Otis's own tools the only writer of the person information is the meeting's own empty creation, the notebook is written only by `notebook_tools`, and a person who has not wrapped the meeting has never reached Home, so nothing else of theirs sits in those stores. The empty person information is created after the discard rather than before it, or the discard would remove it again.
+The discard covers every personal record the abandoned run wrote, because the person is not yet established; the run's usage records and log entries stay, as they do for every response. Outside Otis's own tools the only writer of the person information is the meeting's own empty creation, the notebook is written only by `notebook_tools`, and a person who has not wrapped the meeting has never reached Home, so nothing else of theirs sits in those stores. The empty person information is created after the discard rather than before it, or the discard would remove it again.
 
 `meet_otis` is in `resumable_onboarding_steps`: the step is resumable, the meeting is not. A load lands on the step, the discard fires, and the meeting begins again at the opening. A turn runs only when the person sends.
 
