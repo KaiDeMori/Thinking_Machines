@@ -1,49 +1,50 @@
 # Internationalisation
 
-The app translates the interface, not the conversation. English is the default locale; German and Spanish are the others. The implementation is a small hand-rolled typed catalog in `src/localisation/` — no i18n library.
+The app translates the interface, not the conversation. English is the default locale; German and Spanish are the others. The implementation is a small typed catalog of its own, under `src/localisation/`.
 
 ## Two language concerns, kept apart
 
-1. Interface language — the static UI chrome (buttons, headings, labels). This is what is translated, into a fixed set of locales, flipped with one selector.
-2. How a person relates to language — mother tongue, "I'm practising Spanish", "keep the jargon in English". This is rich and per-person, so it is not an interface setting and not a stored field; it lives in the person information (`Who I'm thinking with`) as voice-calibration nuance, held and revised by Otis.
+1. The interface language — the buttons, headings and labels of the app. It is translated into a fixed set of locales and flipped with one selector. The controls inside a world and the names on the visual shelf are not interface and stay English in every language.
+2. How a person relates to language — mother tongue, "I'm practising Spanish", "keep the jargon in English". This is rich and per person, so it is neither an interface setting nor a stored field; it lives in the person information, held and revised by Otis.
 
-The bridge is the `language_hint`: one soft line in the system prompt telling Otis which language to reply in by default, while everything about how to think stays authored in English.
+The bridge is the language hint: one soft line in the system prompt telling Otis which language to reply in, while everything about how to think stays authored in English.
 
 ## Instructions stay English
 
-The persona prose and all system instructions are English-only regardless of interface language. A model follows English instructions most reliably and still produces fluent output in any language; the reply language is a surface choice. Keeping one English persona and letting the model render it preserves more of Otis than N hand-translated personas, and an un-translated frame lets Otis switch languages mid-conversation when the person explores a foreign word.
+The persona prose and the system instructions are English in every interface language. A model follows English instructions most reliably and still writes fluently in any language, so one English persona keeps more of Otis than translated personas would, and an untranslated frame lets Otis switch languages mid-conversation when the person explores a foreign word. The meeting's opening words are interface copy per locale, not persona prose.
 
-The transparent error notices are the one string the person sees that also stays English on purpose (`otis/system_notices.md`, the per-state chat sentences shown when a turn fails): a failure notice is technical truth, and translating it would obfuscate what happened rather than clarify it. This deliberately reversed an earlier stance that wanted the error strings translated.
+Error text is English in every language as well: the chat notices for a failed turn (`otis/system_notices.md`), the storage failure notice, the database upgrade notice, and the details of a failed connection test or meeting turn. A failure notice is technical truth, and a translation would obscure what happened.
 
 ## The seam
 
-- `locale.ts` — `Locale_id` (`"english" | "deutsch" | "espanol"`, default `english`) and `resolve_locale_id(stored_language)`, which normalises case/whitespace and answers the matching id, or nothing for an unknown value; the language preference's read then answers the default (`platform/data_and_storage.md`, Preferences). The id is the spelled-out language name in ASCII, never an abbreviation; the endonym carries the diacritics (`espanol` is shown as `Español`). `locale_options` carries the endonyms (`English`, `Deutsch`, `Español`), shared with the onboarding language step and the Appearance page.
-- `UI_strings_contract.ts` — the `UI_strings` interface, the single source of truth. It doubles as the compile-time completeness check.
-- `UI_strings_english.ts` / `UI_strings_deutsch.ts` / `UI_strings_espanol.ts` — one value object per locale, each declared `satisfies UI_strings`, so TypeScript refuses to build if a locale omits a key. Any string needing a variable is a typed function on the contract (for example `shelf_entry(title, created_at)`), so there is no placeholder parsing and no runtime format step. Each catalog owns its `Intl.DateTimeFormat` instances for the dates it renders.
-- `current_UI_strings.ts` — `current_UI_strings()` reads the language preference (`active_locale_id()`, through `read_language`) and returns the matching catalog. Pages read `current_UI_strings().home.start_new_conversation` with full autocomplete, no magic-string keys.
-- `language_hint.ts` — `language_hint_for_locale(locale_id)` derives the model-facing hint (`english → "English"`, `deutsch → "German"`, `espanol → "Spanish (Spain)"`), so the hint and the catalog flow from one source. The Spanish hint names the region so Otis writes peninsular Spanish. The sort proposal reads the same hint, as a firm target for the shelf's title, summary, and new category names (`experience/conversation_history.md`, Sorting a conversation).
-- `document_language.ts` — `language_tag_for_locale(locale_id)` maps the locale to its BCP 47 primary language tag (`en`, `de`, `es`), and `apply_document_language()` writes it to `document.documentElement.lang`, so the browser and assistive technology know the interface language.
+Source folder: `src/localisation/`.
 
-Adding a locale is four edits and one file: the `Locale_id` union and its `locale_options` entry, the language hint, the language tag, the catalog registration in `current_UI_strings.ts`, and the catalog itself. The `Record<Locale_id, …>` maps and the `satisfies` check make the build fail until every one is in place.
+`Locale_id` is `"english" | "deutsch" | "espanol"`, with `english` as the default. `resolve_locale_id(stored_language)` answers the id that matches the stored value exactly, or nothing, and the language preference then reads as the default. The id is the spelled-out language name in ASCII; the endonym carries the diacritics (`espanol` is shown as `Español`), and `locale_options` lists the endonyms for the onboarding language step and the Appearance page.
+
+`UI_strings` is the contract, one interface that every catalog satisfies, so a catalog that omits a key fails the build. A string that needs a value is a typed function on the contract, for example `home.shelf_date(created_at)`, so there is no placeholder parsing and no runtime format step; each catalog owns the `Intl.DateTimeFormat` instances for the dates it renders. `current_UI_strings()` reads the language preference and returns the matching catalog, and pages read their strings from it with full autocomplete.
+
+`language_hint_for_locale` derives the model-facing hint from the locale, `English`, `German`, `Spanish (Spain)`; the Spanish hint names the region, so Otis writes peninsular Spanish. The taxonomy proposal reads the same hint as a firm target for the shelf's title, summary and new category names. `language_tag_for_locale` maps the locale to its BCP 47 primary tag, `en`, `de`, `es`, and `apply_document_language` writes it to the document root, so the browser and assistive technology know the interface language; `locale_id_for_document_language` reads it back, which lets the log export overlay open in the interface language without reading storage, also after a halt.
+
+Adding a locale touches the `Locale_id` union, the locale options, the language hint, the language tag, the catalog registration, and the catalog itself. The options list is checked by nothing, so a locale missing from it is not offered.
 
 ## Reactivity
 
-The router re-runs each page's render on navigation and re-applies theme, font, and document language, so resolving the locale at render time is all that is needed — a language change shows on the next render. The language control on the Appearance page applies the document language and re-invokes its own render after the change for instant feedback. No observer machinery. `index.html` carries a static English `lang` as the pre-render default.
+The router re-runs each page's render on navigation and re-applies the theme, the font and the document language, so a language change shows on the next render. The language control on the Appearance page applies the document language and re-renders itself for instant feedback. `index.html` carries a static English `lang` as the pre-render default.
 
 ## Locale-first onboarding
 
-Because every onboarding screen after it is localised, language is the first step. Choosing a language stores it as the preference `otis_dio_language`. The catalog reads that preference, so the language takes effect on the next screen.
+Language is the first onboarding step, since every screen after it is localised. Choosing a language stores it as the preference `otis_dio_language`, and the next screen shows in that language.
 
 ## Locale notes
 
-The English catalog is the reference the other two are written from. Authoring and translation are continuous craft, never a gate.
+The English catalog is the reference the other two are written from. Authoring and translation are continuous craft.
 
-The German catalog uses the internationally common technical term, not a German coinage: "Backup", "API-Key", "Diagnose-Log", "Sans-serif". Readers with even a little technical background find the coinages confusing, and Otis explains any term at the level a person needs. Compounds follow German spelling: "API-Key", "Backup-Datei", "Backup-Format". The exceptions are "wiederherstellen" and "Wiederherstellung" for restore, since "Restore" does not work in a German sentence; "Farbschema" for the theme; and "Startseite" for Home.
+The German catalog uses the internationally common technical term, not a German coinage: "Backup", "API-Key", "Diagnose-Log", "Sans-serif". Readers with even a little technical background find the coinages confusing, and Otis explains any term at the level a person needs. Compounds follow German spelling: "API-Key", "Backup-Datei". The exceptions are "wiederherstellen" and "Wiederherstellung" for restore, since "Restore" does not work in a German sentence; "Farbschema" for the theme; and "Startseite" for Home.
 
-The German vocabulary of the conversation history: a conversation is a "Konversation", an intent an "Intention", a title a "Titel", a category a "Kategorie", and the sort action "einsortieren" — the same words in the shelf, the dialog, and the statement sentences. The topic ("Thema") appears in no UI string, in German as in English.
+The German vocabulary of the conversation history: a conversation is a "Konversation", an intent an "Intention", a title a "Titel", a category a "Kategorie", and the taxonomizing action "einsortieren" — the same words in the shelf, the dialog, and the statement sentences. The topic ("Thema") appears in no UI string, in German as in English.
 
 The Spanish catalog is written in peninsular Spanish, the informal "tú" as the German uses "du".
 
-The Spanish vocabulary of the conversation history: a conversation is a "conversación", a category a "categoría", and the sort action "clasificar" — the same words in the shelf, the dialog, and the statement sentences. Quoted titles use guillemets («…»). Otis takes masculine agreement, as the German uses "seine".
+The Spanish vocabulary of the conversation history: a conversation is a "conversación", a category a "categoría", and the taxonomizing action "clasificar" — the same words in the shelf, the dialog, and the statement sentences. Quoted titles use guillemets («…»). Otis takes masculine agreement, as the German uses "seine".
 
-The manual itself is English-only by design and is never translated (`platform/technology.md`, The manual document); only its two interface labels are in the catalogs: the Conversation start button `conversation_start.intent_questions.help_with_this_place` and the Configuration hub entry `config_hub.manual`.
+The manual is English only and is not translated; its interface labels are in the catalogs: the conversation start button `conversation_start.intent_questions.help_with_this_place` and the Configuration hub entry `config_hub.manual`.
