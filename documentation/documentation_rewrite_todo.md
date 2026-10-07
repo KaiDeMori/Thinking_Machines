@@ -13,7 +13,7 @@ Tracks the rewrite of the files under `documentation/`, which follows `prompts/C
 
 - [x] `experience/application_flow.md`
 - [ ] `experience/cloud_worlds_consolidation.md`
-- [ ] `experience/conversation_history.md`
+- [x] `experience/conversation_history.md`
 - [ ] `experience/custom_styles_plan.md`
 - [x] `experience/interaction_loop.md`
 - [x] `experience/thinking_time.md`

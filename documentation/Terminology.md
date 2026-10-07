@@ -39,6 +39,50 @@ Valuable personal data must be protected, and a stored value that holds it is "v
 Which stored values are vaulted is defined in `Tasks/Notes/data_vaulting_map.md`.
 When a vaulted value is present and cannot be read, the application halts, writes nothing, and shows the storage failure notice.
 
+## Conversation
+
+One exchange between the person and Otis, started from an intent button: the record, the store, the page.
+
+## Intent
+
+One of the buttons on the conversation start page, `intent_id`. It sets the initial direction of a conversation; the topic drifts freely.
+
+## Taxonomy
+
+The structure of the conversations: the conversation categories and the taxonomy fields of the conversations. The shelf shows it, and taxonomizing grows it. A word of the files; the interface says "Category" and "Sort conversation".
+
+## Conversation category
+
+The one-level container a conversation is taxonomized into. In interface text, "category" where the context is the shelf.
+
+## Unsorted conversation
+
+A conversation without a category. The exception carries the word; a conversation with a category is a conversation.
+
+## Taxonomize
+
+To put a conversation into the taxonomy, giving it its title, summary, and category in one act. The action label "Sort conversation" and the identifiers `sort_conversation`, `sorted_at`, `conversation_history_sort` and `sort_proposal` carry the older word.
+
+## Sort
+
+To order a list, such as the shelf by date or by name. The shelf is in creation order, and nothing sorts it.
+
+## Title
+
+The taxonomy field that describes what a conversation is about. Written by taxonomizing; an unsorted conversation has none.
+
+## Shelf
+
+The list of previous conversations on Home, in two regions: the categories region and the unsorted region.
+
+## Visual shelf
+
+The row of thinking visuals on the waiting screen of the Conversation page.
+
+## Meeting
+
+The meet-Otis conversation, in its own store.
+
 ## Origin
 
 Always written with a qualifying word, such as "HTTP origin", because the word alone has no clear meaning. The git remote `origin`, written as an identifier, counts as qualified.
