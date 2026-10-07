@@ -14,7 +14,7 @@ none.
 
 ## Current step
 
-The documentation rewrite, following `prompts/Code_to_documentation_workflow.blueprint.md`; `documentation/documentation_rewrite_todo.md` tracks which files are cleared.
+The documentation rewrite; `documentation/documentation_rewrite_todo.md` holds its rules and tracks which files are cleared.
 
 ## Release of Otis 2
 

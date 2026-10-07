@@ -1,13 +1,13 @@
 # Otis — project instructions
 
-The shared minimum every session follows. `documentation/INDEX.md` routes the documentation; the files under `prompts/` are routed here, each read when its task comes:
+The shared minimum every session follows. `documentation/INDEX.md` routes the documentation; the files below are routed here, each read when its task comes:
 
 - `prompts/Otis_and_registers.md` — every task that writes: the two registers, and what reaches Otis.
 - `prompts/Project_constraints.md` — a task that touches stored data or the storage names in the code.
 - `prompts/Interface_rules.md` — a task that touches what the person sees.
 - `prompts/Workflows_and_reviews.md` — before any agent or workflow: the standard sequence, the roles, and the prompt blocks.
 - `prompts/HandOver_protocol.md` — how `Status.md` hands the work from one session to the next.
-- `prompts/Code_to_documentation_workflow.blueprint.md` — a task that rewrites a file under `documentation/`.
+- `documentation/documentation_rewrite_todo.md` — a task that rewrites a file under `documentation/`: the rules of the rewrite and its progress.
 
 ## Orientation (read first)
 
