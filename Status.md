@@ -14,7 +14,7 @@ none.
 
 ## Current step
 
-Dottore Cartella.
+The documentation rewrite, following `prompts/Code_to_documentation_workflow.blueprint.md`; `documentation/documentation_rewrite_todo.md` tracks which files are cleared.
 
 ## Release of Otis 2
 
