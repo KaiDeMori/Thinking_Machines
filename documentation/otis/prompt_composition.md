@@ -74,7 +74,7 @@ The app's own tools are custom tools, dispatched in the browser. The native tool
 
 An activity reaches Otis through its tool alone, the way a realm enters through `read_realm`: Otis learns of the ruse_generator from its tool description.
 
-The tools that write reach storage through an `Otis_tool_storage` handed to their bundle. Every turn hands them its own `Turn_write_set`: the writes are staged, a read later in the same turn sees them, and they commit together with the turn only when it ends in a reply. A conversation turn stages notebook, person-information, and conversation-history writes. A meeting turn stages notebook and person-information writes, the writes of the bundles it carries.
+The tools that write reach storage through an `Otis_tool_storage` handed to their bundle. Every turn hands them its own `Turn_write_set`: the writes are staged, a read later in the same turn sees them, and they commit together with the turn only when it ends in a reply. A conversation turn stages notebook, person-information, and conversation-history writes. A meeting turn stages notebook and person-information writes, the writes of the bundles it carries. Dispatch runs the calls of a tool round one at a time; tools in a round may write the same store, and the order keeps those writes from racing.
 
 ## Realms — a tools concern
 
