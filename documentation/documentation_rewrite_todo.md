@@ -11,7 +11,7 @@ Tracks the rewrite of the files under `documentation/`, which follows `prompts/C
 
 ## experience/
 
-- [ ] `experience/application_flow.md`
+- [x] `experience/application_flow.md`
 - [ ] `experience/cloud_worlds_consolidation.md`
 - [ ] `experience/conversation_history.md`
 - [ ] `experience/custom_styles_plan.md`

@@ -29,6 +29,10 @@ Every preference has a default.
 
 The event of reading a malformed unvaulted value, resolved to its default. It is the unvaulted counterpart of a vault halt (which is what happens when a vaulted value is present and cannot be read).
 
+## Personal data
+
+Every localStorage entry the Backup takes, other than the entries of the technical configuration, and every record in any object store of the personal data database, `otis_dio_personal_data`.
+
 ## Vault halt
 
 Valuable personal data must be protected, and a stored value that holds it is "vaulted".
