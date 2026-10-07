@@ -1,45 +1,40 @@
 # String templating
 
-How authored markdown is filled with runtime values. This is the way forward for every string template in the project.
+Authored markdown is filled with runtime values through `{{name}}` placeholders; the filling substitutes one flat string per placeholder and composes nothing.
+
+Source folder: `src/otis/`.
 
 ## Format
 
-A placeholder is `{{name}}`, where `name` is `[A-Za-z0-9_]+` with no surrounding spaces. This double-brace form is the only placeholder syntax, and it never appears as authored content.
+A placeholder is `{{name}}`, where `name` is one or more word characters, `[A-Za-z0-9_]`, with no surrounding spaces. The double-brace form is reserved for placeholders: a `{{name}}` in a template is a placeholder and nothing else.
 
-## Flat and total replacement
+## Filling
 
-Filling a template means: one template plus one flat values object yields one string. Every property of the values object is exactly one string. One placeholder resolves to exactly one string. No property is ever a list, and no placeholder ever expands to a composed block. The replacement step itself never composes — it substitutes flat values and nothing more.
+`fill_template` takes one template and one flat values object and returns one string. A property of the values object is one string, and a placeholder resolves to the string under its name. Filling is a single pass: substituted text is not scanned again, so a `{{...}}` inside a value is carried through as it is. A placeholder whose name is not in the values object stays in the text as it is. A values object may carry more properties than a template uses, so one object can serve several templates.
 
-## Composition lives in TS
+## Composition in TypeScript
 
-All composition — loops, conditional inclusion, joining, concatenation — happens in TS. TS produces the flat strings, fills the leaf templates, and assembles the final message from those parts. A template never embeds another template.
+Composition, loops, conditions, joining and concatenation, happens in TypeScript: it produces the flat strings, fills the leaf templates, and assembles the message from the parts. A template holds verbatim prose and single-value slots.
 
 ## Templates
 
-Templates are authored in dedicated markdown files, never in TS. A file holds one or more named templates; each `## name` heading opens one. A template is verbatim prose plus single-value `{{leaf}}` slots. A template with no slots needs no values object and is emitted as-is.
+Templates are authored in markdown files. A file holds named sections, each opened by a `## name` heading, and the text below a heading, trimmed, is the section's template. `parse_activity_sections` reads a file into its sections, and an accessor such as `ruse_generator_text` throws when a section is missing. A template with no slots needs no values object and is emitted as it is. The templates in use are the sections of `otis/activities/ruse_generator.activity.md` and of `otis/system_notices.md`.
 
 ## Values objects
 
-Each template that has slots gets one flat values object type, named `<Template>_values`. Its keys are declared once as an `as const` list, and the type is derived from that list:
+A template with slots has one flat values object type, named `<Template>_values`. Its keys are declared once as an `as const` list, and the type is derived from that list, so a call site that fills the template supplies a string for each key or fails the type check:
 
 ```ts
 const foo_keys = ["bar", "baz"] as const;
 export type Foo_values = Record<(typeof foo_keys)[number], string>;
 ```
 
-A values object may carry more properties than a given template uses, so one object can serve several templates.
+## The key check
 
-## Build-time check
+The modules export the key lists of their templated sections, `templated_section_keys` for the activity and `templated_notice_keys` for the system notices, for a check that each placeholder in a section's template is one of that section's keys. The check is one-directional: a key without a placeholder is allowed.
 
-For each template, every `{{placeholder}}` in its text must have a matching key in that template's values-object key list. The check is one-directional: placeholders must be a subset of the keys. Extra keys are allowed and are not an error. A placeholder with no matching key fails the build.
+## The reserved marker
 
-## Runtime
+Two forms are reserved in authored text: `{{name}}`, the placeholder above, and `<shown_in_chat>…</shown_in_chat>`, the marker that tells Otis a fragment is displayed in the visible chat. Its meaning for Otis is the chat legend's; this chapter is about how it is produced.
 
-Filling is a single pass: a value that has been substituted is never re-scanned, so a `{{...}}` sequence occurring inside a substituted value is left exactly as it is. A placeholder with no matching key is left untouched and never throws.
-
-## Reserved markers
-
-Two marker forms are reserved and never appear as authored content:
-
-- `{{name}}` — the placeholder form above; it exists only to be filled.
-- `<shown_in_chat>…</shown_in_chat>` — the visibility marker that tells Otis a fragment is displayed in the visible chat. The tag is only ever *produced*, never parsed back: the app programmatically wraps the spans it shows and never reads tags out of text. It is produced exclusively by its wrap helper (`wrap_shown_in_chat`), never hand-written. The markers frame the content on their own lines, and any marker the content itself already contains (only ever model-generated text — the ruse's `faulty_statement`) is *escaped*, not trusted: a literal `<shown_in_chat>` becomes a code-quoted, entity-escaped reference `` `&lt;shown_in_chat&gt;` `` — still legible as the marker, no longer the literal tag (the already-code-quoted form is escaped first, so backticks never double). So the only real tags in any span are the one opening and one closing tag the helper adds: no dangling close, no nesting.
+The marker is produced by `wrap_shown_in_chat` alone and is not parsed back: the app wraps the span it shows and reads no tags out of text. The helper puts the markers on their own lines around the content and escapes a marker the content already contains, since the content may be model-generated text: a literal `<shown_in_chat>` becomes the code-quoted, entity-escaped `` `&lt;shown_in_chat&gt;` ``, legible as the marker and no longer a tag, and the code-quoted form is escaped first so backticks do not double. The real tags in a span are the one opening and the one closing tag the helper adds.
