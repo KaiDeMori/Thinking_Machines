@@ -1,49 +1,37 @@
 # Resolve and assemble
 
-A tool that can fail deterministically splits into two layers. The **resolve** layer turns every deterministic signal into typed state. The **assemble** layer turns that state, together with the situation, into what the agent hears. This is the general pattern; every tool applies it.
+A model call or a tool that can fail splits into two layers: resolve turns the deterministic signals into one typed state, and assemble turns that state into what one receiver hears. The pattern is applied in the shared resolve layer for model calls, in the chat notice of a failed turn, in the ruse_generator's tool entry, and in the side-calls.
 
 ## Resolve
 
-Whenever the code can decide something deterministically, resolve it into explicit typed state rather than leaving it implicit or deferring it to the agent.
+Source folders: `src/anthropic/`, `src/otis/`.
 
-Model the mutually-exclusive outcomes as one discriminated union with a single discriminant — not a set of independent booleans. This makes illegal states unrepresentable and gives exhaustiveness. Booleans that must all hold, or that are named for the absence of a problem, are a verdict or a reason wearing a checklist's clothes; resolve them into the union.
+The outcomes of one step are one discriminated union with a single discriminant, `status`, so a step produces exactly one state and a switch over the states is exhaustive. A state carries a payload where assemble uses it: a refusal carries the provider's category and explanation, a request failure its HTTP status, message and request id, a truncated reply its output token count.
 
-A flow that gates step by step returns exactly one terminal state, so the states are mutually exclusive by construction and the union enforces it.
+The shared resolve layer for model calls has two tiers. `classify_model_response` classifies a reply that came back by its stop reason: completed, refused, truncated, context exhausted, tool use, or pause. `classify_request_failure` classifies a request that threw by its HTTP status: request unreachable, access rejected, provider transient, or request invalid. `call_model` builds `Call_model_outcome` on them, a ready message, a refusal, or a failed request, and the tool turn builds `Otis_reply_outcome`: `reply_ready`, or one of the failure states `reply_truncated`, `reply_empty`, `refused`, `context_exhausted`, `tool_rounds_exhausted`, and the four request failures.
 
-The contract is **lossless**: unfold every distinction the assemble layer might act on — no more, no less. State carries a payload only where assemble could use it. A detail is pure diagnostics only while nothing consumes it; the moment any assemble surface has an audience for it — the agent, the person in a notice, a stored record — it stops being diagnostics and rides the state. What remains genuinely audience-less goes to the log at the point of detection, not onto the state.
+A verdict the model returns as several booleans is resolved into one state. The ruse_generator's delta audit asks the model for three booleans and resolves them into the one state `audit_delta_failed`, with the model's notes as the reason.
 
 ## Assemble
 
-Take the resolved state and the situation, and produce the receiver's directive — what to do next. Run the decision tree here, in code; hand the receiver a conclusion, never the raw mechanism to re-derive. This is what keeps the agent's standing context on the happy path and lets each message stay brief and specific to the state.
+Source folders: `src/anthropic/`, `src/otis/`.
 
-The receiver varies by situation: the agent (a tool hands Otis a directive), the person (a turn-level failure renders a notice in chat), or nobody (a decorative side-call silently substitutes its fallback). The mechanics are identical in every case — typed state in, per-state authored output out; only the audience changes.
+Assemble takes the resolved state and produces what one receiver hears, per state and per receiver, so the receiver gets a conclusion and no mechanism to re-derive. The receiver varies with the situation:
 
-A situation need not reach every possible receiver. A turn-level failure shows the person one fixed authored sentence per state — general, actionable, no raw mechanism — assembled at render time from the failure's resolved state. Otis gets no rendering of it, because a failed turn stores nothing and is never replayed.
+- Otis. A tool that resolves to a persisted structured record attaches it to its result as an `entry`, a `Tool_entry_result`: on success the record, on failure the resolved `status` and a `detail`, the authored sentence Otis reads. The ruse_generator is this kind of tool, and its `detail` is the section of `otis/activities/ruse_generator.activity.md` written for the state. A plain tool returns text with the `is_error` flag and attaches no entry; the notebook and the person information tools are plain.
+- The person. A failed turn stores nothing, so Otis gets no rendering of it. The person gets the chat notice, `chat_notice_for`: one authored sentence per failure state from `otis/system_notices.md`, and under it the state's payload as a fenced JSON block when the state carries one. `describe_reply_failure` gives the diagnostics log and the status line a terse technical summary of the same state.
+- Nobody. A side-call through `request_side_call` returns the reply text, or nothing on a refusal or a failed request, and its caller substitutes its fallback.
+
+Assembly is written per tool and per receiver. Two situations that read alike today keep their own assembly.
 
 ## Detect once, interpret per situation
 
-Some signals cross-cut every tool — a provider-level refusal or moderation is detected the same way everywhere. Detect these once, in the shared resolve layer. Their meaning, though, is decided per tool in assemble: the same resolved state becomes a different message from one situation to the next.
-
-## Assembly is per-tool
-
-The genericness is real only in detection. At the assemble layer nothing is generic enough to share: a message that fits every tool is too vague to be a directive. So assemble per tool, explicitly. Do not add implicit shared defaults — they make it easy to forget a case. Do not merge two situations' assembly just because they read alike today; leave the repetition until the sharing is obvious from the design, since domains coupled early cannot diverge cleanly later.
+A refusal is classified once, in `classify_model_response`, and reaches each caller as the state `refused`. Its meaning is assembled per situation: the ruse_generator's `refused` state and its authored sentence, the turn's `refused` chat notice, the side-call's nothing.
 
 ## Failure shape
 
-Two kinds of failure, and the agent's directive follows the kind:
-
-- **Content** — the agent's own input is bad. Actionable: the agent revises and retries.
-- **Infrastructure** — a technical failure that cross-cuts the pipeline and cannot be fixed by editing content. The agent retries, or stops.
-
-A non-retryable signal — moderation, refusal — is deterministic: retrying the identical request changes nothing. Resolve it as its own state so it is never retried and never mislabeled as transient.
-
-## Giving up
-
-Two triggers, in different places:
-
-- **Soft** — the agent's judgment over a run of failures. This lives in the agent's context, not in code; the tool is stateless per call.
-- **Hard** — a single non-retryable signal. The code surfaces it distinctly so the agent stops at once rather than hammering a wall.
+A step attempt in the ruse_generator flow resolves to `ok`, `semantic_failure`, `transient_failure`, or `refused`. A transient failure, malformed output or a failed request, is retried up to a bounded number of attempts. A semantic failure and a refusal end the step at once, because repeating the same input changes neither a truth verdict nor a deterministic decline. The flow maps a semantic failure to the state of its step, `input_statement_faulty` or `audit_delta_failed`, a refusal to `refused`, and exhausted retries to `retries_exhausted`.
 
 ## Replay
 
-Wherever a receiver does get an assembled rendering, it must render identically live and replayed, so whatever it branches on is persisted with the state — true of the person's chat notice and a tool's statement to the person alike. It does not apply to a receiver that isn't assembled in the first place: the model's own transcript entry is simply resent as stored, live or replayed, with no rendering step to keep honest.
+A tool entry persists with its turn, carrying its resolved `status` and `detail`, and one renderer renders it live and on replay, so both renderings are identical and what the renderer branches on is in the stored entry.

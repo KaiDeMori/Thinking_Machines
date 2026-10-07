@@ -6,7 +6,7 @@ The notebook and the person information are what Otis keeps about the person acr
 
 Source folders: `src/otis/`, `src/storage/`.
 
-There is one notebook: a set of named pages. Every page is a title with markdown content. It is one record in the `notebooks` store of `otis_dio_personal_data`: a map of page title to content. The page titles travel in the recall message every turn, and Otis reads a page's content through a tool.
+There is one notebook: a set of named pages. A page is a title with markdown content. It is one record in the `notebooks` store of `otis_dio_personal_data`: a map of page title to content. The page titles travel in the recall message every turn, and Otis reads a page's content through a tool.
 
 The notebook tools, each `strict`:
 
@@ -16,7 +16,7 @@ The notebook tools, each `strict`:
 - `notebook_write_page(page_title, full_page_content)` — replaces the whole content of a page. Error: the page does not exist.
 - `notebook_delete_page(page_title)` — deletes a page. Error: the page does not exist.
 
-Every result is text with the `is_error` flag, and every error names its cause: a blank `page_title`, a page that does not exist, or a title already in use. The tools write through the turn's `Otis_tool_storage`.
+A result is text with the `is_error` flag, and an error names its cause: a blank `page_title`, a page that does not exist, or a title already in use. The tools write through the turn's `Otis_tool_storage`.
 
 ## Person information
 
