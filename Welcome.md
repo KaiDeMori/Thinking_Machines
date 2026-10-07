@@ -66,6 +66,8 @@ A deliberate removal is written "delete", in chat and in files alike.
 
 A number word that only counts items is left out: "the intents", not "the six intents"; it goes stale the day the list changes.
 
+An absolute such as "every", "never", or "the only" is written only where a type or a branch of the code enforces it. Otherwise the statement is made about one instance, "a page is a title with markdown content", which says the same and asks the reader to count nothing.
+
 A name promises the effect, not the mechanism: a type is named after what it guarantees.
 
 A relative name, such as "legacy" or "next release", stays out of the files; a fixed name takes its place, such as "Otis 2".

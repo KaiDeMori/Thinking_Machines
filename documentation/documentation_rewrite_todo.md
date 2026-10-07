@@ -11,6 +11,17 @@ Tracks the rewrite of the files under `documentation/`, one file at a time, and 
 - A documentation file names a folder under `src/`, not a file.
 - A term defined in `documentation/Terminology.md` or in a cleared file is used in the wording of its definition, so no file adds a second one.
 - When the user calls a file cleared, its box below is checked.
+- A difference between the documentation and the code that the rewrite settles in the documentation's favour, and a small defect found on the way, are written under Work for the code phase.
+
+## Work for the code phase
+
+- `fill_template` decides membership with `name in values`, which is true for inherited names as well, so a placeholder named like an Object prototype member would resolve to that member; `Object.hasOwn` closes it.
+- The key check of the templates against their key lists is not implemented; `documentation/otis/string_templating.md`, The key check, states what exists.
+- The description of `person_information_write` passes the refusal classifier on Fable with the two adjectives of its first sentence; a plainer tail for that sentence would move it further from the threshold, checked with the probe's candidate form.
+
+## For the manual round
+
+- `Otis_Manual.md`, Technical Configuration, names the API key and prompt caching; the code also reads a selected model and a reasoning effort from the technical configuration storage, revealed on that page by a hotkey. Whether the manual states it is decided against `documentation/platform/model_providers.md`, Models, which excludes models from the manual.
 
 ## Root
 
