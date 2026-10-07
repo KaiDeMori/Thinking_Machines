@@ -109,4 +109,4 @@ Sometimes that means waiting for a "go", sometimes it means "do everything".
 The session runs at reasoning effort max, and the harness forgets that setting on every update, restart or fork. A marker that reads anything else is said in chat at once, and the work waits for the user.
 Always ignore these folders: `chrome_user_profile` (thousands of irrelevant files — enumerating it will time out and fail), `dist`, `node_modules`, and `archive` (the user handles it).
 
-Temporary files go into the repository's `scratchpad/` folder and nowhere else. The harness offers a scratchpad of its own outside the repository; it is not used, because an update can wipe it and the user cannot see it.
+The scratchpad for this repository is `scratchpad/`.
