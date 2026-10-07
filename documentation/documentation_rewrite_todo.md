@@ -37,7 +37,7 @@ Tracks the rewrite of the files under `documentation/`, which follows `prompts/C
 
 ## otis/
 
-- [ ] `otis/notebook.md`
+- [x] `otis/notebook.md`
 - [x] `otis/prompt_composition.md`
 - [x] `otis/realms/realms.md`
 - [ ] `otis/resolve_and_assemble.md`
