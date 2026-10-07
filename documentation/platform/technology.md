@@ -6,7 +6,7 @@ The technical ground the app stands on: where it runs, how it is built and teste
 
 Source folder: `src/anthropic/`.
 
-The app runs entirely in the browser. Its server delivers the app's own files, the page, the fonts, the images, and the manual, some of them only when they are first needed. Beyond those files, the hosted app's network traffic goes from the browser directly to Anthropic's API, through the Anthropic SDK. The one exception is an image that the markdown of a reply names: the browser loads it from the address it names. The traffic to Anthropic is authenticated with the API key the person brings, which is stored in the browser and travels only to Anthropic. When Otis searches the web, the request uses Anthropic's web search tool, and the search runs on Anthropic's servers.
+The app runs entirely in the browser. Its server delivers the app's own files, the page, the fonts, the images, and the manual, some of them only when they are first needed. Beyond those files, the hosted app's network traffic goes from the browser directly to Anthropic's API, through the Anthropic SDK. A reply's markdown can name an image, and the browser loads it from the address it names. The traffic to Anthropic is authenticated with the API key the person brings, which is stored in the browser and travels only to Anthropic. When Otis searches the web, the request uses Anthropic's web search tool, and the search runs on Anthropic's servers.
 
 The app learns whether Anthropic can be reached from the outcome of each request: a request that never reached Anthropic means there is no connection, and an HTTP 401 means the API key is invalid.
 
@@ -22,11 +22,11 @@ Every hotkey that uses `Ctrl` works with `Cmd` as well, so the hotkeys work the 
 
 Source: `package.json`, `vite.config.ts`, `tsconfig.json`, and `scripts/`.
 
-The app is a TypeScript project, type-checked by `tsc` and bundled by Vite. `npm run build` runs the type check first and bundles only when it passes. The result is a static site with relative paths, so it can be served from any path. Before every build and every start of the dev server, a script converts the PNG sources of the visual representations and the thinking visuals under `assets/` into AVIF files under `generated/`, re-encoding only the images that changed.
+The app is a TypeScript project, type-checked by `tsc` and bundled by Vite. `npm run build` runs the type check first and bundles only when it passes. The result is a static site with relative paths, so it can be served from any path. Before every build and every start of the dev server, a script converts the PNG sources of the visual representations and the thinking visuals under `assets/` into AVIF files under `generated/`, re-encoding only the images that changed and deleting the AVIF files whose source is gone.
 
 `npm run dev` starts the dev server, and `npm run preview` serves the built site. `npm run launch` builds first, then starts the dev server and opens it in a dedicated Chrome profile.
 
-Beside the app, the build emits the manual as one self-contained HTML file, `Otis_Manual.html`, and the dev pages under `src/dev/`. The bundle carries these libraries: the Anthropic SDK, the libraries of the markdown pipeline (Markdown rendering), and fflate, the zip library behind the Backup.
+Beside the app, the build emits the manual as one self-contained HTML file, `Otis_Manual.html`, with its markdown source beside it, and the dev pages under `src/dev/`; the dev server renders the manual on request. The bundle carries these libraries: the Anthropic SDK, the libraries of the markdown pipeline (Markdown rendering), and fflate, the zip library behind the Backup.
 
 The other scripts under `scripts/` build the favicons, the preview images for shared links, and the web fonts. They run by hand.
 
@@ -34,13 +34,25 @@ The other scripts under `scripts/` build the favicons, the preview images for sh
 
 Not implemented. An open page keeps running the version it loaded, and a new version arrives with the next load of the page.
 
+## Themes
+
+Source folder: `src/theme/`.
+
+The theme is a preference, resolved through the theme catalog, with `light` as its default. `apply_theme` writes the theme's id to the `data-theme` attribute of the document root, and the stylesheets select their colour tokens by it. The router applies the theme on every navigation, and the Appearance page applies it live.
+
+## Fonts
+
+Source folder: `src/fonts/`.
+
+The app ships its own font faces: Atkinson Hyperlegible, Fira Code, DejaVu Serif, DejaVu Sans, DejaVu Sans Mono, and Noto Color Emoji, as woff2 files that the build emits under content-hashed names. `register_bundled_fonts` injects one `@font-face` rule per face at boot. The reading font, the code font and the text size are preferences; `apply_font` resolves them through the font catalog and writes the body font, the mono font and the root font size to the document root. The router applies them on every navigation, and the Appearance page applies them live.
+
 ## Diagnostics log
 
 Source folder: `src/diagnostics/`.
 
-The diagnostics log records the requests to the model and their responses, every tool call, and the start and the outcome of every conversation turn. It also records each onboarding step, every uncaught error, and every fallback. Each entry is a markdown block. The entries are stored in the browser, in their own database, `otis_dio_log`, which keeps only the most recent ones. On the dev server, the same entries are also written to files under `logs/`.
+The diagnostics log records the requests to the model and their responses, every tool call, and the start and the outcome of a conversation turn. It also records each onboarding step, every uncaught error, and the fallbacks of the preferences, once per entry and page load. Each entry is a markdown block. The entries are stored in the browser, in their own database, `otis_dio_log`, which keeps only the most recent ones. On the dev server, the same entries are also written to files under `logs/`.
 
-The log is read through its export: `Ctrl+Shift+F` or `Cmd+Shift+F` opens it on any page, in a full-page overlay that copies the log to the clipboard or saves it as a file. The overlay opens even when the app failed to render.
+The log is read through its export: `Ctrl+Shift+F` or `Cmd+Shift+F` opens it on any page, in a full-page overlay that copies the log to the clipboard or saves it as a file, and the Configuration hub opens the same overlay with a button. The overlay opens even when the app failed to render.
 
 ## Markdown rendering
 
@@ -50,7 +62,7 @@ Otis's replies and every other markdown text shown inside the app render through
 
 The pipeline is built on these libraries:
 
-- markdown-it — parses the markdown and renders it as HTML.
+- markdown-it, with its TeX plugin — parses the markdown and renders it as HTML.
 - KaTeX — typesets formulas written in LaTeX notation.
 - DOMPurify — sanitises the HTML.
 
@@ -60,10 +72,7 @@ Source folders: `src/dev/` and `src/diagnostics/`.
 
 The app offers helpers in the browser console, all under one name, `otis`: typing `otis` in the console shows every helper the running build offers. Some helpers exist in every build, the hosted one included, and others only on the dev server.
 
-Where a helper differs from the rest of the app:
-
-- A failure inside a helper lands in the diagnostics log as an uncaught error, and the running app stays as it is, also when the failure is a vaulted value that is present and cannot be read.
-- The dump helpers, `otis.dump_notebook()` and `otis.dump_meetings()`, read stored data directly, outside the storage seam, so they also show data that fails the seam's check.
+The helpers stand outside the app. They read stored data directly, outside the storage seam, so they also show data that fails the seam's check; a failure inside a helper is reported in the console it was typed into, and the running app stays as it is.
 
 `otis.logging.on()` switches on the console log stream, lines tagged by channel such as `[otis:realms]`, and `otis.logging.off()` switches it off. The choice is stored, so it survives a reload.
 

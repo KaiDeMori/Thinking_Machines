@@ -4,7 +4,7 @@ Tracks the rewrite of the files under `documentation/`, which follows `prompts/C
 
 ## Root
 
-- [ ] `INDEX.md`
+- [x] `INDEX.md`
 - [ ] `Otis_Manual.md`
 - [ ] `Otis_Manual_writing_guidelines.md`
 - [x] `Terminology.md`
@@ -53,7 +53,7 @@ Tracks the rewrite of the files under `documentation/`, which follows `prompts/C
 - [ ] `platform/internationalisation.md`
 - [x] `platform/model_providers.md`
 - [ ] `platform/model_refusals.md`
-- [ ] `platform/technology.md`
+- [x] `platform/technology.md`
 
 ## prose/
 
