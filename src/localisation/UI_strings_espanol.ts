@@ -76,7 +76,6 @@ export const UI_strings_espanol = {
       interests: "¿Qué te interesa?",
       on_your_mind: "¿Qué te ronda por la cabeza?",
       discuss: "¿De qué quieres hablar?",
-      clouds_in_the_sky: "¿Qué hay de esas nubes en el cielo?",
       soundscape: "¿Qué tal algo de música?",
       talked_about: "¿De qué hemos hablado?",
       help_with_this_place: "¿Necesitas ayuda con este lugar?",

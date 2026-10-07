@@ -7,7 +7,6 @@ import learn_about_intent_layer from "../../otis/intents/learn_about.intent.md?r
 import interests_intent_layer from "../../otis/intents/interests.intent.md?raw";
 import on_your_mind_intent_layer from "../../otis/intents/on_your_mind.intent.md?raw";
 import discuss_intent_layer from "../../otis/intents/discuss.intent.md?raw";
-import clouds_in_the_sky_intent_layer from "../../otis/intents/clouds_in_the_sky.intent.md?raw";
 import soundscape_intent_layer from "../../otis/intents/soundscape.intent.md?raw";
 import talked_about_intent_layer from "../../otis/intents/talked_about.intent.md?raw";
 import help_with_this_place_intent_layer from "../../otis/intents/help_with_this_place.intent.md?raw";
@@ -25,7 +24,6 @@ export type Intent_id =
   | "interests"
   | "on_your_mind"
   | "discuss"
-  | "clouds_in_the_sky"
   | "soundscape"
   | "talked_about"
   | "help_with_this_place";
@@ -63,29 +61,12 @@ export const available_intents: Available_intent[] = [
     intent_id: "help_with_this_place",
     intent_layer: help_with_this_place_intent_layer,
   },
+  {
+    intent_id: "talked_about",
+    intent_layer: talked_about_intent_layer,
+  },
 ];
 
-/**
- * Reached only through an earned intent, never a static button.
- */
-export const clouds_in_the_sky_intent: Available_intent = {
-  intent_id: "clouds_in_the_sky",
-  intent_layer: clouds_in_the_sky_intent_layer,
-};
-
-/**
- * The conversation history's intent: earned once there is a conversation to look back on.
- */
-export const talked_about_intent: Available_intent = {
-  intent_id: "talked_about",
-  intent_layer: talked_about_intent_layer,
-};
-
-/**
- * Every intent resumable via `find_intent_by_id`, whether or not it has a static button.
- */
-const known_intents: Available_intent[] = [...available_intents, clouds_in_the_sky_intent, talked_about_intent];
-
 export function find_intent_by_id(intent_id: string): Available_intent | undefined {
-  return known_intents.find((intent) => intent.intent_id === intent_id);
+  return available_intents.find((intent) => intent.intent_id === intent_id);
 }

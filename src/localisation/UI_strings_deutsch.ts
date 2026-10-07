@@ -78,7 +78,6 @@ export const UI_strings_deutsch = {
       interests: "Was interessiert dich?",
       on_your_mind: "Was geht dir gerade durch den Kopf?",
       discuss: "Worüber möchtest du dich unterhalten?",
-      clouds_in_the_sky: "Was hat es mit den Wolken am Himmel auf sich?",
       soundscape: "Wie wär's mit Musik?",
       talked_about: "Worüber haben wir schon gesprochen?",
       help_with_this_place: "Brauchst du Hilfe mit diesem Ort?",

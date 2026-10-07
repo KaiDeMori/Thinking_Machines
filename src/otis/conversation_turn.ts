@@ -14,7 +14,7 @@ import { resolve_thinking_visuals_debug_outcome, thinking_visuals_debug_mode_act
 import type { Otis_prose_layers } from "./otis_prompt_assembler";
 import { otis_manual_tool_bundle } from "./otis_manual_tool";
 import { build_recall_context } from "./recall_context";
-import { clouds_realm_tool_bundle, realm_tool_bundle } from "./realm_tools";
+import { realm_tool_bundle } from "./realm_tools";
 import { run_otis_turn } from "./run_otis_turn";
 import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
 import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
@@ -112,8 +112,6 @@ async function run_conversation_turn(parts: {
 
     const write_set = create_turn_write_set();
 
-    const realm_bundle_for_turn =
-      parts.intent.intent_id === "clouds_in_the_sky" ? clouds_realm_tool_bundle : realm_tool_bundle;
     // The read tools ride every conversation turn on their descriptions alone; the write tools ride only the history intent's turn, whose prose asks for them.
     const history_write_bundles =
       parts.intent.intent_id === "talked_about"
@@ -160,7 +158,7 @@ async function run_conversation_turn(parts: {
           otis_manual_tool_bundle,
           ...history_write_bundles,
           ruse_generator_tool_bundle(parts.api_key),
-          realm_bundle_for_turn,
+          realm_tool_bundle,
           { tools: code_execution_native_tools },
         ],
         model: selected_model,

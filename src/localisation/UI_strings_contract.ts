@@ -61,7 +61,6 @@ export interface UI_strings {
       interests: string;
       on_your_mind: string;
       discuss: string;
-      clouds_in_the_sky: string;
       soundscape: string;
       talked_about: string;
       help_with_this_place: string;

@@ -1,17 +1,15 @@
 import type { Navigate } from "../app_router";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { available_intents, type Available_intent } from "../otis/otis_prose_layers";
-import { earned_intents_to_show } from "../otis/dynamic_intents";
 import { create_prompt_box } from "./prompt_box";
 import { begin_new_conversation_session, type Conversation_session } from "./conversation_session";
 
 export function render_conversation_start_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
-  void render_conversation_start(mount_point, navigate);
+  render_conversation_start(mount_point, navigate);
 }
 
-// The earned intents are decided before anything is shown, so the buttons appear together rather than the earned ones a beat later.
-async function render_conversation_start(mount_point: HTMLElement, navigate: Navigate): Promise<void> {
+function render_conversation_start(mount_point: HTMLElement, navigate: Navigate): void {
   let session: Conversation_session | null = null;
   const text = current_UI_strings();
 
@@ -44,8 +42,7 @@ async function render_conversation_start(mount_point: HTMLElement, navigate: Nav
     return intent_button;
   }
 
-  const earned_intents = await earned_intents_to_show();
-  for (const intent of [...available_intents, ...earned_intents]) {
+  for (const intent of available_intents) {
     intent_buttons_container.append(build_intent_button(intent));
   }
 

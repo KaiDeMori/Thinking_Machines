@@ -162,27 +162,3 @@ export const realm_tool_bundle: Tool_bundle = build_online_coupled_bundle(
   prose_realms,
   gated_online_realm,
 );
-
-// Reachable only on one earned intent's turn, kept in their own subfolder so the base bundle's non-recursive glob skips them automatically.
-const dynamic_realm_files = import.meta.glob<string>("../../otis/realms/dynamic/*.realm.md", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-
-export const dynamic_realm_registry: Realm_entry[] = build_realm_registry(
-  Object.keys(dynamic_realm_files)
-    .sort()
-    .map((path) => dynamic_realm_files[path]),
-);
-
-realm_log.log(
-  `dynamic registry built — ${dynamic_realm_registry.length} realm(s): ${dynamic_realm_registry
-    .map((realm) => realm.name)
-    .join(", ")}`,
-);
-
-export const clouds_realm_tool_bundle: Tool_bundle = build_online_coupled_bundle(
-  [...prose_realms, ...dynamic_realm_registry],
-  gated_online_realm,
-);

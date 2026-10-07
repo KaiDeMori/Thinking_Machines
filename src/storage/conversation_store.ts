@@ -7,7 +7,6 @@ import {
   tool_results_store_name,
 } from "./indexed_db";
 import {
-  count_records,
   mutate_record,
   put_record,
   read_all_records,
@@ -183,10 +182,6 @@ export async function read_all_conversations(): Promise<Stored_conversation[]> {
     validate: validate_stored_conversation,
   });
   return conversations.sort(compare_by_created_at);
-}
-
-export async function count_conversations(): Promise<number> {
-  return count_records({ store_name: conversations_store_name });
 }
 
 export function compare_by_created_at(first: { created_at: string }, second: { created_at: string }): number {
