@@ -52,7 +52,7 @@ Tracks the rewrite of the files under `documentation/`, one file at a time, and 
 - [x] `otis/realms/realms.md`
 - [x] `otis/resolve_and_assemble.md`
 - [ ] `otis/ruse_generator.md`
-- [ ] `otis/string_templating.md`
+- [x] `otis/string_templating.md`
 
 ## platform/
 
