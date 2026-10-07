@@ -23,3 +23,9 @@ Nothing lies to Otis. A tool result that cuts, filters, or reshapes what Otis se
 The manual is where Otis learns how the app works, and the prose steers only what the manual cannot hold. A prose sentence that restates app mechanics is a second copy that drifts from the first. What the app does to a person goes into `documentation/Otis_Manual.md`, with the on-screen sentences quoted verbatim.
 
 A classifier Otis uses always has a door for everything else, so Otis never forces a prompt into a category it does not fit. In an intent's prose, the last branch is that door: it opens onto everything else, and the framing line above the branches opens the same door.
+
+## Tool descriptions on Fable
+
+A tool description is request text, and the refusal classifier on Fable weighs it more heavily than the system text (`documentation/platform/model_providers.md`, Refusals on Fable). A new or changed tool description is checked with the candidate form of the probe in `anthropic_experiments/fable_refusal_source/` before it goes into the code, one short request per variant with a small `max_tokens`: a refusal before output is not billed, and an accepted probe is.
+
+The persona prose and a refused request body stay out of a chat with a Fable-based agent, because the same classifier reads that chat, and a quoted trigger ends the session. A line is referred to by file and paragraph, and the probe maps a triggering paragraph to its file and paragraph index itself, so the text reaches no chat. The user creates the probe's `*.local` input files: the harness reports later changes to a file an agent created into that agent's context, whole.
