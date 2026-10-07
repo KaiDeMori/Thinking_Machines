@@ -28,18 +28,6 @@ Tracks the rewrite of the files under `documentation/`, one file at a time, and 
 - [x] `experience/thinking_time.md`
 - [x] `experience/thinking_visuals.md`
 
-## misc/
-
-- [ ] `misc/Issues.md`
-- [ ] `misc/V2_features.md`
-- [ ] `misc/Warning_Icon.md`
-- [ ] `misc/claude_code_appreciation_note.md`
-- [ ] `misc/first_feature_requests.md`
-- [ ] `misc/misc_ideas.md`
-- [ ] `misc/otis_update_ideas.md`
-- [ ] `misc/polish.md`
-- [ ] `misc/the_first_sunday.md`
-
 ## onboarding/
 
 - [x] `onboarding/meet_otis.md`
@@ -70,4 +58,4 @@ Tracks the rewrite of the files under `documentation/`, one file at a time, and 
 
 ## soundscapes/
 
-- [ ] `soundscapes/Soundscapes.md`
+- [x] `soundscapes/Soundscapes.md`
