@@ -94,3 +94,6 @@ Not sure how to handle this.
 Ideally, otis would answer in correct spelling.
 a deviation from correct spelling should be discussed (what does the person need/want).
 Example: lilly types words howver she wants, but learns the correct ones by reading them.
+
+## "Sort conversation"
+hard semantic crash 💥
