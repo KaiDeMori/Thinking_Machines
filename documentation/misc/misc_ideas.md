@@ -2,6 +2,12 @@
 
 Bigger creative directions — new realms and new intents — not scheduled work.
 
+## context window
+messages API says compaction is "on-demand".
+what happens currently?
+do we let it just leave the cw?!
+we must know!
+
 ## Potential new realms
 
 ### explorer of the mind
