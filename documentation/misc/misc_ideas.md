@@ -76,3 +76,8 @@ FileDocumentSource { type: "file", file_id }
 
 ## unicode noema
 and access to current theme (ro)
+
+## button safe zone (margin)
+
+a margin around the fixed buttons like home. prevents accidentally clicking a button that is behidn it.
+makes it also more clear visually.
