@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-The Otis 1 Backup map: `open`. The tests, written anew from `documentation/`, wait as a milestone of their own. Two items of the code phase are carried in `documentation/documentation_rewrite_todo.md`, Work for the code phase.
+The converter: `open`. The Otis 1 Backup map is `built`, `Tasks/Notes/Otis_1_backup_map.md`. The tests, written anew from `documentation/`, wait as a milestone of their own. Two items of the code phase are carried in `documentation/documentation_rewrite_todo.md`, Work for the code phase.
 
 ## Release of Otis 2
 

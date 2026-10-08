@@ -32,7 +32,7 @@ A person restores a Backup made in Otis 1 the way they restore any Backup: the p
 - The converter is a pure function: a parsed archive and the picked Otis 1 user record in, Otis 2 `Persisted_state` and the conversion notice out, without storage and without the DOM.
 - The converted state runs through the ordinary restore path unchanged: the store-set check, the validators, the overwrite question, the one transaction. A converter defect is refused by the validators before anything is written.
 - When the roster holds more than one Otis 1 user record with a `username`, the person picks one. Otis 1 user records without a `username` are dropped.
-- Everything the converter does not carry across is named in the conversion notice, which the person reads before the overwrite question. This is the highest priority of restoring an Otis 1 Backup.
+- Everything the converter does not carry across is named in the conversion notice, which the person reads before the overwrite question. This is the highest priority of restoring an Otis 1 Backup. The exception is what the person never saw in Otis 1: the watch time per world, and a meeting turn that never received its reply. Both are deleted without a line.
 - The whole Otis 1 usage ledger is carried across, because Otis 1 usage records carry no `user_id`.
 - No API key crosses: an Otis 1 Backup holds none, and the person enters their API key in Otis 2.
 - Otis 1 exists in one module of Otis 2, the converter. The Otis 1 shapes that Otis 1 no longer writes, such as `awaiting_reply` turns and `resolved_status` turns, are handled there.
@@ -59,7 +59,7 @@ A person restores a Backup made in Otis 1 the way they restore any Backup: the p
 
 ### The Otis 1 Backup map
 
-State: `open`. Plan: none.
+State: `built`. Plan: none.
 
 `Tasks/Notes/Otis_1_backup_map.md` records the layout of an Otis 1 Backup: each localStorage entry and each object store the archive holds, the shape of each record, where the two uploads differ, and what each part means.
 
