@@ -46,6 +46,13 @@ One reasoning behind this is: We already know the user wants to "think about stu
 So it seems reasonable to assume that situations will come up along the lines of: "So what **is** thinking then?" or "How can i think better?". which usually present a massive problem to answer for any decent agent 😉
 But since we already know that the user wants to think, we might as well encourage it by at least telling them that this is "an actual thing" that can be studied, trained, etc. pp.
 
+## flow-streaming
+otis should should know about this ability.
+
+## magnifier glass
+one of our finest.
+and we have canvas!
+
 ## Intent ideas
 
 ### Talk about me
