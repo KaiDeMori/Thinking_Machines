@@ -97,3 +97,10 @@ Example: lilly types words howver she wants, but learns the correct ones by read
 
 ## "Sort conversation"
 hard semantic crash 💥
+
+## structured answers
+
+how should one **really** deal with self-branching converesations?
+any ideas?
+comeon.
+nothing?!?!?
