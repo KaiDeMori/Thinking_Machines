@@ -18,7 +18,7 @@ Test reconciliation: `built`. `tsc` and the build pass, and the human test, `Tas
 
 ## Release of Otis 2
 
-[NONE] Note: no Otis 2 installation exists at this point, so every consideration about preserving existing personal data is moot until this line holds the release's date and commit.
+Released on 2026-10-09 from the commit `ffbe30c`, tagged `otis_2`, at `https://peopleoftheprompt.org/Otis_Dio/`. From this line on, stored personal data exists outside the dev environment, and a change of a stored shape needs its upgrade path.
 
 ## Pointers
 
