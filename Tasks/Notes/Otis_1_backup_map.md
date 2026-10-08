@@ -72,7 +72,7 @@ The database `thinking_machines` (`src/storage/indexed_db.ts` at the tag) holds 
 - A turn without `messages`, or with `message_id` `null` or absent, cannot be an Otis 2 turn. Deleted and counted the same way.
 - `send_attempt_count` is deleted from the turns kept.
 - A conversation whose turns are all deleted is kept with no turns.
-- `intent_id`: the intents at the tag are `clouds_in_the_sky`, `discuss`, `help_with_this_place`, `interests`, `learn_about`, `on_your_mind`, `soundscape`, `talked_about`; Otis 2 has no `clouds_in_the_sky`. What the converter does with a conversation of that intent is decided in the converter step, after checking how Otis 2 shows an intent id it does not know.
+- `intent_id`: the intents at the tag are `clouds_in_the_sky`, `discuss`, `help_with_this_place`, `interests`, `learn_about`, `on_your_mind`, `soundscape`, `talked_about`; Otis 2 has no `clouds_in_the_sky`, and `src/pages/conversation_page.ts` shows a conversation of an intent it does not know as unrecoverable. The converter replaces an intent id Otis 2 does not know with `discuss` and names the conversation in the conversion notice; the opening message keeps the original question verbatim.
 
 ### `conversation_categories`
 
@@ -122,11 +122,11 @@ The database `thinking_machines` (`src/storage/indexed_db.ts` at the tag) holds 
 - The usernames of the Otis 1 user records left behind.
 - The draft text not sent, with its text.
 - Per conversation: the number of turns deleted, and why, never answered or ended in a failure.
-- Whatever the converter step decides for a conversation of the intent `clouds_in_the_sky`.
+- Per conversation: an intent replaced by `discuss`, with the original id.
 
-## Checked in the converter step
+## Checked for the converter
 
-- How Otis 2 shows a conversation whose `intent_id` it does not know, and what the converter does with `clouds_in_the_sky`.
-- Whether Otis 2 names the onboarding steps `visual_representation`, `welcome` and `meet_otis` the same way, for `otis_dio_onboarding_resume_step`.
-- Whether Otis 2 has a renderer for every `tool_name` an Otis 1 tool result can carry.
-- Whether a folded category id without a category is harmless on the Otis 2 shelf.
+- An intent id Otis 2 does not know makes the conversation page unrecoverable (`src/pages/conversation_page.ts`), so the converter replaces it.
+- Otis 2 resumes the onboarding steps `appearance`, `visual_representation`, `welcome` and `meet_otis` (`src/initial_route.ts`); the Otis 1 steps are among them, so `otis_dio_onboarding_resume_step` carries the Otis 1 value.
+- A tool result whose `tool_name` has no renderer renders nothing (`src/otis/tool_entry_registry.ts`), so the tool names need no check.
+- The shelf reads the folded ids as a list to match against its categories (`src/pages/home_page.ts`); an id without a category matches nothing.

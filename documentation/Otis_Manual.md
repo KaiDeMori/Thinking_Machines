@@ -167,6 +167,8 @@ While the field holds only the first characters of `sk-ant-`, nothing is shown.
 
 `Restore from a backup file…` takes a backup archive, deletes everything Otis stores in this browser, and puts the contents of the archive in its place. The archive is checked completely before anything is replaced: an archive that is not a backup, was made by a different version of Otis, or holds a record this version cannot read is refused, and everything stored stays exactly as it is. The page then reloads and Otis continues with the restored contents. The stored API key remains as it was.
 
+A backup made with the earlier Otis, the one with names, is restored the same way. When it holds several people, the page asks whose data to restore. Before the overwrite question, the page lists what is not carried over: the name, since Otis keeps none; everything of the other people; a prompt typed and never sent; and, per conversation, the turns that never received a reply or ended in a failure. A conversation whose starting question no longer exists continues from `What do you want to discuss?`. Everything else crosses whole: the conversations with their categories, the notebook, the person information, the `Meet Otis` conversation, the custom styles, the settings, and the record of token usage.
+
 ### Manual
 
 `Configuration → Manual` opens this manual in a new browser tab.

@@ -45,8 +45,9 @@ export function set_API_key_removal_flag(): void {
  */
 export type Cache_TTL = NonNullable<Cache_control["ttl"]>;
 
-const cache_enabled_storage_key: Prefixed_storage_identifier = "otis_dio_cache_enabled";
-const cache_TTL_storage_key: Prefixed_storage_identifier = "otis_dio_cache_TTL";
+// Exported, with the three model keys below, for the converter of Otis 1 Backups, which writes the entries without reading them.
+export const cache_enabled_storage_key: Prefixed_storage_identifier = "otis_dio_cache_enabled";
+export const cache_TTL_storage_key: Prefixed_storage_identifier = "otis_dio_cache_TTL";
 
 // Enabled by default, matching prompt caching's previous always-on behavior.
 export function read_cache_enabled(): boolean {
@@ -68,9 +69,9 @@ export function write_cache_TTL(cache_TTL: Cache_TTL): void {
   write_string_entry({ key: cache_TTL_storage_key, value: cache_TTL });
 }
 
-const otis_model_storage_key: Prefixed_storage_identifier = "otis_dio_otis_model";
-const otis_reasoning_effort_storage_key: Prefixed_storage_identifier = "otis_dio_otis_reasoning_effort";
-const model_selection_revealed_storage_key: Prefixed_storage_identifier = "otis_dio_model_selection_revealed";
+export const otis_model_storage_key: Prefixed_storage_identifier = "otis_dio_otis_model";
+export const otis_reasoning_effort_storage_key: Prefixed_storage_identifier = "otis_dio_otis_reasoning_effort";
+export const model_selection_revealed_storage_key: Prefixed_storage_identifier = "otis_dio_model_selection_revealed";
 
 // Falls back to otis_model on an empty store, on a value written by an older build, or on a hand-edited one.
 export function read_selected_otis_model(): Online_model_id {

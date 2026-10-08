@@ -56,6 +56,22 @@ export const UI_strings_espanol = {
       `instalación lee la versión ${String(supported_version)}, por lo que no se puede restaurar aquí.`,
     schema_mismatch: "Esa copia de seguridad se hizo con otra versión de Otis y no se puede restaurar.",
     restore_failed: (detail) => `La restauración ha fallado. ${detail}`,
+    cancel: "Cancelar",
+    otis_1_pick_question:
+      "Esta copia de seguridad procede del Otis anterior y contiene varias personas. ¿De quién se restauran los datos?",
+    otis_1_notice_heading: "Esta copia de seguridad procede del Otis anterior. No se conserva:",
+    otis_1_notice_username: (username) => `El nombre «${username}». Otis no guarda ningún nombre.`,
+    otis_1_notice_left_behind: (username) => `Todo lo de «${username}».`,
+    otis_1_notice_unsent_draft: (draft) => `Un mensaje escrito y nunca enviado: «${draft}»`,
+    otis_1_notice_conversation_turns: (name, never_answered, failed) => {
+      const parts = [
+        ...(never_answered > 0 ? [`${String(never_answered)} ${never_answered === 1 ? "pregunta" : "preguntas"} sin respuesta`] : []),
+        ...(failed > 0 ? [`${String(failed)} ${failed === 1 ? "pregunta" : "preguntas"} cuya respuesta falló`] : []),
+      ];
+      return `${name}: ${parts.join(" y ")}.`;
+    },
+    otis_1_notice_conversation_intent: (name, intent_question) =>
+      `${name}: continúa desde «${intent_question}», porque su pregunta inicial ya no existe.`,
   },
   thinking_visuals: {
     blank_screen_color: "Cambiar el color",

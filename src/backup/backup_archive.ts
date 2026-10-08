@@ -1,4 +1,5 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
+import { otis_1_backup_format_version } from "./otis_1_converter";
 
 /**
  * The archive layout:
@@ -12,7 +13,11 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
  */
 
 export const backup_format_name = "OTIS_backup";
-export const backup_format_version = 1;
+// The format version names the shapes of the records as much as the layout: Otis 2 writes 2, and Otis 1 wrote 1 into the same layout with its own shapes.
+export const backup_format_version = 2;
+
+// The versions this build reads: its own, restored as it is, and the one Otis 1 wrote, which the restore hands to the converter.
+const readable_backup_format_versions: readonly number[] = [otis_1_backup_format_version, backup_format_version];
 
 const manifest_path = "manifest.json";
 const local_storage_path = "local_storage.json";
@@ -36,6 +41,8 @@ export interface Persisted_state {
 
 export interface Parsed_backup {
   created_at: Date;
+  /** The version the manifest names, one of the readable ones; the restore converts an archive of the Otis 1 version before restoring it. */
+  format_version: number;
   state: Persisted_state;
 }
 
@@ -110,7 +117,7 @@ export function parse_backup_archive(bytes: Uint8Array): Parsed_backup {
     if (!Array.isArray(records)) throw unreadable(`${path} does not hold a list of records.`);
     object_stores[store_name] = records.map((record) => rehydrate_blobs(record, files));
   }
-  return { created_at, state: { local_storage, object_stores } };
+  return { created_at, format_version: manifest.format_version, state: { local_storage, object_stores } };
 }
 
 interface Blob_sink {
@@ -181,7 +188,7 @@ function read_manifest(files: Record<string, Uint8Array>): Backup_manifest {
   const archive_format_version = manifest.format_version;
   // A manifest naming no number at all is a malformed file rather than an archive from another generation, so the two are separated here and reported differently.
   if (typeof archive_format_version !== "number") throw unreadable("The manifest carries no backup format version.");
-  if (archive_format_version !== backup_format_version) {
+  if (!readable_backup_format_versions.includes(archive_format_version)) {
     throw new Backup_format_version_error({
       archive_version: archive_format_version,
       supported_version: backup_format_version,

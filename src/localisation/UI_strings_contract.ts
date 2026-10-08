@@ -41,6 +41,14 @@ export interface UI_strings {
     backup_format_mismatch: (archive_version: number, supported_version: number) => string;
     schema_mismatch: string;
     restore_failed: (detail: string) => string;
+    cancel: string;
+    otis_1_pick_question: string;
+    otis_1_notice_heading: string;
+    otis_1_notice_username: (username: string) => string;
+    otis_1_notice_left_behind: (username: string) => string;
+    otis_1_notice_unsent_draft: (draft: string) => string;
+    otis_1_notice_conversation_turns: (name: string, never_answered: number, failed: number) => string;
+    otis_1_notice_conversation_intent: (name: string, intent_question: string) => string;
   };
   thinking_visuals: {
     blank_screen_color: string;

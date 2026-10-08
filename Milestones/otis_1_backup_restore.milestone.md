@@ -69,25 +69,26 @@ State: `built`. Plan: none.
 
 ### The converter
 
-State: `open`. Plan: none.
+State: `built`. Plan: none.
 
 `src/backup/otis_1_converter.ts` holds `convert_from_otis_1_backup` and the reading of the roster; the module is the one place in Otis 2 that knows an Otis 1 shape.
 
 - `parse_backup_archive` accepts format versions 1 and 2 and reports which one the archive carries; the restore hands a version-1 state to the converter.
 - The converter checks the roster, converts the records of the picked Otis 1 user record and the whole usage ledger, maps the preferences of the Otis 1 user record onto Otis 2's localStorage entries where Otis 2 has the preference, and names everything else in the conversion notice.
 - The converter's output is run through `assert_store_sets_match` and `assert_archived_state_valid` by the restore, as any archive is.
+- A conversation whose `intent_id` Otis 2 does not know continues as `discuss`, and the conversion notice names the conversation and the question it continues from, because the conversation page shows an unknown intent as unrecoverable and the opening message keeps the original question verbatim. The original id travels in the notice's data and is not shown, since the person never saw an id. At the tag `otis_1` the one such intent is `clouds_in_the_sky`.
 - Documentation: `documentation/platform/data_and_storage.md`, Restoring an Otis 1 Backup.
 
 ### The restore path
 
-State: `open`. Plan: none.
+State: `built`. Plan: none.
 
 The section `Restore a backup` of the Technical configuration page and the page Backup and restore take an Otis 1 Backup: the pick when the roster holds several named Otis 1 user records, the conversion notice, then the overwrite question and the ordinary restore.
 
 - The page lists the named Otis 1 user records; the person's pick starts the conversion.
 - The conversion notice stands on the page above the overwrite question.
 - The catalogs get the strings of the pick and of the notice in English, German, and Spanish.
-- Documentation: `documentation/Otis_Manual.md`, Backup and restore; `documentation/experience/application_flow.md`, where it describes the Technical configuration page and Backup and restore.
+- Documentation: `documentation/Otis_Manual.md`, Backup and restore. `documentation/experience/application_flow.md` is unchanged: the control sits where it sat, and a second mention of Otis 1 under `documentation/` would break the one-mention rule.
 
 ### Test reconciliation
 

@@ -24,6 +24,7 @@ const resumable_onboarding_steps: readonly Onboarding_step[] = [
   "meet_otis",
 ];
 
-function is_resumable_onboarding_step(step: string | null): step is Onboarding_step {
+// Exported for the converter of Otis 1 Backups, which carries an Otis 1 resume step only when this router resumes it.
+export function is_resumable_onboarding_step(step: string | null): step is Onboarding_step {
   return step !== null && (resumable_onboarding_steps as readonly string[]).includes(step);
 }

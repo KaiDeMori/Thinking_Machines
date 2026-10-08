@@ -23,16 +23,16 @@ import {
   resolve_visual_representation,
 } from "../visual_representation/visual_representation_catalog";
 
-// Each preference is its own entry, so a single entry is readable and editable in the devtools on its own, and one read returns exactly the value it needs.
-const language_storage_key: Prefixed_storage_identifier = "otis_dio_language";
-const theme_storage_key: Prefixed_storage_identifier = "otis_dio_theme";
-const visual_representation_storage_key: Prefixed_storage_identifier = "otis_dio_visual_representation";
-const reading_font_storage_key: Prefixed_storage_identifier = "otis_dio_reading_font";
-const code_font_storage_key: Prefixed_storage_identifier = "otis_dio_code_font";
-const font_size_storage_key: Prefixed_storage_identifier = "otis_dio_font_size";
-const blank_screen_color_storage_key: Prefixed_storage_identifier = "otis_dio_blank_screen_color";
-const wide_column_storage_key: Prefixed_storage_identifier = "otis_dio_wide_column";
-const prompt_box_maximized_storage_key: Prefixed_storage_identifier = "otis_dio_prompt_box_maximized";
+// Each preference is its own entry, so a single entry is readable and editable in the devtools on its own, and one read returns exactly the value it needs. The keys are exported for the converter of Otis 1 Backups, which writes the entries without reading them.
+export const language_storage_key: Prefixed_storage_identifier = "otis_dio_language";
+export const theme_storage_key: Prefixed_storage_identifier = "otis_dio_theme";
+export const visual_representation_storage_key: Prefixed_storage_identifier = "otis_dio_visual_representation";
+export const reading_font_storage_key: Prefixed_storage_identifier = "otis_dio_reading_font";
+export const code_font_storage_key: Prefixed_storage_identifier = "otis_dio_code_font";
+export const font_size_storage_key: Prefixed_storage_identifier = "otis_dio_font_size";
+export const blank_screen_color_storage_key: Prefixed_storage_identifier = "otis_dio_blank_screen_color";
+export const wide_column_storage_key: Prefixed_storage_identifier = "otis_dio_wide_column";
+export const prompt_box_maximized_storage_key: Prefixed_storage_identifier = "otis_dio_prompt_box_maximized";
 export const expert_world_ids_storage_key: Prefixed_storage_identifier = "otis_dio_expert_world_ids";
 
 interface String_preference<Value extends string | boolean> {
