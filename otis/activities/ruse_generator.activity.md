@@ -42,12 +42,16 @@ A ruse needs a sound base — the single flaw is the generator's to plant, not o
 
 ## audit_delta_failed
 
-The generator could not plant the flaw cleanly this time — the altered statement did not come out as a single, clearly false change. Nothing is wrong with your statement. The person has seen none of this. Call again with the same statement.
+The generator could not plant the flaw cleanly this time — the altered statement did not come out as a single, clearly false change. The audit's own note:
+
+{{reason}}
+
+Nothing is wrong with your statement. The person has seen none of this. Call again with the same statement.
 
 ## retries_exhausted
 
-The generator hit a technical problem and could not finish — nothing about your statement. The person has seen none of this. Try again in a moment.
+The generator hit a technical problem and could not finish — nothing about your statement, and what went wrong is not known here. The person has seen none of this. Try again in a moment.
 
 ## refused
 
-The generator's request was declined by a safety filter, so no ruse was made. This is about the subject matter, not your statement — trying again or rewording will not get past it. The person has seen none of this. Let this one go and stay with the conversation; a different subject may be needed for a ruse.
+The generator's request was declined by a safety filter, so no ruse was made; which part of it was declined is not known here. Trying again or rewording will not get past it. The person has seen none of this. Let this one go and stay with the conversation; a different subject may be needed for a ruse.
