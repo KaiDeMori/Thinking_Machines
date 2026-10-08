@@ -1,13 +1,13 @@
 import type { Tool_call_entry, Tool_dispatch, Tool_entry_result } from "../anthropic/anthropic_client_seam";
 import type { Tool } from "../anthropic/anthropic_types";
-import { ruse_generator_text } from "./ruse_generator_activity";
+import { ruse_generator_sections, ruse_generator_text } from "./ruse_generator_activity";
 import {
   run_ruse_generator_flow,
   type Ruse_record,
   type Ruse_source,
 } from "./ruse_generator_flow";
 import { wrap_shown_in_chat } from "./shown_in_chat";
-import { fill_template } from "./text_template";
+import { assert_template_keys, fill_template } from "./text_template";
 import type { Tool_bundle } from "./tool_composition";
 import type { Tool_entry_renderer } from "./tool_entry_registry";
 
@@ -70,7 +70,14 @@ async function resolve_ruse_generator_result(
         detail: fill_template(ruse_generator_text("input_statement_faulty"), values),
       };
     }
-    case "audit_delta_failed":
+    case "audit_delta_failed": {
+      const values: Audit_delta_failed_values = { reason: outcome.reason };
+      return {
+        outcome: "error",
+        status: outcome.status,
+        detail: fill_template(ruse_generator_text("audit_delta_failed"), values),
+      };
+    }
     case "refused":
     case "retries_exhausted":
       return { outcome: "error", status: outcome.status, detail: ruse_generator_text(outcome.status) };
@@ -88,16 +95,21 @@ export function ruse_generator_tool_bundle(api_key: string): Tool_bundle {
 const to_otis_success_keys = ["correct_statement", "altered_fact"] as const;
 const source_line_keys = ["title", "url"] as const;
 const input_statement_faulty_keys = ["reason"] as const;
+const audit_delta_failed_keys = ["reason"] as const;
 
 export type To_otis_success_values = Record<(typeof to_otis_success_keys)[number], string>;
 export type Source_line_values = Record<(typeof source_line_keys)[number], string>;
 export type Input_statement_faulty_values = Record<(typeof input_statement_faulty_keys)[number], string>;
+export type Audit_delta_failed_values = Record<(typeof audit_delta_failed_keys)[number], string>;
 
 export const templated_section_keys: Record<string, readonly string[]> = {
   to_otis_success: to_otis_success_keys,
   source_line: source_line_keys,
   input_statement_faulty: input_statement_faulty_keys,
+  audit_delta_failed: audit_delta_failed_keys,
 };
+
+assert_template_keys(ruse_generator_sections(), templated_section_keys, "otis/activities/ruse_generator.activity.md");
 
 function read_correct_statement(call_input: unknown): string {
   if (typeof call_input === "object" && call_input !== null) {

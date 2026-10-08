@@ -26,6 +26,11 @@ export function parse_activity_sections(raw: string): Record<string, string> {
 
 const activity_sections = parse_activity_sections(activity_source);
 
+// Every section by name, for the key check of the placeholders.
+export function ruse_generator_sections(): Readonly<Record<string, string>> {
+  return activity_sections;
+}
+
 export function ruse_generator_text(section_name: string): string {
   const text = activity_sections[section_name];
   if (text === undefined) {

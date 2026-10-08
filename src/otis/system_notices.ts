@@ -2,7 +2,7 @@ import notices_source from "../../otis/system_notices.md?raw";
 
 import type { Otis_reply_outcome } from "../anthropic/anthropic_client_seam";
 import { parse_activity_sections } from "./ruse_generator_activity";
-import { fill_template } from "./text_template";
+import { assert_template_keys, fill_template } from "./text_template";
 
 // Person-facing chat sentences live in authored markdown, never in TypeScript — same discipline as the activity texts.
 const notice_sections = parse_activity_sections(notices_source);
@@ -19,6 +19,8 @@ function system_notice_text(section_name: string): string {
 export const templated_notice_keys: Record<string, readonly string[]> = {
   provider_transient: ["http_status"],
 };
+
+assert_template_keys(notice_sections, templated_notice_keys, "otis/system_notices.md");
 
 // The tier-1 (request-level) failures share one shape; only their discriminant differs.
 interface Request_failure_fields {
