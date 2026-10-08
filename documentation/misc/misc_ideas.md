@@ -68,13 +68,7 @@ note:
 source: Base64PDFSource or PlainTextSource or ContentBlockSource or 2 more
 One of the following:
 Base64PDFSource { type: "base64", data, media_type }
-Base64PDFSource { type: "base64", data, media_type }
-PlainTextSource { type: "text", data, media_type }
 PlainTextSource { type: "text", data, media_type }
 ContentBlockSource { type: "content", content }
-ContentBlockSource { type: "content", content }
-ContentBlockSource { type: "content", content }
 URLPDFSource { type: "url", url }
-URLPDFSource { type: "url", url }
-FileDocumentSource { type: "file", file_id }
 FileDocumentSource { type: "file", file_id }
