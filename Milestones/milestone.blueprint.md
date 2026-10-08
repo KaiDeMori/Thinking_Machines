@@ -1,6 +1,6 @@
 # Milestone blueprint
 
-A milestone file holds one milestone: its specification and its steps. Each step runs through the standard sequence (`prompts/Workflows_and_reviews.md`, The standard sequence), and its plan is the plan file `Tasks/<step_name>.md`. `Status.md` names the current milestone file and the current step in it.
+A milestone file holds one milestone: its specification and its steps. Each step runs through a sequence (`prompts/Workflows_and_reviews.md`), and its plan is the plan file `Tasks/<step_name>.md`. `Status.md` names the current milestone file and the current step in it.
 
 A milestone is self-contained. It never names, orders, or anticipates another milestone.
 

@@ -4,7 +4,7 @@ Read this when you are about to use a workflow, work with spawned agents, or run
 
 The main model is the model of the chat session. Every other model in a run is an agent.
 
-## The standard sequence
+## A sequence among others. Drift not only expected but guaranteed. Hanlde with core.
 
 One step of a milestone runs through this sequence of phases. The step lives in its milestone file, whose format `Milestones/milestone.blueprint.md` defines, and `Status.md` names the current milestone file and the current step.
 
