@@ -7,7 +7,7 @@ A person restores a Backup made in Otis 1 the way they restore any Backup: the p
 - Otis 1 Backup — a backup archive written by Otis 1: `format_version` 1 in its manifest and the entry `thinking_machines.users` among its localStorage entries.
 - Roster, `thinking_machines.users` — the localStorage entry of an Otis 1 Backup that holds the Otis 1 user records.
 - Otis 1 user record, `Stored_user` — one entry of the roster: `user_id`, `username`, and the person's preferences.
-- Converter, `convert_otis_1_backup` — the pure function from a parsed Otis 1 Backup and the picked Otis 1 user record to Otis 2 records and the conversion notice.
+- Converter, `convert_from_otis_1_backup` — the pure function from a parsed Otis 1 Backup and the picked Otis 1 user record to Otis 2 records and the conversion notice.
 - Conversion notice, `conversion_notice` — the text shown to the person before the overwrite question, naming everything the converter does not carry across.
 - Otis 1 Backup map — `Tasks/Notes/Otis_1_backup_map.md`, the record of the layout of an Otis 1 Backup and of what the converter does with each part.
 
@@ -71,7 +71,7 @@ State: `open`. Plan: none.
 
 State: `open`. Plan: none.
 
-`src/backup/otis_1_converter.ts` holds `convert_otis_1_backup` and the reading of the roster; the module is the one place in Otis 2 that knows an Otis 1 shape.
+`src/backup/otis_1_converter.ts` holds `convert_from_otis_1_backup` and the reading of the roster; the module is the one place in Otis 2 that knows an Otis 1 shape.
 
 - `parse_backup_archive` accepts format versions 1 and 2 and reports which one the archive carries; the restore hands a version-1 state to the converter.
 - The converter checks the roster, converts the records of the picked Otis 1 user record and the whole usage ledger, maps the preferences of the Otis 1 user record onto Otis 2's localStorage entries where Otis 2 has the preference, and names everything else in the conversion notice.
