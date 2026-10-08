@@ -1,4 +1,4 @@
-# Status — the hand-over baton
+# Status
 
 > How to use and update this file: see `prompts/HandOver_protocol.md`. Keep it lean — the current milestone and the current step only; everything else lives in the milestone file and the documentation and is reached **by reference**, never re-cited here.
 
