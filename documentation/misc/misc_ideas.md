@@ -60,3 +60,21 @@ and we have canvas!
 How about a simple "I want to talk about me" intent button?
 This would give otis a good way to get more information about the person (although that of course is not the intent of the following conversation, but more of an inevitable side effect).
 But it might also play into that old human vanity of "linking to talk about oneself".
+
+## PDF
+use our advanced PDF knowledge and ideas.
+
+note:
+source: Base64PDFSource or PlainTextSource or ContentBlockSource or 2 more
+One of the following:
+Base64PDFSource { type: "base64", data, media_type }
+Base64PDFSource { type: "base64", data, media_type }
+PlainTextSource { type: "text", data, media_type }
+PlainTextSource { type: "text", data, media_type }
+ContentBlockSource { type: "content", content }
+ContentBlockSource { type: "content", content }
+ContentBlockSource { type: "content", content }
+URLPDFSource { type: "url", url }
+URLPDFSource { type: "url", url }
+FileDocumentSource { type: "file", file_id }
+FileDocumentSource { type: "file", file_id }
