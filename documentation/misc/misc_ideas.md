@@ -7,6 +7,18 @@ messages API says compaction is "on-demand".
 what happens currently?
 do we let it just leave the cw?!
 we must know!
+found it: 400 Invalid Request Error
+hard wall
+good.
+
+### otis and cw
+oh boy.
+what does otis see?
+is there a "harness" on anth side?
+does otis know about "token stuffs"?
+
+## ISO time
+do we give otis the time atm?
 
 ## Potential new realms
 
