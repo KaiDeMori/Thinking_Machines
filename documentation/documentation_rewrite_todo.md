@@ -21,15 +21,11 @@ Tracks the rewrite of the files under `documentation/`, one file at a time, and 
 - The comment on `Stored_tool_result` says `tool_name` is recoverable from the transcript and not stored; the row stores it, and `render_entries_to_person` reads it from the row.
 - The ruse_generator dispatch ignores the `reason` of `audit_delta_failed`, the model's notes, and Otis reads a fixed sentence that says nothing of them. Each failure section of `otis/activities/ruse_generator.activity.md` tells Otis what happened in plain words: `audit_delta_failed` gets a `{{reason}}` slot, filled the way `input_statement_faulty` is, and `retries_exhausted` and `refused`, whose states carry no payload, say that the cause is not known. The sentences are Otis prose; the user writes them or reshapes a draft.
 
-## For the manual round
-
-- `Otis_Manual.md`, Technical Configuration, names the API key and prompt caching; the code also reads a selected model and a reasoning effort from the technical configuration storage, revealed on that page by a hotkey. Whether the manual states it is decided against `documentation/platform/model_providers.md`, Models, which excludes models from the manual.
-
 ## Root
 
 - [x] `INDEX.md`
-- [ ] `Otis_Manual.md`
-- [ ] `Otis_Manual_writing_guidelines.md`
+- [x] `Otis_Manual.md`
+- [x] `Otis_Manual_writing_guidelines.md`
 - [x] `Terminology.md`
 
 ## experience/
@@ -52,7 +48,7 @@ Tracks the rewrite of the files under `documentation/`, one file at a time, and 
 - [x] `otis/prompt_composition.md`
 - [x] `otis/realms/realms.md`
 - [x] `otis/resolve_and_assemble.md`
-- [ ] `otis/ruse_generator.md`
+- [x] `otis/ruse_generator.md`
 - [x] `otis/string_templating.md`
 
 ## platform/
