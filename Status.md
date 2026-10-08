@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-Test reconciliation: `open`. `tsc` and the build pass; the human test, `Tasks/the_human_tests/otis_1_backup_restore/the_restore_path/an_otis_1_backup_is_restored/test.md`, is written and waits for the user's walk with an Otis 1 Backup of their own. The tests, written anew from `documentation/`, wait as a milestone of their own. Two items of the code phase are carried in `documentation/documentation_rewrite_todo.md`, Work for the code phase.
+Test reconciliation: `built`. `tsc` and the build pass, and the human test, `Tasks/the_human_tests/otis_1_backup_restore/the_restore_path/an_otis_1_backup_is_restored/test.md`, passed on 2026-10-09 with an Otis 1 Backup of two named users. The milestone is closed; the next milestone is the user's to name. The tests, written anew from `documentation/`, wait as a milestone of their own. Two items of the code phase are carried in `documentation/documentation_rewrite_todo.md`, Work for the code phase.
 
 ## Release of Otis 2
 

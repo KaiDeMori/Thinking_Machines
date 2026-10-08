@@ -92,6 +92,6 @@ The section `Restore a backup` of the Technical configuration page and the page 
 
 ### Test reconciliation
 
-State: `open`. Plan: none.
+State: `built`. Plan: none.
 
 The test suite does not exist (`documentation/platform/technology.md`, Testing), so this step is `tsc` and `npm run build` without errors, and the human test of the restore path, `Tasks/the_human_tests/otis_1_backup_restore/the_restore_path/an_otis_1_backup_is_restored/test.md`: the user restores an Otis 1 Backup of their own in the browser, picks the Otis 1 user record, reads the conversion notice, and finds the conversations on the shelf.
