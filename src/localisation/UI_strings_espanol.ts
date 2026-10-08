@@ -58,8 +58,8 @@ export const UI_strings_espanol = {
     restore_failed: (detail) => `La restauración ha fallado. ${detail}`,
     cancel: "Cancelar",
     otis_1_pick_question:
-      "Esta copia de seguridad procede del Otis anterior y contiene varias personas. ¿De quién se restauran los datos?",
-    otis_1_notice_heading: "Esta copia de seguridad procede del Otis anterior. No se conserva:",
+      "Esta copia de seguridad procede de Proto-Otis y contiene varias personas. ¿De quién se restauran los datos?",
+    otis_1_notice_heading: "Esta copia de seguridad procede de Proto-Otis. No se conserva:",
     otis_1_notice_username: (username) => `El nombre «${username}». Otis no guarda ningún nombre.`,
     otis_1_notice_left_behind: (username) => `Todo lo de «${username}».`,
     otis_1_notice_unsent_draft: (draft) => `Un mensaje escrito y nunca enviado: «${draft}»`,

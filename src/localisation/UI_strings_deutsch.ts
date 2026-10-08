@@ -60,8 +60,8 @@ export const UI_strings_deutsch = {
     restore_failed: (detail) => `Die Wiederherstellung ist fehlgeschlagen. ${detail}`,
     cancel: "Abbrechen",
     otis_1_pick_question:
-      "Dieses Backup stammt aus dem früheren Otis und enthält mehrere Personen. Wessen Daten sollen wiederhergestellt werden?",
-    otis_1_notice_heading: "Dieses Backup stammt aus dem früheren Otis. Nicht übernommen wird:",
+      "Dieses Backup stammt von Proto-Otis und enthält mehrere Personen. Wessen Daten sollen wiederhergestellt werden?",
+    otis_1_notice_heading: "Dieses Backup stammt von Proto-Otis. Nicht übernommen wird:",
     otis_1_notice_username: (username) => `Der Name „${username}“. Otis führt keinen Namen.`,
     otis_1_notice_left_behind: (username) => `Alles von „${username}“.`,
     otis_1_notice_unsent_draft: (draft) => `Ein getippter, nie gesendeter Prompt: „${draft}“`,

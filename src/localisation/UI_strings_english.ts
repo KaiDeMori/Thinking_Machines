@@ -57,8 +57,8 @@ export const UI_strings_english = {
     restore_failed: (detail) => `Restoring failed. ${detail}`,
     cancel: "Cancel",
     otis_1_pick_question:
-      "This backup comes from the earlier Otis and holds several people. Whose data should be restored?",
-    otis_1_notice_heading: "This backup comes from the earlier Otis. Not carried over:",
+      "This backup comes from Proto-Otis and holds several people. Whose data should be restored?",
+    otis_1_notice_heading: "This backup comes from Proto-Otis. Not carried over:",
     otis_1_notice_username: (username) => `The name “${username}”. Otis keeps no name.`,
     otis_1_notice_left_behind: (username) => `Everything of “${username}”.`,
     otis_1_notice_unsent_draft: (draft) => `A prompt typed and never sent: “${draft}”`,
