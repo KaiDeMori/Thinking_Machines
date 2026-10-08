@@ -59,6 +59,6 @@ The prompt box takes PDF files beside the text, the turn carries them as documen
 
 ### Test reconciliation
 
-State: `open`. Plan: none.
+State: `built`. Plan: none.
 
 The test suite does not exist (`documentation/platform/technology.md`, Testing), so this step is `tsc` and `npm run build` without errors, and the human test of the step above, `Tasks/the_human_tests/documents_intake/attach_a_pdf_to_a_prompt/a_pdf_reaches_otis/test.md`: a person attaches a PDF of their own, sees its name above the prompt, and Otis answers from its contents.

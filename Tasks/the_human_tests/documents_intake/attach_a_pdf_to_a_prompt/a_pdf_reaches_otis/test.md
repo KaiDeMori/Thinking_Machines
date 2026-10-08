@@ -16,7 +16,7 @@ Verifies the step "Attach a PDF to a prompt" of `Milestones/documents_intake.mil
 2. Press `Attach PDF` and pick the PDF. Expected: the file's name is listed above the buttons with a `×` beside it.
 3. Type a prompt that asks for the fact only the PDF holds, and press `Send`. Expected: the waiting screen appears.
 4. Press `Show me`. Expected: the file's name stands above the prompt, and Otis's reply contains the fact.
-5. Open the browser console and paste `inspect.js`. Expected: one line beginning with `DOCUMENT_PROBE inspect`, whose JSON holds `document_titles` with the file's name, `media_types` with `"application/pdf"`, every entry of `data_lengths` above 0, and `user_prompt` equal to the typed text.
+5. Open the browser console and paste `Tasks/the_human_tests/documents_intake/attach_a_pdf_to_a_prompt/a_pdf_reaches_otis/inspect.js`. Expected: one line beginning with `DOCUMENT_PROBE inspect`, whose JSON holds `document_titles` with the file's name, `media_types` with `"application/pdf"`, every entry of `data_lengths` above 0, and `user_prompt` equal to the typed text.
 6. Reload the page. Expected: the conversation opens on the same turn, with the file's name above the prompt.
 7. Type a follow-up question about the PDF without attaching anything, and press `Send`, then `Show me`. Expected: no name above the second prompt, and Otis answers from the PDF's contents; in the console, the `[usage]` line of this turn shows a cache read above 0.
 
