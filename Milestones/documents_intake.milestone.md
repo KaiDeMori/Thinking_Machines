@@ -4,7 +4,7 @@ A person attaches one or more PDF files to a prompt, and Otis reads them in that
 
 ## Terminology
 
-- Document, `document` — a PDF file attached to a prompt, carried as the Messages API's `document` content block with a base64 source and the file's name as its `title`.
+- Document, `document` — a PDF file attached to a prompt, carried as the Messages API's `document` content block, with the file's name as the block's `title`.
 
 ## Facts
 
