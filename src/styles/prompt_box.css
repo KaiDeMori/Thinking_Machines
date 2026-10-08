@@ -30,3 +30,42 @@
   color: var(--color-ink);
   background: var(--color-surface-hover);
 }
+
+/* The attach control sits beside Send, and the chosen documents are listed above the actions row, each with its own remove glyph. */
+.prompt-box-attach {
+  margin-left: var(--space-sm);
+}
+
+.prompt-box-documents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-ink-soft);
+  font-size: 0.9em;
+}
+
+.prompt-box-documents[hidden] {
+  display: none;
+}
+
+.prompt-box-documents li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.prompt-box-document-remove {
+  margin: 0;
+  padding: 0 var(--space-xs);
+  border-color: transparent;
+  background: none;
+  color: var(--color-ink-soft);
+}
+
+.prompt-box-document-remove:hover:not(:disabled) {
+  color: var(--color-ink);
+  background: var(--color-surface-hover);
+}

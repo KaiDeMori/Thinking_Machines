@@ -94,6 +94,9 @@ export interface UI_strings {
     minimize: string;
     no_api_key: string;
     choose_question_first: string;
+    attach_pdf: string;
+    remove_document: string;
+    document_read_failed: string;
   };
   conversation: {
     page_heading: string;

@@ -21,7 +21,7 @@ import {
   type Conversation_turn_failure,
   type Registered_conversation_turn,
 } from "../otis/conversation_turn";
-import { reply_text_of_transcript, tool_use_ids_in_transcript_order } from "../otis/transcript_text";
+import { document_titles_of_transcript, reply_text_of_transcript, tool_use_ids_in_transcript_order } from "../otis/transcript_text";
 import { chat_notice_for } from "../otis/system_notices";
 import { render_entries_to_person } from "../otis/tool_entry_registry";
 import { resume_conversation_session } from "./conversation_session";
@@ -221,7 +221,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
    * The flip view and the reveal moment both go through it, so the two renderings cannot drift apart.
    */
   function show_turn(turn: Stored_turn | undefined, reply_html: string): void {
-    turn_prompt.show_prompt(turn?.user_prompt.trim() ?? "");
+    turn_prompt.show_prompt(turn?.user_prompt.trim() ?? "", document_titles_of_transcript(turn?.messages ?? []));
     reply_container.innerHTML = reply_html;
   }
 

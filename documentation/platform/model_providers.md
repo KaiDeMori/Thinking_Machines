@@ -123,7 +123,9 @@ Source folders: `src/anthropic/`, `src/otis/`.
 
 ## Documents intake
 
-Not implemented.
+Source folders: `src/pages/`, `src/otis/`.
+
+A PDF attached in the prompt box travels in the turn's user message as the Messages API's `document` block with a base64 source and the file's name as its `title`, ahead of the text block (`compose_new_user_message`); a prompt without documents stays one string. The block is stored in the turn's transcript and replayed with it, so the file stays in the browser, reaches the model byte-identical on every later turn, and goes into the Backup with its conversation. The page shows a turn's document names from the transcript (`document_titles_of_transcript`). The API's limits apply per request, so to all documents of a conversation together: 32 MB and 600 pages. The diagnostics log records the number of documents at turn start and never a block's data.
 
 ## API key and cost
 

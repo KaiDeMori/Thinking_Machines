@@ -78,6 +78,8 @@ Text typed into the prompt box is saved as the conversation's unsent prompt one 
 
 The column width chosen with `Wide` and `Narrow` in the bottom-left corner, and the prompt box height chosen with the chevron beneath the box, are remembered and apply here and on the conversation page.
 
+`Attach PDF` beside `Send` adds one or more PDF files to the next prompt. Their names are listed above the buttons, each with a `×` that removes it, and the list is cleared when the prompt is sent; a file chosen and not yet sent is dropped by a reload, while the text stays. A prompt with documents still needs text. Otis reads the documents in that turn and in every later turn of the conversation, and their names stand above the prompt they were sent with. The limits are Anthropic's and count all documents of one conversation together: 32 MB and 600 pages, in PDF files without a password. A conversation beyond them fails its next turn with the notice that When something fails describes, and the prompt stays in the box.
+
 ## The conversation
 
 ### One turn at a time
@@ -159,7 +161,7 @@ While the field holds only the first characters of `sk-ant-`, nothing is shown.
 
 #### Backup
 
-`Create backup` produces one archive of everything Otis stores in this browser except the API key and the diagnostics log: the conversations and their categories, the notebook, the person information, the `Meet Otis` conversation, the custom styles, the settings, and Otis's record of its token usage. The browser receives it as a download. The archive is a zip of JSON files, one per kind of record, with the images of the custom styles beside them, so it can be opened and read with ordinary tools.
+`Create backup` produces one archive of everything Otis stores in this browser except the API key and the diagnostics log: the conversations with their documents and their categories, the notebook, the person information, the `Meet Otis` conversation, the custom styles, the settings, and Otis's record of its token usage. The browser receives it as a download. The archive is a zip of JSON files, one per kind of record, with the images of the custom styles beside them, so it can be opened and read with ordinary tools.
 
 #### Restore
 
@@ -196,6 +198,7 @@ Report the problem with that technical detail and the diagnostics log, and leave
 | reply | Otis's text in a turn. |
 | unsent prompt | Prompt text typed into a conversation's prompt box and not yet answered. Saved automatically per conversation and kept until the turn that sends it receives its reply. |
 | the shelf | The list of previous conversations on `Home`. |
+| document | A PDF file attached to a prompt. Otis reads it from the turn it was sent with on. |
 | notebook | A set of named pages that Otis writes and reads. |
 | person information | Otis's description of the person, written by Otis. |
 | category | A named group of conversations on the shelf. Created by sorting; gone when its last conversation leaves it. |

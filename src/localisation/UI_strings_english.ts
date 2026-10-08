@@ -108,6 +108,9 @@ export const UI_strings_english = {
     minimize: "Minimize",
     no_api_key: "No API key stored — open Configuration first.",
     choose_question_first: "Choose a question first.",
+    attach_pdf: "Attach PDF",
+    remove_document: "Remove",
+    document_read_failed: "Reading the file failed. Nothing was sent.",
   },
   conversation: {
     page_heading: "Otis",

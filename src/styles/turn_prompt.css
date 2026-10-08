@@ -53,3 +53,26 @@
   color: var(--color-ink);
   background: var(--color-surface-hover);
 }
+
+/* The documents' names stand above the prompt text in one column, so the chevron keeps the box's top-right corner whether or not a turn carries documents. */
+.turn-prompt-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.turn-prompt-documents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9em;
+}
+
+.turn-prompt-documents[hidden] {
+  display: none;
+}

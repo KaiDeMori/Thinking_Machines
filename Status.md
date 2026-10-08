@@ -10,11 +10,11 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current milestone
 
-none.
+`Milestones/documents_intake.milestone.md`
 
 ## Current step
 
-The tests, written anew from `documentation/`; the milestone file for them does not exist yet and is written first. Two items of the code phase are carried in `documentation/documentation_rewrite_todo.md`, Work for the code phase.
+Test reconciliation: `tsc` and the build pass; the human test, a person's own PDF in the browser, is open. After this milestone: the tests, written anew from `documentation/`, as a milestone of their own. Two items of the code phase are carried in `documentation/documentation_rewrite_todo.md`, Work for the code phase.
 
 ## Release of Otis 2
 

@@ -52,7 +52,7 @@ The `messages` a request carries are built from these pieces, in order:
 1. The **opening**: the conversation's `conversation_opening`, rendered once when the conversation is created and stored with it. For meet-Otis it is the meeting opening.
 2. The prior turns' stored transcripts, concatenated exactly as stored. Each turn's stored transcript is the literal list of messages exchanged with the model, captured once when the turn commits.
 3. The recall message, when it travels with this turn.
-4. The new user message: the person's text as one string (`compose_new_user_message`). The one exception is meet-Otis's rather-not-say turn.
+4. The new user message: the person's text as one string (`compose_new_user_message`), or, when the person attached documents, their `document` blocks followed by the text block. The one exception is meet-Otis's rather-not-say turn.
 
 ## The request
 
