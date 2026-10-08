@@ -15,7 +15,7 @@ Tracks the rewrite of the files under `documentation/`, one file at a time, and 
 
 ## Work for the code phase
 
-- The description of `person_information_write` passes the refusal classifier on Fable with the two adjectives of its first sentence; a plainer tail for that sentence would move it further from the threshold, checked with the probe's candidate form. The description and the probe stay out of a Fable session, so the item waits for the user or an Opus session.
+- The description of `person_information_write` passes the refusal classifier on Fable with the two adjectives of its first sentence; a plainer tail for that sentence would move it further from the threshold, checked with the probe's candidate form. The description and the probe stay out of a Fable session, so the item waits for the user or an Opus session. Direction: the description states the call's effect on storage and its one error, and nothing about the content or how it reaches Otis, since the recall message and `otis/notebook_stance.md` carry both in system text; the probe runs on the full request.
 - The failure sections of `otis/activities/ruse_generator.activity.md` tell Otis what happened in plain words: `audit_delta_failed` carries `{{reason}}`, which the dispatch fills with the model's notes, and `retries_exhausted` and `refused`, whose states carry no payload, say that the cause is not known. The sentences are Otis prose; the user writes them or reshapes a draft.
 
 ## Root
