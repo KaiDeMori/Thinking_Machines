@@ -81,3 +81,8 @@ and access to current theme (ro)
 
 a margin around the fixed buttons like home. prevents accidentally clicking a button that is behidn it.
 makes it also more clear visually.
+
+## <>insert correct grammar word thing<>
+
+waiting_for_otis_line: "Otis is gathering its thoughts…",
+i dont like the "its".
