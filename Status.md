@@ -14,7 +14,7 @@ none.
 
 ## Current step
 
-The code phase of the documentation rewrite; `documentation/documentation_rewrite_todo.md`, Work for the code phase, holds its items.
+The tests, written anew from `documentation/`; the milestone file for them does not exist yet and is written first. Two items of the code phase are carried in `documentation/documentation_rewrite_todo.md`, Work for the code phase.
 
 ## Release of Otis 2
 
