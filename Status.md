@@ -14,7 +14,7 @@ none.
 
 ## Current step
 
-The documentation rewrite; `documentation/documentation_rewrite_todo.md` holds its rules and tracks which files are cleared.
+The code phase of the documentation rewrite; `documentation/documentation_rewrite_todo.md`, Work for the code phase, holds its items.
 
 ## Release of Otis 2
 
