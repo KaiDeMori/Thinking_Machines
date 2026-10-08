@@ -41,7 +41,7 @@ The `Ruse_record` is `faulty_statement`, `altered_fact`, and `sources`, a list o
 
 Source folders: `src/otis/`, `src/pages/`, `src/styles/`.
 
-The tool result is a `Tool_entry_result`: on `ok` the record, on a failure the `status` and a `detail`, the section of the activity file written for that state, with the model's reason filled into `input_statement_faulty`; the notes of `audit_delta_failed` are ignored. The result is rendered once, through the ruse_generator's `Tool_entry_renderer`:
+The tool result is a `Tool_entry_result`: on `ok` the record, on a failure the `status` and a `detail`, the section of the activity file written for that state, with the model's reason filled into `input_statement_faulty` and the model's notes into `audit_delta_failed`. The result is rendered once, through the ruse_generator's `Tool_entry_renderer`:
 
 - `to_otis`, the text in the tool result: on a failure the `detail`, with the `is_error` flag; on success the briefing, the `to_otis_success` section filled with the `correct_statement` and the `altered_fact`, then the sources, then the `faulty_statement` in a `<shown_in_chat>` block, last. The chat legend tells Otis what a shown block means, so the rendering repeats nothing of it.
 - `to_person`, the block on screen: the `faulty_statement`, on success only. `compose_turn_html` renders the turn's statement blocks in the order of the calls in the transcript, each as markdown in a framed `tool-statement` block ahead of Otis's reply, at the reveal and on replay alike.

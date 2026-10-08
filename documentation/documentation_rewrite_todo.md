@@ -15,11 +15,8 @@ Tracks the rewrite of the files under `documentation/`, one file at a time, and 
 
 ## Work for the code phase
 
-- `fill_template` decides membership with `name in values`, which is true for inherited names as well, so a placeholder named like an Object prototype member would resolve to that member; `Object.hasOwn` closes it.
-- The key check of the templates against their key lists is not implemented; `documentation/otis/string_templating.md`, The key check, states what exists.
-- The description of `person_information_write` passes the refusal classifier on Fable with the two adjectives of its first sentence; a plainer tail for that sentence would move it further from the threshold, checked with the probe's candidate form.
-- The comment on `Stored_tool_result` says `tool_name` is recoverable from the transcript and not stored; the row stores it, and `render_entries_to_person` reads it from the row.
-- The ruse_generator dispatch ignores the `reason` of `audit_delta_failed`, the model's notes, and Otis reads a fixed sentence that says nothing of them. Each failure section of `otis/activities/ruse_generator.activity.md` tells Otis what happened in plain words: `audit_delta_failed` gets a `{{reason}}` slot, filled the way `input_statement_faulty` is, and `retries_exhausted` and `refused`, whose states carry no payload, say that the cause is not known. The sentences are Otis prose; the user writes them or reshapes a draft.
+- The description of `person_information_write` passes the refusal classifier on Fable with the two adjectives of its first sentence; a plainer tail for that sentence would move it further from the threshold, checked with the probe's candidate form. The description and the probe stay out of a Fable session, so the item waits for the user or an Opus session.
+- The failure sections of `otis/activities/ruse_generator.activity.md` tell Otis what happened in plain words: `audit_delta_failed` carries `{{reason}}`, which the dispatch fills with the model's notes, and `retries_exhausted` and `refused`, whose states carry no payload, say that the cause is not known. The sentences are Otis prose; the user writes them or reshapes a draft.
 
 ## Root
 

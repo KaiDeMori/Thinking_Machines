@@ -31,7 +31,7 @@ export type Foo_values = Record<(typeof foo_keys)[number], string>;
 
 ## The key check
 
-Not implemented. The modules export the key lists of their templated sections, `templated_section_keys` for the activity and `templated_notice_keys` for the system notices, for a check that each placeholder in a section's template is one of that section's keys, and nothing reads the lists. Until the check exists, a misspelt placeholder in a template stays in the filled text as it is.
+The modules declare the key lists of their templated sections, `templated_section_keys` for the activity and `templated_notice_keys` for the system notices, and `assert_template_keys` checks every section of the file against them when the module loads: a placeholder that is not one of its section's keys throws, naming the file, the section and the placeholder, and a section without keys takes no placeholder. A misspelt placeholder stops the app at its first start instead of staying in the filled text.
 
 ## The reserved marker
 
