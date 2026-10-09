@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-`documentation/platform/`: `open`. The milestone file is written, and the rename of `shown_in_chat` to `on_screen` (`documentation/documentation_rewrite_todo.md`, Work for the code phase) precedes the first step. The other item of that list, the description of `person_information_write`, waits for the user or an Opus session.
+`documentation/platform/`: `open`. The code emits the marker `<on_screen>`, and `otis/chat_legend.md` still names it `<shown_in_chat>`; the legend is the user's edit. The one item under Work for the code phase in `documentation/documentation_rewrite_todo.md`, the description of `person_information_write`, waits for the user or an Opus session.
 
 ## Release of Otis 2
 

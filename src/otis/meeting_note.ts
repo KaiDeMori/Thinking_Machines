@@ -1,6 +1,6 @@
 import type { Message_param } from "../anthropic/anthropic_types";
 import { otis_meet_otis_meeting_note } from "./otis_prose_layers";
-import { escape_shown_in_chat_markers } from "./shown_in_chat";
+import { escape_on_screen_markers } from "./on_screen";
 
 const meeting_note_tag = "meeting_note";
 
@@ -13,7 +13,7 @@ export function compose_rather_not_say_user_message(label: string): Message_para
   return {
     role: "user",
     content: [
-      { type: "text", text: escape_shown_in_chat_markers(label) },
+      { type: "text", text: escape_on_screen_markers(label) },
       { type: "text", text: render_meeting_note() },
     ],
   };

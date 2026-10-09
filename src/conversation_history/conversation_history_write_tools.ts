@@ -1,7 +1,7 @@
 import type { Tool_call_entry, Tool_dispatch, Tool_entry_result } from "../anthropic/anthropic_client_seam";
 import type { Tool, Tool_use_block } from "../anthropic/anthropic_types";
 import { current_UI_strings } from "../localisation/current_UI_strings";
-import { wrap_shown_in_chat } from "../otis/shown_in_chat";
+import { wrap_on_screen } from "../otis/on_screen";
 import type { Tool_bundle } from "../otis/tool_composition";
 import type { Tool_entry_renderer } from "../otis/tool_entry_registry";
 import type { Turn_write_set } from "../otis/turn_write_set";
@@ -149,7 +149,7 @@ export const conversation_history_write_entry_renderer: Tool_entry_renderer = {
   to_otis: (entry) => {
     if (entry.result.outcome !== "ok") return entry.result.detail;
     const statement = render_write_statement(entry.tool_name, entry.result.record);
-    return statement ? wrap_shown_in_chat(statement) : "Done.";
+    return statement ? wrap_on_screen(statement) : "Done.";
   },
   to_person: (stored) =>
     stored.result.outcome === "ok" ? render_write_statement(stored.tool_name, stored.result.record) : null,

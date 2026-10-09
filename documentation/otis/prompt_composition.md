@@ -31,7 +31,7 @@ Source folder: `src/otis/`.
 `assemble_otis_system_prompt` composes the system prompt in a fixed order, trims each section, and leaves out an empty one:
 
 1. **character** — `otis/Otis.md`, always on: who Otis is, the voice, the spoiler-free co-thinker stance, the escape hatches.
-2. **chat_legend** — `otis/chat_legend.md`, always on: the chat's visibility rules, stated once for every tool — what the person sees, the `<shown_in_chat>` marker, the order invariant. It is a parameter of `assemble_otis_system_prompt` that carries `otis/chat_legend.md` unless a caller passes another text, and it stands outside `Otis_prose_layers`, so every composition carries it and no caller has to remember it.
+2. **chat_legend** — `otis/chat_legend.md`, always on: the chat's visibility rules, stated once for every tool — what the person sees, the `<on_screen>` marker, the order invariant. It is a parameter of `assemble_otis_system_prompt` that carries `otis/chat_legend.md` unless a caller passes another text, and it stands outside `Otis_prose_layers`, so every composition carries it and no caller has to remember it.
 3. **intent** — exactly one, chosen by the clicked intent button. One file per intent in `otis/intents/`: `learn_about`, `interests`, `on_your_mind`, `discuss`, `soundscape`, `help_with_this_place`, and `talked_about`.
 4. **notebook_stance** — `otis/notebook_stance.md`, always on: the discipline for what Otis keeps.
 

@@ -6,7 +6,7 @@ import {
   type Ruse_record,
   type Ruse_source,
 } from "./ruse_generator_flow";
-import { wrap_shown_in_chat } from "./shown_in_chat";
+import { wrap_on_screen } from "./on_screen";
 import { assert_template_keys, fill_template } from "./text_template";
 import type { Tool_bundle } from "./tool_composition";
 import type { Tool_entry_renderer } from "./tool_entry_registry";
@@ -138,8 +138,8 @@ export const ruse_generator_entry_renderer: Tool_entry_renderer = {
       altered_fact: record.altered_fact,
     };
     const briefing = fill_template(ruse_generator_text("to_otis_success"), success_values);
-    // The ruse statement rides a <shown_in_chat> block — matching the to_person rendering verbatim, since both render record.faulty_statement — so the chat legend's already-shown rule governs it and Otis never restates it.
-    const on_screen = wrap_shown_in_chat(record.faulty_statement);
+    // The ruse statement rides an <on_screen> block — matching the to_person rendering verbatim, since both render record.faulty_statement — so the chat legend's already-shown rule governs it and Otis never restates it.
+    const on_screen = wrap_on_screen(record.faulty_statement);
     return [briefing, render_sources(record.sources), on_screen].filter(Boolean).join("\n\n");
   },
   to_person: (entry) => {

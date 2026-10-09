@@ -1,6 +1,6 @@
 import type { Text_tool_result, Tool_dispatch } from "../anthropic/anthropic_client_seam";
 import type { Tool, Tool_use_block } from "../anthropic/anthropic_types";
-import { escape_shown_in_chat_markers } from "../otis/shown_in_chat";
+import { escape_on_screen_markers } from "../otis/on_screen";
 import type { Tool_bundle } from "../otis/tool_composition";
 import { reply_text_of_transcript } from "../otis/transcript_text";
 import type { Turn_write_set } from "../otis/turn_write_set";
@@ -267,8 +267,8 @@ function read_conversation(
   const header = [
     `Date: ${format_history_date(conversation.created_at)}`,
     render_labelled_line("Title", title),
-    `Category: ${escape_shown_in_chat_markers(category_name_of(snapshot.categories, conversation) ?? unsorted_category_label)}`,
-    summary ? `Summary: ${escape_shown_in_chat_markers(summary)}` : null,
+    `Category: ${escape_on_screen_markers(category_name_of(snapshot.categories, conversation) ?? unsorted_category_label)}`,
+    summary ? `Summary: ${escape_on_screen_markers(summary)}` : null,
   ]
     .filter((line): line is string => line !== null)
     .join("\n");
@@ -280,7 +280,7 @@ function read_conversation(
 function render_read_turn(read_turn: Read_turn): string {
   return [
     `Turn ${read_turn.turn_number}`,
-    `${person_label}: ${escape_shown_in_chat_markers(read_turn.user_prompt.trim())}`,
+    `${person_label}: ${escape_on_screen_markers(read_turn.user_prompt.trim())}`,
     render_labelled_line(otis_label, read_turn.reply),
   ].join("\n");
 }
@@ -377,7 +377,7 @@ function search_frame_line(frame: Search_frame): string {
 function render_search_hit(categories: readonly Stored_conversation_category[], hit: Search_hit): string {
   const { conversation, match } = hit;
   const category = category_name_of(categories, conversation) ?? unsorted_category_label;
-  const head = `- [${format_history_date(conversation.created_at)}] ${render_labelled_title(hit.title)} · ${escape_shown_in_chat_markers(category)} · conversation_id: ${conversation.conversation_id} · ${match_count_segment(match)}`;
+  const head = `- [${format_history_date(conversation.created_at)}] ${render_labelled_title(hit.title)} · ${escape_on_screen_markers(category)} · conversation_id: ${conversation.conversation_id} · ${match_count_segment(match)}`;
   return [head, ...match.excerpts.map(render_search_excerpt)].join("\n");
 }
 
@@ -389,7 +389,7 @@ function match_count_segment(match: Conversation_match): string {
 
 // Continuation lines are indented past the label, so a whole multi-line text stays visibly inside its hit.
 function render_search_excerpt(excerpt: Search_excerpt): string {
-  const text = escape_shown_in_chat_markers(excerpt.text).split("\n").join("\n    ");
+  const text = escape_on_screen_markers(excerpt.text).split("\n").join("\n    ");
   return `  ${excerpt_source_label(excerpt.source)}: ${text}`;
 }
 
@@ -432,13 +432,13 @@ function capped_titles_part(capped_title_count: number): string {
 }
 
 function render_labelled_title(title: Capped_text): string {
-  if (title.kind === "whole") return escape_shown_in_chat_markers(title.text);
-  return `(${capped_length_note(title)}) ${escape_shown_in_chat_markers(title.head)}…`;
+  if (title.kind === "whole") return escape_on_screen_markers(title.text);
+  return `(${capped_length_note(title)}) ${escape_on_screen_markers(title.head)}…`;
 }
 
 function render_labelled_line(label: string, capped: Capped_text): string {
-  if (capped.kind === "whole") return `${label}: ${escape_shown_in_chat_markers(capped.text)}`;
-  return `${label} (${capped_length_note(capped)}): ${escape_shown_in_chat_markers(capped.head)}…`;
+  if (capped.kind === "whole") return `${label}: ${escape_on_screen_markers(capped.text)}`;
+  return `${label} (${capped_length_note(capped)}): ${escape_on_screen_markers(capped.head)}…`;
 }
 
 function join_as_english_list(items: readonly string[]): string {

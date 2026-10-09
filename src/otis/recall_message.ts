@@ -1,7 +1,7 @@
 import type { Message_param } from "../anthropic/anthropic_types";
 import { person_information_heading } from "../storage/person_information_store";
 import type { Recall_context } from "./recall_context";
-import { escape_shown_in_chat_markers } from "./shown_in_chat";
+import { escape_on_screen_markers } from "./on_screen";
 
 const empty_state_placeholder = "(empty — nothing written here yet)";
 
@@ -21,13 +21,13 @@ export function render_recall_message(recall_context: Recall_context): Message_p
 }
 
 function render_person_section(person_information: string | null): string {
-  const body = escape_shown_in_chat_markers(person_information?.trim() || empty_state_placeholder);
+  const body = escape_on_screen_markers(person_information?.trim() || empty_state_placeholder);
   return `# ${person_information_heading}\n\n${body}`;
 }
 
 function render_pages_section(page_titles: string[]): string {
   if (page_titles.length === 0) return empty_state_placeholder;
-  return page_titles.map((title) => `- ${escape_shown_in_chat_markers(title)}`).join("\n");
+  return page_titles.map((title) => `- ${escape_on_screen_markers(title)}`).join("\n");
 }
 
 function render_tag_section(tag: string, content: string): string {

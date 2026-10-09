@@ -1,4 +1,4 @@
-import { escape_shown_in_chat_markers } from "../otis/shown_in_chat";
+import { escape_on_screen_markers } from "../otis/on_screen";
 import type { Stored_conversation_category } from "../storage/conversation_category_store";
 import type { Stored_conversation } from "../storage/conversation_store";
 import { cap_text, type Capped_text } from "./capped_text";
@@ -40,7 +40,7 @@ export function render_conversation_history_overview(
   if (regions.categories.length === 0) sections.push(no_categories_line);
   for (const group of regions.categories) {
     sections.push(
-      [`## ${escape_shown_in_chat_markers(group.category.name)}`, ...group.conversations.map(render_entry)].join("\n"),
+      [`## ${escape_on_screen_markers(group.category.name)}`, ...group.conversations.map(render_entry)].join("\n"),
     );
   }
   if (regions.unsorted.length > 0) {
@@ -64,7 +64,7 @@ export function resolve_history_title(conversation: Stored_conversation, uncappe
 }
 
 function render_plain_title(conversation: Stored_conversation): string {
-  return escape_shown_in_chat_markers(history_title_of(conversation));
+  return escape_on_screen_markers(history_title_of(conversation));
 }
 
 function render_overview_entry(
@@ -75,6 +75,6 @@ function render_overview_entry(
     `- [${format_history_date(conversation.created_at)}] ${render_title(conversation)} (conversation_id: ${conversation.conversation_id})`,
   ];
   const summary = (conversation.summary ?? "").trim();
-  if (summary) lines.push(`  ${escape_shown_in_chat_markers(summary)}`);
+  if (summary) lines.push(`  ${escape_on_screen_markers(summary)}`);
   return lines.join("\n");
 }

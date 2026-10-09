@@ -1,4 +1,4 @@
-import { escape_shown_in_chat_markers } from "../otis/shown_in_chat";
+import { escape_on_screen_markers } from "../otis/on_screen";
 import { reply_text_of_transcript } from "../otis/transcript_text";
 import type { Stored_conversation } from "../storage/conversation_store";
 
@@ -15,8 +15,8 @@ export function render_abbreviated_transcript(conversation: Stored_conversation,
       const reply_text = reply_text_of_transcript(turn.messages);
       const reply_head = cut_to_head(reply_text, reply_head_length);
       return [
-        `${person_label}: ${escape_shown_in_chat_markers(turn.user_prompt.trim())}`,
-        `${otis_label}: ${escape_shown_in_chat_markers(reply_head)}`,
+        `${person_label}: ${escape_on_screen_markers(turn.user_prompt.trim())}`,
+        `${otis_label}: ${escape_on_screen_markers(reply_head)}`,
       ].join("\n");
     })
     .join("\n\n");

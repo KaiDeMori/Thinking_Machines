@@ -18,7 +18,7 @@ import { realm_tool_bundle } from "./realm_tools";
 import { run_otis_turn } from "./run_otis_turn";
 import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
 import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
-import { escape_shown_in_chat_markers } from "./shown_in_chat";
+import { escape_on_screen_markers } from "./on_screen";
 import { to_reply_failure, type Reply_failure } from "./system_notices";
 import { otis_tool_bundles } from "./tool_composition";
 import { create_turn_write_set } from "./turn_write_set";
@@ -243,14 +243,14 @@ export interface Prompt_document {
   base64_data: string;
 }
 
-// Escaped so no stray <shown_in_chat> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries only the prompt and the documents attached to it. The documents go ahead of the text, where the API's PDF guidance places them, and a prompt without documents stays one string, so the stored transcripts of earlier turns keep their shape.
+// Escaped so no stray <on_screen> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries only the prompt and the documents attached to it. The documents go ahead of the text, where the API's PDF guidance places them, and a prompt without documents stays one string, so the stored transcripts of earlier turns keep their shape.
 export function compose_new_user_message(new_user_prompt: string, documents: Prompt_document[] = []): Message_param {
-  const text = escape_shown_in_chat_markers(new_user_prompt);
+  const text = escape_on_screen_markers(new_user_prompt);
   if (documents.length === 0) return { role: "user", content: text };
   const document_blocks: Content_block_param[] = documents.map((document) => ({
     type: "document",
     source: { type: "base64", media_type: "application/pdf", data: document.base64_data },
-    title: escape_shown_in_chat_markers(document.title),
+    title: escape_on_screen_markers(document.title),
   }));
   return { role: "user", content: [...document_blocks, { type: "text", text }] };
 }
