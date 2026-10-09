@@ -104,3 +104,14 @@ how should one **really** deal with self-branching converesations?
 any ideas?
 comeon.
 nothing?!?!?
+
+
+## mulit/big? pdf error
+
+"Otis konnte dieses Mal nicht antworten. Dein Prompt steht weiterhin im Feld unten — sende ihn erneut, wenn du bereit bist.
+
+The request never reached Anthropic — you may be offline, or the network is blocking it.
+
+{
+  "message": "Connection error."
+}
