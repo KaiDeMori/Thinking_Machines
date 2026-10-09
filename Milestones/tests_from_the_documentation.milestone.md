@@ -72,8 +72,6 @@ State: `open`. Plan: none.
 
 The subject documents under `documentation/experience/` get their behaviours files and test files, and every finding of the folder is judged.
 
-- The cloud worlds draw on a canvas whose context the setup stubs as `null`; what a world does with a null context is a behaviour, what it draws is not.
-
 ### `documentation/otis/`
 
 State: `open`. Plan: none.
