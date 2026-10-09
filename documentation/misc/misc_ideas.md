@@ -115,3 +115,7 @@ The request never reached Anthropic — you may be offline, or the network is bl
 {
   "message": "Connection error."
 }
+
+# The chat
+
+otis/chat_legend.md has no structure but lists. is that the better for otis?
