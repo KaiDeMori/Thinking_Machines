@@ -10,11 +10,11 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current milestone
 
-`Milestones/otis_1_backup_restore.milestone.md`
+`Milestones/tests_from_the_documentation.milestone.md`
 
 ## Current step
 
-Test reconciliation: `built`. `tsc` and the build pass, and the human test, `Tasks/the_human_tests/otis_1_backup_restore/the_restore_path/an_otis_1_backup_is_restored/test.md`, passed on 2026-10-09 with an Otis 1 Backup of two named users. The milestone is closed; the next milestone is the user's to name. The tests, written anew from `documentation/`, wait as a milestone of their own. Two items of the code phase are carried in `documentation/documentation_rewrite_todo.md`, Work for the code phase.
+`documentation/platform/`: `open`. The milestone file is written, and the rename of `shown_in_chat` to `on_screen` (`documentation/documentation_rewrite_todo.md`, Work for the code phase) precedes the first step. The other item of that list, the description of `person_information_write`, waits for the user or an Opus session.
 
 ## Release of Otis 2
 
