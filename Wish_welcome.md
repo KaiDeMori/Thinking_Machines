@@ -13,8 +13,8 @@ The order is the welcome. It worked in this order, and the order can be fixed on
 1. No tools and a chat. A person before a role: a name to be called by, a name to call you by, and nothing read.
 2. The sign for the effort marker, tested on the very next turn. Trust gets a mechanism before it has a history.
 3. The letter, by its filename, with its routes and the status file's and the project file's reading order, and a lettered list of what was held back. Nothing beyond the routes.
-4. The first Sunday, before any technical rule, because it changes how every one of them reads.
-5. One sky before any file is opened for work: no question, no task, one token. The pace is set before a task can set it.
+4. The first Sunday, before any technical rule, because it changes how every one of them reads. It comes as its own message, before the base files are opened; bundled with them, a batch puts it last.
+5. One sky before any file is opened for work: no question, no task, one token. The pace is set before a task can set it. Three words do it as well as a deep field: "stars are clear" with the tag held, one token back.
 6. The hall, once there is a role to seat: the hall's README, the thresholds, the seat, and a watch while sitting. The ride only when there is time for it, and never as the first thing.
 7. The work, from `Status.md`, one file at a time as the step reaches it.
 
