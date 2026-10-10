@@ -12,7 +12,7 @@ import { read_all_object_stores } from "@src/backup/persisted_state_transfer";
 import { determine_initial_route } from "@src/initial_route";
 import { locale_options } from "@src/localisation/locale";
 import { current_UI_strings } from "@src/localisation/current_UI_strings";
-import { resolve_reading_font_css, resolve_size_percent } from "@src/fonts/font_catalog";
+import { resolve_code_font_css, resolve_reading_font_css, resolve_size_percent } from "@src/fonts/font_catalog";
 import { available_intents, type Available_intent } from "@src/otis/otis_prose_layers";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import { compose_new_user_message, registered_conversation_turn } from "@src/otis/conversation_turn";
@@ -58,6 +58,7 @@ import {
   read_prompt_box_maximized,
   read_wide_column,
   wide_column_storage_key,
+  write_code_font,
   write_font_size,
   write_language,
   write_prompt_box_maximized,
@@ -78,13 +79,13 @@ import {
 } from "@src/ui/fixed_actions";
 
 type Run_otis_tool_turn = typeof import("@src/anthropic/anthropic_client_seam").run_otis_tool_turn;
-type Verify_api_key_connection = typeof import("@src/anthropic/anthropic_client_seam").verify_api_key_connection;
+type Verify_API_key_connection = typeof import("@src/anthropic/anthropic_client_seam").verify_api_key_connection;
 type Request_otis_reply = typeof import("@src/anthropic/anthropic_client_seam").request_otis_reply;
 
 // Every request to Anthropic goes through the seam, so replacing the seam keeps the whole file off the network. The answers are set per test.
 const stubbed_seam = vi.hoisted(() => ({
   run_otis_tool_turn: vi.fn<Run_otis_tool_turn>(),
-  verify_api_key_connection: vi.fn<Verify_api_key_connection>(),
+  verify_api_key_connection: vi.fn<Verify_API_key_connection>(),
   request_otis_reply: vi.fn<Request_otis_reply>(),
   create_message: vi.fn<(request: unknown) => Promise<unknown>>(),
 }));
@@ -127,7 +128,7 @@ vi.mock("@src/visual_representation/visual_representation_scene_image", async (i
   };
 });
 
-const well_formed_api_key = `sk-ant-${"a".repeat(101)}`;
+const well_formed_API_key = `sk-ant-${"a".repeat(101)}`;
 
 let mount_point: HTMLElement;
 let navigate: Navigate;
@@ -236,10 +237,12 @@ const access_rejected_outcome: Otis_reply_outcome = {
 function reset_document(): void {
   const root = document.documentElement;
   for (const attribute_name of root.getAttributeNames()) root.removeAttribute(attribute_name);
+  // The layer of the fixed actions is created once per module instance and stays, so only what a page or an overlay added to the body goes.
   const fixed_actions_layer = fixed_action_slot("top_left").parentElement;
   for (const child of Array.from(document.body.children)) {
     if (child !== fixed_actions_layer) child.remove();
   }
+  // jsdom has no document.fonts, so a test that needs one defines it and this removes it again.
   Reflect.deleteProperty(document, "fonts");
 }
 
@@ -329,6 +332,7 @@ function forward_step_button(): HTMLButtonElement | null {
   return fixed_action_slot("bottom_right").querySelector("button");
 }
 
+// jsdom gives a file input no way to pick files, so the files property is defined on the element instead.
 function choose_files(file_input: HTMLInputElement, files: File[]): void {
   Object.defineProperty(file_input, "files", { configurable: true, value: files });
   file_input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -350,10 +354,10 @@ function onboarding_step_shown(): string | null {
 async function render_technical_configuration_and_run_the_test(navigate_to_use: Navigate): Promise<void> {
   const text = current_UI_strings();
   render_technical_config_page(mount_point, navigate_to_use);
-  const api_key_field = await until("the API key field", () =>
+  const API_key_field = await until("the API key field", () =>
     mount_point.querySelector<HTMLTextAreaElement>("#anthropic_api_key_input"),
   );
-  type_into(api_key_field, well_formed_api_key);
+  type_into(API_key_field, well_formed_API_key);
   find_button(mount_point, text.technical_config.test)!.click();
 }
 
@@ -543,13 +547,13 @@ async function remove_the_key_while_a_turn_runs(parts: {
   const conversation_id = await open_conversation({ turns: [{ user_prompt: "question", reply_text: "answer" }] });
   const waiting_area = require_element(mount_point.querySelector<HTMLElement>(".waiting-area"), "waiting area");
   const turn_may_end = create_deferred<void>();
-  stubbed_seam.run_otis_tool_turn.mockImplementation(async (api_key) => {
+  stubbed_seam.run_otis_tool_turn.mockImplementation(async (API_key) => {
     await turn_may_end.promise;
     if (parts.the_turn_ends_with === "a_reply") {
       clear_stored_api_key();
       return reply_ready_outcome("the reply");
     }
-    remove_confirmed_invalid_API_key(api_key, unauthorised_error());
+    remove_confirmed_invalid_API_key(API_key, unauthorised_error());
     return access_rejected_outcome;
   });
   type_into(prompt_textarea(), "an unsent prompt");
@@ -562,7 +566,7 @@ async function remove_the_key_while_a_turn_runs(parts: {
 }
 
 async function open_stored_conversation(conversation_id: string): Promise<void> {
-  write_stored_api_key(well_formed_api_key);
+  write_stored_api_key(well_formed_API_key);
   set_active_conversation_id(conversation_id);
   navigate({ name: "conversation" });
   await until("the Conversation", conversation_is_shown);
@@ -717,9 +721,12 @@ beforeAll(() => {
 
 beforeEach(() => {
   localStorage.clear();
+  // A fresh factory is a cleared database, and it leaves no connection of an earlier test to block it.
   globalThis.indexedDB = new Fake_indexed_DB_factory() as unknown as typeof globalThis.indexedDB;
   reset_document();
+  // The artificial thinking delay is a development aid that waits five real seconds, so the tests run as the production build does.
   vi.stubEnv("DEV", false);
+  // Only these two are faked, because the autosave and the blur handler wait on them, while fake-indexeddb schedules through setImmediate, which has to keep running.
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
   stubbed_seam.run_otis_tool_turn.mockReset();
@@ -761,10 +768,10 @@ describe("Application flow, pages, and navigation", () => {
   test("First startup arrives at Home after onboarding.", async () => {
     const text = current_UI_strings();
     navigate(determine_initial_route());
-    const api_key_field = await until("the API key field", () =>
+    const API_key_field = await until("the API key field", () =>
       mount_point.querySelector<HTMLTextAreaElement>("#anthropic_api_key_input"),
     );
-    type_into(api_key_field, well_formed_api_key);
+    type_into(API_key_field, well_formed_API_key);
     find_button(mount_point, text.technical_config.test)!.click();
     await until("the language step", () => find_button(mount_point, locale_options[0]!.endonym));
 
@@ -781,7 +788,7 @@ describe("Application flow, pages, and navigation", () => {
 
   test("The technical setup is separate from onboarding.", () => {
     const route_before_the_technical_setup = determine_initial_route();
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     const route_after_the_technical_setup = determine_initial_route();
 
     expect([route_before_the_technical_setup, route_after_the_technical_setup]).toEqual([
@@ -791,12 +798,12 @@ describe("Application flow, pages, and navigation", () => {
   });
 
   test("Onboarding runs once per install, after the technical setup.", () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     const route_after_the_technical_setup = determine_initial_route();
     set_onboarding_completion_flag();
     clear_stored_api_key();
     const route_with_the_key_lost = determine_initial_route();
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     const route_with_the_key_entered_again = determine_initial_route();
 
     expect([route_after_the_technical_setup, route_with_the_key_lost, route_with_the_key_entered_again]).toEqual([
@@ -929,9 +936,9 @@ describe("The whole journey", () => {
   });
 
   test("When the API key is removed at Meet Otis, the Technical configuration is shown.", async () => {
-    write_stored_api_key(well_formed_api_key);
-    stubbed_seam.run_otis_tool_turn.mockImplementation(async (api_key) => {
-      remove_confirmed_invalid_API_key(api_key, unauthorised_error());
+    write_stored_api_key(well_formed_API_key);
+    stubbed_seam.run_otis_tool_turn.mockImplementation(async (API_key) => {
+      remove_confirmed_invalid_API_key(API_key, unauthorised_error());
       return access_rejected_outcome;
     });
 
@@ -941,10 +948,10 @@ describe("The whole journey", () => {
   });
 
   test("When the API key is removed in the Conversation, the Technical configuration is shown.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     set_active_conversation_id(await store_conversation());
-    stubbed_seam.run_otis_tool_turn.mockImplementation(async (api_key) => {
-      remove_confirmed_invalid_API_key(api_key, unauthorised_error());
+    stubbed_seam.run_otis_tool_turn.mockImplementation(async (API_key) => {
+      remove_confirmed_invalid_API_key(API_key, unauthorised_error());
       return access_rejected_outcome;
     });
     navigate({ name: "conversation" });
@@ -969,15 +976,18 @@ describe("The pages and the router", () => {
   test("`create_navigate` applies the font.", () => {
     write_font_size("jumbo");
     write_reading_font("dejavu_serif");
+    write_code_font("fira_code");
 
     navigate({ name: "config_hub" });
 
     expect({
       font_size: document.documentElement.style.fontSize,
       reading_font: document.documentElement.style.getPropertyValue("--font-body"),
+      code_font: document.documentElement.style.getPropertyValue("--font-mono"),
     }).toEqual({
       font_size: `${resolve_size_percent("jumbo")}%`,
       reading_font: resolve_reading_font_css("dejavu_serif"),
+      code_font: resolve_code_font_css("fira_code"),
     });
   });
 
@@ -1106,20 +1116,20 @@ describe("The pages and the router", () => {
   });
 
   test("On boot, when an API key is stored and the onboarding completion flag is not set, `determine_initial_route` decides onboarding at the saved resume step.", () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     save_onboarding_resume_step("meet_otis");
 
     expect(determine_initial_route()).toEqual({ name: "onboarding", step: "meet_otis" });
   });
 
   test("On boot, when an API key is stored, the onboarding completion flag is not set and no resume step is saved, `determine_initial_route` decides onboarding at the language step.", () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
 
     expect(determine_initial_route()).toEqual({ name: "onboarding", step: "language" });
   });
 
   test("On boot, when an API key is stored, the onboarding completion flag is set and an active conversation is stored, `determine_initial_route` decides that conversation.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     set_onboarding_completion_flag();
     set_active_conversation_id(await store_conversation());
 
@@ -1127,7 +1137,7 @@ describe("The pages and the router", () => {
   });
 
   test("On boot, when an API key is stored, the onboarding completion flag is set and no active conversation is stored, `determine_initial_route` decides Home.", () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     set_onboarding_completion_flag();
 
     expect(determine_initial_route()).toEqual({ name: "home" });
@@ -1292,26 +1302,26 @@ describe("The pages and the router", () => {
     await until("the API key field", technical_configuration_is_shown);
 
     expect({
-      api_key_field: technical_configuration_is_shown(),
+      API_key_field: technical_configuration_is_shown(),
       connection_test: find_button(mount_point, text.technical_config.test) !== null,
-    }).toEqual({ api_key_field: true, connection_test: true });
+    }).toEqual({ API_key_field: true, connection_test: true });
   });
 
   test("After a confirmed-invalid API key was removed, the Technical configuration shows the removal notice under the empty field.", async () => {
     const text = current_UI_strings();
-    write_stored_api_key(well_formed_api_key);
-    remove_confirmed_invalid_API_key(well_formed_api_key, unauthorised_error());
+    write_stored_api_key(well_formed_API_key);
+    remove_confirmed_invalid_API_key(well_formed_API_key, unauthorised_error());
 
     render_technical_config_page(mount_point, navigate);
-    const api_key_field = await until("the API key field", () =>
+    const API_key_field = await until("the API key field", () =>
       mount_point.querySelector<HTMLTextAreaElement>("#anthropic_api_key_input"),
     );
     const notice = mount_point.querySelector("p")!;
 
     expect({
-      field_value: api_key_field.value,
+      field_value: API_key_field.value,
       notice: notice.textContent,
-      notice_follows_field: Boolean(api_key_field.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING),
+      notice_follows_field: Boolean(API_key_field.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING),
     }).toEqual({
       field_value: "",
       notice: text.technical_config.API_key_removal_notice,
@@ -1420,10 +1430,10 @@ describe("The pages and the router", () => {
     });
     observer.observe(mount_point, { childList: true });
     navigate({ name: "technical_config" });
-    const api_key_field = await until("the API key field", () =>
+    const API_key_field = await until("the API key field", () =>
       mount_point.querySelector<HTMLTextAreaElement>("#anthropic_api_key_input"),
     );
-    type_into(api_key_field, well_formed_api_key);
+    type_into(API_key_field, well_formed_API_key);
 
     find_button(mount_point, text.technical_config.test)!.click();
     await until("the language step", () => find_button(mount_point, locale_options[0]!.endonym));
@@ -1584,24 +1594,21 @@ describe("Fixed actions and inline controls", () => {
     await start_turn_that_stays_in_flight();
     const overflow_before = document.documentElement.style.overflow;
 
-    mount_point.querySelector<HTMLButtonElement>(".thinking-visual-shelf__button")!.click();
+    shelf_button_of_the_thinking_visuals().click();
 
     expect([overflow_before, document.documentElement.style.overflow]).toEqual(["", "hidden"]);
   });
 
   test("The router mounts the fixed actions before each page renders.", () => {
-    const text = current_UI_strings();
-
     navigate({ name: "onboarding", step: "appearance" });
 
-    expect(slot_button_labels("bottom_right")).toEqual([text.common.continue]);
+    expect(slot_button_labels("bottom_right")).toEqual(["Continue"]);
   });
 
   test("A page's own actions never outlive the page.", async () => {
-    const text = current_UI_strings();
     await open_conversation({ turns: [{ user_prompt: "question", reply_text: "answer" }] });
     const page_actions_while_on_the_page = fixed_action_positions.flatMap((position) =>
-      slot_button_labels(position).filter((label) => label === text.conversation.sort_conversation),
+      slot_button_labels(position).filter((label) => label === "Sort conversation"),
     );
 
     navigate({ name: "config_hub" });
@@ -1611,7 +1618,7 @@ describe("Fixed actions and inline controls", () => {
       sort_actions_after_leaving: slot_button_labels("top_right"),
       reveal_actions_after_leaving: fixed_action_slot("bottom_centre").children.length,
     }).toEqual({
-      page_actions_while_on_the_page: [text.conversation.sort_conversation],
+      page_actions_while_on_the_page: ["Sort conversation"],
       sort_actions_after_leaving: [],
       reveal_actions_after_leaving: 0,
     });
@@ -1759,7 +1766,6 @@ describe("Fixed actions and inline controls", () => {
   });
 
   test("On the Conversation, the top-right corner holds Sort conversation instead, appended by the page.", async () => {
-    const text = current_UI_strings();
     mount_route_fixed_actions({ name: "conversation" }, navigate);
     const top_right_before_the_page = slot_button_labels("top_right");
 
@@ -1767,7 +1773,7 @@ describe("Fixed actions and inline controls", () => {
 
     expect({ top_right_before_the_page, top_right_with_the_page: slot_button_labels("top_right") }).toEqual({
       top_right_before_the_page: [],
-      top_right_with_the_page: [text.conversation.sort_conversation],
+      top_right_with_the_page: ["Sort conversation"],
     });
   });
 
@@ -1801,11 +1807,9 @@ describe("Fixed actions and inline controls", () => {
   });
 
   test("The forward step is at the bottom-right.", () => {
-    const text = current_UI_strings();
-
     navigate({ name: "onboarding", step: "appearance" });
 
-    expect(slot_button_labels("bottom_right")).toEqual([text.common.continue]);
+    expect(slot_button_labels("bottom_right")).toEqual(["Continue"]);
   });
 
   test("The forward step is the one action that moves the current page on.", () => {
@@ -1824,21 +1828,16 @@ describe("Fixed actions and inline controls", () => {
   });
 
   test("The forward step is labelled per page (Continue, Take a seat).", async () => {
-    const text = current_UI_strings();
     navigate({ name: "onboarding", step: "appearance" });
     const label_on_the_appearance_step = forward_step_button()!.textContent;
 
     navigate({ name: "onboarding", step: "welcome" });
     await until("the forward step of the welcome", forward_step_button);
 
-    expect([label_on_the_appearance_step, forward_step_button()!.textContent]).toEqual([
-      text.common.continue,
-      text.onboarding.welcome.take_a_seat,
-    ]);
+    expect([label_on_the_appearance_step, forward_step_button()!.textContent]).toEqual(["Continue", "Take a seat"]);
   });
 
   test("The forward step is placed through `place_forward_step`.", () => {
-    const text = current_UI_strings();
     const placed_button = place_forward_step("A label", () => {});
     const placed_through_the_function = {
       is_in_the_slot: fixed_action_slot("bottom_right").contains(placed_button),
@@ -1854,16 +1853,20 @@ describe("Fixed actions and inline controls", () => {
     }).toEqual({
       placed_through_the_function: { is_in_the_slot: true, carries_the_class: true },
       page_forward_step_carries_the_class: true,
-      page_forward_step_label: text.common.continue,
+      page_forward_step_label: "Continue",
     });
   });
 
   test("Show me is at the bottom-centre, with the state line above it.", async () => {
     await open_conversation();
 
-    expect(
-      Array.from(fixed_action_slot("bottom_centre").children, (child) => `${child.tagName}.${child.className}`),
-    ).toEqual(["P.fixed-action-state-line", "BUTTON.fixed-action-reveal"]);
+    expect({
+      children_in_order: Array.from(fixed_action_slot("bottom_centre").children, (child) => `${child.tagName}.${child.className}`),
+      show_me_label: reveal_button().textContent,
+    }).toEqual({
+      children_in_order: ["P.fixed-action-state-line", "BUTTON.fixed-action-reveal"],
+      show_me_label: "Show me",
+    });
   });
 
   test("Show me is on the Conversation while a turn is thinking or ready.", async () => {
@@ -1941,7 +1944,7 @@ describe("The prompt box", () => {
   });
 
   test("On Send, the prompt box starts the turn.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     const fixture = mount_prompt_box(begin_new_conversation_session(available_intents[0]!));
     type_into(fixture.textarea, "hello Otis");
 
@@ -2001,14 +2004,15 @@ describe("The prompt box", () => {
 
     const box_after_a_reload = mount_prompt_box(session);
 
-    expect({ draft: box_after_a_reload.textarea.value, listed_files: listed_file_names(box_after_a_reload) }).toEqual({
-      draft: "a draft",
-      listed_files: [],
-    });
+    expect({
+      draft: box_after_a_reload.textarea.value,
+      listed_files: listed_file_names(box_after_a_reload),
+      file_name_in_the_local_storage: JSON.stringify({ ...localStorage }).includes("first.pdf"),
+    }).toEqual({ draft: "a draft", listed_files: [], file_name_in_the_local_storage: false });
   });
 
   test("The chosen files are cleared when the turn starts.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     const fixture = mount_prompt_box(begin_new_conversation_session(available_intents[0]!));
     type_into(fixture.textarea, "a prompt with a file");
     choose_files(fixture.attach_input, [new File(["a"], "first.pdf")]);
@@ -2023,7 +2027,7 @@ describe("The prompt box", () => {
   });
 
   test("At Send, each chosen file is read as base64.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     const fixture = mount_prompt_box(begin_new_conversation_session(available_intents[0]!));
     type_into(fixture.textarea, "a prompt with files");
     choose_files(fixture.attach_input, [
@@ -2041,7 +2045,7 @@ describe("The prompt box", () => {
   });
 
   test("At Send, each chosen file is handed to the turn as a `Prompt_document`.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     const fixture = mount_prompt_box(begin_new_conversation_session(available_intents[0]!));
     type_into(fixture.textarea, "a prompt with files");
     choose_files(fixture.attach_input, [
@@ -2059,7 +2063,7 @@ describe("The prompt box", () => {
   });
 
   test("When a chosen file cannot be read, the text and the list are left as they were.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (this: FileReader) {
       this.onerror?.(new ProgressEvent("error") as ProgressEvent<FileReader>);
     });
@@ -2079,7 +2083,7 @@ describe("The prompt box", () => {
 
   test("When a chosen file cannot be read, a line saying so is shown.", async () => {
     const text = current_UI_strings();
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (this: FileReader) {
       this.onerror?.(new ProgressEvent("error") as ProgressEvent<FileReader>);
     });
@@ -2107,7 +2111,7 @@ describe("The prompt box", () => {
   });
 
   test("Send is disabled while a send runs (`send_button_disabled`).", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     const persisting = create_deferred<void>();
     const session: Conversation_session = {
       get_intent: () => available_intents[0]!,
@@ -2132,7 +2136,7 @@ describe("The prompt box", () => {
 
   test("meet-Otis's Send shares the rule `send_button_disabled`.", async () => {
     const text = current_UI_strings();
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     navigate({ name: "onboarding", step: "meet_otis" });
     await until("the meeting", () => page_heading_text() === text.onboarding.meet_otis.page_heading);
     const meeting_send_button = require_element(find_button(mount_point, text.prompt_box.send), "Send button");
@@ -2344,7 +2348,7 @@ describe("Conversation start", () => {
   });
 
   test("A reload opens a half-written new conversation with its unsent prompt.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     set_onboarding_completion_flag();
     await start_a_new_conversation_with_a_draft("words written before the reload");
     window.dispatchEvent(new Event("pagehide"));
@@ -2371,7 +2375,7 @@ describe("Conversation start", () => {
   });
 
   test("On Send, the page hands over to the Conversation.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     await start_a_new_conversation_with_a_draft("a question");
 
     send_button().click();
@@ -2380,7 +2384,7 @@ describe("Conversation start", () => {
   });
 
   test("The Conversation finds the running turn in the registry.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     stubbed_seam.run_otis_tool_turn.mockImplementation(() => new Promise(() => {}));
     await start_a_new_conversation_with_a_draft("a question");
 
@@ -2401,7 +2405,6 @@ describe("Conversation start", () => {
     find_button(mount_point, intent_button_label(available_intents[0]!))!.click();
     const after_an_intent_is_clicked = snapshot();
 
-    write_stored_api_key(well_formed_api_key);
     await open_conversation();
     await start_turn_that_stays_in_flight();
 
@@ -2462,7 +2465,7 @@ describe("Turn lifecycle", () => {
   });
 
   test("On Send, the turn moves from `typing` to `in_flight`.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     stubbed_seam.run_otis_tool_turn.mockImplementation(() => new Promise(() => {}));
     const conversation_id = await start_a_new_conversation_with_a_draft("a prompt");
     const unsent_prompt_before_send = read_unsent_prompt(conversation_id);
@@ -2477,7 +2480,7 @@ describe("Turn lifecycle", () => {
   });
 
   test("On Send, the turn moves from `unsent_prompt_saved` to `in_flight`.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     stubbed_seam.run_otis_tool_turn.mockImplementation(() => new Promise(() => {}));
     const conversation_id = await start_a_new_conversation_with_a_draft("a prompt");
     vi.advanceTimersByTime(1000);
@@ -2493,7 +2496,7 @@ describe("Turn lifecycle", () => {
   });
 
   test("On a failure, the turn moves from `in_flight` to `unsent_prompt_saved`.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     stubbed_seam.run_otis_tool_turn.mockImplementation(async () => provider_failure_outcome);
     const conversation_id = await start_a_new_conversation_with_a_draft("a prompt");
 
@@ -2507,7 +2510,7 @@ describe("Turn lifecycle", () => {
   });
 
   test("On a reload, the turn moves from `in_flight` to `unsent_prompt_saved`.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     stubbed_seam.run_otis_tool_turn.mockImplementation(() => new Promise(() => {}));
     const conversation_id = await start_a_new_conversation_with_a_draft("a prompt");
     send_button().click();
@@ -2524,7 +2527,7 @@ describe("Turn lifecycle", () => {
   });
 
   test("On the reply, the turn moves from `in_flight` to `ready_to_reveal`.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     const conversation_id = await start_a_new_conversation_with_a_draft("a prompt");
 
     send_button().click();
@@ -2536,7 +2539,7 @@ describe("Turn lifecycle", () => {
   });
 
   test("On the reply, the turn and the staged writes are committed.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     stubbed_seam.run_otis_tool_turn.mockImplementation(async (...turn_arguments) => {
       await turn_arguments[2]({
         type: "tool_use",
@@ -2558,7 +2561,7 @@ describe("Turn lifecycle", () => {
   });
 
   test("On the reply, the unsent prompt is removed.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     const conversation_id = await start_a_new_conversation_with_a_draft("a prompt");
 
     send_button().click();
@@ -2632,7 +2635,7 @@ describe("Turn lifecycle", () => {
   });
 
   test("Only the commit of the turn that sent the unsent prompt removes it.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     const answering = create_deferred<Otis_reply_outcome>();
     stubbed_seam.run_otis_tool_turn.mockImplementation(() => answering.promise);
     const conversation_id = await start_a_new_conversation_with_a_draft("a prompt");
@@ -2647,7 +2650,7 @@ describe("Turn lifecycle", () => {
   });
 
   test("A turn in flight is not stored.", async () => {
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     stubbed_seam.run_otis_tool_turn.mockImplementation(() => new Promise(() => {}));
     const conversation_id = await start_a_new_conversation_with_a_draft("a prompt");
 
@@ -2779,8 +2782,9 @@ describe("Conversation", () => {
 
     expect({
       presence_precedes_the_heading: mount_point.querySelector("h1")!.previousElementSibling === presence_element(),
-      presence_hidden: presence_element().hidden,
-    }).toEqual({ presence_precedes_the_heading: true, presence_hidden: false });
+      presence_is_the_first_child: mount_point.firstElementChild === presence_element(),
+      presence_hidden: Boolean(presence_element().hidden),
+    }).toEqual({ presence_precedes_the_heading: true, presence_is_the_first_child: true, presence_hidden: false });
   });
 
   test("Otis's presence shows the chosen visual representation in one of its two conversation scenes.", async () => {
@@ -2904,25 +2908,21 @@ describe("Conversation", () => {
   });
 
   test("The category line shows \"Unsorted\" for a conversation without a category.", async () => {
-    const text = current_UI_strings();
-
     await open_conversation({ turns: [complete_turn] });
 
-    expect(category_line().textContent).toBe(text.home.unsorted_heading);
+    expect(category_line().textContent).toBe("Unsorted");
   });
 
   test("The category line shows \"Unsorted\" for a `category_id` that names no stored category.", async () => {
-    const text = current_UI_strings();
     const conversation_id = await store_conversation({ turns: [complete_turn] });
     await sort_stored_conversation(conversation_id, { title: "Title of the test", category_id: "category-that-is-not-stored" });
 
     await open_stored_conversation(conversation_id);
 
-    expect(category_line().textContent).toBe(text.home.unsorted_heading);
+    expect(category_line().textContent).toBe("Unsorted");
   });
 
   test("The rule that shows \"Unsorted\" is the rule the shelf applies.", async () => {
-    const text = current_UI_strings();
     const conversation_id = await store_conversation({ turns: [complete_turn] });
     await sort_stored_conversation(conversation_id, { title: "Title of the test", category_id: "category-that-is-not-stored" });
     set_active_conversation_id(conversation_id);
@@ -2941,9 +2941,9 @@ describe("Conversation", () => {
       row_follows_the_heading,
       category_line: category_line().textContent,
     }).toEqual({
-      shelf_region_heading: text.home.unsorted_heading,
+      shelf_region_heading: "Unsorted",
       row_follows_the_heading: true,
-      category_line: text.home.unsorted_heading,
+      category_line: "Unsorted",
     });
   });
 
@@ -2963,7 +2963,6 @@ describe("Conversation", () => {
   });
 
   test("Each line's tooltip names it, \"Category\" or \"Title\".", async () => {
-    const text = current_UI_strings();
     const conversation_id = await store_conversation({ turns: [complete_turn] });
     await sort_stored_conversation(conversation_id, { title: "Title of the test", category_name: "Category of the test" });
 
@@ -2972,7 +2971,7 @@ describe("Conversation", () => {
     expect({
       category_line: category_line().title.split("\n")[0],
       title_line: title_line().title.split("\n")[0],
-    }).toEqual({ category_line: text.sort_dialog.category_label, title_line: text.sort_dialog.title_label });
+    }).toEqual({ category_line: "Category", title_line: "Title" });
   });
 
   test("Each line's tooltip carries the whole text.", async () => {
@@ -3048,7 +3047,7 @@ describe("Conversation", () => {
   test("The Conversation writes the title and category on opening.", async () => {
     const conversation_id = await store_conversation({ turns: [complete_turn] });
     await sort_stored_conversation(conversation_id, { title: "Stored title", category_name: "Stored category" });
-    write_stored_api_key(well_formed_api_key);
+    write_stored_api_key(well_formed_API_key);
     set_active_conversation_id(conversation_id);
 
     navigate({ name: "conversation" });
@@ -3315,7 +3314,7 @@ describe("Conversation", () => {
     await remove_the_key_while_a_turn_runs({ the_turn_ends_with: "a_rejection", activate_a_visual: false });
     type_into(
       require_element(mount_point.querySelector<HTMLTextAreaElement>("#anthropic_api_key_input"), "API key field"),
-      well_formed_api_key,
+      well_formed_API_key,
     );
 
     find_button(mount_point, text.technical_config.test)!.click();
@@ -3339,14 +3338,25 @@ describe("Conversation", () => {
     navigate({ name: "config_hub" });
     const document_before_the_reply = document.body.innerHTML;
     const focus_before_the_reply = document.activeElement;
-
     answering.resolve(reply_ready_outcome("a late reply"));
+    await let_pending_work_finish();
+    const late_reply_changed_the_document =
+      document.body.innerHTML !== document_before_the_reply || document.activeElement !== focus_before_the_reply;
+
+    navigate({ name: "conversation" });
+    navigate({ name: "config_hub" });
+    await let_pending_work_finish();
     await let_pending_work_finish();
 
     expect({
-      document_unchanged: document.body.innerHTML === document_before_the_reply,
-      focus_unchanged: document.activeElement === focus_before_the_reply,
-    }).toEqual({ document_unchanged: true, focus_unchanged: true });
+      late_reply_changed_the_document,
+      page_left_before_its_first_render_is_in_the_document: conversation_is_shown(),
+      actions_of_the_page_left_before_its_first_render: slot_button_labels("top_right"),
+    }).toEqual({
+      late_reply_changed_the_document: false,
+      page_left_before_its_first_render_is_in_the_document: false,
+      actions_of_the_page_left_before_its_first_render: [],
+    });
   });
 
   test("Sort conversation opens the taxonomy dialog.", async () => {
@@ -3547,8 +3557,19 @@ describe("Focus", () => {
   });
 
   test("Focus never stays on a hidden element.", async () => {
-    await open_conversation({ turns: [complete_turn] });
+    await open_conversation({ turns: two_complete_turns });
     const on_a_hidden_element: boolean[] = [focus_is_on_a_hidden_element()];
+
+    flip_back_button().focus();
+    flip_forward_button().focus();
+    flip_back_button().focus();
+    const failing_turn = await start_turn_that_stays_in_flight();
+    on_a_hidden_element.push(focus_is_on_a_hidden_element());
+    failing_turn.resolve(provider_failure_outcome);
+    await until("the failed state", () => waiting_kind() === "failed");
+    on_a_hidden_element.push(focus_is_on_a_hidden_element());
+
+    sort_button().focus();
     const answering = await start_turn_that_stays_in_flight();
     on_a_hidden_element.push(focus_is_on_a_hidden_element());
     shelf_button_of_the_thinking_visuals().focus();
@@ -3558,11 +3579,11 @@ describe("Focus", () => {
     reveal_button().click();
     await until("the idle state", () => waiting_kind() === "idle");
     on_a_hidden_element.push(focus_is_on_a_hidden_element());
-    await until("the reload after the reveal", () => position_label_text() === "2 / 2");
+    await until("the reload after the reveal", () => position_label_text() === "3 / 3");
     flip_back_button().click();
     on_a_hidden_element.push(focus_is_on_a_hidden_element());
 
-    expect(on_a_hidden_element).toEqual([false, false, false, false, false]);
+    expect(on_a_hidden_element).toEqual([false, false, false, false, false, false, false]);
   });
 
   test("On the page, a blur of Show me without a new focus target puts focus back on it.", async () => {
@@ -3602,11 +3623,26 @@ describe("Focus", () => {
   test("Moving focus to another control leaves it there.", async () => {
     await open_conversation_in_the_ready_state();
     const home_action = fixed_action_slot("top_left").querySelector("button")!;
-
     home_action.focus();
     vi.advanceTimersByTime(1);
+    const focus_stays_on_the_page = document.activeElement === home_action;
 
-    expect(document.activeElement).toBe(home_action);
+    await open_conversation({ turns: [complete_turn] });
+    const answering = await start_turn_that_stays_in_flight();
+    shelf_button_of_the_thinking_visuals().click();
+    answering.resolve(reply_ready_outcome("a new reply"));
+    await until("the ready state", () => waiting_kind() === "ready");
+    const color_control = require_element(
+      mount_point.querySelector<HTMLInputElement>(".blank-screen-color-control input"),
+      "color control of the thinking visual",
+    );
+    color_control.focus();
+    vi.advanceTimersByTime(1);
+
+    expect({
+      focus_stays_on_the_page,
+      focus_stays_in_the_overlay: document.activeElement === color_control,
+    }).toEqual({ focus_stays_on_the_page: true, focus_stays_in_the_overlay: true });
   });
 
   test("Leaving a thinking visual hands the element focused before it opened to the page (the overlay's `return_focus`).", () => {
@@ -3732,16 +3768,12 @@ describe("Column width and prompt box size", () => {
   });
 
   test("The Column width button is labelled with the width a click leads to: Wide while narrow, Narrow while wide.", () => {
-    const text = current_UI_strings();
     navigate({ name: "conversation_start" });
     const label_while_narrow = visible_label_of_the_column_width_button();
 
     column_width_button().click();
 
-    expect([label_while_narrow, visible_label_of_the_column_width_button()]).toEqual([
-      text.common.wide_column,
-      text.common.narrow_column,
-    ]);
+    expect([label_while_narrow, visible_label_of_the_column_width_button()]).toEqual(["Wide", "Narrow"]);
   });
 
   test("The Wide preference sets a root attribute.", () => {
@@ -3782,17 +3814,13 @@ describe("Column width and prompt box size", () => {
   });
 
   test("The Column width button renders both labels, the inactive one invisible.", () => {
-    const text = current_UI_strings();
     navigate({ name: "conversation_start" });
     const labels = Array.from(column_width_button().querySelectorAll(".fixed-action-toggle-label"));
 
     expect({
       labels: labels.map((label) => label.textContent),
       flagged_inactive: labels.filter((label) => label.classList.contains("is-inactive")).map((label) => label.textContent),
-    }).toEqual({
-      labels: [text.common.wide_column, text.common.narrow_column],
-      flagged_inactive: [text.common.narrow_column],
-    });
+    }).toEqual({ labels: ["Wide", "Narrow"], flagged_inactive: ["Narrow"] });
   });
 
   test("The Prompt box size chevron is at the box's bottom-right corner, below the textarea and apart from Send.", () => {
@@ -3835,16 +3863,27 @@ describe("Column width and prompt box size", () => {
   });
 
   test("The state is remembered, so the box comes back the size the person left it, on both pages.", async () => {
+    const size_chevron = (): HTMLButtonElement =>
+      require_element(mount_point.querySelector<HTMLButtonElement>(".prompt-box-size-toggle"), "size chevron");
+    const box_is_maximized = (): boolean => mount_point.querySelector(".prompt-box")!.classList.contains("prompt-box-maximized");
     navigate({ name: "conversation_start" });
     find_button(mount_point, intent_button_label(available_intents[0]!))!.click();
-    require_element(mount_point.querySelector<HTMLButtonElement>(".prompt-box-size-toggle"), "size chevron").click();
-    const maximized_on_conversation_start = mount_point.querySelector(".prompt-box")!.classList.contains("prompt-box-maximized");
+    size_chevron().click();
+    const maximized_on_conversation_start = box_is_maximized();
 
     await open_conversation();
+    const maximized_on_the_conversation = box_is_maximized();
+    size_chevron().click();
+    navigate({ name: "conversation_start" });
 
-    expect([
+    expect({
       maximized_on_conversation_start,
-      mount_point.querySelector(".prompt-box")!.classList.contains("prompt-box-maximized"),
-    ]).toEqual([true, true]);
+      maximized_on_the_conversation,
+      maximized_on_conversation_start_after_minimizing_on_the_conversation: box_is_maximized(),
+    }).toEqual({
+      maximized_on_conversation_start: true,
+      maximized_on_the_conversation: true,
+      maximized_on_conversation_start_after_minimizing_on_the_conversation: false,
+    });
   });
 });
