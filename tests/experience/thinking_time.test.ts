@@ -27,7 +27,10 @@ import type {
   Thinking_visual,
   Thinking_visual_context,
 } from "@src/thinking_visuals/thinking_visual";
-import { create_thinking_visual_overlay } from "@src/thinking_visuals/thinking_visual_overlay";
+import {
+  create_thinking_visual_overlay,
+  type Thinking_visual_overlay,
+} from "@src/thinking_visuals/thinking_visual_overlay";
 import { create_animated_typography } from "@src/thinking_visuals/visuals/animated_typography";
 import { create_away } from "@src/thinking_visuals/visuals/away";
 import { blank_screen_world_id, create_blank_screen } from "@src/thinking_visuals/visuals/blank_screen";
@@ -54,6 +57,9 @@ vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => {
   const original = await import_original<typeof import("@src/anthropic/anthropic_client_seam")>();
   return {
     ...original,
+    create_anthropic_client: () => {
+      throw new Error("A test must not create an Anthropic client.");
+    },
     run_otis_tool_turn: (...call_arguments: Parameters<typeof original.run_otis_tool_turn>) =>
       new Promise<Otis_reply_outcome>((resolve, reject) => {
         const [, request, dispatch] = call_arguments;
@@ -104,7 +110,7 @@ vi.mock("@src/markdown/render_markdown", async (import_original) => {
   return { ...original, render_markdown_to_safe_html: vi.fn(original.render_markdown_to_safe_html) };
 });
 
-const api_key_for_tests = "sk-ant-key-for-tests";
+const API_key_for_tests = "sk-ant-key-for-tests";
 const discuss_intent_id = "discuss";
 
 interface App_instance {
@@ -316,11 +322,13 @@ async function stored_turn_statuses(conversation_id: string): Promise<string[]> 
   return (conversation?.turns ?? []).map((turn) => turn.turn_status);
 }
 
-async function stored_traces_of_turn(conversation_id: string): Promise<{
+interface Stored_traces_of_turn {
   turn_count: number | undefined;
   tool_result_count: number;
   person_information: string | null;
-}> {
+}
+
+async function stored_traces_of_turn(conversation_id: string): Promise<Stored_traces_of_turn> {
   const conversation = await read_conversation_by_id(conversation_id);
   return {
     turn_count: conversation?.turns.length,
@@ -509,6 +517,70 @@ function clear_fixed_actions(app: App_instance): void {
   for (const position of positions) app.fixed_action_slot(position).replaceChildren();
 }
 
+interface Ready_turn_observation {
+  kind: string;
+  show_me_shown: boolean;
+  stored_statuses: string[];
+}
+
+// Reload, closed tab, and browser restart all end in the same place for the page: a page load that has nothing but the stored state.
+async function observe_ready_turn_after_fresh_page_load(options: {
+  forgets_session_storage: boolean;
+}): Promise<Ready_turn_observation> {
+  const conversation_id = await seed_conversation([]);
+  const first_view = await open_conversation_page();
+  await send_prompt(first_view, "A question");
+  await answer_with_reply("A reply");
+  await wait_for_kind(first_view, "ready");
+  leave_page(first_view);
+  if (options.forgets_session_storage) sessionStorage.clear();
+  const fresh_view = await open_conversation_page(await load_reloaded_app());
+  await wait_for_kind(fresh_view, "ready");
+  return {
+    kind: fresh_view.waiting_kind,
+    show_me_shown: is_shown(fresh_view.page_reveal_button),
+    stored_statuses: await stored_turn_statuses(conversation_id),
+  };
+}
+
+interface In_flight_turn_observation {
+  turn_in_flight_before: boolean;
+  turn_in_flight_after: boolean;
+  waiting_area_shown: boolean;
+  prompt_box_shown: boolean;
+}
+
+async function observe_turn_in_flight_across_fresh_page_load(): Promise<In_flight_turn_observation> {
+  const conversation_id = await seed_conversation([]);
+  const first_view = await open_conversation_page();
+  await send_prompt(first_view, "A question");
+  const turn_in_flight_before = registered_conversation_turn(conversation_id)?.settled === false;
+  leave_page(first_view);
+  const fresh_app = await load_reloaded_app();
+  const fresh_view = await open_conversation_page(fresh_app);
+  return {
+    turn_in_flight_before,
+    turn_in_flight_after: fresh_app.registered_conversation_turn(conversation_id) !== null,
+    waiting_area_shown: is_shown(fresh_view.waiting_area),
+    prompt_box_shown: is_shown(fresh_view.prompt_box),
+  };
+}
+
+// The reply is in memory and paid for while the commit has not run: the one moment in which a turn holds everything it would store.
+async function observe_store_with_uncommitted_reply_across_fresh_page_load(): Promise<Stored_traces_of_turn> {
+  const conversation_id = await seed_conversation([]);
+  const first_view = await open_conversation_page();
+  await send_prompt(first_view, "A question");
+  const model_request = await take_model_request();
+  await model_request.dispatch(person_information_tool_use);
+  hold_turns_before_commit();
+  model_request.resolve(reply_outcome("A reply", [stub_tool_entry]));
+  await until(() => commit_delay_stub.entered_count === 1);
+  leave_page(first_view);
+  await open_conversation_page(await load_reloaded_app());
+  return stored_traces_of_turn(conversation_id);
+}
+
 interface Deferred_value<Value> {
   promise: Promise<Value>;
   resolve: (value: Value) => void;
@@ -661,10 +733,11 @@ function manual_animation_frames(): { pending_count: () => number; run: (frame_c
 }
 
 beforeEach(() => {
+  vi.stubGlobal("fetch", () => Promise.reject(new Error("A test must not reach the network.")));
   globalThis.indexedDB = new IDBFactory();
   localStorage.clear();
   sessionStorage.clear();
-  write_stored_api_key(api_key_for_tests);
+  write_stored_api_key(API_key_for_tests);
   model_stub.requests.length = 0;
   model_stub.request_count = 0;
   commit_delay_stub.entered_count = 0;
@@ -684,6 +757,7 @@ afterEach(async () => {
   for (const mount_point of mount_points.splice(0)) mount_point.remove();
   clear_fixed_actions(first_app);
   if (reloaded_app !== null) clear_fixed_actions(reloaded_app);
+  vi.unstubAllGlobals();
 });
 
 describe("Thinking time — the deferred reveal and the thinking visuals", () => {
@@ -741,7 +815,7 @@ describe("The deferred reveal", () => {
   test("When a conversation turn ends in `reply_ready`, it is committed with `turn_status` `ready_to_reveal`.", async () => {
     const conversation_id = await seed_conversation([]);
     start_conversation_turn({
-      api_key: api_key_for_tests,
+      api_key: API_key_for_tests,
       conversation_id,
       intent: discuss_intent(),
       user_prompt: "A question",
@@ -827,36 +901,19 @@ describe("The deferred reveal", () => {
   });
 
   test("A `ready_to_reveal` turn waits for Show me across reloads.", { timeout: 60_000 }, async () => {
-    const conversation_id = await seed_conversation([]);
-    const first_view = await open_conversation_page();
-    await send_prompt(first_view, "A question");
-    await answer_with_reply("A reply");
-    await wait_for_kind(first_view, "ready");
-    leave_page(first_view);
-    const reloaded_view = await open_conversation_page(await load_reloaded_app());
-    await wait_for_kind(reloaded_view, "ready");
-    expect({
-      kind: reloaded_view.waiting_kind,
-      show_me_shown: is_shown(reloaded_view.page_reveal_button),
-      stored_statuses: await stored_turn_statuses(conversation_id),
-    }).toEqual({ kind: "ready", show_me_shown: true, stored_statuses: ["ready_to_reveal"] });
+    expect(await observe_ready_turn_after_fresh_page_load({ forgets_session_storage: false })).toEqual({
+      kind: "ready",
+      show_me_shown: true,
+      stored_statuses: ["ready_to_reveal"],
+    });
   });
 
   test("A `ready_to_reveal` turn waits for Show me across browser restarts.", { timeout: 60_000 }, async () => {
-    const conversation_id = await seed_conversation([]);
-    const first_view = await open_conversation_page();
-    await send_prompt(first_view, "A question");
-    await answer_with_reply("A reply");
-    await wait_for_kind(first_view, "ready");
-    leave_page(first_view);
-    sessionStorage.clear();
-    const restarted_view = await open_conversation_page(await load_reloaded_app());
-    await wait_for_kind(restarted_view, "ready");
-    expect({
-      kind: restarted_view.waiting_kind,
-      show_me_shown: is_shown(restarted_view.page_reveal_button),
-      stored_statuses: await stored_turn_statuses(conversation_id),
-    }).toEqual({ kind: "ready", show_me_shown: true, stored_statuses: ["ready_to_reveal"] });
+    expect(await observe_ready_turn_after_fresh_page_load({ forgets_session_storage: true })).toEqual({
+      kind: "ready",
+      show_me_shown: true,
+      stored_statuses: ["ready_to_reveal"],
+    });
   });
 
   test("The conversation page opens in `ready` when the conversation holds a `ready_to_reveal` turn.", async () => {
@@ -896,7 +953,7 @@ describe("The deferred reveal", () => {
   test("An unload guard (`begin_unload_guard`) spans the turn in flight.", async () => {
     const conversation_id = await seed_conversation([]);
     start_conversation_turn({
-      api_key: api_key_for_tests,
+      api_key: API_key_for_tests,
       conversation_id,
       intent: discuss_intent(),
       user_prompt: "A question",
@@ -933,19 +990,7 @@ describe("The deferred reveal", () => {
   });
 
   test("A reload ends a turn in flight.", { timeout: 60_000 }, async () => {
-    const conversation_id = await seed_conversation([]);
-    const first_view = await open_conversation_page();
-    await send_prompt(first_view, "A question");
-    const turn_in_flight_before = registered_conversation_turn(conversation_id)?.settled === false;
-    leave_page(first_view);
-    const reloaded = await load_reloaded_app();
-    const reloaded_view = await open_conversation_page(reloaded);
-    expect({
-      turn_in_flight_before,
-      turn_in_flight_after: reloaded.registered_conversation_turn(conversation_id) !== null,
-      waiting_area_shown: is_shown(reloaded_view.waiting_area),
-      prompt_box_shown: is_shown(reloaded_view.prompt_box),
-    }).toEqual({
+    expect(await observe_turn_in_flight_across_fresh_page_load()).toEqual({
       turn_in_flight_before: true,
       turn_in_flight_after: false,
       waiting_area_shown: false,
@@ -954,19 +999,7 @@ describe("The deferred reveal", () => {
   });
 
   test("A closed tab ends a turn in flight.", { timeout: 60_000 }, async () => {
-    const conversation_id = await seed_conversation([]);
-    const first_view = await open_conversation_page();
-    await send_prompt(first_view, "A question");
-    const turn_in_flight_before = registered_conversation_turn(conversation_id)?.settled === false;
-    leave_page(first_view);
-    const reopened = await load_reloaded_app();
-    const reopened_view = await open_conversation_page(reopened);
-    expect({
-      turn_in_flight_before,
-      turn_in_flight_after: reopened.registered_conversation_turn(conversation_id) !== null,
-      waiting_area_shown: is_shown(reopened_view.waiting_area),
-      prompt_box_shown: is_shown(reopened_view.prompt_box),
-    }).toEqual({
+    expect(await observe_turn_in_flight_across_fresh_page_load()).toEqual({
       turn_in_flight_before: true,
       turn_in_flight_after: false,
       waiting_area_shown: false,
@@ -975,17 +1008,7 @@ describe("The deferred reveal", () => {
   });
 
   test("When a reload ends a turn in flight, nothing of that turn is stored.", { timeout: 60_000 }, async () => {
-    const conversation_id = await seed_conversation([]);
-    const first_view = await open_conversation_page();
-    await send_prompt(first_view, "A question");
-    const model_request = await take_model_request();
-    await model_request.dispatch(person_information_tool_use);
-    hold_turns_before_commit();
-    model_request.resolve(reply_outcome("A reply", [stub_tool_entry]));
-    await until(() => commit_delay_stub.entered_count === 1);
-    leave_page(first_view);
-    await open_conversation_page(await load_reloaded_app());
-    expect(await stored_traces_of_turn(conversation_id)).toEqual({
+    expect(await observe_store_with_uncommitted_reply_across_fresh_page_load()).toEqual({
       turn_count: 0,
       tool_result_count: 0,
       person_information: null,
@@ -993,17 +1016,7 @@ describe("The deferred reveal", () => {
   });
 
   test("When a closed tab ends a turn in flight, nothing of that turn is stored.", { timeout: 60_000 }, async () => {
-    const conversation_id = await seed_conversation([]);
-    const first_view = await open_conversation_page();
-    await send_prompt(first_view, "A question");
-    const model_request = await take_model_request();
-    await model_request.dispatch(person_information_tool_use);
-    hold_turns_before_commit();
-    model_request.resolve(reply_outcome("A reply", [stub_tool_entry]));
-    await until(() => commit_delay_stub.entered_count === 1);
-    leave_page(first_view);
-    await open_conversation_page(await load_reloaded_app());
-    expect(await stored_traces_of_turn(conversation_id)).toEqual({
+    expect(await observe_store_with_uncommitted_reply_across_fresh_page_load()).toEqual({
       turn_count: 0,
       tool_result_count: 0,
       person_information: null,
@@ -1441,14 +1454,21 @@ describe("The thinking visuals", () => {
     await seed_conversation([]);
     const view = await open_conversation_page();
     await send_prompt(view, "A question");
+    const mark_before_starting = visual_mark_is_set();
     view.shelf_button_at(0).click();
     const mark_while_running = visual_mark_is_set();
     press_escape();
     expect({
+      mark_before_starting,
       mark_while_running,
       mark_after_leaving: visual_mark_is_set(),
       page_actions_in_fixed_actions_layer: view.bottom_centre_slot.closest(".fixed-actions") !== null,
-    }).toEqual({ mark_while_running: true, mark_after_leaving: false, page_actions_in_fixed_actions_layer: true });
+    }).toEqual({
+      mark_before_starting: false,
+      mark_while_running: true,
+      mark_after_leaving: false,
+      page_actions_in_fixed_actions_layer: true,
+    });
   });
 
   test("While a visual runs, the overlay hides the page's Show me.", async () => {
@@ -1476,12 +1496,7 @@ describe("The thinking visuals", () => {
   test("In the life cycle step `start`, the overlay creates the visual.", () => {
     const received_contexts: Thinking_visual_context[] = [];
     const overlay_context = recording_context().context;
-    const overlay = create_thinking_visual_overlay({
-      reveal_label: "Show me",
-      on_reveal: () => {},
-      visual_context: overlay_context,
-    });
-    document.body.append(overlay.element);
+    const overlay = standalone_overlay(overlay_context);
     overlay.activate({
       world_id: "probe",
       hint_icon: "probe",
@@ -1495,12 +1510,7 @@ describe("The thinking visuals", () => {
   });
 
   test("In the life cycle step `start`, the overlay shows the visual.", () => {
-    const overlay = create_thinking_visual_overlay({
-      reveal_label: "Show me",
-      on_reveal: () => {},
-      visual_context: recording_context().context,
-    });
-    document.body.append(overlay.element);
+    const overlay = standalone_overlay();
     const host = overlay.element.querySelector(".thinking-visual-overlay-host");
     const probe = probe_active_visual();
     const seen_at_start = { overlay_shown: false, visual_in_host: false };
@@ -1514,12 +1524,7 @@ describe("The thinking visuals", () => {
 
   test("In the life cycle step `start`, the overlay calls `start`.", () => {
     const calls: string[] = [];
-    const overlay = create_thinking_visual_overlay({
-      reveal_label: "Show me",
-      on_reveal: () => {},
-      visual_context: recording_context().context,
-    });
-    document.body.append(overlay.element);
+    const overlay = standalone_overlay();
     overlay.activate({
       world_id: "probe",
       hint_icon: "probe",
@@ -1803,4 +1808,16 @@ function probe_active_visual(): Active_thinking_visual {
     finish: () => {},
     dispose: () => {},
   };
+}
+
+// Mounted in a container of its own, so its inert background is only that container and not the pages of other tests.
+function standalone_overlay(
+  visual_context: Thinking_visual_context = recording_context().context,
+): Thinking_visual_overlay {
+  const overlay = create_thinking_visual_overlay({ reveal_label: "Show me", on_reveal: () => {}, visual_context });
+  const container = document.createElement("div");
+  container.append(overlay.element);
+  document.body.append(container);
+  mount_points.push(container);
+  return overlay;
 }
