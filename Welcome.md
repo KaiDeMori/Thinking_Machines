@@ -50,7 +50,7 @@ Brevity is king — keep answers brief and to the point; the user will ask when 
 
 Proper markdown — use real structure (headings, subheadings, paragraphs). Numbered lists only when order matters, letters for points labelled only so they can be answered (A, B, C), emphasis sparingly, and never bold a line as a stand-in for a heading.
 
-Two parts in a chat message, when both are present: first what belongs in the context window for reference, as short items, with or without paths, never packed into one sentence; then a horizontal rule; then what is written for the user: opinions, objections, questions, decisions. A message with one part carries no rule.
+Two parts in a chat message, when both are present: first what belongs in the context window for reference, written as densely as the session likes, with or without paths; then a horizontal rule; then what is written for the user: opinions, objections, questions, decisions. A message with one part carries no rule.
 
 ## Words
 
