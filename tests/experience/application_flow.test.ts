@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { IDBFactory as Fake_indexed_DB_factory } from "fake-indexeddb";
 import Anthropic from "@anthropic-ai/sdk";
 
-import type { Otis_reply_outcome, Tool_dispatch } from "@src/anthropic/anthropic_client_seam";
+import type { Otis_reply_outcome } from "@src/anthropic/anthropic_client_seam";
 import type { Message_create_params, Tool_use_block } from "@src/anthropic/anthropic_types";
 import { remove_confirmed_invalid_API_key } from "@src/anthropic/confirmed_invalid_API_key";
 import { create_navigate, type Navigate, type Route } from "@src/app_router";
@@ -31,11 +31,13 @@ import { create_prompt_box, type Prompt_box } from "@src/pages/prompt_box";
 import { render_reread_intro_page } from "@src/pages/reread_intro_page";
 import { render_technical_config_page } from "@src/pages/technical_config_page";
 import { preload_then_enter } from "@src/preload/asset_preloading";
+import type { Thinking_visual } from "@src/thinking_visuals/thinking_visual";
+import { create_thinking_visual_overlay } from "@src/thinking_visuals/thinking_visual_overlay";
 import { install_model_selection_hotkey, model_selection_section_id } from "@src/model_selection_hotkey";
 import { bundled_faces } from "@src/fonts/bundled_fonts";
 import { katex_faces } from "@src/fonts/katex_faces";
 import { install_submit_shortcuts } from "@src/input_shortcuts";
-import { clear_active_conversation_id, read_active_conversation_id, set_active_conversation_id } from "@src/storage/active_conversation_id_store";
+import { read_active_conversation_id, set_active_conversation_id } from "@src/storage/active_conversation_id_store";
 import { create_category } from "@src/storage/conversation_category_store";
 import {
   create_conversation,
@@ -52,15 +54,20 @@ import { save_onboarding_resume_step } from "@src/storage/onboarding_resume_step
 import { read_person_information } from "@src/storage/person_information_store";
 import { read_unsent_prompt, save_unsent_prompt } from "@src/storage/unsent_prompt_store";
 import {
+  prompt_box_maximized_storage_key,
+  read_prompt_box_maximized,
+  read_wide_column,
+  wide_column_storage_key,
   write_font_size,
   write_language,
+  write_prompt_box_maximized,
   write_reading_font,
   write_theme,
+  write_visual_representation,
   write_wide_column,
 } from "@src/storage/preference_store";
 import {
   clear_stored_api_key,
-  set_API_key_removal_flag,
   write_stored_api_key,
 } from "@src/storage/technical_config_storage";
 import {
@@ -195,7 +202,7 @@ function page_heading_text(): string | null {
   return mount_point.querySelector("h1")?.textContent ?? null;
 }
 
-function unauthorised_error(): Anthropic.APIError {
+function unauthorised_error(): Error {
   return Anthropic.APIError.generate(
     401,
     { type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } },
@@ -360,8 +367,8 @@ async function routes_reachable_from(parts: { route: Route; render: (navigate_to
   parts.render(recorder.navigate);
   await let_pending_work_finish();
   const buttons = [
-    ...Array.from(mount_point.querySelectorAll("button")),
-    ...Array.from(document.querySelectorAll(".fixed-actions button")),
+    ...Array.from(mount_point.querySelectorAll<HTMLButtonElement>("button")),
+    ...Array.from(document.querySelectorAll<HTMLButtonElement>(".fixed-actions button")),
   ];
   for (const button of buttons) button.click();
   await let_pending_work_finish();
@@ -499,6 +506,34 @@ function shelf_button_of_the_thinking_visuals(): HTMLButtonElement {
     mount_point.querySelector<HTMLButtonElement>(".thinking-visual-shelf__button"),
     "button of the visual shelf",
   );
+}
+
+function focus_owner(): string {
+  const active = document.activeElement;
+  if (active === null || active === document.body) return "none";
+  if (active === mount_point.querySelector(".prompt-box textarea")) return "prompt box textarea";
+  if (active === fixed_action_slot("bottom_centre").querySelector(".fixed-action-reveal")) return "Show me";
+  if (active.classList.contains("thinking-visual-overlay-reveal")) return "Show me of the thinking visual";
+  return `${active.tagName.toLowerCase()}.${active.className}`;
+}
+
+function focus_is_on_a_hidden_element(): boolean {
+  const active = document.activeElement;
+  return active instanceof HTMLElement && active !== document.body && active.closest("[hidden], .is-invisible") !== null;
+}
+
+async function press_escape_with_a_visual_running_and_the_reply_ready(): Promise<{
+  previously_focused_element: HTMLElement;
+}> {
+  await open_conversation({ turns: [{ user_prompt: "question", reply_text: "answer" }] });
+  const answering = await start_turn_that_stays_in_flight();
+  const previously_focused_element = shelf_button_of_the_thinking_visuals();
+  previously_focused_element.focus();
+  previously_focused_element.click();
+  answering.resolve(reply_ready_outcome("a new reply"));
+  await until("the ready state", () => waiting_kind() === "ready");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  return { previously_focused_element };
 }
 
 async function remove_the_key_while_a_turn_runs(parts: {
@@ -1741,20 +1776,20 @@ describe("Fixed actions and inline controls", () => {
     const hidden_flags: Record<string, boolean> = {};
 
     await open_conversation({ turns: [complete_turn] });
-    hidden_flags.idle_with_a_complete_turn = sort_button().hidden;
+    hidden_flags.idle_with_a_complete_turn = Boolean(sort_button().hidden);
 
     await open_conversation();
-    hidden_flags.idle_without_a_complete_turn = sort_button().hidden;
+    hidden_flags.idle_without_a_complete_turn = Boolean(sort_button().hidden);
 
     await open_conversation({ turns: [complete_turn] });
     await start_turn_that_stays_in_flight();
-    hidden_flags.thinking = sort_button().hidden;
+    hidden_flags.thinking = Boolean(sort_button().hidden);
 
     await open_conversation_in_the_ready_state();
-    hidden_flags.ready = sort_button().hidden;
+    hidden_flags.ready = Boolean(sort_button().hidden);
 
     await open_conversation_in_the_failed_state({ turns: [complete_turn] });
-    hidden_flags.failed_with_a_complete_turn = sort_button().hidden;
+    hidden_flags.failed_with_a_complete_turn = Boolean(sort_button().hidden);
 
     expect(hidden_flags).toEqual({
       idle_with_a_complete_turn: false,
@@ -2357,8 +2392,8 @@ describe("Conversation start", () => {
 
   test("The prompt box is hidden and revealed whole, and its textarea is never toggled `disabled`.", async () => {
     const snapshot = (): { container_hidden: boolean; textarea_hidden: boolean; textarea_disabled: boolean } => ({
-      container_hidden: require_element(mount_point.querySelector<HTMLElement>(".prompt-box"), "prompt box").hidden,
-      textarea_hidden: prompt_textarea().hidden,
+      container_hidden: Boolean(require_element(mount_point.querySelector<HTMLElement>(".prompt-box"), "prompt box").hidden),
+      textarea_hidden: Boolean(prompt_textarea().hidden),
       textarea_disabled: prompt_textarea().disabled,
     });
     navigate({ name: "conversation_start" });
@@ -2502,8 +2537,8 @@ describe("Turn lifecycle", () => {
 
   test("On the reply, the turn and the staged writes are committed.", async () => {
     write_stored_api_key(well_formed_api_key);
-    stubbed_seam.run_otis_tool_turn.mockImplementation(async (_api_key, _request, dispatch) => {
-      await dispatch({
+    stubbed_seam.run_otis_tool_turn.mockImplementation(async (...turn_arguments) => {
+      await turn_arguments[2]({
         type: "tool_use",
         id: "tool_use_of_the_stub",
         name: person_information_write_tool_name,
@@ -2671,5 +2706,1145 @@ describe("Turn lifecycle", () => {
       waiting_kind: "ready",
       show_me_hidden: false,
     });
+  });
+});
+
+describe("Conversation", () => {
+  const complete_turn = { user_prompt: "question", reply_text: "answer" };
+
+  test("The Conversation shows one turn at a time.", async () => {
+    await open_conversation({
+      turns: [
+        { user_prompt: "first question", reply_text: "reply_one" },
+        { user_prompt: "second question", reply_text: "reply_two" },
+      ],
+    });
+
+    expect({ prompt: turn_prompt_text(), reply: reply_text_shown() }).toEqual({
+      prompt: "second question",
+      reply: "reply_two",
+    });
+  });
+
+  test("The Conversation shows Otis's reply, rendered through the markdown pipeline.", async () => {
+    await open_conversation({
+      turns: [{ user_prompt: "question", reply_text: "**strong_token** and a list:\n\n- item_one\n- item_two" }],
+    });
+
+    expect({
+      strong: reply_element().querySelector("strong")?.textContent,
+      list_items: Array.from(reply_element().querySelectorAll("li"), (item) => item.textContent),
+    }).toEqual({ strong: "strong_token", list_items: ["item_one", "item_two"] });
+  });
+
+  test("The Conversation owns the wait and the reveal.", async () => {
+    const owns_wait_and_reveal = (): { waiting_area: boolean; show_me: boolean } => ({
+      waiting_area: mount_point.querySelector(".waiting-area") !== null,
+      show_me: fixed_action_slot("bottom_centre").querySelector(".fixed-action-reveal") !== null,
+    });
+    navigate({ name: "conversation_start" });
+    const on_conversation_start = owns_wait_and_reveal();
+
+    await open_conversation();
+
+    expect({ on_conversation_start, on_conversation: owns_wait_and_reveal() }).toEqual({
+      on_conversation_start: { waiting_area: false, show_me: false },
+      on_conversation: { waiting_area: true, show_me: true },
+    });
+  });
+
+  test("From the top, the Conversation holds the heading, the title and category, the flip controls, and the conversation view with the prompt and the reply.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+    const parts = [
+      ["heading", "h1"],
+      ["title_and_category", ".conversation-title-and-category"],
+      ["flip_controls", ".conversation-flip-controls"],
+      ["conversation_view", ".conversation-view"],
+    ] as const;
+
+    const order_in_the_page = Array.from(mount_point.children).flatMap((child) =>
+      parts.filter(([, selector]) => child.matches(selector)).map(([name]) => name),
+    );
+    const view = require_element(mount_point.querySelector(".conversation-view"), "conversation view");
+
+    expect({ order_in_the_page, view_children: Array.from(view.children, (child) => child.className) }).toEqual({
+      order_in_the_page: ["heading", "title_and_category", "flip_controls", "conversation_view"],
+      view_children: ["turn-prompt", "otis-reply"],
+    });
+  });
+
+  test("Otis's presence is beside the heading.", async () => {
+    write_visual_representation("soki");
+    await open_conversation();
+
+    expect({
+      presence_precedes_the_heading: mount_point.querySelector("h1")!.previousElementSibling === presence_element(),
+      presence_hidden: presence_element().hidden,
+    }).toEqual({ presence_precedes_the_heading: true, presence_hidden: false });
+  });
+
+  test("Otis's presence shows the chosen visual representation in one of its two conversation scenes.", async () => {
+    write_visual_representation("soki");
+    await open_conversation();
+
+    expect(
+      Array.from(presence_element().querySelectorAll<HTMLImageElement>("img"), (image) => `${image.dataset.representation}/${image.dataset.scene}`).sort(),
+    ).toEqual(["soki/looking_into_the_distance", "soki/turning_to_you"]);
+  });
+
+  test("The scene is `turning_to_you` from the start and whenever a reply is shown.", async () => {
+    write_visual_representation("soki");
+    await open_conversation({ turns: [complete_turn] });
+    const at_the_start = visible_scene();
+    const answering = await start_turn_that_stays_in_flight();
+    answering.resolve(reply_ready_outcome("a new reply"));
+    await until("the ready state", () => waiting_kind() === "ready");
+
+    reveal_button().click();
+    await until("the idle state", () => waiting_kind() === "idle");
+
+    expect({ at_the_start, after_a_reveal: visible_scene() }).toEqual({
+      at_the_start: "turning_to_you",
+      after_a_reveal: "turning_to_you",
+    });
+  });
+
+  test("The scene is `looking_into_the_distance` while a turn is thinking or ready.", async () => {
+    write_visual_representation("soki");
+    await open_conversation({ turns: [complete_turn] });
+    const answering = await start_turn_that_stays_in_flight();
+    const while_thinking = visible_scene();
+
+    answering.resolve(reply_ready_outcome("a new reply"));
+    await until("the ready state", () => waiting_kind() === "ready");
+
+    expect({ while_thinking, while_ready: visible_scene() }).toEqual({
+      while_thinking: "looking_into_the_distance",
+      while_ready: "looking_into_the_distance",
+    });
+  });
+
+  test("Both images are in the slot from the start.", async () => {
+    write_visual_representation("soki");
+
+    await open_conversation();
+
+    expect(
+      Array.from(presence_element().querySelectorAll<HTMLImageElement>("img"), (image) => image.dataset.scene).sort(),
+    ).toEqual(["looking_into_the_distance", "turning_to_you"]);
+  });
+
+  test("One image is visible at a time.", async () => {
+    write_visual_representation("soki");
+    await open_conversation({ turns: [complete_turn] });
+    const visible_images = (): number =>
+      Array.from(presence_element().querySelectorAll<HTMLImageElement>("img")).filter((image) => !image.hidden).length;
+    const while_idle = visible_images();
+    const answering = await start_turn_that_stays_in_flight();
+    const while_thinking = visible_images();
+
+    answering.resolve(reply_ready_outcome("a new reply"));
+    await until("the ready state", () => waiting_kind() === "ready");
+
+    expect([while_idle, while_thinking, visible_images()]).toEqual([1, 1, 1]);
+  });
+
+  test("A state change swaps the picture and moves nothing around it.", async () => {
+    write_visual_representation("soki");
+    await open_conversation({ turns: [complete_turn] });
+    const slot_children_before = Array.from(presence_element().children);
+    const page_children_before = Array.from(mount_point.children);
+    const same_elements = (before: Element[], after: Element[]): boolean =>
+      before.length === after.length && before.every((element, index) => element === after[index]);
+
+    const answering = await start_turn_that_stays_in_flight();
+    answering.resolve(reply_ready_outcome("a new reply"));
+    await until("the ready state", () => waiting_kind() === "ready");
+    reveal_button().click();
+    await until("the idle state", () => waiting_kind() === "idle");
+
+    expect({
+      same_images_in_the_slot: same_elements(slot_children_before, Array.from(presence_element().children)),
+      same_children_of_the_page: same_elements(page_children_before, Array.from(mount_point.children)),
+    }).toEqual({ same_images_in_the_slot: true, same_children_of_the_page: true });
+  });
+
+  test("Otis's presence is absent when the person chose no representation.", async () => {
+    write_visual_representation("none");
+
+    await open_conversation();
+
+    expect({ hidden: presence_element().hidden, images: presence_element().querySelectorAll("img").length }).toEqual({
+      hidden: true,
+      images: 0,
+    });
+  });
+
+  test("Between the heading and the flip controls, the conversation's title and category are on two lines, the category above the title.", async () => {
+    await open_conversation();
+    const block = require_element(mount_point.querySelector(".conversation-title-and-category"), "title and category");
+
+    expect({
+      between_the_heading_and_the_flip_controls:
+        block.previousElementSibling === mount_point.querySelector("h1") && block.nextElementSibling === flip_controls(),
+      lines_in_order: Array.from(block.children, (line) => line.className),
+    }).toEqual({
+      between_the_heading_and_the_flip_controls: true,
+      lines_in_order: ["conversation-category", "conversation-title"],
+    });
+  });
+
+  test("The category line shows the category's name.", async () => {
+    const conversation_id = await store_conversation({ turns: [complete_turn] });
+    await sort_stored_conversation(conversation_id, { title: "Title of the test", category_name: "Category of the test" });
+
+    await open_stored_conversation(conversation_id);
+
+    expect(category_line().textContent).toBe("Category of the test");
+  });
+
+  test("The category line shows \"Unsorted\" for a conversation without a category.", async () => {
+    const text = current_UI_strings();
+
+    await open_conversation({ turns: [complete_turn] });
+
+    expect(category_line().textContent).toBe(text.home.unsorted_heading);
+  });
+
+  test("The category line shows \"Unsorted\" for a `category_id` that names no stored category.", async () => {
+    const text = current_UI_strings();
+    const conversation_id = await store_conversation({ turns: [complete_turn] });
+    await sort_stored_conversation(conversation_id, { title: "Title of the test", category_id: "category-that-is-not-stored" });
+
+    await open_stored_conversation(conversation_id);
+
+    expect(category_line().textContent).toBe(text.home.unsorted_heading);
+  });
+
+  test("The rule that shows \"Unsorted\" is the rule the shelf applies.", async () => {
+    const text = current_UI_strings();
+    const conversation_id = await store_conversation({ turns: [complete_turn] });
+    await sort_stored_conversation(conversation_id, { title: "Title of the test", category_id: "category-that-is-not-stored" });
+    set_active_conversation_id(conversation_id);
+    navigate({ name: "home" });
+    await until("Home", home_is_shown);
+    const unsorted_heading = require_element(
+      mount_point.querySelector<HTMLElement>(".home-shelf__unsorted-heading"),
+      "heading of the unsorted region",
+    );
+    const row_follows_the_heading = unsorted_heading.nextElementSibling?.classList.contains("home-shelf__row") ?? false;
+
+    await open_stored_conversation(conversation_id);
+
+    expect({
+      shelf_region_heading: unsorted_heading.textContent,
+      row_follows_the_heading,
+      category_line: category_line().textContent,
+    }).toEqual({
+      shelf_region_heading: text.home.unsorted_heading,
+      row_follows_the_heading: true,
+      category_line: text.home.unsorted_heading,
+    });
+  });
+
+  test("The title line shows the stored title.", async () => {
+    const conversation_id = await store_conversation({ turns: [complete_turn] });
+    await sort_stored_conversation(conversation_id, { title: "Stored title of the test" });
+
+    await open_stored_conversation(conversation_id);
+
+    expect(title_line().textContent).toBe("Stored title of the test");
+  });
+
+  test("The title line is hidden while the conversation has none.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+
+    expect(title_line().hidden).toBe(true);
+  });
+
+  test("Each line's tooltip names it, \"Category\" or \"Title\".", async () => {
+    const text = current_UI_strings();
+    const conversation_id = await store_conversation({ turns: [complete_turn] });
+    await sort_stored_conversation(conversation_id, { title: "Title of the test", category_name: "Category of the test" });
+
+    await open_stored_conversation(conversation_id);
+
+    expect({
+      category_line: category_line().title.split("\n")[0],
+      title_line: title_line().title.split("\n")[0],
+    }).toEqual({ category_line: text.sort_dialog.category_label, title_line: text.sort_dialog.title_label });
+  });
+
+  test("Each line's tooltip carries the whole text.", async () => {
+    const long_title = "A title that is far too long for one line ".repeat(8).trim();
+    const long_category_name = "A category name that is far too long for one line ".repeat(6).trim();
+    const conversation_id = await store_conversation({ turns: [complete_turn] });
+    await sort_stored_conversation(conversation_id, { title: long_title, category_name: long_category_name });
+
+    await open_stored_conversation(conversation_id);
+
+    expect({
+      category_line: category_line().title.split("\n").slice(1).join("\n"),
+      title_line: title_line().title.split("\n").slice(1).join("\n"),
+    }).toEqual({ category_line: long_category_name, title_line: long_title });
+  });
+
+  test("The title and category stay through every waiting state.", async () => {
+    const conversation_id = await store_conversation({ turns: [complete_turn] });
+    await sort_stored_conversation(conversation_id, { title: "Stored title", category_name: "Stored category" });
+    await open_stored_conversation(conversation_id);
+    const snapshot = (): { category: string | null; title: string | null; block_hidden: boolean; title_hidden: boolean } => ({
+      category: category_line().textContent,
+      title: title_line().textContent,
+      block_hidden: Boolean(require_element(mount_point.querySelector<HTMLElement>(".conversation-title-and-category"), "block").hidden),
+      title_hidden: Boolean(title_line().hidden),
+    });
+    const snapshots: Record<string, ReturnType<typeof snapshot>> = { idle: snapshot() };
+
+    const failing_turn = await start_turn_that_stays_in_flight();
+    snapshots.thinking = snapshot();
+    failing_turn.resolve(provider_failure_outcome);
+    await until("the failed state", () => waiting_kind() === "failed");
+    snapshots.failed = snapshot();
+    stubbed_seam.run_otis_tool_turn.mockImplementation(async () => reply_ready_outcome("the reply"));
+    type_into(prompt_textarea(), "again");
+    send_button().click();
+    await until("the ready state", () => waiting_kind() === "ready");
+    snapshots.ready = snapshot();
+    reveal_button().click();
+    await until("the idle state", () => waiting_kind() === "idle");
+    snapshots.revealed = snapshot();
+
+    const unchanged = { category: "Stored category", title: "Stored title", block_hidden: false, title_hidden: false };
+    expect(snapshots).toEqual({
+      idle: unchanged,
+      thinking: unchanged,
+      failed: unchanged,
+      ready: unchanged,
+      revealed: unchanged,
+    });
+  });
+
+  test("Flipping does not change the title and category.", async () => {
+    const conversation_id = await store_conversation({
+      turns: [
+        { user_prompt: "first question", reply_text: "reply_one" },
+        { user_prompt: "second question", reply_text: "reply_two" },
+      ],
+    });
+    await sort_stored_conversation(conversation_id, { title: "Stored title", category_name: "Stored category" });
+    await open_stored_conversation(conversation_id);
+    const before_flipping = [category_line().textContent, title_line().textContent];
+
+    flip_back_button().click();
+
+    expect({ before_flipping, after_flipping: [category_line().textContent, title_line().textContent], reply: reply_text_shown() }).toEqual({
+      before_flipping: ["Stored category", "Stored title"],
+      after_flipping: ["Stored category", "Stored title"],
+      reply: "reply_one",
+    });
+  });
+
+  test("The Conversation writes the title and category on opening.", async () => {
+    const conversation_id = await store_conversation({ turns: [complete_turn] });
+    await sort_stored_conversation(conversation_id, { title: "Stored title", category_name: "Stored category" });
+    write_stored_api_key(well_formed_api_key);
+    set_active_conversation_id(conversation_id);
+
+    navigate({ name: "conversation" });
+    await until("the title and category", () => mount_point.querySelector(".conversation-title-and-category"));
+
+    expect([category_line().textContent, title_line().textContent]).toEqual(["Stored category", "Stored title"]);
+  });
+
+  test("The Conversation writes the title and category after a reveal.", async () => {
+    const conversation_id = await open_conversation_in_the_ready_state();
+    const title_before_the_reveal = title_line().textContent;
+    await sort_stored_conversation(conversation_id, {
+      title: "Title written during the turn",
+      category_name: "Category written during the turn",
+    });
+
+    reveal_button().click();
+    await until("the title of the reveal", () => title_line().textContent === "Title written during the turn");
+
+    expect({ title_before_the_reveal, after_the_reveal: [category_line().textContent, title_line().textContent] }).toEqual({
+      title_before_the_reveal: "",
+      after_the_reveal: ["Category written during the turn", "Title written during the turn"],
+    });
+  });
+
+  test("The Conversation writes the title and category after the conversation was taxonomized.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+    sort_button().click();
+    const dialog = await until("the taxonomy dialog", () =>
+      document.querySelector<HTMLDialogElement>("dialog.sort-conversation-dialog"),
+    );
+    const title_input = require_element(dialog.querySelector<HTMLInputElement>("#sort_conversation_dialog_title"), "title field");
+    await until("the proposal request to end", () => !title_input.disabled);
+    type_into(title_input, "Title from the dialog");
+    type_into(
+      require_element(dialog.querySelector<HTMLInputElement>("#sort_conversation_dialog_new_category_name"), "new category field"),
+      "Category from the dialog",
+    );
+
+    require_element(dialog.querySelector<HTMLButtonElement>(".sort-conversation-dialog__sort"), "Sort button").click();
+    await until("the new title", () => title_line().textContent === "Title from the dialog");
+
+    expect([category_line().textContent, title_line().textContent]).toEqual([
+      "Category from the dialog",
+      "Title from the dialog",
+    ]);
+  });
+
+  test("`← N / M →` flips through past complete turns.", async () => {
+    await open_conversation({
+      turns: [
+        { user_prompt: "first question", reply_text: "reply_one" },
+        { user_prompt: "second question", reply_text: "reply_two" },
+        { user_prompt: "third question", reply_text: "reply_three" },
+      ],
+    });
+    const at_the_start = { position: position_label_text(), reply: reply_text_shown() };
+
+    flip_back_button().click();
+
+    expect({ at_the_start, after_flipping_back: { position: position_label_text(), reply: reply_text_shown() } }).toEqual({
+      at_the_start: { position: "3 / 3", reply: "reply_three" },
+      after_flipping_back: { position: "2 / 3", reply: "reply_two" },
+    });
+  });
+
+  test("The flip controls keep their space while they do not apply, so the reply beneath them stays in place.", async () => {
+    const space_kept_while_invisible = (): { invisible: boolean; hidden: boolean } => ({
+      invisible: flip_controls().classList.contains("is-invisible"),
+      hidden: Boolean(flip_controls().hidden),
+    });
+    await open_conversation();
+    const without_complete_turns = space_kept_while_invisible();
+    await open_conversation({ turns: [complete_turn] });
+    const with_a_complete_turn = space_kept_while_invisible();
+    await start_turn_that_stays_in_flight();
+
+    expect({ without_complete_turns, with_a_complete_turn, while_thinking: space_kept_while_invisible() }).toEqual({
+      without_complete_turns: { invisible: true, hidden: false },
+      with_a_complete_turn: { invisible: false, hidden: false },
+      while_thinking: { invisible: true, hidden: false },
+    });
+  });
+
+  test("On every page, the prompt the reply answers is above the reply.", async () => {
+    await open_conversation({
+      turns: [
+        { user_prompt: "first question", reply_text: "reply_one" },
+        { user_prompt: "second question", reply_text: "reply_two" },
+        { user_prompt: "third question", reply_text: "reply_three" },
+      ],
+    });
+    const page = (): { prompt: string; prompt_above_reply: boolean } => ({
+      prompt: turn_prompt_text(),
+      prompt_above_reply: Boolean(turn_prompt_element().compareDocumentPosition(reply_element()) & Node.DOCUMENT_POSITION_FOLLOWING),
+    });
+    const pages = [page()];
+    flip_back_button().click();
+    pages.push(page());
+    flip_back_button().click();
+    pages.push(page());
+
+    expect(pages).toEqual([
+      { prompt: "third question", prompt_above_reply: true },
+      { prompt: "second question", prompt_above_reply: true },
+      { prompt: "first question", prompt_above_reply: true },
+    ]);
+  });
+
+  test("The prompt is the turn's own `user_prompt`, verbatim.", async () => {
+    const user_prompt = "line one\n\n**not bold** <b>tag</b>\nline three";
+
+    await open_conversation({ turns: [{ user_prompt, reply_text: "answer" }] });
+
+    expect(turn_prompt_text()).toBe(user_prompt);
+  });
+
+  test("The prompt is shown as plain text.", async () => {
+    await open_conversation({ turns: [{ user_prompt: "**not bold** <b>tag</b>", reply_text: "answer" }] });
+    const prompt_text_element = require_element(mount_point.querySelector(".turn-prompt-text"), "prompt text");
+
+    expect({
+      child_elements: prompt_text_element.children.length,
+      markup_shown_literally: prompt_text_element.textContent!.includes("<b>tag</b>"),
+    }).toEqual({ child_elements: 0, markup_shown_literally: true });
+  });
+
+  test("Above the text are the names of the documents the prompt was sent with.", async () => {
+    await open_conversation({
+      turns: [{ user_prompt: "question", reply_text: "answer", document_titles: ["first.pdf", "second.pdf"] }],
+    });
+    const documents_list = require_element(mount_point.querySelector(".turn-prompt-documents"), "documents list");
+    const prompt_text_element = require_element(mount_point.querySelector(".turn-prompt-text"), "prompt text");
+
+    expect({
+      names: Array.from(documents_list.children, (item) => item.textContent),
+      names_above_the_text: Boolean(documents_list.compareDocumentPosition(prompt_text_element) & Node.DOCUMENT_POSITION_FOLLOWING),
+    }).toEqual({ names: ["first.pdf", "second.pdf"], names_above_the_text: true });
+  });
+
+  test("The document names are read from the turn's transcript (`document_titles_of_transcript`).", async () => {
+    await open_conversation({
+      turns: [
+        { user_prompt: "first question", reply_text: "reply_one", document_titles: ["first.pdf", "second.pdf"] },
+        { user_prompt: "second question", reply_text: "reply_two" },
+      ],
+    });
+    const documents_list = (): HTMLElement =>
+      require_element(mount_point.querySelector<HTMLElement>(".turn-prompt-documents"), "documents list");
+    const latest_turn_without_documents_hides_the_list = documents_list().hidden;
+
+    flip_back_button().click();
+
+    expect({
+      latest_turn_without_documents_hides_the_list,
+      earlier_turn_names: Array.from(documents_list().children, (item) => item.textContent),
+    }).toEqual({ latest_turn_without_documents_hides_the_list: true, earlier_turn_names: ["first.pdf", "second.pdf"] });
+  });
+
+  test("The box holding the prompt the reply answers opens collapsed on every page.", async () => {
+    await open_conversation({
+      turns: [
+        { user_prompt: "first question", reply_text: "reply_one" },
+        { user_prompt: "second question", reply_text: "reply_two" },
+      ],
+    });
+    const expanded_on_opening = turn_prompt_is_expanded();
+    turn_prompt_toggle().click();
+    const expanded_after_the_chevron = turn_prompt_is_expanded();
+
+    flip_back_button().click();
+
+    expect({ expanded_on_opening, expanded_after_the_chevron, expanded_on_the_next_page: turn_prompt_is_expanded() }).toEqual({
+      expanded_on_opening: false,
+      expanded_after_the_chevron: true,
+      expanded_on_the_next_page: false,
+    });
+  });
+
+  test("A chevron at the top-right corner of that box toggles it.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+
+    turn_prompt_toggle().click();
+    const after_the_first_click = turn_prompt_is_expanded();
+    turn_prompt_toggle().click();
+
+    expect([after_the_first_click, turn_prompt_is_expanded()]).toEqual([true, false]);
+  });
+
+  test("The chevron is always shown, also for a prompt that fits on one line.", async () => {
+    await open_conversation({ turns: [{ user_prompt: "hi", reply_text: "answer" }] });
+
+    expect({ hidden: turn_prompt_toggle().hidden, has_an_icon: turn_prompt_toggle().innerHTML !== "" }).toEqual({
+      hidden: false,
+      has_an_icon: true,
+    });
+  });
+
+  test("Only the chevron toggles that box.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+
+    turn_prompt_element().click();
+    require_element(mount_point.querySelector<HTMLElement>(".turn-prompt-text"), "prompt text").click();
+    const after_clicking_the_box_and_the_text = turn_prompt_is_expanded();
+    turn_prompt_toggle().click();
+
+    expect([after_clicking_the_box_and_the_text, turn_prompt_is_expanded()]).toEqual([false, true]);
+  });
+
+  test("Selecting text in the prompt leaves the box as it is.", async () => {
+    await open_conversation({ turns: [{ user_prompt: "a prompt with words to select", reply_text: "answer" }] });
+    const prompt_text_element = require_element(mount_point.querySelector<HTMLElement>(".turn-prompt-text"), "prompt text");
+    const select_the_prompt_text = (): void => {
+      const range = document.createRange();
+      range.selectNodeContents(prompt_text_element);
+      window.getSelection()!.removeAllRanges();
+      window.getSelection()!.addRange(range);
+      for (const type of ["mousedown", "mouseup", "click"]) {
+        prompt_text_element.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+      }
+    };
+
+    select_the_prompt_text();
+    const collapsed_box_after_selecting = turn_prompt_is_expanded();
+    turn_prompt_toggle().click();
+    select_the_prompt_text();
+
+    expect([collapsed_box_after_selecting, turn_prompt_is_expanded()]).toEqual([false, true]);
+  });
+
+  test("When no API key is stored, the Conversation leaves for the Technical configuration once it has rendered a settled turn (`API_key_entry_needed`).", async () => {
+    const { waiting_area } = await remove_the_key_while_a_turn_runs({
+      the_turn_ends_with: "a_rejection",
+      activate_a_visual: false,
+    });
+
+    expect({
+      leaves_for_the_technical_configuration: technical_configuration_is_shown(),
+      rendered_the_settled_turn_first: waiting_area.dataset.waitingKind,
+    }).toEqual({ leaves_for_the_technical_configuration: true, rendered_the_settled_turn_first: "failed" });
+  });
+
+  test("Before it leaves for the Technical configuration, the Conversation deactivates a running thinking visual.", async () => {
+    await remove_the_key_while_a_turn_runs({ the_turn_ends_with: "a_reply", activate_a_visual: true });
+
+    expect({
+      scrolling_locked: document.documentElement.style.overflow === "hidden",
+      visual_marked_active: document.documentElement.hasAttribute("data-thinking-visual-active"),
+    }).toEqual({ scrolling_locked: false, visual_marked_active: false });
+  });
+
+  test("The Conversation keeps the active conversation's id when it leaves for the Technical configuration.", async () => {
+    const { conversation_id } = await remove_the_key_while_a_turn_runs({
+      the_turn_ends_with: "a_rejection",
+      activate_a_visual: false,
+    });
+
+    expect(read_active_conversation_id()).toBe(conversation_id);
+  });
+
+  test("A successful test reopens the conversation with its unsent prompt.", async () => {
+    const text = current_UI_strings();
+    set_onboarding_completion_flag();
+    await remove_the_key_while_a_turn_runs({ the_turn_ends_with: "a_rejection", activate_a_visual: false });
+    type_into(
+      require_element(mount_point.querySelector<HTMLTextAreaElement>("#anthropic_api_key_input"), "API key field"),
+      well_formed_api_key,
+    );
+
+    find_button(mount_point, text.technical_config.test)!.click();
+    await until("the Conversation", conversation_is_shown);
+
+    expect(prompt_textarea().value).toBe("an unsent prompt");
+  });
+
+  test("A page the person has left is detached from the document.", async () => {
+    await open_conversation();
+    const heading_of_the_page = require_element(mount_point.querySelector("h1"), "heading");
+
+    navigate({ name: "config_hub" });
+
+    expect(heading_of_the_page.isConnected).toBe(false);
+  });
+
+  test("A page the person has left renders nothing more.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+    const answering = await start_turn_that_stays_in_flight();
+    navigate({ name: "config_hub" });
+    const document_before_the_reply = document.body.innerHTML;
+    const focus_before_the_reply = document.activeElement;
+
+    answering.resolve(reply_ready_outcome("a late reply"));
+    await let_pending_work_finish();
+
+    expect({
+      document_unchanged: document.body.innerHTML === document_before_the_reply,
+      focus_unchanged: document.activeElement === focus_before_the_reply,
+    }).toEqual({ document_unchanged: true, focus_unchanged: true });
+  });
+
+  test("Sort conversation opens the taxonomy dialog.", async () => {
+    const text = current_UI_strings();
+    await open_conversation({ turns: [complete_turn] });
+
+    sort_button().click();
+    const dialog = await until("the taxonomy dialog", () =>
+      document.querySelector<HTMLDialogElement>("dialog.sort-conversation-dialog"),
+    );
+    const dialog_is_open = dialog.hasAttribute("open");
+    find_button(dialog, text.sort_dialog.cancel)!.click();
+
+    expect(dialog_is_open).toBe(true);
+  });
+});
+
+describe("Focus", () => {
+  const complete_turn = { user_prompt: "question", reply_text: "answer" };
+  const two_complete_turns = [
+    { user_prompt: "first question", reply_text: "reply_one" },
+    { user_prompt: "second question", reply_text: "reply_two" },
+  ];
+
+  test("The Conversation owns focus for its states (`apply_focus_target`).", async () => {
+    await open_conversation({ turns: [complete_turn] });
+    const owners: Record<string, string> = { idle: focus_owner() };
+    const answering = await start_turn_that_stays_in_flight();
+    owners.thinking = focus_owner();
+    answering.resolve(reply_ready_outcome("a new reply"));
+    await until("the ready state", () => waiting_kind() === "ready");
+    owners.ready = focus_owner();
+
+    reveal_button().click();
+    await until("the idle state", () => waiting_kind() === "idle");
+    owners.idle_again = focus_owner();
+
+    expect(owners).toEqual({
+      idle: "prompt box textarea",
+      thinking: "none",
+      ready: "Show me",
+      idle_again: "prompt box textarea",
+    });
+  });
+
+  test("In the state ready, with no thinking visual running, Show me holds focus on the latest page.", async () => {
+    await open_conversation_in_the_ready_state();
+
+    expect(focus_owner()).toBe("Show me");
+  });
+
+  test("Show me takes focus when it appears, also when the person moved focus elsewhere during the wait.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+    const answering = await start_turn_that_stays_in_flight();
+    const home_action = fixed_action_slot("top_left").querySelector("button")!;
+    home_action.focus();
+    const focus_was_elsewhere_during_the_wait = document.activeElement === home_action;
+
+    answering.resolve(reply_ready_outcome("a new reply"));
+    await until("the ready state", () => waiting_kind() === "ready");
+
+    expect({ focus_was_elsewhere_during_the_wait, focus_when_it_appears: focus_owner() }).toEqual({
+      focus_was_elsewhere_during_the_wait: true,
+      focus_when_it_appears: "Show me",
+    });
+  });
+
+  test("In the state idle, the prompt box's textarea holds focus on the latest page, so typing goes into the box.", async () => {
+    await open_conversation_in_the_ready_state();
+
+    reveal_button().click();
+    await until("the idle state", () => waiting_kind() === "idle");
+
+    expect(focus_owner()).toBe("prompt box textarea");
+  });
+
+  test("In the state failed, the prompt box's textarea holds focus on the latest page, so typing goes into the box.", async () => {
+    await open_conversation_in_the_failed_state();
+
+    expect(focus_owner()).toBe("prompt box textarea");
+  });
+
+  test("The textarea is focused without scrolling (`focus_input_without_scrolling`), so reading starts at the top.", async () => {
+    const focus_spy = vi.spyOn(HTMLElement.prototype, "focus");
+
+    await open_conversation();
+    const focus_calls_on_the_textarea = focus_spy.mock.contexts.flatMap((context, index) =>
+      context === prompt_textarea() ? [focus_spy.mock.calls[index]!] : [],
+    );
+
+    expect({
+      focused_by_the_page: focus_calls_on_the_textarea.length > 0,
+      every_call_without_scrolling: focus_calls_on_the_textarea.every((call) => call[0]?.preventScroll === true),
+    }).toEqual({ focused_by_the_page: true, every_call_without_scrolling: true });
+  });
+
+  test("In the state thinking, the state names no element to hold focus.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+
+    await start_turn_that_stays_in_flight();
+
+    expect(focus_owner()).toBe("none");
+  });
+
+  test("An older page names no element to hold focus.", async () => {
+    await open_conversation({ turns: two_complete_turns });
+    const owner_on_the_latest_page = focus_owner();
+
+    flip_back_button().click();
+
+    expect({ owner_on_the_latest_page, owner_on_the_older_page: focus_owner() }).toEqual({
+      owner_on_the_latest_page: "prompt box textarea",
+      owner_on_the_older_page: "none",
+    });
+  });
+
+  test("The focus target applies when a state begins (`render_waiting_area`).", async () => {
+    await open_conversation({ turns: [complete_turn] });
+    const answering = await start_turn_that_stays_in_flight();
+    const when_thinking_begins = focus_owner();
+
+    answering.resolve(provider_failure_outcome);
+    await until("the failed state", () => waiting_kind() === "failed");
+
+    expect([when_thinking_begins, focus_owner()]).toEqual(["none", "prompt box textarea"]);
+  });
+
+  test("The focus target applies when the page opens idle.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+
+    expect(focus_owner()).toBe("prompt box textarea");
+  });
+
+  test("The focus target applies when flipping forward reaches the latest page.", async () => {
+    await open_conversation({ turns: two_complete_turns });
+    flip_back_button().click();
+    const owner_on_the_older_page = focus_owner();
+
+    flip_forward_button().click();
+
+    expect({ owner_on_the_older_page, owner_on_the_latest_page: focus_owner() }).toEqual({
+      owner_on_the_older_page: "none",
+      owner_on_the_latest_page: "prompt box textarea",
+    });
+  });
+
+  test("When Send hides the prompt box, focus moves to the state's element, or is released with `blur()` when the state names none.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+    let textarea_blurs = 0;
+    prompt_textarea().addEventListener("blur", () => {
+      textarea_blurs += 1;
+    });
+
+    await start_turn_that_stays_in_flight();
+
+    expect({ textarea_blurs, focus: focus_owner() }).toEqual({ textarea_blurs: 1, focus: "none" });
+  });
+
+  test("When the reply is ready and the shelf is hidden, focus moves to the state's element, or is released with `blur()` when the state names none.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+    const answering = await start_turn_that_stays_in_flight();
+    const shelf_button = shelf_button_of_the_thinking_visuals();
+    shelf_button.focus();
+    const focus_was_on_the_shelf = document.activeElement === shelf_button;
+
+    answering.resolve(reply_ready_outcome("a new reply"));
+    await until("the ready state", () => waiting_kind() === "ready");
+
+    expect({ focus_was_on_the_shelf, focus_after_the_shelf_is_hidden: focus_owner() }).toEqual({
+      focus_was_on_the_shelf: true,
+      focus_after_the_shelf_is_hidden: "Show me",
+    });
+  });
+
+  test("When the reveal hides Show me, focus moves to the state's element, or is released with `blur()` when the state names none.", async () => {
+    await open_conversation_in_the_ready_state();
+    const focus_was_on_show_me = focus_owner() === "Show me";
+
+    reveal_button().click();
+    await until("the idle state", () => waiting_kind() === "idle");
+
+    expect({ focus_was_on_show_me, focus_after_the_reveal: focus_owner() }).toEqual({
+      focus_was_on_show_me: true,
+      focus_after_the_reveal: "prompt box textarea",
+    });
+  });
+
+  test("When the prompt box is hidden on an older page, focus moves to the state's element, or is released with `blur()` when the state names none.", async () => {
+    await open_conversation({ turns: two_complete_turns });
+    let textarea_blurs = 0;
+    prompt_textarea().addEventListener("blur", () => {
+      textarea_blurs += 1;
+    });
+
+    flip_back_button().click();
+
+    expect({ textarea_blurs, focus: focus_owner() }).toEqual({ textarea_blurs: 1, focus: "none" });
+  });
+
+  test("Focus never stays on a hidden element.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+    const on_a_hidden_element: boolean[] = [focus_is_on_a_hidden_element()];
+    const answering = await start_turn_that_stays_in_flight();
+    on_a_hidden_element.push(focus_is_on_a_hidden_element());
+    shelf_button_of_the_thinking_visuals().focus();
+    answering.resolve(reply_ready_outcome("a new reply"));
+    await until("the ready state", () => waiting_kind() === "ready");
+    on_a_hidden_element.push(focus_is_on_a_hidden_element());
+    reveal_button().click();
+    await until("the idle state", () => waiting_kind() === "idle");
+    on_a_hidden_element.push(focus_is_on_a_hidden_element());
+    await until("the reload after the reveal", () => position_label_text() === "2 / 2");
+    flip_back_button().click();
+    on_a_hidden_element.push(focus_is_on_a_hidden_element());
+
+    expect(on_a_hidden_element).toEqual([false, false, false, false, false]);
+  });
+
+  test("On the page, a blur of Show me without a new focus target puts focus back on it.", async () => {
+    await open_conversation_in_the_ready_state();
+
+    reveal_button().blur();
+    const focus_right_after_the_blur = focus_owner();
+    vi.advanceTimersByTime(1);
+
+    expect({ focus_right_after_the_blur, focus_after_the_timer: focus_owner() }).toEqual({
+      focus_right_after_the_blur: "none",
+      focus_after_the_timer: "Show me",
+    });
+  });
+
+  test("In the thinking-visual overlay, a blur of Show me without a new focus target puts focus back on it.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+    const answering = await start_turn_that_stays_in_flight();
+    shelf_button_of_the_thinking_visuals().click();
+    answering.resolve(reply_ready_outcome("a new reply"));
+    await until("the ready state", () => waiting_kind() === "ready");
+    const overlay_show_me = require_element(
+      mount_point.querySelector<HTMLButtonElement>(".thinking-visual-overlay-reveal"),
+      "Show me of the thinking visual",
+    );
+    const focus_before_the_blur = focus_owner();
+
+    overlay_show_me.blur();
+    vi.advanceTimersByTime(1);
+
+    expect({ focus_before_the_blur, focus_after_the_timer: focus_owner() }).toEqual({
+      focus_before_the_blur: "Show me of the thinking visual",
+      focus_after_the_timer: "Show me of the thinking visual",
+    });
+  });
+
+  test("Moving focus to another control leaves it there.", async () => {
+    await open_conversation_in_the_ready_state();
+    const home_action = fixed_action_slot("top_left").querySelector("button")!;
+
+    home_action.focus();
+    vi.advanceTimersByTime(1);
+
+    expect(document.activeElement).toBe(home_action);
+  });
+
+  test("Leaving a thinking visual hands the element focused before it opened to the page (the overlay's `return_focus`).", () => {
+    const return_focus = vi.fn();
+    const overlay = create_thinking_visual_overlay({
+      reveal_label: "Show me",
+      on_reveal: () => {},
+      visual_context: {
+        request_salient_words: async () => [],
+        request_away_hint: async () => "",
+        request_soundscape: async () => "",
+      },
+      return_focus,
+    });
+    const visual_of_the_test: Thinking_visual = {
+      world_id: "visual_of_the_test",
+      hint_icon: "",
+      display_name: "Visual of the test",
+      create: () => ({ element: document.createElement("div"), start() {}, finish() {}, dispose() {} }),
+    };
+    const element_focused_before = document.createElement("button");
+    mount_point.append(overlay.element, element_focused_before);
+    element_focused_before.focus();
+
+    overlay.activate(visual_of_the_test);
+    overlay.deactivate();
+
+    expect(return_focus).toHaveBeenCalledWith(element_focused_before);
+  });
+
+  test("The page returns focus to that element while it is shown.", async () => {
+    await open_conversation({ turns: [complete_turn] });
+    await start_turn_that_stays_in_flight();
+    const shelf_button = shelf_button_of_the_thinking_visuals();
+    shelf_button.focus();
+    shelf_button.click();
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    expect(document.activeElement).toBe(shelf_button);
+  });
+
+  test("When that element is not shown, the page applies the state's element.", async () => {
+    const { previously_focused_element } = await press_escape_with_a_visual_running_and_the_reply_ready();
+
+    expect({
+      previous_element_is_hidden: previously_focused_element.closest("[hidden]") !== null,
+      focus: focus_owner(),
+    }).toEqual({ previous_element_is_hidden: true, focus: "Show me" });
+  });
+
+  test("Escape after the reply is ready lands on the page's Show me.", async () => {
+    await press_escape_with_a_visual_running_and_the_reply_ready();
+
+    expect(focus_owner()).toBe("Show me");
+  });
+});
+
+describe("Column width and prompt box size", () => {
+  async function routes_carrying_the_wide_attribute(): Promise<string[]> {
+    set_active_conversation_id(await store_conversation());
+    write_wide_column(true);
+    const routes: string[] = [];
+    for (const route of every_route) {
+      navigate(route);
+      if (document.documentElement.hasAttribute("data-wide-column")) routes.push(route_label(route));
+      await let_pending_work_finish();
+    }
+    return routes;
+  }
+
+  function visible_label_of_the_column_width_button(): string | null {
+    const toggle = fixed_action_slot("bottom_left").querySelector(".fixed-action-toggle");
+    const labels = Array.from(toggle?.querySelectorAll(".fixed-action-toggle-label") ?? []);
+    return labels.find((label) => !label.classList.contains("is-inactive"))?.textContent ?? null;
+  }
+
+  function column_width_button(): HTMLButtonElement {
+    return require_element(
+      fixed_action_slot("bottom_left").querySelector<HTMLButtonElement>(".fixed-action-toggle"),
+      "Column width button",
+    );
+  }
+
+  test("`otis_dio_wide_column` is off by default.", () => {
+    expect({ off: read_wide_column(), storage_key: wide_column_storage_key }).toEqual({
+      off: false,
+      storage_key: "otis_dio_wide_column",
+    });
+  });
+
+  test("`otis_dio_prompt_box_maximized` is off by default.", () => {
+    expect({ off: read_prompt_box_maximized(), storage_key: prompt_box_maximized_storage_key }).toEqual({
+      off: false,
+      storage_key: "otis_dio_prompt_box_maximized",
+    });
+  });
+
+  test("The two sizing preferences apply on Conversation start and the Conversation only.", async () => {
+    const routes_with_the_wide_attribute = await routes_carrying_the_wide_attribute();
+    write_prompt_box_maximized(true);
+    const prompt_box_is_maximized = (): boolean | undefined =>
+      mount_point.querySelector(".prompt-box")?.classList.contains("prompt-box-maximized");
+
+    navigate({ name: "conversation_start" });
+    const maximized_on_conversation_start = prompt_box_is_maximized();
+    navigate({ name: "conversation" });
+    await until("the Conversation", conversation_is_shown);
+
+    expect({
+      routes_with_the_wide_attribute,
+      maximized_prompt_boxes: [maximized_on_conversation_start, prompt_box_is_maximized()],
+    }).toEqual({
+      routes_with_the_wide_attribute: ["conversation_start", "conversation"],
+      maximized_prompt_boxes: [true, true],
+    });
+  });
+
+  test("Every other page keeps the reading measure.", async () => {
+    const routes_with_the_wide_attribute = await routes_carrying_the_wide_attribute();
+
+    expect(routes_with_the_wide_attribute.filter((route) => route !== "conversation_start" && route !== "conversation")).toEqual([]);
+  });
+
+  test("The Column width button is labelled with the width a click leads to: Wide while narrow, Narrow while wide.", () => {
+    const text = current_UI_strings();
+    navigate({ name: "conversation_start" });
+    const label_while_narrow = visible_label_of_the_column_width_button();
+
+    column_width_button().click();
+
+    expect([label_while_narrow, visible_label_of_the_column_width_button()]).toEqual([
+      text.common.wide_column,
+      text.common.narrow_column,
+    ]);
+  });
+
+  test("The Wide preference sets a root attribute.", () => {
+    write_wide_column(true);
+
+    navigate({ name: "conversation_start" });
+
+    expect(document.documentElement.hasAttribute("data-wide-column")).toBe(true);
+  });
+
+  test("The router applies the root attribute on every navigation.", async () => {
+    write_wide_column(true);
+    const attribute_after = (route: Route): boolean => {
+      navigate(route);
+      return document.documentElement.hasAttribute("data-wide-column");
+    };
+
+    const on_conversation_start = attribute_after({ name: "conversation_start" });
+    const on_config_hub = attribute_after({ name: "config_hub" });
+    const on_conversation_start_again = attribute_after({ name: "conversation_start" });
+
+    expect([on_conversation_start, on_config_hub, on_conversation_start_again]).toEqual([true, false, true]);
+  });
+
+  test("The Column width button toggles the root attribute live.", () => {
+    navigate({ name: "conversation_start" });
+    const before_any_click = document.documentElement.hasAttribute("data-wide-column");
+
+    column_width_button().click();
+    const after_the_first_click = document.documentElement.hasAttribute("data-wide-column");
+    column_width_button().click();
+
+    expect([before_any_click, after_the_first_click, document.documentElement.hasAttribute("data-wide-column")]).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  test("The Column width button renders both labels, the inactive one invisible.", () => {
+    const text = current_UI_strings();
+    navigate({ name: "conversation_start" });
+    const labels = Array.from(column_width_button().querySelectorAll(".fixed-action-toggle-label"));
+
+    expect({
+      labels: labels.map((label) => label.textContent),
+      flagged_inactive: labels.filter((label) => label.classList.contains("is-inactive")).map((label) => label.textContent),
+    }).toEqual({
+      labels: [text.common.wide_column, text.common.narrow_column],
+      flagged_inactive: [text.common.narrow_column],
+    });
+  });
+
+  test("The Prompt box size chevron is at the box's bottom-right corner, below the textarea and apart from Send.", () => {
+    const fixture = mount_prompt_box(null);
+    const follows = (earlier: Element, later: Element): boolean =>
+      Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect({
+      is_not_send: fixture.size_toggle !== fixture.send_button,
+      below_the_textarea: follows(fixture.textarea, fixture.size_toggle),
+      after_send_in_the_actions_row:
+        fixture.actions_row.contains(fixture.size_toggle) && follows(fixture.send_button, fixture.size_toggle),
+    }).toEqual({ is_not_send: true, below_the_textarea: true, after_send_in_the_actions_row: true });
+  });
+
+  test("Escape in the textarea minimizes the box.", () => {
+    write_prompt_box_maximized(true);
+    const fixture = mount_prompt_box(null);
+    const was_maximized = fixture.box.container.classList.contains("prompt-box-maximized");
+
+    fixture.textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+
+    expect({
+      was_maximized,
+      maximized_after_escape: fixture.box.container.classList.contains("prompt-box-maximized"),
+      stored_preference: read_prompt_box_maximized(),
+    }).toEqual({ was_maximized: true, maximized_after_escape: false, stored_preference: false });
+  });
+
+  test("Focus returns to the textarea after every toggle.", () => {
+    const fixture = mount_prompt_box(null);
+    fixture.size_toggle.focus();
+
+    fixture.size_toggle.click();
+    const after_maximizing = document.activeElement === fixture.textarea;
+    fixture.size_toggle.focus();
+    fixture.size_toggle.click();
+
+    expect([after_maximizing, document.activeElement === fixture.textarea]).toEqual([true, true]);
+  });
+
+  test("The state is remembered, so the box comes back the size the person left it, on both pages.", async () => {
+    navigate({ name: "conversation_start" });
+    find_button(mount_point, intent_button_label(available_intents[0]!))!.click();
+    require_element(mount_point.querySelector<HTMLButtonElement>(".prompt-box-size-toggle"), "size chevron").click();
+    const maximized_on_conversation_start = mount_point.querySelector(".prompt-box")!.classList.contains("prompt-box-maximized");
+
+    await open_conversation();
+
+    expect([
+      maximized_on_conversation_start,
+      mount_point.querySelector(".prompt-box")!.classList.contains("prompt-box-maximized"),
+    ]).toEqual([true, true]);
   });
 });
