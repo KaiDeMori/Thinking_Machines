@@ -119,3 +119,20 @@ The request never reached Anthropic — you may be offline, or the network is bl
 # The chat
 
 otis/chat_legend.md has no structure but lists. is that the better for otis?
+
+# Librarian
+
+Its not about PDFs. They are just the most rollercoaster part.
+The general idea of "just putting pdfs" in the context window is considered rude now by wally.
+
+In my mind, this sites exactly in the middle of the seam between a role and a tool call. i would like to define it as a role, but i am not sure yet if i can be ok with that.
+
+## A library
+
+A new page. categories with docs in them. maybe FileAPI is better suited here. A librarian that:
+* Creates TOCs
+* Answers questions
+* Finds exact locations "on request". basically a wikipedia-meme-entity: "citation needed"
+* has an index that is always up to date
+* the index: every time the library changes, there is a librarian step, so they are always up to date.
+
