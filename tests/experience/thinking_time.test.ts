@@ -1,5 +1,7 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import type { Otis_reply_outcome, Tool_call_entry, Tool_dispatch } from "@src/anthropic/anthropic_client_seam";
 import type { Message_create_params, Tool_use_block } from "@src/anthropic/anthropic_types";
@@ -376,6 +378,10 @@ class Conversation_page_view {
     return (this.find(".conversation-flip-controls span").textContent ?? "").trim();
   }
 
+  get flip_back_button(): HTMLButtonElement {
+    return this.find(".conversation-flip-controls button:first-of-type");
+  }
+
   get prompt_box(): HTMLElement {
     return this.find(".prompt-box");
   }
@@ -452,6 +458,18 @@ class Conversation_page_view {
 }
 
 const mount_points: HTMLElement[] = [];
+
+const applied_stylesheets: HTMLStyleElement[] = [];
+
+// The test environment drops every stylesheet import, so a test that needs computed style applies the production stylesheet itself.
+function apply_production_stylesheets(...file_names: string[]): void {
+  const stylesheet = document.createElement("style");
+  stylesheet.textContent = file_names
+    .map((file_name) => readFileSync(join(import.meta.dirname, "../../src/styles", file_name), "utf8"))
+    .join("\n");
+  document.head.append(stylesheet);
+  applied_stylesheets.push(stylesheet);
+}
 
 async function open_conversation_page(app: App_instance = first_app): Promise<Conversation_page_view> {
   for (const stale_mount_point of mount_points.splice(0)) stale_mount_point.remove();
@@ -732,6 +750,39 @@ function manual_animation_frames(): { pending_count: () => number; run: (frame_c
   };
 }
 
+function probe_active_visual(): Active_thinking_visual {
+  return {
+    element: document.createElement("div"),
+    start: () => {},
+    finish: () => {},
+    dispose: () => {},
+  };
+}
+
+// Mounted in a container of its own, so its inert background is only that container and not the pages of other tests.
+function standalone_overlay(
+  visual_context: Thinking_visual_context = recording_context().context,
+): Thinking_visual_overlay {
+  const overlay = create_thinking_visual_overlay({ reveal_label: "Show me", on_reveal: () => {}, visual_context });
+  const container = document.createElement("div");
+  container.append(overlay.element);
+  document.body.append(container);
+  mount_points.push(container);
+  return overlay;
+}
+
+function placement_of(element: Element): string {
+  const style = getComputedStyle(element);
+  return `${style.position} ${inset_of(style)}`;
+}
+
+function inset_of(style: CSSStyleDeclaration): string {
+  const shorthand = style.getPropertyValue("inset");
+  if (shorthand !== "") return shorthand;
+  const sides = [style.top, style.right, style.bottom, style.left];
+  return sides.every((side) => side === sides[0]) ? (sides[0] ?? "") : sides.join(" ");
+}
+
 beforeEach(() => {
   vi.stubGlobal("fetch", () => Promise.reject(new Error("A test must not reach the network.")));
   globalThis.indexedDB = new IDBFactory();
@@ -755,6 +806,7 @@ afterEach(async () => {
   await settle_all_turns();
   press_escape();
   for (const mount_point of mount_points.splice(0)) mount_point.remove();
+  for (const stylesheet of applied_stylesheets.splice(0)) stylesheet.remove();
   clear_fixed_actions(first_app);
   if (reloaded_app !== null) clear_fixed_actions(reloaded_app);
   vi.unstubAllGlobals();
@@ -881,7 +933,19 @@ describe("The deferred reveal", () => {
     await wait_for_kind(view, "ready");
     const position_before_reveal = view.position_label;
     await reveal_with_page_show_me(view);
-    expect([position_before_reveal, view.position_label]).toEqual(["1 / 1", "2 / 2"]);
+    const position_after_reveal = view.position_label;
+    view.flip_back_button.click();
+    expect({
+      position_before_reveal,
+      position_after_reveal,
+      position_after_flipping_back: view.position_label,
+      prompt_after_flipping_back: view.turn_prompt_text,
+    }).toEqual({
+      position_before_reveal: "1 / 1",
+      position_after_reveal: "2 / 2",
+      position_after_flipping_back: "1 / 2",
+      prompt_after_flipping_back: "First question",
+    });
   });
 
   test("A `ready_to_reveal` turn waits for Show me across navigation.", async () => {
@@ -1363,6 +1427,24 @@ describe("The thinking visuals", () => {
     }).toEqual({ events: ["create visual_b", "start visual_b"], hosted_visual: "visual_b" });
   });
 
+  test("In the thinking visual overlay, the visual fills the whole viewport.", () => {
+    apply_production_stylesheets("thinking_visual_overlay.css");
+    const overlay = standalone_overlay();
+    const host = overlay.element.querySelector(".thinking-visual-overlay-host");
+    if (host === null) throw new Error("The overlay has no host for the visual.");
+    const placement_of_visual_roots: Record<string, string> = {};
+    for (const [world_id, create_visual] of Object.entries(visual_factories)) {
+      overlay.activate({ world_id, hint_icon: world_id, display_name: world_id, create: create_visual });
+      const visual_root = host.firstElementChild;
+      placement_of_visual_roots[world_id] = visual_root === null ? "no visual" : placement_of(visual_root);
+    }
+    expect({
+      overlay: placement_of(overlay.element),
+      host: placement_of(host),
+      visual_roots: placement_of_visual_roots,
+    }).toEqual({ overlay: "fixed 0px", host: "absolute 0px", visual_roots: every_visual_is("absolute 0px") });
+  });
+
   test("Every `thinking` state begins without a visual.", async () => {
     await seed_conversation([]);
     const view = await open_conversation_page();
@@ -1451,37 +1533,41 @@ describe("The thinking visuals", () => {
   });
 
   test("While a visual runs, the overlay hides the page's fixed actions.", async () => {
+    apply_production_stylesheets("fixed_actions.css", "thinking_visual_overlay.css");
     await seed_conversation([]);
     const view = await open_conversation_page();
     await send_prompt(view, "A question");
-    const mark_before_starting = visual_mark_is_set();
+    const fixed_actions_layer = view.bottom_centre_slot.closest(".fixed-actions");
+    if (fixed_actions_layer === null) throw new Error("The page's fixed actions are not in a fixed actions layer.");
+    const visibilities_of_fixed_actions = (): string[] => {
+      const fixed_actions = [fixed_actions_layer, ...fixed_actions_layer.querySelectorAll("button, p")];
+      return Array.from(new Set(fixed_actions.map((action) => getComputedStyle(action).visibility)));
+    };
+    const visibilities_before_starting = visibilities_of_fixed_actions();
     view.shelf_button_at(0).click();
-    const mark_while_running = visual_mark_is_set();
+    const visibilities_while_running = visibilities_of_fixed_actions();
     press_escape();
-    expect({
-      mark_before_starting,
-      mark_while_running,
-      mark_after_leaving: visual_mark_is_set(),
-      page_actions_in_fixed_actions_layer: view.bottom_centre_slot.closest(".fixed-actions") !== null,
-    }).toEqual({
-      mark_before_starting: false,
-      mark_while_running: true,
-      mark_after_leaving: false,
-      page_actions_in_fixed_actions_layer: true,
-    });
+    expect([visibilities_before_starting, visibilities_while_running, visibilities_of_fixed_actions()]).toEqual([
+      ["visible"],
+      ["hidden"],
+      ["visible"],
+    ]);
   });
 
   test("While a visual runs, the overlay hides the page's Show me.", async () => {
+    apply_production_stylesheets("fixed_actions.css", "thinking_visual_overlay.css");
     await seed_conversation([]);
     const view = await open_conversation_page();
     await send_prompt(view, "A question");
     view.shelf_button_at(0).click();
     await answer_with_reply("A reply");
     await wait_for_kind(view, "ready");
-    expect({
-      mark_while_running: visual_mark_is_set(),
-      page_show_me_in_fixed_actions_layer: view.page_reveal_button.closest(".fixed-actions") !== null,
-    }).toEqual({ mark_while_running: true, page_show_me_in_fixed_actions_layer: true });
+    const visibility_while_running = getComputedStyle(view.page_reveal_button).visibility;
+    press_escape();
+    expect([visibility_while_running, getComputedStyle(view.page_reveal_button).visibility]).toEqual([
+      "hidden",
+      "visible",
+    ]);
   });
 
   test("The overlay carries its own Show me.", async () => {
@@ -1799,25 +1885,30 @@ describe("The ambient readiness cue", () => {
       shown_in_bottom_centre_slot: ["fixed-action-state-line", "fixed-action-reveal"],
     });
   });
+
+  test("When the turn enters `ready` while a visual runs, the overlay's Show me appears at the bottom centre of the viewport.", async () => {
+    apply_production_stylesheets("thinking_visual_overlay.css");
+    await seed_conversation([]);
+    const view = await open_conversation_page();
+    await send_prompt(view, "A question");
+    view.shelf_button_at(0).click();
+    await answer_with_reply("A reply");
+    await wait_for_kind(view, "ready");
+    const reveal_style = getComputedStyle(view.overlay_reveal_button);
+    expect({
+      shown: is_shown(view.overlay_reveal_button),
+      overlay: placement_of(view.overlay),
+      position: reveal_style.position,
+      left: reveal_style.left,
+      transform: reveal_style.transform,
+      offset_from_bottom_declared: reveal_style.bottom !== "auto" && reveal_style.bottom !== "",
+    }).toEqual({
+      shown: true,
+      overlay: "fixed 0px",
+      position: "absolute",
+      left: "50%",
+      transform: "translateX(-50%)",
+      offset_from_bottom_declared: true,
+    });
+  });
 });
-
-function probe_active_visual(): Active_thinking_visual {
-  return {
-    element: document.createElement("div"),
-    start: () => {},
-    finish: () => {},
-    dispose: () => {},
-  };
-}
-
-// Mounted in a container of its own, so its inert background is only that container and not the pages of other tests.
-function standalone_overlay(
-  visual_context: Thinking_visual_context = recording_context().context,
-): Thinking_visual_overlay {
-  const overlay = create_thinking_visual_overlay({ reveal_label: "Show me", on_reveal: () => {}, visual_context });
-  const container = document.createElement("div");
-  container.append(overlay.element);
-  document.body.append(container);
-  mount_points.push(container);
-  return overlay;
-}
