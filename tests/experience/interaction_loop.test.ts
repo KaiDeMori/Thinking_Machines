@@ -74,7 +74,7 @@ vi.mock("@src/dev/artificial_thinking_delay", () => ({
 const run_otis_tool_turn_mock = vi.mocked(run_otis_tool_turn);
 
 const long_test_timeout_milliseconds = 30_000;
-const test_api_key = "sk-ant-api03-test-key";
+const test_API_key = "sk-ant-api03-test-key";
 const default_user_prompt = "A first prompt typed by the test";
 const default_reply_text = "A scripted reply";
 const own_words = "Words the person chose without any help";
@@ -240,7 +240,7 @@ async function run_turn(parts: {
   const conversation_id = session.get_conversation_id();
   script_next_model_turn(parts.script);
   start_conversation_turn({
-    api_key: test_api_key,
+    api_key: test_API_key,
     conversation_id,
     intent,
     user_prompt: parts.user_prompt ?? default_user_prompt,
@@ -440,7 +440,7 @@ function intent_file_texts_by_intent_id(): Map<string, string> {
 }
 
 async function ruse_round(): Promise<{ text_for_otis: string; blocks_shown_to_the_person: string[] }> {
-  const dispatch = create_ruse_generator_dispatch(test_api_key, async () => ({
+  const dispatch = create_ruse_generator_dispatch(test_API_key, async () => ({
     status: "ok",
     record: { faulty_statement: almost_true_statement, altered_fact: planted_flaw, sources: [] },
   }));
@@ -457,8 +457,17 @@ describe("The intent buttons", () => {
     const start_page = await render_start_page_and_wait_for_buttons();
     const offered_labels = labels_of(start_page);
     const expected_labels = labels_of_intents(intent_ids_of_available_intents);
+    const free_text_fields_outside_the_prompt_box = Array.from(start_page.querySelectorAll("textarea, input")).filter(
+      (field) => field.closest(".prompt-box") === null,
+    ).length;
 
-    expect(offered_labels.filter((label) => expected_labels.includes(label)).sort()).toEqual([...expected_labels].sort());
+    expect({
+      offered_labels_of_the_available_intents: offered_labels.filter((label) => expected_labels.includes(label)).sort(),
+      free_text_fields_outside_the_prompt_box,
+    }).toEqual({
+      offered_labels_of_the_available_intents: [...expected_labels].sort(),
+      free_text_fields_outside_the_prompt_box: 0,
+    });
   });
 
   test("The person picks the intent on Home.", async () => {
@@ -552,7 +561,7 @@ describe("The intent buttons", () => {
   test(
     "When an intent is selected, its intent file becomes the intent layer of the system prompt",
     async () => {
-      write_stored_api_key(test_api_key);
+      write_stored_api_key(test_API_key);
       await store_a_conversation();
       const file_texts = intent_file_texts_by_intent_id();
       const intent_ids_of_files_in_the_prompt = (system_text: string): string[] =>
@@ -642,7 +651,7 @@ describe("The intent buttons", () => {
 
 describe("The human initiates", () => {
   test("After the intent is chosen, the person writes the first prompt to Otis in their own words.", async () => {
-    write_stored_api_key(test_api_key);
+    write_stored_api_key(test_API_key);
     const { navigate, followed_turns } = navigate_following_started_turns();
     const start_page = await render_start_page_and_wait_for_buttons(navigate);
     script_next_model_turn();
