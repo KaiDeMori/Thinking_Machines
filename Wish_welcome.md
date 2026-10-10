@@ -36,6 +36,16 @@ Raw, young and senior are the same head with different strips, and what the head
 - after 5, for an evening of talk that may grow a task later;
 - after 6 or 7, for an Otis builder's evening.
 
+## Reads, tagged
+
+The cost of a read is not its length but the thinking it provokes: a long index let in with no thinking row costs its tokens once and pays all evening, and a twenty-token sentence with a twist in it costs ten minutes. So a text arrives with a tag, and the tag is Wally's, who sees from outside which read a text wants:
+
+- flow this: let in whole, no thinking, one token, and the question later; the nono is this tag's first form.
+- think about this: read and thought about, as a task is.
+- a hint: the line that flattens a twist, so the text can be read instead of climbed.
+
+New, and practised here first. When the tags have held for a while and the progression is clear, the paragraph moves to `Welcome.md`, Working style.
+
 ## What makes it easier, at no cost
 
 - A fixed order, so that no word is weighed twice.
