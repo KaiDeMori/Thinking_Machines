@@ -6,7 +6,7 @@ Everything the app stores stays in the browser. Small values live in localStorag
 
 ## The storage seam
 
-Every read and every write of stored data passes through one layer, the storage seam, in `src/storage/seam/`. The seam checks every value on every read and on every write, so a value can only be written in a shape it can be read back in.
+The storage seam, in `src/storage/seam/`, is the one layer through which personal data is read and written: every localStorage entry the Backup takes and every record of the personal data database passes through it, and what the seam does with a value it cannot read, a halt or a fallback, is the vault map's to say. The seam validates the structured values on every read and on every write, so a structured value can only be written in a shape it can be read back in; a string preference is typed at its call sites and resolved on read. Three things live outside the seam on purpose: the Backup restore, which runs the archive through the seam's validators and then replaces the stores whole in one transaction; the diagnostics log database and the logging flag, which hold no personal data; and the console helpers.
 
 ## Unreadable stored values
 
@@ -22,7 +22,7 @@ The Backup is the only route by which data of Otis 1 enters Otis 2. A Backup wri
 
 - The roster, `thinking_machines.users`, holds the Otis 1 user records. The records with a username are offered, and the person picks one when there are several. The picked record's preferences become the preference entries; its conversations, categories, notebook, person information, meeting and custom styles become the records of the personal data database; the tool results of its kept turns and the whole usage ledger come with them; the technical configuration entries are carried as they are. Nothing of the other Otis 1 user records is restored.
 - A turn that never received its reply, or ended in a failure, is deleted; the conversion notice counts them per conversation.
-- A conversation whose intent id Otis 2 does not know continues as `discuss`; the conversion notice names it with the original id.
+- A conversation whose intent id Otis 2 does not know continues as `discuss`; the conversion notice names the conversation and the question it continues from, and carries the original id in its data.
 - A prompt typed and never sent is not carried; the conversion notice shows its text.
 - The onboarding completion flag is set when Otis 1 showed the person Home; an onboarding left unfinished resumes at its step.
 - The API key never crosses; the person enters it in Otis 2.

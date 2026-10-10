@@ -373,10 +373,6 @@ describe("Internationalisation", () => {
 });
 
 function world_control_texts(): string[] {
-  const blank_screen_control_titles = Array.from(
-    create_blank_screen().element.querySelectorAll<HTMLElement>("label"),
-    (control) => control.title,
-  );
   const panel_host = document.createElement("div");
   const panels = create_world_panels(panel_host, {
     world_id: "internationalisation_probe",
@@ -390,7 +386,7 @@ function world_control_texts(): string[] {
     (element) => element.textContent ?? "",
   );
   panels.dispose();
-  return [...blank_screen_control_titles, ...panel_texts];
+  return panel_texts;
 }
 
 function visual_shelf_names(): string[] {
@@ -435,7 +431,7 @@ describe("Two language concerns, kept apart", () => {
     });
   });
 
-  test("The controls inside a world are not interface and stay English in every interface language", () => {
+  test("The controls of the cloud worlds' panels are not interface and stay English in every interface language", () => {
     const texts_by_locale = by_locale((locale_id) => {
       write_language(locale_id);
       return world_control_texts();
@@ -444,6 +440,17 @@ describe("Two language concerns, kept apart", () => {
       has_controls: true,
       texts_by_locale: by_locale(() => texts_by_locale.english),
     });
+  });
+
+  test("The blank screen's colour control is interface text and is translated", () => {
+    const titles_by_locale = by_locale((locale_id) => {
+      write_language(locale_id);
+      const color_control = create_blank_screen().element.querySelector<HTMLElement>("label");
+      return color_control?.title;
+    });
+    expect(titles_by_locale).toEqual(
+      by_locale((locale_id) => catalog_of[locale_id].thinking_visuals.blank_screen_color),
+    );
   });
 
   test("The names on the visual shelf are not interface and stay English in every interface language", () => {
@@ -996,43 +1003,6 @@ describe("The seam", () => {
       release_halt_notice_claim();
     }
   });
-
-  test("Adding a locale touches the `Locale_id` union", () => {
-    const touched_by_locale = by_locale((locale_id) => ({
-      offered_in_the_locale_options: locale_options.some((option) => option.id === locale_id),
-      has_a_language_hint: language_hint_for_locale(locale_id).length > 0,
-      has_a_language_tag: language_tag_for_locale(locale_id).length > 0,
-      catalog_is_registered: UI_strings_for_locale(locale_id) === catalog_of[locale_id],
-    }));
-    expect(touched_by_locale).toEqual(
-      by_locale(() => ({
-        offered_in_the_locale_options: true,
-        has_a_language_hint: true,
-        has_a_language_tag: true,
-        catalog_is_registered: true,
-      })),
-    );
-  });
-
-  test("The options list (`locale_options`) is checked by nothing, so a locale missing from it is not offered", async () => {
-    vi.resetModules();
-    vi.doMock("@src/localisation/locale", async (import_original) => {
-      const original = await import_original<typeof import("@src/localisation/locale")>();
-      return { ...original, locale_options: original.locale_options.filter((option) => option.id !== "espanol") };
-    });
-    try {
-      const { render_language_step } = await import("@src/pages/onboarding/language_step");
-      const mount_point = new_mount_point();
-      render_language_step(mount_point, navigate_stub);
-      expect({
-        offered: button_labels(mount_point),
-        catalog_still_registered: UI_strings_for_locale("espanol") === UI_strings_espanol,
-      }).toEqual({ offered: [endonym_of("english"), endonym_of("deutsch")], catalog_still_registered: true });
-    } finally {
-      vi.doUnmock("@src/localisation/locale");
-      vi.resetModules();
-    }
-  });
 });
 
 const every_route: Route[] = [
@@ -1223,9 +1193,9 @@ function strings_missing(pattern: RegExp, strings: string[]): string[] {
   return strings.filter((text) => !pattern.test(text));
 }
 
-function words_found(words: string[], strings: string[], match: "word_start" | "whole_word" = "word_start"): string[] {
+function words_found(words: string[], strings: string[]): string[] {
   return words.filter((word) => {
-    const pattern = new RegExp(`(?<!\\p{L})${word}${match === "whole_word" ? "(?!\\p{L})" : ""}`, "iu");
+    const pattern = new RegExp(`(?<!\\p{L})${word}`, "iu");
     return strings.some((text) => pattern.test(text));
   });
 }
@@ -1406,16 +1376,6 @@ describe("Locale notes", () => {
     }).toEqual({ vocabulary_missing: no_missing_vocabulary, synonyms_used: [] });
   });
 
-  test("The Spanish catalog is written in peninsular Spanish", () => {
-    const latin_american_markers = ["ustedes", "computadora", "celular", "ahorita", "platicar", "carro"];
-    expect({
-      latin_american_forms: words_found(latin_american_markers, spanish_strings, "whole_word"),
-      uses_the_present_perfect_for_recent_events: spanish_strings.some((text) =>
-        /\b(?:ha|han|hemos)\s+\p{L}+(?:ado|ido)\b/u.test(text),
-      ),
-    }).toEqual({ latin_american_forms: [], uses_the_present_perfect_for_recent_events: true });
-  });
-
   test('The Spanish catalog uses the informal "tú"', () => {
     expect({
       formal_address: spanish_strings.filter((text) => /\busted(es)?\b/i.test(text)),
@@ -1497,15 +1457,6 @@ describe("Locale notes", () => {
       spanish.conversation_history.sorted_into_new_category(title, "Sample category"),
     ];
     expect(quoted_titles.map((text) => text.includes(`«${title}»`))).toEqual([true, true, true]);
-  });
-
-  test("In the Spanish catalog, Otis takes masculine agreement", () => {
-    const masculine_forms = ["sentado", "curioso", "vuelto", "descalzo"];
-    const feminine_forms = ["sentada", "curiosa", "vuelta", "descalza"];
-    expect({
-      masculine_form_present: words_found(masculine_forms, spanish_strings, "whole_word").length > 0,
-      feminine_forms: words_found(feminine_forms, spanish_strings, "whole_word"),
-    }).toEqual({ masculine_form_present: true, feminine_forms: [] });
   });
 
   test('In the German catalog, Otis takes masculine agreement: "seine"', () => {

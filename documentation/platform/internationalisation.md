@@ -4,7 +4,7 @@ The app translates the interface, not the conversation. English is the default l
 
 ## Two language concerns, kept apart
 
-1. The interface language — the buttons, headings and labels of the app. It is translated into a fixed set of locales and flipped with one selector. The controls inside a world and the names on the visual shelf are not interface and stay English in every language.
+1. The interface language — the buttons, headings and labels of the app. It is translated into a fixed set of locales and flipped with one selector. The panels of the cloud worlds and the names on the visual shelf are not interface and stay English in every language; the blank screen's colour control is interface text from the catalog.
 2. How a person relates to language — mother tongue, "I'm practising Spanish", "keep the jargon in English". This is rich and per person, so it is neither an interface setting nor a stored field; it lives in the person information, held and revised by Otis.
 
 The bridge is the language hint: one soft line in the system prompt telling Otis which language to reply in, while everything about how to think stays authored in English.

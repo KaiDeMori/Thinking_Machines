@@ -31,7 +31,7 @@ The event of reading a malformed unvaulted value, resolved to its default. It is
 
 ## Personal data
 
-Every localStorage entry the Backup takes, other than the entries of the technical configuration, and every record in any object store of the personal data database, `otis_dio_personal_data`.
+The values of the persisted state, `Persisted_state` in `src/backup/backup_archive.ts`: every localStorage entry the Backup takes and every record in any object store of the personal data database, `otis_dio_personal_data`. Which of them are vaulted is defined in `Tasks/Notes/data_vaulting_map.md`, the one place that lists them.
 
 ## Vault halt
 

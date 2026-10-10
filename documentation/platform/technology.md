@@ -70,13 +70,7 @@ The pipeline is built on these libraries:
 
 Source folders: `src/dev/` and `src/diagnostics/`.
 
-The app offers helpers in the browser console, all under one name, `otis`: typing `otis` in the console shows every helper the running build offers. Some helpers exist in every build, the hosted one included, and others only on the dev server.
-
-The helpers stand outside the app. They read stored data directly, outside the storage seam, so they also show data that fails the seam's check; a failure inside a helper is reported in the console it was typed into, and the running app stays as it is.
-
-`otis.logging.on()` switches on the console log stream, lines tagged by channel such as `[otis:realms]`, and `otis.logging.off()` switches it off. The choice is stored, so it survives a reload.
-
-`otis.tabula_rasa()` deletes every localStorage entry and every IndexedDB database whose name starts with the storage prefix `otis_dio_`, after a confirmation. It exists in every build.
+The console helpers are the builder's tools, offered in the browser console under the one name `otis`; some exist in the hosted build as well. They stand outside the app and outside the seam's guarantees, and each does what it is for. The documentation reasons about the app as if they did not exist.
 
 ## Testing
 

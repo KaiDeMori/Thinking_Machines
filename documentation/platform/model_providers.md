@@ -14,7 +14,7 @@ The selection is edited on the Technical Configuration page, in a section that `
 
 The model ids are a typed union rather than bare strings — `Online_model_id` for the tier that carries online tools, `Auxiliary_model_id` for the tier that does not — so a call that needs online tools cannot be handed a model that does not support them (see Server-side online tools).
 
-The connection test is a `GET /v1/models` call: it confirms both the selected Otis model and `auxiliary_model` are available on the account — a missing one fails the test with a browser `alert` — and keeps the fetched catalog in memory for the session. The dev helper `otis.list_anthropic_models()` prints the live list to the console; the endpoint carries context windows and capabilities but not pricing.
+The connection test is a `GET /v1/models` call: it confirms both the selected Otis model and `auxiliary_model` are available on the account — a missing one fails the test with a browser `alert` — and keeps the fetched catalog in memory for the session. The endpoint carries context windows and capabilities but not pricing.
 
 ## Thinking
 
@@ -41,7 +41,7 @@ The call seam creates every client (`create_anthropic_client`), and every model 
 - `request_otis_reply` — a single non-tool request (the side-calls' single-shot path). It classifies the 200 through `interpret_single_shot_reply`: a provider refusal surfaces as its own `refused` outcome so a caller falls back rather than answering with the decline prose, and every other 200 yields its concatenated text. A thrown request resolves through `classify_request_failure` (see Response classification).
 - `run_otis_tool_turn` / `drive_tool_loop` — the hand-rolled, tool-agnostic tool loop: create the message, classify it, and while the model asks for tools run each `tool_use` block through the dispatch function (one at a time, so tools in a round that write the same store cannot race), append the `tool_result` blocks, and re-call. Capped at 10 rounds. It returns one resolved `Otis_reply_outcome`: either a ready reply, carrying the tool entries it dispatched, `messages` (everything the loop appended beyond the caller-supplied prefix), and `message_id` (the terminal response's own id); or one of the failure states, carrying only its own payload. `pause_turn` is a non-final stop reason handled by re-appending the assistant content and re-calling with no new user message — the same shape a native tool's server-side pause resumes with. Non-streaming.
 - `verify_api_key_connection` — the test-connection call: lists models via `GET /v1/models`, confirms the selected Otis model and `auxiliary_model` are present (else `models_missing`), and remembers the catalog.
-- `fetch_available_models` — lists models; backs both the connection test and the dev helper.
+- `fetch_available_models` — lists models; backs the connection test.
 - `call_model` — one request/response for the deterministic ruse_generator steps and the sort proposal; returns `message_ready` with the message, `refused`, or `request_failed`. It reuses the seam's `create_anthropic_client` and `describe_request_failure`, and deliberately does not loop on `pause_turn` — a non-final response is the caller's own transient failure.
 
 No streaming on the conversation turn: the reply is hidden behind the thinking-time wait and the "Show me" gate, so the loop's round-trips run inside the wait and only the final text is stored and revealed.
@@ -62,15 +62,11 @@ A cache setting changed mid-conversation applies from the next turn on, since `r
 
 ### Token usage tracking
 
-Source folders: `src/anthropic/`, `src/storage/`, `src/dev/`.
+Source folders: `src/anthropic/`, `src/storage/`.
 
 Every response's `usage` block is recorded verbatim by `record_model_usage` — called right after each response site (`request_otis_reply`, `run_otis_tool_turn`, `call_model`) logs the response. Recording is entirely guarded: a failure anywhere in the path, including a localStorage quota error on the write, is caught and reported via `console.warn` without affecting the turn it observes. Each call site accepts an optional `usage_context` (`{ purpose, conversation_id? }`); when omitted, a fallback purpose applies (`single_shot`, `tool_turn`, `call_model`). The conversation turn passes `conversation_turn` with its `conversation_id`; meet-Otis passes `meet_otis`; the sort proposal passes `sort_proposal` with its `conversation_id`; side-calls default to `side_call` (`Side_call_shared_options.purpose`).
 
-A record, `Usage_record`, holds the raw counts exactly as the SDK returned them — `{ recorded_at, purpose, conversation_id?, round, model, message_id, usage }` — appended without a cap. No cost is computed at write time.
-
-`record_model_usage` also prints a one-line `[usage]` console verdict per response: the four flat token counts, the cache hit rate (`cache_read / (input + cache_read + cache_creation)`), the input-side delta between the actual bill and the uncached counterfactual (`input + cache_read + cache_creation`, billed at 1×), and a `cold` marker whenever `cache_read_input_tokens` is 0.
-
-Interpretation — USD pricing, per-conversation aggregation, and the savings verdict — is computed only at report time, never stored, from a hand-edited USD-per-million-token price table, `model_prices` (matched to a record's model id by prefix, the same convention the catalog lookup `missing_configured_model_ids` uses; an unmatched model contributes token counts but no USD), and the cache multipliers — `cache_read_multiplier` (0.1, the same regardless of which TTL wrote the entry it hit), `cache_creation_1h_multiplier` (2.0), and `cache_creation_5m_multiplier` (1.25). A cache write's own TTL, not a blanket assumption, decides which multiplier applies: the response's `usage.cache_creation` breakdown (`ephemeral_1h_input_tokens` / `ephemeral_5m_input_tokens`) is the source of truth, read by `weighted_cache_creation_tokens` and used by both the console line's delta and `compute_record_cost`; a record with no breakdown at all falls back to treating its flat `cache_creation_input_tokens` as a 1h write — a known, accepted inexactness for a 5m write whose response carries no breakdown, deliberately not special-cased. The flat `cache_creation_input_tokens` / `cache_read_input_tokens` fields still drive the hit-rate and token-sum reporting, unaffected by the split — matching the API's own definition that total input tokens is the sum of `input_tokens`, `cache_creation_input_tokens`, and `cache_read_input_tokens`. `otis.usage_report()` prints the per-conversation and overall aggregation (request count, token sums, hit rate, actual vs. baseline input cost, savings percentage, total estimated USD) and returns the summary object; `otis.usage_export()` returns the raw records as a JSON string; `otis.usage_reset()` clears the store.
+A record, `Usage_record`, holds the raw counts exactly as the SDK returned them — `{ recorded_at, purpose, conversation_id?, round, model, message_id, usage }` — appended without a cap. No cost is computed at write time. The ledger is the app's own record of its usage, and the one source of it: the API offers none.
 
 ## Response classification
 
@@ -109,7 +105,7 @@ The reply text arrives split across multiple `text` blocks, and only the block c
 
 `pause_turn` is not the common case for a light turn, but not excluded. `drive_tool_loop` handles it regardless: on `stop_reason: "pause_turn"` it re-appends the assistant content and re-calls with no new user message — replaying assistant content with a `web_search_tool_result` block round-trips cleanly — bounded by the same round cap as ordinary tool use.
 
-Native tools ride a dispatch-less `Tool_bundle` (`dispatch` is optional; `compose_tool_bundles` merges its tools into the request without registering a handler for them) — the same channel the custom tool bundles use, so the main turn's tool composition has one channel for both kinds. A native tool never arrives as a `tool_use` block to route in the first place (it resolves via `server_tool_use` / `web_search_tool_result` blocks instead), so the missing dispatcher is never exercised in practice; it only guards a call that shouldn't happen.
+The online tools travel in the realm's `Tool_bundle` beside `read_realm`, whose dispatch serves `read_realm`; a `Tool_bundle`'s `dispatch` is optional, and `compose_tool_bundles` merges every bundle's tools into the request through the one channel the custom tool bundles use, so the main turn's tool composition has one channel for both kinds. A native tool never arrives as a `tool_use` block to route: it resolves via `server_tool_use` / `web_search_tool_result` blocks instead, so no handler is exercised for it.
 
 Online tier only. The online tool versions in `online_native_tools` require the online tier; the auxiliary tier is excluded and there is no fallback. This is enforced at compile time, not by a runtime check: the model catalog is typed as a union (`Online_model_id`, `Auxiliary_model_id`, `Model_id` = either), and every path that carries online tools — the main turn and the ruse_generator's audit steps through `call_model` — takes an `Online_model_id`, so an auxiliary-plus-online request does not type-check.
 
@@ -119,13 +115,13 @@ Coupled, never bare. The online tools travel with a governing realm: the ground-
 
 Source folders: `src/anthropic/`, `src/otis/`.
 
-`code_execution` runs code in a sandbox on Anthropic's side, so Otis computes numbers exactly. Its tool type is declared in `code_execution_native_tools`; the app sends only the name and the type, and the description Otis reads is Anthropic's own. It travels in a dispatch-less bundle, like the online tools, and the conversation turn alone carries it.
+`code_execution` runs code in a sandbox on Anthropic's side, so Otis computes numbers exactly. Its tool type is declared in `code_execution_native_tools`; the app sends only the name and the type, and the description Otis reads is Anthropic's own. It travels in a bundle without a dispatch, and the conversation turn alone carries it.
 
 ## Documents intake
 
 Source folders: `src/pages/`, `src/otis/`.
 
-A PDF attached in the prompt box travels in the turn's user message as the Messages API's `document` block with a base64 source and the file's name as its `title`, ahead of the text block (`compose_new_user_message`); a prompt without documents stays one string. The block is stored in the turn's transcript and replayed with it, so the file stays in the browser, reaches the model byte-identical on every later turn, and goes into the Backup with its conversation. The page shows a turn's document names from the transcript (`document_titles_of_transcript`). The API's limits apply per request, so to all documents of a conversation together: 32 MB and 600 pages. The diagnostics log records the number of documents at turn start and never a block's data.
+A PDF attached in the prompt box travels in the turn's user message as the Messages API's `document` block with a base64 source and the file's name as its `title`, ahead of the text block (`compose_new_user_message`); a prompt without documents stays one string. The block is stored in the turn's transcript and replayed with it, so the file stays in the browser, reaches the model byte-identical on every later turn, and goes into the Backup with its conversation. The page shows a turn's document names from the transcript (`document_titles_of_transcript`). The API's limits apply per request, so to all documents of a conversation together: 32 MB and 600 pages. The diagnostics log never records a block's data.
 
 ## API key and cost
 

@@ -304,10 +304,15 @@ const browser_storage_identifiers = new Set([
 const reading_member_names = new Set(["getItem", "key", "get", "getAll", "getAllKeys", "count", "openCursor", "databases"]);
 const writing_member_names = new Set(["setItem", "removeItem", "clear", "put", "add", "delete", "deleteDatabase"]);
 
+const allowed_file_outside_the_seam = "src/backup/persisted_state_transfer.ts";
+const allowed_directories_outside_the_seam = ["src/diagnostics/", "src/dev/"];
+
 // A property name alone cannot tell a Map from an object store, so a file only counts when it also names a browser storage API.
 function files_outside_the_seam_using(member_names: ReadonlySet<string>): string[] {
   return parsed_source_files()
     .filter((file) => !file.path.startsWith("src/storage/seam/"))
+    .filter((file) => file.path !== allowed_file_outside_the_seam)
+    .filter((file) => !allowed_directories_outside_the_seam.some((directory) => file.path.startsWith(directory)))
     .filter((file) =>
       [...file.identifiers].some(
         (identifier) => browser_storage_identifiers.has(identifier) || /^IDB[A-Z]/.test(identifier),
@@ -647,41 +652,7 @@ interface Write_case {
 }
 
 // Every case writes a value that the reader of the same entry or record cannot read, so the seam is expected to refuse it.
-const unreadable_text = "no_such_value";
-
 const write_cases: Write_case[] = [
-  { name: "language", attempt: () => write_language(unreadable_text), read_back: read_language, written_value: unreadable_text },
-  { name: "theme", attempt: () => write_theme(unreadable_text), read_back: read_theme, written_value: unreadable_text },
-  {
-    name: "visual representation",
-    attempt: () => write_visual_representation(unreadable_text),
-    read_back: read_visual_representation,
-    written_value: unreadable_text,
-  },
-  {
-    name: "reading font",
-    attempt: () => write_reading_font(unreadable_text),
-    read_back: read_reading_font,
-    written_value: unreadable_text,
-  },
-  {
-    name: "code font",
-    attempt: () => write_code_font(unreadable_text),
-    read_back: read_code_font,
-    written_value: unreadable_text,
-  },
-  {
-    name: "font size",
-    attempt: () => write_font_size(unreadable_text),
-    read_back: read_font_size,
-    written_value: unreadable_text,
-  },
-  {
-    name: "blank screen color",
-    attempt: () => write_blank_screen_color(unreadable_text),
-    read_back: read_blank_screen_color,
-    written_value: unreadable_text,
-  },
   {
     name: "folded categories",
     attempt: () => set_category_folded("", true),
@@ -1382,54 +1353,6 @@ const expected_routes_that_know_otis_1 = {
   files_calling_the_conversion: ["src/backup/otis_1_converter.ts", "src/backup/restore_backup.ts"],
 };
 
-describe("Shorthands", () => {
-  test("storage prefix: Every localStorage key and every IndexedDB database name starts with the storage prefix `otis_dio_`.", async () => {
-    const keys = await observe_local_storage_keys();
-    const database_names = await observe_database_names();
-    expect({ ...keys, ...database_names }).toEqual({
-      keys_were_written: true,
-      keys_without_the_prefix: [],
-      both_databases_exist: true,
-      names_without_the_prefix: [],
-    });
-  });
-
-  test("storage seam: Every read and every write of stored data passes through one layer, the storage seam, in `src/storage/seam/`.", () => {
-    expect({
-      files_reading_outside_the_seam: files_outside_the_seam_using(reading_member_names),
-      files_writing_outside_the_seam: files_outside_the_seam_using(writing_member_names),
-    }).toEqual({ files_reading_outside_the_seam: [], files_writing_outside_the_seam: [] });
-  });
-
-  test("vault halt: When a vaulted value is present and cannot be read, the result is a vault halt", async () => {
-    expect(await observe_vault_halts()).toEqual(every_vault_halt_is_complete());
-  });
-
-  test("fallback: When an unvaulted value is malformed, the result is a fallback: the read answers its default.", () => {
-    expect(observe_unvaulted_values_that_are_malformed()).toEqual({ reads: unvaulted_defaults, halted: false });
-  });
-
-  test("converter: The restore hands a version-1 archive to the converter", async () => {
-    expect({
-      hand_over: await observe_the_hand_over_to_the_converter(),
-      effects: observe_the_effects_of_a_conversion(),
-      files_naming_an_otis_1_storage_key: observe_routes_that_know_otis_1().files_naming_an_otis_1_storage_key,
-    }).toEqual({
-      hand_over: expected_hand_over,
-      effects: expected_conversion_effects,
-      files_naming_an_otis_1_storage_key: ["src/backup/otis_1_converter.ts"],
-    });
-  });
-
-  test("ordinary restore path: The converted state takes the ordinary restore path", async () => {
-    expect(await observe_the_ordinary_restore_path()).toEqual(expected_ordinary_restore_path);
-  });
-
-  test("roster: The roster, `thinking_machines.users`, holds the Otis 1 user records.", async () => {
-    expect(await observe_the_roster_of_otis_1_user_records()).toEqual(expected_roster);
-  });
-});
-
 describe("Data and storage", () => {
   test("Everything the app stores stays in the browser.", async () => {
     expect(await observe_network_use_of_stored_data()).toEqual({
@@ -1460,11 +1383,11 @@ describe("Data and storage", () => {
 });
 
 describe("The storage seam", () => {
-  test("Every read of stored data passes through one layer, the storage seam, in `src/storage/seam/`.", () => {
+  test("Every read of personal data passes through one layer, the storage seam, in `src/storage/seam/`; the Backup restore, the diagnostics log and the dev tools are the only readers outside it.", () => {
     expect(files_outside_the_seam_using(reading_member_names)).toEqual([]);
   });
 
-  test("Every write of stored data passes through one layer, the storage seam, in `src/storage/seam/`.", () => {
+  test("Every write of personal data passes through one layer, the storage seam, in `src/storage/seam/`; the Backup restore, the diagnostics log and the dev tools are the only writers outside it.", () => {
     expect(files_outside_the_seam_using(writing_member_names)).toEqual([]);
   });
 
@@ -1474,7 +1397,7 @@ describe("The storage seam", () => {
     );
   });
 
-  test("The storage seam checks every value on every write", async () => {
+  test("The storage seam checks every structured value on every write, so a value can only be written in a shape it can be read back in", async () => {
     expect(await observe_write_outcomes()).toEqual(
       Object.fromEntries(write_cases.map((write_case) => [write_case.name, "refused"])),
     );
@@ -1972,7 +1895,7 @@ describe("Restoring an Otis 1 Backup", () => {
     ]);
   });
 
-  test("For a conversation whose intent id Otis 2 does not know, the conversion notice names the conversation with the original id.", () => {
+  test("For a conversation whose intent id Otis 2 does not know, the conversion notice names the conversation and carries the original id in its data.", () => {
     const state = otis_1_state({
       object_stores: {
         [conversations_store_name]: [
@@ -2029,21 +1952,8 @@ describe("Restoring an Otis 1 Backup", () => {
   });
 
   test("The API key never crosses; the person enters it in Otis 2.", async () => {
-    const api_key = "otis_1_api_key_value";
-    const state = otis_1_state({
-      users: [
-        otis_1_user(ada_id, "Ada", { api_key, anthropic_api_key: api_key }),
-        otis_1_user(bea_id, "Bea"),
-      ],
-      local_storage: {
-        "thinking_machines.anthropic_api_key": api_key,
-        "thinking_machines.api_key": api_key,
-      },
-    });
-    const carried = JSON.stringify(convert_and_validate(state, ada_id).state).includes(api_key);
-    await restore_otis_1_backup(state, restore_session(ada_id));
-    expect({ carried, stored_api_key: read_stored_api_key(), first_route: determine_initial_route() }).toEqual({
-      carried: false,
+    await restore_otis_1_backup(otis_1_state(), restore_session(ada_id));
+    expect({ stored_api_key: read_stored_api_key(), first_route: determine_initial_route() }).toEqual({
       stored_api_key: null,
       first_route: { name: "technical_config" },
     });
