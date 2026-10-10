@@ -33,6 +33,8 @@ Read exactly one file, `<document_path>`, in full. Read no other file: not the c
 - A sentence that describes what the app is made of, which tools build it, or where its files live, and a sentence that advises a maintainer, give no item.
   - Wrong: "The bundle carries fflate, the zip library behind the Backup."
   - Wrong: "Adding a locale touches the `Locale_id` union, the locale options, and the catalog."
+- A sentence that names a module, an import, a stylesheet, a constructor or a file as the way a thing is built gives no item.
+  - Wrong: "The world's stylesheets are injected into the shadow root as inline imports."
 - A sentence about a console helper, a function typed into the browser console under the name `otis`, gives no item.
 - A behaviour of the screen, a notice shown, a control enabled, a field cleared, is an item like any other. What a test can reach is the test-writer's judgement, not yours.
 - One item per behaviour. A sentence of the document that states two behaviours gives two items.

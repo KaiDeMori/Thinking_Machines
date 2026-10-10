@@ -32,7 +32,7 @@ Each world owns its panels: `M` toggles the Meadow panel, `C` the Clouds panel, 
 
 Source folders: `src/thinking_visuals/`, `src/storage/`.
 
-A custom style is one record in the IndexedDB store `custom_styles`: `style_id`, `world_id`, `display_name`, the optional `hotkey`, `created_at`, the emblem as an embedded Blob, and `settings`, the world's flat settings object, stored opaque. Shipped styles are the worlds' presets in code and are not stored; the cache marks every saved style as custom. Over the store sits an in-memory cache: `load_custom_styles` reads every record at boot and replaces the held set, every reader afterwards is synchronous, and the shelf re-renders when the set changes. A style saved in the dev gallery goes to the same store.
+A custom style is one record in the IndexedDB store `custom_styles`: `style_id`, `world_id`, `display_name`, the optional `hotkey`, `created_at`, the emblem as an embedded Blob, and `settings`, the world's flat settings object, stored opaque. Shipped styles are the worlds' presets in code and are not stored; the cache marks every saved style as custom. Over the store sits an in-memory cache: `load_custom_styles` reads every record at boot and replaces the held set, every reader afterwards is synchronous, and the shelf re-renders when the set changes.
 
 The emblem is painted offline from the settings and a seed, 128 pixels square, never from the live scene: one painter per world, with the WebGL world reusing the fractal painter since its settings are a superset. It is stored as a WebP Blob. Recognition over fidelity.
 
@@ -44,16 +44,10 @@ A world runs under a style context, shipped or a custom style's id. New saves th
 
 Source folder: `src/thinking_visuals/visuals/`.
 
-Each cloud world encapsulates its scene in an open shadow root, so document CSS cannot match inside and the world renders the same in the app, the gallery and the probe. The world's stylesheets are injected into the shadow root as inline imports; they reference no theme tokens and pin the inherited properties on the host. Themes are app-only and reach no world.
+Each cloud world encapsulates its scene in an open shadow root, so document CSS cannot match inside. The world's stylesheets are injected into the shadow root as inline imports; they reference no theme tokens and pin the inherited properties on the host. Themes are app-only and reach no world.
 
 ## The performance hint and the WebGL notice
 
 Source folder: `src/thinking_visuals/`.
 
 Every cloud world carries an in-scene performance hint, a 🥵 badge in the top-right corner driven by frame-rate sampling with hysteresis, which opens its explanation on click, and a frame-rate readout while a settings panel is open. The WebGL world reports its one dependency instead of probing for it: the renderer fires the context state it already knows, ready, unavailable or lost, and the world answers with a quiet notice card at the top of the sky, writes one diagnostics log entry, and keeps the sky and the meadow running under the notice, so a machine without WebGL sees the scene minus the clouds and a sentence saying why. The shelf button stays unconditional.
-
-## The dev gallery and the probe
-
-Source folder: `src/dev/`.
-
-The gallery models worlds, settings and scene: worlds are categories, their shipped styles start scenes, tuning persists per style across resets and reloads, and Copy JSON exports the full settings registry. A bare probe page stays for isolated frame-rate measurement. Both are dev-only and carry their own styling.

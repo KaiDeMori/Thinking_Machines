@@ -15,7 +15,8 @@ Tracks the rewrite of the files under `documentation/`, one file at a time, and 
 
 ## Work for the code phase
 
-- The description of `person_information_write` passes the refusal classifier on Fable with the two adjectives of its first sentence; a plainer tail for that sentence would move it further from the threshold, checked with the probe's candidate form. The description and the probe stay out of a Fable session, so the item waits for the user or an Opus session. Direction: the description states the call's effect on storage and its one error, and nothing about the content or how it reaches Otis, since the recall message and `otis/notebook_stance.md` carry both in system text; the probe runs on the full request.
+- A turn that fails while the person is elsewhere never shows its failure: the Conversation page that was left keeps following the turn in `follow_registered_turn`, renders the failure into its detached elements and dismisses it, so the page the person returns to opens idle. `documentation/experience/thinking_time.md` states that the failure shows once, on return; the test of that sentence in `tests/experience/thinking_time.test.ts` is an expected failure until the fix.
+- The frame line of `conversation_history_search` reads "Capped:" and lists its caps when nothing was cut, where `conversation_history_overview` and `conversation_history_read` read "Capped, but nothing was cut". `documentation/experience/conversation_history.md` states that the frame line says whether a cap cut anything; the test of that sentence is an expected failure until the fix.
 
 ## Root
 

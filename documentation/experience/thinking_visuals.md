@@ -6,7 +6,7 @@ The thinking visuals are the scenes the person can step into while Otis thinks. 
 
 Source folder: `src/thinking_visuals/`.
 
-The catalog holds the shelf's worlds in `thinking_visuals`, in shelf order, and the parked ones in `parked_thinking_visuals`. A parked world is reachable in the dev gallery, and moving its entry into `thinking_visuals` puts it on the shelf.
+The catalog holds the shelf's worlds in `thinking_visuals`, in shelf order, and the parked ones in `parked_thinking_visuals`.
 
 - `blank_screen` — the base visual: a veil in the person's colour, fading in on `start` and out on `finish`, so the page itself is its rest state. Its one control, the colour, sits in the veil's bottom-left corner and fades with it; the colour is stored as the preference `otis_dio_blank_screen_color`. No panel, no styles.
 - `clouds_in_the_sky` — the Bliss-style scene, with the shipped styles Cartoon, Fluffy, Turbulent, and Gooey.
@@ -15,7 +15,6 @@ The catalog holds the shelf's worlds in `thinking_visuals`, in shelf order, and 
 - `animated_typography` — salient words from the conversation's earlier turns, fetched through a thinking-time side-call and animated over the theme background; when no Anthropic API key is stored or the call fails, it shows the bare background. Built; parked out of the shelf.
 - `away` — the theme background and a fixed suggestion to leave entirely. Built; parked out of the shelf; no panel, no styles.
 - `soundscape` — one listening suggestion, fetched through a thinking-time side-call, or a fixed sentence when no Anthropic API key is stored or the call fails. Built; parked out of the shelf.
-- `starfield` — finished in another workspace; parked.
 
 The meadow, hills with growing grass and flowers, is one shared component that grounds every cloud world. The scene starts at an empty hill; grass grows almost imperceptibly; flowers start later and grow slower; both cap into the Completed Scene, which outlasts the clearing sky. Change too slow to watch rewards leaving and returning.
 

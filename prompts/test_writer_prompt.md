@@ -44,6 +44,8 @@ Read `<behaviours_path>` in full first. Then read any file under `src/` you need
 
 - One `describe` per section of the behaviours file, named as the section is named. One `test` per behaviour, named with the behaviour's sentence, shortened to its first clause when it is long, so a failure names the behaviour it broke.
 - The section Shorthands gets no `describe` and no test: its items are definitions, and the behaviours that use them are asserted under their own sections.
+- A section whose behaviours all get no test gets no `describe`, because vitest fails an empty one; its behaviours are listed as not covered.
+- A behaviour is asserted the way a person reaches it. A sequence no person can perform, such as leaving a page before its first render has finished, gets no test; it is a note in the report.
 - A behaviour about a console helper, a function typed into the browser console under the name `otis`, gets no test and is listed as not covered with that reason.
 - One deterministic expected result per test. No `test.skip`, no `test.todo`, no `test.fails`; a behaviour that gets no test is listed as not covered.
 - A test writes the stored state it needs through the code it exercises, and every test starts from a cleared store.

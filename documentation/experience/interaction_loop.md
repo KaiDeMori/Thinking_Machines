@@ -1,6 +1,6 @@
 # The interaction loop
 
-The interaction loop is how a conversation flows, from the intent the person picks on Home to how Otis thinks with them.
+The interaction loop is how a conversation flows, from the intent the person picks on the Conversation start to how Otis thinks with them.
 
 ## The intent buttons
 
@@ -13,9 +13,9 @@ A new conversation begins with a small choice of intents — one of the few plac
 - What is currently on your mind?
 - What do you want to discuss?
 
-They are `learn_about`, `interests`, `on_your_mind`, and `discuss`. "How about music?" (`soundscape`) is the one deliberate topic among the intents, opening the listening space and letting Otis get to know the person as a listener. "Need help with this place?" (`help_with_this_place`) is the one intent whose topic is the app itself rather than something to think about; on its turn, as on every other, Otis carries `read_otis_manual`, the tool that returns the whole manual. All these intents are `available_intents`. Clicking one selects it, and its intent file becomes the intent layer of the system prompt, which shapes how Otis runs this kind of conversation.
+They are `learn_about`, `interests`, `on_your_mind`, and `discuss`. "How about music?" (`soundscape`) is the one deliberate topic among the intents, opening the listening space and letting Otis get to know the person as a listener. "Need help with this place?" (`help_with_this_place`) is the one intent whose topic is the app itself rather than something to think about; on its turn, Otis carries `read_otis_manual`, the tool that returns the whole manual. All these intents are `available_intents`. Clicking one selects it, and its intent file becomes the intent layer of the system prompt, which shapes how Otis runs this kind of conversation.
 
-"What have we talked about?" (`talked_about`) shows once at least one conversation is stored, checked fresh on every render of the page. The check is asynchronous — it counts the stored conversations in IndexedDB — and the page awaits it before it renders any button, so the buttons appear together.
+"What have we talked about?" (`talked_about`) is the intent whose conversation keeps the shelf.
 
 ## The human initiates
 

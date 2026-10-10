@@ -52,7 +52,6 @@ For the person using the app nothing changes. In the repository, every subject d
 - `documentation/Otis_Manual.md`: not a specification. A divergence from a subject document found on the way is corrected in the manual by the main model.
 - Changes to `src/`: every defect the tests find is an item under Work for the code phase, and its fix is its own work after this milestone.
 - The rename of `shown_in_chat` to `on_screen` (`documentation/documentation_rewrite_todo.md`, Work for the code phase): made by the main model before the first step, so that no test file carries the old name.
-- The description of `person_information_write` (`documentation/documentation_rewrite_todo.md`, Work for the code phase): waits for the user or an Opus session, as the item says.
 - The prose under `otis/`: unread by every agent and unchanged.
 - The update path of Otis 2 (`Tasks/Notes/otis_2_update.md`): not built; its tests come with it.
 - A change to what a subject document states: the tests assert the documents as they stand; a change goes through its own milestone, and the tests follow it.

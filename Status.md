@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-`documentation/experience/`: `open`. The platform step is `built`: its four test files run green and `tsc` is clean. The one item under Work for the code phase in `documentation/documentation_rewrite_todo.md`, the description of `person_information_write`, waits for the user or an Opus session.
+`documentation/experience/`: `open`. The first run's files are judged and the judging is written: the documents are edited, the findings that are the code's are items under Work for the code phase in `documentation/documentation_rewrite_todo.md`, and `tests/experience/thinking_time.test.ts` is built with one expected failure. The behaviours and test files of the edited documents are deleted and are written anew by a second run on the user's "ultracode"; after it, the main model reads the files against each other, deletes the tests that assert the repository, and closes the step. The platform step is `built`: its four test files run green and `tsc` is clean.
 
 ## Release of Otis 2
 

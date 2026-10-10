@@ -62,7 +62,7 @@ The router mounts the fixed actions before each page renders, so a page's own ac
 - top-left — **Home**, on every page except Home, onboarding and preload, and on the technical configuration only while the onboarding completion flag is set, so a person inside onboarding reaches Home only through the meeting's forward step. From Conversation start and the Conversation it also clears the active conversation's id; the unsent prompt stays with its conversation.
 - top-right — **Configuration**, on Home and on the configuration sub-pages, never on the hub itself; on the technical configuration under the same condition as Home. On the Conversation the corner holds **Sort conversation** instead, appended by the page and shown while no turn is in flight, no reply waits behind Show me, and at least one complete turn exists.
 - bottom-right — the **forward step**: the one action that moves the current page on, labelled per page (Continue, Take a seat), placed through `place_forward_step`.
-- bottom-centre — **Show me** with the state line above it, on the Conversation while a turn is thinking or ready.
+- bottom-centre — the state line, and **Show me** beneath it once the reply is ready, on the Conversation while a turn is thinking or ready.
 - bottom-left — **Wide** / **Narrow**, on Conversation start and the Conversation: the column-width toggle.
 
 Three pages are wider than the reading column: Home's shelf, the two-column Appearance layout, and the conversation pages under the Wide preference. Home and Appearance are fixed page layouts; the conversation pages follow the preference (Column width and prompt box size).
@@ -98,7 +98,7 @@ stateDiagram-v2
     complete --> [*]
 ```
 
-The unsent prompt belongs to its conversation and survives navigation, a reload and a failed turn; only the commit of the turn that sent it removes it. A turn in flight is not stored: a failure shows transiently and leaves the text in the prompt box, and a reload in flight ends the turn, with nothing re-sent on load. A turn left in `ready_to_reveal` resumes straight to the Show-me gate.
+The unsent prompt belongs to its conversation: a saved one is there again after navigation, after a reload and after a failed turn, and the commit of the turn that sent it removes it. A turn in flight is not stored: a failure shows transiently and leaves the text in the prompt box, and a reload in flight ends the turn, with nothing re-sent on load. A turn left in `ready_to_reveal` resumes straight to the Show-me gate.
 
 ## Conversation
 
@@ -114,7 +114,7 @@ Between the heading and the flip controls, the conversation's title and category
 
 On every page, the prompt the reply answers stands above it: the turn's own `user_prompt`, verbatim and as plain text, since a prompt was never authored as markdown, and above the text the names of the documents the prompt was sent with, read from the turn's transcript (`document_titles_of_transcript`). The box opens collapsed on every page. Collapsed, the whole prompt runs as one line, cut with an ellipsis where text is hidden. A chevron at the box's top-right corner toggles it; it is always shown, also for a prompt that fits on one line, and only the chevron toggles the box, so selecting text in the prompt leaves it as it is. Expanded, the person's line breaks return and the box grows with the prompt up to a fixed height, scrolling beyond it.
 
-Every page is written through one function, so the flip view and the reveal moment cannot drift apart. Home is the way out of a conversation: the fixed action clears the active conversation's id and leaves the unsent prompt in place. The page itself leaves for the technical configuration when no API key is stored once it has rendered a settled turn (`API_key_entry_needed`): it deactivates a running thinking visual first and keeps the active conversation's id, so a successful test reopens the conversation with its unsent prompt. A page the person has left is detached from the document and renders nothing more. Sort conversation opens the taxonomy dialog, described with the conversation history.
+Every page is written through one function, so the flip view and the reveal moment cannot drift apart. Home is the way out of a conversation: the fixed action clears the active conversation's id and leaves the unsent prompt in place. The page itself leaves for the technical configuration when no API key is stored once it has rendered a settled turn (`API_key_entry_needed`): it deactivates a running thinking visual first and keeps the active conversation's id, so a successful test reopens the conversation with its unsent prompt. A page the person has left is detached from the document, and a reply that arrives after they left changes nothing. Sort conversation opens the taxonomy dialog, described with the conversation history.
 
 ### Focus
 
