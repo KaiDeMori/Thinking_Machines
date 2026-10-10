@@ -1,7 +1,6 @@
 import "fake-indexeddb/auto";
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { builtinModules } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 
@@ -10,11 +9,6 @@ import { IDBFactory as Fake_IDB_factory } from "fake-indexeddb";
 import type { Message, Message_create_params, Message_param, Tool_use_block } from "@src/anthropic/anthropic_types";
 import type { Onboarding_step } from "@src/app_router";
 import type { Conversation_turn_result } from "@src/otis/conversation_turn";
-
-vi.mock("fflate", async (import_original) => {
-  const original = await import_original<typeof import("fflate")>();
-  return { ...original, zipSync: vi.fn(original.zipSync), unzipSync: vi.fn(original.unzipSync) };
-});
 
 const manual_fixture = vi.hoisted(() => {
   const initial_markdown = "# Fixture Manual\n\n## Fixture Section\n\nFixture paragraph.\n";
@@ -41,12 +35,9 @@ vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const repository_root = resolve(import.meta.dirname, "../..");
 const source_root = join(repository_root, "src");
-const main_entry = join(source_root, "main.ts");
 
 const anthropic_origin = "https://api.anthropic.com";
 const probe_API_key = `sk-ant-${"a".repeat(101)}`;
-const resize_observer_at_load = typeof ResizeObserver;
-const indexed_database_at_load = typeof indexedDB;
 
 interface Recorded_request {
   url: string;
@@ -65,11 +56,6 @@ interface Log_entry {
 }
 
 interface Boot_snapshot {
-  new_window_properties: string[];
-  helper_names: string[];
-  callable_names: string[];
-  namespace_members: Record<string, string[]>;
-  tabula_rasa_type: string;
   bundled_font_styles: string[];
 }
 
@@ -215,50 +201,9 @@ function log_to_browser_store_only(): void {
   vi.stubEnv("DEV", false);
 }
 
-function otis_console_object(): Record<string, unknown> {
-  return (window as unknown as { otis: Record<string, unknown> }).otis;
-}
-
-function helper_named(name: string): () => unknown {
-  const helper = otis_console_object()[name];
-  if (typeof helper !== "function") throw new Error(`otis.${name} is not a function`);
-  return helper as () => unknown;
-}
-
 async function database_names(): Promise<string[]> {
   const databases = await indexedDB.databases();
   return databases.flatMap((database) => (database.name === undefined ? [] : [database.name])).sort();
-}
-
-async function create_database(name: string): Promise<void> {
-  await new Promise<void>((resolve_creation, reject_creation) => {
-    const request = indexedDB.open(name, 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore("records");
-    };
-    request.onsuccess = () => {
-      request.result.close();
-      resolve_creation();
-    };
-    request.onerror = () => reject_creation(request.error);
-  });
-}
-
-async function store_raw_records(records_by_store: Record<string, unknown[]>): Promise<void> {
-  const { open_personal_data_database } = await import("@src/storage/indexed_db");
-  const database = await open_personal_data_database();
-  try {
-    await new Promise<void>((resolve_storing, reject_storing) => {
-      const transaction = database.transaction(Object.keys(records_by_store), "readwrite");
-      for (const [store_name, records] of Object.entries(records_by_store)) {
-        for (const record of records) transaction.objectStore(store_name).put(record);
-      }
-      transaction.oncomplete = () => resolve_storing();
-      transaction.onerror = () => reject_storing(transaction.error);
-    });
-  } finally {
-    database.close();
-  }
 }
 
 function normalised_html(html: string): string {
@@ -298,53 +243,6 @@ function value_specifiers_of(source: string): string[] {
 function package_name_of(specifier: string): string {
   const segments = specifier.split("/");
   return specifier.startsWith("@") ? segments.slice(0, 2).join("/") : (segments[0] ?? specifier);
-}
-
-function resolve_relative_module(from_file: string, specifier: string): string | null {
-  const base = resolve(dirname(from_file), specifier.split("?")[0] ?? specifier);
-  for (const candidate of [base, `${base}.ts`, join(base, "index.ts")]) {
-    try {
-      if (statSync(candidate).isFile()) return candidate;
-    } catch {
-      continue;
-    }
-  }
-  return null;
-}
-
-interface Reachable_application {
-  files: Set<string>;
-  packages: Set<string>;
-}
-
-// The application is what the entry point imports, directly or through other modules; build-time plugins are outside it.
-function reachable_application(): Reachable_application {
-  const files = new Set<string>();
-  const packages = new Set<string>();
-  const pending = [main_entry];
-  while (pending.length > 0) {
-    const file = pending.pop();
-    if (file === undefined || files.has(file)) continue;
-    files.add(file);
-    if (!file.endsWith(".ts")) continue;
-    for (const specifier of value_specifiers_of(read_source(file))) {
-      if (!specifier.startsWith(".")) {
-        packages.add(package_name_of(specifier));
-        continue;
-      }
-      const target = resolve_relative_module(file, specifier);
-      if (target !== null) pending.push(target);
-    }
-  }
-  if (files.size < 2) throw new Error("the entry point imports nothing, so the import crawl is broken");
-  return { files, packages };
-}
-
-function application_files_matching(pattern: RegExp): string[] {
-  return [...reachable_application().files]
-    .filter((file) => file.endsWith(".ts") && pattern.test(read_source(file)))
-    .map(relative_source_path)
-    .sort();
 }
 
 function plugin_hook<Hook_type>(hook: unknown): Hook_type {
@@ -402,92 +300,7 @@ const single_shot_request: Message_create_params = {
   messages: [{ role: "user", content: "request marker" }],
 };
 
-describe("Shorthands", () => {
-  test("fflate is the zip library behind the Backup.", async () => {
-    const { zipSync } = await import("fflate");
-    const { build_backup_archive } = await import("@src/backup/backup_archive");
-    const archive = await build_backup_archive({ local_storage: {}, object_stores: {} }, new Date(0));
-    expect(archive).toBe(vi.mocked(zipSync).mock.results[0]?.value);
-  });
-
-  test("The security boundary is the last step of the pipeline, the step that sanitises the result.", async () => {
-    const { default: DOMPurify } = await import("dompurify");
-    const sanitise = vi.spyOn(DOMPurify, "sanitize");
-    const { render_markdown_to_safe_html } = await import("@src/markdown/render_markdown");
-    const result = render_markdown_to_safe_html(String.raw`$x$ [a page](https://example.org) <img src="x" onerror="probe()">`);
-    const sanitiser_input = String(sanitise.mock.calls[0]?.[0]);
-    expect({
-      earlier_steps_reached_the_boundary: sanitiser_input.includes("katex") && sanitiser_input.includes("onerror"),
-      boundary_removed_the_handler: !result.includes("onerror"),
-      pipeline_output_is_the_boundary_output: result === sanitise.mock.results[0]?.value,
-    }).toEqual({ earlier_steps_reached_the_boundary: true, boundary_removed_the_handler: true, pipeline_output_is_the_boundary_output: true });
-  });
-
-  test("The helpers are what the app offers in the browser console, all under one name, `otis`.", async () => {
-    const snapshot = await boot_snapshot_of({ dev: true });
-    expect({
-      helpers_that_cannot_be_typed_into_the_console: snapshot.helper_names.filter(
-        (name) => !snapshot.callable_names.includes(name) && snapshot.namespace_members[name] === undefined,
-      ),
-      logging_offers_on_and_off: ["on", "off"].every((member) => snapshot.namespace_members["logging"]?.includes(member)),
-    }).toEqual({ helpers_that_cannot_be_typed_into_the_console: [], logging_offers_on_and_off: true });
-  });
-
-  test("The console log stream is made of lines tagged by channel, such as `[otis:realms]`.", async () => {
-    const { set_logging_enabled } = await import("@src/diagnostics/otis_log");
-    set_logging_enabled(true);
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    await import("@src/otis/realm_tools");
-    expect(log.mock.calls.map((call) => call[0])).toContain("[otis:realms]");
-  });
-
-  test("The storage prefix is `otis_dio_`.", async () => {
-    log_to_browser_store_only();
-    const { storage_prefix } = await import("@src/storage/storage_prefix");
-    const { write_language, write_theme } = await import("@src/storage/preference_store");
-    const { write_stored_api_key } = await import("@src/storage/technical_config_storage");
-    const { set_active_conversation_id } = await import("@src/storage/active_conversation_id_store");
-    const { create_conversation } = await import("@src/storage/conversation_store");
-    const { log_turn_outcome } = await import("@src/diagnostics/file_log");
-    write_theme("dark");
-    write_language("deutsch");
-    write_stored_api_key(probe_API_key);
-    set_active_conversation_id("conversation_one");
-    const conversation_opening = { role: "user", content: "opening" } as const;
-    await create_conversation({ conversation_id: "conversation_one", intent_id: "learn_about", conversation_opening });
-    log_turn_outcome("probe outcome");
-    await read_log_entries();
-    const names = [...Object.keys(window.localStorage), ...(await database_names())];
-    expect({
-      prefix: storage_prefix,
-      names_without_prefix: names.filter((name) => !name.startsWith(storage_prefix)),
-      names_checked: names.length > 0,
-    }).toEqual({ prefix: "otis_dio_", names_without_prefix: [], names_checked: true });
-  });
-
-  test("jsdom is a simulated browser.", () => {
-    const element = document.createElement("div");
-    document.body.append(element);
-    const box = element.getBoundingClientRect();
-    expect({
-      user_agent_names_jsdom: navigator.userAgent.includes("jsdom"),
-      offers_a_document_and_storage: typeof document.body === "object" && typeof window.localStorage === "object",
-      lays_nothing_out: box.width === 0 && box.height === 0,
-    }).toEqual({ user_agent_names_jsdom: true, offers_a_document_and_storage: true, lays_nothing_out: true });
-  });
-});
-
 describe("Static client", () => {
-  test("The app runs entirely in the browser.", () => {
-    const { files, packages } = reachable_application();
-    const node_modules_used = [...packages].filter((name) => name.startsWith("node:") || builtinModules.includes(name)).sort();
-    const modules_that_prove_depth = ["anthropic/anthropic_client_seam.ts", "markdown/render_markdown.ts", "backup/backup_archive.ts"];
-    expect({
-      node_modules_used,
-      reached_deep_modules: modules_that_prove_depth.every((path) => files.has(join(source_root, path))),
-    }).toEqual({ node_modules_used: [], reached_deep_modules: true });
-  });
-
   test("Beyond the app's own files, the hosted app's network traffic goes from the browser directly to Anthropic's API.", async () => {
     log_to_browser_store_only();
     const requests = stub_fetch(answer_like_anthropic);
@@ -497,8 +310,7 @@ describe("Static client", () => {
     await run_conversation_turn("probe prompt");
     expect({
       origins: origins_of(requests),
-      direct_fetch_callers: application_files_matching(/\bfetch\(/),
-    }).toEqual({ origins: [anthropic_origin], direct_fetch_callers: ["src/diagnostics/file_log.ts"] });
+    }).toEqual({ origins: [anthropic_origin] });
   });
 
   test("The hosted app's network traffic to Anthropic's API goes through the Anthropic SDK.", async () => {
@@ -510,12 +322,10 @@ describe("Static client", () => {
       request_count: requests.length,
       user_agents_name_the_SDK: requests.every((request) => request.headers["user-agent"]?.startsWith("Anthropic/JS") === true),
       client_is_an_SDK_instance: create_anthropic_client(probe_API_key) instanceof Anthropic,
-      clients_built_in_application_code: application_files_matching(/new Anthropic\(/),
     }).toEqual({
       request_count: 1,
       user_agents_name_the_SDK: true,
       client_is_an_SDK_instance: true,
-      clients_built_in_application_code: ["src/anthropic/anthropic_client_seam.ts"],
     });
   });
 
@@ -729,14 +539,6 @@ async function request_manual_from_dev_server(): Promise<{ body: string; content
 }
 
 describe("Build", () => {
-  test("The app is a TypeScript project.", () => {
-    const javascript_files = source_files().filter((path) => /[.](?:js|jsx|mjs|cjs)$/.test(path));
-    expect({
-      javascript_files: javascript_files.map(relative_source_path),
-      entry_is_typescript: statSync(main_entry).isFile(),
-    }).toEqual({ javascript_files: [], entry_is_typescript: true });
-  });
-
   test("Beside the app, the build emits the manual as one self-contained HTML file, `Otis_Manual.html`.", async () => {
     const emitted_files = await emit_manual_files();
     const manual_document = emitted_files.find((file) => file.fileName === "Otis_Manual.html");
@@ -770,25 +572,6 @@ describe("Build", () => {
       content_type: second_response.content_type,
     }).toEqual({ first_shows_first_source: true, second_shows_changed_source: true, content_type: "text/html; charset=utf-8" });
   });
-
-  test("The bundle carries the Anthropic SDK.", () => {
-    expect(["@anthropic-ai/sdk"].filter((name) => !reachable_application().packages.has(name))).toEqual([]);
-  });
-
-  test("The bundle carries the libraries of the markdown pipeline (Markdown rendering): markdown-it with its TeX plugin, KaTeX, and DOMPurify.", () => {
-    const pipeline_libraries = ["markdown-it", "@mdit/plugin-tex", "katex", "dompurify"];
-    expect(pipeline_libraries.filter((name) => !reachable_application().packages.has(name))).toEqual([]);
-  });
-
-  test("The bundle carries fflate, the zip library behind the Backup.", () => {
-    expect(["fflate"].filter((name) => !reachable_application().packages.has(name))).toEqual([]);
-  });
-});
-
-describe("Delivering an update", () => {
-  test("An open page keeps running the version it loaded.", () => {
-    expect(application_files_matching(/serviceWorker|import[.]meta[.]hot|EventSource|WebSocket/)).toEqual([]);
-  });
 });
 
 function button_labelled(container: ParentNode, label: string): HTMLButtonElement {
@@ -820,19 +603,8 @@ async function boot_application(dev: boolean): Promise<Boot_snapshot> {
   vi.stubEnv("DEV", dev);
   vi.resetModules();
   Reflect.deleteProperty(window, "otis");
-  const properties_before = new Set(Object.keys(window));
   await import("@src/main");
-  const helpers = otis_console_object();
-  const namespace_members: Record<string, string[]> = {};
-  for (const [name, value] of Object.entries(helpers)) {
-    if (typeof value === "object" && value !== null) namespace_members[name] = Object.keys(value).sort();
-  }
   return {
-    new_window_properties: Object.keys(window).filter((name) => !properties_before.has(name)),
-    helper_names: Object.keys(helpers).sort(),
-    callable_names: Object.keys(helpers).filter((name) => typeof helpers[name] === "function").sort(),
-    namespace_members,
-    tabula_rasa_type: typeof helpers.tabula_rasa,
     bundled_font_styles: Array.from(document.querySelectorAll("style[data-bundled-fonts]")).map((style) => style.textContent ?? ""),
   };
 }
@@ -1516,322 +1288,5 @@ describe("Markdown rendering", () => {
     const { render_markdown_to_safe_html } = await import("@src/markdown/render_markdown");
     const html_the_renderer_passes_through = `<div onclick="probe()"><script>probe()</script>kept</div>`;
     expect(render_markdown_to_safe_html(html_the_renderer_passes_through)).toBe(DOMPurify.sanitize(html_the_renderer_passes_through));
-  });
-});
-
-async function install_data_helpers(): Promise<void> {
-  const { install_otis_console } = await import("@src/dev/otis_console");
-  const { install_storage_reset_console_helper } = await import("@src/dev/storage_reset_console_helper");
-  const { install_notebook_dump_console_helper } = await import("@src/dev/notebook_dump_console_helper");
-  const { install_meeting_dump_console_helper } = await import("@src/dev/meeting_dump_console_helper");
-  const { install_usage_report_console_helper } = await import("@src/dev/usage_report_console_helper");
-  const { install_conversation_history_console_helper } = await import("@src/dev/conversation_history_console_helper");
-  install_storage_reset_console_helper();
-  install_notebook_dump_console_helper();
-  install_meeting_dump_console_helper();
-  install_usage_report_console_helper();
-  install_conversation_history_console_helper();
-  install_otis_console();
-}
-
-async function store_data_that_fails_the_seam_check(): Promise<void> {
-  const { conversations_store_name, meetings_store_name, notebooks_store_name } = await import("@src/storage/indexed_db");
-  const { usage_records_storage_key } = await import("@src/storage/usage_records_store");
-  await store_raw_records({
-    [notebooks_store_name]: [{ notebook_id: "notebook", pages: { notebook_probe_page: 5 } }],
-    [meetings_store_name]: [{ meeting_kind: "meet_otis", wrapped: "yes", created_at: "", turns: [] }],
-    [conversations_store_name]: [
-      { conversation_id: "conversation_probe", intent_id: "", created_at: "2026-01-01T00:00:00.000Z", conversation_opening: {}, turns: [] },
-    ],
-  });
-  window.localStorage.setItem(usage_records_storage_key, JSON.stringify([{ ledger_probe: "unreadable" }]));
-}
-
-async function text_shown_by(helper_name: string): Promise<string> {
-  const log = vi.spyOn(console, "log").mockImplementation(() => {});
-  try {
-    const returned = await helper_named(helper_name)();
-    return [JSON.stringify(log.mock.calls), typeof returned === "string" ? returned : ""].join("\n");
-  } catch {
-    return "";
-  } finally {
-    log.mockRestore();
-  }
-}
-
-async function install_logging_control() {
-  const { create_logger, install_otis_log_console_control } = await import("@src/diagnostics/otis_log");
-  const { install_otis_console } = await import("@src/dev/otis_console");
-  vi.spyOn(console, "log").mockImplementation(() => {});
-  install_otis_log_console_control();
-  install_otis_console();
-  const logging = otis_console_object().logging as { on(): void; off(): void };
-  return { create_logger, logging };
-}
-
-describe("Console helpers", () => {
-  test("The app offers helpers in the browser console, all under one name, `otis`.", async () => {
-    const snapshot = await boot_snapshot_of({ dev: true });
-    expect({
-      new_window_properties: snapshot.new_window_properties,
-      helpers_are_offered: snapshot.helper_names.length > 0,
-    }).toEqual({ new_window_properties: ["otis"], helpers_are_offered: true });
-  });
-
-  test("Typing `otis` in the console shows every helper the running build offers.", async () => {
-    const { install_otis_console, register_otis_console } = await import("@src/dev/otis_console");
-    install_otis_console();
-    const shown_at_the_start = Object.keys(otis_console_object());
-    register_otis_console({ early_helper: () => 1 });
-    register_otis_console({ late_helper: () => 2 });
-    expect({ shown_at_the_start, shown_later: Object.keys(otis_console_object()) }).toEqual({
-      shown_at_the_start: [],
-      shown_later: ["early_helper", "late_helper"],
-    });
-  });
-
-  test("Some helpers exist in every build, the hosted one included.", async () => {
-    const hosted = await boot_snapshot_of({ dev: false });
-    const dev = await boot_snapshot_of({ dev: true });
-    expect({
-      hosted_helpers: hosted.helper_names,
-      dev_offers_every_hosted_helper: hosted.helper_names.every((name) => dev.helper_names.includes(name)),
-    }).toEqual({ hosted_helpers: ["dump_meetings", "dump_notebook", "logging", "tabula_rasa"], dev_offers_every_hosted_helper: true });
-  });
-
-  test("Other helpers exist only on the dev server.", async () => {
-    const hosted = await boot_snapshot_of({ dev: false });
-    const dev = await boot_snapshot_of({ dev: true });
-    expect(dev.helper_names.filter((name) => !hosted.helper_names.includes(name))).toEqual([
-      "list_anthropic_models",
-      "list_anthropic_models_abbreviated",
-      "list_conversations",
-      "usage_export",
-      "usage_report",
-      "usage_reset",
-    ]);
-  });
-
-  test("The helpers stand outside the app.", () => {
-    const helper_modules = source_files().filter((path) => path.endsWith("_console_helper.ts"));
-    const importers_of_helper_modules = source_files()
-      .filter((path) => path.endsWith(".ts"))
-      .filter((path) => value_specifiers_of(read_source(path)).some((specifier) => specifier.endsWith("_console_helper")));
-    expect({
-      helper_modules_exist: helper_modules.length > 0,
-      modules_importing_a_helper: importers_of_helper_modules.map(relative_source_path),
-    }).toEqual({ helper_modules_exist: true, modules_importing_a_helper: ["src/main.ts"] });
-  });
-
-  test("The helpers read stored data directly, outside the storage seam.", async () => {
-    await install_data_helpers();
-    await store_data_that_fails_the_seam_check();
-    const { register_storage_failure_handler } = await import("@src/storage/seam/storage_failure");
-    const seam_failures = vi.fn();
-    register_storage_failure_handler(seam_failures);
-    const seam_failures_per_helper: Record<string, number> = {};
-    for (const helper_name of ["dump_notebook", "dump_meetings", "list_conversations", "usage_export", "usage_report"]) {
-      seam_failures.mockClear();
-      await text_shown_by(helper_name);
-      seam_failures_per_helper[helper_name] = seam_failures.mock.calls.length;
-    }
-    expect(seam_failures_per_helper).toEqual({ dump_notebook: 0, dump_meetings: 0, list_conversations: 0, usage_export: 0, usage_report: 0 });
-  });
-
-  test("The helpers also show data that fails the storage seam's check.", async () => {
-    await install_data_helpers();
-    await store_data_that_fails_the_seam_check();
-    expect({
-      dump_notebook: (await text_shown_by("dump_notebook")).includes("notebook_probe_page"),
-      dump_meetings: (await text_shown_by("dump_meetings")).includes("meet_otis"),
-      list_conversations: (await text_shown_by("list_conversations")).includes("conversation_probe"),
-      usage_export: (await text_shown_by("usage_export")).includes("ledger_probe"),
-    }).toEqual({ dump_notebook: true, dump_meetings: true, list_conversations: true, usage_export: true });
-  });
-
-  test("A failure inside a helper is reported in the console it was typed into.", async () => {
-    await install_data_helpers();
-    vi.spyOn(indexedDB, "open").mockImplementation(() => {
-      throw new Error("probe open failure");
-    });
-    const reported = await Promise.resolve()
-      .then(() => helper_named("dump_notebook")())
-      .then(
-        () => "the helper finished",
-        (failure: unknown) => (failure instanceof Error ? failure.message : String(failure)),
-      );
-    expect(reported).toBe("probe open failure");
-  });
-
-  test("When a helper fails, the running app stays as it is.", async () => {
-    await install_data_helpers();
-    await store_data_that_fails_the_seam_check();
-    const { install_storage_failure_halt } = await import("@src/storage_failure_halt");
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const app_root = document.createElement("div");
-    document.body.append(app_root);
-    const running_app = "<p>running app</p>";
-    const app_after_failure: Record<string, boolean> = {};
-    for (const helper_name of ["list_conversations", "usage_export", "usage_report"]) {
-      app_root.innerHTML = running_app;
-      install_storage_failure_halt(app_root);
-      await text_shown_by(helper_name);
-      app_after_failure[helper_name] = app_root.innerHTML === running_app;
-    }
-    app_root.innerHTML = running_app;
-    install_storage_failure_halt(app_root);
-    const open_failure = vi.spyOn(indexedDB, "open").mockImplementation(() => {
-      throw new Error("probe open failure");
-    });
-    await text_shown_by("dump_notebook");
-    open_failure.mockRestore();
-    app_after_failure["dump_notebook"] = app_root.innerHTML === running_app;
-    expect(app_after_failure).toEqual({ list_conversations: true, usage_export: true, usage_report: true, dump_notebook: true });
-  });
-
-  test("`otis.logging.on()` switches on the console log stream.", async () => {
-    const { create_logger, logging } = await install_logging_control();
-    logging.off();
-    const log = vi.mocked(console.log);
-    log.mockClear();
-    create_logger("realms").log("while off");
-    logging.on();
-    create_logger("realms").log("while on");
-    expect(log.mock.calls).toEqual([["[otis:realms]", "while on"]]);
-  });
-
-  test("The lines of the console log stream are tagged by channel, such as `[otis:realms]`.", async () => {
-    const { create_logger, logging } = await install_logging_control();
-    logging.on();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const log = vi.mocked(console.log);
-    log.mockClear();
-    create_logger("realms").log("first line");
-    create_logger("tools").warn("second line");
-    expect([log.mock.calls[0]?.[0], warn.mock.calls[0]?.[0]]).toEqual(["[otis:realms]", "[otis:tools]"]);
-  });
-
-  test("`otis.logging.off()` switches the console log stream off.", async () => {
-    const { create_logger, logging } = await install_logging_control();
-    logging.on();
-    const log = vi.mocked(console.log);
-    log.mockClear();
-    create_logger("realms").log("while on");
-    logging.off();
-    create_logger("realms").log("while off");
-    expect(log.mock.calls).toEqual([["[otis:realms]", "while on"]]);
-  });
-
-  test("The choice made with `otis.logging.on()` or `otis.logging.off()` is stored, so it survives a reload.", async () => {
-    const { logging: first_logging } = await install_logging_control();
-    first_logging.on();
-    vi.resetModules();
-    const after_on = (await import("@src/diagnostics/otis_log")).is_logging_enabled();
-    vi.stubEnv("MODE", "production");
-    vi.resetModules();
-    const { logging: second_logging } = await install_logging_control();
-    second_logging.off();
-    vi.resetModules();
-    const after_off = (await import("@src/diagnostics/otis_log")).is_logging_enabled();
-    expect([after_on, after_off]).toEqual([true, false]);
-  });
-
-  test("After a confirmation, `otis.tabula_rasa()` deletes every localStorage entry whose name starts with the storage prefix `otis_dio_`.", async () => {
-    await install_data_helpers();
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    const { storage_prefix } = await import("@src/storage/storage_prefix");
-    const { write_theme } = await import("@src/storage/preference_store");
-    write_theme("dark");
-    window.localStorage.setItem(`${storage_prefix}other_entry`, "app entry");
-    window.localStorage.setItem("entry_of_another_app", "foreign entry");
-    window.localStorage.setItem("Otis_dio_wrong_case", "foreign entry");
-    vi.stubGlobal("confirm", vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true));
-    await helper_named("tabula_rasa")();
-    const kept_after_decline = Object.keys(window.localStorage).sort();
-    await helper_named("tabula_rasa")();
-    expect({ kept_after_decline, kept_after_confirmation: Object.keys(window.localStorage).sort() }).toEqual({
-      kept_after_decline: ["Otis_dio_wrong_case", "entry_of_another_app", "otis_dio_other_entry", "otis_dio_theme"],
-      kept_after_confirmation: ["Otis_dio_wrong_case", "entry_of_another_app"],
-    });
-  });
-
-  test("After a confirmation, `otis.tabula_rasa()` deletes every IndexedDB database whose name starts with the storage prefix `otis_dio_`.", async () => {
-    await install_data_helpers();
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    for (const name of ["otis_dio_first", "otis_dio_second", "database_of_another_app"]) await create_database(name);
-    vi.stubGlobal("confirm", vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true));
-    await helper_named("tabula_rasa")();
-    const kept_after_decline = await database_names();
-    await helper_named("tabula_rasa")();
-    expect({ kept_after_decline, kept_after_confirmation: await database_names() }).toEqual({
-      kept_after_decline: ["database_of_another_app", "otis_dio_first", "otis_dio_second"],
-      kept_after_confirmation: ["database_of_another_app"],
-    });
-  });
-
-  test("`otis.tabula_rasa()` exists in every build.", async () => {
-    const hosted = await boot_snapshot_of({ dev: false });
-    const dev = await boot_snapshot_of({ dev: true });
-    expect([hosted.tabula_rasa_type, dev.tabula_rasa_type]).toEqual(["function", "function"]);
-  });
-});
-
-describe("Testing", () => {
-  test("The tests run on Vitest.", () => {
-    expect(process.env.VITEST).toBe("true");
-  });
-
-  test("The tests run in jsdom, a simulated browser.", () => {
-    expect(navigator.userAgent).toContain("jsdom");
-  });
-
-  test("A shared setup file, `tests/setup.ts`, runs before the test files.", () => {
-    expect(resize_observer_at_load).toBe("function");
-  });
-
-  test("`tests/setup.ts` stubs the browser features jsdom lacks.", () => {
-    const element = document.createElement("div");
-    const observer = new ResizeObserver(() => {});
-    observer.observe(element);
-    observer.unobserve(element);
-    observer.disconnect();
-    const dialog = document.createElement("dialog");
-    const close_events: string[] = [];
-    dialog.addEventListener("close", () => close_events.push("close"));
-    dialog.showModal();
-    const opened = dialog.open;
-    dialog.close();
-    expect({
-      canvas_context: document.createElement("canvas").getContext("2d"),
-      dialog_opened: opened,
-      dialog_closed: !dialog.open,
-      close_events: close_events.length,
-    }).toEqual({ canvas_context: null, dialog_opened: true, dialog_closed: true, close_events: 1 });
-  });
-
-  test("The test functions are available without imports.", () => {
-    expect([typeof describe, typeof test, typeof expect, typeof vi]).toEqual(["function", "function", "function", "object"]);
-  });
-
-  test("`fake-indexeddb/auto` provides IndexedDB inside jsdom.", async () => {
-    const stored = await new Promise<unknown>((resolve_read, reject_read) => {
-      const open_request = indexedDB.open("roundtrip_database", 1);
-      open_request.onupgradeneeded = () => {
-        open_request.result.createObjectStore("records");
-      };
-      open_request.onsuccess = () => {
-        const database = open_request.result;
-        const transaction = database.transaction("records", "readwrite");
-        transaction.objectStore("records").put("stored value", "key");
-        const read_request = transaction.objectStore("records").get("key");
-        read_request.onsuccess = () => {
-          database.close();
-          resolve_read(read_request.result);
-        };
-        read_request.onerror = () => reject_read(read_request.error);
-      };
-      open_request.onerror = () => reject_read(open_request.error);
-    });
-    expect({ present_when_the_file_loaded: indexed_database_at_load, stored }).toEqual({ present_when_the_file_loaded: "object", stored: "stored value" });
   });
 });

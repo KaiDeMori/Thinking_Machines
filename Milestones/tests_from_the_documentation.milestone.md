@@ -61,12 +61,14 @@ For the person using the app nothing changes. In the repository, every subject d
 
 ### `documentation/platform/`
 
-State: `open`. Plan: none.
+State: `built`. Plan: none.
 
-The subject documents under `documentation/platform/` get their behaviours files and test files, and every finding of the folder is judged.
+The subject documents under `documentation/platform/` have their behaviours files and test files under `tests/platform/`, every finding of the folder is judged, and the four documents are edited as judged. Documented in `documentation/platform/technology.md`, Testing.
 
-- The first step sets the shape of a behaviours file and a test file; the later steps repeat the prompts of this step unchanged unless its judging changes them.
+- The first step set the shape of a behaviours file and a test file; the later steps repeat the prompts of this step, with the two rules its judging added.
 - The test setup's stubs are facts a behaviours file may rest on; a behaviour that needs a stub the setup lacks is a finding.
+- The pace of a folder: four documents took about three hours, the harness flying two agents at a time on this machine; the judging of the four files took a morning.
+- An agent that edits a test file after the judging edits with the Edit tool, never with `sed -i`, which strips carriage returns in Git Bash; two files under `tests/platform/` carry CRLF or mixed line endings.
 
 ### `documentation/experience/`
 

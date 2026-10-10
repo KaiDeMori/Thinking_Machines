@@ -37,6 +37,8 @@ Read `<behaviours_path>` in full first. Then read any file under `src/` you need
 - `tests/setup.ts` runs before the file and stubs `ResizeObserver`, the canvas context, which `getContext` answers with `null`, and `showModal` and `close` of `HTMLDialogElement`.
 - No test reaches the network. A behaviour whose code sends a request to Anthropic is tested with the module that creates the client replaced through `vi.mock`, for example `vi.mock("@src/anthropic/anthropic_client_seam", ...)`, and the stub's answers are the test's own data.
 - A behaviour that jsdom cannot carry, or that would need the network, the prose, or a change in `src/`, is not covered, and the report names it with its reason.
+- A Blob does not survive a round trip through fake-indexeddb: a record that holds one reads back with a plain object in its place and fails its validator. A behaviour about a stored Blob is asserted before the put, or at the converter, and the round trip is listed as not covered with that reason.
+- `tests/setup.ts` also stubs `alert`, `confirm`, which answers `false`, `URL.createObjectURL`, `URL.revokeObjectURL`, and `navigator.clipboard.writeText`; a test that needs another answer replaces the stub with `vi.stubGlobal` or `vi.spyOn`.
 
 ## The test file
 

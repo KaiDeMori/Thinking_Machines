@@ -24,3 +24,20 @@ if (typeof HTMLDialogElement.prototype.close !== "function") {
     this.dispatchEvent(new Event("close"));
   };
 }
+
+// jsdom implements neither alert nor confirm; a test that asks a question answers it with vi.stubGlobal, and the default answer refuses, so nothing destructive happens unasked.
+window.alert = (): void => {};
+window.confirm = (): boolean => false;
+
+// jsdom has no object URLs and no clipboard, and the log export and the Backup page need both; the stubs make the calls succeed, and a test that wants the handed-over value replaces them.
+let object_URL_count = 0;
+URL.createObjectURL = (): string => {
+  object_URL_count += 1;
+  return `blob:test-${object_URL_count}`;
+};
+URL.revokeObjectURL = (): void => {};
+Object.defineProperty(navigator, "clipboard", {
+  value: { writeText: async (): Promise<void> => {} },
+  configurable: true,
+  writable: true,
+});

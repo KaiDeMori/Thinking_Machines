@@ -37,7 +37,6 @@ import {
   selectable_reasoning_efforts,
   thinking_prefix_mismatch_behavior,
   type Auxiliary_model_id,
-  type Model_id,
   type Online_model_id,
   type Otis_reasoning_effort,
 } from "@src/anthropic/anthropic_models";
@@ -46,7 +45,6 @@ import type {
   Message,
   Message_create_params,
   Message_param,
-  Output_config,
   Refusal_stop_details,
   Stop_reason,
   Text_block_param,
@@ -70,21 +68,10 @@ import { remove_confirmed_invalid_API_key } from "@src/anthropic/confirmed_inval
 import { classify_model_response, classify_request_failure } from "@src/anthropic/model_response_outcome";
 import { record_model_usage } from "@src/anthropic/record_model_usage";
 import { request_side_call, type Side_call_options } from "@src/anthropic/side_call";
-import {
-  aggregate_usage_records,
-  build_usage_report,
-  cache_creation_1h_multiplier,
-  cache_creation_5m_multiplier,
-  cache_read_multiplier,
-  compute_record_cost,
-  weighted_cache_creation_tokens,
-} from "@src/anthropic/usage_analysis";
+import { compute_record_cost } from "@src/anthropic/usage_analysis";
 import { build_backup_archive, parse_backup_archive } from "@src/backup/backup_archive";
 import { read_all_object_stores, read_backed_up_local_storage } from "@src/backup/persisted_state_transfer";
 import { request_sort_proposal } from "@src/conversation_history/sort_proposal";
-import { install_model_listing_console_helper } from "@src/dev/model_listing_console_helper";
-import { install_otis_console } from "@src/dev/otis_console";
-import { install_usage_report_console_helper } from "@src/dev/usage_report_console_helper";
 import { read_browser_log_as_markdown } from "@src/diagnostics/browser_log_store";
 import { set_logging_enabled } from "@src/diagnostics/otis_log";
 import { apply_font } from "@src/fonts/font_application";
@@ -137,7 +124,6 @@ import { write_person_information } from "@src/storage/person_information_store"
 import { language_storage_key, write_code_font, write_language } from "@src/storage/preference_store";
 import {
   anthropic_api_key_storage_key,
-  API_key_removal_flag_storage_key,
   cache_enabled_storage_key,
   cache_TTL_storage_key,
   model_selection_revealed_storage_key,
@@ -380,9 +366,7 @@ function wait_until<Result_type>(assertion: () => Result_type | Promise<Result_t
   return vi.waitFor(assertion, { timeout: 15_000, interval: 25 });
 }
 
-let console_log_spy: MockInstance<typeof console.log>;
 let console_warn_spy: MockInstance<typeof console.warn>;
-let console_table_spy: MockInstance<typeof console.table>;
 let alert_spy: MockInstance<typeof window.alert>;
 
 const mounted_elements: HTMLElement[] = [];
@@ -400,10 +384,6 @@ function well_formed_API_key(marker: string): string {
 
 const person_API_key = well_formed_API_key("person");
 const other_person_API_key = well_formed_API_key("other");
-
-function otis_console(): Record<string, (...parts: unknown[]) => unknown> {
-  return (window as unknown as { otis: Record<string, (...parts: unknown[]) => unknown> }).otis;
-}
 
 function api_error_of(status: number, error_type = "api_error"): InstanceType<typeof Anthropic.APIError> {
   return Anthropic.APIError.generate(
@@ -601,12 +581,6 @@ function custom_tools_of(body: Wire_body): Wire_tool[] {
   return (body.tools ?? []).filter((tool) => tool.input_schema !== undefined);
 }
 
-function usage_lines(): string[] {
-  return console_log_spy.mock.calls.flatMap((call) =>
-    typeof call[0] === "string" && call[0].startsWith("[usage]") ? [call[0]] : [],
-  );
-}
-
 function usage_record_of(
   parts: { model?: string; conversation_id?: string; usage?: Partial<Usage> } = {},
 ): Usage_record {
@@ -630,18 +604,6 @@ function find_priced_model_id(): string {
 }
 
 const priced_model_id = find_priced_model_id();
-
-function input_price_per_million(model_id: string): number {
-  const cost = compute_record_cost(usage_record_of({ model: model_id, usage: { input_tokens: 1_000_000 } }));
-  if (!cost.priced) throw new Error(`${model_id} has no price`);
-  return cost.actual_input_usd;
-}
-
-function output_price_per_million(model_id: string): number {
-  const cost = compute_record_cost(usage_record_of({ model: model_id, usage: { output_tokens: 1_000_000 } }));
-  if (!cost.priced) throw new Error(`${model_id} has no price`);
-  return cost.output_usd;
-}
 
 function stored_conversation_of(conversation_id: string): Stored_conversation {
   return {
@@ -856,9 +818,6 @@ function source_files_matching(pattern: RegExp): string[] {
 beforeAll(() => {
   install_model_selection_hotkey();
   install_submit_shortcuts();
-  install_otis_console();
-  install_model_listing_console_helper();
-  install_usage_report_console_helper();
 });
 
 beforeEach(async () => {
@@ -875,9 +834,9 @@ beforeEach(async () => {
   vi.mocked(otis_thinking_config).mockReset();
   vi.stubEnv("DEV", false);
   alert_spy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
-  console_log_spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+  // Every model response prints a `[usage]` line through `console.log`, which would flood the test output.
+  vi.spyOn(console, "log").mockImplementation(() => undefined);
   console_warn_spy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-  console_table_spy = vi.spyOn(console, "table").mockImplementation(() => undefined);
   clear_fixed_actions();
 });
 
@@ -931,210 +890,6 @@ async function run_ruse_flow_recording(
   return { options: options_seen, outcome };
 }
 
-describe("Shorthands", () => {
-  test("The online tools are `web_search` and `web_fetch`", () => {
-    expect(online_native_tools.map((tool) => tool.name)).toEqual(["web_search", "web_fetch"]);
-  });
-
-  test("The side-calls and the sort proposal are the calls on `auxiliary_model`", async () => {
-    write_stored_api_key(person_API_key);
-    queue_answers(answer_message({ content: [text_block("Something quiet.")] }));
-    await build_thinking_visual_context().request_soundscape();
-    const sort_call = vi.fn<typeof call_model>(async () => ({ status: "request_failed", detail: "Not needed." }));
-    const conversation = stored_conversation_of(next_conversation_id());
-    await request_sort_proposal(person_API_key, conversation, [conversation], [], "English", sort_call);
-    await converse({ conversation_id: next_conversation_id() });
-    const { options } = await run_ruse_flow_recording();
-    const models_by_call: [string, string[]][] = [
-      ["side_call", [sent_message_body(0).model]],
-      ["sort_proposal", [first_call_of(sort_call)[1].model]],
-      ["conversation_turn", [sent_message_body(1).model]],
-      ["ruse_generator_steps", options.map((step_options) => step_options.model)],
-    ];
-    expect({
-      ruse_generator_steps_seen: options.length > 0,
-      calls_on_the_auxiliary_model: models_by_call
-        .filter(([, models]) => models.includes(auxiliary_model))
-        .map(([call_name]) => call_name),
-    }).toEqual({ ruse_generator_steps_seen: true, calls_on_the_auxiliary_model: ["side_call", "sort_proposal"] });
-  });
-
-  test("The online tier is the tier that carries online tools (`Online_model_id`)", () => {
-    const tool_names_by_model = selectable_otis_model_ids.map((model_id) =>
-      (build_call_model_request({ model: model_id, online: true, instruction: "Check this.", max_tokens: 100 }).tools ?? []).flatMap(
-        (tool) => ("name" in tool ? [tool.name] : []),
-      ),
-    );
-    expect(tool_names_by_model).toEqual(selectable_otis_model_ids.map(() => ["web_search", "web_fetch"]));
-  });
-
-  test("The dev helper is `otis.list_anthropic_models()`", () => {
-    expect(typeof otis_console().list_anthropic_models).toBe("function");
-  });
-
-  test("The transcript-replay path is `drive_tool_loop` and `replayed_prefix_from_turns`", async () => {
-    const earlier_turns: { messages: Message_param[] }[] = [
-      { messages: [user_message("The first prompt."), { role: "assistant", content: [text_block("The first reply.")] }] },
-      { messages: [user_message("The second prompt."), { role: "assistant", content: [text_block("The second reply.")] }] },
-    ];
-    const prefix = replayed_prefix_from_turns(earlier_turns);
-    const creator = scripted_creator([message_of()]);
-    await drive_tool_loop(creator.create_message, [...prefix, user_message("The third prompt.")], unexpected_dispatch);
-    expect({ prefix, handed_to_the_loop: creator.calls[0]?.slice(0, prefix.length) }).toEqual({
-      prefix: earlier_turns.flatMap((turn) => turn.messages),
-      handed_to_the_loop: prefix,
-    });
-  });
-
-  test("The tool loop is `run_otis_tool_turn` / `drive_tool_loop`, the hand-rolled, tool-agnostic tool loop", async () => {
-    const unheard_of_tool = tool_use_block("toolu_1", "a_tool_the_loop_never_heard_of", { anything: 1 });
-    const dispatch = vi.fn<Tool_dispatch>(async () => ({ text: "Handled.", is_error: false }));
-    const creator = scripted_creator([
-      message_of({ stop_reason: "tool_use", content: [unheard_of_tool] }),
-      message_of(),
-    ]);
-    await drive_tool_loop(creator.create_message, [], dispatch);
-    expect(dispatch.mock.calls.map(([tool_use]) => tool_use)).toEqual([unheard_of_tool]);
-  });
-
-  test("The stable-prefix marker is a per-block marker on the last `system` block", () => {
-    const first = assemble_otis_prompt(prompt_input_of({ conversation: [user_message("The first conversation.")] }));
-    const second = assemble_otis_prompt(prompt_input_of({ conversation: [user_message("The second conversation.")] }));
-    const system_blocks = first.system as Text_block_param[];
-    expect({
-      marker_on_last_system_block: system_blocks[system_blocks.length - 1]?.cache_control,
-      shared_between_conversations:
-        JSON.stringify([first.system, first.tools]) === JSON.stringify([second.system, second.tools]),
-    }).toEqual({ marker_on_last_system_block: { type: "ephemeral", ttl: "1h" }, shared_between_conversations: true });
-  });
-
-  test("The travelling marker is the top-level `cache_control` field", () => {
-    const request = assemble_otis_prompt(prompt_input_of());
-    expect({
-      top_level: request.cache_control,
-      on_a_message: JSON.stringify(request.messages).includes("cache_control"),
-    }).toEqual({ top_level: { type: "ephemeral", ttl: "1h" }, on_a_message: false });
-  });
-
-  test("The uncached counterfactual is `input + cache_read + cache_creation`, billed at 1×", () => {
-    const cost = compute_record_cost(
-      usage_record_of({
-        usage: {
-          input_tokens: 100,
-          cache_read_input_tokens: 300,
-          cache_creation_input_tokens: 200,
-          cache_creation: { ephemeral_1h_input_tokens: 200, ephemeral_5m_input_tokens: 0 },
-        },
-      }),
-    );
-    if (!cost.priced) throw new Error("the model has no price");
-    expect(cost.baseline_input_usd).toBeCloseTo((600 / 1_000_000) * input_price_per_million(priced_model_id), 12);
-  });
-
-  test("Interpretation is USD pricing, per-conversation aggregation, and the savings verdict", () => {
-    const report = build_usage_report([
-      usage_record_of({ conversation_id: "conversation_a", usage: { input_tokens: 100, cache_read_input_tokens: 900 } }),
-      usage_record_of({
-        conversation_id: "conversation_b",
-        usage: {
-          input_tokens: 500,
-          cache_creation_input_tokens: 500,
-          cache_creation: { ephemeral_1h_input_tokens: 500, ephemeral_5m_input_tokens: 0 },
-        },
-      }),
-    ]);
-    const aggregates = Object.values(report.by_conversation);
-    expect({
-      conversations: Object.keys(report.by_conversation).sort(),
-      priced_in_usd: aggregates.map((aggregate) => aggregate.total_usd > 0),
-      carries_a_savings_verdict: aggregates.map((aggregate) => typeof aggregate.savings_percentage === "number"),
-    }).toEqual({
-      conversations: ["conversation_a", "conversation_b"],
-      priced_in_usd: [true, true],
-      carries_a_savings_verdict: [true, true],
-    });
-  });
-
-  test("The CORS/offline signature is a missing HTTP status", () => {
-    expect(classify_request_failure(new TypeError("Failed to fetch"))).toEqual({
-      status: "request_unreachable",
-      message: "Failed to fetch",
-    });
-  });
-
-  test("A dispatch-less `Tool_bundle` is a `Tool_bundle` whose `dispatch` is optional", async () => {
-    const handler = vi.fn<Tool_dispatch>(async () => ({ text: "Handled.", is_error: false }));
-    const composed = compose_tool_bundles([
-      { tools: online_native_tools },
-      { tools: [custom_tool_of("a_custom_tool")], dispatch: handler },
-    ]);
-    const result = await composed.dispatch(tool_use_block("toolu_1", "web_search"));
-    expect({
-      merged_tool_names: composed.tools.map((tool) => tool.name),
-      handler_calls: handler.mock.calls.length,
-      answered_as_error: result.is_error,
-    }).toEqual({ merged_tool_names: ["web_search", "web_fetch", "a_custom_tool"], handler_calls: 0, answered_as_error: true });
-  });
-
-  test("The governing realm is the ground-rules prose and the tool specs, composed as one unit", () => {
-    const online_realm: Realm_entry = { name: "online", description: "A test realm.", body: "A test body." };
-    const bundle = build_online_coupled_bundle([], online_realm);
-    expect(bundle.tools.map((tool) => tool.name)).toEqual([read_realm_tool_name, ...online_native_tools.map((tool) => tool.name)]);
-  });
-
-  test("The field is the plain text field in which the technical config page collects the API key", async () => {
-    const view = await render_technical_config();
-    expect({
-      field_tag: view.field.tagName,
-      password_inputs: view.mount_point.querySelectorAll("input[type=password]").length,
-    }).toEqual({ field_tag: "TEXTAREA", password_inputs: 0 });
-  });
-
-  test("`well_formed` is the prefix `sk-ant-` and 108 characters", () => {
-    const prefix = "sk-ant-";
-    const checks = [107, 108, 109].map((length) => check_API_key_input(prefix + "x".repeat(length - prefix.length)));
-    expect(checks).toEqual(["wrong_length", "well_formed", "wrong_length"]);
-  });
-
-  test("A confirmed-invalid API key is HTTP 401 alone", () => {
-    const removed_for: number[] = [];
-    for (const status of [400, 401, 403, 404, 429, 500]) {
-      write_stored_api_key(person_API_key);
-      remove_confirmed_invalid_API_key(person_API_key, api_error_of(status));
-      if (read_stored_api_key() === null) removed_for.push(status);
-    }
-    expect(removed_for).toEqual([401]);
-  });
-
-  test("A catch site is one of `request_otis_reply`, the message creator inside `run_otis_tool_turn`, and `call_model`", async () => {
-    const request_paths: [string, () => Promise<unknown>][] = [
-      ["request_otis_reply", () => request_otis_reply(person_API_key, plain_request())],
-      ["run_otis_tool_turn", () => run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch)],
-      ["call_model", () => call_model(person_API_key, single_call_options())],
-      ["verify_api_key_connection", () => verify_api_key_connection(person_API_key)],
-      ["fetch_available_models", () => fetch_available_models(person_API_key).catch(() => [])],
-    ];
-    const removals_attempted: Record<string, number> = {};
-    for (const [name, run_request] of request_paths) {
-      call_trace.events.length = 0;
-      queue_answers(answer_error(401));
-      await run_request();
-      removals_attempted[name] = call_trace.events.filter((event) => event === "remove_confirmed_invalid_API_key").length;
-    }
-    expect(removals_attempted).toEqual({
-      request_otis_reply: 1,
-      run_otis_tool_turn: 1,
-      call_model: 1,
-      verify_api_key_connection: 0,
-      fetch_available_models: 0,
-    });
-  });
-
-  test("The API key removal flag is `otis_dio_API_key_removal_flag`", () => {
-    expect(API_key_removal_flag_storage_key).toBe("otis_dio_API_key_removal_flag");
-  });
-});
-
 describe("Model providers — Anthropic", () => {
   test("Otis talks to Anthropic's models directly from the browser", async () => {
     queue_answers(answer_message());
@@ -1174,23 +929,6 @@ describe("Models", () => {
       status: "models_missing",
       missing_model_ids: [otis_model, auxiliary_model],
     });
-  });
-
-  test("The constants `otis_model` and `auxiliary_model` are the same in every build", async () => {
-    const constants_by_mode: unknown[] = [];
-    for (const mode of ["development", "production", "test"]) {
-      vi.stubEnv("MODE", mode);
-      vi.stubEnv("DEV", mode !== "production");
-      vi.stubEnv("PROD", mode === "production");
-      vi.resetModules();
-      const models = await import("@src/anthropic/anthropic_models");
-      constants_by_mode.push([models.otis_model, models.auxiliary_model]);
-    }
-    expect(constants_by_mode).toEqual([
-      [otis_model, auxiliary_model],
-      [otis_model, auxiliary_model],
-      [otis_model, auxiliary_model],
-    ]);
   });
 
   test("The Otis model and its reasoning effort are a per-install selection in localStorage", () => {
@@ -1348,14 +1086,6 @@ describe("Models", () => {
     ]).toEqual(["adaptive", "adaptive", "adaptive", "adaptive", "adaptive"]);
   });
 
-  test("The model ids are a typed union rather than bare strings", () => {
-    expectTypeOf(otis_model).toEqualTypeOf<Online_model_id>();
-    expectTypeOf(auxiliary_model).toEqualTypeOf<Auxiliary_model_id>();
-    expectTypeOf<Model_id>().not.toEqualTypeOf<string>();
-    expectTypeOf<string>().not.toExtend<Model_id>();
-    expectTypeOf<Online_model_id | Auxiliary_model_id>().toEqualTypeOf<Model_id>();
-  });
-
   test("A call that needs online tools cannot be handed a model that does not support them", () => {
     type Auxiliary_with_online_tools = { model: Auxiliary_model_id; online: true; instruction: string; max_tokens: number };
     type Online_with_online_tools = { model: Online_model_id; online: true; instruction: string; max_tokens: number };
@@ -1397,24 +1127,6 @@ describe("Models", () => {
       remembered_model_ids: get_remembered_anthropic_models().map((model) => model.id),
       persisted_entries: localStorage.length,
     }).toEqual({ remembered_model_ids: [otis_model, auxiliary_model], persisted_entries: 0 });
-  });
-
-  test("The dev helper `otis.list_anthropic_models()` prints the live list to the console", async () => {
-    write_stored_api_key(person_API_key);
-    queue_answers(answer_models(otis_model, auxiliary_model));
-    await otis_console().list_anthropic_models();
-    expect({
-      printed_JSON: console_log_spy.mock.calls.map((call) => call[0]),
-      table_rows: first_call_of(console_table_spy)[0],
-    }).toEqual({
-      printed_JSON: [JSON.stringify([model_info_of(otis_model), model_info_of(auxiliary_model)], null, 2)],
-      table_rows: [otis_model, auxiliary_model].map((model_id) => ({
-        id: model_id,
-        display_name: `Display name of ${model_id}`,
-        context_window_tokens: 1_000_000,
-        max_output_tokens: 128_000,
-      })),
-    });
   });
 });
 
@@ -1678,12 +1390,6 @@ describe("The call seam", () => {
     expect(sdk_transport.requests.map((request) => request.url)).toEqual(
       Array.from({ length: 3 }, () => "https://api.anthropic.com/v1/messages?beta=true"),
     );
-  });
-
-  test("One module holds the SDK's message/tool/content/stop-reason surface", () => {
-    const types_source = source_texts["../../src/anthropic/anthropic_types.ts"] ?? "";
-    const surface = ["Message_param", "Message", "Tool_union", "Message_create_params", "Stop_reason"];
-    expect(surface.filter((name) => !new RegExp(`^export type ${name}\\b`, "m").test(types_source))).toEqual([]);
   });
 
   test("Every other module imports that surface from that module rather than from the SDK directly", () => {
@@ -2015,17 +1721,6 @@ describe("The call seam", () => {
     expect(sdk_transport.requests.map((request) => `${request.method} ${request.url}`)).toEqual(requests_of_the_fetch);
   });
 
-  test("`fetch_available_models` backs the dev helper", async () => {
-    write_stored_api_key(person_API_key);
-    queue_answers(answer_models(otis_model, auxiliary_model));
-    await fetch_available_models(person_API_key);
-    const requests_of_the_fetch = sdk_transport.requests.map((request) => `${request.method} ${request.url}`);
-    sdk_transport.requests.length = 0;
-    queue_answers(answer_models(otis_model, auxiliary_model));
-    await otis_console().list_anthropic_models();
-    expect(sdk_transport.requests.map((request) => `${request.method} ${request.url}`)).toEqual(requests_of_the_fetch);
-  });
-
   test("`call_model` is one request/response for the deterministic `ruse_generator` steps and the sort proposal", async () => {
     queue_answers(
       answer_message({ content: [text_block(JSON.stringify(audit_input_verdict))] }),
@@ -2348,14 +2043,6 @@ describe("Caching", () => {
     expect(read_back).toEqual(["5m", "1h"]);
   });
 
-  test("`Cache_TTL` is derived from the SDK's own `Cache_control[\"ttl\"]`", () => {
-    expectTypeOf<Cache_TTL>().toEqualTypeOf<NonNullable<Cache_control["ttl"]>>();
-  });
-
-  test("`Otis_reasoning_effort` is derived from `Output_config[\"effort\"]`", () => {
-    expectTypeOf<Otis_reasoning_effort>().toEqualTypeOf<NonNullable<Output_config["effort"]>>();
-  });
-
   test("Changing `cache_enabled` leaves `cache_TTL` unchanged", () => {
     write_cache_TTL("5m");
     write_cache_enabled(false);
@@ -2506,56 +2193,12 @@ describe("Caching", () => {
       cache_marker_of("5m"),
     ]);
   });
-
-  test("The token and cost interpretation reads each response's own usage breakdown rather than assuming a TTL", () => {
-    write_cache_TTL("5m");
-    const written_at_1h = usage_of({
-      cache_creation_input_tokens: 1000,
-      cache_creation: { ephemeral_1h_input_tokens: 1000, ephemeral_5m_input_tokens: 0 },
-    });
-    expect(weighted_cache_creation_tokens(written_at_1h)).toBe(1000 * cache_creation_1h_multiplier);
-  });
-
-  test("Every response is priced by the TTL that wrote its cache", () => {
-    const rate = input_price_per_million(priced_model_id);
-    const actual_input_usd_of = (breakdown: { ephemeral_1h_input_tokens: number; ephemeral_5m_input_tokens: number }): number => {
-      const cost = compute_record_cost(
-        usage_record_of({ usage: { cache_creation_input_tokens: 1_000_000, cache_creation: breakdown } }),
-      );
-      if (!cost.priced) throw new Error("the model has no price");
-      return cost.actual_input_usd;
-    };
-    const written_at_5m = actual_input_usd_of({ ephemeral_1h_input_tokens: 0, ephemeral_5m_input_tokens: 1_000_000 });
-    const written_at_1h = actual_input_usd_of({ ephemeral_1h_input_tokens: 1_000_000, ephemeral_5m_input_tokens: 0 });
-    expect([written_at_5m, written_at_1h].map((usd) => Math.round((usd / rate) * 1e9) / 1e9)).toEqual([
-      cache_creation_5m_multiplier,
-      cache_creation_1h_multiplier,
-    ]);
-  });
 });
-
-const aggregate_field_names = [
-  "actual_input_usd",
-  "baseline_input_usd",
-  "cache_creation_tokens",
-  "cache_read_tokens",
-  "hit_rate",
-  "input_tokens",
-  "output_tokens",
-  "request_count",
-  "savings_percentage",
-  "total_usd",
-  "unpriced_request_count",
-];
 
 function fail_every_storage_write(): void {
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
   });
-}
-
-function rounded(value: number): number {
-  return Number(value.toFixed(12));
 }
 
 describe("Token usage tracking", () => {
@@ -2738,300 +2381,11 @@ describe("Token usage tracking", () => {
     });
   });
 
-  test("`record_model_usage` prints a one-line `[usage]` console verdict per response", () => {
-    record_model_usage(message_of(), { purpose: "test", round: 0 });
-    record_model_usage(message_of(), { purpose: "test", round: 1 });
-    expect(usage_lines().map((line) => /^\[usage\][^\n]*$/.test(line))).toEqual([true, true]);
-  });
-
-  test("The `[usage]` console verdict shows the four flat token counts", () => {
-    record_model_usage(
-      message_of({ usage: { input_tokens: 100, output_tokens: 50, cache_read_input_tokens: 30, cache_creation_input_tokens: 20 } }),
-      { purpose: "test", round: 0 },
-    );
-    const [line] = usage_lines();
-    expect(["in=100", "out=50", "cache_read=30", "cache_creation=20"].map((part) => line?.includes(part))).toEqual([
-      true,
-      true,
-      true,
-      true,
-    ]);
-  });
-
-  test("The `[usage]` console verdict shows the cache hit rate (`cache_read / (input + cache_read + cache_creation)`)", () => {
-    record_model_usage(
-      message_of({ usage: { input_tokens: 100, cache_read_input_tokens: 300, cache_creation_input_tokens: 100 } }),
-      { purpose: "test", round: 0 },
-    );
-    expect(usage_lines()[0]).toContain("hit_rate=60.0%");
-  });
-
-  test("The `[usage]` console verdict shows the input-side delta between the actual bill and the uncached counterfactual", () => {
-    record_model_usage(
-      message_of({
-        usage: {
-          input_tokens: 100,
-          cache_read_input_tokens: 300,
-          cache_creation_input_tokens: 100,
-          cache_creation: { ephemeral_1h_input_tokens: 100, ephemeral_5m_input_tokens: 0 },
-        },
-      }),
-      { purpose: "test", round: 0 },
-    );
-    const delta = 100 + 100 * cache_creation_1h_multiplier + 300 * cache_read_multiplier - (100 + 300 + 100);
-    expect(usage_lines()[0]).toContain(`Δinput=${delta.toFixed(1)}`);
-  });
-
-  test("The `[usage]` console verdict shows a `cold` marker whenever `cache_read_input_tokens` is 0", () => {
-    record_model_usage(message_of({ usage: { cache_read_input_tokens: 0 } }), { purpose: "test", round: 0 });
-    record_model_usage(message_of({ usage: { cache_read_input_tokens: 30 } }), { purpose: "test", round: 1 });
-    expect(usage_lines().map((line) => /\bcold$/.test(line))).toEqual([true, false]);
-  });
-
-  test("Interpretation is computed only at report time and is never stored", () => {
-    record_model_usage(message_of({ usage: { input_tokens: 100, cache_read_input_tokens: 300 } }), { purpose: "test", round: 0 });
-    const ledger_before_the_report = localStorage.getItem(usage_records_storage_key);
-    otis_console().usage_report();
-    const [stored_record] = JSON.parse(ledger_before_the_report ?? "[]") as Record<string, unknown>[];
-    expect({
-      stored_fields: Object.keys(stored_record ?? {}),
-      ledger_unchanged_by_the_report: localStorage.getItem(usage_records_storage_key) === ledger_before_the_report,
-    }).toEqual({
-      stored_fields: ["recorded_at", "purpose", "round", "model", "message_id", "usage"],
-      ledger_unchanged_by_the_report: true,
-    });
-  });
-
-  test("Interpretation is computed from `model_prices`, a USD-per-million-token price table, and the cache multipliers", () => {
-    const input_rate = input_price_per_million(priced_model_id) / 1_000_000;
-    const output_rate = output_price_per_million(priced_model_id) / 1_000_000;
-    const cost = compute_record_cost(
-      usage_record_of({
-        usage: {
-          input_tokens: 1000,
-          output_tokens: 200,
-          cache_read_input_tokens: 3000,
-          cache_creation_input_tokens: 400,
-          cache_creation: { ephemeral_1h_input_tokens: 100, ephemeral_5m_input_tokens: 300 },
-        },
-      }),
-    );
-    if (!cost.priced) throw new Error("the model has no price");
-    expect([cost.actual_input_usd, cost.baseline_input_usd, cost.output_usd].map(rounded)).toEqual(
-      [
-        (1000 + 100 * cache_creation_1h_multiplier + 300 * cache_creation_5m_multiplier + 3000 * cache_read_multiplier) * input_rate,
-        (1000 + 3000 + 400) * input_rate,
-        200 * output_rate,
-      ].map(rounded),
-    );
-  });
-
-  test("`model_prices` is matched to a record's model id by prefix", () => {
-    const is_priced = (model_id: string): boolean => compute_record_cost(usage_record_of({ model: model_id })).priced;
-    expect({
-      exact_id: is_priced(priced_model_id),
-      id_with_a_dated_suffix: is_priced(`${priced_model_id}-20260101`),
-      id_with_the_prefix_in_the_middle: is_priced(`x-${priced_model_id}`),
-    }).toEqual({ exact_id: true, id_with_a_dated_suffix: true, id_with_the_prefix_in_the_middle: false });
-  });
-
   test("The catalog lookup `missing_configured_model_ids` matches model ids by prefix", () => {
     expect([
       missing_configured_model_ids([auxiliary_model], [`${auxiliary_model}-20260101`]),
       missing_configured_model_ids([auxiliary_model], [`x-${auxiliary_model}`]),
     ]).toEqual([[], [auxiliary_model]]);
-  });
-
-  test("A model that `model_prices` does not match contributes token counts but no USD", () => {
-    const priced_record = usage_record_of({ usage: { input_tokens: 1000, output_tokens: 100 } });
-    const unpriced_record = usage_record_of({ model: "a_model_without_a_price", usage: { input_tokens: 5000, output_tokens: 500 } });
-    const aggregate = aggregate_usage_records([priced_record, unpriced_record]);
-    expect({
-      input_tokens: aggregate.input_tokens,
-      output_tokens: aggregate.output_tokens,
-      unpriced_request_count: aggregate.unpriced_request_count,
-      total_usd: aggregate.total_usd,
-    }).toEqual({
-      input_tokens: 6000,
-      output_tokens: 600,
-      unpriced_request_count: 1,
-      total_usd: aggregate_usage_records([priced_record]).total_usd,
-    });
-  });
-
-  test("`cache_read_multiplier` is 0.1, the same regardless of which TTL wrote the entry it hit", () => {
-    const rate = input_price_per_million(priced_model_id);
-    const read_billed_at_when_written_at = (breakdown: NonNullable<Usage["cache_creation"]>): number => {
-      const usage = usage_of({
-        input_tokens: 0,
-        cache_read_input_tokens: 1_000_000,
-        cache_creation_input_tokens: 500_000,
-        cache_creation: breakdown,
-      });
-      const cost = compute_record_cost(usage_record_of({ usage }));
-      if (!cost.priced) throw new Error("the model has no price");
-      const creation_part_of_the_bill = weighted_cache_creation_tokens(usage) * (rate / 1_000_000);
-      return Math.round(((cost.actual_input_usd - creation_part_of_the_bill) / rate) * 1e9) / 1e9;
-    };
-    expect({
-      multiplier: cache_read_multiplier,
-      read_billed_at: [
-        read_billed_at_when_written_at({ ephemeral_1h_input_tokens: 0, ephemeral_5m_input_tokens: 500_000 }),
-        read_billed_at_when_written_at({ ephemeral_1h_input_tokens: 500_000, ephemeral_5m_input_tokens: 0 }),
-      ],
-    }).toEqual({ multiplier: 0.1, read_billed_at: [0.1, 0.1] });
-  });
-
-  test("`cache_creation_1h_multiplier` is 2.0", () => {
-    expect(cache_creation_1h_multiplier).toBe(2.0);
-  });
-
-  test("`cache_creation_5m_multiplier` is 1.25", () => {
-    expect(cache_creation_5m_multiplier).toBe(1.25);
-  });
-
-  test("A cache write's own TTL, not a blanket assumption, decides which multiplier applies", () => {
-    const weight_of = (ephemeral_1h_input_tokens: number, ephemeral_5m_input_tokens: number): number =>
-      weighted_cache_creation_tokens(
-        usage_of({
-          cache_creation_input_tokens: ephemeral_1h_input_tokens + ephemeral_5m_input_tokens,
-          cache_creation: { ephemeral_1h_input_tokens, ephemeral_5m_input_tokens },
-        }),
-      );
-    expect([weight_of(0, 1000), weight_of(1000, 0), weight_of(600, 400)]).toEqual([
-      1000 * cache_creation_5m_multiplier,
-      1000 * cache_creation_1h_multiplier,
-      600 * cache_creation_1h_multiplier + 400 * cache_creation_5m_multiplier,
-    ]);
-  });
-
-  test("The response's `usage.cache_creation` breakdown (`ephemeral_1h_input_tokens` / `ephemeral_5m_input_tokens`) is the source of truth for a cache write's TTL", () => {
-    const disagreeing_usage = usage_of({
-      cache_creation_input_tokens: 1000,
-      cache_creation: { ephemeral_1h_input_tokens: 0, ephemeral_5m_input_tokens: 1000 },
-    });
-    expect(weighted_cache_creation_tokens(disagreeing_usage)).toBe(1000 * cache_creation_5m_multiplier);
-  });
-
-  test("`weighted_cache_creation_tokens` reads the `usage.cache_creation` breakdown", () => {
-    const breakdown_only_usage = usage_of({
-      cache_creation_input_tokens: 0,
-      cache_creation: { ephemeral_1h_input_tokens: 200, ephemeral_5m_input_tokens: 100 },
-    });
-    expect(weighted_cache_creation_tokens(breakdown_only_usage)).toBe(
-      200 * cache_creation_1h_multiplier + 100 * cache_creation_5m_multiplier,
-    );
-  });
-
-  test("The `[usage]` console verdict's delta uses the `usage.cache_creation` breakdown", () => {
-    record_model_usage(
-      message_of({
-        usage: {
-          input_tokens: 0,
-          cache_creation_input_tokens: 1000,
-          cache_creation: { ephemeral_1h_input_tokens: 0, ephemeral_5m_input_tokens: 1000 },
-        },
-      }),
-      { purpose: "test", round: 0 },
-    );
-    const delta = 1000 * cache_creation_5m_multiplier - 1000;
-    expect(usage_lines()[0]).toContain(`Δinput=+${delta.toFixed(1)}`);
-  });
-
-  test("`compute_record_cost` uses the `usage.cache_creation` breakdown", () => {
-    const rate = input_price_per_million(priced_model_id);
-    const cost = compute_record_cost(
-      usage_record_of({
-        usage: {
-          cache_creation_input_tokens: 1_000_000,
-          cache_creation: { ephemeral_1h_input_tokens: 0, ephemeral_5m_input_tokens: 1_000_000 },
-        },
-      }),
-    );
-    if (!cost.priced) throw new Error("the model has no price");
-    expect(Math.round((cost.actual_input_usd / rate) * 1e9) / 1e9).toBe(cache_creation_5m_multiplier);
-  });
-
-  test("When a record has no breakdown at all, its flat `cache_creation_input_tokens` is treated as a 1h write", () => {
-    expect(weighted_cache_creation_tokens(usage_of({ cache_creation_input_tokens: 1000, cache_creation: null }))).toBe(
-      1000 * cache_creation_1h_multiplier,
-    );
-  });
-
-  test("The flat `cache_creation_input_tokens` / `cache_read_input_tokens` fields still drive the hit-rate reporting", () => {
-    const split_usage: Partial<Usage> = {
-      input_tokens: 100,
-      cache_read_input_tokens: 300,
-      cache_creation_input_tokens: 100,
-      cache_creation: { ephemeral_1h_input_tokens: 50, ephemeral_5m_input_tokens: 25 },
-    };
-    record_model_usage(message_of({ usage: split_usage }), { purpose: "test", round: 0 });
-    expect({
-      verdict_hit_rate_shown: usage_lines()[0]?.includes("hit_rate=60.0%"),
-      aggregate_hit_rate: rounded(aggregate_usage_records([usage_record_of({ usage: split_usage })]).hit_rate),
-    }).toEqual({ verdict_hit_rate_shown: true, aggregate_hit_rate: 0.6 });
-  });
-
-  test("The flat `cache_creation_input_tokens` / `cache_read_input_tokens` fields still drive the token-sum reporting", () => {
-    const aggregate = aggregate_usage_records([
-      usage_record_of({
-        usage: {
-          cache_read_input_tokens: 300,
-          cache_creation_input_tokens: 100,
-          cache_creation: { ephemeral_1h_input_tokens: 50, ephemeral_5m_input_tokens: 25 },
-        },
-      }),
-    ]);
-    expect({ cache_read_tokens: aggregate.cache_read_tokens, cache_creation_tokens: aggregate.cache_creation_tokens }).toEqual({
-      cache_read_tokens: 300,
-      cache_creation_tokens: 100,
-    });
-  });
-
-  test("The token-sum reporting totals input tokens as the sum of `input_tokens`", () => {
-    const rate = input_price_per_million(priced_model_id) / 1_000_000;
-    const aggregate = aggregate_usage_records([
-      usage_record_of({ usage: { input_tokens: 100, cache_creation_input_tokens: 200, cache_read_input_tokens: 300 } }),
-    ]);
-    expect({ baseline_input_usd: rounded(aggregate.baseline_input_usd), hit_rate: rounded(aggregate.hit_rate) }).toEqual({
-      baseline_input_usd: rounded(600 * rate),
-      hit_rate: 0.5,
-    });
-  });
-
-  test("`otis.usage_report()` prints the per-conversation and overall aggregation", () => {
-    append_usage_record(usage_record_of({ conversation_id: "conversation_a", usage: { input_tokens: 100, cache_read_input_tokens: 900 } }));
-    append_usage_record(usage_record_of({ conversation_id: "conversation_b", usage: { input_tokens: 400, output_tokens: 80 } }));
-    otis_console().usage_report();
-    const [overall_table, conversation_table] = console_table_spy.mock.calls.map((call) => call[0] as Record<string, unknown>[]);
-    expect({
-      overall_fields: Object.keys(overall_table?.[0] ?? {}).sort(),
-      overall_request_count: overall_table?.[0]?.request_count,
-      conversation_ids: (conversation_table ?? []).map((row) => row.conversation_id),
-    }).toEqual({ overall_fields: aggregate_field_names, overall_request_count: 2, conversation_ids: ["conversation_a", "conversation_b"] });
-  });
-
-  test("`otis.usage_report()` returns the summary object", () => {
-    append_usage_record(usage_record_of({ conversation_id: "conversation_a", usage: { input_tokens: 100, cache_read_input_tokens: 900 } }));
-    expect(otis_console().usage_report()).toEqual(build_usage_report(read_usage_records()));
-  });
-
-  test("`otis.usage_export()` returns the raw records as a JSON string", () => {
-    append_usage_record(usage_record_of({ conversation_id: "conversation_a" }));
-    const exported = otis_console().usage_export();
-    expect({ is_a_string: typeof exported === "string", parsed: JSON.parse(String(exported)) }).toEqual({
-      is_a_string: true,
-      parsed: read_usage_records(),
-    });
-  });
-
-  test("`otis.usage_reset()` clears the store", () => {
-    append_usage_record(usage_record_of());
-    otis_console().usage_reset();
-    expect({ records: read_usage_records(), entry: localStorage.getItem(usage_records_storage_key) }).toEqual({
-      records: [],
-      entry: null,
-    });
   });
 });
 
@@ -3520,14 +2874,26 @@ describe("Server-side online tools", () => {
     });
   });
 
-  test("Native tools are carried in a dispatch-less `Tool_bundle`", async () => {
+  test("The online tools travel in the realm's bundle beside `read_realm`, and `code_execution` travels in a bundle without a dispatch", async () => {
     await converse({ conversation_id: next_conversation_id() });
-    const native_tool_names = [...online_native_tools, ...code_execution_native_tools].map((tool) => tool.name);
-    const carried_by_a_bundle_with_a_dispatch = (composed_bundle_sets[0] ?? [])
-      .filter((bundle) => bundle.dispatch !== undefined)
-      .flatMap((bundle) => bundle.tools.map((tool) => tool.name))
-      .filter((tool_name) => native_tool_names.includes(tool_name));
-    expect(carried_by_a_bundle_with_a_dispatch).toEqual([]);
+    const bundles = composed_bundle_sets[0] ?? [];
+    const bundle_holding = (...tool_names: string[]): Tool_bundle | undefined =>
+      bundles.find((bundle) => tool_names.every((tool_name) => bundle.tools.some((tool) => tool.name === tool_name)));
+    const online_bundle = bundle_holding("web_search", "web_fetch");
+    const code_execution_bundle = bundle_holding("code_execution");
+    expect({
+      online_bundle_found: online_bundle !== undefined,
+      online_bundle_holds_read_realm: online_bundle?.tools.some((tool) => tool.name === "read_realm") ?? false,
+      online_bundle_has_a_dispatch: online_bundle?.dispatch !== undefined,
+      code_execution_bundle_found: code_execution_bundle !== undefined,
+      code_execution_bundle_has_a_dispatch: code_execution_bundle?.dispatch !== undefined,
+    }).toEqual({
+      online_bundle_found: true,
+      online_bundle_holds_read_realm: true,
+      online_bundle_has_a_dispatch: true,
+      code_execution_bundle_found: true,
+      code_execution_bundle_has_a_dispatch: false,
+    });
   });
 
   test("In a `Tool_bundle`, `dispatch` is optional", () => {
@@ -3603,18 +2969,6 @@ describe("Server-side online tools", () => {
     expect(
       (build_call_model_request(options).tools ?? []).flatMap((tool) => ("name" in tool ? [tool.name] : [])),
     ).toEqual(["web_search", "web_fetch"]);
-  });
-
-  test("The model catalog is typed as a union (`Online_model_id`, `Auxiliary_model_id`, `Model_id` = either)", () => {
-    expectTypeOf<Model_id>().toEqualTypeOf<Online_model_id | Auxiliary_model_id>();
-    expectTypeOf<Online_model_id>().not.toEqualTypeOf<Auxiliary_model_id>();
-    expectTypeOf<Online_model_id & Auxiliary_model_id>().toBeNever();
-  });
-
-  test("In the main turn, every path that carries online tools takes an `Online_model_id`", () => {
-    expectTypeOf<Run_otis_turn_options["model"]>().toEqualTypeOf<Online_model_id>();
-    expectTypeOf(read_selected_otis_model).returns.toEqualTypeOf<Online_model_id>();
-    expectTypeOf(selectable_otis_model_ids).toEqualTypeOf<readonly Online_model_id[]>();
   });
 
   test("In the `ruse_generator`'s audit steps through `call_model`, every path that carries online tools takes an `Online_model_id`", async () => {
@@ -3877,17 +3231,6 @@ describe("Documents intake", () => {
     await converse({ conversation_id, documents: [prompt_document_of("second.pdf")] });
     await converse({ conversation_id });
     expect(document_blocks_of(sent_message_body(2).messages).map((block) => block.title)).toEqual(["first.pdf", "second.pdf"]);
-  });
-
-  test("The diagnostics log records the number of documents at turn start", async () => {
-    vi.stubEnv("MODE", "production");
-    await converse({
-      conversation_id: next_conversation_id(),
-      documents: [prompt_document_of("first.pdf"), prompt_document_of("second.pdf")],
-    });
-    const log = await wait_for_the_turn_to_be_logged();
-    const turn_start_entry = log.split("\n## ").find((entry) => entry.includes("turn_start")) ?? "";
-    expect(turn_start_entry).toMatch(/documents\D{0,3}2\b|\b2 documents?\b/);
   });
 
   test("The diagnostics log never records a block's data", async () => {

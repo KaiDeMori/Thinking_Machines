@@ -14,7 +14,7 @@ What exists is documented in `documentation/`, starting at `documentation/INDEX.
 
 ## Current step
 
-`documentation/platform/`: `open`. The one item under Work for the code phase in `documentation/documentation_rewrite_todo.md`, the description of `person_information_write`, waits for the user or an Opus session.
+`documentation/experience/`: `open`. The platform step is `built`: its four test files run green and `tsc` is clean. The one item under Work for the code phase in `documentation/documentation_rewrite_todo.md`, the description of `person_information_write`, waits for the user or an Opus session.
 
 ## Release of Otis 2
 
