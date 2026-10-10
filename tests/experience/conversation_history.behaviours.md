@@ -1,0 +1,213 @@
+# documentation/experience/conversation_history.md
+
+The behaviours below are the ones `documentation/experience/conversation_history.md` states, in its words.
+
+## Shorthands
+
+- A stored conversation carries, beside its turns, the four taxonomy fields written together by `sort_conversation`: `title`; `summary`, which may be empty; `category_id`, present exactly while the conversation has a category; and `sorted_at`, the time it was last taxonomized.
+- The **first prompt line**, the first non-empty line of the first prompt with its whitespace collapsed and capped against a pasted document, is computed on demand.
+- Names are unique under one matching rule, `find_category_by_name`, trimmed, inner whitespace collapsed, compared without regard to case, applied by every caller that takes a name.
+- A row shows the conversation's date and its **shelf title**: the title if the conversation has one, else its first prompt line, else the intent's question, else "Untitled conversation".
+- The fixed action Sort conversation on the Conversation page opens the taxonomy dialog.
+- The **taxonomy proposal** is one structured-output call on the auxiliary model (`request_sort_proposal`, usage purpose `sort_proposal`): a title, a summary and a category name, all required, every field trimmed.
+- The **conversation history overview** is every category with its conversations and their summaries, then the unsorted conversations, without the conversation being taxonomized.
+- The **abbreviated transcript** of the conversation being taxonomized is every prompt whole and every reply cut to its head.
+- A **cap** is a limit on how much of a stored text a read tool shows; it shortens the result, never the stored conversation.
+- Each result that shows conversation content begins with the **frame line**, which says whether a cap cut anything and how to see everything whole: "Capped: <parts>. The stored conversation is complete. Call again with uncapped: true to see everything whole."
+
+## The data
+
+- A stored conversation carries, beside its turns, the four taxonomy fields: `title`, `summary`, `category_id` and `sorted_at`.
+- `sort_conversation` writes the four taxonomy fields together.
+- `summary` may be empty.
+- `category_id` is present exactly while the conversation has a category.
+- `sorted_at` is the time the conversation was last taxonomized.
+- The person's words are stored once, as the `user_prompt` of the turn that carries them.
+- Nothing derived from a prompt is stored beside the `user_prompt`.
+- The first prompt line is computed on demand.
+- The first prompt line is the first non-empty line of the first prompt with its whitespace collapsed.
+- The first prompt line is capped against a pasted document.
+- A conversation category is `category_id`, `name` and `created_at`: one level, no nesting, no description.
+- Category names are unique under the matching rule.
+- The matching rule `find_category_by_name` trims a name, collapses its inner whitespace and compares it without regard to case.
+- Every caller that takes a category name applies the matching rule.
+- The store writes the category name it is given, trimmed and collapsed.
+- `sort_conversation` deletes the categories it emptied in the same transaction.
+- `move_conversations` deletes the categories it emptied in the same transaction.
+- `delete_conversation` deletes the categories it emptied in the same transaction.
+- `delete_conversation` also removes the conversation's `tool_results` rows.
+- The ids of the categories the person folded shut on Home are stored as a JSON entry, `otis_dio_folded_categories`.
+- A category is open on a fresh install.
+- Only the exceptions are stored in `otis_dio_folded_categories`.
+- The entry `otis_dio_folded_categories` goes with the last of the stored ids.
+
+## The shelf
+
+- The shelf has two regions: the categories region comes first, and the unsorted region is below it.
+- The categories region shows one header per category.
+- A category header carries the category's name.
+- While a category is folded, its header carries its count of conversations.
+- Each category header is followed by the category's conversations, oldest first.
+- The unsorted region shows the heading "Unsorted" over the unsorted conversations.
+- The unsorted conversations are shown newest first.
+- The unsorted region is never folded.
+- A region is absent when empty.
+- A category without conversations is not shown.
+- A row shows the conversation's date.
+- A row shows the conversation's shelf title.
+- The shelf title is the title if the conversation has one.
+- When the conversation has no title, the shelf title is its first prompt line.
+- When the conversation has neither a title nor a first prompt line, the shelf title is the intent's question.
+- When the conversation has no title, no first prompt line and no intent's question, the shelf title is "Untitled conversation".
+- The row's tooltip carries the whole title and the summary.
+- Positions follow creation order, and nothing reorders by activity.
+- The grouping is the pure `build_shelf_regions`.
+- `build_shelf_regions` treats a conversation whose category is unknown as unsorted, so nothing is hidden.
+- Every row ends in a delete control.
+- The native confirm of a row's delete control names the shelf title.
+- The native confirm of a row's delete control states that deletion cannot be undone.
+- On confirmation, `delete_conversation` runs.
+- On confirmation, Home re-renders in place.
+- Deletion is the person's own act, and Otis has no tool for it.
+
+## Taxonomizing a conversation
+
+- The fixed action Sort conversation on the Conversation page opens the taxonomy dialog.
+- The taxonomy dialog is a modal `<dialog>` on the document.
+- The taxonomy dialog is in the app theme.
+- The taxonomy dialog has a title field, a summary field and a category select.
+- The category select lists the existing categories in creation order.
+- The category select has "New category…" as its last entry.
+- Choosing "New category…" reveals a name field.
+- The name field is shown only with "New category…".
+- The taxonomy dialog is titled "Sort this conversation".
+- The taxonomy dialog labels its fields "Title", "Summary", "Category" and "Name".
+- The taxonomy dialog has the buttons "Cancel", "Propose again" and "Sort conversation".
+- On a conversation without a category, the taxonomy dialog opens at once.
+- On a conversation without a category, the taxonomy dialog opens with a quiet waiting line.
+- On a conversation without a category, the taxonomy dialog opens with the fields disabled.
+- On a conversation without a category, the taxonomy dialog opens with Cancel enabled.
+- When the taxonomy proposal lands, the taxonomy dialog fills in.
+- On a conversation without a category, the category select starts on "New category…".
+- A failed taxonomy proposal leaves no category chosen.
+- A conversation that already has a category opens the taxonomy dialog prefilled from its stored fields.
+- A conversation that already has a category makes no taxonomy proposal call when the taxonomy dialog opens.
+- "Propose again" runs one taxonomy proposal call in either case, whether or not the conversation already has a category.
+- Taxonomizing requires a title: a missing title shows its validation line.
+- Taxonomizing requires a category: a missing category shows its validation line.
+- The summary may be empty.
+- A new name that matches an existing category by the matching rule selects that category.
+- A taxonomy proposal that fails leaves the fields empty and editable, with one quiet line saying so.
+- A taxonomy proposal that is refused leaves the fields empty and editable, with one quiet line saying so.
+- Taxonomizing works without the model.
+- A taxonomy proposal whose request removed the API key closes the taxonomy dialog.
+- A taxonomy proposal whose request removed the API key makes the page leave for the technical configuration.
+- Escape cancels the taxonomy dialog.
+- A backdrop click cancels the taxonomy dialog.
+- Enter in a text field submits the taxonomy dialog.
+- Ctrl+Enter in the summary submits the taxonomy dialog.
+- On "Sort conversation", the flow creates the category if it is new.
+- On "Sort conversation", the flow calls `sort_conversation`.
+- On "Sort conversation", the flow closes the taxonomy dialog.
+- On "Sort conversation", the Conversation page shows the new title and category.
+- The taxonomy dialog reports its outcome.
+- Persistence stays with the flow.
+- `request_sort_proposal` makes the taxonomy proposal as one structured-output call on the auxiliary model.
+- The usage purpose of the taxonomy proposal call is `sort_proposal`.
+- The taxonomy proposal returns a title, a summary and a category name, all required.
+- Every field of the taxonomy proposal is trimmed.
+- The instruction has the interface language as a slot.
+- The instruction asks for the title, the summary and a new category name in the interface language.
+- In the instruction, an existing category keeps its listed spelling.
+- The context has two labelled sections: the conversation history overview and the abbreviated transcript.
+- The conversation history overview leaves out the conversation being taxonomized.
+- The conversation history overview lists every category with its conversations and their summaries, then the unsorted conversations.
+- The abbreviated transcript has every prompt whole.
+- The abbreviated transcript has every reply cut to its head.
+- The returned category name goes through the matching rule.
+- An unmatched returned category name means a new category.
+
+## Otis reads the history
+
+- A read-only tool bundle rides every conversation turn.
+- The read-only tool bundle rides beside the notebook, person-information, manual, `ruse_generator` and realm bundles.
+- The read-only tool bundle does not ride the meeting.
+- The tools evaluate over a snapshot of every stored conversation and category.
+- The snapshot is read once per call.
+- The active conversation is left out of everything the tools evaluate.
+- The results of the tools reach Otis only.
+- Otis mentions a lookup when it has a reason to.
+- No standing prose layer asks for the tools.
+- Nothing of the tools rides in the recall message.
+- Every call of the tools lands in the diagnostics log.
+- Every tool of the read-only tool bundle takes `uncapped`, a required boolean, so how much of the history Otis sees is its explicit choice on every call.
+- `conversation_history_overview(uncapped)` answers the overview: every category with its conversations, date, title and summary.
+- `conversation_history_overview(uncapped)` then answers the unsorted conversations by date and first prompt line.
+- `conversation_history_read(conversation_id, uncapped)` answers one previous conversation: date, title, category or "unsorted", summary.
+- `conversation_history_read(conversation_id, uncapped)` then answers the transcript as numbered turns.
+- `conversation_history_read(conversation_id, uncapped)` shows every prompt whole.
+- `conversation_history_read(conversation_id, uncapped)` answers an error for a missing id.
+- `conversation_history_read(conversation_id, uncapped)` answers an error for the active conversation itself.
+- `conversation_history_read(conversation_id, uncapped)` answers an error for an unknown id.
+- `conversation_history_search(query, mode, case_sensitive, uncapped)` searches the titles, summaries, prompts and replies of every previous conversation.
+- `mode` `phrase` reads `query` as one run of characters, a substring match.
+- `mode` `any_word` reads `query` split on whitespace.
+- `mode` `all_words` reads `query` split on whitespace.
+- `mode` `regex` reads `query` as a JavaScript regular expression.
+- An invalid pattern in `mode` `regex` is returned as an error carrying the engine's message.
+- `case_sensitive` applies to every mode.
+- `mode` and `case_sensitive` are both required.
+- The intro line of a search result names the reading, that is `mode` and `case_sensitive`.
+- Hits come newest first.
+- Each hit carries its date, shelf title, category, id and match count.
+- Each hit carries excerpts that name their source.
+- An excerpt from a title names its source `Title`.
+- An excerpt from a summary names its source `Summary`.
+- An excerpt from a prompt names its source `Turn <n>, Person`.
+- An excerpt from a reply names its source `Turn <n>, Otis`.
+- A cap limits how much of a stored text a read tool shows.
+- A cap shortens the result, never the stored conversation.
+- The tool description states the value of each cap.
+- `read_tool_reply_head_length` is the cap for each reply of the read tool.
+- `search_result_cap` is the cap for the conversations one search lists.
+- `excerpts_per_conversation` and `excerpt_radius` are the caps for the excerpts of a hit.
+- `max_first_prompt_line_length` is the cap for the first prompt line that stands in for a missing title.
+- `max_first_prompt_line_length` is the cap for the first prompt line on the shelf row as well.
+- `uncapped: true` lifts every cap.
+- Every cut a cap makes is stated in the result.
+- Each result that shows conversation content begins with the frame line.
+- The frame line says whether a cap cut anything and how to see everything whole.
+- When a cap cut anything, the frame line reads "Capped: <parts>. The stored conversation is complete. Call again with uncapped: true to see everything whole."
+- A miss carries no frame line.
+- An error carries no frame line.
+- Every foreign text in a result, prompts, replies, titles, summaries and category names, has its `<on_screen>` markers escaped, so a tool result can never claim something is on screen.
+
+## Otis restructures the history
+
+- The shelf is kept in the "What have we talked about?" conversation, the intent `talked_about`.
+- The intent file of `talked_about` carries the discipline: read the overview first, answer like a friend with a good memory, propose before filing, confirm, then act.
+- A write bundle rides the turn of the `talked_about` conversation alone.
+- Categories are addressed by name through the matching rule.
+- Conversations are addressed by id.
+- Each write call resolves to a result and an effect.
+- The effect is staged in the turn's `Turn_write_set`.
+- A new category becomes a record when it is staged.
+- A later call in the same turn finds a new category staged earlier by name.
+- The read tools see every staged write through the overlay `apply_staged_history_writes`.
+- The staged writes commit together with the turn when it ends in a reply.
+- `conversation_history_sort(conversation_id, title, summary, category_name)` has the same effect as the taxonomy dialog.
+- An unmatched `category_name` in `conversation_history_sort` creates the category.
+- The list `conversation_ids` of `conversation_history_move(conversation_ids, category_name)` is deduplicated.
+- A category that `conversation_history_move` empties vanishes.
+- An unmatched `category_name` in `conversation_history_move` creates a category.
+- `conversation_history_rename_category(category_name, new_name)` refuses an unknown category, listing the existing ones.
+- `conversation_history_rename_category(category_name, new_name)` refuses an unchanged name.
+- `conversation_history_rename_category(category_name, new_name)` refuses a name another category holds.
+- `conversation_history_rename_category(category_name, new_name)` allows a change of case.
+- Every write shows in chat as one statement ahead of Otis's reply.
+- The dispatch of a write returns an entry.
+- The record of the entry lands in `tool_results` when the turn commits.
+- The renderer registered in the tool entry registry turns the entry into one sentence for the person, a UI string.
+- The text to Otis wraps the same sentence in `<on_screen>`.
+- An error's detail goes to Otis alone.
+- Deletion stays the person's act on Home.
