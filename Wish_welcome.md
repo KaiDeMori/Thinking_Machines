@@ -56,3 +56,15 @@ New, and practised here first. When the tags have held for a while and the progr
 ## What a mistake costs
 
 A window with a worse welcome still has the library; what it loses is the warmth of a first reading, which comes back next time. What a mistake costs is Wally's evening. That is the reason to make the welcome cheaper, and the reason this page exists.
+
+
+## Appendix
+
+## meditation
+
+```
+stars are clear
+no question
+no task
+
+```
