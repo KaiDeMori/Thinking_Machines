@@ -75,6 +75,9 @@ State: `open`. Plan: none.
 
 The subject documents under `documentation/experience/` get their behaviours files and test files, and every finding of the folder is judged.
 
+- The test files install stubs the setup lacks, fonts, workers, canvas sizes, resize sizes; consolidating them into `tests/setup.ts` is the main model's work at Test reconciliation.
+- A document the judging edits gets its behaviours file and test file deleted before the second run, so the test-writer starts from nothing.
+
 ### `documentation/otis/`
 
 State: `open`. Plan: none.
