@@ -81,6 +81,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
   const attach_button = document.createElement("button");
   attach_button.type = "button";
+  attach_button.style.display = "none";
   attach_button.className = "prompt-box-attach";
   attach_button.textContent = text.prompt_box.attach_pdf;
   attach_button.addEventListener("click", () => attach_input.click());
