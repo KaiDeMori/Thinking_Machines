@@ -61,7 +61,6 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 
 ## Fixed actions and inline controls
 
-- Every button is one of two kinds: a fixed action or an inline control.
 - A fixed action appears at its one fixed viewport position on every page it applies to, never in the page flow.
 - The option buttons, the shelf, the visual shelf, the flip controls, Send and Test are inline controls, which sit in the page flow.
 - The positions of the fixed actions are viewport corners, not anchored to the reading column, so the same action is always in the same place.
