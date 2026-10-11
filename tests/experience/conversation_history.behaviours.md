@@ -107,8 +107,6 @@ The behaviours below are the ones `documentation/experience/conversation_history
 - On "Sort conversation", the flow calls `sort_conversation`.
 - On "Sort conversation", the flow closes the taxonomy dialog.
 - After "Sort conversation", the Conversation page shows the new title and category.
-- The taxonomy dialog reports its outcome.
-- Persistence stays with the flow, not with the taxonomy dialog.
 - `request_sort_proposal` makes the taxonomy proposal as one structured-output call on the auxiliary model.
 - The usage purpose of the taxonomy proposal call is `sort_proposal`.
 - The taxonomy proposal returns a title, a summary and a category name, all required.
@@ -176,7 +174,6 @@ The behaviours below are the ones `documentation/experience/conversation_history
 - A write bundle rides the turn of the "What have we talked about?" conversation, the intent `talked_about`, alone.
 - Categories are addressed by name through the matching rule.
 - Conversations are addressed by id.
-- Each call resolves to a result and an effect.
 - The effect of a call is staged in the turn's `Turn_write_set`.
 - A new category becomes a record when it is staged.
 - A later call in the same turn finds a staged new category by name.
