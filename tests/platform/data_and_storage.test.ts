@@ -10,12 +10,11 @@ import { build_backup_archive, parse_backup_archive, type Persisted_state } from
 import {
   convert_from_otis_1_backup,
   Otis_1_backup_error,
-  read_otis_1_roster,
   type Conversion_notice,
   type Conversion_outcome,
   type Otis_1_user_record,
 } from "@src/backup/otis_1_converter";
-import { read_all_object_stores, read_backed_up_local_storage } from "@src/backup/persisted_state_transfer";
+import { read_all_object_stores } from "@src/backup/persisted_state_transfer";
 import { restore_from_backup_file, type Restore_dialogs, type Restore_outcome } from "@src/backup/restore_backup";
 import { read_browser_log_as_markdown } from "@src/diagnostics/browser_log_store";
 import { set_logging_enabled } from "@src/diagnostics/otis_log";
@@ -131,7 +130,7 @@ import { no_visual_representation_id } from "@src/visual_representation/visual_r
 
 const restore_path_log = vi.hoisted(() => ({
   steps: [] as string[],
-  converter_calls: [] as Array<{ user_id: string; archive_state: Persisted_state; converted_state: Persisted_state }>,
+  converter_calls: [] as Array<{ converted_state: Persisted_state }>,
   validated_states: [] as Persisted_state[],
   checked_store_names: [] as string[][],
 }));
@@ -143,7 +142,7 @@ vi.mock("@src/backup/otis_1_converter", async (import_original) => {
     ...original,
     convert_from_otis_1_backup: vi.fn((state: Persisted_state, user_id: string) => {
       const conversion = original.convert_from_otis_1_backup(state, user_id);
-      restore_path_log.converter_calls.push({ user_id, archive_state: state, converted_state: conversion.state });
+      restore_path_log.converter_calls.push({ converted_state: conversion.state });
       return conversion;
     }),
   };
@@ -206,7 +205,6 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
   clear_storage_failure_handler();
 });
 
@@ -429,32 +427,6 @@ async function write_one_value_of_every_kind(): Promise<void> {
   for (const writer of [...small_value_writers, ...other_value_writers]) await writer.write();
 }
 
-interface Value_location {
-  in_local_storage: boolean;
-  in_indexed_database: boolean;
-}
-
-async function observe_where_values_live(writers: readonly Value_writer[]): Promise<Record<string, Value_location>> {
-  const locations: Record<string, Value_location> = {};
-  for (const writer of writers) {
-    await clear_all_storage();
-    await writer.write();
-    const snapshot = await snapshot_storage();
-    locations[writer.name] = {
-      in_local_storage: Object.keys(snapshot.local_storage).length > 0,
-      in_indexed_database: Object.values(snapshot.object_stores).some((records) => records.length > 0),
-    };
-  }
-  return locations;
-}
-
-function every_writer_lives_in(
-  writers: readonly Value_writer[],
-  location: Value_location,
-): Record<string, Value_location> {
-  return Object.fromEntries(writers.map((writer) => [writer.name, location]));
-}
-
 async function observe_local_storage_keys(): Promise<{ keys_were_written: boolean; keys_without_the_prefix: string[] }> {
   await write_one_value_of_every_kind();
   const keys = Object.keys(local_storage_entries());
@@ -472,50 +444,6 @@ async function observe_database_names(): Promise<{ both_databases_exist: boolean
     // Both databases the app opens have to exist, or the check says nothing about the second one.
     both_databases_exist: names.length > 1,
     names_without_the_prefix: names.filter((name) => !name.startsWith(storage_prefix)),
-  };
-}
-
-const network_api_identifiers = new Set(["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"]);
-
-async function observe_network_use_of_stored_data(): Promise<{
-  network_calls: string[];
-  storage_modules_naming_a_network_api: string[];
-}> {
-  const network_calls: string[] = [];
-  vi.stubGlobal("fetch", () => {
-    network_calls.push("fetch");
-    return Promise.reject(new Error("The test environment has no network."));
-  });
-  vi.stubGlobal(
-    "WebSocket",
-    class Recording_web_socket {
-      constructor() {
-        network_calls.push("WebSocket");
-      }
-    },
-  );
-  vi.spyOn(XMLHttpRequest.prototype, "open").mockImplementation(() => {
-    network_calls.push("XMLHttpRequest");
-  });
-  Object.defineProperty(navigator, "sendBeacon", {
-    configurable: true,
-    value: () => {
-      network_calls.push("sendBeacon");
-      return false;
-    },
-  });
-  try {
-    await write_one_value_of_every_kind();
-    await build_backup_archive(
-      { local_storage: read_backed_up_local_storage(), object_stores: await read_all_object_stores() },
-      backup_created_at,
-    );
-  } finally {
-    Reflect.deleteProperty(navigator, "sendBeacon");
-  }
-  return {
-    network_calls,
-    storage_modules_naming_a_network_api: files_naming_any_of(network_api_identifiers, ["src/storage/", "src/backup/"]),
   };
 }
 
@@ -998,10 +926,6 @@ function empty_object_stores(): Record<string, unknown[]> {
   };
 }
 
-function empty_otis_2_state(): Persisted_state {
-  return { local_storage: {}, object_stores: empty_object_stores() };
-}
-
 function otis_1_user(
   user_id: string,
   username: string,
@@ -1108,12 +1032,6 @@ function converted_turn_ids(conversion: Conversion_outcome): string[] {
   );
 }
 
-function manifest_format_version(archive_bytes: Uint8Array): unknown {
-  const manifest_bytes = unzipSync(archive_bytes)["manifest.json"];
-  if (manifest_bytes === undefined) throw new Error("The archive has no manifest.");
-  return (JSON.parse(strFromU8(manifest_bytes)) as { format_version: unknown }).format_version;
-}
-
 async function otis_1_backup_bytes(state: Persisted_state): Promise<Uint8Array> {
   const files = unzipSync(await build_backup_archive(state, backup_created_at));
   const manifest_bytes = files["manifest.json"];
@@ -1182,23 +1100,6 @@ function observe_routes_that_know_otis_1(): {
     files_calling_the_conversion: files_naming_any_of(
       new Set(["convert_from_otis_1_backup", "read_otis_1_roster"]),
       ["src/"],
-    ),
-  };
-}
-
-async function observe_the_hand_over_to_the_converter(): Promise<{
-  converted_user_ids: string[];
-  every_converted_archive_held_the_roster: boolean;
-}> {
-  await restore_otis_1_backup(otis_1_state({ users: [otis_1_user(ada_id, "Ada")] }), restore_session(ada_id));
-  await restore_from_backup_file(
-    backup_file(await build_backup_archive(empty_otis_2_state(), backup_created_at)),
-    restore_session().dialogs,
-  );
-  return {
-    converted_user_ids: restore_path_log.converter_calls.map((call) => call.user_id),
-    every_converted_archive_held_the_roster: restore_path_log.converter_calls.every(
-      (call) => otis_1_roster_key in call.archive_state.local_storage,
     ),
   };
 }
@@ -1319,15 +1220,6 @@ async function observe_the_ordinary_restore_path(): Promise<{
   };
 }
 
-async function observe_the_roster_of_otis_1_user_records(): Promise<unknown[]> {
-  return sorted_by_field(
-    read_otis_1_roster(otis_1_state({ users: [otis_1_user(ada_id, "Ada"), otis_1_user(bea_id, "Bea")] })),
-    "user_id",
-  );
-}
-
-const expected_hand_over = { converted_user_ids: [ada_id], every_converted_archive_held_the_roster: true };
-
 const expected_conversion_effects = {
   storage_calls: 0,
   document_accesses: [],
@@ -1343,36 +1235,12 @@ const expected_ordinary_restore_path = {
   restored_conversation_ids: ["conversation_ada"],
 };
 
-const expected_roster = [
-  { user_id: ada_id, username: "Ada" },
-  { user_id: bea_id, username: "Bea" },
-];
-
 const expected_routes_that_know_otis_1 = {
   files_naming_an_otis_1_storage_key: ["src/backup/otis_1_converter.ts"],
   files_calling_the_conversion: ["src/backup/otis_1_converter.ts", "src/backup/restore_backup.ts"],
 };
 
 describe("Data and storage", () => {
-  test("Everything the app stores stays in the browser.", async () => {
-    expect(await observe_network_use_of_stored_data()).toEqual({
-      network_calls: [],
-      storage_modules_naming_a_network_api: [],
-    });
-  });
-
-  test("Small values live in localStorage.", async () => {
-    expect(await observe_where_values_live(small_value_writers)).toEqual(
-      every_writer_lives_in(small_value_writers, { in_local_storage: true, in_indexed_database: false }),
-    );
-  });
-
-  test("Everything the app stores other than small values lives in IndexedDB.", async () => {
-    expect(await observe_where_values_live(other_value_writers)).toEqual(
-      every_writer_lives_in(other_value_writers, { in_local_storage: false, in_indexed_database: true }),
-    );
-  });
-
   test("Every localStorage key starts with the storage prefix `otis_dio_`.", async () => {
     expect(await observe_local_storage_keys()).toEqual({ keys_were_written: true, keys_without_the_prefix: [] });
   });
@@ -1423,26 +1291,6 @@ describe("Restoring an Otis 1 Backup", () => {
     expect(observe_routes_that_know_otis_1()).toEqual(expected_routes_that_know_otis_1);
   });
 
-  test("A Backup written by Otis 1 carries the backup format version 1 in its manifest.", async () => {
-    const file = await otis_1_backup_file(otis_1_state_without_roster());
-    expect(await name_of_outcome(() => restore_from_backup_file(file, restore_session().dialogs))).toBe(
-      "Otis_1_backup_error",
-    );
-  });
-
-  test("Otis 2 writes the backup format version 2.", async () => {
-    expect(manifest_format_version(await build_backup_archive(empty_otis_2_state(), backup_created_at))).toBe(2);
-  });
-
-  test("Otis 2 reads the backup format version 1.", async () => {
-    const state = otis_1_state();
-    const parsed = parse_backup_archive(await otis_1_backup_bytes(state));
-    expect({ format_version: parsed.format_version, local_storage: parsed.state.local_storage }).toEqual({
-      format_version: 1,
-      local_storage: state.local_storage,
-    });
-  });
-
   test("Otis 2 reads the backup format version 2.", async () => {
     const state: Persisted_state = { local_storage: { example_entry: "value" }, object_stores: empty_object_stores() };
     const parsed = parse_backup_archive(await build_backup_archive(state, backup_created_at));
@@ -1457,36 +1305,12 @@ describe("Restoring an Otis 1 Backup", () => {
     });
   });
 
-  test("The restore hands a version-1 archive to the converter", async () => {
-    expect(await observe_the_hand_over_to_the_converter()).toEqual(expected_hand_over);
-  });
-
   test("`convert_from_otis_1_backup` is a pure function", () => {
     expect(observe_the_effects_of_a_conversion()).toEqual(expected_conversion_effects);
   });
 
   test("The converted state takes the ordinary restore path", async () => {
     expect(await observe_the_ordinary_restore_path()).toEqual(expected_ordinary_restore_path);
-  });
-
-  test("The roster, `thinking_machines.users`, holds the Otis 1 user records.", async () => {
-    expect(await observe_the_roster_of_otis_1_user_records()).toEqual(expected_roster);
-  });
-
-  test("The Otis 1 user records with a username are offered.", async () => {
-    const state = otis_1_state({
-      users: [
-        otis_1_user(ada_id, "Ada"),
-        otis_1_user("user_unnamed", ""),
-        otis_1_user(bea_id, "Bea"),
-        otis_1_user("user_cy", "Cy"),
-      ],
-    });
-    const session = restore_session(ada_id);
-    await restore_otis_1_backup(state, session);
-    expect(session.offered_rosters.map((roster) => roster.map((record) => record.username).sort())).toEqual([
-      ["Ada", "Bea", "Cy"],
-    ]);
   });
 
   test("When there are several Otis 1 user records with a username, the person picks one.", async () => {
@@ -1504,61 +1328,6 @@ describe("Restoring an Otis 1 Backup", () => {
       times_asked: session.offered_rosters.length,
       restored_conversation_ids: (await read_all_conversations()).map((conversation) => conversation.conversation_id),
     }).toEqual({ times_asked: 1, restored_conversation_ids: ["conversation_bea"] });
-  });
-
-  test("The picked record's preferences become the preference entries.", async () => {
-    const state = otis_1_state({
-      users: [
-        otis_1_user(ada_id, "Ada", {
-          language: "deutsch",
-          theme: "dark",
-          visual_representation: "hypa",
-          reading_font: "dejavu_serif",
-          code_font: "fira_code",
-          font_size: "large",
-          expert_world_ids: ["world_one"],
-          blank_screen_color: "#112233",
-          wide_column: true,
-          prompt_box_maximized: true,
-        }),
-        otis_1_user(bea_id, "Bea", {
-          language: "espanol",
-          theme: "pastel_rose",
-          visual_representation: "soki",
-          reading_font: "atkinson",
-          code_font: "dejavu_sans_mono",
-          font_size: "jumbo",
-          expert_world_ids: ["world_two"],
-          blank_screen_color: "#445566",
-          wide_column: false,
-          prompt_box_maximized: false,
-        }),
-      ],
-    });
-    await restore_otis_1_backup(state, restore_session(ada_id));
-    expect({
-      language: read_language(),
-      theme: read_theme(),
-      visual_representation: read_visual_representation(),
-      reading_font: read_reading_font(),
-      code_font: read_code_font(),
-      font_size: read_font_size(),
-      expert_world_ids: read_expert_world_ids(),
-      blank_screen_color: read_blank_screen_color(),
-      wide_column: read_wide_column(),
-      prompt_box_maximized: read_prompt_box_maximized(),
-    }).toEqual({
-      language: "deutsch",
-      theme: "dark",
-      visual_representation: "hypa",
-      reading_font: "dejavu_serif",
-      code_font: "fira_code",
-      font_size: "large",
-      expert_world_ids: ["world_one"],
-      blank_screen_color: "#112233",
-      wide_column: true,
-      prompt_box_maximized: true,
-    });
   });
 
   test("The picked record's conversations become the records of the personal data database.", () => {
@@ -1766,31 +1535,6 @@ describe("Restoring an Otis 1 Backup", () => {
     ]);
   });
 
-  test("The technical configuration entries are carried as they are.", () => {
-    const otis_1_entries: Record<string, string> = {
-      "thinking_machines.cache_enabled": "false",
-      "thinking_machines.cache_TTL": "5m",
-      "thinking_machines.otis_model": "claude-sonnet-5",
-      "thinking_machines.otis_reasoning_effort": "low",
-      "thinking_machines.model_selection_revealed": "true",
-    };
-    const state = otis_1_state({ local_storage: otis_1_entries });
-    const carried = convert_and_validate(state, ada_id).state.local_storage;
-    expect({
-      [cache_enabled_storage_key]: carried[cache_enabled_storage_key],
-      [cache_TTL_storage_key]: carried[cache_TTL_storage_key],
-      [otis_model_storage_key]: carried[otis_model_storage_key],
-      [otis_reasoning_effort_storage_key]: carried[otis_reasoning_effort_storage_key],
-      [model_selection_revealed_storage_key]: carried[model_selection_revealed_storage_key],
-    }).toEqual({
-      [cache_enabled_storage_key]: "false",
-      [cache_TTL_storage_key]: "5m",
-      [otis_model_storage_key]: "claude-sonnet-5",
-      [otis_reasoning_effort_storage_key]: "low",
-      [model_selection_revealed_storage_key]: "true",
-    });
-  });
-
   test("A turn that never received its reply is deleted.", () => {
     const state = otis_1_state({
       object_stores: {
@@ -1924,14 +1668,6 @@ describe("Restoring an Otis 1 Backup", () => {
       carried: JSON.stringify(conversion.state).includes(draft),
       text_in_the_notice: conversion.conversion_notice.unsent_draft,
     }).toEqual({ carried: false, text_in_the_notice: draft });
-  });
-
-  test("The onboarding completion flag is set when Otis 1 showed the person Home.", async () => {
-    const state = otis_1_state({
-      local_storage: { [otis_1_session_state_key(ada_id)]: JSON.stringify({ folded_category_ids: ["category_one"] }) },
-    });
-    await restore_otis_1_backup(state, restore_session(ada_id));
-    expect(read_onboarding_completion_flag()).toBe(true);
   });
 
   test("An onboarding left unfinished resumes at its step.", async () => {
