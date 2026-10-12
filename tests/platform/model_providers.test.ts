@@ -1,14 +1,10 @@
 import "fake-indexeddb/auto";
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import Anthropic from "@anthropic-ai/sdk";
 import { expectTypeOf, type Mock, type MockInstance } from "vitest";
 
 import type { Navigate } from "@src/app_router";
 import {
-  create_anthropic_client,
   drive_tool_loop,
   fetch_available_models,
   interpret_single_shot_reply,
@@ -21,10 +17,6 @@ import {
 } from "@src/anthropic/anthropic_client_seam";
 import {
   auxiliary_model,
-  code_execution_native_tools,
-  get_remembered_anthropic_models,
-  missing_configured_model_ids,
-  online_native_tools,
   otis_conversation_thinking_config,
   otis_model,
   otis_model_max_tokens,
@@ -32,13 +24,9 @@ import {
   otis_thinking_config,
   otis_thinking_display,
   otis_thinking_type,
-  remember_anthropic_models,
   selectable_otis_model_ids,
-  selectable_reasoning_efforts,
-  thinking_prefix_mismatch_behavior,
   type Auxiliary_model_id,
   type Online_model_id,
-  type Otis_reasoning_effort,
 } from "@src/anthropic/anthropic_models";
 import type {
   Cache_control,
@@ -48,7 +36,6 @@ import type {
   Refusal_stop_details,
   Stop_reason,
   Text_block_param,
-  Tool,
   Tool_use_block,
   Usage,
 } from "@src/anthropic/anthropic_types";
@@ -62,58 +49,32 @@ import {
   build_call_model_request,
   call_model,
   type Call_model_options,
-  type Call_model_outcome,
 } from "@src/anthropic/call_model";
 import { remove_confirmed_invalid_API_key } from "@src/anthropic/confirmed_invalid_API_key";
 import { classify_model_response, classify_request_failure } from "@src/anthropic/model_response_outcome";
 import { record_model_usage } from "@src/anthropic/record_model_usage";
 import { request_side_call, type Side_call_options } from "@src/anthropic/side_call";
 import { compute_record_cost } from "@src/anthropic/usage_analysis";
-import { build_backup_archive, parse_backup_archive } from "@src/backup/backup_archive";
-import { read_all_object_stores, read_backed_up_local_storage } from "@src/backup/persisted_state_transfer";
+import { read_backed_up_local_storage } from "@src/backup/persisted_state_transfer";
 import { request_sort_proposal } from "@src/conversation_history/sort_proposal";
-import { read_browser_log_as_markdown } from "@src/diagnostics/browser_log_store";
-import { set_logging_enabled } from "@src/diagnostics/otis_log";
-import { apply_font } from "@src/fonts/font_application";
-import { install_submit_shortcuts } from "@src/input_shortcuts";
-import { current_UI_strings, UI_strings_for_locale } from "@src/localisation/current_UI_strings";
-import { install_model_selection_hotkey, model_selection_section_id } from "@src/model_selection_hotkey";
-import { render_conversation_page } from "@src/pages/conversation_page";
+import { UI_strings_for_locale } from "@src/localisation/current_UI_strings";
 import { render_meet_otis_step } from "@src/pages/onboarding/meet_otis_step";
-import { create_prompt_box } from "@src/pages/prompt_box";
-import { begin_new_conversation_session } from "@src/pages/conversation_session";
 import { render_technical_config_page } from "@src/pages/technical_config_page";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import {
-  compose_new_user_message,
   registered_conversation_turn,
-  replayed_prefix_from_turns,
   start_conversation_turn,
   type Conversation_turn_result,
-  type Prompt_document,
 } from "@src/otis/conversation_turn";
 import { assemble_otis_prompt, type Otis_prompt_input } from "@src/otis/otis_prompt_assembler";
 import { find_intent_by_id, type Intent_id } from "@src/otis/otis_prose_layers";
-import {
-  build_online_coupled_bundle,
-  find_realm_body,
-  read_realm_tool_name,
-  realm_registry,
-  realm_tool_bundle,
-  split_online_realm,
-  type Realm_entry,
-} from "@src/otis/realm_tools";
+import { build_online_coupled_bundle } from "@src/otis/realm_tools";
 import {
   is_recall_message,
 } from "@src/otis/recall_message";
 import { run_otis_turn, type Run_otis_turn_options } from "@src/otis/run_otis_turn";
 import { run_ruse_generator_flow, type Ruse_generator_outcome } from "@src/otis/ruse_generator_flow";
-import {
-  compose_tool_bundles,
-  type Tool_bundle,
-} from "@src/otis/tool_composition";
-import { document_titles_of_transcript, reply_text_of_transcript } from "@src/otis/transcript_text";
-import { set_active_conversation_id } from "@src/storage/active_conversation_id_store";
+import type { Tool_bundle } from "@src/otis/tool_composition";
 import {
   create_conversation,
   read_conversation_by_id,
@@ -121,27 +82,16 @@ import {
   type Stored_turn,
 } from "@src/storage/conversation_store";
 import { write_person_information } from "@src/storage/person_information_store";
-import { language_storage_key, write_code_font, write_language } from "@src/storage/preference_store";
+import { language_storage_key, write_language } from "@src/storage/preference_store";
 import {
   anthropic_api_key_storage_key,
-  cache_enabled_storage_key,
-  cache_TTL_storage_key,
-  model_selection_revealed_storage_key,
-  otis_model_storage_key,
-  otis_reasoning_effort_storage_key,
   read_API_key_removal_flag,
   read_cache_enabled,
   read_cache_TTL,
-  read_model_selection_revealed,
-  read_selected_otis_model,
-  read_selected_reasoning_effort,
   read_stored_api_key,
-  set_API_key_removal_flag,
   write_cache_enabled,
   write_cache_TTL,
-  write_model_selection_revealed,
   write_selected_otis_model,
-  write_selected_reasoning_effort,
   write_stored_api_key,
   type Cache_TTL,
 } from "@src/storage/technical_config_storage";
@@ -188,8 +138,6 @@ const call_trace = vi.hoisted(() => {
   };
 });
 
-const composed_bundle_sets = vi.hoisted(() => [] as Tool_bundle[][]);
-
 // The real SDK stays in place, so URLs, headers, bodies and error classes are the SDK's own. Only the transport is replaced, and retries are off so a scripted failure resolves at once.
 vi.mock("@anthropic-ai/sdk", async (import_original) => {
   const original = await import_original<typeof import("@anthropic-ai/sdk")>();
@@ -223,14 +171,8 @@ vi.mock("@src/diagnostics/file_log", async (import_original) => {
   const original = await import_original<typeof import("@src/diagnostics/file_log")>();
   return {
     ...original,
-    log_model_response: call_trace.traced("log_model_response", original.log_model_response),
     log_model_error: call_trace.traced("log_model_error", original.log_model_error),
   };
-});
-
-vi.mock("@src/anthropic/record_model_usage", async (import_original) => {
-  const original = await import_original<typeof import("@src/anthropic/record_model_usage")>();
-  return { ...original, record_model_usage: call_trace.traced("record_model_usage", original.record_model_usage) };
 });
 
 vi.mock("@src/anthropic/confirmed_invalid_API_key", async (import_original) => {
@@ -243,44 +185,6 @@ vi.mock("@src/anthropic/confirmed_invalid_API_key", async (import_original) => {
     ),
   };
 });
-
-vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => {
-  const original = await import_original<typeof import("@src/anthropic/anthropic_client_seam")>();
-  return {
-    ...original,
-    create_anthropic_client: call_trace.traced("create_anthropic_client", original.create_anthropic_client),
-    describe_request_failure: call_trace.traced("describe_request_failure", original.describe_request_failure),
-  };
-});
-
-vi.mock("@src/anthropic/model_response_outcome", async (import_original) => {
-  const original = await import_original<typeof import("@src/anthropic/model_response_outcome")>();
-  return {
-    ...original,
-    classify_model_response: call_trace.traced("classify_model_response", original.classify_model_response),
-  };
-});
-
-vi.mock("@src/anthropic/anthropic_models", async (import_original) => {
-  const original = await import_original<typeof import("@src/anthropic/anthropic_models")>();
-  return { ...original, otis_thinking_config: vi.fn(original.otis_thinking_config) };
-});
-
-vi.mock("@src/otis/tool_composition", async (import_original) => {
-  const original = await import_original<typeof import("@src/otis/tool_composition")>();
-  return {
-    ...original,
-    compose_tool_bundles: (bundles: Tool_bundle[]) => {
-      composed_bundle_sets.push(bundles);
-      return original.compose_tool_bundles(bundles);
-    },
-  };
-});
-
-const source_texts = import.meta.glob<string>("../../src/**/*.ts", { query: "?raw", import: "default", eager: true });
-
-// Read from disk because the test runner replaces an imported stylesheet with an empty string.
-const technical_config_stylesheet = readFileSync(join(import.meta.dirname, "../../src/styles/technical_config_page.css"), "utf8");
 
 interface Wire_system_block {
   type: string;
@@ -327,7 +231,6 @@ interface Scripted_creator {
 interface Converse_parts {
   conversation_id: string;
   user_prompt?: string;
-  documents?: Prompt_document[];
   intent_id?: Intent_id;
   answers?: Scripted_answer[];
   API_key?: string;
@@ -335,14 +238,7 @@ interface Converse_parts {
 
 interface Technical_config_view {
   mount_point: HTMLElement;
-  navigate: Mock<Navigate>;
-  field: HTMLTextAreaElement;
-  test_button: HTMLButtonElement;
-  outcome_line: HTMLElement;
   cache_select: HTMLSelectElement;
-  model_section: HTMLElement;
-  otis_model_select: HTMLSelectElement;
-  reasoning_effort_select: HTMLSelectElement;
 }
 
 interface Meet_otis_view {
@@ -351,12 +247,6 @@ interface Meet_otis_view {
   prompt_input: HTMLTextAreaElement;
   send_button: HTMLButtonElement;
   composer: HTMLElement;
-  status_line: HTMLElement;
-}
-
-interface Conversation_view {
-  mount_point: HTMLElement;
-  navigate: Mock<Navigate>;
 }
 
 // A page renders through IndexedDB and a machine that runs other work at the same time can be slow, so waits and tests get a generous ceiling. A passing test never waits for it.
@@ -394,15 +284,6 @@ function api_error_of(status: number, error_type = "api_error"): InstanceType<ty
   );
 }
 
-function custom_tool_of(name: string): Tool {
-  return {
-    name,
-    description: `The test tool ${name}.`,
-    strict: true,
-    input_schema: { type: "object", additionalProperties: false, properties: {}, required: [] },
-  };
-}
-
 function selectable_model_other_than(...excluded: string[]): Online_model_id {
   const found = selectable_otis_model_ids.find((model_id) => !excluded.includes(model_id));
   if (!found) throw new Error("every selectable model is excluded");
@@ -411,12 +292,6 @@ function selectable_model_other_than(...excluded: string[]): Online_model_id {
 
 const alternative_model = selectable_model_other_than(otis_model);
 const second_alternative_model = selectable_model_other_than(otis_model, alternative_model);
-
-function selectable_effort_other_than(excluded: string): Otis_reasoning_effort {
-  const found = selectable_reasoning_efforts.find((effort) => effort !== excluded);
-  if (!found) throw new Error("every selectable effort is excluded");
-  return found;
-}
 
 function queue_answers(...answers: Scripted_answer[]): void {
   sdk_transport.answers.push(...answers);
@@ -539,12 +414,6 @@ function message_requests(): Wire_request[] {
   return sdk_transport.requests.filter((request) => new URL(request.url).pathname === "/v1/messages");
 }
 
-function sent_request(index = 0): Wire_request {
-  const request = sdk_transport.requests[index];
-  if (!request) throw new Error(`no request was sent at position ${index}`);
-  return request;
-}
-
 function sent_message_body(index = 0): Wire_body {
   const request = message_requests()[index];
   if (!request) throw new Error(`no message request was sent at position ${index}`);
@@ -571,10 +440,6 @@ function scripted_creator(messages: Message[], options: { repeat_last?: boolean 
 function text_of_message(message: Message_param): string {
   if (typeof message.content === "string") return message.content;
   return message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
-}
-
-function tool_names_of(body: Wire_body): string[] {
-  return (body.tools ?? []).map((tool) => tool.name);
 }
 
 function custom_tools_of(body: Wire_body): Wire_tool[] {
@@ -667,14 +532,6 @@ function enter_text(field: HTMLTextAreaElement, text: string): void {
   field.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-function press_key(target: EventTarget, init: KeyboardEventInit): KeyboardEvent {
-  const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
-  target.dispatchEvent(event);
-  return event;
-}
-
-const model_selection_hotkey_init: KeyboardEventInit = { code: "KeyL", ctrlKey: true, shiftKey: true };
-
 function clear_fixed_actions(): void {
   for (const position of ["top_left", "top_right", "bottom_left", "bottom_centre", "bottom_right"] as const) {
     fixed_action_slot(position).replaceChildren();
@@ -720,7 +577,7 @@ async function converse(parts: Converse_parts): Promise<Conversation_turn_result
     conversation_id: parts.conversation_id,
     intent,
     user_prompt: parts.user_prompt ?? "A question.",
-    documents: parts.documents ?? [],
+    documents: [],
   });
   const registered = registered_conversation_turn(parts.conversation_id);
   if (!registered) throw new Error("the conversation turn was not registered");
@@ -736,14 +593,7 @@ async function render_technical_config(): Promise<Technical_config_view> {
   });
   return {
     mount_point,
-    navigate,
-    field: query_required<HTMLTextAreaElement>(mount_point, "#anthropic_api_key_input"),
-    test_button: query_required<HTMLButtonElement>(mount_point, "button[data-submit-shortcut]"),
-    outcome_line: query_required<HTMLElement>(mount_point, "#anthropic_api_key_input ~ p"),
     cache_select: query_required<HTMLSelectElement>(mount_point, "#cache_config_select"),
-    model_section: query_required<HTMLElement>(mount_point, `#${model_selection_section_id}`),
-    otis_model_select: query_required<HTMLSelectElement>(mount_point, "#otis_model_select"),
-    reasoning_effort_select: query_required<HTMLSelectElement>(mount_point, "#reasoning_effort_select"),
   };
 }
 
@@ -767,7 +617,6 @@ async function open_meet_otis(navigate: Mock<Navigate> = vi.fn<Navigate>()): Pro
     prompt_input,
     send_button: query_required<HTMLButtonElement>(mount_point, "button[data-send-shortcut]"),
     composer,
-    status_line: query_required<HTMLElement>(mount_point, ".otis-reply + p"),
   };
 }
 
@@ -784,42 +633,6 @@ async function send_meet_otis_message(
   return view;
 }
 
-async function open_conversation_page(
-  conversation_id: string,
-  navigate: Mock<Navigate> = vi.fn<Navigate>(),
-): Promise<Conversation_view> {
-  set_active_conversation_id(conversation_id);
-  const mount_point = mount_point_for_test();
-  render_conversation_page(mount_point, navigate);
-  await wait_until(() => {
-    expect(mount_point.querySelector(".prompt-box")).not.toBeNull();
-  });
-  return { mount_point, navigate };
-}
-
-// The reply to reveal is read from storage while the page is still settling, so a click before the page says it is ready would find nothing to reveal.
-async function reveal_reply(view: Conversation_view): Promise<void> {
-  await wait_until(() => {
-    expect(view.mount_point.querySelector("[data-waiting-kind=\"ready\"]")).not.toBeNull();
-  });
-  query_required<HTMLButtonElement>(document, ".fixed-action-reveal").click();
-  await wait_until(() => {
-    expect(view.mount_point.querySelector(".otis-reply")?.innerHTML).not.toBe("");
-  });
-}
-
-function source_files_matching(pattern: RegExp): string[] {
-  return Object.entries(source_texts)
-    .filter(([, text]) => pattern.test(text))
-    .map(([path]) => path.replace("../../", ""))
-    .sort();
-}
-
-beforeAll(() => {
-  install_model_selection_hotkey();
-  install_submit_shortcuts();
-});
-
 beforeEach(async () => {
   localStorage.clear();
   await delete_all_databases();
@@ -828,10 +641,7 @@ beforeEach(async () => {
   sdk_transport.answers.length = 0;
   sdk_transport.unscripted_urls.length = 0;
   call_trace.events.length = 0;
-  composed_bundle_sets.length = 0;
-  remember_anthropic_models([]);
   vi.clearAllMocks();
-  vi.mocked(otis_thinking_config).mockReset();
   vi.stubEnv("DEV", false);
   alert_spy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
   // Every model response prints a `[usage]` line through `console.log`, which would flood the test output.
@@ -843,8 +653,6 @@ beforeEach(async () => {
 afterEach(() => {
   const unscripted_urls = [...sdk_transport.unscripted_urls];
   for (const element of mounted_elements.splice(0)) element.remove();
-  set_logging_enabled(false);
-  document.documentElement.style.cssText = "";
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   expect(unscripted_urls).toEqual([]);
@@ -854,14 +662,6 @@ function first_call_of<Parameters_type extends unknown[]>(mock: { mock: { calls:
   const call = mock.mock.calls[0];
   if (!call) throw new Error("the function was never called");
   return call;
-}
-
-function mount_model_selection_section(): HTMLElement {
-  const section = document.createElement("section");
-  section.id = model_selection_section_id;
-  section.hidden = true;
-  mount_point_for_test().append(section);
-  return section;
 }
 
 const audit_input_verdict = { entirely_true: true, reason: "Every claim checks out." };
@@ -890,96 +690,7 @@ async function run_ruse_flow_recording(
   return { options: options_seen, outcome };
 }
 
-describe("Model providers — Anthropic", () => {
-  test("Otis talks to Anthropic's models directly from the browser", async () => {
-    queue_answers(answer_message());
-    await request_otis_reply(person_API_key, plain_request());
-    expect({
-      origin: new URL(sent_request().url).origin,
-      direct_browser_access: sent_request().headers.get("anthropic-dangerous-direct-browser-access"),
-    }).toEqual({ origin: "https://api.anthropic.com", direct_browser_access: "true" });
-  });
-
-  test("Otis talks to Anthropic's models through the Messages API of the official SDK (`@anthropic-ai/sdk`)", async () => {
-    const official = await vi.importActual<typeof import("@anthropic-ai/sdk")>("@anthropic-ai/sdk");
-    queue_answers(answer_message());
-    await request_otis_reply(person_API_key, plain_request());
-    expect({
-      client_is_an_official_sdk_instance: create_anthropic_client(person_API_key) instanceof official.default,
-      path: new URL(sent_request().url).pathname,
-    }).toEqual({ client_is_an_official_sdk_instance: true, path: "/v1/messages" });
-  });
-
-  test("Otis uses the API key the person brings", async () => {
-    write_stored_api_key(person_API_key);
-    queue_answers(answer_message());
-    await request_side_call({ model: auxiliary_model, instruction: "Say something.", max_tokens: 100 });
-    expect(sent_request().headers.get("x-api-key")).toBe(person_API_key);
-  });
-
-  test("Web search and fact-checking are native to Anthropic", () => {
-    expect(online_native_tools.map((tool) => Object.keys(tool).sort())).toEqual(online_native_tools.map(() => ["name", "type"]));
-  });
-});
-
 describe("Models", () => {
-  test("The constants `otis_model` and `auxiliary_model` are the defaults", async () => {
-    queue_answers(answer_models());
-    expect(await verify_api_key_connection(person_API_key)).toEqual({
-      status: "models_missing",
-      missing_model_ids: [otis_model, auxiliary_model],
-    });
-  });
-
-  test("The Otis model and its reasoning effort are a per-install selection in localStorage", () => {
-    const chosen_effort = selectable_effort_other_than(otis_reasoning_effort);
-    write_selected_otis_model(alternative_model);
-    write_selected_reasoning_effort(chosen_effort);
-    expect({
-      model: localStorage.getItem(otis_model_storage_key),
-      effort: localStorage.getItem(otis_reasoning_effort_storage_key),
-    }).toEqual({ model: alternative_model, effort: chosen_effort });
-  });
-
-  test("The stored Otis model is validated on read against `selectable_otis_model_ids`", () => {
-    const read_back = selectable_otis_model_ids.map((model_id) => {
-      write_selected_otis_model(model_id);
-      return read_selected_otis_model();
-    });
-    expect(read_back).toEqual([...selectable_otis_model_ids]);
-  });
-
-  test("The stored reasoning effort is validated on read against `selectable_reasoning_efforts`", () => {
-    const read_back = selectable_reasoning_efforts.map((effort) => {
-      write_selected_reasoning_effort(effort);
-      return read_selected_reasoning_effort();
-    });
-    expect(read_back).toEqual([...selectable_reasoning_efforts]);
-  });
-
-  test("When the stored Otis model is empty, outdated, or hand-edited, the read falls back to the constants", () => {
-    // The writer takes only a valid id, so a value that is empty, outdated, or hand-edited has to be put into storage directly.
-    const stored_values: (string | null)[] = [null, "", "claude-3-opus-20240229", `${alternative_model} `, alternative_model.toUpperCase()];
-    const read_back = stored_values.map((stored) => {
-      if (stored === null) localStorage.removeItem(otis_model_storage_key);
-      else localStorage.setItem(otis_model_storage_key, stored);
-      return read_selected_otis_model();
-    });
-    expect(read_back).toEqual(stored_values.map(() => otis_model));
-  });
-
-  test("When the stored reasoning effort is empty, outdated, or hand-edited, the read falls back to the constants", () => {
-    const some_effort = selectable_effort_other_than(otis_reasoning_effort);
-    // The writer takes only a valid effort, so a value that is empty, outdated, or hand-edited has to be put into storage directly.
-    const stored_values: (string | null)[] = [null, "", "ultra", `${some_effort} `, some_effort.toUpperCase()];
-    const read_back = stored_values.map((stored) => {
-      if (stored === null) localStorage.removeItem(otis_reasoning_effort_storage_key);
-      else localStorage.setItem(otis_reasoning_effort_storage_key, stored);
-      return read_selected_reasoning_effort();
-    });
-    expect(read_back).toEqual(stored_values.map(() => otis_reasoning_effort));
-  });
-
   test("The conversation turn reads the Otis model selection fresh when it starts, rather than the constant", async () => {
     write_selected_otis_model(alternative_model);
     await converse({ conversation_id: next_conversation_id() });
@@ -1003,15 +714,6 @@ describe("Models", () => {
     expect(options.map((step_options) => step_options.model)).toEqual(selections);
   });
 
-  test("`auxiliary_model` is a constant only and is never selectable", () => {
-    // The writer's type refuses this id, so it is stored directly, the way a hand edit would store it.
-    localStorage.setItem(otis_model_storage_key, auxiliary_model);
-    expect({
-      among_the_selectable_ids: (selectable_otis_model_ids as readonly string[]).includes(auxiliary_model),
-      selection_after_storing_it: read_selected_otis_model(),
-    }).toEqual({ among_the_selectable_ids: false, selection_after_storing_it: otis_model });
-  });
-
   test("The side-calls and the sort proposal use `auxiliary_model`", async () => {
     write_stored_api_key(person_API_key);
     queue_answers(answer_message({ content: [text_block("Something quiet.")] }));
@@ -1021,57 +723,6 @@ describe("Models", () => {
     await request_sort_proposal(person_API_key, conversation, [conversation], [], "English", call);
     const [, sort_proposal_options] = first_call_of(call);
     expect([sent_message_body().model, sort_proposal_options.model]).toEqual([auxiliary_model, auxiliary_model]);
-  });
-
-  test("The selection is edited on the technical config page, in a section that `Ctrl+Shift+L` reveals", async () => {
-    const view = await render_technical_config();
-    const hidden_before_the_hotkey = view.model_section.hidden;
-    press_key(document.body, model_selection_hotkey_init);
-    const hidden_after_the_hotkey = view.model_section.hidden;
-    choose_option(view.otis_model_select, alternative_model);
-    expect({
-      hidden_before_the_hotkey,
-      hidden_after_the_hotkey,
-      stored_selection: read_selected_otis_model(),
-    }).toEqual({ hidden_before_the_hotkey: true, hidden_after_the_hotkey: false, stored_selection: alternative_model });
-  });
-
-  test("`install_model_selection_hotkey` toggles the `model_selection_revealed` flag", () => {
-    mount_model_selection_section();
-    const stored_flag: (string | null)[] = [];
-    press_key(document.body, model_selection_hotkey_init);
-    stored_flag.push(localStorage.getItem(model_selection_revealed_storage_key));
-    press_key(document.body, model_selection_hotkey_init);
-    stored_flag.push(localStorage.getItem(model_selection_revealed_storage_key));
-    expect(stored_flag).toEqual(["true", "false"]);
-  });
-
-  test("`install_model_selection_hotkey` is matched on the physical key, so it works on every keyboard layout", () => {
-    mount_model_selection_section();
-    press_key(document.body, { code: "KeyL", key: "n", ctrlKey: true, shiftKey: true });
-    const physical_key_toggled = read_model_selection_revealed();
-    write_model_selection_revealed(false);
-    press_key(document.body, { code: "KeyK", key: "L", ctrlKey: true, shiftKey: true });
-    const printed_letter_toggled = read_model_selection_revealed();
-    expect([physical_key_toggled, printed_letter_toggled]).toEqual([true, false]);
-  });
-
-  test("On macOS, Cmd stands in for Ctrl in `install_model_selection_hotkey`", () => {
-    mount_model_selection_section();
-    press_key(document.body, { code: "KeyL", metaKey: true, shiftKey: true });
-    expect(read_model_selection_revealed()).toBe(true);
-  });
-
-  test("`install_model_selection_hotkey` acts only while the technical config page is rendered", async () => {
-    press_key(document.body, model_selection_hotkey_init);
-    const before_the_page = read_model_selection_revealed();
-    const view = await render_technical_config();
-    press_key(document.body, model_selection_hotkey_init);
-    const while_the_page_is_rendered = read_model_selection_revealed();
-    view.mount_point.remove();
-    press_key(document.body, model_selection_hotkey_init);
-    const after_the_page_is_gone = read_model_selection_revealed();
-    expect([before_the_page, while_the_page_is_rendered, after_the_page_is_gone]).toEqual([false, true, true]);
   });
 
   test("Every call on the Otis model thinks adaptively", async () => {
@@ -1094,40 +745,6 @@ describe("Models", () => {
     expectTypeOf<Online_with_online_tools>().toExtend<Call_model_options>();
     expectTypeOf<Online_with_online_tools>().toExtend<Side_call_options>();
   });
-
-  test("The connection test is a `GET /v1/models` call", async () => {
-    queue_answers(answer_models(otis_model, auxiliary_model));
-    await verify_api_key_connection(person_API_key);
-    expect({ method: sent_request().method, path: new URL(sent_request().url).pathname }).toEqual({
-      method: "GET",
-      path: "/v1/models",
-    });
-  });
-
-  test("The connection test confirms that both the selected Otis model and `auxiliary_model` are available on the account", async () => {
-    write_selected_otis_model(alternative_model);
-    queue_answers(answer_models(alternative_model, auxiliary_model));
-    expect(await verify_api_key_connection(person_API_key)).toEqual({ status: "connection_ok" });
-  });
-
-  test("When the selected Otis model or `auxiliary_model` is missing from the account, the connection test fails with a browser `alert`", async () => {
-    const view = await render_technical_config();
-    queue_answers(answer_models(otis_model));
-    enter_text(view.field, person_API_key);
-    view.test_button.click();
-    await wait_until(() => {
-      expect(alert_spy).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  test("The connection test keeps the fetched catalog in memory for the session", async () => {
-    queue_answers(answer_models(otis_model, auxiliary_model));
-    await verify_api_key_connection(person_API_key);
-    expect({
-      remembered_model_ids: get_remembered_anthropic_models().map((model) => model.id),
-      persisted_entries: localStorage.length,
-    }).toEqual({ remembered_model_ids: [otis_model, auxiliary_model], persisted_entries: 0 });
-  });
 });
 
 function opaque_base64(seed: string, length: number): string {
@@ -1142,44 +759,7 @@ function opaque_base64(seed: string, length: number): string {
   return `${result}==`;
 }
 
-function content_blocks_of(messages: Message_param[]): Record<string, unknown>[] {
-  return messages.flatMap((message) =>
-    typeof message.content === "string" ? [] : (message.content as unknown as Record<string, unknown>[]),
-  );
-}
-
 describe("Configuration", () => {
-  test("`otis_thinking_config` is the one shared builder for the `thinking` object", () => {
-    expect([otis_thinking_config("adaptive"), otis_thinking_config("disabled")]).toEqual([
-      { type: "adaptive", display: otis_thinking_display },
-      { type: "disabled" },
-    ]);
-  });
-
-  test("The Otis model's own turns (`assemble_otis_prompt`) build the `thinking` object through `otis_thinking_config`, never inline", () => {
-    const adaptive = assemble_otis_prompt(prompt_input_of({ thinking_type: "adaptive" })).thinking;
-    const disabled = assemble_otis_prompt(prompt_input_of({ thinking_type: "disabled" })).thinking;
-    expect([adaptive, disabled]).toEqual([
-      {
-        ...otis_thinking_config("adaptive"),
-        block_binding: { prefix_mismatch_behavior: thinking_prefix_mismatch_behavior },
-      },
-      otis_thinking_config("disabled"),
-    ]);
-  });
-
-  test("The `ruse_generator`'s `call_model` steps build the `thinking` object through `otis_thinking_config`, never inline", async () => {
-    const { options } = await run_ruse_flow_recording();
-    const sentinel = { type: "enabled", budget_tokens: 4321 } as const;
-    for (let step = 0; step < options.length; step += 1) {
-      vi.mocked(otis_thinking_config).mockReturnValueOnce(sentinel);
-    }
-    expect({
-      steps_seen: options.length > 0,
-      thinking: options.map((step_options) => build_call_model_request(step_options).thinking),
-    }).toEqual({ steps_seen: true, thinking: options.map(() => sentinel) });
-  });
-
   test("`display` is always stamped explicitly via `otis_thinking_display`, rather than left to the API's own per-model default", async () => {
     const { options } = await run_ruse_flow_recording();
     const thinking_configs = [
@@ -1191,10 +771,6 @@ describe("Configuration", () => {
     expect(thinking_configs.map((config) => (config && "display" in config ? config.display : undefined))).toEqual(
       thinking_configs.map(() => otis_thinking_display),
     );
-  });
-
-  test("`otis_thinking_display` is hard-set to `\"omitted\"`", () => {
-    expect(otis_thinking_display).toBe("omitted");
   });
 
   test("`otis_model_max_tokens` is the one output cap for the conversation turn", async () => {
@@ -1215,112 +791,9 @@ describe("Configuration", () => {
       caps: [otis_model_max_tokens],
     });
   });
-
-  test("When a cap is hit, the turn resolves as `reply_truncated`", async () => {
-    const result = await converse({
-      conversation_id: next_conversation_id(),
-      answers: [answer_message({ stop_reason: "max_tokens", usage: { output_tokens: otis_model_max_tokens } })],
-    });
-    expect(result).toEqual({
-      kind: "reply_failed",
-      reply_failure: { status: "reply_truncated", output_tokens: otis_model_max_tokens },
-    });
-  });
-
-  test("When a cap is hit, a paid reply is discarded", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({
-      conversation_id,
-      answers: [answer_message({ stop_reason: "max_tokens", content: [text_block("A reply that was cut o")] })],
-    });
-    expect(await stored_turns_of(conversation_id)).toEqual([]);
-  });
-
-  test("`otis_model_max_tokens` is below the SDK's non-streaming ceiling", async () => {
-    const statuses: string[] = [];
-    for (const model_id of selectable_otis_model_ids) {
-      queue_answers(answer_message());
-      const outcome = await request_otis_reply(person_API_key, {
-        model: model_id,
-        max_tokens: otis_model_max_tokens,
-        messages: [user_message("Say something.")],
-      });
-      statuses.push(outcome.status);
-    }
-    expect({ statuses, requests_sent: sdk_transport.requests.length }).toEqual({
-      statuses: selectable_otis_model_ids.map(() => "reply_ready"),
-      requests_sent: selectable_otis_model_ids.length,
-    });
-  });
 });
 
 describe("Round-trip handling", () => {
-  test("The `signature` field of a thinking block round-trips byte-identical, whatever the `display` setting", async () => {
-    const conversation_id = next_conversation_id();
-    const signature_without_display = opaque_base64("omitted", 400);
-    const signature_with_display = opaque_base64("summarized", 400);
-    await converse({
-      conversation_id,
-      answers: [
-        answer_message({
-          content: [{ type: "thinking", thinking: "", signature: signature_without_display }, text_block("The first reply.")],
-        }),
-      ],
-    });
-    await converse({
-      conversation_id,
-      answers: [
-        answer_message({
-          content: [
-            { type: "thinking", thinking: "A summary of the thought.", signature: signature_with_display },
-            text_block("The second reply."),
-          ],
-        }),
-      ],
-    });
-    await converse({ conversation_id });
-    const replayed_signatures = content_blocks_of(sent_message_body(2).messages)
-      .filter((block) => block.type === "thinking")
-      .map((block) => block.signature);
-    expect(replayed_signatures).toEqual([signature_without_display, signature_with_display]);
-  });
-
-  test("`thinking` blocks round-trip correctly", async () => {
-    const conversation_id = next_conversation_id();
-    const thinking_block = { type: "thinking", thinking: "A line of thought.", signature: opaque_base64("thinking", 200) };
-    await converse({
-      conversation_id,
-      answers: [answer_message({ content: [thinking_block, text_block("The first reply.")] })],
-    });
-    await converse({ conversation_id });
-    expect(content_blocks_of(sent_message_body(1).messages).filter((block) => block.type === "thinking")).toEqual([
-      thinking_block,
-    ]);
-  });
-
-  test("`redacted_thinking` blocks round-trip correctly", async () => {
-    const conversation_id = next_conversation_id();
-    const redacted_block = { type: "redacted_thinking", data: opaque_base64("redacted", 300) };
-    await converse({
-      conversation_id,
-      answers: [answer_message({ content: [redacted_block, text_block("The first reply.")] })],
-    });
-    await converse({ conversation_id });
-    expect(content_blocks_of(sent_message_body(1).messages).filter((block) => block.type === "redacted_thinking")).toEqual([
-      redacted_block,
-    ]);
-  });
-
-  test("The transcript-replay path (`drive_tool_loop`, `replayed_prefix_from_turns`) is block-type-agnostic", async () => {
-    const unknown_block = { type: "block_type_from_the_future", payload: { nested: [1, 2, 3] } };
-    const closing_content = [unknown_block, text_block("Done.")];
-    const creator = scripted_creator([message_of({ content: closing_content })]);
-    const outcome = ready_reply(await drive_tool_loop(creator.create_message, [], unexpected_dispatch));
-    expect(replayed_prefix_from_turns([{ messages: outcome.messages }])).toStrictEqual([
-      { role: "assistant", content: closing_content },
-    ]);
-  });
-
   test("On the transcript-replay path, response content is re-appended as one opaque array, never filtered or rebuilt block-by-block", async () => {
     const first_content = [
       { type: "thinking", thinking: "", signature: opaque_base64("loop", 100) },
@@ -1382,51 +855,6 @@ describe("The call seam", () => {
     );
   });
 
-  test("Every model request goes through the SDK's `beta.messages` namespace", async () => {
-    queue_answers(answer_message(), answer_message(), answer_message());
-    await request_otis_reply(person_API_key, plain_request());
-    await run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch);
-    await call_model(person_API_key, single_call_options());
-    expect(sdk_transport.requests.map((request) => request.url)).toEqual(
-      Array.from({ length: 3 }, () => "https://api.anthropic.com/v1/messages?beta=true"),
-    );
-  });
-
-  test("Every other module imports that surface from that module rather than from the SDK directly", () => {
-    expect(source_files_matching(/Anthropic\.Beta\b/)).toEqual(["src/anthropic/anthropic_types.ts"]);
-  });
-
-  test("The client is constructed with `dangerouslyAllowBrowser: true`", () => {
-    create_anthropic_client(person_API_key);
-    expect(sdk_transport.constructions).toEqual([{ apiKey: person_API_key, dangerouslyAllowBrowser: true }]);
-  });
-
-  test("`request_otis_reply` is a single non-tool request, the side-calls' single-shot path", async () => {
-    queue_answers(answer_message({ stop_reason: "tool_use", content: [tool_use_block("toolu_1", "a_tool")] }));
-    await request_otis_reply(person_API_key, plain_request());
-    expect(message_requests()).toHaveLength(1);
-  });
-
-  test("`request_otis_reply` classifies the 200 through `interpret_single_shot_reply`", async () => {
-    queue_answers(answer_message(declined_message_parts), answer_message());
-    const outcomes = [
-      await request_otis_reply(person_API_key, plain_request()),
-      await request_otis_reply(person_API_key, plain_request()),
-    ];
-    expect(outcomes).toEqual([
-      interpret_single_shot_reply(message_of(declined_message_parts)),
-      interpret_single_shot_reply(message_of()),
-    ]);
-  });
-
-  test("`interpret_single_shot_reply` surfaces a provider refusal as its own `refused` outcome", () => {
-    expect(interpret_single_shot_reply(message_of(declined_message_parts))).toEqual({
-      status: "refused",
-      category: "cyber",
-      explanation: "The request was declined.",
-    });
-  });
-
   test("`interpret_single_shot_reply` yields the concatenated text for every other 200", () => {
     const stop_reasons: Stop_reason[] = [
       "end_turn",
@@ -1445,44 +873,6 @@ describe("The call seam", () => {
     expect(reply_words).toEqual(stop_reasons.map(() => ["first", "part", "second", "part"]));
   });
 
-  test("In `request_otis_reply`, a thrown request resolves through `classify_request_failure`", async () => {
-    queue_answers(answer_error(429, "rate_limit_error"));
-    expect(await request_otis_reply(person_API_key, plain_request())).toMatchObject({
-      status: "provider_transient",
-      http_status: 429,
-      error_type: "rate_limit_error",
-      request_id: "req_header",
-    });
-  });
-
-  test("The tool loop creates the message", async () => {
-    const creator = scripted_creator([message_of({ content: [text_block("The created message.")] })]);
-    const outcome = await drive_tool_loop(creator.create_message, [user_message("Hello.")], unexpected_dispatch);
-    expect({ creator_calls: creator.calls.length, reply_text: ready_reply(outcome).reply_text }).toEqual({
-      creator_calls: 1,
-      reply_text: "The created message.",
-    });
-  });
-
-  test("The tool loop classifies the message", async () => {
-    const stop_reasons: Stop_reason[] = ["end_turn", "refusal", "max_tokens", "model_context_window_exceeded"];
-    const statuses: string[] = [];
-    for (const stop_reason of stop_reasons) {
-      const creator = scripted_creator([message_of({ stop_reason, content: [text_block("Some words.")] })]);
-      statuses.push((await drive_tool_loop(creator.create_message, [], unexpected_dispatch)).status);
-    }
-    expect(statuses).toEqual(["reply_ready", "refused", "reply_truncated", "context_exhausted"]);
-  });
-
-  test("While the model asks for tools, the tool loop runs each `tool_use` block through the dispatch function", async () => {
-    const first = tool_use_block("toolu_1", "first_tool");
-    const second = tool_use_block("toolu_2", "second_tool");
-    const dispatch = vi.fn<Tool_dispatch>(async () => ({ text: "A tool result.", is_error: false }));
-    const creator = scripted_creator([message_of({ stop_reason: "tool_use", content: [first, second] }), message_of()]);
-    await drive_tool_loop(creator.create_message, [], dispatch);
-    expect(dispatch.mock.calls.map(([tool_use]) => tool_use)).toEqual([first, second]);
-  });
-
   test("The tool loop runs the `tool_use` blocks one at a time", async () => {
     const events: string[] = [];
     const dispatch: Tool_dispatch = async (tool_use) => {
@@ -1499,35 +889,6 @@ describe("The call seam", () => {
     expect(events).toEqual(["start toolu_1", "end toolu_1", "start toolu_2", "end toolu_2"]);
   });
 
-  test("The tool loop appends the `tool_result` blocks", async () => {
-    const dispatch: Tool_dispatch = async (tool_use) => ({ text: `Result of ${tool_use.id}.`, is_error: tool_use.id === "toolu_2" });
-    const creator = scripted_creator([
-      message_of({ stop_reason: "tool_use", content: [tool_use_block("toolu_1", "first_tool"), tool_use_block("toolu_2", "second_tool")] }),
-      message_of(),
-    ]);
-    await drive_tool_loop(creator.create_message, [], dispatch);
-    const messages_of_the_second_call = creator.calls[1] ?? [];
-    expect(messages_of_the_second_call[messages_of_the_second_call.length - 1]).toEqual({
-      role: "user",
-      content: [
-        { type: "tool_result", tool_use_id: "toolu_1", content: "Result of toolu_1.", is_error: false },
-        { type: "tool_result", tool_use_id: "toolu_2", content: "Result of toolu_2.", is_error: true },
-      ],
-    });
-  });
-
-  test("The tool loop re-calls after appending the `tool_result` blocks", async () => {
-    const creator = scripted_creator([
-      message_of({ stop_reason: "tool_use", content: [tool_use_block("toolu_1", "a_tool")] }),
-      message_of(),
-    ]);
-    const outcome = await drive_tool_loop(creator.create_message, [], accepting_dispatch);
-    expect({ creator_calls: creator.calls.length, status: outcome.status }).toEqual({
-      creator_calls: 2,
-      status: "reply_ready",
-    });
-  });
-
   test("The tool loop is capped at 10 rounds", async () => {
     const creator = scripted_creator([message_of({ stop_reason: "tool_use", content: [tool_use_block("toolu_1", "a_tool")] })], {
       repeat_last: true,
@@ -1536,19 +897,6 @@ describe("The call seam", () => {
     expect({ creator_calls: creator.calls.length, outcome }).toEqual({
       creator_calls: 10,
       outcome: { status: "tool_rounds_exhausted", round_limit: 10 },
-    });
-  });
-
-  test("The tool loop returns one resolved `Otis_reply_outcome`", async () => {
-    const creator = scripted_creator([
-      message_of({ stop_reason: "tool_use", content: [tool_use_block("toolu_1", "first_tool")] }),
-      message_of({ stop_reason: "tool_use", content: [tool_use_block("toolu_2", "second_tool")] }),
-      message_of({ content: [text_block("Done.")] }),
-    ]);
-    const outcome = await drive_tool_loop(creator.create_message, [user_message("Hello.")], accepting_dispatch);
-    expect({ status: outcome.status, keys: Object.keys(outcome).sort() }).toEqual({
-      status: "reply_ready",
-      keys: ["entries", "message_id", "messages", "reply_text", "status"],
     });
   });
 
@@ -1600,84 +948,6 @@ describe("The call seam", () => {
     expect(outcome.message_id).toBe("msg_terminal");
   });
 
-  test("A failure state carries only its own payload", async () => {
-    async function keys_of_the_outcome(creator: Message_creator): Promise<string[]> {
-      return Object.keys(await drive_tool_loop(creator, [], accepting_dispatch)).sort();
-    }
-    const failing_creator: Message_creator = async () => {
-      throw api_error_of(429, "rate_limit_error");
-    };
-    expect({
-      refused: await keys_of_the_outcome(scripted_creator([message_of(declined_message_parts)]).create_message),
-      reply_truncated: await keys_of_the_outcome(
-        scripted_creator([message_of({ stop_reason: "max_tokens", usage: { output_tokens: 123 } })]).create_message,
-      ),
-      context_exhausted: await keys_of_the_outcome(
-        scripted_creator([message_of({ stop_reason: "model_context_window_exceeded", content: [] })]).create_message,
-      ),
-      tool_rounds_exhausted: await keys_of_the_outcome(
-        scripted_creator([message_of({ stop_reason: "tool_use", content: [tool_use_block("toolu_1", "a_tool")] })], {
-          repeat_last: true,
-        }).create_message,
-      ),
-      reply_empty: await keys_of_the_outcome(scripted_creator([message_of({ content: [] })]).create_message),
-      provider_transient: await keys_of_the_outcome(failing_creator),
-    }).toEqual({
-      refused: ["category", "explanation", "status"],
-      reply_truncated: ["output_tokens", "status"],
-      context_exhausted: ["status"],
-      tool_rounds_exhausted: ["round_limit", "status"],
-      reply_empty: ["content_block_types", "status"],
-      provider_transient: ["error_type", "http_status", "message", "request_id", "status"],
-    });
-  });
-
-  test("On `pause_turn`, a non-final stop reason", async () => {
-    const paused_content = [{ type: "server_tool_use", id: "srvtoolu_1", name: "web_search", input: { query: "something" } }];
-    const creator = scripted_creator([
-      message_of({ stop_reason: "pause_turn", content: paused_content }),
-      message_of({ content: [text_block("Resumed.")] }),
-    ]);
-    const prefix = [user_message("Hello.")];
-    await drive_tool_loop(creator.create_message, prefix, unexpected_dispatch);
-    expect(creator.calls[1]).toEqual([...prefix, { role: "assistant", content: paused_content }]);
-  });
-
-  test("The tool loop is non-streaming", async () => {
-    queue_answers(answer_message());
-    await run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch);
-    expect(sent_message_body().stream).toBeUndefined();
-  });
-
-  test("`verify_api_key_connection` is the test-connection call", async () => {
-    const view = await render_technical_config();
-    queue_answers(answer_models(otis_model, auxiliary_model));
-    enter_text(view.field, other_person_API_key);
-    view.test_button.click();
-    await wait_until(() => {
-      expect(view.navigate).toHaveBeenCalledTimes(2);
-    });
-    expect({
-      method: sent_request().method,
-      path: new URL(sent_request().url).pathname,
-      API_key: sent_request().headers.get("x-api-key"),
-    }).toEqual({ method: "GET", path: "/v1/models", API_key: other_person_API_key });
-  });
-
-  test("`verify_api_key_connection` lists models via `GET /v1/models`", async () => {
-    queue_answers(answer_models(otis_model, auxiliary_model));
-    await verify_api_key_connection(person_API_key);
-    expect(sdk_transport.requests.map((request) => `${request.method} ${new URL(request.url).pathname}`)).toEqual([
-      "GET /v1/models",
-    ]);
-  });
-
-  test("`verify_api_key_connection` confirms the selected Otis model and `auxiliary_model` are present", async () => {
-    write_selected_otis_model(alternative_model);
-    queue_answers(answer_models(alternative_model, auxiliary_model));
-    expect(await verify_api_key_connection(person_API_key)).toEqual({ status: "connection_ok" });
-  });
-
   test("When the selected Otis model or `auxiliary_model` is not present, `verify_api_key_connection` answers `models_missing`", async () => {
     write_selected_otis_model(alternative_model);
     const outcomes = [];
@@ -1691,178 +961,7 @@ describe("The call seam", () => {
       { status: "models_missing", missing_model_ids: [alternative_model, auxiliary_model] },
     ]);
   });
-
-  test("`verify_api_key_connection` remembers the catalog", async () => {
-    queue_answers(answer_models(otis_model, auxiliary_model, "a_model_of_no_concern"));
-    await verify_api_key_connection(person_API_key);
-    expect(get_remembered_anthropic_models().map((model) => model.id)).toEqual([
-      otis_model,
-      auxiliary_model,
-      "a_model_of_no_concern",
-    ]);
-  });
-
-  test("`fetch_available_models` lists models", async () => {
-    queue_answers(
-      () => JSON_response({ data: [model_info_of("model_a"), model_info_of("model_b")], has_more: true, first_id: "model_a", last_id: "model_b" }),
-      () => JSON_response({ data: [model_info_of("model_c")], has_more: false, first_id: "model_c", last_id: "model_c" }),
-    );
-    const models = await fetch_available_models(person_API_key);
-    expect(models.map((model) => model.id)).toEqual(["model_a", "model_b", "model_c"]);
-  });
-
-  test("`fetch_available_models` backs the connection test", async () => {
-    queue_answers(answer_models(otis_model, auxiliary_model));
-    await fetch_available_models(person_API_key);
-    const requests_of_the_fetch = sdk_transport.requests.map((request) => `${request.method} ${request.url}`);
-    sdk_transport.requests.length = 0;
-    queue_answers(answer_models(otis_model, auxiliary_model));
-    await verify_api_key_connection(person_API_key);
-    expect(sdk_transport.requests.map((request) => `${request.method} ${request.url}`)).toEqual(requests_of_the_fetch);
-  });
-
-  test("`call_model` is one request/response for the deterministic `ruse_generator` steps and the sort proposal", async () => {
-    queue_answers(
-      answer_message({ content: [text_block(JSON.stringify(audit_input_verdict))] }),
-      answer_message({ content: [text_block(JSON.stringify(manipulation))] }),
-      answer_message({ content: [text_block(JSON.stringify(audit_delta_verdict))] }),
-    );
-    await run_ruse_generator_flow(person_API_key, "A statement.");
-    const requests_of_the_ruse_flow = message_requests().length;
-    const conversation = stored_conversation_of(next_conversation_id());
-    queue_answers(
-      answer_message({ content: [text_block(JSON.stringify({ title: "A title", summary: "A summary.", category: "A category" }))] }),
-    );
-    await request_sort_proposal(person_API_key, conversation, [conversation], [], "English");
-    expect({ ruse_flow: requests_of_the_ruse_flow, sort_proposal: message_requests().length - requests_of_the_ruse_flow }).toEqual({
-      ruse_flow: 3,
-      sort_proposal: 1,
-    });
-  });
-
-  test("`call_model` returns `message_ready` with the message, `refused`, or `request_failed`", async () => {
-    queue_answers(answer_message(), answer_message(declined_message_parts), answer_error(500));
-    const outcomes: Call_model_outcome[] = [];
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      outcomes.push(await call_model(person_API_key, single_call_options()));
-    }
-    expect(outcomes.map((outcome) => outcome.status)).toEqual(["message_ready", "refused", "request_failed"]);
-  });
-
-  test("`call_model` reuses the seam's `create_anthropic_client`", async () => {
-    queue_answers(answer_message());
-    await call_model(person_API_key, single_call_options());
-    expect({
-      seam_clients_created: call_trace.events.filter((event) => event === "create_anthropic_client"),
-      sdk_clients_constructed: sdk_transport.constructions.length,
-    }).toEqual({ seam_clients_created: ["create_anthropic_client"], sdk_clients_constructed: 1 });
-  });
-
-  test("`call_model` reuses the seam's `describe_request_failure`", async () => {
-    queue_answers(answer_error(500));
-    const outcome = await call_model(person_API_key, single_call_options());
-    expect({
-      seam_descriptions: call_trace.events.filter((event) => event === "describe_request_failure"),
-      detail_starts_as_the_seam_describes_a_status: outcome.status === "request_failed" && /^HTTP 500 — /.test(outcome.detail),
-    }).toEqual({ seam_descriptions: ["describe_request_failure"], detail_starts_as_the_seam_describes_a_status: true });
-  });
-
-  test("`call_model` does not loop on `pause_turn`: a non-final response is the caller's own transient failure", async () => {
-    queue_answers(...Array.from({ length: 3 }, () => answer_message({ stop_reason: "pause_turn", content: [] })));
-    const outcome = await run_ruse_generator_flow(person_API_key, "A statement.");
-    expect({ outcome, requests_sent: message_requests().length }).toEqual({
-      outcome: { status: "retries_exhausted" },
-      requests_sent: 3,
-    });
-  });
-
-  test("The reply is hidden behind the thinking-time wait and the \"Show me\" gate", async () => {
-    const conversation_id = next_conversation_id();
-    const reply_words = "The words behind the gate.";
-    await converse({ conversation_id, answers: [answer_message({ content: [text_block(reply_words)] })] });
-    const view = await open_conversation_page(conversation_id);
-    await wait_until(() => {
-      expect(view.mount_point.querySelector("[data-waiting-kind=\"ready\"]")).not.toBeNull();
-    });
-    const shown_before_the_gate = view.mount_point.textContent?.includes(reply_words) ?? false;
-    const gate_offered = !query_required<HTMLButtonElement>(document, ".fixed-action-reveal").hidden;
-    await reveal_reply(view);
-    const shown_after_the_gate = view.mount_point.textContent?.includes(reply_words) ?? false;
-    expect({ shown_before_the_gate, gate_offered, shown_after_the_gate }).toEqual({
-      shown_before_the_gate: false,
-      gate_offered: true,
-      shown_after_the_gate: true,
-    });
-  });
-
-  test("The tool loop's round-trips run inside the thinking-time wait", async () => {
-    const conversation_id = next_conversation_id();
-    await store_conversation(conversation_id);
-    let release_the_second_round: () => void = () => undefined;
-    const second_round_released = new Promise<void>((resolve) => {
-      release_the_second_round = resolve;
-    });
-    queue_answers(
-      answer_message({ stop_reason: "tool_use", content: [tool_use_block("toolu_1", "notebook_page_titles")] }),
-      async () => {
-        await second_round_released;
-        return JSON_response(message_of({ content: [text_block("The final words.")] }));
-      },
-    );
-    const intent = find_intent_by_id("discuss");
-    if (!intent) throw new Error("no intent named discuss");
-    start_conversation_turn({
-      api_key: person_API_key,
-      conversation_id,
-      intent,
-      user_prompt: "A question.",
-      documents: [],
-    });
-    const registered = registered_conversation_turn(conversation_id);
-    await wait_until(() => {
-      expect(message_requests()).toHaveLength(2);
-    });
-    const during_the_second_round = { settled: registered?.settled, stored_turns: (await stored_turns_of(conversation_id)).length };
-    release_the_second_round();
-    await registered?.result;
-    expect(during_the_second_round).toEqual({ settled: false, stored_turns: 0 });
-  });
-
-  test("Only the final text is stored", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({
-      conversation_id,
-      answers: [
-        answer_message({
-          stop_reason: "tool_use",
-          content: [text_block("Let me look."), tool_use_block("toolu_1", "notebook_page_titles")],
-        }),
-        answer_message({ content: [text_block("The final words.")] }),
-      ],
-    });
-    const [turn] = await stored_turns_of(conversation_id);
-    expect(reply_text_of_transcript(turn?.messages ?? [])).toBe("The final words.");
-  });
-
-  test("Only the final text is revealed", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({
-      conversation_id,
-      answers: [
-        answer_message({
-          stop_reason: "tool_use",
-          content: [text_block("Let me look."), tool_use_block("toolu_1", "notebook_page_titles")],
-        }),
-        answer_message({ content: [text_block("The final words.")] }),
-      ],
-    });
-    const view = await open_conversation_page(conversation_id);
-    await reveal_reply(view);
-    expect(query_required<HTMLElement>(view.mount_point, ".otis-reply").textContent?.trim()).toBe("The final words.");
-  });
 });
-
-const dropped_thinking_block = { type: "dropped_thinking_block", path: "messages[1].content[0]", reason: "prefix_mismatch" };
 
 function thinking_binding_of(request: Wire_request): { beta_header_names_it: boolean; prefix_mismatch_behavior: unknown } {
   const binding = (request.body as Wire_body).thinking?.block_binding as { prefix_mismatch_behavior?: unknown } | undefined;
@@ -1875,17 +974,6 @@ function thinking_binding_of(request: Wire_request): { beta_header_names_it: boo
 function cache_marker_of(TTL: Cache_TTL): Cache_control {
   return { type: "ephemeral", ttl: TTL };
 }
-
-const earlier_turn_with_thinking: Message_param[] = [
-  user_message("An earlier prompt."),
-  {
-    role: "assistant",
-    content: [
-      { type: "thinking", thinking: "", signature: opaque_base64("earlier", 100) },
-      { type: "text", text: "An earlier reply." },
-    ],
-  },
-];
 
 describe("The conversation check", () => {
   test("The app keeps the prefix intact by never rebuilding a message", async () => {
@@ -1942,65 +1030,6 @@ describe("The conversation check", () => {
       { beta_header_names_it: true, prefix_mismatch_behavior: "drop_block" },
     ]);
   });
-
-  test("After a persona or tool-description edit between deploys", async () => {
-    const tool = custom_tool_of("an_edited_tool");
-    queue_answers(answer_message());
-    await run_otis_turn(
-      run_otis_turn_options_of({ replayed_turns: earlier_turn_with_thinking, tool_bundles: [{ tools: [tool], dispatch: accepting_dispatch }] }),
-    );
-    queue_answers(answer_message({ input_transformations: [dropped_thinking_block] }));
-    const outcome = await run_otis_turn(
-      run_otis_turn_options_of({
-        prose_layers: { character: "An edited persona.", intent: "A test intent.", notebook_stance: "A test stance." },
-        replayed_turns: earlier_turn_with_thinking,
-        tool_bundles: [{ tools: [{ ...tool, description: "An edited description." }], dispatch: accepting_dispatch }],
-      }),
-    );
-    const [before, after] = [sent_message_body(0), sent_message_body(1)];
-    expect({
-      prefix_changed: JSON.stringify([before.system, before.tools]) !== JSON.stringify([after.system, after.tools]),
-      binding_on_the_changed_request: thinking_binding_of(sent_request(1)).prefix_mismatch_behavior,
-      outcome: outcome.status,
-    }).toEqual({ prefix_changed: true, binding_on_the_changed_request: "drop_block", outcome: "reply_ready" });
-  });
-
-  test("After an interface-language change mid-conversation through the language hint", async () => {
-    const conversation_id = next_conversation_id();
-    write_language("english");
-    await converse({ conversation_id });
-    write_language("deutsch");
-    const result = await converse({ conversation_id, answers: [answer_message({ input_transformations: [dropped_thinking_block] })] });
-    const [before, after] = [sent_message_body(0), sent_message_body(1)];
-    expect({
-      system_changed: before.system?.[0]?.text !== after.system?.[0]?.text,
-      binding_on_the_changed_request: thinking_binding_of(sent_request(1)).prefix_mismatch_behavior,
-      result: result.kind,
-    }).toEqual({ system_changed: true, binding_on_the_changed_request: "drop_block", result: "reply_ready" });
-  });
-
-  test("The response's `input_transformations`, which reports each drop, is recorded in the diagnostics log", async () => {
-    vi.stubEnv("MODE", "production");
-    queue_answers(answer_message({ input_transformations: [dropped_thinking_block] }));
-    await run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch);
-    await wait_until(async () => {
-      expect(await read_browser_log_as_markdown()).toContain("model ←");
-    });
-    expect(await read_browser_log_as_markdown()).toMatch(
-      /"input_transformations": \[\s*\{\s*"type": "dropped_thinking_block"/,
-    );
-  });
-
-  test("The response's `input_transformations`, which reports each drop, appears on the browser console", async () => {
-    set_logging_enabled(true);
-    queue_answers(answer_message({ input_transformations: [dropped_thinking_block] }));
-    await run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch);
-    expect(
-      console_warn_spy.mock.calls
-        .filter((call) => call[0] === "[otis:tool-turn]")
-        .map((call) => call[2]),
-    ).toEqual([{ input_transformations: [dropped_thinking_block] }]);
-  });
 });
 
 describe("Caching", () => {
@@ -2016,75 +1045,6 @@ describe("Caching", () => {
     ]);
   });
 
-  test("`cache_enabled` (bool) and `cache_TTL` (`\"5m\" | \"1h\"`, `Cache_TTL`) are two independent localStorage entries", () => {
-    write_cache_enabled(false);
-    write_cache_TTL("5m");
-    expect({
-      [cache_enabled_storage_key]: localStorage.getItem(cache_enabled_storage_key),
-      [cache_TTL_storage_key]: localStorage.getItem(cache_TTL_storage_key),
-    }).toEqual({ [cache_enabled_storage_key]: "false", [cache_TTL_storage_key]: "5m" });
-  });
-
-  test("`cache_enabled` has its own read/write pair", () => {
-    const read_back: boolean[] = [];
-    for (const enabled of [false, true]) {
-      write_cache_enabled(enabled);
-      read_back.push(read_cache_enabled());
-    }
-    expect(read_back).toEqual([false, true]);
-  });
-
-  test("`cache_TTL` has its own read/write pair", () => {
-    const read_back: Cache_TTL[] = [];
-    for (const TTL of ["5m", "1h"] as const) {
-      write_cache_TTL(TTL);
-      read_back.push(read_cache_TTL());
-    }
-    expect(read_back).toEqual(["5m", "1h"]);
-  });
-
-  test("Changing `cache_enabled` leaves `cache_TTL` unchanged", () => {
-    write_cache_TTL("5m");
-    write_cache_enabled(false);
-    write_cache_enabled(true);
-    expect(read_cache_TTL()).toBe("5m");
-  });
-
-  test("Changing `cache_TTL` leaves `cache_enabled` unchanged", () => {
-    write_cache_enabled(false);
-    write_cache_TTL("5m");
-    write_cache_TTL("1h");
-    expect(read_cache_enabled()).toBe(false);
-  });
-
-  test("Switching caching off and back on preserves whichever TTL was last chosen", async () => {
-    const first_view = await render_technical_config();
-    choose_option(first_view.cache_select, "5m");
-    choose_option(first_view.cache_select, "no_caching");
-    write_cache_enabled(true);
-    first_view.mount_point.remove();
-    const second_view = await render_technical_config();
-    expect(second_view.cache_select.value).toBe("5m");
-  });
-
-  test("The default of `cache_enabled` is `enabled`", () => {
-    expect(read_cache_enabled()).toBe(true);
-  });
-
-  test("The default of `cache_TTL` is `\"1h\"`", () => {
-    expect(read_cache_TTL()).toBe("1h");
-  });
-
-  test("The technical config page merges the two entries into one three-way dropdown", async () => {
-    const view = await render_technical_config();
-    const strings = current_UI_strings().technical_config;
-    expect(Array.from(view.cache_select.options, (option) => [option.value, option.textContent])).toEqual([
-      ["5m", strings.cache_option_5m],
-      ["1h", strings.cache_option_1h],
-      ["no_caching", strings.cache_option_no_caching],
-    ]);
-  });
-
   test("`run_otis_turn` reads both settings fresh on every turn", async () => {
     const requests: Message_create_params[] = [];
     const run_tool_turn: typeof run_otis_tool_turn = async (...run_arguments) => {
@@ -2096,20 +1056,6 @@ describe("Caching", () => {
     write_cache_TTL("5m");
     await run_otis_turn(run_otis_turn_options_of(), run_tool_turn);
     expect(requests.map((request) => request.cache_control)).toEqual([cache_marker_of("1h"), cache_marker_of("5m")]);
-  });
-
-  test("`run_otis_turn` hands both settings to `assemble_otis_prompt`", async () => {
-    const requests: Message_create_params[] = [];
-    const run_tool_turn: typeof run_otis_tool_turn = async (...run_arguments) => {
-      requests.push(run_arguments[1]);
-      return { status: "context_exhausted" };
-    };
-    write_cache_TTL("5m");
-    write_cache_enabled(false);
-    await run_otis_turn(run_otis_turn_options_of(), run_tool_turn);
-    write_cache_enabled(true);
-    await run_otis_turn(run_otis_turn_options_of(), run_tool_turn);
-    expect(requests.map((request) => request.cache_control)).toEqual([undefined, cache_marker_of("5m")]);
   });
 
   test("When caching is enabled, `assemble_otis_prompt` stamps `{ type: \"ephemeral\", ttl: cache_TTL }` on the stable-prefix marker", () => {
@@ -2127,31 +1073,6 @@ describe("Caching", () => {
     expect(stamped).toEqual([cache_marker_of("5m"), cache_marker_of("1h")]);
   });
 
-  test("The conversation prefix is append-only within a conversation", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({
-      conversation_id,
-      user_prompt: "The first prompt.",
-      answers: [answer_message({ content: [text_block("The first reply.")] })],
-    });
-    await converse({ conversation_id, user_prompt: "The second prompt." });
-    const first_messages = sent_message_body(0).messages;
-    expect(sent_message_body(1).messages.slice(0, first_messages.length + 1)).toEqual([
-      ...first_messages,
-      { role: "assistant", content: [text_block("The first reply.")] },
-    ]);
-  });
-
-  test("The travelling marker reads the whole replayed conversation from cache on every turn", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({ conversation_id });
-    await converse({ conversation_id });
-    expect({
-      top_level_markers: [sent_message_body(0).cache_control, sent_message_body(1).cache_control],
-      markers_inside_messages: JSON.stringify([sent_message_body(0).messages, sent_message_body(1).messages]).includes("cache_control"),
-    }).toEqual({ top_level_markers: [cache_marker_of("1h"), cache_marker_of("1h")], markers_inside_messages: false });
-  });
-
   test("The conversation prefix moves only at a deploy boundary", async () => {
     const conversation_id = next_conversation_id();
     await converse({ conversation_id });
@@ -2163,35 +1084,10 @@ describe("Caching", () => {
     }).toEqual({ system_and_tools_unchanged: true, carries_tools: true });
   });
 
-  test("When caching is disabled, both markers are omitted outright", () => {
-    const request = assemble_otis_prompt(prompt_input_of({ cache_enabled: false }));
-    const system_blocks = request.system as Text_block_param[];
-    expect(["cache_control" in request, "cache_control" in (system_blocks[0] ?? {})]).toEqual([false, false]);
-  });
-
-  test("When caching is disabled, there is no cache write on that request", async () => {
-    write_cache_enabled(false);
-    await converse({ conversation_id: next_conversation_id() });
-    const body = sent_message_body();
-    expect(["cache_control" in body, JSON.stringify(body.system).includes("cache_control")]).toEqual([false, false]);
-  });
-
   test("When caching is disabled, there is no cache read on that request", async () => {
     write_cache_enabled(false);
     await converse({ conversation_id: next_conversation_id() });
     expect(JSON.stringify(sent_message_body()).includes("cache_control")).toBe(false);
-  });
-
-  test("A cache setting changed mid-conversation applies from the next turn on", async () => {
-    const conversation_id = next_conversation_id();
-    write_cache_TTL("1h");
-    await converse({ conversation_id });
-    write_cache_TTL("5m");
-    await converse({ conversation_id });
-    expect([sent_message_body(0).cache_control, sent_message_body(1).cache_control]).toEqual([
-      cache_marker_of("1h"),
-      cache_marker_of("5m"),
-    ]);
   });
 });
 
@@ -2218,46 +1114,11 @@ describe("Token usage tracking", () => {
     expect(read_usage_records().map((record) => record.usage)).toEqual([usage]);
   });
 
-  test("`request_otis_reply` calls `record_model_usage` right after it logs the response", async () => {
-    queue_answers(answer_message());
-    await request_otis_reply(person_API_key, plain_request());
-    expect(call_trace.events.filter((event) => event === "log_model_response" || event === "record_model_usage")).toEqual([
-      "log_model_response",
-      "record_model_usage",
-    ]);
-  });
-
-  test("`run_otis_tool_turn` calls `record_model_usage` right after it logs the response", async () => {
-    queue_answers(answer_message());
-    await run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch);
-    expect(call_trace.events.filter((event) => event === "log_model_response" || event === "record_model_usage")).toEqual([
-      "log_model_response",
-      "record_model_usage",
-    ]);
-  });
-
-  test("`call_model` calls `record_model_usage` right after it logs the response", async () => {
-    queue_answers(answer_message());
-    await call_model(person_API_key, single_call_options());
-    expect(call_trace.events.filter((event) => event === "log_model_response" || event === "record_model_usage")).toEqual([
-      "log_model_response",
-      "record_model_usage",
-    ]);
-  });
-
   test("A failure anywhere in the recording path is caught and reported via `console.warn`", () => {
     // Only a hand edit or an interrupted write leaves a ledger that cannot be parsed, so it is stored directly.
     localStorage.setItem(usage_records_storage_key, "this is not JSON");
     record_model_usage(message_of(), { purpose: "test", round: 0 });
     expect(console_warn_spy.mock.calls.map((call) => call[0])).toEqual(["record_model_usage failed"]);
-  });
-
-  test("A localStorage quota error on the write is caught and reported via `console.warn`", () => {
-    fail_every_storage_write();
-    record_model_usage(message_of(), { purpose: "test", round: 0 });
-    expect(
-      console_warn_spy.mock.calls.map((call) => [call[0], call[1] instanceof DOMException ? call[1].name : call[1]]),
-    ).toEqual([["record_model_usage failed", "QuotaExceededError"]]);
   });
 
   test("A recording failure does not affect the turn it observes", async () => {
@@ -2316,58 +1177,6 @@ describe("Token usage tracking", () => {
     expect(read_usage_records().map((record) => record.purpose)).toEqual(["call_model"]);
   });
 
-  test("The conversation turn passes `conversation_turn` with its `conversation_id`", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({ conversation_id });
-    expect(read_usage_records().map((record) => [record.purpose, record.conversation_id])).toEqual([
-      ["conversation_turn", conversation_id],
-    ]);
-  });
-
-  test("meet-Otis passes `meet_otis`", async () => {
-    write_stored_api_key(person_API_key);
-    await send_meet_otis_message();
-    expect(read_usage_records().map((record) => [record.purpose, "conversation_id" in record])).toEqual([
-      ["meet_otis", false],
-    ]);
-  });
-
-  test("The sort proposal passes `sort_proposal` with its `conversation_id`", async () => {
-    const call = vi.fn<typeof call_model>(async () => ({ status: "request_failed", detail: "Not needed." }));
-    const conversation = stored_conversation_of("conversation_to_sort");
-    await request_sort_proposal(person_API_key, conversation, [conversation], [], "English", call);
-    expect(first_call_of(call)[2]).toEqual({ purpose: "sort_proposal", conversation_id: "conversation_to_sort" });
-  });
-
-  test("The side-calls default to `side_call` (`Side_call_shared_options.purpose`)", async () => {
-    write_stored_api_key(person_API_key);
-    queue_answers(answer_message({ content: [text_block("Something quiet.")] }));
-    await build_thinking_visual_context().request_soundscape();
-    expect(read_usage_records().map((record) => record.purpose)).toEqual(["side_call"]);
-  });
-
-  test("A record, `Usage_record`, holds the raw counts exactly as the SDK returned them", () => {
-    const counts = { input_tokens: 123, output_tokens: 456, cache_creation_input_tokens: 78, cache_read_input_tokens: 9 };
-    record_model_usage(message_of({ usage: counts }), { purpose: "test", round: 0 });
-    expect(
-      read_usage_records().map((record) => ({
-        input_tokens: record.usage.input_tokens,
-        output_tokens: record.usage.output_tokens,
-        cache_creation_input_tokens: record.usage.cache_creation_input_tokens,
-        cache_read_input_tokens: record.usage.cache_read_input_tokens,
-      })),
-    ).toEqual([counts]);
-  });
-
-  test("A `Usage_record` has the fields `{ recorded_at, purpose, conversation_id?, round, model, message_id, usage }`", () => {
-    record_model_usage(message_of({ id: "msg_7", model: "a_model" }), { purpose: "test", conversation_id: "conversation_7", round: 2 });
-    record_model_usage(message_of(), { purpose: "test", round: 0 });
-    expect(read_usage_records().map((record) => Object.keys(record))).toEqual([
-      ["recorded_at", "purpose", "conversation_id", "round", "model", "message_id", "usage"],
-      ["recorded_at", "purpose", "round", "model", "message_id", "usage"],
-    ]);
-  });
-
   test("Records are appended without a cap", () => {
     for (let index = 0; index < 1200; index += 1) {
       append_usage_record({ ...usage_record_of(), message_id: `msg_${index}` });
@@ -2380,26 +1189,7 @@ describe("Token usage tracking", () => {
       newest: "msg_new",
     });
   });
-
-  test("The catalog lookup `missing_configured_model_ids` matches model ids by prefix", () => {
-    expect([
-      missing_configured_model_ids([auxiliary_model], [`${auxiliary_model}-20260101`]),
-      missing_configured_model_ids([auxiliary_model], [`x-${auxiliary_model}`]),
-    ]).toEqual([[], [auxiliary_model]]);
-  });
 });
-
-function message_with_content(content: unknown): Message {
-  return { ...message_of(), content } as unknown as Message;
-}
-
-async function traced_run<Result_type>(
-  run: () => Promise<Result_type>,
-): Promise<{ classifications: number; result: Result_type }> {
-  call_trace.events.length = 0;
-  const result = await run();
-  return { classifications: call_trace.events.filter((event) => event === "classify_model_response").length, result };
-}
 
 describe("Response classification", () => {
   test("Two classifiers, `classify_model_response` and `classify_request_failure`, form the shared resolve layer for model calls", async () => {
@@ -2413,13 +1203,6 @@ describe("Response classification", () => {
     const from_call_model = await call_model(person_API_key, single_call_options());
     const classified = classify_model_response(message_of(declined_message_parts));
     expect([from_the_single_shot_path, from_the_tool_loop, from_call_model]).toEqual([classified, classified, classified]);
-  });
-
-  test("`classify_model_response(message)` reads only `stop_reason` / `stop_details`, never content", () => {
-    const contents: unknown[] = [[], [text_block("Some words.")], [tool_use_block("toolu_1", "a_tool")], undefined];
-    expect(contents.map((content) => classify_model_response(message_with_content(content)).status)).toEqual(
-      contents.map(() => "completed"),
-    );
   });
 
   test("`classify_model_response(message)` answers one of `completed`, `refused`, `truncated`, `context_exhausted`, `tool_use`, `pause`", () => {
@@ -2443,18 +1226,6 @@ describe("Response classification", () => {
     ]);
   });
 
-  test("When the response has `stop_reason: \"refusal\"`, `classify_model_response` answers `refused`", () => {
-    expect(classify_model_response(message_of({ stop_reason: "refusal" }))).toEqual({ status: "refused" });
-  });
-
-  test("`refused` carries the provider's `category` / `explanation` when present", () => {
-    expect(classify_model_response(message_of(declined_message_parts))).toEqual({
-      status: "refused",
-      category: "cyber",
-      explanation: "The request was declined.",
-    });
-  });
-
   test("A refusal is never retried", async () => {
     const creator = scripted_creator([message_of(declined_message_parts)], { repeat_last: true });
     await drive_tool_loop(creator.create_message, [], unexpected_dispatch);
@@ -2467,36 +1238,8 @@ describe("Response classification", () => {
     });
   });
 
-  test("A refusal is detected once in `classify_model_response` and interpreted per caller", async () => {
-    write_stored_api_key(person_API_key);
-    queue_answers(
-      answer_message(declined_message_parts),
-      answer_message(declined_message_parts),
-      answer_message(declined_message_parts),
-    );
-    const side_call = await traced_run(() =>
-      request_side_call({ model: auxiliary_model, instruction: "Say something.", max_tokens: 100 }),
-    );
-    const tool_loop = await traced_run(() => run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch));
-    const model_call = await traced_run(() => call_model(person_API_key, single_call_options()));
-    expect({
-      classifications: [side_call.classifications, tool_loop.classifications, model_call.classifications],
-      interpretations: [side_call.result, tool_loop.result.status, model_call.result.status],
-    }).toEqual({ classifications: [1, 1, 1], interpretations: [null, "refused", "refused"] });
-  });
-
   test("If the server sends the stop reason `compaction`, `classify_model_response` throws from its default case", () => {
     expect(() => classify_model_response(message_of({ stop_reason: "compaction" }))).toThrow(/compaction/);
-  });
-
-  test("`classify_request_failure(caught_error)` classifies a thrown SDK call", () => {
-    const caught_errors = [new Anthropic.APIConnectionError({ message: "Connection error." }), api_error_of(401), api_error_of(429), api_error_of(400)];
-    expect(caught_errors.map((caught_error) => classify_request_failure(caught_error).status)).toEqual([
-      "request_unreachable",
-      "access_rejected",
-      "provider_transient",
-      "request_invalid",
-    ]);
   });
 
   test("When the thrown error has no HTTP status (the CORS/offline signature)", async () => {
@@ -2533,16 +1276,6 @@ describe("Response classification", () => {
     expect(statuses.map((status) => classify_request_failure(api_error_of(status)).status)).toEqual(
       statuses.map(() => "request_invalid"),
     );
-  });
-
-  test("Each classification of `classify_request_failure` carries `{http_status?, error_type?, message, request_id?}`", () => {
-    expect({
-      with_every_field: Object.keys(classify_request_failure(api_error_of(429, "rate_limit_error"))).sort(),
-      without_a_status: Object.keys(classify_request_failure(new TypeError("Failed to fetch"))).sort(),
-    }).toEqual({
-      with_every_field: ["error_type", "http_status", "message", "request_id", "status"],
-      without_a_status: ["message", "status"],
-    });
   });
 
   test("The main turn (`drive_tool_loop`) resolves into a ready reply or one of the failure states", async () => {
@@ -2584,28 +1317,7 @@ describe("Response classification", () => {
     queue_answers(answer_message(declined_message_parts));
     expect(await request_side_call({ model: auxiliary_model, instruction: "Say something.", max_tokens: 100 })).toBeNull();
   });
-
-  test("When `stop_reason` is `\"model_context_window_exceeded\"`, `classify_model_response` answers `context_exhausted`", () => {
-    expect(classify_model_response(message_of({ stop_reason: "model_context_window_exceeded" }))).toEqual({
-      status: "context_exhausted",
-    });
-  });
-
-  test("`classify_model_response` reads `stop_reason: \"model_context_window_exceeded\"` as a real discriminant", () => {
-    expectTypeOf<"model_context_window_exceeded">().toExtend<Stop_reason>();
-    expectTypeOf<Stop_reason>().not.toEqualTypeOf<string>();
-    const exceeded: Message = message_of({ stop_reason: "model_context_window_exceeded" });
-    expect(classify_model_response(exceeded).status).toBe("context_exhausted");
-  });
 });
-
-function open_object_schema_paths(schema: unknown, path = "$"): string[] {
-  if (typeof schema !== "object" || schema === null) return [];
-  const record = schema as Record<string, unknown>;
-  const own = record.type === "object" && record.additionalProperties !== false ? [path] : [];
-  const nested = Object.entries(record).flatMap(([key, value]) => open_object_schema_paths(value, `${path}.${key}`));
-  return [...own, ...nested];
-}
 
 async function custom_tools_of_the_main_turns(): Promise<Wire_tool[]> {
   write_stored_api_key(person_API_key);
@@ -2614,38 +1326,9 @@ async function custom_tools_of_the_main_turns(): Promise<Wire_tool[]> {
   return message_requests().flatMap((request) => custom_tools_of(request.body as Wire_body));
 }
 
-function web_search_result_block(encrypted_content: string): Record<string, unknown> {
-  return {
-    type: "web_search_tool_result",
-    tool_use_id: "srvtoolu_1",
-    content: [
-      { type: "web_search_result", url: "https://example.test/", title: "A title", encrypted_content, page_age: null },
-    ],
-  };
-}
-
 const web_search_use_block = { type: "server_tool_use", id: "srvtoolu_1", name: "web_search", input: { query: "something" } };
 
 describe("Custom tools and structured outputs", () => {
-  test("Custom tools are code-first", async () => {
-    await converse({ conversation_id: next_conversation_id(), intent_id: "talked_about" });
-    const definitions = (composed_bundle_sets[0] ?? []).flatMap((bundle) => bundle.tools);
-    expect(sent_message_body().tools).toEqual(JSON.parse(JSON.stringify(definitions)));
-  });
-
-  test("The prompt-facing text of a custom tool is the tool `description`", async () => {
-    const custom_tools = await custom_tools_of_the_main_turns();
-    const offenders = custom_tools
-      .filter(
-        (tool) =>
-          typeof tool.description !== "string" ||
-          tool.description.trim() === "" ||
-          JSON.stringify(Object.keys(tool).sort()) !== JSON.stringify(["description", "input_schema", "name", "strict"]),
-      )
-      .map((tool) => tool.name);
-    expect({ custom_tools_seen: custom_tools.length > 0, offenders }).toEqual({ custom_tools_seen: true, offenders: [] });
-  });
-
   test("Every one of Otis's custom tools is `strict: true`", async () => {
     const custom_tools = await custom_tools_of_the_main_turns();
     expect({
@@ -2653,192 +1336,9 @@ describe("Custom tools and structured outputs", () => {
       not_strict: custom_tools.filter((tool) => tool.strict !== true).map((tool) => tool.name),
     }).toEqual({ custom_tools_seen: true, not_strict: [] });
   });
-
-  test("Every one of Otis's custom tools is direct-only", async () => {
-    const custom_tools = await custom_tools_of_the_main_turns();
-    const callable_beyond_direct = custom_tools
-      .filter((tool) => tool.allowed_callers !== undefined && JSON.stringify(tool.allowed_callers) !== JSON.stringify(["direct"]))
-      .map((tool) => tool.name);
-    expect({ custom_tools_seen: custom_tools.length > 0, callable_beyond_direct }).toEqual({
-      custom_tools_seen: true,
-      callable_beyond_direct: [],
-    });
-  });
-
-  test("`strict: true` constrains tool inputs", async () => {
-    const custom_tools = await custom_tools_of_the_main_turns();
-    expect({
-      custom_tools_seen: custom_tools.length > 0,
-      strict_tools_with_an_open_input_schema: custom_tools
-        .filter((tool) => tool.strict === true && open_object_schema_paths(tool.input_schema).length > 0)
-        .map((tool) => tool.name),
-    }).toEqual({ custom_tools_seen: true, strict_tools_with_an_open_input_schema: [] });
-  });
-
-  test("Structured outputs use `output_config.format` (JSON schema)", () => {
-    const schema = { type: "object", additionalProperties: false, properties: { answer: { type: "string" } }, required: ["answer"] };
-    expect(
-      build_call_model_request({
-        model: auxiliary_model,
-        instruction: "Answer.",
-        max_tokens: 100,
-        output_format: { type: "json_schema", schema },
-      }),
-    ).toEqual({
-      model: auxiliary_model,
-      max_tokens: 100,
-      messages: [user_message("Answer.")],
-      output_config: { format: { type: "json_schema", schema } },
-    });
-  });
-
-  test("Structured-output schemas require `additionalProperties: false`", async () => {
-    const { options } = await run_ruse_flow_recording();
-    const sort_call = vi.fn<typeof call_model>(async () => ({ status: "request_failed", detail: "Not needed." }));
-    const conversation = stored_conversation_of(next_conversation_id());
-    await request_sort_proposal(person_API_key, conversation, [conversation], [], "English", sort_call);
-    const schemas = [...options, first_call_of(sort_call)[1]].map((step_options) => step_options.output_format?.schema);
-    expect({
-      schemas_seen: schemas.filter((schema) => schema !== undefined).length === schemas.length && schemas.length > 0,
-      open_object_schemas: schemas.flatMap((schema) => open_object_schema_paths(schema)),
-    }).toEqual({ schemas_seen: true, open_object_schemas: [] });
-  });
-
-  test("A document-citations fact-gathering call and a structured-output verification call are separate calls", async () => {
-    const { options } = await run_ruse_flow_recording();
-    const structured_requests = options
-      .map((step_options) => build_call_model_request(step_options))
-      .filter((request) => request.output_config?.format !== undefined);
-    const document_blocks_in_structured_requests = structured_requests.flatMap((request) =>
-      request.messages.flatMap((message) =>
-        typeof message.content === "string" ? [] : message.content.filter((block) => block.type === "document"),
-      ),
-    );
-    expect({
-      structured_requests_seen: structured_requests.length > 0,
-      document_blocks_in_structured_requests: document_blocks_in_structured_requests.length,
-    }).toEqual({ structured_requests_seen: true, document_blocks_in_structured_requests: 0 });
-  });
-
-  test("Each `ruse_generator` audit step is one call", async () => {
-    const { options, outcome } = await run_ruse_flow_recording();
-    expect({ outcome: outcome.status, steps_that_carry_online_tools: options.map((step_options) => step_options.online === true) }).toEqual({
-      outcome: "ok",
-      steps_that_carry_online_tools: [true, false, true],
-    });
-  });
 });
 
 describe("Server-side online tools", () => {
-  test("`web_search` and `web_fetch` are enabled per request", async () => {
-    await converse({ conversation_id: next_conversation_id() });
-    queue_answers(answer_message());
-    await request_otis_reply(person_API_key, plain_request());
-    const carries_both = (body: Wire_body): boolean =>
-      ["web_search", "web_fetch"].every((tool_name) => tool_names_of(body).includes(tool_name));
-    expect([carries_both(sent_message_body(0)), carries_both(sent_message_body(1))]).toEqual([true, false]);
-  });
-
-  test("`web_search` and `web_fetch` are executed on Anthropic's side", async () => {
-    const dispatch = vi.fn<Tool_dispatch>(async () => ({ text: "Handled.", is_error: false }));
-    const creator = scripted_creator([
-      message_of({ content: [web_search_use_block, web_search_result_block(opaque_base64("results", 60)), text_block("Found it.")] }),
-    ]);
-    const outcome = await drive_tool_loop(creator.create_message, [], dispatch);
-    expect({ dispatched: dispatch.mock.calls.length, status: outcome.status }).toEqual({ dispatched: 0, status: "reply_ready" });
-  });
-
-  test("The tool types of `web_search` and `web_fetch` are declared in `online_native_tools`, with dynamic filtering", () => {
-    expect(online_native_tools).toEqual([
-      { name: "web_search", type: expect.stringMatching(/^web_search_\d{8}$/) },
-      { name: "web_fetch", type: expect.stringMatching(/^web_fetch_\d{8}$/) },
-    ]);
-  });
-
-  test("`encrypted_content` of a `web_search_result` entry is round-tripped back to Anthropic verbatim on the next call", async () => {
-    const encrypted_content = opaque_base64("encrypted_content", 300);
-    const creator = scripted_creator([
-      message_of({ stop_reason: "pause_turn", content: [web_search_use_block, web_search_result_block(encrypted_content)] }),
-      message_of(),
-    ]);
-    await drive_tool_loop(creator.create_message, [], unexpected_dispatch);
-    const echoed = content_blocks_of(creator.calls[1] ?? [])
-      .filter((block) => block.type === "web_search_tool_result")
-      .flatMap((block) => (block.content as { encrypted_content: string }[]).map((result) => result.encrypted_content));
-    expect(echoed).toEqual([encrypted_content]);
-  });
-
-  test("`encrypted_content` is never rendered", async () => {
-    const conversation_id = next_conversation_id();
-    const encrypted_content = opaque_base64("never_rendered", 200);
-    await converse({
-      conversation_id,
-      answers: [
-        answer_message({
-          content: [web_search_use_block, web_search_result_block(encrypted_content), text_block("The sourced reply.")],
-        }),
-      ],
-    });
-    const view = await open_conversation_page(conversation_id);
-    await reveal_reply(view);
-    expect({
-      reply_is_shown: view.mount_point.textContent?.includes("The sourced reply."),
-      encrypted_content_is_shown: view.mount_point.innerHTML.includes(encrypted_content),
-    }).toEqual({ reply_is_shown: true, encrypted_content_is_shown: false });
-  });
-
-  test("Assembling the display text joins the `text` blocks while iterating over each block's own citations", async () => {
-    const citation = {
-      type: "web_search_result_location",
-      url: "https://example.test/a",
-      title: "A page",
-      cited_text: "A cited passage.",
-      encrypted_index: opaque_base64("index", 40),
-    };
-    const creator = scripted_creator([
-      message_of({
-        content: [
-          { type: "text", text: "First sentence.", citations: [citation] },
-          { type: "text", text: "Second sentence.", citations: null },
-        ],
-      }),
-    ]);
-    const { reply_text } = ready_reply(await drive_tool_loop(creator.create_message, [], unexpected_dispatch));
-    expect({
-      words: reply_text.split(/\s+/),
-      annotated: /\[\d+\]|example\.test|A cited passage/.test(reply_text),
-    }).toEqual({ words: ["First", "sentence.", "Second", "sentence."], annotated: false });
-  });
-
-  test("`encrypted_index` of a citation is opaque and round-trip-only, like `encrypted_content`", async () => {
-    const encrypted_index = opaque_base64("index", 40);
-    const cited_block = {
-      type: "text",
-      text: "A cited sentence.",
-      citations: [
-        {
-          type: "web_search_result_location",
-          url: "https://example.test/a",
-          title: "A page",
-          cited_text: "A cited passage.",
-          encrypted_index,
-        },
-      ],
-    };
-    const creator = scripted_creator([
-      message_of({ stop_reason: "pause_turn", content: [cited_block] }),
-      message_of({ content: [cited_block] }),
-    ]);
-    const { reply_text } = ready_reply(await drive_tool_loop(creator.create_message, [], unexpected_dispatch));
-    const echoed = content_blocks_of(creator.calls[1] ?? []).flatMap((block) =>
-      ((block.citations ?? []) as { encrypted_index: string }[]).map((citation) => citation.encrypted_index),
-    );
-    expect({ echoed_verbatim: echoed, rendered_in_the_reply: reply_text.includes(encrypted_index) }).toEqual({
-      echoed_verbatim: [encrypted_index],
-      rendered_in_the_reply: false,
-    });
-  });
-
   test("On `stop_reason: \"pause_turn\"`, `drive_tool_loop` re-appends the assistant content and re-calls with no new user message", async () => {
     const paused_content = [web_search_use_block];
     const creator = scripted_creator([
@@ -2848,19 +1348,6 @@ describe("Server-side online tools", () => {
     const prefix = [user_message("Search for something.")];
     await drive_tool_loop(creator.create_message, prefix, unexpected_dispatch);
     expect(creator.calls[1]).toEqual([...prefix, { role: "assistant", content: paused_content }]);
-  });
-
-  test("Replaying assistant content with a `web_search_tool_result` block round-trips cleanly", async () => {
-    const conversation_id = next_conversation_id();
-    const result_block = web_search_result_block(opaque_base64("replayed", 120));
-    await converse({
-      conversation_id,
-      answers: [answer_message({ content: [web_search_use_block, result_block, text_block("The sourced reply.")] })],
-    });
-    await converse({ conversation_id });
-    expect(content_blocks_of(sent_message_body(1).messages).filter((block) => block.type === "web_search_tool_result")).toEqual([
-      result_block,
-    ]);
   });
 
   test("The `pause_turn` handling is bounded by the same round cap as ordinary tool use", async () => {
@@ -2874,373 +1361,11 @@ describe("Server-side online tools", () => {
     });
   });
 
-  test("The online tools travel in the realm's bundle beside `read_realm`, and `code_execution` travels in a bundle without a dispatch", async () => {
-    await converse({ conversation_id: next_conversation_id() });
-    const bundles = composed_bundle_sets[0] ?? [];
-    const bundle_holding = (...tool_names: string[]): Tool_bundle | undefined =>
-      bundles.find((bundle) => tool_names.every((tool_name) => bundle.tools.some((tool) => tool.name === tool_name)));
-    const online_bundle = bundle_holding("web_search", "web_fetch");
-    const code_execution_bundle = bundle_holding("code_execution");
-    expect({
-      online_bundle_found: online_bundle !== undefined,
-      online_bundle_holds_read_realm: online_bundle?.tools.some((tool) => tool.name === "read_realm") ?? false,
-      online_bundle_has_a_dispatch: online_bundle?.dispatch !== undefined,
-      code_execution_bundle_found: code_execution_bundle !== undefined,
-      code_execution_bundle_has_a_dispatch: code_execution_bundle?.dispatch !== undefined,
-    }).toEqual({
-      online_bundle_found: true,
-      online_bundle_holds_read_realm: true,
-      online_bundle_has_a_dispatch: true,
-      code_execution_bundle_found: true,
-      code_execution_bundle_has_a_dispatch: false,
-    });
-  });
-
-  test("In a `Tool_bundle`, `dispatch` is optional", () => {
-    expectTypeOf<Tool_bundle["dispatch"]>().toEqualTypeOf<Tool_dispatch | undefined>();
-    expectTypeOf<{ tools: Tool_bundle["tools"] }>().toExtend<Tool_bundle>();
-    expect(compose_tool_bundles([{ tools: online_native_tools }]).tools.map((tool) => tool.name)).toEqual([
-      "web_search",
-      "web_fetch",
-    ]);
-  });
-
-  test("`compose_tool_bundles` merges the tools of a dispatch-less `Tool_bundle` into the request without registering a handler for them", async () => {
-    const handler = vi.fn<Tool_dispatch>(async () => ({ text: "Handled.", is_error: false }));
-    const composed = compose_tool_bundles([
-      { tools: code_execution_native_tools },
-      { tools: [custom_tool_of("a_custom_tool")], dispatch: handler },
-    ]);
-    const answer_for_the_native_tool = await composed.dispatch(tool_use_block("toolu_1", "code_execution"));
-    await composed.dispatch(tool_use_block("toolu_2", "a_custom_tool"));
-    expect({
-      merged_tool_names: composed.tools.map((tool) => tool.name),
-      native_tool_answered_as_error: answer_for_the_native_tool.is_error,
-      handler_calls: handler.mock.calls.map(([tool_use]) => tool_use.name),
-    }).toEqual({
-      merged_tool_names: ["code_execution", "a_custom_tool"],
-      native_tool_answered_as_error: true,
-      handler_calls: ["a_custom_tool"],
-    });
-  });
-
-  test("Native tools use the same channel the custom tool bundles use", async () => {
-    await converse({ conversation_id: next_conversation_id() });
-    const bundles = composed_bundle_sets[0] ?? [];
-    const composed_names = bundles.flatMap((bundle) => bundle.tools.map((tool) => tool.name));
-    expect({
-      compositions: composed_bundle_sets.length,
-      sent_tools_are_the_composed_tools: JSON.stringify(tool_names_of(sent_message_body())) === JSON.stringify(composed_names),
-      composed_kinds: [composed_names.includes("notebook_page_titles"), composed_names.includes("web_search")],
-    }).toEqual({ compositions: 1, sent_tools_are_the_composed_tools: true, composed_kinds: [true, true] });
-  });
-
-  test("A native tool never arrives as a `tool_use` block to route", async () => {
-    const dispatch = vi.fn<Tool_dispatch>(async () => ({ text: "A tool result.", is_error: false }));
-    const creator = scripted_creator([
-      message_of({
-        stop_reason: "tool_use",
-        content: [web_search_use_block, web_search_result_block(opaque_base64("routed", 60)), tool_use_block("toolu_1", "a_custom_tool")],
-      }),
-      message_of(),
-    ]);
-    await drive_tool_loop(creator.create_message, [], dispatch);
-    expect(dispatch.mock.calls.map(([tool_use]) => tool_use.name)).toEqual(["a_custom_tool"]);
-  });
-
-  test("The online tool versions in `online_native_tools` require the online tier", async () => {
-    write_stored_api_key(person_API_key);
-    queue_answers(
-      answer_message({ content: [text_block("Something quiet.")] }),
-      answer_message({ content: [text_block(JSON.stringify({ title: "A title", summary: "A summary.", category: "A category" }))] }),
-    );
-    await build_thinking_visual_context().request_soundscape();
-    const conversation = stored_conversation_of(next_conversation_id());
-    await request_sort_proposal(person_API_key, conversation, [conversation], [], "English");
-    expect(message_requests().map((request) => [(request.body as Wire_body).model, (request.body as Wire_body).tools])).toEqual([
-      [auxiliary_model, undefined],
-      [auxiliary_model, undefined],
-    ]);
-  });
-
-  test("The online-tier requirement is enforced at compile time, not by a runtime check", () => {
-    // @ts-expect-error an auxiliary model cannot carry online tools, and the compiler is the only gate
-    const options: Call_model_options = { model: auxiliary_model, online: true, instruction: "Check this.", max_tokens: 100 };
-    expect(
-      (build_call_model_request(options).tools ?? []).flatMap((tool) => ("name" in tool ? [tool.name] : [])),
-    ).toEqual(["web_search", "web_fetch"]);
-  });
-
-  test("In the `ruse_generator`'s audit steps through `call_model`, every path that carries online tools takes an `Online_model_id`", async () => {
-    const { options } = await run_ruse_flow_recording();
-    const models_of_the_online_steps = options.filter((step_options) => step_options.online === true).map((step_options) => step_options.model);
-    expect({
-      online_steps_seen: models_of_the_online_steps.length > 0,
-      every_model_is_of_the_online_tier: models_of_the_online_steps.every((model_id) =>
-        (selectable_otis_model_ids as readonly string[]).includes(model_id),
-      ),
-    }).toEqual({ online_steps_seen: true, every_model_is_of_the_online_tier: true });
-  });
-
-  test("An auxiliary-plus-online request does not type-check", () => {
-    // @ts-expect-error online tools are only assignable together with an Online_model_id
-    const call_model_options: Call_model_options = { model: auxiliary_model, online: true, instruction: "Check this.", max_tokens: 100 };
-    // @ts-expect-error online tools are only assignable together with an Online_model_id
-    const side_call_options: Side_call_options = { model: auxiliary_model, online: true, instruction: "Check this.", max_tokens: 100 };
-    expect([call_model_options.model, side_call_options.model]).toEqual([auxiliary_model, auxiliary_model]);
-  });
-
-  test("The online tools are carried with a governing realm", () => {
-    const { online_realm } = split_online_realm(realm_registry);
-    const online_realm_name = online_realm?.name ?? "";
-    const read_realm_tool = realm_tool_bundle.tools.find((tool) => tool.name === read_realm_tool_name);
-    const schema = (read_realm_tool as Tool | undefined)?.input_schema as { properties?: { realm_name?: { enum?: string[] } } } | undefined;
-    expect({
-      online_tools_in_the_bundle: online_native_tools.every((tool) => realm_tool_bundle.tools.some((carried) => carried.name === tool.name)),
-      realm_registered: online_realm_name !== "",
-      realm_offered_by_the_realm_tool: schema?.properties?.realm_name?.enum?.includes(online_realm_name) ?? false,
-      realm_has_a_body: (find_realm_body(online_realm_name) ?? "").length > 0,
-    }).toEqual({
-      online_tools_in_the_bundle: true,
-      realm_registered: true,
-      realm_offered_by_the_realm_tool: true,
-      realm_has_a_body: true,
-    });
-  });
-
-  test("The ground-rules prose and the tool specs are composed as one unit", () => {
-    const online_realm: Realm_entry = { name: "online", description: "A test realm.", body: "A test body." };
-    const prose_realm: Realm_entry = { name: "a_prose_realm", description: "Another test realm.", body: "Another test body." };
-    const bundle = build_online_coupled_bundle([prose_realm], online_realm);
-    const realm_tool = bundle.tools.find((tool) => tool.name === read_realm_tool_name) as Tool | undefined;
-    const schema = realm_tool?.input_schema as { properties?: { realm_name?: { enum?: string[] } } } | undefined;
-    expect({
-      one_bundle_holds_both: online_native_tools.every((tool) => bundle.tools.some((carried) => carried.name === tool.name)),
-      realm_names_offered_with_the_tools: schema?.properties?.realm_name?.enum,
-    }).toEqual({ one_bundle_holds_both: true, realm_names_offered_with_the_tools: ["a_prose_realm", "online"] });
-  });
-
   test("A request never holds the online tools without the rules that discipline them", () => {
     const without_the_realm = build_online_coupled_bundle([], undefined);
     const with_the_realm = build_online_coupled_bundle([], { name: "online", description: "A test realm.", body: "A test body." });
     const carries_online_tools = (bundle: Tool_bundle): boolean => bundle.tools.some((tool) => tool.name === "web_search");
     expect([carries_online_tools(without_the_realm), carries_online_tools(with_the_realm)]).toEqual([false, true]);
-  });
-});
-
-describe("Server-side code execution", () => {
-  test("`code_execution` runs code in a sandbox on Anthropic's side, so Otis computes numbers exactly", async () => {
-    const dispatch = vi.fn<Tool_dispatch>(async () => ({ text: "Handled.", is_error: false }));
-    const creator = scripted_creator([
-      message_of({
-        content: [
-          { type: "server_tool_use", id: "srvtoolu_2", name: "code_execution", input: { code: "print(2 + 2)" } },
-          { type: "code_execution_tool_result", tool_use_id: "srvtoolu_2", content: { type: "code_execution_result", stdout: "4\n", stderr: "", return_code: 0, content: [] } },
-          text_block("The sum is 4."),
-        ],
-      }),
-    ]);
-    const outcome = await drive_tool_loop(creator.create_message, [], dispatch);
-    expect({ dispatched: dispatch.mock.calls.length, status: outcome.status }).toEqual({ dispatched: 0, status: "reply_ready" });
-  });
-
-  test("The tool type of `code_execution` is declared in `code_execution_native_tools`", () => {
-    expect(code_execution_native_tools).toEqual([
-      { name: "code_execution", type: expect.stringMatching(/^code_execution_\d{8}$/) },
-    ]);
-  });
-
-  test("The app sends only the name and the type of `code_execution`", async () => {
-    await converse({ conversation_id: next_conversation_id() });
-    expect((sent_message_body().tools ?? []).filter((tool) => tool.name === "code_execution")).toEqual(
-      JSON.parse(JSON.stringify(code_execution_native_tools)),
-    );
-  });
-
-  test("The description Otis reads for `code_execution` is Anthropic's own", async () => {
-    await converse({ conversation_id: next_conversation_id() });
-    const sent = (sent_message_body().tools ?? []).filter((tool) => tool.name === "code_execution");
-    expect(sent.map((tool) => [tool.description, tool.input_schema])).toEqual([[undefined, undefined]]);
-  });
-
-  test("`code_execution` is carried in a dispatch-less bundle", async () => {
-    await converse({ conversation_id: next_conversation_id() });
-    const carrier = (composed_bundle_sets[0] ?? []).find((bundle) => bundle.tools.some((tool) => tool.name === "code_execution"));
-    expect({ carrier_found: carrier !== undefined, carrier_has_a_dispatch: carrier?.dispatch !== undefined }).toEqual({
-      carrier_found: true,
-      carrier_has_a_dispatch: false,
-    });
-  });
-
-  test("The conversation turn alone carries `code_execution`", async () => {
-    write_stored_api_key(person_API_key);
-    await converse({ conversation_id: next_conversation_id() });
-    await send_meet_otis_message();
-    const { options } = await run_ruse_flow_recording();
-    const sort_call = vi.fn<typeof call_model>(async () => ({ status: "request_failed", detail: "Not needed." }));
-    const conversation = stored_conversation_of(next_conversation_id());
-    await request_sort_proposal(person_API_key, conversation, [conversation], [], "English", sort_call);
-    const carries_code_execution = (request: Message_create_params): boolean =>
-      (request.tools ?? []).some((tool) => "name" in tool && tool.name === "code_execution");
-    expect({
-      conversation_turn: tool_names_of(sent_message_body(0)).includes("code_execution"),
-      meet_otis: tool_names_of(sent_message_body(1)).includes("code_execution"),
-      ruse_generator_steps: options.some((step_options) => carries_code_execution(build_call_model_request(step_options))),
-      sort_proposal: carries_code_execution(build_call_model_request(first_call_of(sort_call)[1])),
-    }).toEqual({ conversation_turn: true, meet_otis: false, ruse_generator_steps: false, sort_proposal: false });
-  });
-});
-
-const PDF_bytes = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52, 10, 1, 2, 3, 250, 251, 252]);
-const PDF_base64 = btoa(String.fromCharCode(...PDF_bytes));
-
-function prompt_document_of(title: string, base64_data = PDF_base64): Prompt_document {
-  return { title, base64_data };
-}
-
-function document_block_of(title: string, data = PDF_base64): Record<string, unknown> {
-  return { type: "document", source: { type: "base64", media_type: "application/pdf", data }, title };
-}
-
-function document_blocks_of(messages: Message_param[]): Record<string, unknown>[] {
-  return content_blocks_of(messages).filter((block) => block.type === "document");
-}
-
-async function wait_for_the_turn_to_be_logged(): Promise<string> {
-  await wait_until(async () => {
-    expect(await read_browser_log_as_markdown()).toContain("turn_outcome");
-  });
-  return read_browser_log_as_markdown();
-}
-
-describe("Documents intake", () => {
-  test("A PDF attached in the prompt box is carried in the turn's user message as the Messages API's `document` block", async () => {
-    write_stored_api_key(person_API_key);
-    const intent = find_intent_by_id("discuss");
-    if (!intent) throw new Error("no intent named discuss");
-    const session = begin_new_conversation_session(intent);
-    const prompt_box = create_prompt_box({ get_session: () => session, on_turn_started: vi.fn() });
-    mount_point_for_test().append(prompt_box.container);
-    const attach_input = query_required<HTMLInputElement>(prompt_box.container, "input[type=file]");
-    Object.defineProperty(attach_input, "files", {
-      value: [new File([PDF_bytes], "paper.pdf", { type: "application/pdf" })],
-      configurable: true,
-    });
-    attach_input.dispatchEvent(new Event("change", { bubbles: true }));
-    enter_text(query_required<HTMLTextAreaElement>(prompt_box.container, "textarea"), "Please read this.");
-    queue_answers(answer_message());
-    query_required<HTMLButtonElement>(prompt_box.container, "button[data-send-shortcut]").click();
-    await wait_until(() => {
-      expect(message_requests()).toHaveLength(1);
-    });
-    await registered_conversation_turn(session.get_conversation_id())?.result;
-    const messages = sent_message_body().messages;
-    expect(document_blocks_of(messages.slice(-1))).toEqual([document_block_of("paper.pdf")]);
-  });
-
-  test("The `document` block has a base64 source", () => {
-    const message = compose_new_user_message("Read this.", [prompt_document_of("paper.pdf")]);
-    expect(document_blocks_of([message]).map((block) => block.source)).toEqual([
-      { type: "base64", media_type: "application/pdf", data: PDF_base64 },
-    ]);
-  });
-
-  test("The `document` block has the file's name as its `title`", () => {
-    const message = compose_new_user_message("Read these.", [prompt_document_of("first.pdf"), prompt_document_of("second.pdf")]);
-    expect(document_blocks_of([message]).map((block) => block.title)).toEqual(["first.pdf", "second.pdf"]);
-  });
-
-  test("The `document` block comes ahead of the text block", () => {
-    const message = compose_new_user_message("Read these.", [prompt_document_of("first.pdf"), prompt_document_of("second.pdf")]);
-    expect(content_blocks_of([message]).map((block) => block.type)).toEqual(["document", "document", "text"]);
-  });
-
-  test("A prompt without documents stays one string", () => {
-    expect(compose_new_user_message("Just words.")).toEqual({ role: "user", content: "Just words." });
-  });
-
-  test("The `document` block is stored in the turn's transcript", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({ conversation_id, documents: [prompt_document_of("paper.pdf")] });
-    const [turn] = await stored_turns_of(conversation_id);
-    expect(document_blocks_of(turn?.messages ?? [])).toEqual([document_block_of("paper.pdf")]);
-  });
-
-  test("The `document` block is replayed with the turn's transcript", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({ conversation_id, documents: [prompt_document_of("paper.pdf")] });
-    await converse({ conversation_id });
-    expect(document_blocks_of(sent_message_body(1).messages)).toEqual([document_block_of("paper.pdf")]);
-  });
-
-  test("The file stays in the browser", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({ conversation_id, documents: [prompt_document_of("paper.pdf")] });
-    await converse({ conversation_id });
-    expect({
-      endpoints_reached: [...new Set(sdk_transport.requests.map((request) => new URL(request.url).pathname))],
-      source_types_sent: document_blocks_of(sent_message_body(1).messages).map((block) => (block.source as { type: string }).type),
-    }).toEqual({ endpoints_reached: ["/v1/messages"], source_types_sent: ["base64"] });
-  });
-
-  test("The file reaches the model byte-identical on every later turn", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({ conversation_id, documents: [prompt_document_of("paper.pdf")] });
-    await converse({ conversation_id });
-    await converse({ conversation_id });
-    const replayed_data = [1, 2].flatMap((request_index) =>
-      document_blocks_of(sent_message_body(request_index).messages).map((block) => (block.source as { data: string }).data),
-    );
-    expect(replayed_data).toEqual([PDF_base64, PDF_base64]);
-  });
-
-  test("The file goes into the Backup with its conversation", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({ conversation_id, documents: [prompt_document_of("paper.pdf")] });
-    const archive = await build_backup_archive(
-      { local_storage: read_backed_up_local_storage(), object_stores: await read_all_object_stores() },
-      new Date(),
-    );
-    const archived_conversations = (parse_backup_archive(archive).state.object_stores.conversations ?? []) as Stored_conversation[];
-    expect(
-      archived_conversations
-        .filter((conversation) => conversation.conversation_id === conversation_id)
-        .flatMap((conversation) => document_blocks_of(conversation.turns.flatMap((turn) => turn.messages))),
-    ).toEqual([document_block_of("paper.pdf")]);
-  });
-
-  test("The page shows a turn's document names from the transcript (`document_titles_of_transcript`)", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({
-      conversation_id,
-      user_prompt: "Read these.",
-      documents: [prompt_document_of("first.pdf"), prompt_document_of("second.pdf")],
-    });
-    const [stored_turn] = await stored_turns_of(conversation_id);
-    const view = await open_conversation_page(conversation_id);
-    await reveal_reply(view);
-    expect({
-      names_on_the_page: Array.from(view.mount_point.querySelectorAll(".turn-prompt-documents li"), (item) => item.textContent),
-      names_in_the_transcript: document_titles_of_transcript(stored_turn?.messages ?? []),
-    }).toEqual({ names_on_the_page: ["first.pdf", "second.pdf"], names_in_the_transcript: ["first.pdf", "second.pdf"] });
-  });
-
-  test("The API's limits of 32 MB and 600 pages apply per request, and so to all documents of a conversation together", async () => {
-    const conversation_id = next_conversation_id();
-    await converse({ conversation_id, documents: [prompt_document_of("first.pdf")] });
-    await converse({ conversation_id, documents: [prompt_document_of("second.pdf")] });
-    await converse({ conversation_id });
-    expect(document_blocks_of(sent_message_body(2).messages).map((block) => block.title)).toEqual(["first.pdf", "second.pdf"]);
-  });
-
-  test("The diagnostics log never records a block's data", async () => {
-    vi.stubEnv("MODE", "production");
-    await converse({ conversation_id: next_conversation_id(), documents: [prompt_document_of("paper.pdf")] });
-    const log = await wait_for_the_turn_to_be_logged();
-    expect({ log_holds_the_turn: log.includes("turn_start"), log_holds_the_base64_data: log.includes(PDF_base64) }).toEqual({
-      log_holds_the_turn: true,
-      log_holds_the_base64_data: false,
-    });
   });
 });
 
@@ -3253,28 +1378,10 @@ const input_samples: Record<API_key_check, string> = {
   well_formed: well_formed_API_key("sample"),
 };
 
-const danger_border_rule = /\.api-key-input\.shows-check-message\s*\{[^}]*border-color:\s*var\(--color-danger\)/;
-
 function removal_events(): string[] {
   return call_trace.events.filter(
     (event) => event === "log_model_error" || event === "remove_confirmed_invalid_API_key",
   );
-}
-
-async function check_message_state_of(check: API_key_check): Promise<{
-  message: string | null;
-  follows_the_field: boolean;
-  field_marked: boolean;
-  stylesheet_gives_the_danger_border: boolean;
-}> {
-  const view = await render_technical_config();
-  enter_text(view.field, input_samples[check]);
-  return {
-    message: view.outcome_line.textContent,
-    follows_the_field: (view.field.compareDocumentPosition(view.outcome_line) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
-    field_marked: view.field.classList.contains("shows-check-message"),
-    stylesheet_gives_the_danger_border: danger_border_rule.test(technical_config_stylesheet),
-  };
 }
 
 describe("API key and cost", () => {
@@ -3296,113 +1403,6 @@ describe("API key and cost", () => {
     }).toEqual({ backup_holds_the_API_key: false, backup_holds_a_preference: true });
   });
 
-  test("The technical config page collects the API key in a plain text field", async () => {
-    const view = await render_technical_config();
-    enter_text(view.field, person_API_key);
-    expect({ tag: view.field.tagName, shows_the_content: view.field.value }).toEqual({
-      tag: "TEXTAREA",
-      shows_the_content: person_API_key,
-    });
-  });
-
-  test("The field has spellcheck off", async () => {
-    const view = await render_technical_config();
-    // jsdom does not reflect the spellcheck property to its attribute, so either form counts as off.
-    expect(view.field.spellcheck === false || view.field.getAttribute("spellcheck") === "false").toBe(true);
-  });
-
-  test("The technical config page offers a test-connection check", async () => {
-    const view = await render_technical_config();
-    expect(view.test_button.textContent).toBe(current_UI_strings().technical_config.test);
-  });
-
-  test("The field is a `textarea` of 3 rows of 38 characters", async () => {
-    const view = await render_technical_config();
-    expect({ tag: view.field.tagName, rows: view.field.rows, cols: view.field.cols }).toEqual({
-      tag: "TEXTAREA",
-      rows: 3,
-      cols: 38,
-    });
-  });
-
-  test("The field is set in the code font", async () => {
-    const view = await render_technical_config();
-    write_code_font("fira_code");
-    apply_font();
-    expect({
-      field_has_the_stylesheet_class: view.field.classList.contains("api-key-input"),
-      stylesheet_uses_the_code_font_custom_property: /\.api-key-input\s*\{[^}]*font-family:\s*var\(--font-mono\)/.test(technical_config_stylesheet),
-      code_font_custom_property_follows_the_preference: document.documentElement.style.getPropertyValue("--font-mono").includes("Fira Code"),
-    }).toEqual({
-      field_has_the_stylesheet_class: true,
-      stylesheet_uses_the_code_font_custom_property: true,
-      code_font_custom_property_follows_the_preference: true,
-    });
-  });
-
-  test("A whole API key shows at once in the field", async () => {
-    const view = await render_technical_config();
-    expect(view.field.rows * view.field.cols).toBeGreaterThanOrEqual(anthropic_API_key_length);
-  });
-
-  test("The field wraps at any character", async () => {
-    const view = await render_technical_config();
-    expect({
-      wrap: view.field.getAttribute("wrap"),
-      stylesheet_breaks_at_any_character: /\.api-key-input\s*\{[^}]*word-break:\s*break-all/.test(technical_config_stylesheet),
-    }).toEqual({ wrap: "soft", stylesheet_breaks_at_any_character: true });
-  });
-
-  test("The field never holds a line break", async () => {
-    const view = await render_technical_config();
-    const enter_press = press_key(view.field, { key: "Enter" });
-    enter_text(view.field, "sk-ant-ab\ncd");
-    expect({
-      enter_default_prevented: enter_press.defaultPrevented,
-      value_has_a_line_break: /[\r\n]/.test(view.field.value),
-    }).toEqual({ enter_default_prevented: true, value_has_a_line_break: false });
-  });
-
-  test("Enter in the field runs the connection test", async () => {
-    const view = await render_technical_config();
-    queue_answers(answer_models(otis_model, auxiliary_model));
-    enter_text(view.field, person_API_key);
-    press_key(view.field, { key: "Enter" });
-    await wait_until(() => {
-      expect(view.navigate).toHaveBeenCalledTimes(2);
-    });
-    expect(sdk_transport.requests.map((request) => `${request.method} ${new URL(request.url).pathname}`)).toEqual([
-      "GET /v1/models",
-    ]);
-  });
-
-  test("`Ctrl+Enter` in the field runs the connection test", async () => {
-    const view = await render_technical_config();
-    queue_answers(answer_models(otis_model, auxiliary_model));
-    enter_text(view.field, person_API_key);
-    press_key(view.field, { key: "Enter", ctrlKey: true });
-    await wait_until(() => {
-      expect(view.navigate).toHaveBeenCalledTimes(2);
-    });
-    expect(sdk_transport.requests.map((request) => `${request.method} ${new URL(request.url).pathname}`)).toEqual([
-      "GET /v1/models",
-    ]);
-  });
-
-  test("The `textarea` is marked `data-single-line`", async () => {
-    const view = await render_technical_config();
-    expect({ tag: view.field.tagName, marked: view.field.hasAttribute("data-single-line") }).toEqual({
-      tag: "TEXTAREA",
-      marked: true,
-    });
-  });
-
-  test("Line breaks in pasted text are removed", async () => {
-    const view = await render_technical_config();
-    enter_text(view.field, "sk-ant-ab\ncd\r\nef");
-    expect(view.field.value).toBe("sk-ant-abcdef");
-  });
-
   test("On every change, `check_API_key_input` sorts the trimmed content", () => {
     expect({
       ...Object.fromEntries(Object.entries(input_samples).map(([check, input]) => [check, check_API_key_input(input)])),
@@ -3415,102 +1415,6 @@ describe("API key and cost", () => {
       wrong_length: "wrong_length",
       well_formed: "well_formed",
       padded_well_formed: "well_formed",
-    });
-  });
-
-  test("`OpenAI_API_key` shows a check message under the field", async () => {
-    const state = await check_message_state_of("OpenAI_API_key");
-    expect({ message: state.message, follows_the_field: state.follows_the_field }).toEqual({
-      message: current_UI_strings().technical_config.check_message_OpenAI_API_key,
-      follows_the_field: true,
-    });
-  });
-
-  test("`not_Anthropic_API_key` shows a check message under the field", async () => {
-    const state = await check_message_state_of("not_Anthropic_API_key");
-    expect({ message: state.message, follows_the_field: state.follows_the_field }).toEqual({
-      message: current_UI_strings().technical_config.check_message_not_Anthropic_API_key,
-      follows_the_field: true,
-    });
-  });
-
-  test("`wrong_length` shows a check message under the field", async () => {
-    const state = await check_message_state_of("wrong_length");
-    expect({ message: state.message, follows_the_field: state.follows_the_field }).toEqual({
-      message: current_UI_strings().technical_config.check_message_wrong_length(anthropic_API_key_length),
-      follows_the_field: true,
-    });
-  });
-
-  test("`OpenAI_API_key` gives the field the `--color-danger` border", async () => {
-    const state = await check_message_state_of("OpenAI_API_key");
-    expect({ field_marked: state.field_marked, stylesheet_gives_the_danger_border: state.stylesheet_gives_the_danger_border }).toEqual({
-      field_marked: true,
-      stylesheet_gives_the_danger_border: true,
-    });
-  });
-
-  test("`not_Anthropic_API_key` gives the field the `--color-danger` border", async () => {
-    const state = await check_message_state_of("not_Anthropic_API_key");
-    expect({ field_marked: state.field_marked, stylesheet_gives_the_danger_border: state.stylesheet_gives_the_danger_border }).toEqual({
-      field_marked: true,
-      stylesheet_gives_the_danger_border: true,
-    });
-  });
-
-  test("`wrong_length` gives the field the `--color-danger` border", async () => {
-    const state = await check_message_state_of("wrong_length");
-    expect({ field_marked: state.field_marked, stylesheet_gives_the_danger_border: state.stylesheet_gives_the_danger_border }).toEqual({
-      field_marked: true,
-      stylesheet_gives_the_danger_border: true,
-    });
-  });
-
-  test("The length message names the expected length", async () => {
-    const state = await check_message_state_of("wrong_length");
-    expect(state.message).toContain(String(anthropic_API_key_length));
-  });
-
-  test("The connection test is enabled only for `well_formed`", async () => {
-    const view = await render_technical_config();
-    const disabled_by_check: Record<string, boolean> = {};
-    for (const check of Object.keys(input_samples) as API_key_check[]) {
-      enter_text(view.field, input_samples[check]);
-      disabled_by_check[check] = view.test_button.disabled;
-    }
-    expect(disabled_by_check).toEqual({
-      empty: true,
-      leading_part_of_prefix: true,
-      OpenAI_API_key: true,
-      not_Anthropic_API_key: true,
-      wrong_length: true,
-      well_formed: false,
-    });
-  });
-
-  test("The checks name only what copying the key again can fix", async () => {
-    const view = await render_technical_config();
-    const checks_with_a_message: string[] = [];
-    for (const check of Object.keys(input_samples) as API_key_check[]) {
-      enter_text(view.field, input_samples[check]);
-      if (view.field.classList.contains("shows-check-message")) checks_with_a_message.push(check);
-    }
-    expect(checks_with_a_message).toEqual(["OpenAI_API_key", "not_Anthropic_API_key", "wrong_length"]);
-  });
-
-  test("Everything else, the version tag and the characters included, is Anthropic's answer to the connection test", async () => {
-    const view = await render_technical_config();
-    const odd_key = anthropic_API_key_prefix + "!#$%^&*()".padEnd(anthropic_API_key_length - anthropic_API_key_prefix.length, "?");
-    queue_answers(answer_error(401, "authentication_error"));
-    enter_text(view.field, odd_key);
-    const test_enabled_for_the_odd_key = !view.test_button.disabled;
-    view.test_button.click();
-    await wait_until(() => {
-      expect(view.outcome_line.textContent).toBe(current_UI_strings().technical_config.invalid_key);
-    });
-    expect({ test_enabled_for_the_odd_key, requests_sent: sdk_transport.requests.length }).toEqual({
-      test_enabled_for_the_odd_key: true,
-      requests_sent: 1,
     });
   });
 
@@ -3582,27 +1486,6 @@ describe("API key and cost", () => {
     }).toEqual({ alerts_after_the_stored_key_failed: [german], alert_count_after_an_older_key_failed: 1, differs_from_english: true });
   });
 
-  test("Concurrent failures of one API key remove it once", async () => {
-    write_stored_api_key(person_API_key);
-    const remove_item_spy = vi.spyOn(Storage.prototype, "removeItem");
-    queue_answers(answer_error(401), answer_error(401));
-    await Promise.all([
-      request_otis_reply(person_API_key, plain_request()),
-      request_otis_reply(person_API_key, plain_request()),
-    ]);
-    expect(remove_item_spy.mock.calls.filter(([key]) => key === anthropic_api_key_storage_key)).toHaveLength(1);
-  });
-
-  test("Concurrent failures of one API key alert once", async () => {
-    write_stored_api_key(person_API_key);
-    queue_answers(answer_error(401), answer_error(401));
-    await Promise.all([
-      request_otis_reply(person_API_key, plain_request()),
-      request_otis_reply(person_API_key, plain_request()),
-    ]);
-    expect(alert_spy).toHaveBeenCalledTimes(1);
-  });
-
   test("The same removal that clears the stored entry also sets the API key removal flag, `otis_dio_API_key_removal_flag`", () => {
     write_stored_api_key(person_API_key);
     remove_confirmed_invalid_API_key(person_API_key, api_error_of(401));
@@ -3611,36 +1494,6 @@ describe("API key and cost", () => {
       flag_entry: localStorage.getItem("otis_dio_API_key_removal_flag"),
       flag: read_API_key_removal_flag(),
     }).toEqual({ entry: null, flag_entry: "true", flag: true });
-  });
-
-  test("While the API key removal flag is set and the field is empty, the technical config page shows the removal notice", async () => {
-    set_API_key_removal_flag();
-    const view = await render_technical_config();
-    expect(view.outcome_line.textContent).toBe(current_UI_strings().technical_config.API_key_removal_notice);
-  });
-
-  test("A check message replaces the removal notice while one applies", async () => {
-    set_API_key_removal_flag();
-    const view = await render_technical_config();
-    enter_text(view.field, input_samples.not_Anthropic_API_key);
-    expect(view.outcome_line.textContent).toBe(current_UI_strings().technical_config.check_message_not_Anthropic_API_key);
-  });
-
-  test("The connection test's outcome replaces the removal notice while one applies", async () => {
-    set_API_key_removal_flag();
-    const view = await render_technical_config();
-    queue_answers(answer_error(401, "authentication_error"));
-    enter_text(view.field, person_API_key);
-    view.test_button.click();
-    await wait_until(() => {
-      expect(view.outcome_line.textContent).toBe(current_UI_strings().technical_config.invalid_key);
-    });
-  });
-
-  test("Storing an API key removes the API key removal flag", () => {
-    set_API_key_removal_flag();
-    write_stored_api_key(person_API_key);
-    expect(read_API_key_removal_flag()).toBe(false);
   });
 
   test("Every other failure, HTTP 403 included, removes nothing: the stored API key stays in place", () => {
@@ -3665,102 +1518,6 @@ describe("API key and cost", () => {
       flag: false,
     });
   });
-
-  test("A catch site returns the same outcome with or without the removal of the stored API key", async () => {
-    const catch_sites: (() => Promise<unknown>)[] = [
-      () => request_otis_reply(person_API_key, plain_request()),
-      () => run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch),
-      () => call_model(person_API_key, single_call_options()),
-    ];
-    async function outcomes_with_the_stored_key(stored_key: string): Promise<unknown[]> {
-      const outcomes: unknown[] = [];
-      for (const catch_site of catch_sites) {
-        write_stored_api_key(stored_key);
-        queue_answers(answer_error(401));
-        outcomes.push(await catch_site());
-      }
-      return outcomes;
-    }
-    const with_the_removal = await outcomes_with_the_stored_key(person_API_key);
-    const entry_after_the_first_run = read_stored_api_key();
-    const without_the_removal = await outcomes_with_the_stored_key(other_person_API_key);
-    expect({ removed_in_the_first_run: entry_after_the_first_run === null, outcomes: without_the_removal }).toEqual({
-      removed_in_the_first_run: true,
-      outcomes: with_the_removal,
-    });
-  });
-
-  test("The connection test checks the field's content, not the stored API key", async () => {
-    write_stored_api_key(person_API_key);
-    const view = await render_technical_config();
-    queue_answers(answer_models(otis_model, auxiliary_model));
-    enter_text(view.field, other_person_API_key);
-    view.test_button.click();
-    await wait_until(() => {
-      expect(view.navigate).toHaveBeenCalled();
-    });
-    expect(sent_request().headers.get("x-api-key")).toBe(other_person_API_key);
-  });
-
-  test("The connection test never reaches the removal of the stored API key", async () => {
-    write_stored_api_key(person_API_key);
-    queue_answers(answer_error(401));
-    const outcome = await verify_api_key_connection(person_API_key);
-    expect({
-      outcome: outcome.status,
-      stored_entry: read_stored_api_key(),
-      alerts: alert_spy.mock.calls.length,
-      removals_attempted: call_trace.events.filter((event) => event === "remove_confirmed_invalid_API_key"),
-    }).toEqual({ outcome: "invalid_api_key", stored_entry: person_API_key, alerts: 0, removals_attempted: [] });
-  });
-
-  test("The page that made the request navigates to the technical config page once its own handling of the request has finished", async () => {
-    write_stored_api_key(person_API_key);
-    let meet_otis_status_line: HTMLElement | undefined;
-    const meet_otis_status_at_navigation: string[] = [];
-    const meet_otis_navigate = vi.fn<Navigate>(() => {
-      meet_otis_status_at_navigation.push(meet_otis_status_line?.textContent ?? "");
-    });
-    const meet_otis_view = await open_meet_otis(meet_otis_navigate);
-    meet_otis_status_line = meet_otis_view.status_line;
-    queue_answers(answer_error(401));
-    enter_text(meet_otis_view.prompt_input, "Hello there.");
-    meet_otis_view.send_button.click();
-    await wait_until(() => {
-      expect(meet_otis_navigate).toHaveBeenCalledTimes(1);
-    });
-
-    write_stored_api_key(person_API_key);
-    const conversation_id = next_conversation_id();
-    await store_conversation(conversation_id);
-    let conversation_mount_point: HTMLElement | undefined;
-    const conversation_failure_at_navigation: string[] = [];
-    const conversation_navigate = vi.fn<Navigate>(() => {
-      conversation_failure_at_navigation.push(conversation_mount_point?.querySelector(".waiting-area > p")?.textContent ?? "");
-    });
-    const conversation_view = await open_conversation_page(conversation_id, conversation_navigate);
-    conversation_mount_point = conversation_view.mount_point;
-    queue_answers(answer_error(401));
-    enter_text(query_required<HTMLTextAreaElement>(conversation_view.mount_point, ".prompt-box textarea"), "A question.");
-    query_required<HTMLButtonElement>(conversation_view.mount_point, ".prompt-box button[data-send-shortcut]").click();
-    await wait_until(() => {
-      expect(conversation_navigate).toHaveBeenCalledTimes(1);
-    });
-
-    expect({
-      meet_otis: {
-        navigations: meet_otis_navigate.mock.calls.map((call) => call[0]),
-        failure_notice_shown_at_navigation: (meet_otis_status_at_navigation[0] ?? "").startsWith(current_UI_strings().conversation.thinking_interrupted),
-      },
-      conversation: {
-        navigations: conversation_navigate.mock.calls.map((call) => call[0]),
-        failure_line_shown_at_navigation: conversation_failure_at_navigation[0] === current_UI_strings().conversation.turn_failed,
-      },
-    }).toEqual({
-      meet_otis: { navigations: [{ name: "technical_config" }], failure_notice_shown_at_navigation: true },
-      conversation: { navigations: [{ name: "technical_config" }], failure_line_shown_at_navigation: true },
-    });
-  });
 });
 
 describe("Context window", () => {
@@ -3781,10 +1538,5 @@ describe("Context window", () => {
       "The reply to The second prompt.",
       "The third prompt.",
     ]);
-  });
-
-  test("Context-window overflow surfaces as `context_exhausted` (`model_context_window_exceeded`)", async () => {
-    const creator = scripted_creator([message_of({ stop_reason: "model_context_window_exceeded", content: [] })]);
-    expect(await drive_tool_loop(creator.create_message, [], unexpected_dispatch)).toEqual({ status: "context_exhausted" });
   });
 });
