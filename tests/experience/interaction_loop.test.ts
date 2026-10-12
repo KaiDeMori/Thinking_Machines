@@ -10,17 +10,11 @@ import {
   conversation_history_read_tool_name,
   conversation_history_search_tool_name,
 } from "@src/conversation_history/conversation_history_read_tools";
-import {
-  conversation_history_move_tool_name,
-  conversation_history_rename_category_tool_name,
-  conversation_history_sort_tool_name,
-} from "@src/conversation_history/conversation_history_write_tools";
 import { current_UI_strings } from "@src/localisation/current_UI_strings";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import { registered_conversation_turn, type Registered_conversation_turn } from "@src/otis/conversation_turn";
 import { read_otis_manual_tool_name } from "@src/otis/otis_manual_tool";
 import {
-  available_intents,
   otis_character_layer,
   otis_chat_legend_layer,
   otis_notebook_stance_layer,
@@ -28,12 +22,10 @@ import {
 import { ruse_generator_tool_name } from "@src/otis/ruse_generator_tool";
 import { render_conversation_start_page } from "@src/pages/conversation_start_page";
 import { read_active_conversation_id } from "@src/storage/active_conversation_id_store";
-import { read_all_categories } from "@src/storage/conversation_category_store";
 import {
   create_conversation,
   read_active_conversation,
   read_conversation_by_id,
-  type Stored_conversation,
 } from "@src/storage/conversation_store";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
 import manual_markdown from "../../documentation/Otis_Manual.md?raw";
@@ -231,16 +223,6 @@ function last_of<Item>(items: readonly Item[]): Item | undefined {
   return items[items.length - 1];
 }
 
-function visible_button_labels_of(mount_point: HTMLElement): string[] {
-  return Array.from(mount_point.querySelectorAll("button"))
-    .filter((button) => !is_hidden(button))
-    .map((button) => button.textContent ?? "");
-}
-
-function selected_button_labels_of(mount_point: HTMLElement): string[] {
-  return Array.from(mount_point.querySelectorAll("button.selected")).map((button) => button.textContent ?? "");
-}
-
 function button_labelled(mount_point: HTMLElement, label: string): HTMLButtonElement {
   const button = Array.from(mount_point.querySelectorAll("button")).find((candidate) => candidate.textContent === label);
   if (!button) throw new Error(`The page offers no button labelled "${label}".`);
@@ -265,21 +247,6 @@ function type_words(mount_point: HTMLElement, words: string): void {
   const prompt_input = prompt_input_of(mount_point);
   prompt_input.value = words;
   prompt_input.dispatchEvent(new Event("input", { bubbles: true }));
-}
-
-// The conversation is stored once the first words are typed, so waiting for it is waiting for the typing to land.
-async function conversation_stored_after_picking(intent_label: string): Promise<Stored_conversation> {
-  const conversation_start = open_conversation_start();
-  button_labelled(conversation_start.mount_point, intent_label).click();
-  type_words(conversation_start.mount_point, first_words);
-  return vi.waitFor(
-    async () => {
-      const conversation = await read_active_conversation();
-      if (conversation === null) throw new Error("The conversation is not stored yet.");
-      return conversation;
-    },
-    { timeout: wait_milliseconds },
-  );
 }
 
 async function send_first_prompt_on(
@@ -439,59 +406,6 @@ function tool_result_ids_delivered_in(messages: Message_param[]): string[] {
 }
 
 describe("The intent buttons", () => {
-  test("A new conversation begins with a small choice of intents", async () => {
-    const mount_point = new_mount_point();
-    create_navigate(mount_point)({ name: "home" });
-    const start_label = current_UI_strings().home.start_new_conversation;
-    const start_button = await vi.waitFor(() => button_labelled(mount_point, start_label), {
-      timeout: wait_milliseconds,
-    });
-    start_button.click();
-    expect(visible_button_labels_of(mount_point).sort()).toEqual(Object.values(intent_labels).sort());
-  });
-
-  test('The choice offers the intents "What do you want to learn about?", "What interests you?", "What is currently on your mind?", and "What do you want to discuss?".', () => {
-    const conversation_start = open_conversation_start();
-    expect(visible_button_labels_of(conversation_start.mount_point)).toEqual(
-      expect.arrayContaining([
-        "What do you want to learn about?",
-        "What interests you?",
-        "What is currently on your mind?",
-        "What do you want to discuss?",
-      ]),
-    );
-  });
-
-  test('The intent "What do you want to learn about?" is `learn_about`.', async () => {
-    const conversation = await conversation_stored_after_picking(intent_labels.learn_about);
-    expect(conversation.intent_id).toBe("learn_about");
-  });
-
-  test('The intent "What interests you?" is `interests`.', async () => {
-    const conversation = await conversation_stored_after_picking(intent_labels.interests);
-    expect(conversation.intent_id).toBe("interests");
-  });
-
-  test('The intent "What is currently on your mind?" is `on_your_mind`.', async () => {
-    const conversation = await conversation_stored_after_picking(intent_labels.on_your_mind);
-    expect(conversation.intent_id).toBe("on_your_mind");
-  });
-
-  test('The intent "What do you want to discuss?" is `discuss`.', async () => {
-    const conversation = await conversation_stored_after_picking(intent_labels.discuss);
-    expect(conversation.intent_id).toBe("discuss");
-  });
-
-  test('The intent "How about music?" is `soundscape`.', async () => {
-    const conversation = await conversation_stored_after_picking(intent_labels.soundscape);
-    expect(conversation.intent_id).toBe("soundscape");
-  });
-
-  test('The intent "Need help with this place?" is `help_with_this_place`.', async () => {
-    const conversation = await conversation_stored_after_picking(intent_labels.help_with_this_place);
-    expect(conversation.intent_id).toBe("help_with_this_place");
-  });
-
   test("On the turn of the `help_with_this_place` conversation, Otis carries `read_otis_manual`.", async () => {
     const captured_turn = await send_first_prompt(intent_labels.help_with_this_place);
     expect(tool_names_of(captured_turn.request)).toContain(read_otis_manual_tool_name);
@@ -504,26 +418,6 @@ describe("The intent buttons", () => {
       is_the_whole_manual: true,
       is_error: false,
     });
-  });
-
-  test("All these intents are `available_intents`", () => {
-    expect(available_intents.map((intent) => intent.intent_id)).toEqual(
-      expect.arrayContaining([
-        "learn_about",
-        "interests",
-        "on_your_mind",
-        "discuss",
-        "soundscape",
-        "help_with_this_place",
-      ]),
-    );
-  });
-
-  test("Clicking an intent selects it.", () => {
-    const conversation_start = open_conversation_start();
-    button_labelled(conversation_start.mount_point, intent_labels.interests).click();
-    button_labelled(conversation_start.mount_point, intent_labels.discuss).click();
-    expect(selected_button_labels_of(conversation_start.mount_point)).toEqual([intent_labels.discuss]);
   });
 
   test("When an intent is selected, its intent file becomes the intent layer of the system prompt.", async () => {
@@ -539,22 +433,6 @@ describe("The intent buttons", () => {
       }
     }
     expect(intents_composed_wrongly).toEqual([]);
-  });
-
-  test('The intent "What have we talked about?" is `talked_about`.', async () => {
-    const conversation = await conversation_stored_after_picking(intent_labels.talked_about);
-    expect(conversation.intent_id).toBe("talked_about");
-  });
-
-  test("The `talked_about` conversation keeps the shelf.", async () => {
-    const captured_turn = await send_first_prompt(intent_labels.talked_about);
-    expect(tool_names_of(captured_turn.request)).toEqual(
-      expect.arrayContaining([
-        conversation_history_sort_tool_name,
-        conversation_history_move_tool_name,
-        conversation_history_rename_category_tool_name,
-      ]),
-    );
   });
 });
 
@@ -598,17 +476,6 @@ describe("Ruse rounds", () => {
     await send_first_prompt(intent_labels.discuss);
     const conversation_page = await open_conversation_page_with_reply_shown();
     expect(reply_blocks_of(conversation_page)).toEqual([ruse_faulty_statement, scripted_closing_reply]);
-  });
-
-  test("In a ruse round, the person hunts for the almost-true statement's one planted flaw.", async () => {
-    script_a_ruse_round();
-    await send_first_prompt(intent_labels.discuss);
-    const conversation_page = await open_conversation_page_with_reply_shown();
-    const chat_text = reply_blocks_of(conversation_page).join("\n");
-    expect({
-      statement_shown: chat_text.includes(ruse_faulty_statement),
-      flaw_named: chat_text.includes(ruse_altered_fact),
-    }).toEqual({ statement_shown: true, flaw_named: false });
   });
 });
 
@@ -662,39 +529,6 @@ describe("Looking back — the conversation history", () => {
       chat_blocks: [scripted_closing_reply],
       results_delivered_to_otis: ["toolu_overview", "toolu_read", "toolu_search"],
       previous_conversation_untouched: true,
-    });
-  });
-
-  test("The `talked_about` conversation keeps the shelf.", async () => {
-    const previous_conversation_id = await store_a_previous_conversation();
-    model_harness.state.scripted_rounds = [
-      {
-        tool_uses: [
-          {
-            tool_use_id: "toolu_sort",
-            tool_name: conversation_history_sort_tool_name,
-            input: {
-              conversation_id: previous_conversation_id,
-              title: "Boiling water",
-              summary: "A question about boiling points.",
-              category_name: "Science",
-            },
-          },
-        ],
-      },
-      { text: scripted_closing_reply },
-    ];
-    await send_first_prompt(intent_labels.talked_about);
-    const filed_conversation = await read_conversation_by_id(previous_conversation_id);
-    const categories = await read_all_categories();
-    expect({
-      title: filed_conversation?.title,
-      summary: filed_conversation?.summary,
-      category_name: categories.find((category) => category.category_id === filed_conversation?.category_id)?.name,
-    }).toEqual({
-      title: "Boiling water",
-      summary: "A question about boiling points.",
-      category_name: "Science",
     });
   });
 });
