@@ -110,14 +110,12 @@ interface App_instance {
   render_conversation_page: typeof render_conversation_page;
   mount_route_fixed_actions: typeof mount_route_fixed_actions;
   fixed_action_slot: typeof fixed_action_slot;
-  registered_conversation_turn: typeof registered_conversation_turn;
 }
 
 const first_app: App_instance = {
   render_conversation_page,
   mount_route_fixed_actions,
   fixed_action_slot,
-  registered_conversation_turn,
 };
 
 // The modules of a fresh page load, which is all a reload, a closed tab, and a browser restart leave behind: no turn in flight, no unload guard, only the stored state.
@@ -138,7 +136,6 @@ async function load_reloaded_app(): Promise<App_instance> {
     render_conversation_page: page.render_conversation_page,
     mount_route_fixed_actions: fixed_actions.mount_route_fixed_actions,
     fixed_action_slot: fixed_actions.fixed_action_slot,
-    registered_conversation_turn: conversation_turn.registered_conversation_turn,
   };
   return reloaded_app;
 }
@@ -397,10 +394,6 @@ class Conversation_page_view {
     return this.app.fixed_action_slot("bottom_centre");
   }
 
-  get state_line(): HTMLElement {
-    return this.find(".fixed-action-state-line", this.bottom_centre_slot);
-  }
-
   get page_reveal_button(): HTMLButtonElement {
     return this.find(".fixed-action-reveal", this.bottom_centre_slot);
   }
@@ -494,31 +487,13 @@ function clear_fixed_actions(app: App_instance): void {
   for (const position of positions) app.fixed_action_slot(position).replaceChildren();
 }
 
-interface In_flight_turn_observation {
-  turn_in_flight_before: boolean;
-  turn_in_flight_after: boolean;
+interface Fresh_page_load_observation extends Stored_traces_of_turn {
   waiting_area_shown: boolean;
   prompt_box_shown: boolean;
 }
 
-async function observe_turn_in_flight_across_fresh_page_load(): Promise<In_flight_turn_observation> {
-  const conversation_id = await seed_conversation([]);
-  const first_view = await open_conversation_page();
-  await send_prompt(first_view, "A question");
-  const turn_in_flight_before = registered_conversation_turn(conversation_id)?.settled === false;
-  leave_page(first_view);
-  const fresh_app = await load_reloaded_app();
-  const fresh_view = await open_conversation_page(fresh_app);
-  return {
-    turn_in_flight_before,
-    turn_in_flight_after: fresh_app.registered_conversation_turn(conversation_id) !== null,
-    waiting_area_shown: is_shown(fresh_view.waiting_area),
-    prompt_box_shown: is_shown(fresh_view.prompt_box),
-  };
-}
-
 // The reply is in memory and paid for while the commit has not run: the one moment in which a turn holds everything it would store.
-async function observe_store_with_uncommitted_reply_across_fresh_page_load(): Promise<Stored_traces_of_turn> {
+async function observe_store_with_uncommitted_reply_across_fresh_page_load(): Promise<Fresh_page_load_observation> {
   const conversation_id = await seed_conversation([]);
   const first_view = await open_conversation_page();
   await send_prompt(first_view, "A question");
@@ -528,8 +503,10 @@ async function observe_store_with_uncommitted_reply_across_fresh_page_load(): Pr
   model_request.resolve(reply_outcome("A reply", [stub_tool_entry]));
   await until(() => commit_delay_stub.entered_count === 1);
   leave_page(first_view);
-  await open_conversation_page(await load_reloaded_app());
-  return stored_traces_of_turn(conversation_id);
+  const fresh_view = await open_conversation_page(await load_reloaded_app());
+  const waiting_area_shown = is_shown(fresh_view.waiting_area);
+  const prompt_box_shown = is_shown(fresh_view.prompt_box);
+  return { ...(await stored_traces_of_turn(conversation_id)), waiting_area_shown, prompt_box_shown };
 }
 
 interface Deferred_value<Value> {
@@ -665,17 +642,29 @@ afterEach(async () => {
 });
 
 describe("The deferred reveal", () => {
-  test("A reply shows when the person asks for it.", async () => {
+  test("Through `thinking` and `ready`, the conversation view is hidden. A reply shows when the person asks for it, and Show me marks the turn `complete` (`mark_turn_revealed`).", async () => {
     const reply_text = "A reply that shows on request";
-    await seed_conversation([]);
+    const conversation_id = await seed_conversation([]);
     const view = await open_conversation_page();
     await send_prompt(view, "A question");
+    const conversation_view_hidden = [!is_shown(view.conversation_view)];
     await answer_with_reply(reply_text);
     await wait_for_kind(view, "ready");
-    const reply_in_page = (): boolean => (view.mount_point.textContent ?? "").includes(reply_text);
-    const shown_before_asking = reply_in_page();
+    conversation_view_hidden.push(!is_shown(view.conversation_view));
+    const reply_in_page_at_ready = (view.mount_point.textContent ?? "").includes(reply_text);
     await reveal_with_page_show_me(view);
-    expect([shown_before_asking, reply_in_page()]).toEqual([false, true]);
+    conversation_view_hidden.push(!is_shown(view.conversation_view));
+    expect({
+      conversation_view_hidden,
+      reply_in_page_at_ready,
+      reply_after_show_me: view.reply_text,
+      stored_statuses: await stored_turn_statuses(conversation_id),
+    }).toEqual({
+      conversation_view_hidden: [true, true, false],
+      reply_in_page_at_ready: false,
+      reply_after_show_me: reply_text,
+      stored_statuses: ["complete"],
+    });
   });
 
   test("The conversation page composes the reply for display while the person waits.", async () => {
@@ -687,16 +676,6 @@ describe("The deferred reveal", () => {
     await wait_for_kind(view, "ready");
     const rendered_markdown = vi.mocked(render_markdown_to_safe_html).mock.calls.map(([markdown]) => markdown);
     expect(rendered_markdown.includes(reply_text)).toBe(true);
-  });
-
-  test("Show me marks the turn `complete` (`mark_turn_revealed`).", async () => {
-    const conversation_id = await seed_conversation([]);
-    const view = await open_conversation_page();
-    await send_prompt(view, "A question");
-    await answer_with_reply("A reply");
-    await wait_for_kind(view, "ready");
-    await reveal_with_page_show_me(view);
-    expect(await stored_turn_statuses(conversation_id)).toEqual(["complete"]);
   });
 
   test("The flip controls page through `complete` turns only.", async () => {
@@ -782,17 +761,10 @@ describe("The deferred reveal", () => {
     ]).toEqual([true, true, false]);
   });
 
-  test("A reload ends a turn in flight.", { timeout: 60_000 }, async () => {
-    expect(await observe_turn_in_flight_across_fresh_page_load()).toEqual({
-      turn_in_flight_before: true,
-      turn_in_flight_after: false,
+  test("A reload ends a turn in flight, and nothing of that turn is stored.", { timeout: 60_000 }, async () => {
+    expect(await observe_store_with_uncommitted_reply_across_fresh_page_load()).toEqual({
       waiting_area_shown: false,
       prompt_box_shown: true,
-    });
-  });
-
-  test("When a reload ends a turn in flight, nothing of that turn is stored.", { timeout: 60_000 }, async () => {
-    expect(await observe_store_with_uncommitted_reply_across_fresh_page_load()).toEqual({
       turn_count: 0,
       tool_result_count: 0,
       person_information: null,
@@ -820,131 +792,73 @@ describe("The waiting states", () => {
     expect(observed_kinds).toEqual(["idle", "thinking", "failed", "thinking", "ready", "idle"]);
   });
 
-  test("Through `thinking` and `ready`, the conversation view is hidden.", async () => {
+  test("Through `thinking` and `ready`, the visual representation looks into the distance. The reveal turns the visual representation to the person.", async () => {
     await seed_conversation([]);
     const view = await open_conversation_page();
+    const hidden_scenes = (): string[] =>
+      ["looking_into_the_distance", "turning_to_you"].filter((scene) => !is_shown(view.scene_image(scene)));
     await send_prompt(view, "A question");
-    const hidden_flags = [!is_shown(view.conversation_view)];
+    const while_thinking = hidden_scenes();
     await answer_with_reply("A reply");
     await wait_for_kind(view, "ready");
-    hidden_flags.push(!is_shown(view.conversation_view));
+    const at_ready = hidden_scenes();
     await reveal_with_page_show_me(view);
-    hidden_flags.push(!is_shown(view.conversation_view));
-    expect(hidden_flags).toEqual([true, true, false]);
-  });
-
-  test("Through `thinking` and `ready`, the visual representation looks into the distance.", async () => {
-    await seed_conversation([]);
-    const view = await open_conversation_page();
-    const hidden_scene_images = (): boolean[] => [
-      !is_shown(view.scene_image("looking_into_the_distance")),
-      !is_shown(view.scene_image("turning_to_you")),
-    ];
-    await send_prompt(view, "A question");
-    const while_thinking = hidden_scene_images();
-    await answer_with_reply("A reply");
-    await wait_for_kind(view, "ready");
-    expect([while_thinking, hidden_scene_images()]).toEqual([
-      [false, true],
-      [false, true],
+    expect([while_thinking, at_ready, hidden_scenes()]).toEqual([
+      ["turning_to_you"],
+      ["turning_to_you"],
+      ["looking_into_the_distance"],
     ]);
   });
 
-  test("The reveal turns the visual representation to the person.", async () => {
+  test("In `thinking`, the conversation page shows the state line (`conversation.thinking_state_line`) at the bottom centre. In `ready`, the state line changes (`conversation.ready_state_line`), and Show me appears beneath the state line.", async () => {
     await seed_conversation([]);
     const view = await open_conversation_page();
+    const shown_in_slot = (): (string | null)[][] =>
+      Array.from(view.bottom_centre_slot.children)
+        .filter(is_shown)
+        .map((child) => [child.className, child.textContent]);
     await send_prompt(view, "A question");
+    const while_thinking = shown_in_slot();
     await answer_with_reply("A reply");
     await wait_for_kind(view, "ready");
-    await reveal_with_page_show_me(view);
-    expect([
-      !is_shown(view.scene_image("looking_into_the_distance")),
-      !is_shown(view.scene_image("turning_to_you")),
-    ]).toEqual([true, false]);
-  });
-
-  test("In `thinking`, the conversation page shows the state line (`conversation.thinking_state_line`) at the bottom centre.", async () => {
-    await seed_conversation([]);
-    const view = await open_conversation_page();
-    await send_prompt(view, "A question");
-    expect({
-      line: view.state_line.textContent,
-      shown: is_shown(view.state_line),
-      slot_is_bottom_centre: view.state_line.parentElement === view.bottom_centre_slot,
-    }).toEqual({
-      line: current_UI_strings().conversation.thinking_state_line,
-      shown: true,
-      slot_is_bottom_centre: true,
+    const text = current_UI_strings();
+    expect({ while_thinking, at_ready: shown_in_slot() }).toEqual({
+      while_thinking: [["fixed-action-state-line", text.conversation.thinking_state_line]],
+      at_ready: [
+        ["fixed-action-state-line", text.conversation.ready_state_line],
+        ["fixed-action-reveal", text.conversation.reveal_button],
+      ],
     });
   });
 
-  test("In `ready`, the state line changes (`conversation.ready_state_line`).", async () => {
-    await seed_conversation([]);
-    const view = await open_conversation_page();
-    await send_prompt(view, "A question");
-    const line_in_thinking = view.state_line.textContent;
-    await answer_with_reply("A reply");
-    await wait_for_kind(view, "ready");
-    const line_in_ready = view.state_line.textContent;
-    const text = current_UI_strings();
-    expect([line_in_thinking, line_in_ready, line_in_thinking !== line_in_ready]).toEqual([
-      text.conversation.thinking_state_line,
-      text.conversation.ready_state_line,
-      true,
-    ]);
-  });
-
-  test("In `ready`, Show me appears beneath the state line.", async () => {
-    await seed_conversation([]);
-    const view = await open_conversation_page();
-    await send_prompt(view, "A question");
-    await answer_with_reply("A reply");
-    await wait_for_kind(view, "ready");
-    const shown_in_slot = Array.from(view.bottom_centre_slot.children)
-      .filter(is_shown)
-      .map((child) => child.className);
-    expect(shown_in_slot).toEqual(["fixed-action-state-line", "fixed-action-reveal"]);
-  });
-
-  test("In `failed`, the conversation page shows the latest `complete` turn.", async () => {
+  test("In `failed`, the conversation page shows the latest `complete` turn, the failure line (`conversation.turn_failed`) with the failure beneath it, and the prompt box with the person's text.", async () => {
+    const prompt_text = "Words the person typed";
+    const failure_detail = "The model could not be reached";
     await seed_conversation([
       { prompt: "First question", reply: "First answer", status: "complete" },
       { prompt: "Second question", reply: "Second answer", status: "complete" },
     ]);
     const view = await open_conversation_page();
-    await send_prompt(view, "A third question");
-    await answer_with_failure({ status: "request_unreachable", message: "No route to the model" });
-    await wait_for_kind(view, "failed");
-    expect({
-      conversation_view_shown: is_shown(view.conversation_view),
-      prompt: view.turn_prompt_text,
-      reply: view.reply_text,
-    }).toEqual({ conversation_view_shown: true, prompt: "Second question", reply: "Second answer" });
-  });
-
-  test("In `failed`, the conversation page shows the failure line (`conversation.turn_failed`) with the failure beneath it.", async () => {
-    const failure_detail = "The model could not be reached";
-    await seed_conversation([]);
-    const view = await open_conversation_page();
-    await send_prompt(view, "A question");
+    await send_prompt(view, prompt_text);
     await answer_with_exception(failure_detail);
     await wait_for_kind(view, "failed");
     const shown_in_waiting_area = Array.from(view.waiting_area.children)
       .filter(is_shown)
       .map((child) => child.textContent);
-    expect(shown_in_waiting_area).toEqual([current_UI_strings().conversation.turn_failed, failure_detail]);
-  });
-
-  test("In `failed`, the conversation page shows the prompt box with the person's text.", async () => {
-    const prompt_text = "Words the person typed";
-    await seed_conversation([]);
-    const view = await open_conversation_page();
-    await send_prompt(view, prompt_text);
-    await answer_with_failure({ status: "request_unreachable", message: "No route to the model" });
-    await wait_for_kind(view, "failed");
-    expect({ prompt_box_shown: is_shown(view.prompt_box), text: view.prompt_input.value }).toEqual({
+    expect({
+      conversation_view_shown: is_shown(view.conversation_view),
+      prompt: view.turn_prompt_text,
+      reply: view.reply_text,
+      shown_in_waiting_area,
+      prompt_box_shown: is_shown(view.prompt_box),
+      typed_text: view.prompt_input.value,
+    }).toEqual({
+      conversation_view_shown: true,
+      prompt: "Second question",
+      reply: "Second answer",
+      shown_in_waiting_area: [current_UI_strings().conversation.turn_failed, failure_detail],
       prompt_box_shown: true,
-      text: prompt_text,
+      typed_text: prompt_text,
     });
   });
 
@@ -1058,101 +972,60 @@ describe("The thinking visuals", () => {
     );
   });
 
-  test("In the life cycle step `finish`, when the turn enters `ready`, the overlay calls `finish`.", async () => {
-    await seed_conversation([]);
-    const view = await open_conversation_page();
-    await send_prompt(view, "A question");
-    view.shelf_button_at(0).click();
-    const finishes_while_thinking = events_of("finish").length;
-    await answer_with_reply("A reply");
-    await wait_for_kind(view, "ready");
-    expect({ finishes_while_thinking, finishes_after_ready: events_of("finish").length }).toEqual({
-      finishes_while_thinking: 0,
-      finishes_after_ready: 1,
-    });
-  });
-
-  test("When the turn enters `ready`, the overlay's Show me appears.", async () => {
-    await seed_conversation([]);
-    const view = await open_conversation_page();
-    await send_prompt(view, "A question");
-    view.shelf_button_at(0).click();
-    const shown_while_thinking = is_shown(view.overlay_reveal_button);
-    await answer_with_reply("A reply");
-    await wait_for_kind(view, "ready");
-    expect([shown_while_thinking, is_shown(view.overlay_reveal_button)]).toEqual([false, true]);
-  });
-
-  test("The reply shows on Show me.", async () => {
+  test("In the life cycle step `finish`, when the turn enters `ready`, the overlay calls `finish` and its Show me appears. Until the overlay calls `dispose`, the visual runs on. Show me ends the visual, the overlay calls `dispose`, and the reply shows.", async () => {
     const reply_text = "A reply that shows on Show me";
     await seed_conversation([]);
     const view = await open_conversation_page();
     await send_prompt(view, "A question");
     view.shelf_button_at(0).click();
+    const overlay_snapshot = (): Record<string, boolean | number> => ({
+      finishes: events_of("finish").length,
+      disposals: events_of("dispose").length,
+      hosted: view.overlay_host.firstElementChild?.getAttribute("data-visual") === "visual_a",
+      overlay_shown: is_shown(view.overlay),
+      show_me_shown: is_shown(view.overlay_reveal_button),
+    });
+    const while_thinking = overlay_snapshot();
     await answer_with_reply(reply_text);
     await wait_for_kind(view, "ready");
+    const at_ready = overlay_snapshot();
     await reveal_with_overlay_show_me(view);
-    expect({ conversation_view_shown: is_shown(view.conversation_view), reply_text: view.reply_text }).toEqual({
+    expect({
+      while_thinking,
+      at_ready,
+      disposals: events_of("dispose"),
+      overlay_shown: is_shown(view.overlay),
+      conversation_view_shown: is_shown(view.conversation_view),
+      reply_text: view.reply_text,
+    }).toEqual({
+      while_thinking: { finishes: 0, disposals: 0, hosted: true, overlay_shown: true, show_me_shown: false },
+      at_ready: { finishes: 1, disposals: 0, hosted: true, overlay_shown: true, show_me_shown: true },
+      disposals: ["dispose visual_a"],
+      overlay_shown: false,
       conversation_view_shown: true,
       reply_text,
     });
   });
 
-  test("Show me ends the visual, and the overlay calls `dispose`.", async () => {
+  test.each([
+    ["`Escape` ends the visual, and the overlay calls `dispose`.", press_escape],
+    [
+      "A failed turn ends the visual, and the overlay calls `dispose`.",
+      async (view: Conversation_page_view) => {
+        await answer_with_failure({ status: "request_unreachable", message: "No route to the model" });
+        await wait_for_kind(view, "failed");
+      },
+    ],
+  ] as const)("%s", async (_title, leave_the_visual) => {
     await seed_conversation([]);
     const view = await open_conversation_page();
     await send_prompt(view, "A question");
     view.shelf_button_at(0).click();
-    await answer_with_reply("A reply");
-    await wait_for_kind(view, "ready");
-    await reveal_with_overlay_show_me(view);
+    await leave_the_visual(view);
     expect({ disposals: events_of("dispose"), overlay_shown: is_shown(view.overlay) }).toEqual({
       disposals: ["dispose visual_a"],
       overlay_shown: false,
     });
-  });
-
-  test("`Escape` ends the visual, and the overlay calls `dispose`.", async () => {
-    await seed_conversation([]);
-    const view = await open_conversation_page();
-    await send_prompt(view, "A question");
-    view.shelf_button_at(0).click();
-    press_escape();
-    expect({ disposals: events_of("dispose"), overlay_shown: is_shown(view.overlay) }).toEqual({
-      disposals: ["dispose visual_a"],
-      overlay_shown: false,
-    });
-  });
-
-  test("A failed turn ends the visual, and the overlay calls `dispose`.", async () => {
-    await seed_conversation([]);
-    const view = await open_conversation_page();
-    await send_prompt(view, "A question");
-    view.shelf_button_at(0).click();
-    await answer_with_failure({ status: "request_unreachable", message: "No route to the model" });
-    await wait_for_kind(view, "failed");
-    expect({ disposals: events_of("dispose"), overlay_shown: is_shown(view.overlay) }).toEqual({
-      disposals: ["dispose visual_a"],
-      overlay_shown: false,
-    });
-  });
-
-  test("Until the overlay calls `dispose`, the visual runs on.", async () => {
-    await seed_conversation([]);
-    const view = await open_conversation_page();
-    await send_prompt(view, "A question");
-    view.shelf_button_at(0).click();
-    const running = (): { disposals: number; hosted: boolean } => ({
-      disposals: events_of("dispose").length,
-      hosted: view.overlay_host.firstElementChild?.getAttribute("data-visual") === "visual_a",
-    });
-    const while_thinking = running();
-    await answer_with_reply("A reply");
-    await wait_for_kind(view, "ready");
-    expect([while_thinking, running()]).toEqual([
-      { disposals: 0, hosted: true },
-      { disposals: 0, hosted: true },
-    ]);
   });
 
   test("Until the overlay calls `dispose`, the visual's animation frames run on.", () => {

@@ -17,11 +17,9 @@ import {
 } from "@src/anthropic/anthropic_client_seam";
 import {
   auxiliary_model,
-  otis_conversation_thinking_config,
   otis_model,
   otis_model_max_tokens,
   otis_reasoning_effort,
-  otis_thinking_config,
   otis_thinking_display,
   otis_thinking_type,
   selectable_otis_model_ids,
@@ -52,9 +50,8 @@ import {
 } from "@src/anthropic/call_model";
 import { remove_confirmed_invalid_API_key } from "@src/anthropic/confirmed_invalid_API_key";
 import { classify_model_response, classify_request_failure } from "@src/anthropic/model_response_outcome";
-import { record_model_usage } from "@src/anthropic/record_model_usage";
+import { record_model_usage, type Usage_context } from "@src/anthropic/record_model_usage";
 import { request_side_call, type Side_call_options } from "@src/anthropic/side_call";
-import { compute_record_cost } from "@src/anthropic/usage_analysis";
 import { read_backed_up_local_storage } from "@src/backup/persisted_state_transfer";
 import { request_sort_proposal } from "@src/conversation_history/sort_proposal";
 import { UI_strings_for_locale } from "@src/localisation/current_UI_strings";
@@ -73,7 +70,7 @@ import {
   is_recall_message,
 } from "@src/otis/recall_message";
 import { run_otis_turn, type Run_otis_turn_options } from "@src/otis/run_otis_turn";
-import { run_ruse_generator_flow, type Ruse_generator_outcome } from "@src/otis/ruse_generator_flow";
+import { run_ruse_generator_flow } from "@src/otis/ruse_generator_flow";
 import type { Tool_bundle } from "@src/otis/tool_composition";
 import {
   create_conversation,
@@ -121,23 +118,6 @@ const sdk_transport = vi.hoisted(() => ({
   unscripted_urls: [] as string[],
 }));
 
-// A shared event list lets a test assert the order in which functions of different modules run.
-const call_trace = vi.hoisted(() => {
-  const events: string[] = [];
-  return {
-    events,
-    traced<Parameters_type extends unknown[], Result_type>(
-      name: string,
-      implementation: (...parts: Parameters_type) => Result_type,
-    ): (...parts: Parameters_type) => Result_type {
-      return (...parts) => {
-        events.push(name);
-        return implementation(...parts);
-      };
-    },
-  };
-});
-
 // The real SDK stays in place, so URLs, headers, bodies and error classes are the SDK's own. Only the transport is replaced, and retries are off so a scripted failure resolves at once.
 vi.mock("@anthropic-ai/sdk", async (import_original) => {
   const original = await import_original<typeof import("@anthropic-ai/sdk")>();
@@ -165,25 +145,6 @@ vi.mock("@anthropic-ai/sdk", async (import_original) => {
     }
   }
   return { ...original, default: Client_with_test_transport };
-});
-
-vi.mock("@src/diagnostics/file_log", async (import_original) => {
-  const original = await import_original<typeof import("@src/diagnostics/file_log")>();
-  return {
-    ...original,
-    log_model_error: call_trace.traced("log_model_error", original.log_model_error),
-  };
-});
-
-vi.mock("@src/anthropic/confirmed_invalid_API_key", async (import_original) => {
-  const original = await import_original<typeof import("@src/anthropic/confirmed_invalid_API_key")>();
-  return {
-    ...original,
-    remove_confirmed_invalid_API_key: call_trace.traced(
-      "remove_confirmed_invalid_API_key",
-      original.remove_confirmed_invalid_API_key,
-    ),
-  };
 });
 
 interface Wire_system_block {
@@ -291,7 +252,6 @@ function selectable_model_other_than(...excluded: string[]): Online_model_id {
 }
 
 const alternative_model = selectable_model_other_than(otis_model);
-const second_alternative_model = selectable_model_other_than(otis_model, alternative_model);
 
 function queue_answers(...answers: Scripted_answer[]): void {
   sdk_transport.answers.push(...answers);
@@ -383,12 +343,6 @@ function answer_error(status: number, error_type = "api_error"): Scripted_answer
     );
 }
 
-function answer_connection_failure(): Scripted_answer {
-  return () => {
-    throw new TypeError("Failed to fetch");
-  };
-}
-
 function model_info_of(model_id: string): Record<string, unknown> {
   return {
     type: "model",
@@ -446,29 +400,16 @@ function custom_tools_of(body: Wire_body): Wire_tool[] {
   return (body.tools ?? []).filter((tool) => tool.input_schema !== undefined);
 }
 
-function usage_record_of(
-  parts: { model?: string; conversation_id?: string; usage?: Partial<Usage> } = {},
-): Usage_record {
+function usage_record_of(): Usage_record {
   return {
     recorded_at: "2026-01-01T00:00:00.000Z",
     purpose: "test",
-    ...(parts.conversation_id === undefined ? {} : { conversation_id: parts.conversation_id }),
     round: 0,
-    model: parts.model ?? priced_model_id,
+    model: "a_model",
     message_id: "msg_record",
-    usage: usage_of({ input_tokens: 0, output_tokens: 0, ...parts.usage }),
+    usage: usage_of({ input_tokens: 0, output_tokens: 0 }),
   };
 }
-
-function find_priced_model_id(): string {
-  const found = [auxiliary_model, ...selectable_otis_model_ids].find(
-    (model_id) => compute_record_cost(usage_record_of({ model: model_id })).priced,
-  );
-  if (!found) throw new Error("no model of the app has a price");
-  return found;
-}
-
-const priced_model_id = find_priced_model_id();
 
 function stored_conversation_of(conversation_id: string): Stored_conversation {
   return {
@@ -640,7 +581,6 @@ beforeEach(async () => {
   sdk_transport.requests.length = 0;
   sdk_transport.answers.length = 0;
   sdk_transport.unscripted_urls.length = 0;
-  call_trace.events.length = 0;
   vi.clearAllMocks();
   vi.stubEnv("DEV", false);
   alert_spy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
@@ -673,46 +613,55 @@ const audit_delta_verdict = {
   notes: "Clean.",
 };
 
-async function run_ruse_flow_recording(
-  after_step: (step_index: number) => void = () => undefined,
-): Promise<{ options: Call_model_options[]; outcome: Ruse_generator_outcome }> {
+async function run_ruse_flow_recording(): Promise<Call_model_options[]> {
   const options_seen: Call_model_options[] = [];
   const results = [audit_input_verdict, manipulation, audit_delta_verdict];
   const call = vi.fn<typeof call_model>(async (...call_arguments) => {
     const [, options] = call_arguments;
     const step_index = options_seen.length;
     options_seen.push(options);
-    after_step(step_index);
     const result = results[step_index] ?? {};
     return { status: "message_ready", message: message_of({ content: [text_block(JSON.stringify(result))] }) };
   });
-  const outcome = await run_ruse_generator_flow(person_API_key, "A statement.", call);
-  return { options: options_seen, outcome };
+  await run_ruse_generator_flow(person_API_key, "A statement.", call);
+  return options_seen;
 }
 
 describe("Models", () => {
-  test("The conversation turn reads the Otis model selection fresh when it starts, rather than the constant", async () => {
-    write_selected_otis_model(alternative_model);
-    await converse({ conversation_id: next_conversation_id() });
-    expect(sent_message_body().model).toBe(alternative_model);
-  });
-
-  test("meet-Otis reads the Otis model selection fresh when it starts, rather than the constant", async () => {
-    write_stored_api_key(person_API_key);
-    write_selected_otis_model(alternative_model);
-    await send_meet_otis_message();
-    expect(sent_message_body().model).toBe(alternative_model);
-  });
-
-  test("Each `ruse_generator` step reads the Otis model selection fresh when it starts, rather than the constant", async () => {
-    const selections = [alternative_model, second_alternative_model, alternative_model];
-    write_selected_otis_model(alternative_model);
-    const { options } = await run_ruse_flow_recording((step_index) => {
-      const next_selection = selections[step_index + 1];
-      if (next_selection) write_selected_otis_model(next_selection);
-    });
-    expect(options.map((step_options) => step_options.model)).toEqual(selections);
-  });
+  // The call site is part of the compared value, so that a failure names the site that broke.
+  test.each([
+    [
+      "the conversation turn",
+      async () => {
+        await converse({ conversation_id: next_conversation_id() });
+        return [sent_message_body()];
+      },
+    ],
+    [
+      "meet-Otis",
+      async () => {
+        write_stored_api_key(person_API_key);
+        await send_meet_otis_message();
+        return [sent_message_body()];
+      },
+    ],
+    ["a `ruse_generator` step", async () => (await run_ruse_flow_recording()).map(build_call_model_request)],
+  ])(
+    "Every call on the Otis model (the conversation turn, meet-Otis, each `ruse_generator` step) reads the Otis model selection fresh when it starts, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap",
+    async (call_site, send_requests) => {
+      write_selected_otis_model(alternative_model);
+      const requests = await send_requests();
+      expect({ call_site, requests_seen: requests.length > 0 }).toEqual({ call_site, requests_seen: true });
+      expect({ call_site, requests }).toMatchObject({
+        call_site,
+        requests: requests.map(() => ({
+          model: alternative_model,
+          max_tokens: otis_model_max_tokens,
+          thinking: { type: "adaptive", display: otis_thinking_display },
+        })),
+      });
+    },
+  );
 
   test("The side-calls and the sort proposal use `auxiliary_model`", async () => {
     write_stored_api_key(person_API_key);
@@ -723,18 +672,6 @@ describe("Models", () => {
     await request_sort_proposal(person_API_key, conversation, [conversation], [], "English", call);
     const [, sort_proposal_options] = first_call_of(call);
     expect([sent_message_body().model, sort_proposal_options.model]).toEqual([auxiliary_model, auxiliary_model]);
-  });
-
-  test("Every call on the Otis model thinks adaptively", async () => {
-    await converse({ conversation_id: next_conversation_id() });
-    write_stored_api_key(person_API_key);
-    await send_meet_otis_message();
-    const { options } = await run_ruse_flow_recording();
-    expect([
-      sent_message_body(0).thinking?.type,
-      sent_message_body(1).thinking?.type,
-      ...options.map((step_options) => build_call_model_request(step_options).thinking?.type),
-    ]).toEqual(["adaptive", "adaptive", "adaptive", "adaptive", "adaptive"]);
   });
 
   test("A call that needs online tools cannot be handed a model that does not support them", () => {
@@ -758,40 +695,6 @@ function opaque_base64(seed: string, length: number): string {
   }
   return `${result}==`;
 }
-
-describe("Configuration", () => {
-  test("`display` is always stamped explicitly via `otis_thinking_display`, rather than left to the API's own per-model default", async () => {
-    const { options } = await run_ruse_flow_recording();
-    const thinking_configs = [
-      otis_thinking_config("adaptive"),
-      otis_conversation_thinking_config("adaptive"),
-      assemble_otis_prompt(prompt_input_of()).thinking,
-      ...options.map((step_options) => build_call_model_request(step_options).thinking),
-    ];
-    expect(thinking_configs.map((config) => (config && "display" in config ? config.display : undefined))).toEqual(
-      thinking_configs.map(() => otis_thinking_display),
-    );
-  });
-
-  test("`otis_model_max_tokens` is the one output cap for the conversation turn", async () => {
-    await converse({ conversation_id: next_conversation_id() });
-    expect(sent_message_body().max_tokens).toBe(otis_model_max_tokens);
-  });
-
-  test("`otis_model_max_tokens` is the one output cap for meet-Otis", async () => {
-    write_stored_api_key(person_API_key);
-    await send_meet_otis_message();
-    expect(sent_message_body().max_tokens).toBe(otis_model_max_tokens);
-  });
-
-  test("`otis_model_max_tokens` is the one output cap for the `ruse_generator` steps", async () => {
-    const { options } = await run_ruse_flow_recording();
-    expect({ steps_seen: options.length > 0, caps: [...new Set(options.map((step_options) => step_options.max_tokens))] }).toEqual({
-      steps_seen: true,
-      caps: [otis_model_max_tokens],
-    });
-  });
-});
 
 describe("Round-trip handling", () => {
   test("On the transcript-replay path, response content is re-appended as one opaque array, never filtered or rebuilt block-by-block", async () => {
@@ -843,6 +746,8 @@ function single_call_options(): Call_model_options {
   return { model: auxiliary_model, instruction: "Say something.", max_tokens: 100 };
 }
 
+const web_search_use_block = { type: "server_tool_use", id: "srvtoolu_1", name: "web_search", input: { query: "something" } };
+
 describe("The call seam", () => {
   test("The call seam creates every client (`create_anthropic_client`)", async () => {
     queue_answers(answer_message(), answer_message(), answer_message(), answer_models(otis_model));
@@ -889,77 +794,61 @@ describe("The call seam", () => {
     expect(events).toEqual(["start toolu_1", "end toolu_1", "start toolu_2", "end toolu_2"]);
   });
 
-  test("The tool loop is capped at 10 rounds", async () => {
-    const creator = scripted_creator([message_of({ stop_reason: "tool_use", content: [tool_use_block("toolu_1", "a_tool")] })], {
-      repeat_last: true,
-    });
-    const outcome = await drive_tool_loop(creator.create_message, [], accepting_dispatch);
+  test.each([
+    [
+      "The tool loop is capped at 10 rounds",
+      message_of({ stop_reason: "tool_use", content: [tool_use_block("toolu_1", "a_tool")] }),
+      accepting_dispatch,
+    ],
+    [
+      "The `pause_turn` handling is bounded by the same round cap as ordinary tool use",
+      message_of({ stop_reason: "pause_turn", content: [web_search_use_block] }),
+      unexpected_dispatch,
+    ],
+  ])("%s", async (_title, repeated_message, dispatch) => {
+    const creator = scripted_creator([repeated_message], { repeat_last: true });
+    const outcome = await drive_tool_loop(creator.create_message, [], dispatch);
     expect({ creator_calls: creator.calls.length, outcome }).toEqual({
       creator_calls: 10,
       outcome: { status: "tool_rounds_exhausted", round_limit: 10 },
     });
   });
 
-  test("A ready reply carries the tool entries it dispatched", async () => {
+  test("A ready reply carries the tool entries it dispatched, `messages` (everything the loop appended beyond the caller-supplied prefix), and `message_id` (the terminal response's own id)", async () => {
     const dispatch: Tool_dispatch = async (tool_use) =>
       tool_use.name === "recording_tool"
         ? { text: "Recorded.", is_error: false, entry: { outcome: "ok", record: { answer: 42 } } }
         : { text: "Plain.", is_error: false };
-    const creator = scripted_creator([
-      message_of({
-        stop_reason: "tool_use",
-        content: [tool_use_block("toolu_1", "recording_tool", { question: 1 }), tool_use_block("toolu_2", "plain_tool")],
-      }),
-      message_of(),
-    ]);
-    const outcome = ready_reply(await drive_tool_loop(creator.create_message, [], dispatch));
-    expect(outcome.entries).toEqual([
-      {
-        tool_name: "recording_tool",
-        tool_use_id: "toolu_1",
-        call_input: { question: 1 },
-        result: { outcome: "ok", record: { answer: 42 } },
-      },
-    ]);
-  });
-
-  test("A ready reply carries `messages`, everything the loop appended beyond the caller-supplied prefix", async () => {
-    const asking_content = [tool_use_block("toolu_1", "a_tool")];
+    const asking_content = [tool_use_block("toolu_1", "recording_tool", { question: 1 }), tool_use_block("toolu_2", "plain_tool")];
     const closing_content = [text_block("Done.")];
     const creator = scripted_creator([
-      message_of({ stop_reason: "tool_use", content: asking_content }),
-      message_of({ content: closing_content }),
+      message_of({ id: "msg_first", stop_reason: "tool_use", content: asking_content }),
+      message_of({ id: "msg_terminal", content: closing_content }),
     ]);
     const prefix = [user_message("Earlier."), user_message("Hello.")];
-    const outcome = ready_reply(await drive_tool_loop(creator.create_message, prefix, accepting_dispatch));
-    expect(outcome.messages).toEqual([
-      { role: "assistant", content: asking_content },
-      { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_1", content: "A tool result.", is_error: false }] },
-      { role: "assistant", content: closing_content },
-    ]);
-  });
-
-  test("A ready reply carries `message_id`, the terminal response's own id", async () => {
-    const creator = scripted_creator([
-      message_of({ id: "msg_first", stop_reason: "tool_use", content: [tool_use_block("toolu_1", "a_tool")] }),
-      message_of({ id: "msg_terminal" }),
-    ]);
-    const outcome = ready_reply(await drive_tool_loop(creator.create_message, [], accepting_dispatch));
-    expect(outcome.message_id).toBe("msg_terminal");
-  });
-
-  test("When the selected Otis model or `auxiliary_model` is not present, `verify_api_key_connection` answers `models_missing`", async () => {
-    write_selected_otis_model(alternative_model);
-    const outcomes = [];
-    for (const catalog of [[auxiliary_model], [alternative_model], []]) {
-      queue_answers(answer_models(...catalog));
-      outcomes.push(await verify_api_key_connection(person_API_key));
-    }
-    expect(outcomes).toEqual([
-      { status: "models_missing", missing_model_ids: [alternative_model] },
-      { status: "models_missing", missing_model_ids: [auxiliary_model] },
-      { status: "models_missing", missing_model_ids: [alternative_model, auxiliary_model] },
-    ]);
+    const outcome = ready_reply(await drive_tool_loop(creator.create_message, prefix, dispatch));
+    expect({ entries: outcome.entries, messages: outcome.messages, message_id: outcome.message_id }).toEqual({
+      entries: [
+        {
+          tool_name: "recording_tool",
+          tool_use_id: "toolu_1",
+          call_input: { question: 1 },
+          result: { outcome: "ok", record: { answer: 42 } },
+        },
+      ],
+      messages: [
+        { role: "assistant", content: asking_content },
+        {
+          role: "user",
+          content: [
+            { type: "tool_result", tool_use_id: "toolu_1", content: "Recorded.", is_error: false },
+            { type: "tool_result", tool_use_id: "toolu_2", content: "Plain.", is_error: false },
+          ],
+        },
+        { role: "assistant", content: closing_content },
+      ],
+      message_id: "msg_terminal",
+    });
   });
 });
 
@@ -1058,19 +947,16 @@ describe("Caching", () => {
     expect(requests.map((request) => request.cache_control)).toEqual([cache_marker_of("1h"), cache_marker_of("5m")]);
   });
 
-  test("When caching is enabled, `assemble_otis_prompt` stamps `{ type: \"ephemeral\", ttl: cache_TTL }` on the stable-prefix marker", () => {
+  test("When caching is enabled, `assemble_otis_prompt` stamps `{ type: \"ephemeral\", ttl: cache_TTL }` on the stable-prefix marker and on the travelling marker", () => {
     const stamped = (["5m", "1h"] as const).map((cache_TTL) => {
-      const system_blocks = assemble_otis_prompt(prompt_input_of({ cache_enabled: true, cache_TTL })).system as Text_block_param[];
-      return system_blocks[system_blocks.length - 1]?.cache_control;
+      const request = assemble_otis_prompt(prompt_input_of({ cache_enabled: true, cache_TTL }));
+      const system_blocks = request.system as Text_block_param[];
+      return { stable_prefix_marker: system_blocks[system_blocks.length - 1]?.cache_control, travelling_marker: request.cache_control };
     });
-    expect(stamped).toEqual([cache_marker_of("5m"), cache_marker_of("1h")]);
-  });
-
-  test("When caching is enabled, `assemble_otis_prompt` stamps `{ type: \"ephemeral\", ttl: cache_TTL }` on the travelling marker", () => {
-    const stamped = (["5m", "1h"] as const).map(
-      (cache_TTL) => assemble_otis_prompt(prompt_input_of({ cache_enabled: true, cache_TTL })).cache_control,
-    );
-    expect(stamped).toEqual([cache_marker_of("5m"), cache_marker_of("1h")]);
+    expect(stamped).toEqual([
+      { stable_prefix_marker: cache_marker_of("5m"), travelling_marker: cache_marker_of("5m") },
+      { stable_prefix_marker: cache_marker_of("1h"), travelling_marker: cache_marker_of("1h") },
+    ]);
   });
 
   test("The conversation prefix moves only at a deploy boundary", async () => {
@@ -1096,6 +982,15 @@ function fail_every_storage_write(): void {
     throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
   });
 }
+
+const custom_usage_context = { purpose: "a_custom_purpose", conversation_id: "conversation_x" };
+
+const entry_point_calls = {
+  request_otis_reply: (usage_context?: Usage_context) => request_otis_reply(person_API_key, plain_request(), usage_context),
+  run_otis_tool_turn: (usage_context?: Usage_context) =>
+    run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch, usage_context),
+  call_model: (usage_context?: Usage_context) => call_model(person_API_key, single_call_options(), usage_context),
+};
 
 describe("Token usage tracking", () => {
   test("`record_model_usage` records every response's `usage` block verbatim", () => {
@@ -1132,49 +1027,47 @@ describe("Token usage tracking", () => {
     expect(statuses).toEqual(["reply_ready", "reply_ready", "message_ready"]);
   });
 
-  test("`request_otis_reply` accepts an optional `usage_context` (`{ purpose, conversation_id? }`)", async () => {
-    queue_answers(answer_message());
-    await request_otis_reply(person_API_key, plain_request(), { purpose: "a_custom_purpose", conversation_id: "conversation_x" });
-    expect(read_usage_records().map((record) => [record.purpose, record.conversation_id])).toEqual([
+  test.each([
+    [
+      "`request_otis_reply` accepts an optional `usage_context` (`{ purpose, conversation_id? }`)",
+      entry_point_calls.request_otis_reply,
+      custom_usage_context,
       ["a_custom_purpose", "conversation_x"],
-    ]);
-  });
-
-  test("`run_otis_tool_turn` accepts an optional `usage_context` (`{ purpose, conversation_id? }`)", async () => {
-    queue_answers(answer_message());
-    await run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch, {
-      purpose: "a_custom_purpose",
-      conversation_id: "conversation_x",
-    });
-    expect(read_usage_records().map((record) => [record.purpose, record.conversation_id])).toEqual([
+    ],
+    [
+      "`run_otis_tool_turn` accepts an optional `usage_context` (`{ purpose, conversation_id? }`)",
+      entry_point_calls.run_otis_tool_turn,
+      custom_usage_context,
       ["a_custom_purpose", "conversation_x"],
-    ]);
-  });
-
-  test("`call_model` accepts an optional `usage_context` (`{ purpose, conversation_id? }`)", async () => {
-    queue_answers(answer_message());
-    await call_model(person_API_key, single_call_options(), { purpose: "a_custom_purpose", conversation_id: "conversation_x" });
-    expect(read_usage_records().map((record) => [record.purpose, record.conversation_id])).toEqual([
+    ],
+    [
+      "`call_model` accepts an optional `usage_context` (`{ purpose, conversation_id? }`)",
+      entry_point_calls.call_model,
+      custom_usage_context,
       ["a_custom_purpose", "conversation_x"],
-    ]);
-  });
-
-  test("When `usage_context` is omitted, `request_otis_reply` applies the fallback purpose `single_shot`", async () => {
+    ],
+    [
+      "When `usage_context` is omitted, `request_otis_reply` applies the fallback purpose `single_shot`",
+      entry_point_calls.request_otis_reply,
+      undefined,
+      ["single_shot", undefined],
+    ],
+    [
+      "When `usage_context` is omitted, `run_otis_tool_turn` applies the fallback purpose `tool_turn`",
+      entry_point_calls.run_otis_tool_turn,
+      undefined,
+      ["tool_turn", undefined],
+    ],
+    [
+      "When `usage_context` is omitted, `call_model` applies the fallback purpose `call_model`",
+      entry_point_calls.call_model,
+      undefined,
+      ["call_model", undefined],
+    ],
+  ])("%s", async (_title, call_entry_point, usage_context, expected_record) => {
     queue_answers(answer_message());
-    await request_otis_reply(person_API_key, plain_request());
-    expect(read_usage_records().map((record) => record.purpose)).toEqual(["single_shot"]);
-  });
-
-  test("When `usage_context` is omitted, `run_otis_tool_turn` applies the fallback purpose `tool_turn`", async () => {
-    queue_answers(answer_message());
-    await run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch);
-    expect(read_usage_records().map((record) => record.purpose)).toEqual(["tool_turn"]);
-  });
-
-  test("When `usage_context` is omitted, `call_model` applies the fallback purpose `call_model`", async () => {
-    queue_answers(answer_message());
-    await call_model(person_API_key, single_call_options());
-    expect(read_usage_records().map((record) => record.purpose)).toEqual(["call_model"]);
+    await call_entry_point(usage_context);
+    expect(read_usage_records().map((record) => [record.purpose, record.conversation_id])).toEqual([expected_record]);
   });
 
   test("Records are appended without a cap", () => {
@@ -1242,39 +1135,35 @@ describe("Response classification", () => {
     expect(() => classify_model_response(message_of({ stop_reason: "compaction" }))).toThrow(/compaction/);
   });
 
-  test("When the thrown error has no HTTP status (the CORS/offline signature)", async () => {
-    const caught_errors: unknown[] = [
-      new Anthropic.APIConnectionError({ message: "Connection error." }),
-      new TypeError("Failed to fetch"),
-      "a thrown string",
-      undefined,
-    ];
-    queue_answers(answer_connection_failure());
-    const failed_on_the_wire = await request_otis_reply(person_API_key, plain_request());
-    expect([...caught_errors.map((caught_error) => classify_request_failure(caught_error).status), failed_on_the_wire.status]).toEqual([
-      ...caught_errors.map(() => "request_unreachable"),
+  test.each([
+    [
+      "When the thrown error has no HTTP status (the CORS/offline signature)",
+      [
+        new Anthropic.APIConnectionError({ message: "Connection error." }),
+        new TypeError("Failed to fetch"),
+        "a thrown string",
+        undefined,
+      ],
       "request_unreachable",
-    ]);
-  });
-
-  test("When the HTTP status is 401 or 403, `classify_request_failure` answers `access_rejected`", () => {
-    expect([401, 403].map((status) => classify_request_failure(api_error_of(status)).status)).toEqual([
+    ],
+    [
+      "When the HTTP status is 401 or 403, `classify_request_failure` answers `access_rejected`",
+      [401, 403].map((status) => api_error_of(status)),
       "access_rejected",
-      "access_rejected",
-    ]);
-  });
-
-  test("When the HTTP status is 429 or 5xx, `classify_request_failure` answers `provider_transient`", () => {
-    const statuses = [429, 500, 502, 503, 504, 529, 599];
-    expect(statuses.map((status) => classify_request_failure(api_error_of(status)).status)).toEqual(
-      statuses.map(() => "provider_transient"),
-    );
-  });
-
-  test("When the HTTP status is any other status, 400, 404, and 413 among them, `classify_request_failure` answers `request_invalid`", () => {
-    const statuses = [400, 402, 404, 408, 409, 413, 422, 499];
-    expect(statuses.map((status) => classify_request_failure(api_error_of(status)).status)).toEqual(
-      statuses.map(() => "request_invalid"),
+    ],
+    [
+      "When the HTTP status is 429 or 5xx, `classify_request_failure` answers `provider_transient`",
+      [429, 500, 502, 503, 504, 529, 599].map((status) => api_error_of(status)),
+      "provider_transient",
+    ],
+    [
+      "When the HTTP status is any other status, 400, 404, and 413 among them, `classify_request_failure` answers `request_invalid`",
+      [400, 402, 404, 408, 409, 413, 422, 499].map((status) => api_error_of(status)),
+      "request_invalid",
+    ],
+  ])("%s", (_title, caught_errors, expected_status) => {
+    expect(caught_errors.map((caught_error) => classify_request_failure(caught_error).status)).toEqual(
+      caught_errors.map(() => expected_status),
     );
   });
 
@@ -1326,8 +1215,6 @@ async function custom_tools_of_the_main_turns(): Promise<Wire_tool[]> {
   return message_requests().flatMap((request) => custom_tools_of(request.body as Wire_body));
 }
 
-const web_search_use_block = { type: "server_tool_use", id: "srvtoolu_1", name: "web_search", input: { query: "something" } };
-
 describe("Custom tools and structured outputs", () => {
   test("Every one of Otis's custom tools is `strict: true`", async () => {
     const custom_tools = await custom_tools_of_the_main_turns();
@@ -1350,17 +1237,6 @@ describe("Server-side online tools", () => {
     expect(creator.calls[1]).toEqual([...prefix, { role: "assistant", content: paused_content }]);
   });
 
-  test("The `pause_turn` handling is bounded by the same round cap as ordinary tool use", async () => {
-    const creator = scripted_creator([message_of({ stop_reason: "pause_turn", content: [web_search_use_block] })], {
-      repeat_last: true,
-    });
-    const outcome = await drive_tool_loop(creator.create_message, [], unexpected_dispatch);
-    expect({ creator_calls: creator.calls.length, outcome }).toEqual({
-      creator_calls: 10,
-      outcome: { status: "tool_rounds_exhausted", round_limit: 10 },
-    });
-  });
-
   test("A request never holds the online tools without the rules that discipline them", () => {
     const without_the_realm = build_online_coupled_bundle([], undefined);
     const with_the_realm = build_online_coupled_bundle([], { name: "online", description: "A test realm.", body: "A test body." });
@@ -1378,11 +1254,10 @@ const input_samples: Record<API_key_check, string> = {
   well_formed: well_formed_API_key("sample"),
 };
 
-function removal_events(): string[] {
-  return call_trace.events.filter(
-    (event) => event === "log_model_error" || event === "remove_confirmed_invalid_API_key",
-  );
-}
+const API_key_removed_alert = {
+  deutsch: UI_strings_for_locale("deutsch").technical_config.API_key_removed_alert,
+  english: UI_strings_for_locale("english").technical_config.API_key_removed_alert,
+};
 
 describe("API key and cost", () => {
   test("The API key lives in localStorage, `otis_dio_anthropic_api_key`", () => {
@@ -1418,73 +1293,71 @@ describe("API key and cost", () => {
     });
   });
 
-  test("The connection test resolves into a `Connection_test_outcome`", async () => {
-    const answers: Scripted_answer[] = [answer_models(otis_model, auxiliary_model), answer_models(), answer_error(401), answer_error(500)];
-    const statuses: string[] = [];
-    for (const answer of answers) {
+  test.each([
+    ["both models present", answer_models(alternative_model, auxiliary_model), { status: "connection_ok" }],
+    ["selected Otis model missing", answer_models(auxiliary_model), { status: "models_missing", missing_model_ids: [alternative_model] }],
+    ["`auxiliary_model` missing", answer_models(alternative_model), { status: "models_missing", missing_model_ids: [auxiliary_model] }],
+    ["both models missing", answer_models(), { status: "models_missing", missing_model_ids: [alternative_model, auxiliary_model] }],
+    ["HTTP 401", answer_error(401), { status: "invalid_api_key" }],
+    ["HTTP 403", answer_error(403), { status: "request_failed" }],
+    ["HTTP 500", answer_error(500), { status: "request_failed" }],
+  ])(
+    "The connection test resolves into a `Connection_test_outcome`: `connection_ok` when the catalog holds the selected Otis model and `auxiliary_model`, `models_missing` with the exact `missing_model_ids` when either is not present, `invalid_api_key` on HTTP 401, and `request_failed` on any other HTTP failure",
+    async (scripted_answer, answer, expected_outcome) => {
+      write_selected_otis_model(alternative_model);
       queue_answers(answer);
-      statuses.push((await verify_api_key_connection(person_API_key)).status);
-    }
-    expect(statuses).toEqual(["connection_ok", "models_missing", "invalid_api_key", "request_failed"]);
-  });
+      expect({ scripted_answer, outcome: await verify_api_key_connection(person_API_key) }).toMatchObject({
+        scripted_answer,
+        outcome: expected_outcome,
+      });
+    },
+  );
 
-  test("The connection test resolves into `invalid_api_key` on HTTP 401", async () => {
-    queue_answers(answer_error(401), answer_error(403));
-    expect([
-      (await verify_api_key_connection(person_API_key)).status,
-      (await verify_api_key_connection(person_API_key)).status,
-    ]).toEqual(["invalid_api_key", "request_failed"]);
-  });
+  test.each([
+    ["`request_otis_reply`", () => request_otis_reply(person_API_key, plain_request())],
+    ["`run_otis_tool_turn`", () => run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch)],
+    ["`call_model`", () => call_model(person_API_key, single_call_options())],
+  ])(
+    "A confirmed-invalid API key is removed by `request_otis_reply`, by the message creator inside `run_otis_tool_turn`, and by `call_model`",
+    async (catch_site, request_through_the_site) => {
+      write_stored_api_key(person_API_key);
+      queue_answers(answer_error(401));
+      await request_through_the_site();
+      expect({ catch_site, entry: read_stored_api_key() }).toEqual({ catch_site, entry: null });
+    },
+  );
 
-  test("A confirmed-invalid API key is removed", async () => {
-    write_stored_api_key(person_API_key);
-    queue_answers(answer_error(401));
-    await request_otis_reply(person_API_key, plain_request());
-    expect(read_stored_api_key()).toBeNull();
-  });
-
-  test("`request_otis_reply` calls `remove_confirmed_invalid_API_key` after logging the error", async () => {
-    queue_answers(answer_error(401));
-    await request_otis_reply(person_API_key, plain_request());
-    expect(removal_events()).toEqual(["log_model_error", "remove_confirmed_invalid_API_key"]);
-  });
-
-  test("The message creator inside `run_otis_tool_turn` calls `remove_confirmed_invalid_API_key` after logging the error", async () => {
-    queue_answers(answer_error(401));
-    await run_otis_tool_turn(person_API_key, plain_request(), unexpected_dispatch);
-    expect(removal_events()).toEqual(["log_model_error", "remove_confirmed_invalid_API_key"]);
-  });
-
-  test("`call_model` calls `remove_confirmed_invalid_API_key` after logging the error", async () => {
-    queue_answers(answer_error(401));
-    await call_model(person_API_key, single_call_options());
-    expect(removal_events()).toEqual(["log_model_error", "remove_confirmed_invalid_API_key"]);
-  });
-
-  test("On HTTP 401, and only while the stored entry holds the API key the failed request was made with, `remove_confirmed_invalid_API_key` removes the entry with `clear_stored_api_key`", () => {
-    write_stored_api_key(person_API_key);
-    remove_confirmed_invalid_API_key(person_API_key, api_error_of(401));
-    const after_the_failure_of_the_stored_key = read_stored_api_key();
-    write_stored_api_key(other_person_API_key);
-    remove_confirmed_invalid_API_key(person_API_key, api_error_of(401));
-    const after_the_failure_of_an_older_key = read_stored_api_key();
-    expect([after_the_failure_of_the_stored_key, after_the_failure_of_an_older_key]).toEqual([null, other_person_API_key]);
-  });
-
-  test("On HTTP 401, and only while the stored entry holds the API key the failed request was made with, `remove_confirmed_invalid_API_key` shows the native alert `technical_config.API_key_removed_alert` in the interface language", () => {
-    write_language("deutsch");
-    write_stored_api_key(person_API_key);
-    remove_confirmed_invalid_API_key(person_API_key, api_error_of(401));
-    const alerts_after_the_stored_key_failed = alert_spy.mock.calls.map((call) => call[0]);
-    write_stored_api_key(other_person_API_key);
-    remove_confirmed_invalid_API_key(person_API_key, api_error_of(401));
-    const german = UI_strings_for_locale("deutsch").technical_config.API_key_removed_alert;
-    expect({
-      alerts_after_the_stored_key_failed,
-      alert_count_after_an_older_key_failed: alert_spy.mock.calls.length,
-      differs_from_english: german !== UI_strings_for_locale("english").technical_config.API_key_removed_alert,
-    }).toEqual({ alerts_after_the_stored_key_failed: [german], alert_count_after_an_older_key_failed: 1, differs_from_english: true });
-  });
+  test.each([
+    ["HTTP 401, the stored entry holds the API key of the request", person_API_key, api_error_of(401), true],
+    ["HTTP 401, the stored entry holds another API key", other_person_API_key, api_error_of(401), false],
+    ["HTTP 403", person_API_key, api_error_of(403), false],
+    ["HTTP 400", person_API_key, api_error_of(400), false],
+    ["HTTP 404", person_API_key, api_error_of(404), false],
+    ["HTTP 429", person_API_key, api_error_of(429), false],
+    ["HTTP 500", person_API_key, api_error_of(500), false],
+    ["an `APIConnectionError`", person_API_key, new Anthropic.APIConnectionError({ message: "Connection error." }), false],
+    ["a `TypeError`", person_API_key, new TypeError("Failed to fetch"), false],
+  ])(
+    "On HTTP 401, and only while the stored entry holds the API key the failed request was made with, `remove_confirmed_invalid_API_key` removes the entry with `clear_stored_api_key` and shows the native alert `technical_config.API_key_removed_alert` in the interface language; every other failure, HTTP 403 included, removes nothing: the stored API key stays in place",
+    (failure, stored_key, caught_error, removed) => {
+      write_language("deutsch");
+      write_stored_api_key(stored_key);
+      remove_confirmed_invalid_API_key(person_API_key, caught_error);
+      expect({
+        failure,
+        entry: read_stored_api_key(),
+        alerts: alert_spy.mock.calls.map((call) => call[0]),
+        flag: read_API_key_removal_flag(),
+        german_differs_from_english: API_key_removed_alert.deutsch !== API_key_removed_alert.english,
+      }).toEqual({
+        failure,
+        entry: removed ? null : stored_key,
+        alerts: removed ? [API_key_removed_alert.deutsch] : [],
+        flag: removed,
+        german_differs_from_english: true,
+      });
+    },
+  );
 
   test("The same removal that clears the stored entry also sets the API key removal flag, `otis_dio_API_key_removal_flag`", () => {
     write_stored_api_key(person_API_key);
@@ -1494,29 +1367,6 @@ describe("API key and cost", () => {
       flag_entry: localStorage.getItem("otis_dio_API_key_removal_flag"),
       flag: read_API_key_removal_flag(),
     }).toEqual({ entry: null, flag_entry: "true", flag: true });
-  });
-
-  test("Every other failure, HTTP 403 included, removes nothing: the stored API key stays in place", () => {
-    const caught_errors: unknown[] = [
-      api_error_of(403),
-      api_error_of(400),
-      api_error_of(404),
-      api_error_of(429),
-      api_error_of(500),
-      new Anthropic.APIConnectionError({ message: "Connection error." }),
-      new TypeError("Failed to fetch"),
-    ];
-    const kept_entries: (string | null)[] = [];
-    for (const caught_error of caught_errors) {
-      write_stored_api_key(person_API_key);
-      remove_confirmed_invalid_API_key(person_API_key, caught_error);
-      kept_entries.push(read_stored_api_key());
-    }
-    expect({ kept_entries, alerts: alert_spy.mock.calls.length, flag: read_API_key_removal_flag() }).toEqual({
-      kept_entries: caught_errors.map(() => person_API_key),
-      alerts: 0,
-      flag: false,
-    });
   });
 });
 

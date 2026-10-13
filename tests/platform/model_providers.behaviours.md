@@ -18,20 +18,10 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 
 ## Models
 
-- The conversation turn reads the Otis model selection fresh when it starts, rather than the constant.
-- meet-Otis reads the Otis model selection fresh when it starts, rather than the constant.
-- Each `ruse_generator` step reads the Otis model selection fresh when it starts, rather than the constant.
+- Every call on the Otis model (the conversation turn, meet-Otis, each `ruse_generator` step) reads the Otis model selection fresh when it starts, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap.
 - The side-calls and the sort proposal use `auxiliary_model`.
-- Every call on the Otis model thinks adaptively.
 - The model ids are a typed union rather than bare strings: `Online_model_id` for the tier that carries online tools, `Auxiliary_model_id` for the tier that does not.
 - A call that needs online tools cannot be handed a model that does not support them.
-
-## Configuration
-
-- `display` is always stamped explicitly via `otis_thinking_display`, rather than left to the API's own per-model default.
-- `otis_model_max_tokens` is the one output cap for the conversation turn.
-- `otis_model_max_tokens` is the one output cap for meet-Otis.
-- `otis_model_max_tokens` is the one output cap for the `ruse_generator` steps.
 
 ## Round-trip handling
 
@@ -44,10 +34,7 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 - `interpret_single_shot_reply` yields the concatenated text for every other 200.
 - The tool loop runs the `tool_use` blocks one at a time.
 - The tool loop is capped at 10 rounds.
-- A ready reply carries the tool entries it dispatched.
-- A ready reply carries `messages`, everything the loop appended beyond the caller-supplied prefix.
-- A ready reply carries `message_id`, the terminal response's own id.
-- When the selected Otis model or `auxiliary_model` is not present, `verify_api_key_connection` answers `models_missing`.
+- A ready reply carries the tool entries it dispatched, `messages` (everything the loop appended beyond the caller-supplied prefix), and `message_id` (the terminal response's own id).
 
 ## The conversation check
 
@@ -60,8 +47,7 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 
 - Caching is configurable by the person.
 - `run_otis_turn` reads both settings fresh on every turn.
-- When caching is enabled, `assemble_otis_prompt` stamps `{ type: "ephemeral", ttl: cache_TTL }` on the stable-prefix marker.
-- When caching is enabled, `assemble_otis_prompt` stamps `{ type: "ephemeral", ttl: cache_TTL }` on the travelling marker.
+- When caching is enabled, `assemble_otis_prompt` stamps `{ type: "ephemeral", ttl: cache_TTL }` on the stable-prefix marker and on the travelling marker.
 - The conversation prefix moves only at a deploy boundary.
 - When caching is disabled, there is no cache read on that request.
 
@@ -106,16 +92,10 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 - The API key lives in localStorage, `otis_dio_anthropic_api_key`.
 - The API key is per-install.
 - On every change, `check_API_key_input` sorts the trimmed content into `empty`, `leading_part_of_prefix`, `OpenAI_API_key`, `not_Anthropic_API_key`, `wrong_length`, or `well_formed`.
-- The connection test resolves into a `Connection_test_outcome`: `connection_ok`, `models_missing`, `invalid_api_key`, or `request_failed`.
-- The connection test resolves into `invalid_api_key` on HTTP 401.
-- A confirmed-invalid API key is removed.
-- `request_otis_reply` calls `remove_confirmed_invalid_API_key` after logging the error.
-- The message creator inside `run_otis_tool_turn` calls `remove_confirmed_invalid_API_key` after logging the error.
-- `call_model` calls `remove_confirmed_invalid_API_key` after logging the error.
-- On HTTP 401, and only while the stored entry holds the API key the failed request was made with, `remove_confirmed_invalid_API_key` removes the entry with `clear_stored_api_key`.
-- On HTTP 401, and only while the stored entry holds the API key the failed request was made with, `remove_confirmed_invalid_API_key` shows the native alert `technical_config.API_key_removed_alert` in the interface language.
+- The connection test resolves into a `Connection_test_outcome`: `connection_ok` when the catalog holds the selected Otis model and `auxiliary_model`, `models_missing` with the exact `missing_model_ids` when either is not present, `invalid_api_key` on HTTP 401, and `request_failed` on any other HTTP failure.
+- A confirmed-invalid API key is removed by `request_otis_reply`, by the message creator inside `run_otis_tool_turn`, and by `call_model`.
+- On HTTP 401, and only while the stored entry holds the API key the failed request was made with, `remove_confirmed_invalid_API_key` removes the entry with `clear_stored_api_key` and shows the native alert `technical_config.API_key_removed_alert` in the interface language; every other failure, HTTP 403 included, removes nothing: the stored API key stays in place.
 - The same removal that clears the stored entry also sets the API key removal flag, `otis_dio_API_key_removal_flag`.
-- Every other failure, HTTP 403 included, removes nothing: the stored API key stays in place.
 
 ## Context window
 

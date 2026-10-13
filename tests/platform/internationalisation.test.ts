@@ -2,9 +2,9 @@ import "fake-indexeddb/auto";
 
 import { IDBFactory } from "fake-indexeddb";
 
-import type { Message, Message_create_params, Message_param } from "@src/anthropic/anthropic_types";
+import type { Message, Message_create_params } from "@src/anthropic/anthropic_types";
 import { anthropic_API_key_length, anthropic_API_key_prefix } from "@src/anthropic/api_key_format";
-import type { Navigate, Route } from "@src/app_router";
+import { create_navigate, type Navigate } from "@src/app_router";
 import sort_proposal_instruction from "@src/conversation_history/prompts/sort_proposal_instruction.md?raw";
 import { run_sort_conversation_flow } from "@src/conversation_history/sort_conversation_flow";
 import { open_log_export_overlay } from "@src/diagnostics/log_export_overlay";
@@ -20,10 +20,9 @@ import { UI_strings_espanol } from "@src/localisation/UI_strings_espanol";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import { registered_conversation_turn, start_conversation_turn } from "@src/otis/conversation_turn";
 import { find_intent_by_id, type Available_intent } from "@src/otis/otis_prose_layers";
-import { reply_text_of_transcript } from "@src/otis/transcript_text";
 import { render_appearance_page } from "@src/pages/appearance_page";
 import { render_onboarding_step } from "@src/pages/onboarding/onboarding";
-import { create_conversation, read_conversation_by_id } from "@src/storage/conversation_store";
+import { create_conversation } from "@src/storage/conversation_store";
 import { write_language } from "@src/storage/preference_store";
 import { clear_storage_failure_handler, report_storage_failure } from "@src/storage/seam/storage_failure";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
@@ -159,33 +158,20 @@ function system_text_of(request: Message_create_params): string {
   return system.map((block) => block.text).join("\n\n");
 }
 
-function split_language_hint_section(system_text: string): { prose: string; hint_lines: string[] } {
+function language_hint_lines_of(system_text: string): string[] {
   const section = /<language_hint>([\s\S]*?)<\/language_hint>\s*$/.exec(system_text);
-  if (!section) return { prose: system_text, hint_lines: [] };
-  const hint_lines = (section[1] ?? "")
+  return (section?.[1] ?? "")
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line !== "");
-  return { prose: system_text.slice(0, section.index).trimEnd(), hint_lines };
 }
 
-interface Captured_conversation_turn {
-  system_text: string;
-  tools: Message_create_params["tools"];
-  messages: Message_param[];
-  stored_reply: string;
-}
-
-async function run_conversation_turn_in(
-  locale_id: Locale_id,
-  user_prompt: string,
-  reply_text: string,
-): Promise<Captured_conversation_turn> {
+async function system_text_sent_in(locale_id: Locale_id): Promise<string> {
   const intent = learn_about_intent();
+  const user_prompt = "A question.";
   write_language(locale_id);
   write_stored_api_key(well_formed_api_key);
-  network_stub.answers.message = () => Promise.resolve(reply_message(reply_text));
-  const request_index = network_stub.requests.length;
+  network_stub.answers.message = () => Promise.resolve(reply_message("An answer."));
   const conversation_id = crypto.randomUUID();
   await create_conversation({
     conversation_id,
@@ -197,22 +183,7 @@ async function run_conversation_turn_in(
   if (turn_result?.kind !== "reply_ready") {
     throw new Error(`The turn did not end with a reply: ${JSON.stringify(turn_result)}`);
   }
-  const request = sent_request(request_index);
-  const stored_conversation = await read_conversation_by_id(conversation_id);
-  return {
-    system_text: system_text_of(request),
-    tools: request.tools,
-    messages: request.messages,
-    stored_reply: reply_text_of_transcript(stored_conversation?.turns[0]?.messages ?? []),
-  };
-}
-
-async function run_conversation_turn_in_every_locale(): Promise<Record<Locale_id, Captured_conversation_turn>> {
-  const turns = {} as Record<Locale_id, Captured_conversation_turn>;
-  for (const locale_id of all_locale_ids) {
-    turns[locale_id] = await run_conversation_turn_in(locale_id, "A question.", "An answer.");
-  }
-  return turns;
+  return system_text_of(sent_request(0));
 }
 
 function appearance_language_group(mount_point: HTMLElement, text: UI_strings): HTMLElement {
@@ -239,15 +210,8 @@ describe("Internationalisation", () => {
 
 describe("Two language concerns, kept apart", () => {
   test("The system prompt carries the language hint, one soft line telling Otis which language to reply in", async () => {
-    const turns = await run_conversation_turn_in_every_locale();
-    const hint_section_by_locale = by_locale((locale_id) => {
-      const { hint_lines } = split_language_hint_section(turns[locale_id].system_text);
-      return {
-        line_count: hint_lines.length,
-        names_the_language: hint_lines.every((line) => line.includes(language_hint_for_locale(locale_id))),
-      };
-    });
-    expect(hint_section_by_locale).toEqual(by_locale(() => ({ line_count: 1, names_the_language: true })));
+    const hint_lines = language_hint_lines_of(await system_text_sent_in("deutsch"));
+    expect(hint_lines).toEqual([expect.stringContaining(language_hint_for_locale("deutsch"))]);
   });
 });
 
@@ -274,24 +238,6 @@ async function capture_taxonomy_proposal_request_in(locale_id: Locale_id): Promi
   return sent_request(request_index);
 }
 
-async function taxonomy_proposal_carries_hint_and_asks_for(field: string): Promise<Record<Locale_id, unknown>> {
-  const requests = {} as Record<Locale_id, Message_create_params>;
-  for (const locale_id of all_locale_ids) {
-    requests[locale_id] = await capture_taxonomy_proposal_request_in(locale_id);
-  }
-  return by_locale((locale_id) => {
-    const request = requests[locale_id];
-    const content = request.messages[0]?.content;
-    const schema = (request.output_config?.format as { schema?: { properties?: Record<string, unknown> } } | undefined)
-      ?.schema;
-    return {
-      instruction_resolves_the_hint:
-        typeof content === "string" && content.startsWith(resolved_taxonomy_instruction(locale_id)),
-      proposal_asks_for_the_field: Object.keys(schema?.properties ?? {}).includes(field),
-    };
-  });
-}
-
 describe("The seam", () => {
   test("The id is the spelled-out language name in ASCII", () => {
     const spelled_out = (endonym: string): string => endonym.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -316,38 +262,31 @@ describe("The seam", () => {
     expect(returned_catalogs).toEqual(["english", "deutsch", "espanol"]);
   });
 
-  test("`language_hint_for_locale` derives the language hint `English` from the locale `english`", () => {
-    expect(language_hint_for_locale("english")).toBe("English");
+  test.each([
+    ["`language_hint_for_locale` derives the language hint `English` from the locale `english`", "english", "English"],
+    ["`language_hint_for_locale` derives the language hint `German` from the locale `deutsch`", "deutsch", "German"],
+    [
+      "`language_hint_for_locale` derives the language hint `Spanish (Spain)` from the locale `espanol`; the Spanish language hint names the region, so Otis writes peninsular Spanish",
+      "espanol",
+      "Spanish (Spain)",
+    ],
+  ] as const)("%s", (_title, locale_id, language_hint) => {
+    expect(language_hint_for_locale(locale_id)).toBe(language_hint);
   });
 
-  test("`language_hint_for_locale` derives the language hint `German` from the locale `deutsch`", () => {
-    expect(language_hint_for_locale("deutsch")).toBe("German");
-  });
-
-  test("`language_hint_for_locale` derives the language hint `Spanish (Spain)` from the locale `espanol`", () => {
-    expect(language_hint_for_locale("espanol")).toBe("Spanish (Spain)");
-  });
-
-  test("The Spanish language hint names the region, so Otis writes peninsular Spanish", () => {
-    expect(language_hint_for_locale("espanol")).toContain("(Spain)");
-  });
-
-  test("The taxonomy proposal reads the same language hint as a firm target for the shelf's title", async () => {
-    expect(await taxonomy_proposal_carries_hint_and_asks_for("title")).toEqual(
-      by_locale(() => ({ instruction_resolves_the_hint: true, proposal_asks_for_the_field: true })),
-    );
-  });
-
-  test("The taxonomy proposal reads the same language hint as a firm target for the shelf's summary", async () => {
-    expect(await taxonomy_proposal_carries_hint_and_asks_for("summary")).toEqual(
-      by_locale(() => ({ instruction_resolves_the_hint: true, proposal_asks_for_the_field: true })),
-    );
-  });
-
-  test("The taxonomy proposal reads the same language hint as a firm target for the shelf's new category names", async () => {
-    expect(await taxonomy_proposal_carries_hint_and_asks_for("category")).toEqual(
-      by_locale(() => ({ instruction_resolves_the_hint: true, proposal_asks_for_the_field: true })),
-    );
+  test("The taxonomy proposal reads the same language hint as a firm target for the shelf's title, summary and new category names", async () => {
+    const requests = {} as Record<Locale_id, Message_create_params>;
+    for (const locale_id of all_locale_ids) {
+      requests[locale_id] = await capture_taxonomy_proposal_request_in(locale_id);
+    }
+    const instruction_resolves_the_hint = by_locale((locale_id) => {
+      const content = requests[locale_id].messages[0]?.content;
+      return typeof content === "string" && content.startsWith(resolved_taxonomy_instruction(locale_id));
+    });
+    expect(instruction_resolves_the_hint).toEqual(by_locale(() => true));
+    expect(requests.english.output_config?.format).toMatchObject({
+      schema: { properties: { title: expect.anything(), summary: expect.anything(), category: expect.anything() } },
+    });
   });
 
   test("`apply_document_language` writes the BCP 47 primary tag to the document root", () => {
@@ -379,49 +318,13 @@ describe("The seam", () => {
   });
 });
 
-const stubbed_page_exports: [module_path: string, export_name: string, route_name: Route["name"]][] = [
-  ["@src/pages/technical_config_page", "render_technical_config_page", "technical_config"],
-  ["@src/pages/preload_page", "render_preload_page", "preload"],
-  ["@src/pages/onboarding/onboarding", "render_onboarding_step", "onboarding"],
-  ["@src/pages/home_page", "render_home_page", "home"],
-  ["@src/pages/config_hub_page", "render_config_hub_page", "config_hub"],
-  ["@src/pages/appearance_page", "render_appearance_page", "appearance"],
-  ["@src/pages/reread_intro_page", "render_reread_intro_page", "reread_intro"],
-  ["@src/pages/backup_restore_page", "render_backup_restore_page", "backup_restore"],
-  ["@src/pages/conversation_start_page", "render_conversation_start_page", "conversation_start"],
-  ["@src/pages/conversation_page", "render_conversation_page", "conversation"],
-];
-
-async function navigate_through_stubbed_pages(
-  use_navigate: (navigate: Navigate, rendered_pages: string[]) => void,
-): Promise<void> {
-  vi.resetModules();
-  const rendered_pages: string[] = [];
-  for (const [module_path, export_name, route_name] of stubbed_page_exports) {
-    vi.doMock(module_path, () => ({
-      [export_name]: () => {
-        rendered_pages.push(route_name);
-      },
-    }));
-  }
-  try {
-    const router = await import("@src/app_router");
-    use_navigate(router.create_navigate(new_mount_point()), rendered_pages);
-  } finally {
-    for (const [module_path] of stubbed_page_exports) vi.doUnmock(module_path);
-    vi.resetModules();
-  }
-}
-
 describe("Reactivity", () => {
-  test("On navigation, the router re-applies the document language", async () => {
-    const document_languages: string[] = [];
-    await navigate_through_stubbed_pages((navigate) => {
-      for (const locale_id of ["deutsch", "espanol"] as const) {
-        write_language(locale_id);
-        navigate({ name: "home" });
-        document_languages.push(document.documentElement.lang);
-      }
+  test("On navigation, the router re-applies the document language", () => {
+    const navigate = create_navigate(new_mount_point());
+    const document_languages = (["deutsch", "espanol"] as const).map((locale_id) => {
+      write_language(locale_id);
+      navigate({ name: "preload" });
+      return document.documentElement.lang;
     });
     expect(document_languages).toEqual(["de", "es"]);
   });

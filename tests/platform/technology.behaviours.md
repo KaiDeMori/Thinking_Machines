@@ -32,7 +32,6 @@ The behaviours below are the ones `documentation/platform/technology.md` states,
 - The theme is a preference.
 - The theme is resolved through the theme catalog.
 - `apply_theme` writes the theme's id to the `data-theme` attribute of the document root.
-- The router applies the theme on every navigation.
 - The Appearance page applies the theme live.
 
 ## Fonts
@@ -40,22 +39,19 @@ The behaviours below are the ones `documentation/platform/technology.md` states,
 - The reading font, the code font and the text size are preferences.
 - `apply_font` resolves the reading font, the code font and the text size through the font catalog.
 - `apply_font` writes the body font, the mono font and the root font size to the document root.
-- The router applies the reading font, the code font and the text size on every navigation.
+- The router applies the reading font, the code font and the text size on every navigation. The router applies the theme on every navigation.
 
 ## Diagnostics log
 
-- The diagnostics log records the requests to the model.
-- The diagnostics log records the responses to the requests to the model.
+- The diagnostics log records the requests to the model. The diagnostics log records the responses to the requests to the model.
 - The diagnostics log records every tool call.
-- The diagnostics log records the start of a conversation turn.
-- The diagnostics log records the outcome of a conversation turn.
+- The diagnostics log records the start of a conversation turn. The diagnostics log records the outcome of a conversation turn.
 - The diagnostics log records every uncaught error.
 - The diagnostics log records the fallbacks of the preferences, once per entry and page load.
 - The entries are stored in the browser, in their own database, `otis_dio_log`.
 - The database `otis_dio_log` keeps only the most recent entries.
 - The log is read through its export.
-- The overlay copies the log to the clipboard.
-- The overlay saves the log as a file.
+- The overlay copies the log to the clipboard. The overlay saves the log as a file.
 - The Configuration hub opens the same overlay with a button.
 - The overlay opens even when the app failed to render.
 

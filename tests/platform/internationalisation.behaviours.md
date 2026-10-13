@@ -24,11 +24,8 @@ The behaviours below are the ones `documentation/platform/internationalisation.m
 - `current_UI_strings()` reads the language preference and returns the matching catalog.
 - `language_hint_for_locale` derives the language hint `English` from the locale `english`.
 - `language_hint_for_locale` derives the language hint `German` from the locale `deutsch`.
-- `language_hint_for_locale` derives the language hint `Spanish (Spain)` from the locale `espanol`.
-- The Spanish language hint names the region, so Otis writes peninsular Spanish.
-- The taxonomy proposal reads the same language hint as a firm target for the shelf's title.
-- The taxonomy proposal reads the same language hint as a firm target for the shelf's summary.
-- The taxonomy proposal reads the same language hint as a firm target for the shelf's new category names.
+- `language_hint_for_locale` derives the language hint `Spanish (Spain)` from the locale `espanol`; the Spanish language hint names the region, so Otis writes peninsular Spanish.
+- The taxonomy proposal reads the same language hint as a firm target for the shelf's title, summary and new category names.
 - `apply_document_language` writes the BCP 47 primary tag to the document root.
 - `locale_id_for_document_language` lets the log export overlay open in the interface language also after a halt.
 

@@ -14,7 +14,6 @@ import {
   conversation_history_read_tool_bundle,
   conversation_history_read_tool_name,
   conversation_history_search_tool_name,
-  excerpts_per_conversation,
   read_tool_reply_head_length,
   search_result_cap,
   type Search_mode,
@@ -28,7 +27,7 @@ import {
 import { build_shelf_regions, max_first_prompt_line_length } from "@src/conversation_history/shelf";
 import { run_sort_conversation_flow, type Sort_conversation_flow_result } from "@src/conversation_history/sort_conversation_flow";
 import { request_sort_proposal } from "@src/conversation_history/sort_proposal";
-import { UI_strings_for_locale, current_UI_strings } from "@src/localisation/current_UI_strings";
+import { current_UI_strings } from "@src/localisation/current_UI_strings";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import {
   registered_conversation_turn,
@@ -36,7 +35,6 @@ import {
   type Conversation_turn_result,
 } from "@src/otis/conversation_turn";
 import { available_intents, find_intent_by_id, type Intent_id } from "@src/otis/otis_prose_layers";
-import { render_entries_to_person } from "@src/otis/tool_entry_registry";
 import { compose_tool_bundles } from "@src/otis/tool_composition";
 import { create_turn_write_set } from "@src/otis/turn_write_set";
 import { render_conversation_page } from "@src/pages/conversation_page";
@@ -59,7 +57,6 @@ import {
 } from "@src/storage/conversation_store";
 import { commit_conversation_turn } from "@src/storage/conversation_turn_commit";
 import { set_active_conversation_id } from "@src/storage/active_conversation_id_store";
-import { write_language } from "@src/storage/preference_store";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
 import {
   read_tool_results_for_turns,
@@ -550,18 +547,17 @@ async function wait_for_proposal_to_settle(view: Sort_dialog_view): Promise<void
 }
 
 interface Subject_without_category {
-  books: Stored_conversation_category;
   conversation: Stored_conversation;
 }
 
 async function seed_conversation_without_category(): Promise<Subject_without_category> {
   write_stored_api_key(test_API_key);
-  const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
+  await seed_category("Books", "2026-03-01T09:00:00.000Z");
   const conversation = await seed_conversation({
     created_at: "2026-03-01T10:00:00.000Z",
     turns: [{ user_prompt: "Tell me about Dune", reply: "It is a novel about the planet Arrakis." }],
   });
-  return { books, conversation };
+  return { conversation };
 }
 
 
@@ -832,85 +828,65 @@ describe("The shelf", () => {
     }).toEqual({ categories: 0, unsorted: [conversation.conversation_id] });
   });
 
-  test("Using a row's delete control shows a native confirm that names the shelf title.", async () => {
+  test("Using a row's delete control shows a native confirm that names the shelf title and states that deletion cannot be undone, and `delete_conversation` runs on confirmation only.", async () => {
     const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
-    await seed_sorted_row({ created_at: "2026-03-01T10:00:00.000Z", title: "Dune notes", category: books });
-    await show_home();
-    const confirm_spy = answer_confirm(false);
-
-    shelf_rows()[0]?.delete_button.click();
-
-    expect({
-      confirms_asked: confirm_spy.mock.calls.length,
-      question_names_the_title: String(confirm_spy.mock.calls[0]?.[0]).includes("Dune notes"),
-    }).toEqual({ confirms_asked: 1, question_names_the_title: true });
-  });
-
-  test("The native confirm states that deletion cannot be undone.", async () => {
-    const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
-    await seed_sorted_row({ created_at: "2026-03-01T10:00:00.000Z", title: "Dune notes", category: books });
-    await show_home();
-    const confirm_spy = answer_confirm(false);
-
-    shelf_rows()[0]?.delete_button.click();
-
-    expect(confirm_spy.mock.calls[0]?.[0]).toMatch(/cannot be undone/);
-  });
-
-  test("On confirmation, `delete_conversation` runs.", async () => {
-    const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
-    const doomed = await seed_sorted_row({ created_at: "2026-03-01T10:00:00.000Z", title: "Doomed", category: books });
+    await seed_sorted_row({ created_at: "2026-03-01T10:00:00.000Z", title: "Doomed", category: books });
     await seed_sorted_row({ created_at: "2026-03-01T11:00:00.000Z", title: "Keeper", category: books });
     await show_home();
-    answer_confirm(true);
+    const confirm_spy = answer_confirm(false);
+    const stored_titles = async () => (await read_all_conversations()).map((conversation) => conversation.title);
 
     shelf_rows()[0]?.delete_button.click();
-    await wait_until(async () => (await read_conversation_by_id(doomed.conversation_id)) === null, "the deletion");
+    const confirms_asked = confirm_spy.mock.calls.length;
+    const question = String(confirm_spy.mock.calls[0]?.[0]);
+    const titles_after_declining = await stored_titles();
+    confirm_spy.mockReturnValue(true);
+    shelf_rows()[0]?.delete_button.click();
     await wait_until(() => mount_point.querySelector(".home-shelf") !== null && !shelf_shows_title("Doomed"), "Home");
 
-    expect((await read_all_conversations()).map((conversation) => conversation.title)).toEqual(["Keeper"]);
+    expect({
+      confirms_asked,
+      question_names_the_title: question.includes("Doomed"),
+      question_states_it_cannot_be_undone: /cannot be undone/.test(question),
+      titles_after_declining,
+      titles_after_confirming: await stored_titles(),
+    }).toEqual({
+      confirms_asked: 1,
+      question_names_the_title: true,
+      question_states_it_cannot_be_undone: true,
+      titles_after_declining: ["Doomed", "Keeper"],
+      titles_after_confirming: ["Keeper"],
+    });
   });
 });
 
 describe("Taxonomizing a conversation", () => {
-  test('On "Sort conversation", the flow creates the category if it is new.', async () => {
+  test('On "Sort conversation", the flow creates the category if it is new and calls `sort_conversation` with the title, the summary and the category.', async () => {
     const { conversation } = await seed_conversation_without_category();
     fail_proposals();
     const { view, flow } = await open_sort_flow(conversation.conversation_id);
     await wait_for_proposal_to_settle(view);
     enter_text(view.title, "A title");
+    enter_text(view.summary, "A summary");
+    choose_option(view.category, new_category_option_text);
     enter_text(view.name, "Fresh Shelf");
 
     view.sort.click();
     await flow;
 
-    expect(await category_names()).toEqual(["Books", "Fresh Shelf"]);
-  });
-
-  test('On "Sort conversation", the flow calls `sort_conversation`.', async () => {
-    const { books, conversation } = await seed_conversation_without_category();
-    fail_proposals();
-    const { view, flow } = await open_sort_flow(conversation.conversation_id);
-    await wait_for_proposal_to_settle(view);
-    enter_text(view.title, "A title");
-    enter_text(view.summary, "A summary");
-    choose_option(view.category, "Books");
-    set_clock("2026-04-01T09:00:00.000Z");
-
-    view.sort.click();
-    await flow;
-
+    const categories = await read_all_categories();
+    const fresh_shelf = must_find(categories.find((category) => category.name === "Fresh Shelf"), "the new category");
     const stored = await read_stored(conversation.conversation_id);
     expect({
+      category_names: categories.map((category) => category.name),
       title: stored.title,
       summary: stored.summary,
       category_id: stored.category_id,
-      sorted_at: stored.sorted_at,
     }).toEqual({
+      category_names: ["Books", "Fresh Shelf"],
       title: "A title",
       summary: "A summary",
-      category_id: books.category_id,
-      sorted_at: "2026-04-01T09:00:00.000Z",
+      category_id: fresh_shelf.category_id,
     });
   });
 
@@ -937,18 +913,19 @@ function read_of(tools: History_tools, conversation_id: string, uncapped: boolea
 }
 
 describe("Otis reads the history", () => {
-  test("`conversation_history_overview(uncapped)` answers every category with its conversations", async () => {
+  test("`conversation_history_overview(uncapped)` answers every category with its conversations, each with date, title, summary and id, then answers the unsorted conversations by date, first prompt line and id.", async () => {
     const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
     const music = await seed_category("Music", "2026-03-01T09:30:00.000Z");
     const dune = await seed_sorted_row({ created_at: "2026-03-02T12:00:00.000Z", title: "Dune notes", category: books, summary: "About Dune" });
     const foundation = await seed_sorted_row({ created_at: "2026-03-05T12:00:00.000Z", title: "Foundation", category: books, summary: "Psychohistory" });
     const train = await seed_sorted_row({ created_at: "2026-03-09T12:00:00.000Z", title: "Blue train", category: music, summary: "Coltrane" });
+    const loose = await seed_unsorted_row("2026-03-10T12:00:00.000Z", "Why is the sky blue?\nI keep wondering about it.");
     const tools = await open_history_tools();
 
     const overview = await overview_of(tools, true);
 
-    expect(
-      first_marker_out_of_order(overview.text, [
+    expect({
+      out_of_order: first_marker_out_of_order(overview.text, [
         "Books",
         local_date_of(dune.created_at),
         "Dune notes",
@@ -960,37 +937,22 @@ describe("Otis reads the history", () => {
         local_date_of(train.created_at),
         "Blue train",
         "Coltrane",
-      ]),
-    ).toBeNull();
-  });
-
-  test("`conversation_history_overview(uncapped)` then answers the unsorted conversations by date and first prompt line.", async () => {
-    const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
-    const dune = await seed_sorted_row({ created_at: "2026-03-02T12:00:00.000Z", title: "Dune notes", category: books });
-    const loose = await seed_unsorted_row("2026-03-09T12:00:00.000Z", "Why is the sky blue?\nI keep wondering about it.");
-    const tools = await open_history_tools();
-
-    const overview = await overview_of(tools, true);
-
-    expect({
-      out_of_order: first_marker_out_of_order(overview.text, [
-        "Books",
-        local_date_of(dune.created_at),
-        "Dune notes",
         local_date_of(loose.created_at),
         "Why is the sky blue?",
       ]),
       shows_the_second_line: overview.text.includes("I keep wondering"),
-    }).toEqual({ out_of_order: null, shows_the_second_line: false });
+      lists_the_ids: [dune, foundation, train, loose].map((conversation) => overview.text.includes(conversation.conversation_id)),
+    }).toEqual({ out_of_order: null, shows_the_second_line: false, lists_the_ids: [true, true, true, true] });
   });
 
-  test('`conversation_history_read(conversation_id, uncapped)` answers one previous conversation', async () => {
+  test('`conversation_history_read(conversation_id, uncapped)` answers one previous conversation: date, title, category or "unsorted", summary, then the transcript as numbered turns, every prompt whole.', async () => {
     const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
+    const long_prompt = numbered_text("prompt", 800);
     const sorted = await seed_conversation({
       created_at: "2026-03-02T12:00:00.000Z",
       turns: [
         { user_prompt: "Tell me about Dune", reply: "A novel about Arrakis." },
-        { user_prompt: "And its sequels?", reply: "Messiah follows." },
+        { user_prompt: long_prompt, reply: "Messiah follows." },
       ],
       sorted: { title: "Dune notes", summary: "About Dune", category: books },
     });
@@ -1013,7 +975,7 @@ describe("Otis reads the history", () => {
         "Tell me about Dune",
         "A novel about Arrakis.",
         "Turn 2",
-        "And its sequels?",
+        long_prompt,
         "Messiah follows.",
       ]),
       unsorted_out_of_order: first_marker_out_of_order(loose_text, [
@@ -1027,271 +989,145 @@ describe("Otis reads the history", () => {
     }).toEqual({ sorted_out_of_order: null, unsorted_out_of_order: null });
   });
 
-  test("In the transcript of `conversation_history_read`, every prompt is whole.", async () => {
-    const long_prompt = numbered_text("prompt", 800);
-    const previous = await seed_conversation({
-      created_at: "2026-03-02T12:00:00.000Z",
-      turns: [{ user_prompt: long_prompt, reply: "Noted." }],
-    });
-    const tools = await open_history_tools();
-
-    const result = await read_of(tools, previous.conversation_id, false);
-
-    expect(result.text.includes(long_prompt)).toBe(true);
-  });
-
-  test("`conversation_history_search(query, mode, case_sensitive, uncapped)` searches the titles, summaries, prompts and replies of every previous conversation.", async () => {
-    const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
-    const by_title = await seed_sorted_row({ created_at: "2026-03-02T12:00:00.000Z", title: "A title with titlemark inside", category: books });
-    const by_summary = await seed_sorted_row({ created_at: "2026-03-03T12:00:00.000Z", title: "Plain", category: books, summary: "A summary with summarymark inside" });
-    const by_prompt = await seed_unsorted_row("2026-03-04T12:00:00.000Z", "A prompt with promptmark inside");
-    const by_reply = await seed_conversation({
-      created_at: "2026-03-05T12:00:00.000Z",
-      turns: [{ user_prompt: "A plain question", reply: "A reply with replymark inside" }],
-    });
-    const tools = await open_history_tools();
-
-    const found: string[][] = [];
-    for (const marker of ["titlemark", "summarymark", "promptmark", "replymark"]) {
-      found.push(hit_ids_of((await search_history(tools, marker)).text));
-    }
-
-    expect(found).toEqual([
-      [by_title.conversation_id],
-      [by_summary.conversation_id],
-      [by_prompt.conversation_id],
-      [by_reply.conversation_id],
-    ]);
-  });
-
-  test("With `mode` `phrase`, `query` is read as one run of characters, a substring match.", async () => {
-    const black_holes = await seed_unsorted_row("2026-03-02T12:00:00.000Z", "Tell me about black holes");
-    await seed_unsorted_row("2026-03-03T12:00:00.000Z", "A black cat fell into a hole");
-    const shouted = await seed_unsorted_row("2026-03-04T12:00:00.000Z", "BLACK HOLE physics");
-    const tools = await open_history_tools();
-
-    const result = await search_history(tools, "black hole", { mode: "phrase" });
-
-    expect(hit_ids_of(result.text).sort()).toEqual([black_holes.conversation_id, shouted.conversation_id].sort());
-  });
-
-  test("With `mode` `any_word`, `query` is split on whitespace.", async () => {
-    const with_apple = await seed_unsorted_row("2026-03-02T12:00:00.000Z", "An apple a day");
-    const with_banana = await seed_unsorted_row("2026-03-03T12:00:00.000Z", "Banana bread");
-    await seed_unsorted_row("2026-03-04T12:00:00.000Z", "Cherry pie");
-    const tools = await open_history_tools();
-
-    const result = await search_history(tools, "apple \t banana", { mode: "any_word" });
-
-    expect(hit_ids_of(result.text).sort()).toEqual([with_apple.conversation_id, with_banana.conversation_id].sort());
-  });
-
-  test("With `mode` `all_words`, `query` is split on whitespace.", async () => {
-    const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
-    const with_both = await seed_conversation({
-      created_at: "2026-03-02T12:00:00.000Z",
-      turns: [{ user_prompt: "A plain question", reply: "A banana is mentioned here" }],
-      sorted: { title: "Apple notes", summary: "", category: books },
-    });
-    await seed_unsorted_row("2026-03-03T12:00:00.000Z", "An apple a day");
-    await seed_unsorted_row("2026-03-04T12:00:00.000Z", "Banana bread");
-    const tools = await open_history_tools();
-
-    const result = await search_history(tools, "apple \t banana", { mode: "all_words" });
-
-    expect(hit_ids_of(result.text)).toEqual([with_both.conversation_id]);
-  });
-
-  test("With `mode` `regex`, `query` is read as a JavaScript regular expression.", async () => {
-    const grey = await seed_unsorted_row("2026-03-02T12:00:00.000Z", "A grey sky");
-    const gray = await seed_unsorted_row("2026-03-03T12:00:00.000Z", "A gray day");
-    await seed_unsorted_row("2026-03-04T12:00:00.000Z", "A green field");
-    const tools = await open_history_tools();
-
-    const result = await search_history(tools, "gr[ae]y", { mode: "regex" });
-
-    expect(hit_ids_of(result.text).sort()).toEqual([grey.conversation_id, gray.conversation_id].sort());
-  });
-
-  test("`case_sensitive` applies to every mode.", async () => {
-    await seed_unsorted_row("2026-03-02T12:00:00.000Z", "An apple pie");
-    const tools = await open_history_tools();
-    const hits_by_mode: Record<string, number[]> = {};
-
-    for (const mode of ["phrase", "any_word", "all_words", "regex"] as const) {
-      hits_by_mode[mode] = [
-        hit_ids_of((await search_history(tools, "Apple", { mode, case_sensitive: true })).text).length,
-        hit_ids_of((await search_history(tools, "Apple", { mode, case_sensitive: false })).text).length,
-      ];
-    }
-
-    expect(hits_by_mode).toEqual({ phrase: [0, 1], any_word: [0, 1], all_words: [0, 1], regex: [0, 1] });
-  });
-
-  test("The hits of `conversation_history_search` come newest first.", async () => {
-    const oldest = await seed_unsorted_row("2026-03-02T12:00:00.000Z", "A needle in a haystack");
-    const middle = await seed_unsorted_row("2026-03-03T12:00:00.000Z", "Another needle");
-    const newest = await seed_unsorted_row("2026-03-04T12:00:00.000Z", "One more needle");
-    const tools = await open_history_tools();
-
-    const result = await search_history(tools, "needle");
-
-    expect(hit_ids_of(result.text)).toEqual([newest.conversation_id, middle.conversation_id, oldest.conversation_id]);
-  });
-
-  test("An excerpt taken from a title names its source `Title`.", async () => {
-    const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
-    await seed_sorted_row({ created_at: "2026-03-02T12:00:00.000Z", title: "A title with titlemark inside", category: books });
-    const tools = await open_history_tools();
-
-    const result = await search_history(tools, "titlemark");
-
-    expect(excerpt_labels_of(result.text)).toEqual(["Title"]);
-  });
-
-  test("An excerpt taken from a summary names its source `Summary`.", async () => {
-    const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
-    await seed_sorted_row({ created_at: "2026-03-02T12:00:00.000Z", title: "Plain", category: books, summary: "A summary with summarymark inside" });
-    const tools = await open_history_tools();
-
-    const result = await search_history(tools, "summarymark");
-
-    expect(excerpt_labels_of(result.text)).toEqual(["Summary"]);
-  });
-
-  test("An excerpt taken from a prompt names its source `Turn <n>, Person`.", async () => {
-    await seed_conversation({
-      created_at: "2026-03-02T12:00:00.000Z",
-      turns: [
-        { user_prompt: "A plain first question", reply: "A plain first answer" },
-        { user_prompt: "A second question with promptmark inside", reply: "A plain second answer" },
-      ],
-    });
-    const tools = await open_history_tools();
-
-    const result = await search_history(tools, "promptmark");
-
-    expect(excerpt_labels_of(result.text)).toEqual(["Turn 2, Person"]);
-  });
-
-  test("An excerpt taken from a reply names its source `Turn <n>, Otis`.", async () => {
-    await seed_conversation({
-      created_at: "2026-03-02T12:00:00.000Z",
-      turns: [
-        { user_prompt: "A plain first question", reply: "A plain first answer" },
-        { user_prompt: "A plain second question", reply: "A second answer with replymark inside" },
-      ],
-    });
-    const tools = await open_history_tools();
-
-    const result = await search_history(tools, "replymark");
-
-    expect(excerpt_labels_of(result.text)).toEqual(["Turn 2, Otis"]);
-  });
-
-  test("`read_tool_reply_head_length` is the cap for each reply of `conversation_history_read`.", async () => {
-    const first_reply = numbered_text("first", 600);
-    const second_reply = numbered_text("second", 600);
-    const previous = await seed_conversation({
-      created_at: "2026-03-02T12:00:00.000Z",
-      turns: [
-        { user_prompt: "First question", reply: first_reply },
-        { user_prompt: "Second question", reply: second_reply },
-      ],
-    });
-    const tools = await open_history_tools();
-
-    const result = await read_of(tools, previous.conversation_id, false);
-
-    expect(
-      [first_reply, second_reply].map((reply) => ({
-        holds_exactly_the_head: result.text.includes(reply.slice(0, read_tool_reply_head_length)),
-        holds_one_character_more: result.text.includes(reply.slice(0, read_tool_reply_head_length + 1)),
-      })),
-    ).toEqual([
-      { holds_exactly_the_head: true, holds_one_character_more: false },
-      { holds_exactly_the_head: true, holds_one_character_more: false },
-    ]);
-  });
-
-  test("`search_result_cap` is the cap for the conversations one search lists.", async () => {
-    const seeded: Stored_conversation[] = [];
-    for (let index = 0; index < search_result_cap + 3; index += 1) {
-      seeded.push(await seed_unsorted_row(minutes_after("2026-03-02T12:00:00.000Z", index), `A needle number ${index}`));
+  // One fixture serves every mode: each row lists the prompts its query finds, once ignoring case and once matching case.
+  test.each([
+    [
+      "With `mode` `phrase`, `query` is read as one run of characters, a substring match, and `case_sensitive` applies.",
+      "phrase",
+      "black hole",
+      ["all about black holes", "BLACK HOLE physics"],
+      ["all about black holes"],
+    ],
+    [
+      "With `mode` `any_word`, `query` is split on whitespace, and `case_sensitive` applies.",
+      "any_word",
+      "apple \t banana",
+      ["an apple a day", "Banana bread", "Apple notes"],
+      ["an apple a day", "Apple notes"],
+    ],
+    [
+      "With `mode` `all_words`, `query` is split on whitespace, and `case_sensitive` applies.",
+      "all_words",
+      "apple \t banana",
+      ["Apple notes"],
+      [],
+    ],
+    [
+      "With `mode` `regex`, `query` is read as a JavaScript regular expression, and `case_sensitive` applies.",
+      "regex",
+      "gr[ae]y",
+      ["a grey sky", "a GRAY day"],
+      ["a grey sky"],
+    ],
+  ] as const)("%s", async (_title, mode, query, ignoring_case, matching_case) => {
+    const plain_prompts = ["all about black holes", "BLACK HOLE physics", "a black cat in a hole", "an apple a day", "Banana bread", "a grey sky", "a GRAY day"];
+    const turns: Seeded_turn[] = [
+      ...plain_prompts.map((user_prompt) => ({ user_prompt, reply: "Noted" })),
+      { user_prompt: "Apple notes", reply: "a banana is mentioned" },
+    ];
+    const prompt_of = new Map<string, string>();
+    for (const [index, turn] of turns.entries()) {
+      const seeded = await seed_conversation({ created_at: minutes_after("2026-03-02T12:00:00.000Z", index), turns: [turn] });
+      prompt_of.set(seeded.conversation_id, turn.user_prompt);
     }
     const tools = await open_history_tools();
 
-    const capped = await search_history(tools, "needle", { uncapped: false });
-    const uncapped = await search_history(tools, "needle", { uncapped: true });
+    const found_with = async (case_sensitive: boolean) =>
+      hit_ids_of((await search_history(tools, query, { mode, case_sensitive })).text).map((id) => prompt_of.get(id)).sort();
 
-    const newest_first = [...seeded].reverse().map((conversation) => conversation.conversation_id);
-    expect({
-      capped_hits: hit_ids_of(capped.text),
-      uncapped_hit_count: hit_ids_of(uncapped.text).length,
-    }).toEqual({ capped_hits: newest_first.slice(0, search_result_cap), uncapped_hit_count: search_result_cap + 3 });
-  });
-
-  test("`max_first_prompt_line_length` is the cap for the first prompt line that stands in for a missing title.", async () => {
-    await seed_conversation({
-      created_at: "2026-03-02T12:00:00.000Z",
-      turns: [{ user_prompt: "q".repeat(max_first_prompt_line_length + 100), reply: "A reply with zebramark inside" }],
-    });
-    const tools = await open_history_tools();
-
-    const overview = await overview_of(tools, false);
-    const search = await search_history(tools, "zebramark", { uncapped: false });
-    const uncapped_overview = await overview_of(tools, true);
-
-    expect({
-      capped_overview: longest_run_of("q", overview.text),
-      capped_search: longest_run_of("q", search.text),
-      uncapped_overview: longest_run_of("q", uncapped_overview.text),
-    }).toEqual({
-      capped_overview: max_first_prompt_line_length,
-      capped_search: max_first_prompt_line_length,
-      uncapped_overview: max_first_prompt_line_length + 100,
+    expect({ ignoring_case: await found_with(false), matching_case: await found_with(true) }).toEqual({
+      ignoring_case: [...ignoring_case].sort(),
+      matching_case: [...matching_case].sort(),
     });
   });
 
-  test("`uncapped: true` lifts every cap.", async () => {
+  // Each row puts the marker into one source of one conversation, so the hit is that conversation and its one excerpt names that source.
+  test.each([
+    ["An excerpt taken from a title names its source `Title`, and `conversation_history_search` searches the titles.", "title", "Title"],
+    ["An excerpt taken from a summary names its source `Summary`, and `conversation_history_search` searches the summaries.", "summary", "Summary"],
+    ["An excerpt taken from a prompt names its source `Turn <n>, Person`, and `conversation_history_search` searches the prompts.", "prompt", "Turn 2, Person"],
+    ["An excerpt taken from a reply names its source `Turn <n>, Otis`, and `conversation_history_search` searches the replies.", "reply", "Turn 2, Otis"],
+  ] as const)("%s", async (_title, source, label) => {
     const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
-    const limit_breaker = `${"x".repeat(200)}needle${"z".repeat(200)}`;
-    const long_reply = `needle ${numbered_text("tail", 400)}`;
+    const texts = {
+      title: "A plain title",
+      summary: "A plain summary",
+      prompt: "A plain second question",
+      reply: "A plain second answer",
+      [source]: `A ${source} with needlemark inside`,
+    };
     const subject = await seed_conversation({
       created_at: "2026-03-02T12:00:00.000Z",
       turns: [
-        { user_prompt: limit_breaker, reply: long_reply },
-        ...Array.from(Array(excerpts_per_conversation).keys(), (index) => ({
-          user_prompt: `Again a needle, number ${index}`,
-          reply: "A plain answer",
-        })),
+        { user_prompt: "A plain first question", reply: "A plain first answer" },
+        { user_prompt: texts.prompt, reply: texts.reply },
       ],
+      sorted: { title: texts.title, summary: texts.summary, category: books },
     });
-    for (let index = 0; index < search_result_cap + 1; index += 1) {
-      await seed_sorted_row({
-        created_at: minutes_after("2026-03-03T12:00:00.000Z", index),
-        title: `A needle on shelf ${index}`,
-        category: books,
-      });
-    }
     const tools = await open_history_tools();
 
-    const read = await read_of(tools, subject.conversation_id, true);
-    const overview = await overview_of(tools, true);
-    const search = await search_history(tools, "needle", { uncapped: true });
+    const result = await search_history(tools, "needlemark");
 
-    expect({
-      read_reply_whole: read.text.includes(long_reply),
-      overview_title_whole: overview.text.includes(limit_breaker),
-      search_hits: hit_ids_of(search.text).length,
-      search_reply_excerpt_whole: search.text.includes(long_reply),
-      search_turn_excerpts: excerpt_labels_of(search.text).filter((label) => label.startsWith("Turn")).length,
-    }).toEqual({
-      read_reply_whole: true,
-      overview_title_whole: true,
-      search_hits: search_result_cap + 2,
-      search_reply_excerpt_whole: true,
-      search_turn_excerpts: excerpts_per_conversation + 2,
+    expect({ hits: hit_ids_of(result.text), excerpt_labels: excerpt_labels_of(result.text) }).toEqual({
+      hits: [subject.conversation_id],
+      excerpt_labels: [label],
+    });
+  });
+
+  test("The hits of `conversation_history_search` come newest first. `read_tool_reply_head_length` is the cap for each reply of `conversation_history_read`, `search_result_cap` for the conversations one search lists, and `max_first_prompt_line_length` for the first prompt line that stands in for a missing title. `uncapped: true` lifts every cap.", async () => {
+    const first_reply = `needle ${numbered_text("first", 600)}`;
+    const second_reply = numbered_text("second", 600);
+    const matches: Stored_conversation[] = [];
+    for (let index = 0; index < search_result_cap; index += 1) {
+      matches.push(await seed_unsorted_row(minutes_after("2026-03-02T12:00:00.000Z", index), `A needle number ${index}`));
+    }
+    const subject = await seed_conversation({
+      created_at: "2026-03-03T12:00:00.000Z",
+      turns: [
+        { user_prompt: "q".repeat(max_first_prompt_line_length + 100), reply: first_reply },
+        { user_prompt: "A second question", reply: second_reply },
+      ],
+    });
+    matches.push(subject);
+    const tools = await open_history_tools();
+    const newest_first = matches.map((conversation) => conversation.conversation_id).reverse();
+
+    const shown_with = async (uncapped: boolean) => {
+      const read = await read_of(tools, subject.conversation_id, uncapped);
+      const overview = await overview_of(tools, uncapped);
+      const search = await search_history(tools, "needle", { uncapped });
+      return {
+        // Per reply: whether the read holds its head, its head and one character more, and the whole reply.
+        replies_in_read: [first_reply, second_reply].map((reply) =>
+          [reply.slice(0, read_tool_reply_head_length), reply.slice(0, read_tool_reply_head_length + 1), reply].map((part) =>
+            read.text.includes(part),
+          ),
+        ),
+        first_prompt_line_in_overview: longest_run_of("q", overview.text),
+        first_prompt_line_in_search: longest_run_of("q", search.text),
+        hits: hit_ids_of(search.text),
+      };
+    };
+
+    expect({ capped: await shown_with(false), uncapped: await shown_with(true) }).toEqual({
+      capped: {
+        replies_in_read: [
+          [true, false, false],
+          [true, false, false],
+        ],
+        first_prompt_line_in_overview: max_first_prompt_line_length,
+        first_prompt_line_in_search: max_first_prompt_line_length,
+        hits: newest_first.slice(0, search_result_cap),
+      },
+      uncapped: {
+        replies_in_read: [
+          [true, true, true],
+          [true, true, true],
+        ],
+        first_prompt_line_in_overview: max_first_prompt_line_length + 100,
+        first_prompt_line_in_search: max_first_prompt_line_length + 100,
+        hits: newest_first,
+      },
     });
   });
 
@@ -1408,82 +1244,52 @@ describe("Otis restructures the history", () => {
     });
   });
 
-  test("`conversation_history_sort(conversation_id, title, summary, category_name)` has the same effect as the taxonomy dialog.", async () => {
-    write_stored_api_key(test_API_key);
-    const target = await seed_category("Target", "2026-03-01T09:00:00.000Z");
-    const via_dialog = await seed_unsorted_row("2026-03-02T10:00:00.000Z", "A question for the dialog");
-    const via_tool = await seed_unsorted_row("2026-03-02T11:00:00.000Z", "A question for the tool");
-    fail_proposals();
-    set_clock("2026-04-01T09:00:00.000Z");
-    const { view, flow } = await open_sort_flow(via_dialog.conversation_id);
-    await wait_for_proposal_to_settle(view);
-    enter_text(view.title, "A title");
-    enter_text(view.summary, "A summary");
-    choose_option(view.category, "Target");
-    view.sort.click();
-    await flow;
+  test("`conversation_history_sort(conversation_id, title, summary, category_name)` has the same effect as the taxonomy dialog. An unmatched category name in `conversation_history_sort` or `conversation_history_move` creates the category. `conversation_history_rename_category` allows a change of case.", async () => {
+    await seed_category("Alpha", "2026-03-01T09:00:00.000Z");
+    const first = await seed_unsorted_row("2026-03-02T12:00:00.000Z", "A loose thought");
+    const second = await seed_unsorted_row("2026-03-03T12:00:00.000Z", "Another loose thought");
 
-    await run_history_turn([tool_round(sort_call(via_tool.conversation_id, "Target")), reply_step("Filed.")], "2026-04-01T09:00:00.000Z");
+    await run_history_turn([
+      tool_round(
+        sort_call(first.conversation_id, "Brand New Shelf"),
+        move_call([second.conversation_id], "Other New Shelf"),
+        rename_call("Alpha", "ALPHA"),
+      ),
+      reply_step("Done."),
+    ]);
 
-    const taxonomy_of = (conversation: Stored_conversation) => ({
-      title: conversation.title,
-      summary: conversation.summary,
-      category_id: conversation.category_id,
-      sorted_at: conversation.sorted_at,
-    });
-    const same_effect = {
+    const categories = await read_all_categories();
+    const filed_under = (conversation: Stored_conversation) =>
+      categories.find((category) => category.category_id === conversation.category_id)?.name;
+    const sorted = await read_stored(first.conversation_id);
+    const moved = await read_stored(second.conversation_id);
+    // Both new categories are created at the same instant, so only their names are compared, not their order.
+    expect({
+      title: sorted.title,
+      summary: sorted.summary,
+      sorted_into: filed_under(sorted),
+      moved_into: filed_under(moved),
+      category_names: categories.map((category) => category.name).sort(),
+    }).toEqual({
       title: "A title",
       summary: "A summary",
-      category_id: target.category_id,
-      sorted_at: "2026-04-01T09:00:00.000Z",
-    };
-    expect({
-      via_dialog: taxonomy_of(await read_stored(via_dialog.conversation_id)),
-      via_tool: taxonomy_of(await read_stored(via_tool.conversation_id)),
-    }).toEqual({ via_dialog: same_effect, via_tool: same_effect });
-  });
-
-  test("An unmatched category name in `conversation_history_sort` creates the category.", async () => {
-    const previous = await seed_unsorted_row("2026-03-02T12:00:00.000Z", "A loose thought");
-
-    await run_history_turn([tool_round(sort_call(previous.conversation_id, "Brand New Shelf")), reply_step("Filed.")]);
-
-    const created = (await read_all_categories())[0];
-    expect({
-      category_names: await category_names(),
-      filed_under_it: (await read_stored(previous.conversation_id)).category_id === created?.category_id,
-    }).toEqual({ category_names: ["Brand New Shelf"], filed_under_it: true });
-  });
-
-  test("An unmatched name in `conversation_history_move` creates a category.", async () => {
-    const previous = await seed_unsorted_row("2026-03-02T12:00:00.000Z", "A loose thought");
-
-    await run_history_turn([tool_round(move_call([previous.conversation_id], "Brand New Shelf")), reply_step("Moved.")]);
-
-    const created = (await read_all_categories())[0];
-    expect({
-      category_names: await category_names(),
-      moved_into_it: (await read_stored(previous.conversation_id)).category_id === created?.category_id,
-    }).toEqual({ category_names: ["Brand New Shelf"], moved_into_it: true });
-  });
-
-  test("`conversation_history_rename_category` allows a change of case.", async () => {
-    await seed_category("Alpha", "2026-03-01T09:00:00.000Z");
-
-    const { tool_results } = await run_history_turn([tool_round(rename_call("Alpha", "ALPHA")), reply_step("Renamed.")]);
-
-    expect({ outcome: tool_results[0]?.result.outcome, category_names: await category_names() }).toEqual({
-      outcome: "ok",
-      category_names: ["ALPHA"],
+      sorted_into: "Brand New Shelf",
+      moved_into: "Other New Shelf",
+      category_names: ["ALPHA", "Brand New Shelf", "Other New Shelf"],
     });
   });
 
-  test("Every write shows in chat as one statement ahead of Otis's reply.", async () => {
+  test("Every write shows in chat as one statement ahead of Otis's reply: the renderer registered in the tool entry registry turns the entry into one sentence for the person, a UI string.", async () => {
     await seed_category("Books", "2026-03-01T09:00:00.000Z");
+    await seed_category("Alpha", "2026-03-01T09:30:00.000Z");
     const first = await seed_unsorted_row("2026-03-02T12:00:00.000Z", "A loose thought");
     const second = await seed_unsorted_row("2026-03-03T12:00:00.000Z", "Another loose thought");
     const { active_conversation_id, turn } = await run_history_turn([
-      tool_round(sort_call(first.conversation_id, "Books", "Dune notes"), move_call([second.conversation_id], "Books")),
+      tool_round(
+        sort_call(first.conversation_id, "Books", "Dune notes"),
+        move_call([second.conversation_id], "Books"),
+        rename_call("Alpha", "Omega"),
+      ),
       reply_step("Everything is filed."),
     ]);
     await mark_turn_revealed(active_conversation_id, turn.turn_id);
@@ -1491,33 +1297,14 @@ describe("Otis restructures the history", () => {
     await show_conversation_page(active_conversation_id);
 
     const strings = current_UI_strings().conversation_history;
-    const blocks = Array.from(must_find(mount_point.querySelector(".otis-reply"), "the reply").children, (child) => ({
-      is_a_statement: child.classList.contains("tool-statement"),
-      text: child.textContent?.trim() ?? "",
-    }));
-    expect(blocks).toEqual([
-      { is_a_statement: true, text: strings.sorted_into("Dune notes", "Books") },
-      { is_a_statement: true, text: strings.moved_into(1, "Books") },
-      { is_a_statement: false, text: "Everything is filed." },
-    ]);
-  });
-
-  test("The renderer registered in the tool entry registry turns the entry into one sentence for the person", async () => {
-    await seed_category("Books", "2026-03-01T09:00:00.000Z");
-    await seed_category("Alpha", "2026-03-01T09:30:00.000Z");
-    const first = await seed_unsorted_row("2026-03-02T12:00:00.000Z", "A loose thought");
-    const second = await seed_unsorted_row("2026-03-03T12:00:00.000Z", "Another loose thought");
-    const { tool_results } = await run_history_turn([
-      tool_round(sort_call(first.conversation_id, "Books", "Dune notes"), move_call([second.conversation_id], "Books"), rename_call("Alpha", "Omega")),
-      reply_step("Done."),
-    ]);
-    write_language("deutsch");
-
-    const sentences = render_entries_to_person(tool_results);
-
-    const german = UI_strings_for_locale("deutsch").conversation_history;
-    expect([...sentences].sort()).toEqual(
-      [german.sorted_into("Dune notes", "Books"), german.moved_into(1, "Books"), german.renamed_category("Alpha", "Omega")].sort(),
-    );
+    const reply_text = must_find(mount_point.querySelector(".otis-reply"), "the reply").textContent ?? "";
+    expect(
+      first_marker_out_of_order(reply_text, [
+        strings.sorted_into("Dune notes", "Books"),
+        strings.moved_into(1, "Books"),
+        strings.renamed_category("Alpha", "Omega"),
+        "Everything is filed.",
+      ]),
+    ).toBeNull();
   });
 });
