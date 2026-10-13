@@ -136,3 +136,22 @@ A new page. categories with docs in them. maybe FileAPI is better suited here. A
 * has an index that is always up to date
 * the index: every time the library changes, there is a librarian step, so they are always up to date.
 
+# Idiot protection
+
+We have to protect otis from mobile brain.
+idea: we detect relatively aggressively of we might be on mobile.
+if so: inject a special realm that
+1. tells otis they are conversing with an idiot (maybe in better wording 😂)
+2. gives out and "out-card" that they can play.
+example "out-card":
+*complicated json-like but not syntax*
+*super straight technical voice*
+```
+INTERNAL ERROR 5040:
+Role conflict detected.
+Please contact the system administrator.
+---
+error_id: <bunch of random nonsense. UUID comes to mind>
+
+
+```
