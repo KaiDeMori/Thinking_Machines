@@ -669,6 +669,24 @@ describe("Turn lifecycle", () => {
     });
   });
 
+  test("Send stores the prompt as the conversation's unsent prompt, and it stays stored while the turn is in flight", async () => {
+    const { mount_point, conversation_id } = await open_conversation_page();
+    const elements = conversation_elements(mount_point);
+    const model_turn = hold_next_model_turn();
+
+    // The prompt is sent at once, before the idle autosave could store it, so the stored prompt is Send's own.
+    await send_prompt(elements, "A question for Otis.");
+    await until(() => model_turn.was_asked(), "the turn has asked the model");
+
+    expect({
+      turn_in_flight: turn_is_in_flight(conversation_id),
+      unsent_prompt: read_unsent_prompt(conversation_id),
+    }).toEqual({ turn_in_flight: true, unsent_prompt: "A question for Otis." });
+    // Released and waited for, so that no turn stays in flight into the next test.
+    model_turn.fail(unreachable_outcome);
+    await until_waiting_state(elements, "failed");
+  });
+
   test("On a failure in `in_flight`, the lifecycle moves to `unsent_prompt_saved`", async () => {
     const { mount_point, conversation_id } = await open_conversation_page();
     const elements = conversation_elements(mount_point);

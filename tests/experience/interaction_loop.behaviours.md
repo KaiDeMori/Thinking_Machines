@@ -11,6 +11,7 @@ The behaviours below are the ones `documentation/experience/interaction_loop.md`
 - On the turn of the `help_with_this_place` conversation, Otis carries `read_otis_manual`.
 - `read_otis_manual` is the tool that returns the whole manual.
 - When an intent is selected, its intent file becomes the intent layer of the system prompt.
+- A conversation stored with one of the intent ids opens on the Conversation page, not as an intent that is not recognised.
 
 ## The human initiates
 

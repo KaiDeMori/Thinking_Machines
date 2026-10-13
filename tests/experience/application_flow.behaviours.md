@@ -28,6 +28,7 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 - In `typing`, after 1s idle, the lifecycle moves to `unsent_prompt_saved`.
 - In `typing`, on `pagehide`, the lifecycle moves to `unsent_prompt_saved`.
 - In `unsent_prompt_saved`, further typing moves the lifecycle back to `typing`.
+- Send stores the prompt as the conversation's unsent prompt, and it stays stored while the turn is in flight.
 - On a failure in `in_flight`, the lifecycle moves to `unsent_prompt_saved`.
 - On the reply, the turn and the staged writes are committed.
 - The unsent prompt belongs to its conversation.

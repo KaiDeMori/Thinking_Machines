@@ -21,7 +21,7 @@ import {
 } from "@src/otis/otis_prose_layers";
 import { ruse_generator_tool_name } from "@src/otis/ruse_generator_tool";
 import { render_conversation_start_page } from "@src/pages/conversation_start_page";
-import { read_active_conversation_id } from "@src/storage/active_conversation_id_store";
+import { read_active_conversation_id, set_active_conversation_id } from "@src/storage/active_conversation_id_store";
 import {
   create_conversation,
   read_active_conversation,
@@ -389,11 +389,11 @@ function script_a_ruse_round(): void {
   ];
 }
 
-async function store_a_previous_conversation(): Promise<string> {
+async function store_a_previous_conversation(intent_id = "discuss"): Promise<string> {
   const conversation_id = crypto.randomUUID();
   await create_conversation({
     conversation_id,
-    intent_id: "discuss",
+    intent_id,
     conversation_opening: render_conversation_opening(),
   });
   return conversation_id;
@@ -434,6 +434,39 @@ describe("The intent buttons", () => {
     }
     expect(intents_composed_wrongly).toEqual([]);
   });
+
+  // The ids are spelled out here, not read from the source: a stored conversation keeps the id it was written with, so renaming an id in the source has to fail this test.
+  test.each([
+    "learn_about",
+    "interests",
+    "on_your_mind",
+    "discuss",
+    "soundscape",
+    "help_with_this_place",
+    "talked_about",
+  ])(
+    "A conversation stored with one of the intent ids opens on the Conversation page, not as an intent that is not recognised.",
+    async (intent_id) => {
+      set_active_conversation_id(await store_a_previous_conversation(intent_id));
+
+      const mount_point = open_conversation_page();
+      await vi.waitFor(
+        () => {
+          if (mount_point.childElementCount === 0) throw new Error("The page has rendered nothing yet.");
+        },
+        { timeout: wait_milliseconds },
+      );
+
+      // The id is part of the compared value, so that a failure names the id that broke.
+      expect({
+        intent_id,
+        conversation_view_is_shown: mount_point.querySelector(".conversation-view") !== null,
+        intent_not_recognised_line_is_shown: (mount_point.textContent ?? "").includes(
+          current_UI_strings().conversation.intent_not_recognised,
+        ),
+      }).toEqual({ intent_id, conversation_view_is_shown: true, intent_not_recognised_line_is_shown: false });
+    },
+  );
 });
 
 describe("The human initiates", () => {
