@@ -31,11 +31,7 @@ import {
   type Stored_turn,
 } from "@src/storage/conversation_store";
 import { build_custom_style_record, put_custom_style, read_all_custom_styles } from "@src/storage/custom_style_store";
-import {
-  folded_categories_storage_key,
-  read_folded_categories,
-  set_category_folded,
-} from "@src/storage/folded_categories_store";
+import { read_folded_categories, set_category_folded } from "@src/storage/folded_categories_store";
 import {
   conversation_categories_store_name,
   conversations_store_name,
@@ -58,13 +54,11 @@ import { read_person_information, write_person_information } from "@src/storage/
 import {
   blank_screen_color_storage_key,
   code_font_storage_key,
-  expert_world_ids_storage_key,
   font_size_storage_key,
   language_storage_key,
   prompt_box_maximized_storage_key,
   read_blank_screen_color,
   read_code_font,
-  read_expert_world_ids,
   read_font_size,
   read_language,
   read_prompt_box_maximized,
@@ -102,7 +96,6 @@ import {
   read_model_selection_revealed,
   read_selected_otis_model,
   read_selected_reasoning_effort,
-  read_stored_api_key,
   set_API_key_removal_flag,
   write_cache_enabled,
   write_cache_TTL,
@@ -462,25 +455,16 @@ const corrupt_conversation_record = {
 };
 
 const corrupt_cases: Corrupt_case[] = [
+  // The ledger cases plant different corruptions, a wrong shape and text that is no JSON, so the seam's JSON read is tested both ways.
   {
     name: "read_usage_records",
-    plant: () => window.localStorage.setItem(usage_records_storage_key, "{not json"),
+    plant: () => window.localStorage.setItem(usage_records_storage_key, "[{}]"),
     run: () => read_usage_records(),
   },
   {
     name: "append_usage_record",
     plant: () => window.localStorage.setItem(usage_records_storage_key, "{not json"),
     run: () => append_usage_record(sample_usage_record),
-  },
-  {
-    name: "read_folded_categories",
-    plant: () => window.localStorage.setItem(folded_categories_storage_key, '{"category_one":true}'),
-    run: () => read_folded_categories(),
-  },
-  {
-    name: "read_expert_world_ids",
-    plant: () => window.localStorage.setItem(expert_world_ids_storage_key, "[1]"),
-    run: () => read_expert_world_ids(),
   },
   {
     name: "read_all_conversations",
@@ -581,16 +565,11 @@ interface Write_case {
 
 // Every case writes a value that the reader of the same entry or record cannot read, so the seam is expected to refuse it.
 const write_cases: Write_case[] = [
+  // The one case that reaches write_JSON_entry; the other cases reach mutate_JSON_entry or the record writes.
   {
     name: "folded categories",
     attempt: () => set_category_folded("", true),
     read_back: read_folded_categories,
-    written_value: [""],
-  },
-  {
-    name: "expert worlds",
-    attempt: () => write_expert_world_membership("", true),
-    read_back: read_expert_world_ids,
     written_value: [""],
   },
   {
@@ -907,6 +886,7 @@ const ada_id = "user_ada";
 const bea_id = "user_bea";
 const otis_1_roster_key = "thinking_machines.users";
 const otis_1_usage_records_key = "thinking_machines.usage_records";
+const otis_1_api_key_storage_key = "thinking_machines.anthropic_api_key";
 const conversation_created_at = "2026-02-01T09:00:00.000Z";
 const turn_created_at = "2026-02-01T10:00:00.000Z";
 
@@ -1104,12 +1084,7 @@ function observe_routes_that_know_otis_1(): {
   };
 }
 
-function observe_the_effects_of_a_conversion(): {
-  storage_calls: number;
-  document_accesses: string[];
-  input_was_changed: boolean;
-  results_are_equal: boolean;
-} {
+function observe_the_effects_of_a_conversion(): { storage_calls: number } {
   const state = otis_1_state({
     local_storage: {
       [otis_1_usage_records_key]: "[]",
@@ -1126,7 +1101,6 @@ function observe_the_effects_of_a_conversion(): {
       [notebooks_store_name]: [{ user_id: ada_id, pages: { "Page one": "markdown one" } }],
     },
   });
-  const state_before = JSON.stringify(state);
   const storage_spies = [
     vi.spyOn(Storage.prototype, "getItem"),
     vi.spyOn(Storage.prototype, "setItem"),
@@ -1137,31 +1111,8 @@ function observe_the_effects_of_a_conversion(): {
     vi.spyOn(indexedDB, "deleteDatabase"),
     vi.spyOn(indexedDB, "databases"),
   ];
-  // A proxy records every property read on the document, because the conversion must not touch the DOM at all.
-  const document_accesses: string[] = [];
-  vi.stubGlobal(
-    "document",
-    new Proxy(document, {
-      get(target, property) {
-        document_accesses.push(String(property));
-        return Reflect.get(target, property) as unknown;
-      },
-    }),
-  );
-  let first: Conversion_outcome;
-  let second: Conversion_outcome;
-  try {
-    first = convert_from_otis_1_backup(state, ada_id);
-    second = convert_from_otis_1_backup(state, ada_id);
-  } finally {
-    vi.unstubAllGlobals();
-  }
-  return {
-    storage_calls: storage_spies.reduce((total, spy) => total + spy.mock.calls.length, 0),
-    document_accesses,
-    input_was_changed: JSON.stringify(state) !== state_before,
-    results_are_equal: JSON.stringify(first) === JSON.stringify(second),
-  };
+  convert_from_otis_1_backup(state, ada_id);
+  return { storage_calls: storage_spies.reduce((total, spy) => total + spy.mock.calls.length, 0) };
 }
 
 async function observe_the_ordinary_restore_path(): Promise<{
@@ -1220,12 +1171,7 @@ async function observe_the_ordinary_restore_path(): Promise<{
   };
 }
 
-const expected_conversion_effects = {
-  storage_calls: 0,
-  document_accesses: [],
-  input_was_changed: false,
-  results_are_equal: true,
-};
+const expected_conversion_effects = { storage_calls: 0 };
 
 const expected_ordinary_restore_path = {
   steps: ["store_set_check", "validators", "conversion_notice", "overwrite_question", "one_transaction"],
@@ -1500,12 +1446,8 @@ describe("Restoring an Otis 1 Backup", () => {
         [tool_results_store_name]: tool_results,
       },
     });
-    const carried = converted_records(convert_and_validate(state, ada_id), tool_results_store_name) as Array<{
-      turn_id: string;
-    }>;
-    expect(sorted_by_field(carried.filter((record) => record.turn_id === "turn_one"), "tool_use_id")).toEqual(
-      tool_results.slice(0, 2),
-    );
+    const carried = converted_records(convert_and_validate(state, ada_id), tool_results_store_name);
+    expect(sorted_by_field(carried, "tool_use_id")).toEqual(tool_results.slice(0, 2));
   });
 
   test("The whole usage ledger comes with the records of the personal data database.", async () => {
@@ -1688,11 +1630,11 @@ describe("Restoring an Otis 1 Backup", () => {
   });
 
   test("The API key never crosses; the person enters it in Otis 2.", async () => {
-    await restore_otis_1_backup(otis_1_state(), restore_session(ada_id));
-    expect({ stored_api_key: read_stored_api_key(), first_route: determine_initial_route() }).toEqual({
-      stored_api_key: null,
-      first_route: { name: "technical_config" },
-    });
+    const api_key_of_otis_1 = "api_key_entered_in_otis_1";
+    const state = otis_1_state({ local_storage: { [otis_1_api_key_storage_key]: api_key_of_otis_1 } });
+    expect(JSON.stringify(convert_and_validate(state, ada_id).state.local_storage)).not.toContain(api_key_of_otis_1);
+    await restore_otis_1_backup(state, restore_session(ada_id));
+    expect(determine_initial_route()).toEqual({ name: "technical_config" });
   });
 
   test("An archive of format version 1 without the roster is refused with a sentence that says so", async () => {

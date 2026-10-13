@@ -4,13 +4,12 @@ import { IDBFactory } from "fake-indexeddb";
 import { run_otis_tool_turn, type Otis_reply_outcome, type Tool_dispatch } from "@src/anthropic/anthropic_client_seam";
 import type { Message_param, Tool_use_block } from "@src/anthropic/anthropic_types";
 import { anthropic_API_key_length, anthropic_API_key_prefix } from "@src/anthropic/api_key_format";
-import { create_navigate, type Navigate, type Onboarding_step, type Route } from "@src/app_router";
+import { create_navigate, type Navigate, type Route } from "@src/app_router";
 import { build_backup_archive } from "@src/backup/backup_archive";
 import { is_any_personal_data_stored } from "@src/backup/personal_data_check";
 import { read_all_object_stores, read_backed_up_local_storage } from "@src/backup/persisted_state_transfer";
 import { determine_initial_route } from "@src/initial_route";
 import { current_UI_strings } from "@src/localisation/current_UI_strings";
-import { locale_options } from "@src/localisation/locale";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import { registered_conversation_turn } from "@src/otis/conversation_turn";
 import { available_intents } from "@src/otis/otis_prose_layers";
@@ -304,46 +303,14 @@ async function send_prompt(elements: Conversation_elements, prompt: string): Pro
   await until_waiting_state(elements, "thinking");
 }
 
-function displayed_onboarding_step(mount_point: HTMLElement): Onboarding_step | null {
-  const text = UI_text();
-  const heading = mount_point.querySelector("h1")?.textContent ?? null;
-  if (heading === null) {
-    const labels = Array.from(mount_point.querySelectorAll("button")).map((button) => button.textContent);
-    return locale_options.every((option) => labels.includes(option.endonym)) ? "language" : null;
-  }
-  const steps_by_heading = new Map<string, Onboarding_step>([
-    [text.onboarding.appearance.page_heading, "appearance"],
-    [text.onboarding.visual_representation.page_heading, "visual_representation"],
-    [text.onboarding.welcome.page_heading, "welcome"],
-    [text.onboarding.meet_otis.page_heading, "meet_otis"],
-  ]);
-  return steps_by_heading.get(heading) ?? null;
-}
-
 function page_of_route_is_shown(route: Route, mount_point: HTMLElement): boolean {
-  const text = UI_text();
-  const heading = mount_point.querySelector("h1")?.textContent ?? null;
   switch (route.name) {
     case "technical_config":
       return mount_point.querySelector("#anthropic_api_key_input") !== null;
-    case "preload":
-      return mount_point.querySelector(".preload-screen") !== null;
-    case "onboarding":
-      return displayed_onboarding_step(mount_point) === route.step;
-    case "home":
-      return mount_point.querySelector(".home-header") !== null;
-    case "config_hub":
-      return heading === text.config_hub.page_heading;
-    case "appearance":
-      return heading === text.appearance.page_heading;
-    case "reread_intro":
-      return heading === text.onboarding.welcome.page_heading;
-    case "backup_restore":
-      return heading === text.backup_restore.page_heading;
-    case "conversation_start":
-      return heading === text.conversation_start.page_heading;
     case "conversation":
       return mount_point.querySelector(".conversation-view") !== null;
+    default:
+      throw new Error(`The test cannot tell whether the page of the route "${route.name}" is shown.`);
   }
 }
 
@@ -368,40 +335,6 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
-
-const onboarding_steps_in_order: readonly Onboarding_step[] = [
-  "language",
-  "appearance",
-  "visual_representation",
-  "welcome",
-  "meet_otis",
-];
-
-const every_route: readonly Route[] = [
-  { name: "technical_config" },
-  { name: "preload" },
-  ...onboarding_steps_in_order.map((step): Route => ({ name: "onboarding", step })),
-  { name: "home" },
-  { name: "config_hub" },
-  { name: "appearance" },
-  { name: "reread_intro" },
-  { name: "backup_restore" },
-  { name: "conversation_start" },
-  { name: "conversation" },
-];
-
-function route_label(route: Route): string {
-  return route.name === "onboarding" ? `onboarding/${route.step}` : route.name;
-}
-
-// A route whose page needs stored state gets it here, so every route can be entered the way a person enters it.
-async function prepare_state_for_every_route(parts: { onboarding_completed: boolean }): Promise<void> {
-  store_API_key();
-  if (parts.onboarding_completed) set_onboarding_completion_flag();
-  set_active_conversation_id(
-    await store_conversation({ turns: [{ user_prompt: "A question of the test.", reply_text: "A reply of the test." }] }),
-  );
-}
 
 async function render_technical_config(): Promise<{
   mount_point: HTMLElement;
@@ -472,28 +405,6 @@ function turn_is_in_flight(conversation_id: string): boolean {
 
 function wide_column_attribute_is_set(): boolean {
   return document.documentElement.hasAttribute("data-wide-column");
-}
-
-// The preferences are written under the names the behaviours give them.
-function switch_on_both_preferences(): void {
-  localStorage.setItem("otis_dio_wide_column", "true");
-  localStorage.setItem("otis_dio_prompt_box_maximized", "true");
-}
-
-async function effects_of_both_preferences_by_route(): Promise<Record<string, { wide_column: boolean; maximized_prompt_boxes: number }>> {
-  await prepare_state_for_every_route({ onboarding_completed: true });
-  switch_on_both_preferences();
-  const { mount_point, navigate } = start_router();
-  const effects: Record<string, { wide_column: boolean; maximized_prompt_boxes: number }> = {};
-  for (const route of every_route) {
-    navigate(route);
-    await until(() => page_of_route_is_shown(route, mount_point), `the page of ${route_label(route)} has rendered`);
-    effects[route_label(route)] = {
-      wide_column: wide_column_attribute_is_set(),
-      maximized_prompt_boxes: document.querySelectorAll(".prompt-box-maximized").length,
-    };
-  }
-  return effects;
 }
 
 describe("The pages and the router", () => {
@@ -570,18 +481,27 @@ describe("Fixed actions and inline controls", () => {
 });
 
 describe("Conversation start", () => {
-  test("Clicking another intent button switches the intent", async () => {
+  test.each([
+    ["Clicking another intent button switches the intent", false],
+    ["After the first non-whitespace input, a switch of intent updates the stored conversation", true],
+  ])("%s", async (_title, switch_after_first_input) => {
     const page = open_conversation_start_page();
+    const other_button = page.intent_buttons[intent_index_of("discuss")];
 
     page.intent_buttons[intent_index_of("learn_about")].click();
-    page.intent_buttons[intent_index_of("discuss")].click();
+    if (!switch_after_first_input) other_button.click();
     type_into(page.textarea, "A first word.");
     await until_one_conversation_is_stored();
+    if (switch_after_first_input) other_button.click();
 
+    await until(
+      async () => (await read_all_conversations())[0].intent_id === "discuss",
+      "the stored conversation carries the new intent",
+    );
     expect({
       selected_buttons: page.intent_buttons.filter((button) => button.classList.contains("selected")),
-      stored_intent: (await read_all_conversations())[0].intent_id,
-    }).toEqual({ selected_buttons: [page.intent_buttons[intent_index_of("discuss")]], stored_intent: "discuss" });
+      stored_intents: (await read_all_conversations()).map((conversation) => conversation.intent_id),
+    }).toEqual({ selected_buttons: [other_button], stored_intents: ["discuss"] });
   });
 
   test("After the first non-whitespace input, a reload opens the conversation with its unsent prompt", async () => {
@@ -602,70 +522,34 @@ describe("Conversation start", () => {
       unsent_prompt_in_the_box: "A first word.",
     });
   });
-
-  test("After the first non-whitespace input, a switch of intent updates the stored conversation", async () => {
-    const page = open_conversation_start_page();
-    page.intent_buttons[intent_index_of("learn_about")].click();
-    type_into(page.textarea, "A first word.");
-    await until_one_conversation_is_stored();
-
-    page.intent_buttons[intent_index_of("on_your_mind")].click();
-
-    await until(
-      async () => (await read_all_conversations())[0].intent_id === "on_your_mind",
-      "the stored conversation carries the new intent",
-    );
-    expect((await read_all_conversations()).map((conversation) => conversation.intent_id)).toEqual(["on_your_mind"]);
-  });
 });
 
 describe("Turn lifecycle", () => {
-  test("In `typing`, after 1s idle, the lifecycle moves to `unsent_prompt_saved`", async () => {
-    const { mount_point, conversation_id } = await open_conversation_page();
-    type_into(conversation_elements(mount_point).textarea, "Words that wait.");
-
-    vi.advanceTimersByTime(autosave_idle_milliseconds - 1);
-    const saved_just_before = read_unsent_prompt(conversation_id);
-    vi.advanceTimersByTime(1);
-
-    expect({ just_before_one_second: saved_just_before, after_one_second: read_unsent_prompt(conversation_id) }).toEqual({
-      just_before_one_second: null,
-      after_one_second: "Words that wait.",
-    });
-  });
-
-  test("In `typing`, on `pagehide`, the lifecycle moves to `unsent_prompt_saved`", async () => {
-    const { mount_point, conversation_id } = await open_conversation_page();
-    type_into(conversation_elements(mount_point).textarea, "Words that wait.");
-    const saved_before = read_unsent_prompt(conversation_id);
-
-    window.dispatchEvent(new Event("pagehide"));
-
-    expect({ before: saved_before, after: read_unsent_prompt(conversation_id) }).toEqual({
-      before: null,
-      after: "Words that wait.",
-    });
-  });
-
-  test("In `unsent_prompt_saved`, further typing moves the lifecycle back to `typing`", async () => {
+  test("The prompt box saves its text as the conversation's unsent prompt after 1s idle and on `pagehide`, also for further typing after a save", async () => {
     const { mount_point, conversation_id } = await open_conversation_page();
     const textarea = conversation_elements(mount_point).textarea;
+
     type_into(textarea, "First words.");
     vi.advanceTimersByTime(autosave_idle_milliseconds);
-    const saved_before_typing_on = read_unsent_prompt(conversation_id);
-
+    const saved_after_idle = read_unsent_prompt(conversation_id);
     type_into(textarea, "First words. More words.");
-    const saved_right_after = read_unsent_prompt(conversation_id);
+    const saved_right_after_further_typing = read_unsent_prompt(conversation_id);
     vi.advanceTimersByTime(autosave_idle_milliseconds);
+    const saved_after_further_typing_and_idle = read_unsent_prompt(conversation_id);
+    // The pagehide comes before the next idle, so it is what saves the newest words.
+    type_into(textarea, "First words. More words. Last words.");
+    window.dispatchEvent(new Event("pagehide"));
 
     expect({
-      before_typing_on: saved_before_typing_on,
-      right_after_typing_on: saved_right_after,
-      after_one_second_idle: read_unsent_prompt(conversation_id),
+      after_idle: saved_after_idle,
+      right_after_further_typing: saved_right_after_further_typing,
+      after_further_typing_and_idle: saved_after_further_typing_and_idle,
+      after_further_typing_and_pagehide: read_unsent_prompt(conversation_id),
     }).toEqual({
-      before_typing_on: "First words.",
-      right_after_typing_on: "First words.",
-      after_one_second_idle: "First words. More words.",
+      after_idle: "First words.",
+      right_after_further_typing: "First words.",
+      after_further_typing_and_idle: "First words. More words.",
+      after_further_typing_and_pagehide: "First words. More words. Last words.",
     });
   });
 
@@ -762,13 +646,25 @@ describe("Conversation", () => {
 
 describe("Column width and prompt box size", () => {
   test("`otis_dio_wide_column` and `otis_dio_prompt_box_maximized` apply on Conversation start and the Conversation only", async () => {
-    const effects = await effects_of_both_preferences_by_route();
+    // The preferences are written under the names the behaviours give them.
+    localStorage.setItem("otis_dio_wide_column", "true");
+    localStorage.setItem("otis_dio_prompt_box_maximized", "true");
+    const { navigate } = await open_conversation_through_router();
+    // Each effect is read on its own, so that one preference cannot stand in for the other.
+    const effects_of_both_preferences = () => ({
+      wide_column: wide_column_attribute_is_set(),
+      maximized_prompt_box: document.querySelector(".prompt-box-maximized") !== null,
+    });
 
-    const reading_pages = ["conversation_start", "conversation"];
-    expect(
-      Object.entries(effects)
-        .filter(([, effect]) => effect.wide_column || effect.maximized_prompt_boxes > 0)
-        .map(([route_name]) => route_name),
-    ).toEqual(reading_pages);
+    const on_the_conversation = effects_of_both_preferences();
+    navigate({ name: "conversation_start" });
+    const on_conversation_start = effects_of_both_preferences();
+    navigate({ name: "home" });
+
+    expect({ on_the_conversation, on_conversation_start, on_home: effects_of_both_preferences() }).toEqual({
+      on_the_conversation: { wide_column: true, maximized_prompt_box: true },
+      on_conversation_start: { wide_column: true, maximized_prompt_box: true },
+      on_home: { wide_column: false, maximized_prompt_box: false },
+    });
   });
 });

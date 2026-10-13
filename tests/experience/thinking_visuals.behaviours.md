@@ -19,11 +19,7 @@ The behaviours below are the ones `documentation/experience/thinking_visuals.md`
 
 ## The panels
 
-- New saves the current Settings as a new custom style.
-- Update shows while the world runs a custom style it was started from.
-- Update shows while the world runs a custom style New has just saved.
-- Update saves the changes to the custom style the world runs.
-- When the dialog of Update deletes the style, Update hides again.
+- In the cloud world $world_id, New saves the current Settings as a new custom style, Update shows while the world runs it, Update saves the changes to it, and when the dialog of Update deletes it, Update hides again.
 
 ## Custom styles
 

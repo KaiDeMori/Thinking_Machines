@@ -36,7 +36,6 @@ interface Scripted_round {
 }
 
 interface Captured_turn {
-  API_key: string;
   request: Message_create_params;
   dispatch: Tool_dispatch;
   messages_seen_by_model: Message_param[][];
@@ -84,11 +83,11 @@ vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => {
   return {
     ...original,
     run_otis_tool_turn: async (
-      API_key: string,
+      _API_key: string,
       request: Message_create_params,
       dispatch: Tool_dispatch,
     ): Promise<Otis_reply_outcome> => {
-      const captured_turn: Captured_turn = { API_key, request, dispatch, messages_seen_by_model: [] };
+      const captured_turn: Captured_turn = { request, dispatch, messages_seen_by_model: [] };
       model_harness.state.captured_turns.push(captured_turn);
       const rounds = [...model_harness.state.scripted_rounds];
       let round_index = 0;
@@ -334,23 +333,6 @@ function intent_file_of(intent_id: string): string {
   return content;
 }
 
-async function turns_lacking_the_tool(tool_name: string): Promise<string[]> {
-  const turns_without_the_tool: string[] = [];
-  for (const intent_id of known_intent_ids) {
-    const first_turn = await send_first_prompt(intent_labels[intent_id]);
-    const conversation_page = await open_conversation_page_with_reply_shown();
-    const follow_up_turn = await send_follow_up_prompt(conversation_page);
-    if (!tool_names_of(first_turn.request).includes(tool_name)) {
-      turns_without_the_tool.push(`${intent_id}, first turn`);
-    }
-    if (!tool_names_of(follow_up_turn.request).includes(tool_name)) {
-      turns_without_the_tool.push(`${intent_id}, follow-up turn`);
-    }
-    clear_mounted_pages();
-  }
-  return turns_without_the_tool;
-}
-
 function structured_outcome(payload: unknown): Call_model_outcome {
   const message = {
     id: "msg_structured",
@@ -406,13 +388,9 @@ function tool_result_ids_delivered_in(messages: Message_param[]): string[] {
 }
 
 describe("The intent buttons", () => {
-  test("On the turn of the `help_with_this_place` conversation, Otis carries `read_otis_manual`.", async () => {
+  test("On the turn of the `help_with_this_place` conversation, Otis carries `read_otis_manual`, the tool that returns the whole manual.", async () => {
     const captured_turn = await send_first_prompt(intent_labels.help_with_this_place);
     expect(tool_names_of(captured_turn.request)).toContain(read_otis_manual_tool_name);
-  });
-
-  test("`read_otis_manual` is the tool that returns the whole manual.", async () => {
-    const captured_turn = await send_first_prompt(intent_labels.help_with_this_place);
     const result = await captured_turn.dispatch(tool_use_block("toolu_manual", read_otis_manual_tool_name, {}));
     expect({ is_the_whole_manual: result.text === manual_markdown, is_error: result.is_error }).toEqual({
       is_the_whole_manual: true,
@@ -513,16 +491,27 @@ describe("Ruse rounds", () => {
 });
 
 describe("Looking back — the conversation history", () => {
-  test("Every conversation turn carries a read-only tool over the previous conversations: the overview of the shelf.", async () => {
-    expect(await turns_lacking_the_tool(conversation_history_overview_tool_name)).toEqual([]);
-  });
-
-  test("Every conversation turn carries a read-only tool over the previous conversations: one previous conversation with its transcript.", async () => {
-    expect(await turns_lacking_the_tool(conversation_history_read_tool_name)).toEqual([]);
-  });
-
-  test("Every conversation turn carries a read-only tool over the previous conversations: a search.", async () => {
-    expect(await turns_lacking_the_tool(conversation_history_search_tool_name)).toEqual([]);
+  // The bundle list is composed anew on every turn, so every intent is swept with a first turn and a follow-up turn.
+  test("Every conversation turn carries a read-only tool over the previous conversations: the overview of the shelf, one previous conversation with its transcript, and a search.", async () => {
+    const read_only_tool_names = [
+      conversation_history_overview_tool_name,
+      conversation_history_read_tool_name,
+      conversation_history_search_tool_name,
+    ];
+    const turns_lacking_a_tool: string[] = [];
+    for (const intent_id of known_intent_ids) {
+      const first_turn = await send_first_prompt(intent_labels[intent_id]);
+      const conversation_page = await open_conversation_page_with_reply_shown();
+      const follow_up_turn = await send_follow_up_prompt(conversation_page);
+      for (const [turn_kind, turn] of Object.entries({ "first turn": first_turn, "follow-up turn": follow_up_turn })) {
+        const tool_names = tool_names_of(turn.request);
+        for (const tool_name of read_only_tool_names) {
+          if (!tool_names.includes(tool_name)) turns_lacking_a_tool.push(`${intent_id}, ${turn_kind}: ${tool_name}`);
+        }
+      }
+      clear_mounted_pages();
+    }
+    expect(turns_lacking_a_tool).toEqual([]);
   });
 
   test("The read-only tools over the previous conversations are silent in chat: their results reach Otis only.", async () => {

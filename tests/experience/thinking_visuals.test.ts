@@ -236,11 +236,6 @@ async function save_through_the_open_dialog(world: Cloud_world, parts: { name?: 
   await vi.waitFor(() => expect(dialog_of(world)).toBeNull());
 }
 
-async function forget_all_custom_styles(): Promise<void> {
-  (globalThis as { indexedDB: IDBFactory }).indexedDB = new IDBFactory();
-  await load_custom_styles();
-}
-
 function start_world_from_the_shelf_button(display_name: string): Cloud_world {
   let chosen: Thinking_visual | undefined;
   const shelf = build_shelf((visual) => {
@@ -257,19 +252,6 @@ function start_world_from_the_shelf_button(display_name: string): Cloud_world {
 async function start_world_from_a_custom_style(world_id: string, display_name: string, hotkey?: string): Promise<Cloud_world> {
   await save_custom_style({ world_id, display_name, hotkey });
   return start_world_from_the_shelf_button(display_name);
-}
-
-async function run_in_each_cloud_world_async<Result extends object>(
-  scenario: (world: Cloud_world, world_id: string) => Promise<Result>,
-): Promise<Array<{ world_id: string } & Result>> {
-  const results: Array<{ world_id: string } & Result> = [];
-  for (const kind of cloud_world_kinds) {
-    await forget_all_custom_styles();
-    const world = mount_cloud_world(kind);
-    results.push({ world_id: kind.world_id, ...(await scenario(world, kind.world_id)) });
-    world.dispose();
-  }
-  return results;
 }
 
 describe("The worlds", () => {
@@ -319,121 +301,44 @@ describe("The visual shelf", () => {
 });
 
 describe("The panels", () => {
-  test("New saves the current Settings as a new custom style.", async () => {
-    capture_emblems();
-    const saved = await run_in_each_cloud_world_async(async (world, world_id) => {
+  test.each(cloud_world_kinds)(
+    "In the cloud world $world_id, New saves the current Settings as a new custom style, Update shows while the world runs it, Update saves the changes to it, and when the dialog of Update deletes it, Update hides again.",
+    async (kind) => {
+      capture_emblems();
+      let world = mount_cloud_world(kind);
+      const update_is_hidden = () => panel_button(world, "actions", "Update").hidden;
+      expect(update_is_hidden()).toBe(true);
       press_key("m");
       press_key("c");
-      const cloud_count = number_input_for(world, world_id, "target_cloud_count");
+      let cloud_count = number_input_for(world, kind.world_id, "target_cloud_count");
       set_slider(cloud_count, Number(cloud_count.max));
       click_panel_button(world, "actions", "New");
       await save_through_the_open_dialog(world, { name: "Evening" });
-      await vi.waitFor(() => expect(all_custom_styles()).toHaveLength(1));
-      const [style] = all_custom_styles();
-      return {
-        saved_styles: all_custom_styles().length,
-        saved_for_this_world: style.world_id === world_id,
-        saved_name: style.display_name,
-        saved_settings_are_the_current_settings: JSON.stringify(style.settings) === JSON.stringify(world.read_settings()),
-        saved_count_is_the_edited_count: (style.settings as { target_cloud_count: number }).target_cloud_count === Number(cloud_count.max),
-      };
-    });
-    expect(saved).toEqual(
-      cloud_world_kinds.map((kind) => ({
-        world_id: kind.world_id,
-        saved_styles: 1,
-        saved_for_this_world: true,
-        saved_name: "Evening",
-        saved_settings_are_the_current_settings: true,
-        saved_count_is_the_edited_count: true,
-      })),
-    );
-  });
+      await vi.waitFor(() => expect(update_is_hidden()).toBe(false));
+      expect(world.read_settings()).toMatchObject({ target_cloud_count: Number(cloud_count.max) });
+      expect(all_custom_styles()).toEqual([expect.objectContaining({ world_id: kind.world_id, display_name: "Evening", settings: world.read_settings() })]);
+      const [{ style_id }] = all_custom_styles();
 
-  test("Update shows while the world runs a custom style it was started from.", async () => {
-    const shown = await run_in_each_cloud_world_async(async (shipped_world, world_id) => {
-      const from_a_shipped_style = panel_button(shipped_world, "actions", "Update").hidden;
-      const custom_world = await start_world_from_a_custom_style(world_id, "Evening");
-      const from_a_custom_style = panel_button(custom_world, "actions", "Update").hidden;
-      custom_world.dispose();
-      return { update_hidden_from_a_shipped_style: from_a_shipped_style, update_hidden_from_a_custom_style: from_a_custom_style };
-    });
-    expect(shown).toEqual(
-      cloud_world_kinds.map((kind) => ({
-        world_id: kind.world_id,
-        update_hidden_from_a_shipped_style: true,
-        update_hidden_from_a_custom_style: false,
-      })),
-    );
-  });
-
-  test("Update shows while the world runs a custom style New has just saved.", async () => {
-    capture_emblems();
-    const shown = await run_in_each_cloud_world_async(async (world) => {
-      press_key("m");
-      const update_button = panel_button(world, "actions", "Update");
-      const hidden_before_new = update_button.hidden;
-      click_panel_button(world, "actions", "New");
-      await save_through_the_open_dialog(world, { name: "Evening" });
-      await vi.waitFor(() => expect(update_button.hidden).toBe(false));
-      return { update_hidden_before_new: hidden_before_new, update_hidden_after_new: update_button.hidden };
-    });
-    expect(shown).toEqual(
-      cloud_world_kinds.map((kind) => ({ world_id: kind.world_id, update_hidden_before_new: true, update_hidden_after_new: false })),
-    );
-  });
-
-  test("Update saves the changes to the custom style the world runs.", async () => {
-    capture_emblems();
-    const updated = await run_in_each_cloud_world_async(async (shipped_world, world_id) => {
-      shipped_world.dispose();
-      const world = await start_world_from_a_custom_style(world_id, "Evening");
+      world.dispose();
+      world = start_world_from_the_shelf_button("Evening");
+      expect(update_is_hidden()).toBe(false);
       press_key("m");
       press_key("c");
-      const [style_before] = all_custom_styles();
-      const cloud_count = number_input_for(world, world_id, "target_cloud_count");
-      set_slider(cloud_count, Number(cloud_count.max));
+      cloud_count = number_input_for(world, kind.world_id, "target_cloud_count");
+      set_slider(cloud_count, Number(cloud_count.min));
       click_panel_button(world, "actions", "Update");
       await save_through_the_open_dialog(world, {});
-      await vi.waitFor(() => expect((all_custom_styles()[0].settings as { target_cloud_count: number }).target_cloud_count).toBe(Number(cloud_count.max)));
-      const [style_after] = all_custom_styles();
-      world.dispose();
-      return {
-        styles: all_custom_styles().length,
-        same_style: style_after.style_id === style_before.style_id,
-        saved_settings_are_the_current_settings: JSON.stringify(style_after.settings) === JSON.stringify(world.read_settings()),
-        settings_changed: JSON.stringify(style_after.settings) !== JSON.stringify(style_before.settings),
-      };
-    });
-    expect(updated).toEqual(
-      cloud_world_kinds.map((kind) => ({
-        world_id: kind.world_id,
-        styles: 1,
-        same_style: true,
-        saved_settings_are_the_current_settings: true,
-        settings_changed: true,
-      })),
-    );
-  });
+      await vi.waitFor(() => expect(all_custom_styles()).toEqual([expect.objectContaining({ style_id, settings: world.read_settings() })]));
+      expect(world.read_settings()).toMatchObject({ target_cloud_count: Number(cloud_count.min) });
 
-  test("When the dialog of Update deletes the style, Update hides again.", async () => {
-    const hidden = await run_in_each_cloud_world_async(async (shipped_world, world_id) => {
-      shipped_world.dispose();
-      const world = await start_world_from_a_custom_style(world_id, "Evening");
-      const update_button = panel_button(world, "actions", "Update");
-      const hidden_before = update_button.hidden;
       click_panel_button(world, "actions", "Update");
       const delete_button = dialog_part<HTMLButtonElement>(dialog_of(world)!, "delete");
       delete_button.click();
       delete_button.click();
-      await vi.waitFor(() => expect(update_button.hidden).toBe(true));
-      world.dispose();
-      return { update_hidden_before: hidden_before, update_hidden_after: update_button.hidden, styles_left: all_custom_styles().length };
-    });
-    expect(hidden).toEqual(
-      cloud_world_kinds.map((kind) => ({ world_id: kind.world_id, update_hidden_before: false, update_hidden_after: true, styles_left: 0 })),
-    );
-  });
+      await vi.waitFor(() => expect(update_is_hidden()).toBe(true));
+      expect(all_custom_styles()).toHaveLength(0);
+    },
+  );
 });
 
 describe("Custom styles", () => {
