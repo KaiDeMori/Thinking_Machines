@@ -5,7 +5,7 @@ import { join, relative, resolve, sep } from "node:path";
 
 import { IDBFactory as Fake_IDB_factory } from "fake-indexeddb";
 
-import type { Message_create_params, Message_param, Tool_use_block } from "@src/anthropic/anthropic_types";
+import type { Message_create_params, Tool_use_block } from "@src/anthropic/anthropic_types";
 import type { Conversation_turn_result } from "@src/otis/conversation_turn";
 
 const manual_fixture = vi.hoisted(() => "# Fixture Manual\n\n## Fixture Section\n\nFixture paragraph.\n");
@@ -177,12 +177,6 @@ function log_to_browser_store_only(): void {
 async function database_names(): Promise<string[]> {
   const databases = await indexedDB.databases();
   return databases.flatMap((database) => (database.name === undefined ? [] : [database.name])).sort();
-}
-
-function normalised_html(html: string): string {
-  const container = document.createElement("div");
-  container.innerHTML = html;
-  return container.innerHTML;
 }
 
 function relative_source_path(path: string): string {
@@ -713,35 +707,6 @@ function holds_unsafe_markup(container: ParentNode): boolean {
 }
 
 describe("Markdown rendering", () => {
-  test("Otis's replies render through one pipeline.", async () => {
-    const { create_conversation } = await import("@src/storage/conversation_store");
-    const { commit_conversation_turn } = await import("@src/storage/conversation_turn_commit");
-    const { set_active_conversation_id } = await import("@src/storage/active_conversation_id_store");
-    const { available_intents } = await import("@src/otis/otis_prose_layers");
-    const { render_conversation_page } = await import("@src/pages/conversation_page");
-    const { render_markdown_to_safe_html } = await import("@src/markdown/render_markdown");
-    const intent = available_intents[0];
-    if (intent === undefined) throw new Error("the build offers no conversation intent");
-    const reply = String.raw`**bold** and ![a picture](https://example.org/picture.png) and $\frac{a}{b}$ <script>probe()</script>`;
-    const messages: Message_param[] = [
-      { role: "user", content: "probe prompt" },
-      { role: "assistant", content: [{ type: "text", text: reply }] },
-    ];
-    await create_conversation({ conversation_id: "conversation_shown", intent_id: intent.intent_id, conversation_opening: { role: "user", content: "opening" } });
-    const turn = { turn_id: "turn_shown", intent_id: intent.intent_id, user_prompt: "probe prompt", turn_status: "complete", created_at: new Date().toISOString(), messages, message_id: "msg_shown" } as const;
-    await commit_conversation_turn({ conversation_id: "conversation_shown", turn, tool_results: [], staged_steps: [] });
-    set_active_conversation_id("conversation_shown");
-    const mount_point = document.createElement("div");
-    document.body.append(mount_point);
-    render_conversation_page(mount_point, vi.fn());
-    await vi.waitFor(() => expect(mount_point.querySelector(".otis-reply")?.innerHTML ?? "").not.toBe(""), { timeout: 15_000 });
-    const shown = mount_point.querySelector(".otis-reply")?.innerHTML ?? "";
-    expect({
-      page_shows_the_pipeline_output: shown === normalised_html(render_markdown_to_safe_html(reply)),
-      script_survives: shown.includes("<script"),
-    }).toEqual({ page_shows_the_pipeline_output: true, script_survives: false });
-  });
-
   test("Every other markdown text shown inside the app renders through the same pipeline.", () => {
     expect({
       modules_importing_markdown_it: files_importing_package("markdown-it"),

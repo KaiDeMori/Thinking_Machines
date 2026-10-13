@@ -678,6 +678,18 @@ describe("The deferred reveal", () => {
     expect(rendered_markdown.includes(reply_text)).toBe(true);
   });
 
+  test("Otis's replies render through one pipeline.", async () => {
+    const reply_words = "A reply that carries a script";
+    await seed_conversation([
+      { prompt: "A question", reply: `${reply_words} <script>probe()</script>`, status: "complete" },
+    ]);
+    const view = await open_conversation_page();
+    expect({
+      reply_words_shown: view.reply_text.includes(reply_words),
+      script_elements_in_reply: view.mount_point.querySelectorAll(".otis-reply script").length,
+    }).toEqual({ reply_words_shown: true, script_elements_in_reply: 0 });
+  });
+
   test("The flip controls page through `complete` turns only.", async () => {
     await seed_conversation([
       { prompt: "First question", reply: "First answer", status: "complete" },

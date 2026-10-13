@@ -11,6 +11,7 @@ The behaviours below are the ones `documentation/experience/thinking_time.md` st
 
 - Through `thinking` and `ready`, the conversation view is hidden. A reply shows when the person asks for it, and Show me marks the turn `complete` (`mark_turn_revealed`).
 - The conversation page composes the reply for display while the person waits.
+- Otis's replies render through one pipeline.
 - The flip controls page through `complete` turns only.
 - The conversation page opens in `ready` when the conversation holds a `ready_to_reveal` turn.
 - A turn in flight runs on while the person moves elsewhere in the app.

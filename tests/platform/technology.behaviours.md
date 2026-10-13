@@ -57,7 +57,6 @@ The behaviours below are the ones `documentation/platform/technology.md` states,
 
 ## Markdown rendering
 
-- Otis's replies render through one pipeline.
 - Every other markdown text shown inside the app renders through the same pipeline.
 - The last step of the pipeline sanitises the result.
 - The last step of the pipeline is the security boundary.
