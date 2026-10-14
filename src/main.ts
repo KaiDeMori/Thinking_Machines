@@ -22,6 +22,12 @@ import { install_notebook_dump_console_helper } from "./dev/notebook_dump_consol
 import { install_otis_console } from "./dev/otis_console";
 import { install_storage_reset_console_helper } from "./dev/storage_reset_console_helper";
 import { install_usage_report_console_helper } from "./dev/usage_report_console_helper";
+import { become_the_one_tab } from "./one_tab_lock";
+
+const application_root = document.getElementById("app");
+
+// The first tab runs Otis. Any other tab shows its sentence in the mount point and does not get past this line.
+await become_the_one_tab(application_root);
 
 install_otis_console();
 install_otis_log_console_control();
@@ -33,8 +39,6 @@ install_model_selection_hotkey();
 install_thinking_visual_hotkeys();
 
 register_bundled_fonts();
-
-const application_root = document.getElementById("app");
 
 if (application_root) {
   install_storage_failure_halt(application_root);

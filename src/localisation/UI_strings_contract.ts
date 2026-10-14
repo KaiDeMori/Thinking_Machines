@@ -162,6 +162,9 @@ export interface UI_strings {
   preload: {
     message: string;
   };
+  one_tab: {
+    open_in_another_tab: string;
+  };
   onboarding: {
     changeable_later: string;
     appearance: {

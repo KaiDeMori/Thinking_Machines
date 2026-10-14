@@ -196,6 +196,9 @@ export const UI_strings_deutsch = {
   preload: {
     message: "Lädt…",
   },
+  one_tab: {
+    open_in_another_tab: "Otis ist in einem anderen Tab geöffnet.",
+  },
   onboarding: {
     changeable_later: "Das lässt sich später noch ändern.",
     appearance: {
