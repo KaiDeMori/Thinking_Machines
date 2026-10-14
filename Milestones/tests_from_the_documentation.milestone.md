@@ -77,6 +77,7 @@ The subject documents under `documentation/experience/` have their behaviours fi
 
 - The test files install stubs the setup lacks, fonts, workers, canvas sizes, resize sizes; consolidating them into `tests/setup.ts` is the main model's work at Test reconciliation.
 - A document the judging edits gets its behaviours file and test file deleted before the second run, so the test-writer starts from nothing.
+- A test that asserts more than its behaviours item states is trimmed to the item at the judging, never promoted to a finding: the item is the interface, and a scenario the test-writer added from the code is not the document's.
 - On 2026-10-12 and 2026-10-13 the user cut every test file of the milestone with a team of agents, under one rule: a test stays when it guards data the person cannot re-create, or a bug that is plausible and silent. The expected failures went with the cut; a defect's test returns with its fix. The cut's findings for the builders, likely bugs and gaps worth a test, are `Tasks/Notes/wrecking_crew_findings.md`.
 
 ### `documentation/otis/`
