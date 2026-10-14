@@ -4,7 +4,7 @@ The entries of `Tasks/Notes/Issues.md`, one box each, lettered for reference. A 
 
 - [ ] A. One tab: decided 2026-10-14, a browser lock and one sentence in the second tab, no take-over. Build, after C.
 - [x] B. Restoring archive on initial load: describes the users page of Otis 1. Delete the entry.
-- [ ] C. Privacy and Strip personal data: one item. A stripped copy of the diagnostics log for a problem report. Build.
+- [x] C. Privacy: the diagnostics log holds no personal data. Built 2026-10-14, strip at the write, the halt's entry without the stored value, checked in the browser. Entry deleted.
 - [ ] D. Date cap: a filter on the log view, default the last 24 hours. Build, after C.
 - [ ] E. Page routing flow: postponed on 2026-10-14, out of scope for now.
 - [x] F. User deletion: describes the users page of Otis 1. Delete the entry.
