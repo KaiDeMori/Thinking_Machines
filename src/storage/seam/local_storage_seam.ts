@@ -17,7 +17,7 @@ export function read_JSON_entry<Value_type>(parts: {
   return parse_and_validate_entry(parts.key, raw, parts.validate);
 }
 
-// The read of an unvaulted entry never halts. An absent entry answers the default and logs nothing, since it is the state of a fresh install. A stored value that is no JSON, or that `validate` refuses, is a fallback: the read answers the default, logs the stored value once per entry and page load, and leaves the entry as it is until the next write.
+// The read of an unvaulted entry. An absent entry answers the default and logs nothing, since it is the state of a fresh install. A stored value that is no JSON, or that `validate` refuses, is a fallback: the read answers the default instead of halting, logs the stored value once per entry and page load, and leaves the entry as it is until the next write.
 export function read_unvaulted_JSON_entry<Value_type>(parts: {
   key: Prefixed_storage_identifier;
   validate: Record_validator<Value_type>;
@@ -149,7 +149,7 @@ function validate_entry_value<Value_type>(
 
 const fallback_keys_logged = new Set<Prefixed_storage_identifier>();
 
-// The reads run on every navigation and the browser log keeps only its most recent entries, so a fallback is logged once per entry and page load. The log entry is the one a preference writes for its own fallback.
+// The same entry is read again and again, and the browser log keeps only its most recent entries, so a fallback is logged once per entry and page load. The log entry is the one a preference writes for its own fallback.
 function fall_back_to_default<Value_type>(
   key: Prefixed_storage_identifier,
   stored_value: string,
