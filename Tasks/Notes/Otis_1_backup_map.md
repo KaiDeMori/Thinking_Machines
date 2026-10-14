@@ -127,6 +127,6 @@ The database `thinking_machines` (`src/storage/indexed_db.ts` at the tag) holds 
 ## Checked for the converter
 
 - An intent id Otis 2 does not know makes the conversation page unrecoverable (`src/pages/conversation_page.ts`), so the converter replaces it.
-- Otis 2 resumes the onboarding steps `appearance`, `visual_representation`, `welcome` and `meet_otis` (`src/initial_route.ts`); the Otis 1 steps are among them, so `otis_dio_onboarding_resume_step` carries the Otis 1 value.
+- Otis 2 resumes the onboarding steps `appearance`, `visual_representation`, `welcome` and `meet_otis` (`src/storage/onboarding_resume_step_store.ts`); the Otis 1 steps are among them, so `otis_dio_onboarding_resume_step` carries the Otis 1 value.
 - A tool result whose `tool_name` has no renderer renders nothing (`src/otis/tool_entry_registry.ts`), so the tool names need no check.
 - The shelf reads the folded ids as a list to match against its categories (`src/pages/home_page.ts`); an id without a category matches nothing.

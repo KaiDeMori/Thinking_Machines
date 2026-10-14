@@ -103,6 +103,8 @@ export async function open_log_export_overlay(): Promise<void> {
 
   const markdown = await read_browser_log_as_markdown();
   log_area.value = markdown || text.log_export.empty;
+  // The log is oldest entry first, so the view opens at its end, on the newest entry.
+  log_area.scrollTop = log_area.scrollHeight;
   copy_button.focus();
 }
 
