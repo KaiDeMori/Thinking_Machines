@@ -32,6 +32,7 @@ The user owns these; never do them on your own initiative:
 - Servers — don't launch a dev, preview, or any long-running server; build, typecheck, and test as needed, then hand over.
 - Global config — nothing outside this repo; if something seems to need a global or machine-level change, surface it and let the user do it.
 - The full test suite — run only the tests the task needs; the full suite takes up to five minutes and runs only after the user's go.
+- Agents — an agent runs only inside a workflow, never through the Agent tool. The workflow's script names each agent's model and its reasoning effort, `max`, and the user reads both before the run; an agent started through the Agent tool runs at an effort nobody can see, before or after, and the logs do not hold it. A workflow runs only after the user's go, and the user's own words are the go; before it, name the agents, their models, their reasoning effort, and the reason.
 
 ## Releases
 

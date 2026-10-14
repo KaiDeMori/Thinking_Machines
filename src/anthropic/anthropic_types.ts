@@ -4,8 +4,6 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 export type Message_param = Anthropic.Beta.BetaMessageParam;
 export type Usage = Anthropic.Beta.BetaUsage;
-export type Content_block_param = Anthropic.Beta.BetaContentBlockParam;
-export type Document_block_param = Anthropic.Beta.BetaRequestDocumentBlock;
 export type Cache_control = Anthropic.Beta.BetaCacheControlEphemeral;
 export type Stop_reason = Anthropic.Beta.BetaStopReason;
 

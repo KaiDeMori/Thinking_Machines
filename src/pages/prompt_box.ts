@@ -2,7 +2,7 @@ import "../styles/prompt_box.css";
 import chevron_down_icon from "../../assets/icons/chevron_down.svg?raw";
 import chevron_up_icon from "../../assets/icons/chevron_up.svg?raw";
 import { current_UI_strings } from "../localisation/current_UI_strings";
-import { start_conversation_turn, type Prompt_document } from "../otis/conversation_turn";
+import { start_conversation_turn } from "../otis/conversation_turn";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import { read_prompt_box_maximized, write_prompt_box_maximized } from "../storage/preference_store";
 import { read_unsent_prompt, save_unsent_prompt } from "../storage/unsent_prompt_store";
@@ -39,19 +39,6 @@ function ensure_pagehide_listener(): void {
   });
 }
 
-// The data URL's base64 part without its prefix: readAsDataURL encodes the whole file in one go, where btoa over a large file would have to be chunked.
-function read_prompt_document(file: File): Promise<Prompt_document> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(reader.error);
-    reader.onload = () => {
-      const data_url = String(reader.result);
-      resolve({ title: file.name, base64_data: data_url.slice(data_url.indexOf(",") + 1) });
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   const { get_session, on_turn_started } = config;
 
@@ -73,64 +60,15 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   send_button.dataset.submitShortcut = "";
   send_button.dataset.sendShortcut = "";
 
-  const attach_input = document.createElement("input");
-  attach_input.type = "file";
-  attach_input.accept = ".pdf,application/pdf";
-  attach_input.multiple = true;
-  attach_input.hidden = true;
-
-  const attach_button = document.createElement("button");
-  attach_button.type = "button";
-  attach_button.style.display = "none";
-  attach_button.className = "prompt-box-attach";
-  attach_button.textContent = text.prompt_box.attach_pdf;
-  attach_button.addEventListener("click", () => attach_input.click());
-
-  const documents_list = document.createElement("ul");
-  documents_list.className = "prompt-box-documents";
-
   const size_toggle_button = document.createElement("button");
   size_toggle_button.type = "button";
   size_toggle_button.className = "prompt-box-size-toggle";
 
   const actions_row = document.createElement("div");
   actions_row.className = "prompt-box-actions";
-  actions_row.append(send_button, attach_button, size_toggle_button);
+  actions_row.append(send_button, size_toggle_button);
 
   const status_line = document.createElement("p");
-
-  // The files chosen for the next Send, in the order the person picked them. They live in memory only: the turn that sends them clears the list, and a reload before Send drops them while the text stays.
-  let chosen_documents: File[] = [];
-
-  function render_documents(): void {
-    documents_list.replaceChildren(
-      ...chosen_documents.map((file, index) => {
-        const item = document.createElement("li");
-        const name = document.createElement("span");
-        name.textContent = file.name;
-        const remove_button = document.createElement("button");
-        remove_button.type = "button";
-        remove_button.className = "prompt-box-document-remove";
-        remove_button.textContent = "×";
-        remove_button.title = text.prompt_box.remove_document;
-        remove_button.addEventListener("click", () => {
-          chosen_documents = chosen_documents.filter((_, other_index) => other_index !== index);
-          render_documents();
-        });
-        item.append(name, remove_button);
-        return item;
-      }),
-    );
-    documents_list.hidden = chosen_documents.length === 0;
-  }
-
-  attach_input.addEventListener("change", () => {
-    chosen_documents = [...chosen_documents, ...Array.from(attach_input.files ?? [])];
-    // Cleared at once, so picking the same file again still fires a change.
-    attach_input.value = "";
-    render_documents();
-  });
-  render_documents();
 
   // Stored, so the box comes back the size the person left it, on both pages that compose it.
   let maximized = read_prompt_box_maximized();
@@ -200,7 +138,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     void handle_send();
   });
 
-  container.append(prompt_input, documents_list, actions_row, attach_input, status_line);
+  container.append(prompt_input, actions_row, status_line);
 
   async function handle_send(): Promise<void> {
     const api_key = read_stored_api_key();
@@ -220,15 +158,6 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     status_line.textContent = "";
 
     try {
-      // Read before anything is persisted or started, so a file that cannot be read leaves the text and the list exactly as they were.
-      let documents: Prompt_document[];
-      try {
-        documents = await Promise.all(chosen_documents.map(read_prompt_document));
-      } catch {
-        status_line.textContent = text.prompt_box.document_read_failed;
-        return;
-      }
-
       const conversation_id = session.get_conversation_id();
       if (autosave_timer !== null) {
         clearTimeout(autosave_timer);
@@ -244,10 +173,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
         conversation_id,
         intent: session.get_intent(),
         user_prompt,
-        documents,
       });
-      chosen_documents = [];
-      render_documents();
       on_turn_started();
     } finally {
       send_running = false;

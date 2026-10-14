@@ -125,9 +125,6 @@ export const UI_strings_espanol = {
     minimize: "Minimizar",
     no_api_key: "No hay ninguna clave de API guardada — abre primero la Configuración.",
     choose_question_first: "Elige primero una pregunta.",
-    attach_pdf: "Adjuntar PDF",
-    remove_document: "Quitar",
-    document_read_failed: "No se pudo leer el archivo. No se envió nada.",
   },
   conversation: {
     page_heading: "Otis",

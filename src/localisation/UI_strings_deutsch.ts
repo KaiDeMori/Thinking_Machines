@@ -127,9 +127,6 @@ export const UI_strings_deutsch = {
     minimize: "Verkleinern",
     no_api_key: "Kein API-Key gespeichert — öffne zuerst die Konfiguration.",
     choose_question_first: "Wähle zuerst eine Frage.",
-    attach_pdf: "PDF anhängen",
-    remove_document: "Entfernen",
-    document_read_failed: "Die Datei konnte nicht gelesen werden. Nichts wurde gesendet.",
   },
   conversation: {
     page_heading: "Otis",

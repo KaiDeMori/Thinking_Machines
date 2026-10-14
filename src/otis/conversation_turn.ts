@@ -4,7 +4,7 @@ import {
   otis_model_max_tokens,
   otis_thinking_type,
 } from "../anthropic/anthropic_models";
-import type { Content_block_param, Message_param } from "../anthropic/anthropic_types";
+import type { Message_param } from "../anthropic/anthropic_types";
 import { conversation_history_read_tool_bundle } from "../conversation_history/conversation_history_read_tools";
 import { conversation_history_write_tool_bundle } from "../conversation_history/conversation_history_write_tools";
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
@@ -62,7 +62,6 @@ export function start_conversation_turn(parts: {
   conversation_id: string;
   intent: Available_intent;
   user_prompt: string;
-  documents: Prompt_document[];
 }): void {
   const existing_entry = registered_conversation_turns.get(parts.conversation_id);
   if (existing_entry && !existing_entry.settled) return;
@@ -98,7 +97,6 @@ async function run_conversation_turn(parts: {
   conversation_id: string;
   intent: Available_intent;
   user_prompt: string;
-  documents: Prompt_document[];
 }): Promise<Conversation_turn_result> {
   begin_unload_guard();
   try {
@@ -125,7 +123,7 @@ async function run_conversation_turn(parts: {
     const selected_effort = read_selected_reasoning_effort();
 
     turn_log.log(
-      `turn start — intent=${parts.intent.intent_id} model=${selected_model} effort=${selected_effort} thinking=${otis_thinking_type} documents=${parts.documents.length}`,
+      `turn start — intent=${parts.intent.intent_id} model=${selected_model} effort=${selected_effort} thinking=${otis_thinking_type}`,
     );
     log_turn_start({
       label: `conversation ${parts.conversation_id}`,
@@ -136,7 +134,7 @@ async function run_conversation_turn(parts: {
       user_prompt: parts.user_prompt,
     });
 
-    const new_user_message = compose_new_user_message(parts.user_prompt, parts.documents);
+    const new_user_message = compose_new_user_message(parts.user_prompt);
 
     let outcome: Otis_reply_outcome;
     let recall_message: Message_param | null = null;
@@ -237,20 +235,7 @@ export function compose_turn_transcript(
   ];
 }
 
-// A PDF the person attached to the prompt, as the request carries it: the file's name as the block's title, its bytes as base64.
-export interface Prompt_document {
-  title: string;
-  base64_data: string;
-}
-
-// Escaped so no stray <on_screen> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries only the prompt and the documents attached to it. The documents go ahead of the text, where the API's PDF guidance places them, and a prompt without documents stays one string, so the stored transcripts of earlier turns keep their shape.
-export function compose_new_user_message(new_user_prompt: string, documents: Prompt_document[] = []): Message_param {
-  const text = escape_on_screen_markers(new_user_prompt);
-  if (documents.length === 0) return { role: "user", content: text };
-  const document_blocks: Content_block_param[] = documents.map((document) => ({
-    type: "document",
-    source: { type: "base64", media_type: "application/pdf", data: document.base64_data },
-    title: escape_on_screen_markers(document.title),
-  }));
-  return { role: "user", content: [...document_blocks, { type: "text", text }] };
+// Escaped so no stray <on_screen> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries only the prompt.
+export function compose_new_user_message(new_user_prompt: string): Message_param {
+  return { role: "user", content: escape_on_screen_markers(new_user_prompt) };
 }
