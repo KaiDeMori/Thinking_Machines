@@ -19,6 +19,7 @@ import { run_otis_turn } from "./run_otis_turn";
 import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
 import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
 import { escape_on_screen_markers } from "./on_screen";
+import { render_message_timestamp_block } from "./message_timestamp";
 import { to_reply_failure, type Reply_failure } from "./system_notices";
 import { otis_tool_bundles } from "./tool_composition";
 import { create_turn_write_set } from "./turn_write_set";
@@ -102,7 +103,9 @@ async function run_conversation_turn(parts: {
   try {
     set_log_key(parts.conversation_id);
     const turn_id = crypto.randomUUID();
-    const created_at = new Date().toISOString();
+    // One read of the clock per turn: the message timestamp and `created_at` name the same moment.
+    const sent_at = new Date();
+    const created_at = sent_at.toISOString();
 
     const conversation = await read_conversation_by_id(parts.conversation_id);
     if (!conversation) {
@@ -134,7 +137,7 @@ async function run_conversation_turn(parts: {
       user_prompt: parts.user_prompt,
     });
 
-    const new_user_message = compose_new_user_message(parts.user_prompt);
+    const new_user_message = compose_new_user_message(parts.user_prompt, sent_at);
 
     let outcome: Otis_reply_outcome;
     let recall_message: Message_param | null = null;
@@ -235,7 +238,9 @@ export function compose_turn_transcript(
   ];
 }
 
-// Escaped so no stray <on_screen> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries only the prompt.
-export function compose_new_user_message(new_user_prompt: string): Message_param {
-  return { role: "user", content: escape_on_screen_markers(new_user_prompt) };
+// Escaped so no stray <on_screen> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries the prompt, behind the block that stamps the time it was sent. A message composed without `sent_at` is the prompt alone.
+export function compose_new_user_message(new_user_prompt: string, sent_at?: Date): Message_param {
+  const prompt = escape_on_screen_markers(new_user_prompt);
+  if (sent_at === undefined) return { role: "user", content: prompt };
+  return { role: "user", content: [render_message_timestamp_block(sent_at), { type: "text", text: prompt }] };
 }
