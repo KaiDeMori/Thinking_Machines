@@ -12,8 +12,6 @@ Decided on 2026-10-14. Otis runs in one tab per browser: the first tab takes a b
 
 Decided on 2026-10-14 and built the same evening: the log strips at the write, in `append_log_entry` in `src/diagnostics/file_log.ts`, and a stripped string reads `___redacted___`. The prompts, the replies, the request envelope and the tool calls are stripped; the entries keep their shape. Left to do:
 
-- Two tests in `tests/platform/technology.test.ts`, Diagnostics log, expect prompts in the log and fail on purpose. Change or delete them.
-- `documentation/Otis_Manual.md`, Diagnostics log, still says the log records the person's prompts and Otis's replies. Delete that.
 - A vault halt quotes the stored value it failed on, in full, and the halt's message reaches the log. Decided on 2026-10-14: the notice on the screen keeps the value, the log entry keeps the store, the field and the reason without it. One line in `Tasks/Notes/data_vaulting_map.md`, Rules, and the place in the code where the halt's message is logged.
 
 
