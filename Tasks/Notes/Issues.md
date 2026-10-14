@@ -32,6 +32,3 @@ we have to rethink the page routing again, when most features are settel.
 
 The vault map says a malformed unvaulted value logs its fallback once per entry and page load. The preferences read through `read_string_preference` do; `cache_enabled`, `cache_TTL`, `otis_model`, `otis_reasoning_effort` and `model_selection_revealed` in `src/storage/technical_config_storage.ts`, and `onboarding_completion_flag` in `src/storage/onboarding_completion_flag_store.ts`, fall back and log nothing.
 
-## Stored keys missing from the vault map
-
-`anthropic_api_key`, `API_key_removal_flag` and `logging_enabled` are stored by the code and absent from `Tasks/Notes/data_vaulting_map.md`. By the map's rule that vaulted is the default they would be vaulted; the code halts on none of them. The map decides.
