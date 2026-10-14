@@ -35,7 +35,7 @@ export const wide_column_storage_key: Prefixed_storage_identifier = "otis_dio_wi
 export const prompt_box_maximized_storage_key: Prefixed_storage_identifier = "otis_dio_prompt_box_maximized";
 export const expert_world_ids_storage_key: Prefixed_storage_identifier = "otis_dio_expert_world_ids";
 
-interface String_preference<Value extends string | boolean> {
+export interface String_preference<Value extends string | boolean> {
   key: Prefixed_storage_identifier;
   resolve: (stored: string) => Value | undefined;
   default_value: Value;
@@ -107,7 +107,7 @@ function resolve_blank_screen_color(stored: string): string | undefined {
   return /^#[0-9a-f]{6}$/.test(stored) ? stored : undefined;
 }
 
-function resolve_boolean_preference(stored: string): boolean | undefined {
+export function resolve_boolean_preference(stored: string): boolean | undefined {
   if (stored === "true") return true;
   if (stored === "false") return false;
   return undefined;
@@ -115,8 +115,8 @@ function resolve_boolean_preference(stored: string): boolean | undefined {
 
 const unrecognised_preference_keys_logged = new Set<Prefixed_storage_identifier>();
 
-// Answers the recognised value or the default, and never writes the default back. An absent entry is the state of a fresh install and logs nothing; a present entry the build does not recognise logs once per page load, because the reads run on every navigation and the browser log keeps only its most recent entries.
-function read_string_preference<Value extends string | boolean>(preference: String_preference<Value>): Value {
+// Answers the recognised value or the default, and never writes the default back. An absent entry is the state of a fresh install and logs nothing; a present entry the build does not recognise logs once per page load, because the reads run on every navigation and the browser log keeps only its most recent entries. Exported, because the technical configuration and the onboarding completion flag read through it as well.
+export function read_string_preference<Value extends string | boolean>(preference: String_preference<Value>): Value {
   const stored = read_string_entry({ key: preference.key });
   if (stored === null) return preference.default_value;
   const resolved = preference.resolve(stored);

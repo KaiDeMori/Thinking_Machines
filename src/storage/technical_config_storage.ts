@@ -7,6 +7,7 @@ import {
   type Otis_reasoning_effort,
 } from "../anthropic/anthropic_models";
 import type { Cache_control } from "../anthropic/anthropic_types";
+import { read_string_preference, resolve_boolean_preference, type String_preference } from "./preference_store";
 import { read_string_entry, remove_entry, write_string_entry } from "./seam/local_storage_seam";
 import type { Prefixed_storage_identifier } from "./storage_prefix";
 
@@ -50,8 +51,14 @@ export const cache_enabled_storage_key: Prefixed_storage_identifier = "otis_dio_
 export const cache_TTL_storage_key: Prefixed_storage_identifier = "otis_dio_cache_TTL";
 
 // Enabled by default, matching prompt caching's previous always-on behavior.
+const cache_enabled_preference: String_preference<boolean> = {
+  key: cache_enabled_storage_key,
+  resolve: resolve_boolean_preference,
+  default_value: true,
+};
+
 export function read_cache_enabled(): boolean {
-  return read_string_entry({ key: cache_enabled_storage_key }) !== "false";
+  return read_string_preference(cache_enabled_preference);
 }
 
 // Independent of cache_TTL's storage entry, so toggling this can never disturb the configured TTL.
@@ -60,8 +67,14 @@ export function write_cache_enabled(cache_enabled: boolean): void {
 }
 
 // 1h by default, matching prompt caching's previous hard-coded TTL.
+const cache_TTL_preference: String_preference<Cache_TTL> = {
+  key: cache_TTL_storage_key,
+  resolve: (stored) => (stored === "5m" || stored === "1h" ? stored : undefined),
+  default_value: "1h",
+};
+
 export function read_cache_TTL(): Cache_TTL {
-  return read_string_entry({ key: cache_TTL_storage_key }) === "5m" ? "5m" : "1h";
+  return read_string_preference(cache_TTL_preference);
 }
 
 // Independent of cache_enabled's storage entry, so this can be set while caching is disabled.
@@ -74,11 +87,14 @@ export const otis_reasoning_effort_storage_key: Prefixed_storage_identifier = "o
 export const model_selection_revealed_storage_key: Prefixed_storage_identifier = "otis_dio_model_selection_revealed";
 
 // Falls back to otis_model on an empty store, on a value written by an older build, or on a hand-edited one.
+const otis_model_preference: String_preference<Online_model_id> = {
+  key: otis_model_storage_key,
+  resolve: (stored) => selectable_otis_model_ids.find((model_id) => model_id === stored),
+  default_value: otis_model,
+};
+
 export function read_selected_otis_model(): Online_model_id {
-  const stored = read_string_entry({ key: otis_model_storage_key });
-  return (selectable_otis_model_ids as readonly string[]).includes(stored ?? "")
-    ? (stored as Online_model_id)
-    : otis_model;
+  return read_string_preference(otis_model_preference);
 }
 
 export function write_selected_otis_model(model: Online_model_id): void {
@@ -86,11 +102,14 @@ export function write_selected_otis_model(model: Online_model_id): void {
 }
 
 // Falls back to otis_reasoning_effort on an empty store, on a value written by an older build, or on a hand-edited one.
+const otis_reasoning_effort_preference: String_preference<Otis_reasoning_effort> = {
+  key: otis_reasoning_effort_storage_key,
+  resolve: (stored) => selectable_reasoning_efforts.find((effort) => effort === stored),
+  default_value: otis_reasoning_effort,
+};
+
 export function read_selected_reasoning_effort(): Otis_reasoning_effort {
-  const stored = read_string_entry({ key: otis_reasoning_effort_storage_key });
-  return (selectable_reasoning_efforts as readonly string[]).includes(stored ?? "")
-    ? (stored as Otis_reasoning_effort)
-    : otis_reasoning_effort;
+  return read_string_preference(otis_reasoning_effort_preference);
 }
 
 export function write_selected_reasoning_effort(effort: Otis_reasoning_effort): void {
@@ -98,8 +117,14 @@ export function write_selected_reasoning_effort(effort: Otis_reasoning_effort): 
 }
 
 // Absent reads as false: the section stays hidden until the hotkey has revealed it at least once.
+const model_selection_revealed_preference: String_preference<boolean> = {
+  key: model_selection_revealed_storage_key,
+  resolve: resolve_boolean_preference,
+  default_value: false,
+};
+
 export function read_model_selection_revealed(): boolean {
-  return read_string_entry({ key: model_selection_revealed_storage_key }) === "true";
+  return read_string_preference(model_selection_revealed_preference);
 }
 
 export function write_model_selection_revealed(revealed: boolean): void {
