@@ -533,16 +533,6 @@ function probe_tool(name: string) {
 }
 
 describe("Diagnostics log", () => {
-  test("The diagnostics log records the requests to the model. The diagnostics log records the responses to the requests to the model.", async () => {
-    log_to_browser_store_only();
-    stub_fetch(answer_like_anthropic);
-    const { request_otis_reply } = await import("@src/anthropic/anthropic_client_seam");
-    await request_otis_reply(probe_API_key, single_shot_request);
-    const entries = await read_log_entries();
-    expect(entries.filter((entry) => entry.kind === "model →").map((entry) => entry.text.includes("request marker"))).toEqual([true]);
-    expect(entries.filter((entry) => entry.kind === "model ←").map((entry) => entry.text.includes("msg_probe_response"))).toEqual([true]);
-  });
-
   test("The diagnostics log records every tool call.", async () => {
     log_to_browser_store_only();
     const { compose_tool_bundles } = await import("@src/otis/tool_composition");
@@ -554,18 +544,6 @@ describe("Diagnostics log", () => {
     await dispatch(tool_use_of("probe_refusal"));
     const entries = await read_log_entries();
     expect(entries.filter((entry) => entry.kind === "tool").map((entry) => entry.detail)).toEqual(["probe_answer", "probe_refusal"]);
-  });
-
-  test("The diagnostics log records the start of a conversation turn. The diagnostics log records the outcome of a conversation turn.", async () => {
-    log_to_browser_store_only();
-    stub_fetch(answer_like_anthropic);
-    await run_conversation_turn("first turn", "conversation_answered");
-    stub_fetch(() => API_error_response(400, "invalid_request_error", "probe refusal"));
-    await run_conversation_turn("second turn", "conversation_failed");
-    const entries = await read_log_entries();
-    const starts = entries.filter((entry) => entry.kind === "turn_start").map((entry) => ["first turn", "second turn"].find((prompt) => entry.text.includes(prompt)));
-    const outcomes = entries.filter((entry) => entry.kind === "turn_outcome").map((entry) => entry.detail.split(" ")[0]);
-    expect({ starts, outcomes }).toEqual({ starts: ["first turn", "second turn"], outcomes: ["reply_ready", "request_invalid"] });
   });
 
   test("The diagnostics log records every uncaught error.", async () => {

@@ -173,7 +173,7 @@ A backup made with the earlier Otis, the one with names, is restored the same wa
 
 ### Diagnostics log
 
-The diagnostics log records what Otis did around every turn, including the person's prompts and Otis's replies. It keeps a fixed number of recent entries. Its purpose is to accompany a problem report. `Configuration → Diagnostics log`, or `Ctrl+Shift+F` on any page and on a halt notice, opens it for copying or saving to a file.
+The diagnostics log records what Otis did around every turn, without the person's prompts and Otis's replies. It keeps a fixed number of recent entries. Its purpose is to accompany a problem report. `Configuration → Diagnostics log`, or `Ctrl+Shift+F` on any page and on a halt notice, opens it for copying or saving to a file.
 
 ## When something fails
 
