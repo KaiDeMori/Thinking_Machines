@@ -9,11 +9,6 @@ After we have finished the "data loss protection" refactor, we should think abou
 Ideally, we would find a way that Otis ever onyl start in one tab, since "parallel usage" would exactly undermine one of the core Ideas of Otis.
 
 
-## Restoring archive on initial load
-
-When using the button to restore from archive on the initial first-load screen (basically a config page), the archive is loaded but the user "stays" on that page after the reload is complet. Ideally, we could forward them somehow to the users page after they entered a key (since after an archive restore, i think the most logical action is to select the user that wants to chat now).
-
-
 ## Privacy
 
 personal data must never reach the logs!
@@ -32,11 +27,6 @@ These are applied dynamically, the underlying log does not change due to these!
 ## page routing flow
 
 we have to rethink the page routing again, when most features are settel.
-
-#### User deletion
-
-I the deleted user is the active user, redirect to the Users page after successful deletion.
-
 
 # Otis search tool (done?)
 
