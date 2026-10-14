@@ -8,14 +8,13 @@ Things we need to solve — concrete problems in the running app and decided-but
 Decided on 2026-10-14. Otis runs in one tab per browser: the first tab takes a browser lock, and a second tab that cannot get it shows "Otis is open in another tab." and does nothing else. No take-over button. Build, after C.
 
 
-## Privacy
+## Privacy: the diagnostics log holds no personal data
 
-personal data must never reach the logs!
+Decided on 2026-10-14 and built the same evening: the log strips at the write, in `append_log_entry` in `src/diagnostics/file_log.ts`, and a stripped string reads `___redacted___`. The prompts, the replies, the request envelope and the tool calls are stripped; the entries keep their shape. Left to do:
 
-
-### Feature: "strip personal data"
-This will strip (as the name suggests) any **direct** personal data, meaning chat contents and notebook values. It will **not** change any structure. All it does it set the critical strings to "___redacted___".
-The exact list of redacted key is to be specified.
+- Two tests in `tests/platform/technology.test.ts`, Diagnostics log, expect prompts in the log and fail on purpose. Change or delete them.
+- `documentation/Otis_Manual.md`, Diagnostics log, still says the log records the person's prompts and Otis's replies. Delete that.
+- A vault halt quotes the stored value it failed on, in full, and the halt's message reaches the log. Decided on 2026-10-14: the notice on the screen keeps the value, the log entry keeps the store, the field and the reason without it. One line in `Tasks/Notes/data_vaulting_map.md`, Rules, and the place in the code where the halt's message is logged.
 
 
 ## Date cap
