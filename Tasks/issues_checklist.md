@@ -2,7 +2,7 @@
 
 The entries of `Tasks/Notes/Issues.md`, one box each, lettered for reference. A box is ticked when the entry leaves the Issues list.
 
-- [ ] A. One tab: decided 2026-10-14, a browser lock and one sentence in the second tab, no take-over. Build, after C.
+- [x] A. One tab: built 2026-10-14, `src/one_tab_lock.ts` at boot, the sentence in three languages, checked in the browser. Entry deleted.
 - [x] B. Restoring archive on initial load: describes the users page of Otis 1. Delete the entry.
 - [x] C. Privacy: the diagnostics log holds no personal data. Built 2026-10-14, strip at the write, the halt's entry without the stored value, checked in the browser. Entry deleted.
 - [ ] D. Date cap: a filter on the log view, default the last 24 hours. Build, after C.
