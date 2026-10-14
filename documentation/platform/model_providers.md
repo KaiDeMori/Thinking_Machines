@@ -117,12 +117,6 @@ Source folders: `src/anthropic/`, `src/otis/`.
 
 `code_execution` runs code in a sandbox on Anthropic's side, so Otis computes numbers exactly. Its tool type is declared in `code_execution_native_tools`; the app sends only the name and the type, and the description Otis reads is Anthropic's own. It travels in a bundle without a dispatch, and the conversation turn alone carries it.
 
-## Documents intake
-
-Source folders: `src/pages/`, `src/otis/`.
-
-A PDF attached in the prompt box travels in the turn's user message as the Messages API's `document` block with a base64 source and the file's name as its `title`, ahead of the text block (`compose_new_user_message`); a prompt without documents stays one string. The block is stored in the turn's transcript and replayed with it, so the file stays in the browser, reaches the model byte-identical on every later turn, and goes into the Backup with its conversation. The page shows a turn's document names from the transcript (`document_titles_of_transcript`). The API's limits apply per request, so to all documents of a conversation together: 32 MB and 600 pages. The diagnostics log never records a block's data.
-
 ## API key and cost
 
 Source folders: `src/anthropic/`, `src/storage/`, `src/pages/`.
