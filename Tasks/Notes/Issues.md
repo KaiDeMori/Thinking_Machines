@@ -3,10 +3,9 @@
 Things we need to solve — concrete problems in the running app and decided-but-unscheduled work. Not milestones, not scheduled: the running list of what wants attention. Once an item is scheduled it moves into a milestone file and leaves this list.
 
 
-## Multi Tab
+## One tab
 
-After we have finished the "data loss protection" refactor, we should think about what happens when multiple tabs are opened.
-Ideally, we would find a way that Otis ever onyl start in one tab, since "parallel usage" would exactly undermine one of the core Ideas of Otis.
+Decided on 2026-10-14. Otis runs in one tab per browser: the first tab takes a browser lock, and a second tab that cannot get it shows "Otis is open in another tab." and does nothing else. No take-over button. Build, after C.
 
 
 ## Privacy

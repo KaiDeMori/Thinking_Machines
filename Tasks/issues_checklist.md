@@ -2,11 +2,11 @@
 
 The entries of `Tasks/Notes/Issues.md`, one box each, lettered for reference. A box is ticked when the entry leaves the Issues list.
 
-- [ ] A. Multi Tab: one Otis per browser. A design talk first.
+- [ ] A. One tab: decided 2026-10-14, a browser lock and one sentence in the second tab, no take-over. Build, after C.
 - [x] B. Restoring archive on initial load: describes the users page of Otis 1. Delete the entry.
 - [ ] C. Privacy and Strip personal data: one item. A stripped copy of the diagnostics log for a problem report. Build.
 - [ ] D. Date cap: a filter on the log view, default the last 24 hours. Build, after C.
-- [ ] E. Page routing flow: "when most features are settled". A design talk.
+- [ ] E. Page routing flow: postponed on 2026-10-14, out of scope for now.
 - [x] F. User deletion: describes the users page of Otis 1. Delete the entry.
 - [x] G. Otis search tool (done?): the capped read says what it cut, in `conversation_history_read_tools.ts`. Entry deleted.
 - [x] H. Backup restore refuses a malformed unvaulted value: decided 2026-10-14, the restore refuses. Nothing changes. Entry deleted.
