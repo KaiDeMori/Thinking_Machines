@@ -61,20 +61,7 @@ How about a simple "I want to talk about me" intent button?
 This would give otis a good way to get more information about the person (although that of course is not the intent of the following conversation, but more of an inevitable side effect).
 But it might also play into that old human vanity of "linking to talk about oneself".
 
-## PDF
-use our advanced PDF knowledge and ideas.
-
-note:
-source: Base64PDFSource or PlainTextSource or ContentBlockSource or 2 more
-One of the following:
-Base64PDFSource { type: "base64", data, media_type }
-PlainTextSource { type: "text", data, media_type }
-ContentBlockSource { type: "content", content }
-URLPDFSource { type: "url", url }
-FileDocumentSource { type: "file", file_id }
-
-
-## unicode noema
+## glyph noema
 and access to current theme (ro)
 
 ## button safe zone (margin)
@@ -98,43 +85,9 @@ Example: lilly types words howver she wants, but learns the correct ones by read
 ## "Sort conversation"
 hard semantic crash 💥
 
-## structured answers
-
-how should one **really** deal with self-branching converesations?
-any ideas?
-comeon.
-nothing?!?!?
-
-
-## mulit/big? pdf error
-
-"Otis konnte dieses Mal nicht antworten. Dein Prompt steht weiterhin im Feld unten — sende ihn erneut, wenn du bereit bist.
-
-The request never reached Anthropic — you may be offline, or the network is blocking it.
-
-{
-  "message": "Connection error."
-}
-
 # The chat
 
 otis/chat_legend.md has no structure but lists. is that the better for otis?
-
-# Librarian
-
-Its not about PDFs. They are just the most rollercoaster part.
-The general idea of "just putting pdfs" in the context window is considered rude now by wally.
-
-In my mind, this sites exactly in the middle of the seam between a role and a tool call. i would like to define it as a role, but i am not sure yet if i can be ok with that.
-
-## A library
-
-A new page. categories with docs in them. maybe FileAPI is better suited here. A librarian that:
-* Creates TOCs
-* Answers questions
-* Finds exact locations "on request". basically a wikipedia-meme-entity: "citation needed"
-* has an index that is always up to date
-* the index: every time the library changes, there is a librarian step, so they are always up to date.
 
 # Idiot protection
 
