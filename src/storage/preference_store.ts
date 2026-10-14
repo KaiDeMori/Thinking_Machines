@@ -1,6 +1,6 @@
 import {
-  read_JSON_entry,
   read_string_entry,
+  read_unvaulted_JSON_entry,
   remove_entry,
   write_JSON_entry,
   write_string_entry,
@@ -214,7 +214,11 @@ export const validate_expert_world_ids: Record_validator<string[]> = (value, fie
   );
 
 export function read_expert_world_ids(): string[] {
-  return read_JSON_entry({ key: expert_world_ids_storage_key, validate: validate_expert_world_ids }) ?? [];
+  return read_unvaulted_JSON_entry({
+    key: expert_world_ids_storage_key,
+    validate: validate_expert_world_ids,
+    default_value: [],
+  });
 }
 
 // Every world opens in friendly mode by default, so only the expert worlds are stored and the entry goes with the last of them.

@@ -31,7 +31,11 @@ import {
   type Stored_turn,
 } from "@src/storage/conversation_store";
 import { build_custom_style_record, put_custom_style, read_all_custom_styles } from "@src/storage/custom_style_store";
-import { read_folded_categories, set_category_folded } from "@src/storage/folded_categories_store";
+import {
+  folded_categories_storage_key,
+  read_folded_categories,
+  set_category_folded,
+} from "@src/storage/folded_categories_store";
 import {
   conversation_categories_store_name,
   conversations_store_name,
@@ -54,11 +58,13 @@ import { read_person_information, write_person_information } from "@src/storage/
 import {
   blank_screen_color_storage_key,
   code_font_storage_key,
+  expert_world_ids_storage_key,
   font_size_storage_key,
   language_storage_key,
   prompt_box_maximized_storage_key,
   read_blank_screen_color,
   read_code_font,
+  read_expert_world_ids,
   read_font_size,
   read_language,
   read_prompt_box_maximized,
@@ -806,6 +812,21 @@ const unvaulted_cases: Unvaulted_case[] = [
     malformed_value: "maybe",
     read: read_prompt_box_maximized,
     default_value: false,
+  },
+  // The two JSON entries are malformed in different ways, a JSON value of the wrong shape and text that is no JSON, so the seam's unvaulted JSON read is tested both ways.
+  {
+    name: "expert worlds",
+    key: expert_world_ids_storage_key,
+    malformed_value: '{"world_one":true}',
+    read: read_expert_world_ids,
+    default_value: [],
+  },
+  {
+    name: "folded categories",
+    key: folded_categories_storage_key,
+    malformed_value: "{ this is not JSON",
+    read: read_folded_categories,
+    default_value: [],
   },
   {
     name: "cache enabled",

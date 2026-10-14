@@ -1,4 +1,4 @@
-import { read_JSON_entry, remove_entry, write_JSON_entry } from "./seam/local_storage_seam";
+import { read_unvaulted_JSON_entry, remove_entry, write_JSON_entry } from "./seam/local_storage_seam";
 import { expect_array, expect_non_empty_string, type Record_validator } from "./seam/record_validation";
 import type { Prefixed_storage_identifier } from "./storage_prefix";
 
@@ -10,7 +10,11 @@ export const validate_folded_categories: Record_validator<string[]> = (value, fi
   );
 
 export function read_folded_categories(): string[] {
-  return read_JSON_entry({ key: folded_categories_storage_key, validate: validate_folded_categories }) ?? [];
+  return read_unvaulted_JSON_entry({
+    key: folded_categories_storage_key,
+    validate: validate_folded_categories,
+    default_value: [],
+  });
 }
 
 // Categories are open by default, so only the folded ones are stored and the entry goes with the last of them.
