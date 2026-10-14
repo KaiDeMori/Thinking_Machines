@@ -457,7 +457,13 @@ describe("The human initiates", () => {
       first_prompt_to_otis: last_of(captured_turn.request.messages),
     }).toEqual({
       prompt_box_hidden_before_the_pick: true,
-      first_prompt_to_otis: { role: "user", content: first_words },
+      first_prompt_to_otis: {
+        role: "user",
+        content: [
+          { type: "text", text: expect.stringMatching(/^<message_timestamp>.+<\/message_timestamp>$/) },
+          { type: "text", text: first_words },
+        ],
+      },
     });
   });
 });

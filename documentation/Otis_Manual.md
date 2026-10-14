@@ -19,7 +19,7 @@ Otis is a web page, made for a desktop or laptop computer with a keyboard and a 
 
 Otis needs an Anthropic API key and asks for it the first time it opens. The API key is stored in the browser and can be changed later under `Configuration → Technical Configuration`. Usage is billed to the Anthropic account behind the API key, where costs and spending limits are managed.
 
-Beyond the app's own files, the browser talks to Anthropic alone: every request of a conversation goes from the browser directly to Anthropic, and the API key travels only there. A web search Otis makes runs on Anthropic's servers. Images a reply names are loaded by the browser from their addresses. A document or any other link opens only when the person clicks it.
+Beyond the app's own files, the browser talks to Anthropic alone: every request of a conversation goes from the browser directly to Anthropic, and the API key travels only there. Each prompt carries the time it was sent, in the computer's time zone, so Otis knows when it was written. A web search Otis makes runs on Anthropic's servers. Images a reply names are loaded by the browser from their addresses. A document or any other link opens only when the person clicks it.
 
 ## Navigation
 

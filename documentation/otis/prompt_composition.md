@@ -31,7 +31,7 @@ Source folder: `src/otis/`.
 `assemble_otis_system_prompt` composes the system prompt in a fixed order, trims each section, and leaves out an empty one:
 
 1. **character** — `otis/Otis.md`, always on: who Otis is, the voice, the spoiler-free co-thinker stance, the escape hatches.
-2. **chat_legend** — `otis/chat_legend.md`, always on: the chat's visibility rules, stated once for every tool — what the person sees, the `<on_screen>` marker, the order invariant. It is a parameter of `assemble_otis_system_prompt` that carries `otis/chat_legend.md` unless a caller passes another text, and it stands outside `Otis_prose_layers`, so every composition carries it and no caller has to remember it.
+2. **chat_legend** — `otis/chat_legend.md`, always on: the chat's visibility rules, stated once for every tool — what the person sees, the `<on_screen>` marker, the order invariant, and the message timestamp. It is a parameter of `assemble_otis_system_prompt` that carries `otis/chat_legend.md` unless a caller passes another text, and it stands outside `Otis_prose_layers`, so every composition carries it and no caller has to remember it.
 3. **intent** — exactly one, chosen by the clicked intent button. One file per intent in `otis/intents/`: `learn_about`, `interests`, `on_your_mind`, `discuss`, `soundscape`, `help_with_this_place`, and `talked_about`.
 4. **notebook_stance** — `otis/notebook_stance.md`, always on: the discipline for what Otis keeps.
 
@@ -52,7 +52,7 @@ The `messages` a request carries are built from these pieces, in order:
 1. The **opening**: the conversation's `conversation_opening`, rendered once when the conversation is created and stored with it. For meet-Otis it is the meeting opening.
 2. The prior turns' stored transcripts, concatenated exactly as stored. Each turn's stored transcript is the literal list of messages exchanged with the model, captured once when the turn commits.
 3. The recall message, when it travels with this turn.
-4. The new user message: the person's text as one string (`compose_new_user_message`). The one exception is meet-Otis's rather-not-say turn.
+4. The new user message: two text blocks, the message timestamp and the person's text (`compose_new_user_message`). The message timestamp, `<message_timestamp>2026-10-15T00:19+02:00</message_timestamp>`, is the browser's local time when the person sent the message, to the minute, with the UTC offset (`render_message_timestamp_block`); `otis/chat_legend.md` tells Otis what it is. The one exception is meet-Otis's rather-not-say turn, which carries the message timestamp ahead of its own two blocks.
 
 ## The request
 
@@ -115,4 +115,4 @@ Meet-Otis uses the same composer with its own system-prompt layers — `characte
 
 The `end_meeting` tool asks Otis to call it once it has set down its first sense of the person with `person_information_write`, the same write it uses ever after. The meeting closes with that call or with the rather-not-say turn.
 
-On the rather-not-say turn, the new user message holds the button's label and the meeting note as separate text blocks: the text of `otis/onboarding/meet_otis.meeting_note.md` wrapped in `<meeting_note>` by `compose_rather_not_say_user_message`, which tells Otis that its reply closes the meeting.
+On the rather-not-say turn, the new user message holds the message timestamp, the button's label and the meeting note as separate text blocks: the text of `otis/onboarding/meet_otis.meeting_note.md` wrapped in `<meeting_note>` by `compose_rather_not_say_user_message`, which tells Otis that its reply closes the meeting.

@@ -238,9 +238,8 @@ export function compose_turn_transcript(
   ];
 }
 
-// Escaped so no stray <on_screen> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries the prompt, behind the block that stamps the time it was sent. A message composed without `sent_at` is the prompt alone.
-export function compose_new_user_message(new_user_prompt: string, sent_at?: Date): Message_param {
+// Escaped so no stray <on_screen> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries the prompt, behind the block that stamps the time it was sent.
+export function compose_new_user_message(new_user_prompt: string, sent_at: Date): Message_param {
   const prompt = escape_on_screen_markers(new_user_prompt);
-  if (sent_at === undefined) return { role: "user", content: prompt };
   return { role: "user", content: [render_message_timestamp_block(sent_at), { type: "text", text: prompt }] };
 }

@@ -194,7 +194,9 @@ async function initialize_meet_otis_step(
     set_log_key("meet_otis");
     set_in_flight(true);
     const turn_id = crypto.randomUUID();
-    const created_at = new Date().toISOString();
+    // One read of the clock per turn: the message timestamp and `created_at` name the same moment.
+    const sent_at = new Date();
+    const created_at = sent_at.toISOString();
     reply_container.replaceChildren();
     status_line.textContent = text.onboarding.meet_otis.waiting_for_otis_line;
     scroll_viewport_to_top();
@@ -220,10 +222,10 @@ async function initialize_meet_otis_step(
       const replayed_turns = replayed_prefix_from_turns(turns);
       const recall_context = await build_recall_context();
       const recall_message = recall_message_to_append(render_recall_message(recall_context), replayed_turns);
-      // Only the rather-not-say turn wraps, so `wraps` selects its two-block message; a typed turn keeps the one-string message a conversation turn sends.
+      // Only the rather-not-say turn wraps, so `wraps` selects the message that holds the label and the meeting note; a typed turn sends the message a conversation turn sends.
       const new_user_message = wraps
-        ? compose_rather_not_say_user_message(user_message)
-        : compose_new_user_message(user_message);
+        ? compose_rather_not_say_user_message(user_message, sent_at)
+        : compose_new_user_message(user_message, sent_at);
       // One read per turn, so a setting change mid-turn cannot make the log and the request disagree.
       const selected_model = read_selected_otis_model();
       const selected_effort = read_selected_reasoning_effort();

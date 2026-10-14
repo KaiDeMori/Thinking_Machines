@@ -391,9 +391,9 @@ function scripted_creator(messages: Message[], options: { repeat_last?: boolean 
   return { create_message, calls };
 }
 
-function text_of_message(message: Message_param): string {
-  if (typeof message.content === "string") return message.content;
-  return message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
+function block_texts_of_message(message: Message_param): string[] {
+  if (typeof message.content === "string") return [message.content];
+  return message.content.flatMap((block) => (block.type === "text" ? [block.text] : []));
 }
 
 function custom_tools_of(body: Wire_body): Wire_tool[] {
@@ -1379,13 +1379,14 @@ describe("Context window", () => {
         answers: [answer_message({ content: [text_block(`The reply to ${prompt}`)] })],
       });
     }
-    expect(sent_message_body(2).messages.map(text_of_message)).toEqual([
-      text_of_message(render_conversation_opening()),
-      "The first prompt.",
-      "The reply to The first prompt.",
-      "The second prompt.",
-      "The reply to The second prompt.",
-      "The third prompt.",
+    const message_timestamp = expect.stringMatching(/^<message_timestamp>.+<\/message_timestamp>$/);
+    expect(sent_message_body(2).messages.map(block_texts_of_message)).toEqual([
+      block_texts_of_message(render_conversation_opening()),
+      [message_timestamp, "The first prompt."],
+      ["The reply to The first prompt."],
+      [message_timestamp, "The second prompt."],
+      ["The reply to The second prompt."],
+      [message_timestamp, "The third prompt."],
     ]);
   });
 });
