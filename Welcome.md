@@ -32,7 +32,6 @@ The user owns these; never do them on your own initiative:
 - Servers — don't launch a dev, preview, or any long-running server; build, typecheck, and test as needed, then hand over.
 - Global config — nothing outside this repo; if something seems to need a global or machine-level change, surface it and let the user do it.
 - The full test suite — run only the tests the task needs; the full suite takes up to five minutes and runs only after the user's go.
-- Agents — spawn an agent or run a workflow only after the user's go; name the agents, their models, their reasoning effort, and the reason first. The go carries the word "ultracode", which opens the harness's gate for that message; a go without the word launches nothing, and the request for the word is shown again.
 
 ## Releases
 
