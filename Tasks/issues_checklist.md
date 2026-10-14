@@ -10,5 +10,5 @@ The entries of `Tasks/Notes/Issues.md`, one box each, lettered for reference. A 
 - [x] F. User deletion: describes the users page of Otis 1. Delete the entry.
 - [x] G. Otis search tool (done?): the capped read says what it cut, in `conversation_history_read_tools.ts`. Entry deleted.
 - [x] H. Backup restore refuses a malformed unvaulted value: decided 2026-10-14, the restore refuses. Nothing changes. Entry deleted.
-- [ ] I. A fallback is not always logged: a small raven, or leave it.
+- [ ] I. A fallback is not always logged: six of seven got their log line on 2026-10-14. One left, `onboarding_resume_step`, checked in the router.
 - [x] J. Stored keys missing from the vault map: the three are per-install keys outside the persisted state, says `persisted_state_transfer.ts`. One sentence in the map. Entry deleted.

@@ -13,7 +13,7 @@ Decided on 2026-10-14, in place of a date picker: the diagnostics log view opens
 
 we have to rethink the page routing again, when most features are settel.
 
-## A fallback is not always logged
+## One fallback is not logged
 
-The vault map says a malformed unvaulted value logs its fallback once per entry and page load. The preferences read through `read_string_preference` do; `cache_enabled`, `cache_TTL`, `otis_model`, `otis_reasoning_effort` and `model_selection_revealed` in `src/storage/technical_config_storage.ts`, and `onboarding_completion_flag` in `src/storage/onboarding_completion_flag_store.ts`, fall back and log nothing.
+The vault map says a malformed unvaulted value logs its fallback once per entry and page load. On 2026-10-14 the technical configuration values and the onboarding completion flag got their log line. One value is left: a present `onboarding_resume_step` that `is_resumable_onboarding_step` refuses reads as the language step and logs nothing. The check sits in `determine_initial_route`, `src/initial_route.ts`, because the store returns the raw string.
 
