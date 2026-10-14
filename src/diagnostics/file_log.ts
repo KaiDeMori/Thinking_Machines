@@ -5,9 +5,36 @@ import { append_log_entry_to_browser_store } from "./browser_log_store";
 // Two transports carry the same entries: the file transport reaches the dev server's receiver and exists only there; the browser transport stores entries in the browser so a hosted build can export them.
 const file_logging_enabled = true;
 const browser_logging_enabled = true;
-// De-duplication is unconditional — the log records each message once, verbatim, never the re-sent history. This flag governs only whether a logged envelope's content is shrunk: on, the system prompt becomes its line count and tool descriptions a marker; off keeps them verbatim. Only consulted while file logging is active.
-const create_abbreviated_logs = true;
 const default_log_key = "session";
+
+// Where a string of the person or of Otis stood, the log holds this marker and nothing else of it.
+const redaction_marker = "___redacted___";
+
+// The field names whose string value the API or Otis's code defines rather than the person or Otis: ids, types, roles, tool names, the model and the request settings, the stop reason, a refusal's category, an input transformation's path and reason, the service tier, a server tool's error code, and a tool result's outcome and status. Conversation material keeps the strings under these field names.
+const kept_field_names: ReadonlySet<string> = new Set([
+  "type",
+  "id",
+  "tool_use_id",
+  "role",
+  "name",
+  "model",
+  "effort",
+  "display",
+  "prefix_mismatch_behavior",
+  "ttl",
+  "betas",
+  "stop_reason",
+  "category",
+  "path",
+  "reason",
+  "service_tier",
+  "error_code",
+  "outcome",
+  "status",
+]);
+
+// A tool's input and a tool result's record hold the text of the person or of Otis in any string, so below these field names no string is kept, whatever its own field name.
+const fully_redacted_field_names: ReadonlySet<string> = new Set(["input", "record"]);
 
 let current_log_key = default_log_key;
 
@@ -15,9 +42,11 @@ export function set_log_key(key: string): void {
   current_log_key = key.trim() || default_log_key;
 }
 
+// A section is conversation material, which reaches the log only through strip_personal_data, unless it is marked as holding no personal data, such as an error, a notice or a malformed stored value; a marked section is written as it is.
 interface Log_section {
   title: string;
   body: unknown;
+  holds_no_personal_data?: true;
 }
 
 // The last request envelope logged per conversation, so an unchanged system/tools set is not logged again.
@@ -39,7 +68,7 @@ export function log_turn_start(parts: {
   ]
     .filter(Boolean)
     .join(" ");
-  // The new user prompt is a conversation event, logged here once as it happens — so the re-sent history in the request never has to be logged to capture it.
+  // The new user prompt is a conversation event, logged here once as it happens — so the re-sent history in the request never has to be logged to show that a prompt was sent.
   const sections: Log_section[] =
     parts.user_prompt !== undefined ? [{ title: "user_prompt", body: parts.user_prompt }] : [];
   append_log_entry(`turn_start · ${parts.label} · ${summary}`, sections);
@@ -94,7 +123,9 @@ export function log_model_response(parts: { round: number; message: Message }): 
 }
 
 export function log_model_error(parts: { round: number; error: unknown }): void {
-  append_log_entry(`model ✗ · round ${parts.round}`, [{ title: "error", body: describe_error(parts.error) }]);
+  append_log_entry(`model ✗ · round ${parts.round}`, [
+    { title: "error", body: describe_error(parts.error), holds_no_personal_data: true },
+  ]);
 }
 
 export function log_tool_call(parts: { tool_name: string; input: unknown; result: unknown }): void {
@@ -109,96 +140,58 @@ export function log_onboarding_step(step: string): void {
 }
 
 export function log_thinking_visual_notice(parts: { world_id: string; detail: string }): void {
-  append_log_entry(`visual · ${parts.world_id}`, [{ title: "notice", body: parts.detail }]);
+  append_log_entry(`visual · ${parts.world_id}`, [{ title: "notice", body: parts.detail, holds_no_personal_data: true }]);
 }
 
 export function log_unrecognised_preference(parts: { key: string; stored_value: string; default_value: string }): void {
   append_log_entry(`preference · ${parts.key}`, [
-    { title: "unrecognised stored value", body: parts.stored_value },
-    { title: "read as", body: parts.default_value },
+    { title: "unrecognised stored value", body: parts.stored_value, holds_no_personal_data: true },
+    { title: "read as", body: parts.default_value, holds_no_personal_data: true },
   ]);
 }
 
 export function log_uncaught_error(parts: { source: string; detail: string }): void {
-  append_log_entry(`uncaught · ${parts.source}`, [{ title: "detail", body: parts.detail }]);
+  append_log_entry(`uncaught · ${parts.source}`, [{ title: "detail", body: parts.detail, holds_no_personal_data: true }]);
 }
 
+// The log functions above write through here, so the strip stands between each of their sections and the transports.
 function append_log_entry(header: string, sections: Log_section[]): void {
   const file_transport = file_transport_active();
   const browser_transport = browser_transport_active();
   if (!file_transport && !browser_transport) return;
-  const prepared = create_abbreviated_logs ? abbreviate_sections(sections) : sections;
-  const entry_text = format_log_entry(new Date().toISOString(), header, prepared);
+  const written_sections = sections.map((section) =>
+    section.holds_no_personal_data
+      ? section
+      : { title: section.title, body: strip_personal_data(section.body, section.title) },
+  );
+  const entry_text = format_log_entry(new Date().toISOString(), header, written_sections);
   if (file_transport) send_log_entry_to_file_receiver(current_log_key, entry_text);
   if (browser_transport) append_log_entry_to_browser_store(current_log_key, entry_text);
 }
 
-export function abbreviate_sections(sections: Log_section[]): Log_section[] {
-  return sections.map((section) => ({ title: section.title, body: abbreviate_log_body(section.body) }));
-}
-
 /**
- * Shrinks the static envelope of a logged request: the system prompt down to its line count, and each tool definition's prose description down to a marker.
- * Only the top-level `system` and `tools` keys of a request-shaped object are touched, so responses, prompts, and message bodies — which carry neither key — pass through unchanged.
+ * Writes conversation material as its shape: objects keep their field names, arrays their items, and numbers, booleans and null their values. A string keeps its value under a kept field name and becomes the redaction marker anywhere else.
+ * A section's body stands under the section's title, so the input section of a tool call is redacted like the input of a tool_use block.
  */
-export function abbreviate_log_body(body: unknown): unknown {
-  if (!is_plain_object(body)) return body;
-  const result: Record<string, unknown> = { ...body };
-  if (typeof body.system === "string") {
-    result.system = `[system prompt · ${line_count(body.system)} lines]`;
-  } else if (Array.isArray(body.system)) {
-    result.system = `[system prompt · ${system_block_array_line_count(body.system)} lines]`;
+function strip_personal_data(value: unknown, field_name: string): unknown {
+  if (fully_redacted_field_names.has(field_name)) return redact_every_string(value);
+  if (typeof value === "string") return kept_field_names.has(field_name) ? value : redaction_marker;
+  if (Array.isArray(value)) return value.map((item) => strip_personal_data(item, field_name));
+  if (is_plain_object(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([name, field_value]) => [name, strip_personal_data(field_value, name)]),
+    );
   }
-  if (Array.isArray(body.tools)) {
-    result.tools = body.tools.map(abbreviate_tool_definition);
-  }
-  if (Array.isArray(body.content)) {
-    result.content = body.content.map(abbreviate_content_block);
-  }
-  return result;
+  return value;
 }
 
-function system_block_array_line_count(blocks: unknown[]): number {
-  return blocks.reduce((total: number, block) => {
-    if (!is_plain_object(block) || typeof block.text !== "string") return total;
-    return total + line_count(block.text);
-  }, 0);
-}
-
-function line_count(text: string): number {
-  return text.split("\n").length;
-}
-
-function abbreviate_tool_definition(tool: unknown): unknown {
-  if (!is_plain_object(tool) || typeof tool.description !== "string") return tool;
-  return { ...tool, description: "[description removed in abbreviated log]" };
-}
-
-function abbreviate_content_block(block: unknown): unknown {
-  if (!is_plain_object(block)) return block;
-  if (block.type === "thinking" && typeof block.signature === "string") {
-    return { ...block, signature: "[signature removed in abbreviated log]" };
+function redact_every_string(value: unknown): unknown {
+  if (typeof value === "string") return redaction_marker;
+  if (Array.isArray(value)) return value.map((item) => redact_every_string(item));
+  if (is_plain_object(value)) {
+    return Object.fromEntries(Object.entries(value).map(([name, field_value]) => [name, redact_every_string(field_value)]));
   }
-  if (block.type === "redacted_thinking" && typeof block.data === "string") {
-    return { ...block, data: "[data removed in abbreviated log]" };
-  }
-  if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
-    return { ...block, content: block.content.map(abbreviate_web_search_result) };
-  }
-  if (block.type === "code_execution_tool_result" && is_plain_object(block.content)) {
-    return { ...block, content: abbreviate_code_execution_result(block.content) };
-  }
-  return block;
-}
-
-function abbreviate_web_search_result(result: unknown): unknown {
-  if (!is_plain_object(result) || typeof result.encrypted_content !== "string") return result;
-  return { ...result, encrypted_content: "[encrypted_content removed in abbreviated log]" };
-}
-
-function abbreviate_code_execution_result(result: Record<string, unknown>): unknown {
-  if (typeof result.encrypted_stdout !== "string") return result;
-  return { ...result, encrypted_stdout: "[encrypted_stdout removed in abbreviated log]" };
+  return value;
 }
 
 function is_plain_object(value: unknown): value is Record<string, unknown> {
