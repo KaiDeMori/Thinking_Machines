@@ -1,10 +1,20 @@
 export class Record_validation_error extends Error {
   readonly field_path: string;
+  readonly field_path_without_stored_value: string;
+  readonly reason_without_stored_value: string;
 
-  constructor(parts: { field_path: string; detail: string }) {
+  // The message holds the whole field path and detail, which the notice shows. The field path can name a key of the stored data, such as a page title, and the detail can quote a stored value. The diagnostics log holds the two parts without the stored value instead; each defaults to the part it stands for, so a caller passes one only where that part holds the stored value.
+  constructor(parts: {
+    field_path: string;
+    detail: string;
+    field_path_without_stored_value?: string;
+    reason_without_stored_value?: string;
+  }) {
     super(`The field "${parts.field_path}" ${parts.detail}.`);
     this.name = "Record_validation_error";
     this.field_path = parts.field_path;
+    this.field_path_without_stored_value = parts.field_path_without_stored_value ?? parts.field_path;
+    this.reason_without_stored_value = parts.reason_without_stored_value ?? parts.detail;
   }
 }
 
@@ -16,9 +26,17 @@ export function join_field_path(field_path_prefix: string, field_name: string): 
   return field_path_prefix === "" ? field_name : `${field_path_prefix}.${field_name}`;
 }
 
-export function expect_string(value: unknown, field_path: string): string {
+export function expect_string(
+  value: unknown,
+  field_path: string,
+  field_path_without_stored_value: string = field_path,
+): string {
   if (typeof value !== "string") {
-    throw new Record_validation_error({ field_path, detail: `is not a string (received ${describe_value(value)})` });
+    throw new Record_validation_error({
+      field_path,
+      field_path_without_stored_value,
+      detail: `is not a string (received ${describe_value(value)})`,
+    });
   }
   return value;
 }
@@ -74,9 +92,11 @@ export function expect_one_of<Value_type extends string>(
   const string_value = expect_string(value, field_path);
   const match = allowed_values.find((candidate) => candidate === string_value);
   if (match === undefined) {
+    const allowed_values_text = allowed_values.map((candidate) => JSON.stringify(candidate)).join(", ");
     throw new Record_validation_error({
       field_path,
-      detail: `is not one of ${allowed_values.map((candidate) => JSON.stringify(candidate)).join(", ")} (received ${JSON.stringify(string_value)})`,
+      detail: `is not one of ${allowed_values_text} (received ${JSON.stringify(string_value)})`,
+      reason_without_stored_value: `is not one of ${allowed_values_text}`,
     });
   }
   return match;

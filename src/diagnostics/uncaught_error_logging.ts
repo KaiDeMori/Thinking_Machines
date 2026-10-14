@@ -1,3 +1,4 @@
+import { Storage_failure } from "../storage/seam/storage_failure";
 import { log_uncaught_error } from "./file_log";
 
 export function install_uncaught_error_logging(): void {
@@ -17,6 +18,8 @@ export function describe_error_event(event: ErrorEvent): string {
 }
 
 export function describe_thrown_value(value: unknown): string {
+  // A storage failure thrown past its halt reaches the log here as an uncaught error or an unhandled rejection. Its message quotes the stored value, so the log gets the description without it.
+  if (value instanceof Storage_failure) return value.description_without_stored_value;
   if (value instanceof Error) {
     return value.stack ? value.stack : `${value.name}: ${value.message}`;
   }

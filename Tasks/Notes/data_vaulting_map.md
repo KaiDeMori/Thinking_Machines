@@ -22,7 +22,7 @@ A value is unvaulted only when the answer to the first question is no and the an
 - The split is binary. Every stored value is vaulted or unvaulted; there is no third category, because a third category would blur the line that has to be drawn anyway.
 - Vaulted is the default. Unvaulted is a whitelist in the seam, and a value is unvaulted only when the mapping names it so.
 - An unvaulted value that is missing or malformed reads as its fallback: the value a fresh install starts with, and the next write stores it. A malformed value writes its fallback to the diagnostics log once per entry and page load; a missing value is the state of a fresh install and writes nothing.
-- Every failure quotes the stored value it failed on, in full and without a length cap: the halt's message for a vaulted value, which reaches the diagnostics log and the notice, and the log entry of a fallback for an unvaulted value.
+- Every failure quotes the stored value it failed on, in full and without a length cap, where the person can see it: the halt's notice for a vaulted value, and the log entry of a fallback for an unvaulted value, since a preference is not personal data. The halt's entry in the diagnostics log names the store, the field and the reason, and not the value: the log leaves the browser with a problem report, and a vaulted value can be personal.
 - An unvaulted value that holds a well-formed but unknown identifier keeps its stored value. The resolver answers nothing for it, and the read answers the default, as `read_theme` does for the theme id `"pastel"`.
 
 ## Unvaulted in practice: language

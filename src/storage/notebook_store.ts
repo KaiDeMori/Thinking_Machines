@@ -25,9 +25,10 @@ export const validate_stored_notebook: Record_validator<Stored_notebook> = (valu
     notebook_id: expect_one_of(record.notebook_id, [single_notebook_id], join_field_path(field_path_prefix, "notebook_id")),
     pages: Object.fromEntries(
       Object.entries(expect_object(record.pages, pages_path)).map(
-        ([page_title, markdown]): [string, string] => [
+        ([page_title, markdown], page_position): [string, string] => [
           page_title,
-          expect_string(markdown, join_field_path(pages_path, page_title)),
+          // A page title is personal data, so the field path the diagnostics log holds names the page by its position.
+          expect_string(markdown, join_field_path(pages_path, page_title), `${pages_path}[${page_position}]`),
         ],
       ),
     ),

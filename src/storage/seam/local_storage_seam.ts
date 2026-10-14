@@ -97,7 +97,12 @@ export function remove_entry(parts: { key: Prefixed_storage_identifier }): void 
 
 function assert_usable_entry_key(key: string): void {
   if (key !== "") return;
-  report_storage_failure({ location: `the storage entry "${key}"`, detail: "the key is not a usable key" });
+  const detail = "the key is not a usable key";
+  report_storage_failure({
+    location: `the storage entry "${key}"`,
+    detail,
+    without_stored_value: { store: key, reason: detail },
+  });
 }
 
 function parse_and_validate_entry<Value_type>(
@@ -112,18 +117,14 @@ function parse_and_validate_entry<Value_type>(
     return report_storage_failure({
       location: `the storage entry "${key}"`,
       detail: caught_error instanceof Error ? caught_error.message : String(caught_error),
+      // The engine's message can quote a piece of the stored text, so the reason is fixed text instead.
+      without_stored_value: { store: key, reason: "the stored text is not valid JSON" },
     });
   }
   try {
     return validate(parsed);
   } catch (caught_error) {
-    if (caught_error instanceof Record_validation_error) {
-      return report_storage_failure({
-        location: `the storage entry "${key}", field "${caught_error.field_path}"`,
-        detail: caught_error.message,
-        cause: caught_error,
-      });
-    }
+    if (caught_error instanceof Record_validation_error) return report_invalid_entry_field(key, caught_error);
     throw caught_error;
   }
 }
@@ -136,15 +137,22 @@ function validate_entry_value<Value_type>(
   try {
     validate(value);
   } catch (caught_error) {
-    if (caught_error instanceof Record_validation_error) {
-      report_storage_failure({
-        location: `the storage entry "${key}", field "${caught_error.field_path}"`,
-        detail: caught_error.message,
-        cause: caught_error,
-      });
-    }
+    if (caught_error instanceof Record_validation_error) report_invalid_entry_field(key, caught_error);
     throw caught_error;
   }
+}
+
+function report_invalid_entry_field(key: string, validation_error: Record_validation_error): never {
+  return report_storage_failure({
+    location: `the storage entry "${key}", field "${validation_error.field_path}"`,
+    detail: validation_error.message,
+    cause: validation_error,
+    without_stored_value: {
+      store: key,
+      field: validation_error.field_path_without_stored_value,
+      reason: validation_error.reason_without_stored_value,
+    },
+  });
 }
 
 const fallback_keys_logged = new Set<Prefixed_storage_identifier>();

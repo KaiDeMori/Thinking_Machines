@@ -325,7 +325,10 @@ function create_transaction_handle(
         run_wrapped(record_failure_and_abort, () => {
           const raw_keys = request.result as unknown[];
           const keys = raw_keys.map((raw_key) => {
-            assert_usable_storage_key(raw_key, `a primary key returned by ${location}`);
+            assert_usable_storage_key(raw_key, {
+              description: `a primary key returned by ${location.description}`,
+              store_name: location.store_name,
+            });
             return raw_key;
           });
           parts.receive_keys(keys);
@@ -408,7 +411,7 @@ function run_wrapped(record_failure_and_abort: (error: unknown) => void, work: (
 }
 
 function validate_or_report<Record_type>(
-  location: string,
+  location: Storage_location,
   raw_value: unknown,
   validate: Record_validator<Record_type>,
 ): Record_type {
@@ -417,9 +420,14 @@ function validate_or_report<Record_type>(
   } catch (error) {
     if (error instanceof Record_validation_error) {
       return report_storage_failure({
-        location: `${location}, field "${error.field_path}"`,
+        location: `${location.description}, field "${error.field_path}"`,
         detail: error.message,
         cause: error,
+        without_stored_value: {
+          store: location.store_name,
+          field: error.field_path_without_stored_value,
+          reason: error.reason_without_stored_value,
+        },
       });
     }
     throw error;
@@ -427,17 +435,26 @@ function validate_or_report<Record_type>(
 }
 
 // Two layers guard the same hole: this check raises a readable failure naming the store and the key, and every index query is wrapped in IDBKeyRange.only regardless, because IDBIndex.getAll treats an absent query as "every record in the index" while IDBObjectStore.delete treats the same value as invalid — an index query is never handed a bare value.
-function assert_usable_storage_key(key: unknown, location: string): asserts key is Storage_key {
+function assert_usable_storage_key(key: unknown, location: Storage_location): asserts key is Storage_key {
   if (typeof key === "string") {
-    if (key === "") report_storage_failure({ location, detail: "the key is an empty string" });
+    if (key === "") report_unusable_key(location, "the key is an empty string");
     return;
   }
   if (Array.isArray(key)) {
-    if (key.length === 0) report_storage_failure({ location, detail: "the key is an empty array" });
+    if (key.length === 0) report_unusable_key(location, "the key is an empty array");
     for (const element of key) assert_usable_storage_key(element, location);
     return;
   }
-  report_storage_failure({ location, detail: `the key is not a usable key (received ${describe_key_type(key)})` });
+  report_unusable_key(location, `the key is not a usable key (received ${describe_key_type(key)})`);
+}
+
+// The detail of an unusable key names at most the type of the key, never the key, so it serves as the reason as it stands.
+function report_unusable_key(location: Storage_location, detail: string): never {
+  return report_storage_failure({
+    location: location.description,
+    detail,
+    without_stored_value: { store: location.store_name, reason: detail },
+  });
 }
 
 function index_key_range(index_key: Storage_key): IDBKeyRange {
@@ -448,20 +465,29 @@ function as_valid_key(key: Storage_key | readonly unknown[]): IDBValidKey {
   return key as unknown as IDBValidKey;
 }
 
-function record_location(store_name: string, key: Storage_key): string {
-  return `the record ${describe_storage_key(key)} in store "${store_name}"`;
+// Where a failing operation stood. The description goes into the message, which can quote the key of a record; the store name is all of it that the diagnostics log holds.
+interface Storage_location {
+  description: string;
+  store_name: string;
 }
 
-function all_records_location(store_name: string): string {
-  return `a record in store "${store_name}"`;
+function record_location(store_name: string, key: Storage_key): Storage_location {
+  return { description: `the record ${describe_storage_key(key)} in store "${store_name}"`, store_name };
 }
 
-function index_location(store_name: string, index_name: string, index_key: Storage_key): string {
-  return `the index "${index_name}" of store "${store_name}" with key ${describe_storage_key(index_key)}`;
+function all_records_location(store_name: string): Storage_location {
+  return { description: `a record in store "${store_name}"`, store_name };
 }
 
-function put_location(store_name: string): string {
-  return `a record put into store "${store_name}"`;
+function index_location(store_name: string, index_name: string, index_key: Storage_key): Storage_location {
+  return {
+    description: `the index "${index_name}" of store "${store_name}" with key ${describe_storage_key(index_key)}`,
+    store_name,
+  };
+}
+
+function put_location(store_name: string): Storage_location {
+  return { description: `a record put into store "${store_name}"`, store_name };
 }
 
 function describe_storage_key(key: unknown): string {
