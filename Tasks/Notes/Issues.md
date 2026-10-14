@@ -5,10 +5,9 @@ Things we need to solve — concrete problems in the running app and decided-but
 
 
 
-## Date cap
-A simple datetime picker that filters the log and only shows log entries **after** the selected datetime. Ideally we would set it to "the last 24h" (calculating from current local time). The user can always change it.
+## The log view opens at its end
 
-These are applied dynamically, the underlying log does not change due to these!
+Decided on 2026-10-14, in place of a date picker: the diagnostics log view opens scrolled to its newest entry, and the person scrolls up as far as the problem goes. No control. Build.
 
 ## page routing flow
 

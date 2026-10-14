@@ -15,7 +15,7 @@ Conventions used in this manual:
 
 Otis is a place for thinking. The person brings a topic and thinks it through together with Otis, in a conversation and at their own pace. The name derives from the Latin *otium*: leisure in the sense of unhurried time free of duties, spent on reflection and study.
 
-Otis is a web page, made for a desktop or laptop computer with a keyboard and a mouse, in a recent Firefox or Chrome; Safari works as well. Everything it keeps, from conversations to settings, is stored in the browser it runs in. Clearing the browser's site data removes everything; a backup, made under `Configuration → Backup and restore`, preserves it.
+Otis is a web page, made for a desktop or laptop computer with a keyboard and a mouse, in a recent Firefox or Chrome; Safari works as well. It runs in one tab at a time: a second tab opened in the same browser shows "Otis is open in another tab." and nothing else, until the first tab is closed and the second one reloaded. Everything it keeps, from conversations to settings, is stored in the browser it runs in. Clearing the browser's site data removes everything; a backup, made under `Configuration → Backup and restore`, preserves it.
 
 Otis needs an Anthropic API key and asks for it the first time it opens. The API key is stored in the browser and can be changed later under `Configuration → Technical Configuration`. Usage is billed to the Anthropic account behind the API key, where costs and spending limits are managed.
 
