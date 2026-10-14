@@ -208,7 +208,9 @@ export function open_custom_style_dialog(
         image_blob,
       });
     });
-    delete_button?.addEventListener("click", () => {
+    delete_button?.addEventListener("click", (event) => {
+      // The browser counts a series of clicks in `detail`, following the system's double-click setting: 1 for a single click, 2 for the second click of a double-click, 0 for a press of Enter or Space. The button ignores a click counted above 1, so the second click of a double-click cannot confirm what its first click armed.
+      if (event.detail > 1) return;
       if (!delete_confirming) {
         delete_confirming = true;
         delete_button.dataset.confirming = "true";
