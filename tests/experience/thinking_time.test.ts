@@ -755,7 +755,6 @@ describe("The deferred reveal", () => {
       conversation_id,
       intent: discuss_intent(),
       user_prompt: "A question",
-      documents: [],
     });
     const entry = registered_conversation_turn(conversation_id);
     const guarded_while_waiting_for_model = browser_asks_before_leaving();

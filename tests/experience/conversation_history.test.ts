@@ -320,7 +320,6 @@ async function run_turn(parts: {
     conversation_id: parts.conversation_id,
     intent,
     user_prompt: parts.user_prompt ?? "Please go on.",
-    documents: [],
   });
   const result: Conversation_turn_result = await must_find(
     registered_conversation_turn(parts.conversation_id),

@@ -518,7 +518,6 @@ async function converse(parts: Converse_parts): Promise<Conversation_turn_result
     conversation_id: parts.conversation_id,
     intent,
     user_prompt: parts.user_prompt ?? "A question.",
-    documents: [],
   });
   const registered = registered_conversation_turn(parts.conversation_id);
   if (!registered) throw new Error("the conversation turn was not registered");

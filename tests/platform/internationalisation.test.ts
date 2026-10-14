@@ -178,7 +178,7 @@ async function system_text_sent_in(locale_id: Locale_id): Promise<string> {
     intent_id: intent.intent_id,
     conversation_opening: render_conversation_opening(),
   });
-  start_conversation_turn({ api_key: well_formed_api_key, conversation_id, intent, user_prompt, documents: [] });
+  start_conversation_turn({ api_key: well_formed_api_key, conversation_id, intent, user_prompt });
   const turn_result = await registered_conversation_turn(conversation_id)?.result;
   if (turn_result?.kind !== "reply_ready") {
     throw new Error(`The turn did not end with a reply: ${JSON.stringify(turn_result)}`);
