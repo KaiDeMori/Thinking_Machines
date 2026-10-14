@@ -41,10 +41,6 @@ Kids are a primary audience, and this must not become "a 10-finger typing course
 I suspect this also involves some additional authoring (image descriptions, etc.) and some work on the navigation.
 I might forget a few things here, but we need to make some decision first.
 
-## PDF tooling
-
-Deeper PDF handling (PDF → markdown conversion as a Otis tool, rendered-image fallback for vision models). The bring-your-own-docs baseline is in `model_providers.md`.
-
 ## Remove a user
 
 Users can be **created** (onboarding) but there is currently **no in-app way to remove one**. A real removal has to clear that user's whole namespace — notebook, conversations, the user profile (IndexedDB) and the `session_state` blob (localStorage) keyed by `user_id` — so it's a small data-lifecycle feature, not just a list edit. Ties into backup/restore, which already mirrors the per-user schema. Surfaced while manually testing the per-user session-state fix (see `data_and_storage.md`). Out of scope for now; parked so it isn't lost.
