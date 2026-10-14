@@ -126,7 +126,3 @@ The arrival of a new release in a browser that runs an older one: the client ver
 ## Storage prefix, `otis_dio_`
 
 The prefix of every IndexedDB database name and every localStorage key of Otis 2.
-
-## Document
-
-A PDF file attached to a prompt, carried as the Messages API's `document` content block, with the file's name as the block's `title`. Otis reads it from the turn it was sent with on.
