@@ -28,15 +28,6 @@ These are applied dynamically, the underlying log does not change due to these!
 
 we have to rethink the page routing again, when most features are settel.
 
-# Otis search tool (done?)
-
-I had two conversations now testing the Otis internal conversation search tool and both times it said that the conversation was "cut off mid-sentence" and that not the whole answer from Otis was stored. Do we apply any kind of cap in the search tool?
-
-
-## The Backup restore refuses a malformed unvaulted value
-
-Found on 2026-10-14, when `folded_categories` and `expert_world_ids` got their fallback. `JSON_entry_validators` in `src/backup/archive_validation.ts` holds both keys, so `assert_archived_state_valid` refuses a whole Backup whose entry of either key is malformed, while the live read falls back to the default. Decide whether the restore falls back the same way or keeps refusing.
-
 ## A fallback is not always logged
 
 The vault map says a malformed unvaulted value logs its fallback once per entry and page load. The preferences read through `read_string_preference` do; `cache_enabled`, `cache_TTL`, `otis_model`, `otis_reasoning_effort` and `model_selection_revealed` in `src/storage/technical_config_storage.ts`, and `onboarding_completion_flag` in `src/storage/onboarding_completion_flag_store.ts`, fall back and log nothing.
