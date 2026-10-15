@@ -93,7 +93,7 @@ Source folder: `src/otis/`.
 
 Every conversation turn carries the `read_otis_manual` tool. Otis reaches for it when its description makes it fitting: the person asks about the app itself, a page, a control, a setting, where something is stored, what happens when. The description says that the tool is optional. The tool is strict, takes no input, and returns the whole manual as one text.
 
-The text is `documentation/Otis_Manual.md`, imported into the build, the same file the build renders into `Otis_Manual.html`. So the document a person opens and the text Otis reads are one file. The manual is in English, whatever language the conversation is in. The tool's result reaches Otis only.
+The text is `documentation/Otis_Manual.md`, imported into the build, the same file the build renders into `Otis_Manual.html`. So the document a person opens and the text Otis reads are one file. The manual is in English, whatever language the conversation is in; while the interface language is not English, the result carries, after the manual, a heading and the label table of that language, every interface text in English beside its translation (`evaluate_read_otis_manual_for_locale`, `documentation/platform/internationalisation.md`), and the tool's description says so. The tool's result reaches Otis only.
 
 ## Flow streaming — a tools concern
 
