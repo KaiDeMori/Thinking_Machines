@@ -108,6 +108,8 @@ A turn that fails is not added to the conversation; When something fails describ
 
 Otis keeps two things about the person: the notebook, a set of named pages, and the person information, Otis's description of the person. Otis writes both itself, the person information for the first time at the end of `Meet Otis`, and both are before Otis in every conversation. They are stored in the browser with everything else, and a backup includes them.
 
+`Configuration → What Otis keeps` shows both, to read and not to change. The notebook's pages stand folded, one per title; a click on a title opens the page. The person information stands folded under `What Otis thinks of you`; a click opens it on "This is how Otis describes you to itself. Are you sure you want to read it?" and `Show me` shows the text. Every fold is closed again after a reload. Changing either is a matter of asking Otis.
+
 ## Thinking visuals
 
 The time between `Send` and the ready reply is the time Otis works. For that time Otis offers thinking visuals: full-screen scenes the person may step into meanwhile, to let attention rest or to leave the desk altogether. A visual is optional and chosen anew with every turn.
