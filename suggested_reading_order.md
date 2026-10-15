@@ -1,4 +1,4 @@
-Flow after the landing, in this order, a few per call, mantra once:
+Suggested files for getting an overview of the project.
 
 documentation/Terminology.md
 documentation/INDEX.md
