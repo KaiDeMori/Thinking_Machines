@@ -117,7 +117,7 @@ A file mentioned in a document other than by a link, for example `documentation/
 
 ## Release
 
-A build put on the server by hand, with its own version. A version is released when it is put on the server, and each version number is higher than the one before. The commit it comes from receives the annotated tag `otis_<version>` (`CLAUDE.md`, Releases), and the release of Otis 2 is recorded in `Status.md`, Release of Otis 2.
+A build put on the server by hand, with its own version, the Otis version: the string `otis_client_version_VQXZKJ` in `src/otis_version/otis_client_version.ts`, such as "2.1", shown on the technical configuration page and written by the build into `otis_server_version.json` beside the app. A version is released when it is put on the server, and each version number is higher than the one before. The Otis version is not the database version, `database_version`, a whole number that rises only when a stored shape changes. The commit it comes from receives the annotated tag `otis_<version>` (`CLAUDE.md`, Releases), and the release of Otis 2 is recorded in `Status.md`, Release of Otis 2.
 
 ## Update
 

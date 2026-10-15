@@ -141,7 +141,7 @@ Each button of the visuals shows the key that starts it: the letter in bold with
 
 ### Technical Configuration
 
-`Configuration → Technical Configuration` holds the API key and the prompt caching setting.
+`Configuration → Technical Configuration` holds the API key and the prompt caching setting. Its last line names the version of Otis, "Otis version" followed by the number, which belongs in a problem report.
 
 `Anthropic API Key` holds the API key in plain text, with `Test` to check and store it. The field is large enough to show a whole API key at once. `Test` is available once the field holds a value that begins with `sk-ant-`; Anthropic's answer to `Test` decides everything else.
 

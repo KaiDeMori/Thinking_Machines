@@ -26,13 +26,13 @@ The app is a TypeScript project, type-checked by `tsc` and bundled by Vite. `npm
 
 `npm run dev` starts the dev server, and `npm run preview` serves the built site. `npm run launch` builds first, then starts the dev server and opens it in a dedicated Chrome profile.
 
-Beside the app, the build emits the manual as one self-contained HTML file, `Otis_Manual.html`, with its markdown source beside it, and the dev pages under `src/dev/`; the dev server renders the manual on request. The bundle carries these libraries: the Anthropic SDK, the libraries of the markdown pipeline (Markdown rendering), and fflate, the zip library behind the Backup.
+Beside the app, the build emits the manual as one self-contained HTML file, `Otis_Manual.html`, with its markdown source beside it, and the dev pages under `src/dev/`; the dev server renders the manual on request. The build also writes `otis_server_version.json` beside `index.html` (`otis_server_version_plugin`, `src/otis_version/otis_server_version_plugin.ts`): the Otis version from `otis_client_version_VQXZKJ`, the commit hash the build was made from, and whether the working tree held uncommitted changes, read with git at build time, so the file states which commit the server runs. A release build is made from a clean commit, so the flag is false. The dev server and the tests write no such file. The bundle carries these libraries: the Anthropic SDK, the libraries of the markdown pipeline (Markdown rendering), and fflate, the zip library behind the Backup.
 
 The other scripts under `scripts/` build the favicons, the preview images for shared links, and the web fonts. They run by hand.
 
 ## Delivering an update
 
-Not implemented. An open page keeps running the version it loaded, and a new version arrives with the next load of the page.
+Not implemented. An open page keeps running the version it loaded, and a new version arrives with the next load of the page. The two numbers an update check will compare exist: the client version, `otis_client_version_VQXZKJ`, and the version the server announces in `otis_server_version.json`; nothing reads the file yet. The update check and the upgrade handler on update are decided in `Tasks/Notes/otis_2_update.md`.
 
 ## Themes
 
