@@ -495,6 +495,8 @@ describe("The pages and the router", () => {
     const stored_person_information = "Curious about everything, and fond of long walks.\n\nPrefers short answers.\n";
     for (const [page_title, markdown] of stored_pages) await write_notebook_page(page_title, markdown);
     await write_person_information(stored_person_information);
+    // A write that puts back exactly what it read leaves the stored state as it was, so the comparison at the end cannot see it; the spy records every transaction the app opens from here on and lets the real one run.
+    const transaction_spy = vi.spyOn(IDBDatabase.prototype, "transaction");
     const { mount_point } = await open_what_otis_keeps_through_router();
     const [first_page_title] = stored_pages[0];
 
@@ -512,6 +514,8 @@ describe("The pages and the router", () => {
       notebook_pages: Object.entries((await read_notebook())?.pages ?? {}),
       person_information: await read_person_information(),
     }).toEqual({ notebook_pages: stored_pages, person_information: stored_person_information });
+    // The app opened no transaction in the mode `readwrite`. The spy is restored by `vi.restoreAllMocks()` in `afterEach`.
+    expect(transaction_spy.mock.calls.filter(([, mode]) => mode === "readwrite")).toEqual([]);
   });
 });
 

@@ -12,6 +12,7 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 - A completed restore on the technical configuration reloads the page.
 - The check for stored personal data is `is_any_personal_data_stored`, which looks for emptiness only.
 - When `is_any_personal_data_stored` fails, the technical configuration is shown without the Restore a backup offer.
+- Nothing on What Otis keeps writes: the notebook and the person information are exactly as stored after folding, Show me and leaving through Home.
 
 ## Fixed actions and inline controls
 
