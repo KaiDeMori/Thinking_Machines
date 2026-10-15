@@ -73,7 +73,7 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 - When the thrown error has no HTTP status (the CORS/offline signature), `classify_request_failure` answers `request_unreachable`.
 - When the HTTP status is 401 or 403, `classify_request_failure` answers `access_rejected`.
 - When the HTTP status is 429 or 5xx, `classify_request_failure` answers `provider_transient`.
-- When the HTTP status is any other status, 400, 404, and 413 among them, `classify_request_failure` answers `request_invalid`.
+- When the HTTP status is any other status, 400, 404, and 413 among them, `classify_request_failure` answers `request_invalid`, except a 400 whose message says the prompt is too long, which it answers with `context_exhausted`.
 - The main turn (`drive_tool_loop`) resolves into a ready reply or one of the failure states, each carrying only its own payload.
 - The side-calls (`request_otis_reply` → `request_side_call`) map a refusal to their fallback.
 

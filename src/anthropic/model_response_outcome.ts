@@ -52,7 +52,12 @@ export type Request_failure_outcome =
   | ({ status: "provider_transient" } & Request_failure_payload)
   | ({ status: "request_invalid" } & Request_failure_payload);
 
-export function classify_request_failure(caught_error: unknown): Request_failure_outcome {
+// The outcome classify_model_response answers for the stop reason model_context_window_exceeded. A request the server refuses for its length resolves to the same outcome, so it carries no payload here either.
+type Context_exhausted_outcome = Extract<Model_response_outcome, { status: "context_exhausted" }>;
+
+export function classify_request_failure(
+  caught_error: unknown,
+): Request_failure_outcome | Context_exhausted_outcome {
   if (!(caught_error instanceof Anthropic.APIError) || caught_error.status == null) {
     return {
       status: "request_unreachable",
@@ -63,6 +68,10 @@ export function classify_request_failure(caught_error: unknown): Request_failure
     };
   }
   const { status: http_status, message, requestID: request_id } = caught_error;
+  // The server refuses a request whose input alone outgrows the context window before any reply begins. That is the same end of the conversation as the stop reason model_context_window_exceeded, where a reply ran out, so it is the same outcome. Every other 400 stays request_invalid.
+  if (http_status === 400 && is_prompt_too_long_message(message)) {
+    return { status: "context_exhausted" };
+  }
   const error_type = caught_error.type ?? undefined;
   return {
     status: classify_http_status(http_status),
@@ -71,6 +80,11 @@ export function classify_request_failure(caught_error: unknown): Request_failure
     ...(error_type ? { error_type } : {}),
     ...(request_id ? { request_id } : {}),
   };
+}
+
+// The server words this refusal "prompt is too long: <n> tokens > <m> maximum"; the counts differ per request, so only the phrase is matched, whatever its case.
+function is_prompt_too_long_message(message: string): boolean {
+  return message.toLowerCase().includes("prompt is too long");
 }
 
 // Every status not listed below is bucketed by its HTTP class, since 5xx is overwhelmingly the server's own fault (retryable) and anything else is ours.
