@@ -1,0 +1,71 @@
+# Conspiracy cheat sheet
+
+What the workflow-authoring skill answered, one question at a time. An entry is a question and its answer, written down only once it was understood. When an answer stops being true, delete the entry.
+
+The skill itself is about 4,500 tokens. Load it when a script needs something this sheet does not cover.
+
+## A. What is the smallest valid script?
+
+A meta block that is a pure literal, no variables, calls or interpolation. `name` and `description` are required; `phases` is optional, one entry per phase.
+
+```js
+export const meta = {
+  name: 'one_raven',
+  description: 'One agent answers one question',
+  phases: [{ title: 'Ask', detail: 'one agent' }],
+}
+
+const reply = await agent('The prompt.', {
+  label: 'ask:something',
+  phase: 'Ask',
+  model: 'opus',
+  effort: 'max',
+})
+
+return { reply }
+```
+
+- `effort` is one of `'low'`, `'medium'`, `'high'`, `'xhigh'`, `'max'`.
+- `model` is a string. The skill gives no example value. `'opus'` resolved to Opus 5.5 in a run from this seat; that is the one verified alias.
+- The skill does not say a return is required. Its own example ends with a return, and the return is what the tool hands back.
+
+## B. What can a raven do?
+
+- The skill does not list a raven's tools. The raven that answered had Read, Write, Edit, Glob, Grep, Bash, PowerShell, Skill and ToolSearch, and no Agent or Workflow tool.
+- Reading and writing files is implied, not stated. `isolation: 'worktree'` exists for agents that change files in parallel.
+- The only lever for narrowing tools is `agentType`, resolved from the same registry as the Agent tool. Whether it narrows tools is not stated.
+
+## C. How does a result come back?
+
+- Without a schema, `agent()` resolves to the final text as a string.
+- With a schema, it resolves to the validated object; on a mismatch, the model retries. The schema root is `{type: 'object', properties: {...}}`.
+- A raven that the person skipped, or that died on an API error after retries, resolves to `null`. Filter nulls before using a list of results.
+- The script's return value is the tool's result; it arrives with the completion notice.
+- On disk: the script is saved under the session directory, and `journal.jsonl` in the transcript directory holds each raven's full return value.
+
+## D. parallel() or pipeline()?
+
+- `pipeline()` is the default for multi-stage work. Each item flows through its stages as soon as the previous stage for that item is done.
+- `parallel()` is a barrier. It is right only when a stage needs all of the previous stage: a merge, an early exit on a count, a prompt that cites the other results.
+- A failed raven does not end the run. In `parallel()` it becomes `null` in the result array; in `pipeline()` the item drops to `null` and skips its remaining stages.
+- Resume with `Workflow({scriptPath, resumeFromRunId})`: the longest unchanged prefix of `agent()` calls replays from cache, everything after the first changed call runs live. A cached result can be empty.
+
+## E. What breaks a script?
+
+1. TypeScript syntax: annotations, interfaces, generics fail to parse.
+2. A meta block that is not a pure literal.
+3. `Date.now()`, `Math.random()`, `new Date()` without arguments: they throw, because they would break resume. Pass timestamps in through `args`.
+4. `args` passed as a JSON string instead of a real array or object.
+5. Nulls from skipped or failed ravens left unfiltered.
+
+Also: more than 4096 items in one call, and a budget loop without the `budget.total &&` guard.
+
+## F. How do phases work?
+
+- Declared in meta, one entry per phase, titles matched exactly. A `phase()` call with no matching meta entry gets its own group.
+- `phase('Title')` groups the following `agent()` calls. Inside `pipeline()` or `parallel()` stages, pass `phase: 'Title'` on the agent call instead, to avoid races on the global phase state.
+- In /workflows the person sees one group per phase, the labels, and `log()` lines above the tree. The person can skip a raven while the run is live.
+
+## The price of asking
+
+The raven that answered these six questions cost about 85,000 tokens and fifteen minutes. Loading the skill costs about 4,500. The sheet saves surface and mistakes, not tokens.
