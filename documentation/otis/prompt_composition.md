@@ -20,6 +20,7 @@ One conversation turn is:
   - conversation history read
   - conversation history write, on the `talked_about` turn
   - manual
+  - flow streaming
   - ruse_generator
   - realm
   - code execution
@@ -66,7 +67,7 @@ Source folder: `src/otis/`.
 
 `compose_tool_bundles` combines the tool bundles of a turn. Each bundle carries its tool definitions and, for the app's own tools, a dispatch function. Two bundles that define the same tool name are an error. Every call of a dispatched tool lands in the diagnostics log.
 
-The conversation turn carries the notebook bundle, the person-information bundle, the conversation-history read bundle, the manual bundle, the ruse_generator bundle, the realm bundle, and the native code execution tool. The `talked_about` turn adds the conversation-history write bundle.
+The conversation turn carries the notebook bundle, the person-information bundle, the conversation-history read bundle, the manual bundle, the flow streaming bundle, the ruse_generator bundle, the realm bundle, and the native code execution tool. The `talked_about` turn adds the conversation-history write bundle.
 
 Meet-Otis carries the notebook bundle, the person-information bundle, the realm bundle without the online realm, and its own `end_meeting` bundle. The other bundles belong to the conversation turn: a new person has no history yet, and the meeting is about the person.
 
@@ -93,6 +94,14 @@ Source folder: `src/otis/`.
 Every conversation turn carries the `read_otis_manual` tool. Otis reaches for it when its description makes it fitting: the person asks about the app itself, a page, a control, a setting, where something is stored, what happens when. The description says that the tool is optional. The tool is strict, takes no input, and returns the whole manual as one text.
 
 The text is `documentation/Otis_Manual.md`, imported into the build, the same file the build renders into `Otis_Manual.html`. So the document a person opens and the text Otis reads are one file. The manual is in English, whatever language the conversation is in. The tool's result reaches Otis only.
+
+## Flow streaming — a tools concern
+
+Source folder: `src/otis/`.
+
+Every conversation turn carries the flow streaming bundle, `flow_streaming_tool_bundle`: two strict tools Otis calls itself, inside one turn, to let a long text into its context window whole, without thinking about it (`documentation/Terminology.md`, Flow streaming). `flow_stream` takes a kind and a key; the kind holds `manual` alone, and the kinds to come, a notebook page by its title, a previous conversation by its id, a web page by its URL, are named in the code and not built. Its result is the manual's text, a blank line, and the koan as three lines, `no question`, `no task`, `.`, with nothing after the full stop; a text that cannot be read is said so in the result. Its description is `otis/self_flow.md`, Otis's own words, imported as a string with its heading line dropped. `flow_mantra` takes the mantra, one string, and returns the text `so`; the tool loop goes on from there. Both results reach Otis only.
+
+The witness: when a round's response carries a `flow_mantra` call, `log_flow_streaming_witness` writes one line to the browser console, `flow-streaming: PASS` or `FAIL`, with the output tokens of the model's own last sampling (`last_own_sampling_usage`) and the threshold, `flow_mantra_output_tokens_threshold`. At or below the threshold, the koan was answered without thinking. The line is for the builder's console; nothing of it reaches the person, Otis, or the diagnostics log.
 
 ## Thinking-time side-calls
 

@@ -7,6 +7,7 @@ import type {
 import type { Message_param } from "../anthropic/anthropic_types";
 import type { Usage_context } from "../anthropic/record_model_usage";
 import { read_cache_enabled, read_cache_TTL } from "../storage/technical_config_storage";
+import { log_flow_streaming_witness } from "./flow_streaming_tools";
 import { assemble_otis_prompt, type Otis_prose_layers } from "./otis_prompt_assembler";
 import { place_recall_message } from "./recall_message";
 import { compose_tool_bundles, type Tool_bundle } from "./tool_composition";
@@ -56,5 +57,6 @@ export async function run_otis_turn(
     tools,
   });
 
-  return run_tool_turn(options.api_key, request, dispatch, options.usage_context);
+  // Every round's response passes the flow-streaming witness, which writes its console line only for a round that holds a flow_mantra call.
+  return run_tool_turn(options.api_key, request, dispatch, options.usage_context, log_flow_streaming_witness);
 }

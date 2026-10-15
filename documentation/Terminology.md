@@ -134,3 +134,7 @@ The text block ahead of the person's text in a message from the person, `<messag
 ## Context window mark
 
 The text block ahead of the message timestamp on two turns of a long conversation, `<context_window>noon</context_window>` and `<context_window>dusk</context_window>`: noon when the request size of the previous turn first reached half of the model's context window, dusk when it first reached eighty percent. The request size is the one the server reported, stored on the turn as `request_tokens`. Otis reads it; the person does not see it, and nothing is ever cut or summarised.
+
+## Flow streaming
+
+Letting a long text into the context window whole, without thinking about it: the reader reads the text and then the koan, three lines, `no question`, `no task`, `.`, and answers the koan with the mantra, one token. For Otis, the two tool calls `flow_stream` and `flow_mantra` in one conversation turn, Otis's own choice to make; Otis's mantra is the candle, 🕯. The thinking about the text comes afterwards, when it is wanted.

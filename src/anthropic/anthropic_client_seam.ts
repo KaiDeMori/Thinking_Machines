@@ -177,6 +177,9 @@ export type Tool_dispatch = (tool_use: Tool_use_block) => Promise<Tool_result_pa
 
 export type Message_creator = (messages: Message_param[]) => Promise<Message>;
 
+// Called with each response of the tool loop, after it is logged and its usage recorded: a caller writes the console lines of its own tools here, so the loop itself stays tool-agnostic.
+export type Response_observer = (message: Message) => void;
+
 const max_tool_rounds = 10;
 
 const tool_turn_log = create_logger("tool-turn");
@@ -271,6 +274,7 @@ export async function run_otis_tool_turn(
   request: Message_create_params,
   dispatch: Tool_dispatch,
   usage_context?: Usage_context,
+  observe_response?: Response_observer,
 ): Promise<Otis_reply_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
   // The request throw is caught inside drive_tool_loop, so no outer catch is needed here.
@@ -292,6 +296,7 @@ export async function run_otis_tool_turn(
       }
       record_model_usage(message, { purpose: "tool_turn", ...usage_context, round });
       log_web_tool_hits(message);
+      observe_response?.(message);
       round += 1;
       return message;
     } catch (caught_error) {
@@ -323,14 +328,18 @@ function extract_all_text(message: Message): string {
     .trim();
 }
 
-// The size of the request a response answered, in tokens, as the server reported it: input_tokens, cache_read_input_tokens and cache_creation_input_tokens together, the sum the usage report also takes, since all three count toward the context window.
-// When the server ran its own tool loop inside the response (web_search, web_fetch, code_execution), `iterations` holds one entry per sampling, and the SDK documents the last iteration as the one to read the true context window size from; the sum is then taken from the model's own last sampling, never from an advisor or a compaction entry.
+// The size of the request a response answered, in tokens, as the server reported it: input_tokens, cache_read_input_tokens and cache_creation_input_tokens together, the sum the usage report also takes, since all three count toward the context window. The sum is taken from the model's own last sampling (last_own_sampling_usage).
 function request_tokens_of(usage: Usage): number {
+  const counts = last_own_sampling_usage(usage);
+  return (counts.input_tokens ?? 0) + (counts.cache_read_input_tokens ?? 0) + (counts.cache_creation_input_tokens ?? 0);
+}
+
+// The counts of the model's own last sampling in a response. When the server ran its own tool loop inside the response (web_search, web_fetch, code_execution), `iterations` holds one entry per sampling, and the SDK documents the last iteration as the one to read the true context window size from; an advisor or a compaction entry is never the model's own. Without iterations, the response's usage is that sampling's.
+export function last_own_sampling_usage(usage: Usage) {
   const own_samplings = (usage.iterations ?? []).filter(
     (iteration) => iteration.type === "message" || iteration.type === "fallback_message",
   );
-  const counts = own_samplings.at(-1) ?? usage;
-  return (counts.input_tokens ?? 0) + (counts.cache_read_input_tokens ?? 0) + (counts.cache_creation_input_tokens ?? 0);
+  return own_samplings.at(-1) ?? usage;
 }
 
 export function describe_request_failure(caught_error: unknown): string {
