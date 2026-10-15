@@ -2,6 +2,10 @@
 # Tasks
 
 
+## last modification time for  notebook pages
+
+Per-page timestamps.
+
 ## S's migration
 
 We ignore any existing installations and act as if no version of otis dio with pdf support was ever used.
