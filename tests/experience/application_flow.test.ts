@@ -19,8 +19,9 @@ import { render_technical_config_page } from "@src/pages/technical_config_page";
 import { read_active_conversation_id, set_active_conversation_id } from "@src/storage/active_conversation_id_store";
 import { create_conversation, read_all_conversations, read_conversation_by_id } from "@src/storage/conversation_store";
 import { commit_conversation_turn } from "@src/storage/conversation_turn_commit";
+import { read_notebook, write_notebook_page } from "@src/storage/notebook_store";
 import { set_onboarding_completion_flag } from "@src/storage/onboarding_completion_flag_store";
-import { read_person_information } from "@src/storage/person_information_store";
+import { read_person_information, write_person_information } from "@src/storage/person_information_store";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
 import { read_unsent_prompt, save_unsent_prompt } from "@src/storage/unsent_prompt_store";
 import { fixed_action_slot, type Fixed_action_position } from "@src/ui/fixed_actions";
@@ -407,6 +408,25 @@ function wide_column_attribute_is_set(): boolean {
   return document.documentElement.hasAttribute("data-wide-column");
 }
 
+// The page is entered through the router, so the fixed actions of its route are mounted as well; its folds are in once both stores have answered.
+async function open_what_otis_keeps_through_router(): Promise<{ mount_point: HTMLElement }> {
+  const { mount_point, navigate } = start_router();
+  navigate({ name: "what_otis_keeps" });
+  await until(
+    () => mount_point.querySelector(".what-otis-keeps__fold") !== null,
+    "the page What Otis keeps has rendered its folds",
+  );
+  return { mount_point };
+}
+
+function fold_header_titled(root: ParentNode, title: string): HTMLButtonElement {
+  const match = Array.from(root.querySelectorAll<HTMLButtonElement>(".what-otis-keeps__fold-header")).find(
+    (header) => header.querySelector(".what-otis-keeps__fold-title")?.textContent === title,
+  );
+  if (match === undefined) throw new Error(`No fold is titled "${title}".`);
+  return match;
+}
+
 describe("The pages and the router", () => {
   test("While no personal data is stored (`Terminology.md`, Personal data), the technical configuration also offers Restore a backup, so a fresh install can be restored before any API key is entered", async () => {
     const { mount_point } = await render_technical_config();
@@ -463,6 +483,34 @@ describe("The pages and the router", () => {
         (button) => button.textContent === UI_text().backup_restore.restore_from_file,
       ),
     }).toEqual({ page_is_shown: true, offers_restore: false });
+  });
+
+  test("Nothing on What Otis keeps writes: the notebook and the person information are exactly as stored after folding, Show me and leaving through Home", async () => {
+    // The pages are stored out of alphabetical order and each text ends in a line break, so a write that sorts the pages or trims a text shows in what is read back.
+    const stored_pages: [string, string][] = [
+      ["Plans for the autumn", "A walk along the coast, with the good camera.\n"],
+      ["Garden notes", "The **tomatoes** need more sun than the beans.\n\n- water on Mondays\n- compost in May\n"],
+    ];
+    const stored_person_information = "Curious about everything, and fond of long walks.\n\nPrefers short answers.\n";
+    become_onboarded_install();
+    for (const [page_title, markdown] of stored_pages) await write_notebook_page(page_title, markdown);
+    await write_person_information(stored_person_information);
+    const { mount_point } = await open_what_otis_keeps_through_router();
+    const [first_page_title] = stored_pages[0];
+
+    const first_page_header = fold_header_titled(mount_point, first_page_title);
+    first_page_header.click();
+    first_page_header.click();
+    fold_header_titled(mount_point, UI_text().what_otis_keeps.person_information_header).click();
+    button_labelled(mount_point, UI_text().what_otis_keeps.reveal_button).click();
+    button_labelled(fixed_action_slot("top_left"), UI_text().common.home).click();
+    // A write the page started on the way gets the time to land before the stores are read.
+    await let_pending_work_finish();
+
+    expect({
+      notebook_pages: Object.entries((await read_notebook())?.pages ?? {}),
+      person_information: await read_person_information(),
+    }).toEqual({ notebook_pages: stored_pages, person_information: stored_person_information });
   });
 });
 

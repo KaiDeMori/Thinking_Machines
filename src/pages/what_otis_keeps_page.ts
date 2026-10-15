@@ -1,7 +1,9 @@
 import "../styles/what_otis_keeps_page.css";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
 import { render_markdown_to_safe_html } from "../markdown/render_markdown";
-import { read_notebook } from "../storage/notebook_store";
+import { notebooks_store_name } from "../storage/indexed_db";
+import { put_record } from "../storage/seam/database_seam";
+import { read_notebook, validate_stored_notebook } from "../storage/notebook_store";
 import { read_person_information } from "../storage/person_information_store";
 
 /** Shows the person what Otis keeps about them, the notebook and the person information. The page reads both and writes nothing. */
@@ -33,6 +35,11 @@ async function fill_sections(
   text: UI_strings,
 ): Promise<void> {
   const [notebook, person_information] = await Promise.all([read_notebook(), read_person_information()]);
+  // THROWAWAY BREAK 4: a put of the notebook after the read, with the very value that was read.
+  if (notebook !== null) {
+    await put_record({ store_name: notebooks_store_name, record: notebook, validate: validate_stored_notebook });
+    console.log("BREAK 4: the identical put of the notebook has landed");
+  }
 
   const pages = Object.entries(notebook?.pages ?? {});
   if (pages.length === 0) {
