@@ -3,7 +3,6 @@ import "../styles/technical_config_page.css";
 import type { Navigate } from "../app_router";
 import { verify_api_key_connection } from "../anthropic/anthropic_client_seam";
 import {
-  anthropic_API_key_length,
   check_API_key_input,
   is_well_formed_anthropic_api_key,
   type API_key_check,
@@ -165,8 +164,6 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
         return text.technical_config.check_message_OpenAI_API_key;
       case "not_Anthropic_API_key":
         return text.technical_config.check_message_not_Anthropic_API_key;
-      case "wrong_length":
-        return text.technical_config.check_message_wrong_length(anthropic_API_key_length);
       default:
         return null;
     }

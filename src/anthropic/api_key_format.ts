@@ -1,5 +1,4 @@
 export const anthropic_API_key_prefix = "sk-ant-";
-export const anthropic_API_key_length = 108;
 
 // "T3BlbkFJ" is "OpenAI" in base64; secret scanners recognise an OpenAI API key by it.
 const OpenAI_API_key_prefixes = ["sk-proj-", "sk-svcacct-", "sk-admin-"];
@@ -10,10 +9,9 @@ export type API_key_check =
   | "leading_part_of_prefix"
   | "OpenAI_API_key"
   | "not_Anthropic_API_key"
-  | "wrong_length"
   | "well_formed";
 
-// The checks name only what copying the key again can fix: an API key of another provider, a value that is no Anthropic API key, or a missing or surplus character. Anthropic's answer to Test decides everything else, so no check names a kind of Anthropic API key.
+// The checks name only what copying the key again can fix: an API key of another provider or a value that is no Anthropic API key. Anthropic's answer to Test decides everything else, so no check names a kind of Anthropic API key or a length.
 export function check_API_key_input(content: string): API_key_check {
   const trimmed = content.trim();
   if (trimmed === "") return "empty";
@@ -21,7 +19,6 @@ export function check_API_key_input(content: string): API_key_check {
   if (!trimmed.startsWith(anthropic_API_key_prefix)) {
     return is_OpenAI_API_key(trimmed) ? "OpenAI_API_key" : "not_Anthropic_API_key";
   }
-  if (trimmed.length !== anthropic_API_key_length) return "wrong_length";
   return "well_formed";
 }
 

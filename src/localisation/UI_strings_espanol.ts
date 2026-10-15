@@ -190,8 +190,6 @@ export const UI_strings_espanol = {
       "Anthropic empiezan por sk-ant-.",
     check_message_not_Anthropic_API_key:
       "Esta no es una clave de API de Anthropic. Las claves de API de Anthropic empiezan por sk-ant-.",
-    check_message_wrong_length: (expected_length) =>
-      `La clave de API tiene una longitud incorrecta. Una clave de API de Anthropic tiene ${expected_length} caracteres. Asegúrate de copiar todos los caracteres.`,
     connection_failed: (detail) => `La conexión ha fallado. ${detail}`,
     caching_heading: "Caché",
     cache_label: "Caché de prompts",

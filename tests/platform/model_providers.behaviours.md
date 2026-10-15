@@ -12,7 +12,7 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 - The stable-prefix marker is a per-block marker on the last `system` block, a recovery point behind the system prompt and tools, shared by every conversation whose tools and system prose are byte-identical.
 - The travelling marker is the top-level `cache_control` field.
 - The CORS/offline signature is a missing HTTP status.
-- `well_formed` is the prefix `sk-ant-` and 108 characters.
+- `well_formed` is the trimmed content that starts with the prefix `sk-ant-` and is longer than the prefix.
 - A confirmed-invalid API key is HTTP 401 alone.
 - The API key removal flag is `otis_dio_API_key_removal_flag`.
 
@@ -91,7 +91,7 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 
 - The API key lives in localStorage, `otis_dio_anthropic_api_key`.
 - The API key is per-install.
-- On every change, `check_API_key_input` sorts the trimmed content into `empty`, `leading_part_of_prefix`, `OpenAI_API_key`, `not_Anthropic_API_key`, `wrong_length`, or `well_formed`.
+- On every change, `check_API_key_input` sorts the trimmed content into `empty`, `leading_part_of_prefix`, `OpenAI_API_key`, `not_Anthropic_API_key`, or `well_formed`.
 - The connection test resolves into a `Connection_test_outcome`: `connection_ok` when the catalog holds the selected Otis model and `auxiliary_model`, `models_missing` with the exact `missing_model_ids` when either is not present, `invalid_api_key` on HTTP 401, and `request_failed` on any other HTTP failure.
 - A confirmed-invalid API key is removed by `request_otis_reply`, by the message creator inside `run_otis_tool_turn`, and by `call_model`.
 - On HTTP 401, and only while the stored entry holds the API key the failed request was made with, `remove_confirmed_invalid_API_key` removes the entry with `clear_stored_api_key` and shows the native alert `technical_config.API_key_removed_alert` in the interface language; every other failure, HTTP 403 included, removes nothing: the stored API key stays in place.

@@ -38,7 +38,6 @@ import type {
   Usage,
 } from "@src/anthropic/anthropic_types";
 import {
-  anthropic_API_key_length,
   anthropic_API_key_prefix,
   check_API_key_input,
   type API_key_check,
@@ -229,8 +228,10 @@ const unexpected_dispatch: Tool_dispatch = async () => {
 
 const accepting_dispatch: Tool_dispatch = async () => ({ text: "A tool result.", is_error: false });
 
+const fake_API_key_length = 108;
+
 function well_formed_API_key(marker: string): string {
-  return anthropic_API_key_prefix + marker.padEnd(anthropic_API_key_length - anthropic_API_key_prefix.length, "x");
+  return anthropic_API_key_prefix + marker.padEnd(fake_API_key_length - anthropic_API_key_prefix.length, "x");
 }
 
 const person_API_key = well_formed_API_key("person");
@@ -1249,7 +1250,6 @@ const input_samples: Record<API_key_check, string> = {
   leading_part_of_prefix: "sk-a",
   OpenAI_API_key: `sk-proj-${"a".repeat(40)}`,
   not_Anthropic_API_key: "this-is-not-an-anthropic-key",
-  wrong_length: `${anthropic_API_key_prefix}too-short`,
   well_formed: well_formed_API_key("sample"),
 };
 
@@ -1281,14 +1281,15 @@ describe("API key and cost", () => {
     expect({
       ...Object.fromEntries(Object.entries(input_samples).map(([check, input]) => [check, check_API_key_input(input)])),
       padded_well_formed: check_API_key_input(`\n  ${input_samples.well_formed}\t `),
+      well_formed_of_106_characters: check_API_key_input(`${anthropic_API_key_prefix}usr-`.padEnd(106, "x")),
     }).toEqual({
       empty: "empty",
       leading_part_of_prefix: "leading_part_of_prefix",
       OpenAI_API_key: "OpenAI_API_key",
       not_Anthropic_API_key: "not_Anthropic_API_key",
-      wrong_length: "wrong_length",
       well_formed: "well_formed",
       padded_well_formed: "well_formed",
+      well_formed_of_106_characters: "well_formed",
     });
   });
 

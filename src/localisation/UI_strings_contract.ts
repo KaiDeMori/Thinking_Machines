@@ -158,7 +158,6 @@ export interface UI_strings {
     API_key_removal_notice: string;
     check_message_OpenAI_API_key: string;
     check_message_not_Anthropic_API_key: string;
-    check_message_wrong_length: (expected_length: number) => string;
     connection_failed: (detail: string) => string;
     caching_heading: string;
     cache_label: string;

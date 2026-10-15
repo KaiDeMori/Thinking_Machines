@@ -191,8 +191,6 @@ export const UI_strings_deutsch = {
     check_message_OpenAI_API_key:
       "Das ist ein OpenAI-API-Key. Dieses Feld braucht einen Anthropic-API-Key. Anthropic-API-Keys beginnen mit sk-ant-.",
     check_message_not_Anthropic_API_key: "Das ist kein Anthropic-API-Key. Anthropic-API-Keys beginnen mit sk-ant-.",
-    check_message_wrong_length: (expected_length) =>
-      `Der API-Key hat die falsche Länge. Ein Anthropic-API-Key hat ${expected_length} Zeichen. Achte darauf, alle Zeichen zu kopieren.`,
     connection_failed: (detail) => `Verbindung fehlgeschlagen. ${detail}`,
     caching_heading: "Caching",
     cache_label: "Prompt-Caching",

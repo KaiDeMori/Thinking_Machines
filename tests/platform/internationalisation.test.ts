@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 
 import type { Message, Message_create_params } from "@src/anthropic/anthropic_types";
-import { anthropic_API_key_length, anthropic_API_key_prefix } from "@src/anthropic/api_key_format";
+import { anthropic_API_key_prefix } from "@src/anthropic/api_key_format";
 import { create_navigate, type Navigate } from "@src/app_router";
 import sort_proposal_instruction from "@src/conversation_history/prompts/sort_proposal_instruction.md?raw";
 import { run_sort_conversation_flow } from "@src/conversation_history/sort_conversation_flow";
@@ -64,8 +64,9 @@ vi.mock("@anthropic-ai/sdk", async (import_original) => {
 // The development build waits five seconds after every turn, which no behaviour here depends on.
 vi.mock("@src/dev/artificial_thinking_delay", () => ({ apply_artificial_thinking_delay: async () => {} }));
 
+const fake_API_key_length = 108;
 const well_formed_api_key =
-  anthropic_API_key_prefix + "k".repeat(anthropic_API_key_length - anthropic_API_key_prefix.length);
+  anthropic_API_key_prefix + "k".repeat(fake_API_key_length - anthropic_API_key_prefix.length);
 
 const catalog_of: Record<Locale_id, UI_strings> = {
   english: UI_strings_english,

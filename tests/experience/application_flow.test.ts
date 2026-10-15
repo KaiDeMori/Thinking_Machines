@@ -3,7 +3,7 @@ import { IDBFactory } from "fake-indexeddb";
 
 import { run_otis_tool_turn, type Otis_reply_outcome, type Tool_dispatch } from "@src/anthropic/anthropic_client_seam";
 import type { Message_param, Tool_use_block } from "@src/anthropic/anthropic_types";
-import { anthropic_API_key_length, anthropic_API_key_prefix } from "@src/anthropic/api_key_format";
+import { anthropic_API_key_prefix } from "@src/anthropic/api_key_format";
 import { create_navigate, type Navigate, type Route } from "@src/app_router";
 import { build_backup_archive } from "@src/backup/backup_archive";
 import { is_any_personal_data_stored } from "@src/backup/personal_data_check";
@@ -50,8 +50,9 @@ const fixed_action_positions: readonly Fixed_action_position[] = [
   "bottom_right",
 ];
 
+const fake_API_key_length = 108;
 const well_formed_API_key =
-  anthropic_API_key_prefix + "x".repeat(anthropic_API_key_length - anthropic_API_key_prefix.length);
+  anthropic_API_key_prefix + "x".repeat(fake_API_key_length - anthropic_API_key_prefix.length);
 
 const autosave_idle_milliseconds = 1000;
 
