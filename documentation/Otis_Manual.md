@@ -143,13 +143,12 @@ Each button of the visuals shows the key that starts it: the letter in bold with
 
 `Configuration → Technical Configuration` holds the API key and the prompt caching setting.
 
-`Anthropic API Key` holds the API key in plain text, with `Test` to check and store it. The field is large enough to show a whole API key at once. `Test` is available once the field holds a value that begins with `sk-ant-` and has 108 characters; Anthropic's answer to `Test` decides everything else.
+`Anthropic API Key` holds the API key in plain text, with `Test` to check and store it. The field is large enough to show a whole API key at once. `Test` is available once the field holds a value that begins with `sk-ant-`; Anthropic's answer to `Test` decides everything else.
 
 While the field holds something else, a sentence under it names the problem:
 
 - "This is an OpenAI API key. This field needs an Anthropic API key. Anthropic API keys start with sk-ant-."
 - "This is not an Anthropic API key. Anthropic API keys start with sk-ant-."
-- "The API key has the wrong length. An Anthropic API key has 108 characters. Make sure you copy all characters."
 
 While the field holds only the first characters of `sk-ant-`, nothing is shown.
 

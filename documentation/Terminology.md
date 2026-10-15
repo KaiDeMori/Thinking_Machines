@@ -126,3 +126,11 @@ The arrival of a new release in a browser that runs an older one: the client ver
 ## Storage prefix, `otis_dio_`
 
 The prefix of every IndexedDB database name and every localStorage key of Otis 2.
+
+## Message timestamp
+
+The text block ahead of the person's text in a message from the person, `<message_timestamp>2026-10-15T00:19+02:00</message_timestamp>`: the browser's local time when the message was sent, to the minute, with the UTC offset. Otis reads it; the person does not see it.
+
+## Context window mark
+
+The text block ahead of the message timestamp on two turns of a long conversation, `<context_window>noon</context_window>` and `<context_window>dusk</context_window>`: noon when the request size of the previous turn first reached half of the model's context window, dusk when it first reached eighty percent. The request size is the one the server reported, stored on the turn as `request_tokens`. Otis reads it; the person does not see it, and nothing is ever cut or summarised.
