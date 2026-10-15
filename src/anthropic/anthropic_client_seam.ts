@@ -10,6 +10,7 @@ import type {
   Text_block,
   Tool_result_block_param,
   Tool_use_block,
+  Usage,
 } from "./anthropic_types";
 import {
   interpret_connection_failure,
@@ -67,7 +68,7 @@ export interface Tool_call_entry {
 }
 
 // The main turn resolves into exactly one of these: a ready reply, or one of the failure states below. The tier-1 request failures reuse Request_failure_outcome's payload verbatim.
-// On the ready reply, `messages` carries the turn's own contribution — everything appended beyond the replayed prefix it was handed — so a caller can persist the verbatim wire transcript, and `message_id` is the terminal response's own id.
+// On the ready reply, `messages` carries the turn's own contribution — everything appended beyond the replayed prefix it was handed — so a caller can persist the verbatim wire transcript, and `message_id` is the terminal response's own id. `request_tokens` is the size of the request that produced the reply, as the terminal response's usage reports it (request_tokens_of), and is absent when that response carried no usage.
 export type Otis_reply_outcome =
   | {
       status: "reply_ready";
@@ -75,6 +76,7 @@ export type Otis_reply_outcome =
       entries: Tool_call_entry[];
       messages: Message_param[];
       message_id: string;
+      request_tokens?: number;
     }
   | {
       status: "reply_truncated";
@@ -206,7 +208,14 @@ export async function drive_tool_loop(
         return { status: "reply_empty", content_block_types: message.content.map((block) => block.type) };
       }
       messages.push({ role: "assistant", content: message.content });
-      return { status: "reply_ready", reply_text, entries, messages: own_contribution(), message_id: message.id };
+      return {
+        status: "reply_ready",
+        reply_text,
+        entries,
+        messages: own_contribution(),
+        message_id: message.id,
+        ...(message.usage ? { request_tokens: request_tokens_of(message.usage) } : {}),
+      };
     }
     if (classified.status === "refused") {
       return {
@@ -312,6 +321,16 @@ function extract_all_text(message: Message): string {
     .map((block) => block.text)
     .join("\n")
     .trim();
+}
+
+// The size of the request a response answered, in tokens, as the server reported it: input_tokens, cache_read_input_tokens and cache_creation_input_tokens together, the sum the usage report also takes, since all three count toward the context window.
+// When the server ran its own tool loop inside the response (web_search, web_fetch, code_execution), `iterations` holds one entry per sampling, and the SDK documents the last iteration as the one to read the true context window size from; the sum is then taken from the model's own last sampling, never from an advisor or a compaction entry.
+function request_tokens_of(usage: Usage): number {
+  const own_samplings = (usage.iterations ?? []).filter(
+    (iteration) => iteration.type === "message" || iteration.type === "fallback_message",
+  );
+  const counts = own_samplings.at(-1) ?? usage;
+  return (counts.input_tokens ?? 0) + (counts.cache_read_input_tokens ?? 0) + (counts.cache_creation_input_tokens ?? 0);
 }
 
 export function describe_request_failure(caught_error: unknown): string {

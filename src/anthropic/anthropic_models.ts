@@ -42,6 +42,17 @@ export const selectable_otis_model_ids: readonly Online_model_id[] = [
 ];
 
 /**
+ * The context window of each selectable Otis model, in tokens, edited by hand.
+ * Each value is the "Context window: 1M tokens" of the model's page, read on 2026-10-15: https://platform.claude.com/docs/en/models/sonnet-5/overview, https://platform.claude.com/docs/en/models/opus-5/overview, https://platform.claude.com/docs/en/models/fable-5-1/overview.
+ * Keyed by the whole Online_model_id union, so a model added to the union without its window fails the typecheck.
+ */
+export const context_window_tokens_by_otis_model: Readonly<Record<Online_model_id, number>> = {
+  "claude-sonnet-5": 1_000_000,
+  "claude-opus-5": 1_000_000,
+  "claude-fable-5-1": 1_000_000,
+};
+
+/**
  * Toggle switch for the online-tools capability (server-side web_search / web_fetch) — edited by
  * hand, not exposed in the UI. Gates whether the online realm's tool specs are ever composed into
  * the main turn.

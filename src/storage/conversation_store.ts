@@ -23,6 +23,7 @@ import {
   expect_object,
   expect_one_of,
   expect_optional_non_empty_string,
+  expect_optional_number,
   expect_optional_string,
   expect_string,
   join_field_path,
@@ -40,6 +41,8 @@ export interface Stored_turn {
   // The verbatim wire transcript this turn contributes — the user's message plus everything exchanged with the model — and the terminal response's own id. Read during replay, the tool-result side table join, and the UI's transcript-derived rendering.
   messages: Message_param[];
   message_id: string;
+  // The size of the request that produced the reply, in tokens, as the server reported it in the terminal response's usage. Read to place the context window marks (crossed_context_window_mark). Absent when the response carried no usage, and on a turn stored without it, such as one converted from an Otis 1 Backup.
+  request_tokens?: number;
 }
 
 export interface Stored_conversation {
@@ -66,6 +69,10 @@ const turn_statuses: readonly Stored_turn["turn_status"][] = ["ready_to_reveal",
 
 export const validate_stored_turn: Record_validator<Stored_turn> = (value, field_path_prefix = "") => {
   const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
+  const request_tokens = expect_optional_number(
+    record.request_tokens,
+    join_field_path(field_path_prefix, "request_tokens"),
+  );
   return {
     turn_id: expect_non_empty_string(record.turn_id, join_field_path(field_path_prefix, "turn_id")),
     intent_id: expect_non_empty_string(record.intent_id, join_field_path(field_path_prefix, "intent_id")),
@@ -74,6 +81,8 @@ export const validate_stored_turn: Record_validator<Stored_turn> = (value, field
     created_at: expect_non_empty_string(record.created_at, join_field_path(field_path_prefix, "created_at")),
     messages: expect_array(record.messages, join_field_path(field_path_prefix, "messages")) as Message_param[],
     message_id: expect_string(record.message_id, join_field_path(field_path_prefix, "message_id")),
+    // Added only when the stored turn carries it, for the reason validate_stored_conversation gives for its optional fields.
+    ...(request_tokens === undefined ? {} : { request_tokens }),
   };
 };
 

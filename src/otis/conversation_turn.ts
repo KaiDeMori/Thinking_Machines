@@ -1,6 +1,7 @@
 import { describe_reply_failure, type Otis_reply_outcome } from "../anthropic/anthropic_client_seam";
 import {
   code_execution_native_tools,
+  context_window_tokens_by_otis_model,
   otis_model_max_tokens,
   otis_thinking_type,
 } from "../anthropic/anthropic_models";
@@ -20,6 +21,11 @@ import { otis_character_layer, otis_notebook_stance_layer, type Available_intent
 import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
 import { escape_on_screen_markers } from "./on_screen";
 import { render_message_timestamp_block } from "./message_timestamp";
+import {
+  crossed_context_window_mark,
+  render_context_window_block,
+  type Context_window_mark,
+} from "./context_window_mark";
 import { to_reply_failure, type Reply_failure } from "./system_notices";
 import { otis_tool_bundles } from "./tool_composition";
 import { create_turn_write_set } from "./turn_write_set";
@@ -137,7 +143,12 @@ async function run_conversation_turn(parts: {
       user_prompt: parts.user_prompt,
     });
 
-    const new_user_message = compose_new_user_message(parts.user_prompt, sent_at);
+    // Computed from the sizes stored on the turns alone, against the window of the model this turn runs on; the mark rides the stored transcript like the timestamp, so it replays.
+    const context_window_mark = crossed_context_window_mark(
+      conversation.turns.map((turn) => turn.request_tokens),
+      context_window_tokens_by_otis_model[selected_model],
+    );
+    const new_user_message = compose_new_user_message(parts.user_prompt, sent_at, context_window_mark);
 
     let outcome: Otis_reply_outcome;
     let recall_message: Message_param | null = null;
@@ -194,6 +205,7 @@ async function run_conversation_turn(parts: {
       created_at,
       messages: compose_turn_transcript(recall_message, new_user_message, outcome),
       message_id: outcome.message_id,
+      ...(outcome.request_tokens === undefined ? {} : { request_tokens: outcome.request_tokens }),
     };
     await commit_conversation_turn({
       conversation_id: parts.conversation_id,
@@ -238,8 +250,19 @@ export function compose_turn_transcript(
   ];
 }
 
-// Escaped so no stray <on_screen> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries the prompt, behind the block that stamps the time it was sent.
-export function compose_new_user_message(new_user_prompt: string, sent_at: Date): Message_param {
+// Escaped so no stray <on_screen> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries the prompt, behind the block that stamps the time it was sent, and that block behind the context window block when the newest turn crossed a mark. Meet-Otis passes no mark.
+export function compose_new_user_message(
+  new_user_prompt: string,
+  sent_at: Date,
+  context_window_mark: Context_window_mark | null = null,
+): Message_param {
   const prompt = escape_on_screen_markers(new_user_prompt);
-  return { role: "user", content: [render_message_timestamp_block(sent_at), { type: "text", text: prompt }] };
+  return {
+    role: "user",
+    content: [
+      ...(context_window_mark === null ? [] : [render_context_window_block(context_window_mark)]),
+      render_message_timestamp_block(sent_at),
+      { type: "text", text: prompt },
+    ],
+  };
 }
