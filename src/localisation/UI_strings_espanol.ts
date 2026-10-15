@@ -27,6 +27,7 @@ export const UI_strings_espanol = {
     appearance: "Apariencia",
     technical_config: "Configuración técnica",
     backup_restore: "Copia de seguridad y restauración",
+    what_otis_keeps: "Lo que Otis guarda",
     reread_intro: "Volver a leer la introducción",
     manual: "Manual",
     diagnostics_log: "Registro de diagnóstico",
@@ -72,6 +73,16 @@ export const UI_strings_espanol = {
     },
     otis_1_notice_conversation_intent: (name, intent_question) =>
       `${name}: continúa desde «${intent_question}», porque su pregunta inicial ya no existe.`,
+  },
+  what_otis_keeps: {
+    page_heading: "Lo que Otis guarda",
+    explanation: "Otis guarda dos cosas sobre ti: el cuaderno, un conjunto de páginas con nombre, y la información de la persona, la descripción que Otis hace de ti.",
+    notebook_empty: "El cuaderno está vacío.",
+    notebook_page_empty: "Esta página está vacía.",
+    person_information_header: "Lo que Otis piensa de ti",
+    person_information_warning: "Así es como Otis te describe para sí mismo. ¿Seguro que quieres leerlo?",
+    reveal_button: "Muéstramelo",
+    person_information_empty: "La información de la persona está vacía.",
   },
   thinking_visuals: {
     blank_screen_color: "Cambiar el color",

@@ -1,0 +1,68 @@
+/* What Otis keeps: the notebook's pages and the person information, each behind a fold that looks like a category fold of the shelf on Home (`home.css`).
+   The page keeps the reading column. */
+
+/* The person information stands apart from the notebook, so its fold does not read as one more page. */
+.what-otis-keeps__person-information {
+  margin-top: var(--space-lg);
+}
+
+.what-otis-keeps__fold + .what-otis-keeps__fold {
+  margin-top: var(--space-sm);
+}
+
+/* The shelf's category header: no surface at rest, the hover surface alone marks it.
+   A title that may not fit is one line cut with an ellipsis, and the header's tooltip carries the whole of it. */
+.what-otis-keeps__fold-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  background: transparent;
+  border: 0;
+  font-weight: 600;
+  text-align: left;
+}
+
+.what-otis-keeps__fold-marker {
+  flex: none;
+  transition: transform 120ms ease;
+}
+
+.what-otis-keeps__fold-header[data-folded] .what-otis-keeps__fold-marker {
+  transform: rotate(-90deg);
+}
+
+.what-otis-keeps__fold-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Inset by the header's padding, so the text starts under the marker, as the shelf's rows do. */
+.what-otis-keeps__fold-body {
+  padding: var(--space-xs) var(--space-sm) 0;
+}
+
+.what-otis-keeps__fold-body > .otis-reply {
+  margin: 0 0 var(--space-md);
+}
+
+.what-otis-keeps__empty-line {
+  color: var(--color-ink-soft);
+}
+
+/* Show me looks as it does at the reveal on the Conversation page. */
+.what-otis-keeps__reveal {
+  color: var(--color-accent-ink);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.what-otis-keeps__reveal:hover:not(:disabled) {
+  background: var(--color-accent);
+  opacity: 0.9;
+}

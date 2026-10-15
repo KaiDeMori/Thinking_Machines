@@ -22,6 +22,7 @@ export interface UI_strings {
     appearance: string;
     technical_config: string;
     backup_restore: string;
+    what_otis_keeps: string;
     reread_intro: string;
     manual: string;
     diagnostics_log: string;
@@ -49,6 +50,16 @@ export interface UI_strings {
     otis_1_notice_unsent_draft: (draft: string) => string;
     otis_1_notice_conversation_turns: (name: string, never_answered: number, failed: number) => string;
     otis_1_notice_conversation_intent: (name: string, intent_question: string) => string;
+  };
+  what_otis_keeps: {
+    page_heading: string;
+    explanation: string;
+    notebook_empty: string;
+    notebook_page_empty: string;
+    person_information_header: string;
+    person_information_warning: string;
+    reveal_button: string;
+    person_information_empty: string;
   };
   thinking_visuals: {
     blank_screen_color: string;

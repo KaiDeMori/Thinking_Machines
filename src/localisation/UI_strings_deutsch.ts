@@ -27,6 +27,7 @@ export const UI_strings_deutsch = {
     appearance: "Darstellung",
     technical_config: "Technische Konfiguration",
     backup_restore: "Backup und Wiederherstellung",
+    what_otis_keeps: "Was Otis aufbewahrt",
     reread_intro: "Einführung erneut lesen",
     manual: "Handbuch",
     diagnostics_log: "Diagnose-Log",
@@ -74,6 +75,16 @@ export const UI_strings_deutsch = {
     },
     otis_1_notice_conversation_intent: (name, intent_question) =>
       `${name}: wird unter „${intent_question}“ fortgesetzt, da die eigene Startfrage nicht mehr existiert.`,
+  },
+  what_otis_keeps: {
+    page_heading: "Was Otis aufbewahrt",
+    explanation: "Otis bewahrt zwei Dinge über dich auf: das Notizbuch, eine Sammlung benannter Seiten, und die Personeninformation, seine Beschreibung von dir.",
+    notebook_empty: "Das Notizbuch ist leer.",
+    notebook_page_empty: "Diese Seite ist leer.",
+    person_information_header: "Was Otis von dir hält",
+    person_information_warning: "So beschreibt Otis dich für sich selbst. Bist du sicher, dass du es lesen möchtest?",
+    reveal_button: "Beschreibung zeigen",
+    person_information_empty: "Die Personeninformation ist leer.",
   },
   thinking_visuals: {
     blank_screen_color: "Farbe ändern",

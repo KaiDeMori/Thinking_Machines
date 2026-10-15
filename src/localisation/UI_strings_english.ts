@@ -27,6 +27,7 @@ export const UI_strings_english = {
     appearance: "Appearance",
     technical_config: "Technical Configuration",
     backup_restore: "Backup and restore",
+    what_otis_keeps: "What Otis keeps",
     reread_intro: "Re-read the intro",
     manual: "Manual",
     diagnostics_log: "Diagnostics log",
@@ -71,6 +72,16 @@ export const UI_strings_english = {
     },
     otis_1_notice_conversation_intent: (name, intent_question) =>
       `${name}: continues from “${intent_question}”, since its own starting question is gone.`,
+  },
+  what_otis_keeps: {
+    page_heading: "What Otis keeps",
+    explanation: "Otis keeps two things about you: the notebook, a set of named pages, and the person information, Otis's description of you.",
+    notebook_empty: "The notebook is empty.",
+    notebook_page_empty: "This page is empty.",
+    person_information_header: "What Otis thinks of you",
+    person_information_warning: "This is how Otis describes you to itself. Are you sure you want to read it?",
+    reveal_button: "Show me",
+    person_information_empty: "The person information is empty.",
   },
   thinking_visuals: {
     blank_screen_color: "Change the colour",

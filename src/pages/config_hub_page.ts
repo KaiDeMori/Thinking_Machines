@@ -26,6 +26,11 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
   backup_restore_button.textContent = text.config_hub.backup_restore;
   backup_restore_button.addEventListener("click", () => navigate({ name: "backup_restore" }));
 
+  const what_otis_keeps_button = document.createElement("button");
+  what_otis_keeps_button.type = "button";
+  what_otis_keeps_button.textContent = text.config_hub.what_otis_keeps;
+  what_otis_keeps_button.addEventListener("click", () => navigate({ name: "what_otis_keeps" }));
+
   const reread_intro_button = document.createElement("button");
   reread_intro_button.type = "button";
   reread_intro_button.textContent = text.config_hub.reread_intro;
@@ -50,6 +55,7 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
     appearance_button,
     technical_config_button,
     backup_restore_button,
+    what_otis_keeps_button,
     reread_intro_button,
     manual_link,
     diagnostics_log_button,
