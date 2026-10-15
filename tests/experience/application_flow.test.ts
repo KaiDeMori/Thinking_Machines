@@ -410,6 +410,7 @@ function wide_column_attribute_is_set(): boolean {
 
 // The page is entered through the router, so the fixed actions of its route are mounted as well; its folds are in once both stores have answered.
 async function open_what_otis_keeps_through_router(): Promise<{ mount_point: HTMLElement }> {
+  become_onboarded_install();
   const { mount_point, navigate } = start_router();
   navigate({ name: "what_otis_keeps" });
   await until(
@@ -492,12 +493,12 @@ describe("The pages and the router", () => {
       ["Garden notes", "The **tomatoes** need more sun than the beans.\n\n- water on Mondays\n- compost in May\n"],
     ];
     const stored_person_information = "Curious about everything, and fond of long walks.\n\nPrefers short answers.\n";
-    become_onboarded_install();
     for (const [page_title, markdown] of stored_pages) await write_notebook_page(page_title, markdown);
     await write_person_information(stored_person_information);
     const { mount_point } = await open_what_otis_keeps_through_router();
     const [first_page_title] = stored_pages[0];
 
+    // One notebook fold is opened and closed, the person information's fold is opened and Show me is pressed, and the person leaves through Home.
     const first_page_header = fold_header_titled(mount_point, first_page_title);
     first_page_header.click();
     first_page_header.click();
