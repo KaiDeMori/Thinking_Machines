@@ -23,11 +23,6 @@ Not sure if that should be a realm or a tool.
 Otis does not like to keep secrets from the user and the old state (a few days ago, different "version") clearly gave Otis that impression.
 
 
-# Check framing in german
-(and possibly en and es too)
-
-"Meine Gedanken sind bereit" vs "Deine Gedanken sind bereit
-
 # Easter Egg awareness
 
 Otis needs an Easter Egg awareness (clouds in the sky editor and custom themes).

@@ -28,12 +28,8 @@ One reasoning behind this is: We already know the user wants to "think about stu
 So it seems reasonable to assume that situations will come up along the lines of: "So what **is** thinking then?" or "How can i think better?". which usually present a massive problem to answer for any decent agent 😉
 But since we already know that the user wants to think, we might as well encourage it by at least telling them that this is "an actual thing" that can be studied, trained, etc. pp.
 
-## flow-streaming
-otis should should know about this ability.
 
-## magnifier glass
-one of our finest.
-and we have canvas!
+
 
 ## Intent ideas
 
@@ -43,29 +39,7 @@ How about a simple "I want to talk about me" intent button?
 This would give otis a good way to get more information about the person (although that of course is not the intent of the following conversation, but more of an inevitable side effect).
 But it might also play into that old human vanity of "linking to talk about oneself".
 
-## glyph noema
-and access to current theme (ro)
 
-## button safe zone (margin)
-
-a margin around the fixed buttons like home. prevents accidentally clicking a button that is behidn it.
-makes it also more clear visually.
-
-## <>insert correct grammar word thing<>
-
-waiting_for_otis_line: "Otis is gathering its thoughts…",
-i dont like the "its".
-
-## capitalization
-
-otis currently tries to mimic the writing style of the person.
-Not sure how to handle this.
-Ideally, otis would answer in correct spelling.
-a deviation from correct spelling should be discussed (what does the person need/want).
-Example: lilly types words howver she wants, but learns the correct ones by reading them.
-
-## "Sort conversation"
-hard semantic crash 💥
 
 # The chat
 
