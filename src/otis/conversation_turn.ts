@@ -171,7 +171,7 @@ async function run_conversation_turn(parts: {
           ...otis_tool_bundles(write_set),
           conversation_history_read_tool_bundle(parts.conversation_id, write_set),
           otis_manual_tool_bundle,
-          flow_streaming_tool_bundle,
+          flow_streaming_tool_bundle(parts.conversation_id, write_set),
           ...history_write_bundles,
           ruse_generator_tool_bundle(parts.api_key),
           realm_tool_bundle,

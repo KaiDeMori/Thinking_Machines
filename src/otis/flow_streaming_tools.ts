@@ -1,14 +1,19 @@
 import self_flow_source from "../../otis/self_flow.md?raw";
 import { last_own_sampling_usage, type Text_tool_result } from "../anthropic/anthropic_client_seam";
 import type { Message, Tool, Tool_use_block } from "../anthropic/anthropic_types";
+import {
+  conversation_history_read_tool_name,
+  evaluate_conversation_history_read_tool,
+} from "../conversation_history/conversation_history_read_tools";
 import { evaluate_read_otis_manual } from "./otis_manual_tool";
 import type { Tool_bundle } from "./tool_composition";
+import type { Turn_write_set } from "./turn_write_set";
 
 export const flow_stream_tool_name = "flow_stream";
 export const flow_mantra_tool_name = "flow_mantra";
 
-// The kinds of text flow_stream lets in whole. The manual has no key. Decided and not built: notebook_page, keyed by a page title; conversation, keyed by a conversation id; web_page, keyed by a URL. A kind is added to this list and to evaluate_flow_stream, and the call keeps its shape.
-export const flow_stream_kinds = ["manual"] as const;
+// The kinds of text flow_stream lets in whole. The manual has no key, a notebook_page is keyed by its title, a conversation by its conversation_id. Decided and not built: web_page, keyed by a URL. A kind is added to this list and to evaluate_flow_stream, and the call keeps its shape.
+export const flow_stream_kinds = ["manual", "notebook_page", "conversation"] as const;
 
 // The koan closes a flow_stream result, three lines below a blank line.
 export const flow_streaming_koan = "no question\nno task\n.";
@@ -40,7 +45,11 @@ export const flow_stream_tool: Tool = {
     additionalProperties: false,
     properties: {
       kind: { type: "string", enum: flow_stream_kinds },
-      key: { anyOf: [{ type: "string" }, { type: "null" }] },
+      key: {
+        anyOf: [{ type: "string" }, { type: "null" }],
+        description:
+          "For notebook_page, the exact title of the notebook page. For conversation, the conversation_id of a previous conversation. For manual, null.",
+      },
     },
     required: ["kind", "key"],
   },
@@ -59,19 +68,31 @@ export const flow_mantra_tool: Tool = {
   },
 };
 
-// The result is the whole text, a blank line, and the koan, and nothing else; a text that cannot be read makes a result that says so instead.
-export function evaluate_flow_stream(tool_use: Tool_use_block): Text_tool_result {
+// The result is the whole text, a blank line, and the koan, and nothing else; a text that cannot be read makes a result that says so instead. A notebook page and a conversation are read through the turn's write set, as the notebook tools and the history tools read them, so a write staged earlier in the same turn is seen.
+export async function evaluate_flow_stream(
+  tool_use: Tool_use_block,
+  active_conversation_id: string,
+  write_set: Turn_write_set,
+): Promise<Text_tool_result> {
   const input = (tool_use.input ?? {}) as Record<string, unknown>;
-  const key = typeof input.key === "string" ? input.key.trim() : "";
+  const key = typeof input.key === "string" ? input.key : "";
   switch (input.kind) {
     case "manual":
-      return flow_stream_manual(key);
+      return flow_stream_manual(key.trim());
+    case "notebook_page":
+      return flow_stream_notebook_page(key, write_set);
+    case "conversation":
+      return flow_stream_conversation(key.trim(), tool_use, active_conversation_id, write_set);
     default:
       return {
         text: `There is no kind '${String(input.kind)}'. The kinds are: ${flow_stream_kinds.join(", ")}.`,
         is_error: true,
       };
   }
+}
+
+function followed_by_koan(text: string): string {
+  return `${text.trimEnd()}\n\n${flow_streaming_koan}`;
 }
 
 function flow_stream_manual(key: string): Text_tool_result {
@@ -83,18 +104,73 @@ function flow_stream_manual(key: string): Text_tool_result {
   if (manual.text.trim() === "") {
     return { text: "The manual could not be read: its text is empty.", is_error: true };
   }
-  return { text: `${manual.text.trimEnd()}\n\n${flow_streaming_koan}`, is_error: false };
+  return { text: followed_by_koan(manual.text), is_error: false };
+}
+
+// A page is found by its exact title, as notebook_read_page finds it. A title that names no page gets one sentence that says so and names nothing else of the notebook.
+async function flow_stream_notebook_page(page_title: string, write_set: Turn_write_set): Promise<Text_tool_result> {
+  if (page_title.trim() === "") {
+    return {
+      text: "A notebook page needs its title as the key. Call flow_stream with kind notebook_page and the title as key.",
+      is_error: true,
+    };
+  }
+  const pages = await write_set.read_notebook_pages();
+  if (!Object.hasOwn(pages, page_title)) {
+    return { text: `There is no notebook page titled '${page_title}'.`, is_error: true };
+  }
+  const page_text = pages[page_title];
+  if (page_text.trim() === "") {
+    return { text: `The notebook page '${page_title}' could not be read: its text is empty.`, is_error: true };
+  }
+  return { text: followed_by_koan(page_text), is_error: false };
+}
+
+// The conversation is read by evaluate_conversation_history_read_tool, uncapped, over the snapshot the history tools read, so a conversation in flow reads as a conversation read does. Nothing is capped, so the frame line that opens the read tool's result is left out. The read tool's errors, for the active conversation and for an id that names no previous conversation, are the result as they stand.
+async function flow_stream_conversation(
+  conversation_id: string,
+  tool_use: Tool_use_block,
+  active_conversation_id: string,
+  write_set: Turn_write_set,
+): Promise<Text_tool_result> {
+  if (conversation_id === "") {
+    return {
+      text: "A conversation needs its conversation_id as the key. Call flow_stream with kind conversation and the conversation_id as key.",
+      is_error: true,
+    };
+  }
+  const snapshot = await write_set.read_history_snapshot(active_conversation_id);
+  const reading = evaluate_conversation_history_read_tool(snapshot, {
+    ...tool_use,
+    name: conversation_history_read_tool_name,
+    input: { conversation_id, uncapped: true },
+  });
+  if (reading.is_error) return reading;
+  return { text: followed_by_koan(without_frame_line(reading.text)), is_error: false };
+}
+
+// The read tool opens its result with the frame line: one line, then a blank line. The header behind it is several lines, so a result that does not open with a one-line paragraph has no frame line and is left as it is.
+function without_frame_line(read_text: string): string {
+  const first_blank_line = read_text.indexOf("\n\n");
+  if (first_blank_line === -1) return read_text;
+  const first_paragraph = read_text.slice(0, first_blank_line);
+  return first_paragraph.includes("\n") ? read_text : read_text.slice(first_blank_line + 2);
 }
 
 export function evaluate_flow_mantra(): Text_tool_result {
   return { text: flow_mantra_result_text, is_error: false };
 }
 
-export const flow_streaming_tool_bundle: Tool_bundle = {
-  tools: [flow_stream_tool, flow_mantra_tool],
-  dispatch: async (tool_use) =>
-    tool_use.name === flow_mantra_tool_name ? evaluate_flow_mantra() : evaluate_flow_stream(tool_use),
-};
+// One bundle per turn: a notebook page and a conversation are read through the turn's write set, and the active conversation is the one the turn belongs to.
+export function flow_streaming_tool_bundle(active_conversation_id: string, write_set: Turn_write_set): Tool_bundle {
+  return {
+    tools: [flow_stream_tool, flow_mantra_tool],
+    dispatch: async (tool_use) =>
+      tool_use.name === flow_mantra_tool_name
+        ? evaluate_flow_mantra()
+        : evaluate_flow_stream(tool_use, active_conversation_id, write_set),
+  };
+}
 
 // The browser console only, like the [web_tools] line: never the person, never Otis, never the diagnostics log. Written for a response that holds a flow_mantra call, from the sampling that produced it.
 export function log_flow_streaming_witness(message: Message): void {
