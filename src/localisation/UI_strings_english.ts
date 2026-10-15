@@ -197,6 +197,7 @@ export const UI_strings_english = {
     model_label: "Otis model",
     effort_label: "Effort",
     restore_backup_heading: "Restore a backup",
+    client_version_line: (client_version) => `Otis version ${client_version}`,
   },
   preload: {
     message: "Loading…",

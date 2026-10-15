@@ -168,6 +168,7 @@ export interface UI_strings {
     model_label: string;
     effort_label: string;
     restore_backup_heading: string;
+    client_version_line: (client_version: string) => string;
   };
   preload: {
     message: string;

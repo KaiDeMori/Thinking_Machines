@@ -18,6 +18,7 @@ import { is_any_personal_data_stored } from "../backup/personal_data_check";
 import { determine_initial_route } from "../initial_route";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { model_selection_section_id } from "../model_selection_hotkey";
+import { otis_client_version_VQXZKJ } from "../otis_version/otis_client_version";
 import { preload_then_enter } from "../preload/asset_preloading";
 import {
   read_cache_enabled,
@@ -154,6 +155,10 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
 
   model_section.append(model_heading, model_label, effort_label);
 
+  const client_version_line = document.createElement("p");
+  client_version_line.className = "client-version-line";
+  client_version_line.textContent = text.technical_config.client_version_line(otis_client_version_VQXZKJ);
+
   const refresh_test_enabled = () => {
     test_button.disabled = !is_well_formed_anthropic_api_key(api_key_input.value);
   };
@@ -264,6 +269,9 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
     restore_heading.textContent = text.technical_config.restore_backup_heading;
     mount_point.append(restore_heading, build_restore_backup_control());
   }
+
+  // The client version line closes the page, so it stays the last line whether or not the restore offer is shown.
+  mount_point.append(client_version_line);
 
   // Focused here rather than through the autofocus attribute, which reaches only the first autofocus element of a document load.
   api_key_input.focus();

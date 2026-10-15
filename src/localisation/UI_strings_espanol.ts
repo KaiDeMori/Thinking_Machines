@@ -200,6 +200,7 @@ export const UI_strings_espanol = {
     model_label: "Modelo de Otis",
     effort_label: "Effort",
     restore_backup_heading: "Restaurar una copia de seguridad",
+    client_version_line: (client_version) => `Versión ${client_version} de Otis`,
   },
   preload: {
     message: "Cargando…",

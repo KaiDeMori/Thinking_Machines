@@ -3,6 +3,7 @@ import { resolve } from "path";
 import { readdirSync } from "fs";
 import { file_log_dev_plugin } from "./src/dev/file_log_dev_plugin";
 import { manual_page_plugin } from "./src/manual/manual_page_plugin";
+import { otis_server_version_plugin } from "./src/otis_version/otis_server_version_plugin";
 import { site_metadata_plugin } from "./src/site_metadata/site_metadata_plugin";
 
 const lab_directory = resolve(__dirname, "src/dev/lab");
@@ -18,7 +19,12 @@ const lab_inputs = Object.fromEntries(
 
 export default defineConfig({
   base: "./",
-  plugins: [file_log_dev_plugin(resolve(__dirname, "logs")), manual_page_plugin(__dirname), site_metadata_plugin()],
+  plugins: [
+    file_log_dev_plugin(resolve(__dirname, "logs")),
+    manual_page_plugin(__dirname),
+    site_metadata_plugin(),
+    otis_server_version_plugin(__dirname),
+  ],
   resolve: {
     alias: {
       "@src": resolve(__dirname, "src"),
