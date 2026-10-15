@@ -24,6 +24,7 @@ The behaviours below are the ones `documentation/platform/data_and_storage.md` s
 - Every write of stored data passes through one layer, the storage seam, in `src/storage/seam/`.
 - The storage seam checks every value on every read.
 - The storage seam checks every value on every write, so a value can only be written in a shape it can be read back in.
+- A stored turn keeps its request size when its conversation is written again, and a turn stored without a request size stays without one.
 
 ## Unreadable stored values
 

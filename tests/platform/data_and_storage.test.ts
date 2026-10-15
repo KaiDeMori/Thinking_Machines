@@ -24,6 +24,7 @@ import { default_locale_id } from "@src/localisation/locale";
 import { set_active_conversation_id } from "@src/storage/active_conversation_id_store";
 import { create_category, read_all_categories } from "@src/storage/conversation_category_store";
 import {
+  append_turn_step,
   create_conversation,
   mark_turn_revealed,
   read_all_conversations,
@@ -1236,6 +1237,34 @@ describe("The storage seam", () => {
     expect(await observe_write_outcomes()).toEqual(
       Object.fromEntries(write_cases.map((write_case) => [write_case.name, "refused"])),
     );
+  });
+
+  test("A stored turn keeps its request size when its conversation is written again, and a turn stored without a request size stays without one.", async () => {
+    const conversation_id = "conversation_one";
+    const turn_without_request_size = kept_turn("turn_without_request_size");
+    // Ready to reveal, because mark_turn_revealed writes the conversation only for such a turn.
+    const turn_with_request_size: Stored_turn = {
+      ...kept_turn("turn_with_request_size", "ready_to_reveal"),
+      request_tokens: 123456,
+    };
+    await create_conversation({ conversation_id, intent_id: "discuss", conversation_opening: sample_opening });
+    await run_storage_transaction_steps({
+      store_names: [conversations_store_name],
+      steps: [
+        append_turn_step(conversation_id, turn_without_request_size),
+        append_turn_step(conversation_id, turn_with_request_size),
+      ],
+    });
+    // toStrictEqual, because toEqual does not tell an absent request_tokens from one that holds undefined.
+    expect((await read_conversation_by_id(conversation_id))?.turns).toStrictEqual([
+      turn_without_request_size,
+      turn_with_request_size,
+    ]);
+    await mark_turn_revealed(conversation_id, turn_with_request_size.turn_id);
+    expect((await read_conversation_by_id(conversation_id))?.turns).toStrictEqual([
+      turn_without_request_size,
+      { ...turn_with_request_size, turn_status: "complete" },
+    ]);
   });
 });
 
