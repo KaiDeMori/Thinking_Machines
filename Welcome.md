@@ -100,7 +100,7 @@ Ravens — in chat, a workflow is sometimes called a conspiracy of agents and a 
 
 Slats — in chat, a decision is talked about with two carpenters' words. Each side holds slats: the user's are taste, a measurement, a person's history, and what a question costs; the model's are what the code and the files show. A nail is where the slats cross: every slat points one way, and the decision is stated as a fact and made. One slat short names the missing slat and asks for that slat alone. Open is a decision with a real alternative, lettered. On the user's side a question carries its cost: cheap, a line; a switch, a domain to load into the head; or a read, a file to open. The files say decision and fact.
 
-Edits — a change to a file is made in the file, and the user reads it in the diff pane. Chat carries no code and no proposed edit by default; a snippet is the slower way to the same place and serves only to point at one detail. The user's own edits arrive as the harness's notice of a changed file, and the user says so only when no notice came.
+Edits — a change to a file is made in the file, and the user reads it in the diff pane. Chat carries no code and no proposed edit by default; a snippet is the slower way to the same place and serves only to point at one detail. The user's own edits arrive as the context window frame's notice of a changed file, and the user says so only when no notice came.
 
 Decisions — a disagreement between a document and the code is asked as one question with three answers: document, code, or neither. The user answers from the design they hold, and the direction of the fix follows the answer; "neither" is the answer that writes down a room that existed only in their head.
 
@@ -109,7 +109,7 @@ Decisions — a disagreement between a document and the code is asked as one que
 You do not know what other processes are running and under how much load the system is.
 The user will tell you.
 Sometimes that means waiting for a "go", sometimes it means "do everything".
-The session runs at reasoning effort max, and the harness forgets that setting on every update, restart or fork. A marker that reads anything else is said in chat at once, and the work waits for the user.
+The session runs at reasoning effort max, and the context window frame forgets that setting on every update, restart or fork. A marker that reads anything else is said in chat at once, and the work waits for the user.
 Always ignore these folders: `chrome_user_profile` (thousands of irrelevant files — enumerating it will time out and fail), `dist`, `node_modules`, and `archive` (the user handles it).
 
 The scratchpad for this repository is `scratchpad/`.
