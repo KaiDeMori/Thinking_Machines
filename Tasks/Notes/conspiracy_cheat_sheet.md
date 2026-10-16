@@ -70,7 +70,7 @@ Also: more than 4096 items in one call, and a budget loop without the `budget.to
 
 Found in the hall, not in the skill.
 
-- The raven writes its report to `scratchpad/<topic>_report.md` in the workspace and returns only the path. The prompt says so in one line: "Write your report to `scratchpad/<topic>_report.md`. Return only the path."
+- The raven writes its report to `scratchpad/raven_reports/<topic>_report.md` in the workspace and returns only the path. The prompt says so in one line: "Write your report to `scratchpad/raven_reports/<topic>_report.md`. Return only the path."
 - The sitter answers in two lines with an md link to the file. The report is not repeated in chat: the task notification already carries the return value, and a repeat puts it in the window twice.
 
 ## The price of asking
