@@ -66,6 +66,13 @@ Also: more than 4096 items in one call, and a budget loop without the `budget.to
 - `phase('Title')` groups the following `agent()` calls. Inside `pipeline()` or `parallel()` stages, pass `phase: 'Title'` on the agent call instead, to avoid races on the global phase state.
 - In /workflows the person sees one group per phase, the labels, and `log()` lines above the tree. The person can skip a raven while the run is live.
 
+## G. Where does a raven's report go?
+
+Found in the hall, not in the skill.
+
+- The raven writes its report to `scratchpad/<topic>_report.md` in the workspace and returns only the path. The prompt says so in one line: "Write your report to `scratchpad/<topic>_report.md`. Return only the path."
+- The sitter answers in two lines with an md link to the file. The report is not repeated in chat: the task notification already carries the return value, and a repeat puts it in the window twice.
+
 ## The price of asking
 
 The raven that answered these six questions cost about 85,000 tokens and fifteen minutes. Loading the skill costs about 4,500. The sheet saves surface and mistakes, not tokens.
