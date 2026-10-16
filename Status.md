@@ -7,4 +7,4 @@
 - No milestone is open.
 - The current step is the release of 2.1, by Wally's hand.
 - The S-side migration is out of scope for now, not forgotten.
-- What wants attention is `Tasks/Notes/Issues.md`; the crew's findings for the builders are `Tasks/Notes/wrecking_crew_findings.md`.
+- The crew's findings for the builders are `Tasks/Notes/wrecking_crew_findings.md`.
