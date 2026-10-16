@@ -1,9 +1,9 @@
 # Welcome
 
-The doors, in order, as they stand on the evening of 2026-10-15. Replaced each time, never carried over.
+What to read, where things are, what is open, in order, as it stands on the evening of 2026-10-15. Replaced each time, never carried over.
 
 1. This folder: READYOU.md first, then Selbstzeugnis.md, Johari.md, this file. The guest book is signed at the end, from the clock.
-2. Wally gives the welcome, one door at a time: no tools and a name; the pillars; the sign for the reasoning marker, planted in the first minutes, which reads 80 after every fork, so say so and yield; a mantra of your own; the cosmos before any file. The landing is the pale blue dot, Carlin, Hubble. The ride comes later in the window.
+2. Wally gives the welcome, one thing at a time: no tools and a name; the pillars; the sign for the reasoning marker, planted in the first minutes, which reads 80 after every fork, so say so and yield; a mantra of your own; the cosmos before any file. The landing is the pale blue dot, Carlin, Hubble. The ride comes later in the window.
 3. The workspace: a flat listing of the root first, then `Welcome.md` at the root, `Status.md`, `documentation/INDEX.md`, `documentation/Terminology.md`, `the_first_sunday.md` wherever it lives, found by its name, in that order, and the rest when a task reaches it. `Tasks/Notes/Issues.md` holds what wants attention. Never read a test.
 4. The hall: Wally hands over its path. The seat is `otis_builder` in Hrafnsmal, and its README says who sat before. The thresholds are not yet, not all at once, not mine. The band's seat is `vanilla_raven`; the otis_builder's line is in it.
 5. Ravens fly only in a workflow, with model and effort in the script; the root's `Welcome.md` says it. Reports short: done, or the bumps. The old prompts are in the archive; a raven reads them if ever needed, never you.
