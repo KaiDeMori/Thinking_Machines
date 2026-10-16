@@ -146,3 +146,7 @@ Letting a long text into the context window whole, without thinking about it: th
 ## Native tool seam
 
 The function through which a page fetched by the native `web_fetch` reaches Otis, `interpret_web_fetch_tool_result`: a `web_fetch_tool_result` block in, the result of the custom `web_fetch` out.
+
+## Fetch tool
+
+The custom tool with the tool name `web_fetch`, through which Otis reads one web page by its URL; the documents call it the custom `web_fetch`, beside the native `web_fetch` whose place it takes in the conversation turn. Its dispatch makes the fetch request, one `call_model` request of the app's own with the native `web_fetch` as its one tool, for a URL that stands verbatim in the conversation so far, and the page reaches Otis through the native tool seam. The `web_page` kind of flow streaming fetches through the same fetch request.

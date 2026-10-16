@@ -30,10 +30,10 @@ Two native tools stay, each with its reason, said here once:
 4. [ ] **The online realm.** `build_online_coupled_bundle` couples the realm's ground rules with the custom fetch tool and the native `web_search`. The realm's prose gets its no-PDF line, by Wally.
 5. [ ] **Documentation.** `documentation/otis/prompt_composition.md`: the tool bundles, the realm section, the flow streaming section. `documentation/Terminology.md`: the kinds of flow streaming, the fetch tool. `documentation/platform/model_providers.md`: the native tools. `documentation/Otis_Manual.md`: the person's line, by Wally.
 6. [ ] **Tests.** For the four kinds of `flow_stream`, the fetch tool and the seam. There are none for the three built kinds today. The tests are organised one per documentation file, and `prompt_composition.md` has no test file yet.
+7. [ ] **The upgrade path.** Stored turns from before this build hold native fetch pairs, a `server_tool_use` named `web_fetch` and its `web_fetch_tool_result`, and the API rejects their replay beside the custom tool: `anthropic_experiments/old_transcript_beside_custom_web_fetch/`. The database version rises by one, and the upgrade handler moves every stored turn once: the pair becomes a `tool_use` named `web_fetch` with the same id and input, and a `tool_result` for that id with the page through the seam, so a PDF's bytes become the four words. The handler halts and writes nothing on a turn it cannot read. Replay stays exactly as stored.
 
 ## Open
 
-- Stored turns from before this build can hold native `web_fetch_tool_result` blocks, a PDF's bytes among them, replayed on every later turn beside a custom tool of the same tool name. One live request with such a transcript shows whether the API accepts it; the fix follows the answer.
 - Whether this ships as 2.2, or inside 2.1. Wally.
 
 ## Out of scope

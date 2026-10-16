@@ -70,7 +70,6 @@ import {
 } from "@src/otis/recall_message";
 import { run_otis_turn, type Run_otis_turn_options } from "@src/otis/run_otis_turn";
 import { run_ruse_generator_flow } from "@src/otis/ruse_generator_flow";
-import type { Tool_bundle } from "@src/otis/tool_composition";
 import { fetch_web_page } from "@src/otis/web_fetch_tool";
 import {
   create_conversation,
@@ -1238,23 +1237,26 @@ describe("Server-side online tools", () => {
     expect(creator.calls[1]).toEqual([...prefix, { role: "assistant", content: paused_content }]);
   });
 
-  test("A request never holds the online tools without the rules that discipline them", () => {
-    const without_the_realm = build_online_coupled_bundle([], undefined, person_API_key);
-    const with_the_realm = build_online_coupled_bundle(
-      [],
-      { name: "online", description: "A test realm.", body: "A test body." },
-      person_API_key,
-    );
-    const carries_online_tools = (bundle: Tool_bundle): boolean => bundle.tools.some((tool) => tool.name === "web_search");
-    expect([carries_online_tools(without_the_realm), carries_online_tools(with_the_realm)]).toEqual([false, true]);
+  // The realm bundle without the online realm and with it, each sent in a request of its own.
+  test("A request never holds the online tools without the rules that discipline them", async () => {
+    const online_realm = { name: "online", description: "A test realm.", body: "A test body." };
+    for (const realm of [undefined, online_realm]) {
+      queue_answers(answer_message());
+      await run_otis_turn(run_otis_turn_options_of({ tool_bundles: [build_online_coupled_bundle([], realm, person_API_key)] }));
+    }
+    expect([sent_message_body(0), sent_message_body(1)].map(online_tools_and_realm_names_of)).toEqual([
+      { online_tools: [], realm_names: [] },
+      { online_tools: ["web_search", "web_fetch"], realm_names: ["online"] },
+    ]);
   });
 
   test("The native `web_fetch` is not in Otis's turn: it runs inside the app's own requests, the fetch request of the custom `web_fetch` and the ruse_generator's audit steps", async () => {
+    const page_URL = "https://example.test/page";
     write_stored_api_key(person_API_key);
     await converse({ conversation_id: next_conversation_id() });
     await send_meet_otis_message();
     queue_answers(answer_message({ content: [text_block("fetched")] }));
-    await fetch_web_page(person_API_key, "https://example.test/page");
+    await fetch_web_page(person_API_key, page_URL, [user_message(`Please read ${page_URL}`)]);
     const ruse_generator_requests = (await run_ruse_flow_recording()).map(build_call_model_request);
     expect({
       conversation_turn: native_tool_names_of(sent_message_body(0).tools),
@@ -1275,6 +1277,7 @@ describe("Server-side online tools", () => {
     const PDF_bytes = opaque_base64("pdf", 400);
     const result = await converse({
       conversation_id,
+      user_prompt: `Please read ${PDF_URL}`,
       answers: [
         answer_message({ stop_reason: "tool_use", content: [tool_use_block("toolu_fetch", "web_fetch", { url: PDF_URL })] }),
         answer_message({
@@ -1318,12 +1321,23 @@ describe("Server-side online tools", () => {
   });
 });
 
-// The names of the native tools a request carries: a native tool has its versioned type, a custom tool has none.
+// The tool names of the native tools a request carries: a native tool has its versioned type, a custom tool has none.
 function native_tool_names_of(tools: readonly unknown[] | undefined): string[] {
   return (tools ?? []).flatMap((tool) => {
     const { name, type } = tool as { name?: unknown; type?: unknown };
     return typeof type === "string" && type !== "custom" && typeof name === "string" ? [name] : [];
   });
+}
+
+// The online tools a request carries, by their tool names, and the realm names its `read_realm` lists.
+function online_tools_and_realm_names_of(body: Wire_body): { online_tools: string[]; realm_names: unknown } {
+  const tools = body.tools ?? [];
+  const read_realm = tools.find((tool) => tool.name === "read_realm");
+  const properties = read_realm?.input_schema?.properties as { realm_name?: { enum?: unknown } } | undefined;
+  return {
+    online_tools: tools.map((tool) => tool.name).filter((tool_name) => tool_name === "web_search" || tool_name === "web_fetch"),
+    realm_names: properties?.realm_name?.enum ?? null,
+  };
 }
 
 const input_samples: Record<API_key_check, string> = {

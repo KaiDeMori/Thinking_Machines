@@ -6,6 +6,7 @@ The behaviours below are the ones `documentation/otis/prompt_composition.md` sta
 
 - The fetch request is the one `call_model` request that `fetch_web_page` makes with the turn's API key.
 - The native tool seam is `interpret_web_fetch_tool_result`.
+- The conversation so far is the one `drive_tool_loop` hands to every dispatch.
 
 ## Tools per turn
 
@@ -27,16 +28,21 @@ The behaviours below are the ones `documentation/otis/prompt_composition.md` sta
 - `notebook_page` takes a page's title, read through the turn's write set so a page written earlier in the turn is seen.
 - `conversation` takes a previous conversation's id, rendered as `conversation_history_read` renders it uncapped, without the frame line.
 - `web_page` takes a URL, fetched by `fetch_web_page`, the fetch of the custom `web_fetch`, so its text is that tool's result text.
+- With `enable_online_mode` off, `web_page` fetches nothing, and its result is the one sentence `Online mode is off.`, as an error.
 - The result of `flow_stream` is the text, a blank line, and the koan as three lines, `no question`, `no task`, `.`, with nothing after the full stop.
 - A text that cannot be read, a title that names no page, an id that names no conversation, a page that cannot be fetched, is said so in the result.
 
 ### The custom `web_fetch`
 
 - The custom `web_fetch` is strict and takes one input, `url`.
-- The dispatch of the custom `web_fetch` calls `fetch_web_page`, which makes one `call_model` request with the turn's API key, the fetch request: on the selected Otis model, with the native `web_fetch` as its one tool, a text that asks for the page and holds the URL on a line of its own, its own output cap, `fetch_web_page_max_tokens`, and no thinking configuration.
+- The dispatch of the custom `web_fetch` calls `fetch_web_page`, which makes one `call_model` request with the turn's API key, the fetch request: on the selected Otis model, with the native `web_fetch` as its one tool, a text that asks for the page and holds the URL on a line of its own, and its own output cap, `fetch_web_page_max_tokens`.
+- The fetch request thinks as the conversation turn does: it sends the thinking configuration of `otis_thinking_type` and the selected reasoning effort.
+- `fetch_web_page` makes the fetch request for a URL that stands verbatim in the conversation so far, in the text of a user message or in a tool result, a native tool's result in the response that holds the call among them.
+- For a URL that stands only in Otis's own text, or nowhere, no request is made, and the result is the one sentence `That URL is not in the conversation.`, as an error.
 - The fetch request does not loop on `pause_turn`.
 - The first `web_fetch_tool_result` block of the reply crosses the native tool seam, `interpret_web_fetch_tool_result`.
 - A text source gives the page's header, a `Title:` line when the page has a title and a `URL:` line, then a blank line and the page text, whole.
+- A text source whose text is empty, or whitespace alone, gives one sentence with the page's URL, `The page at '<URL>' could not be read: its text is empty.`, as an error.
 - A PDF source gives the one sentence `PDF content detected.`, as an error.
 - A fetch error gives one sentence for its error code, as an error.
 - A reply without the block, a refused request, and a failed request each give one sentence that says the page was not fetched.
