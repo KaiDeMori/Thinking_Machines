@@ -43,9 +43,7 @@ function label_table_section(locale_id: Locale_id): string {
   try {
     const lines = label_pairs_for_locale(locale_id).map(label_table_line);
     return (
-      `The interface labels as the app shows them, English first and then in ${language}, the person's interface language. ` +
-      "A value the app fills in is written in braces, and a line break inside a label as \\n.\n\n" +
-      lines.join("\n")
+      `The interface labels as the app shows them, English first and then in ${language}, the person's interface language. A value the app fills in is written in braces, and a line break inside a label as \\n.\n\n${lines.join("\n")}`
     );
   } catch (caught_error) {
     manual_log.error("the interface labels could not be listed", caught_error);
