@@ -111,6 +111,10 @@ The meet-Otis conversation, in its own store.
 
 Always written with a qualifying word, such as "HTTP origin", because the word alone has no clear meaning. The git remote `origin`, written as an identifier, counts as qualified.
 
+## Name
+
+Always written with a qualifying word: tool name, function name, file name, kind name, or the `name` key when the JSON key itself is meant. The word alone has no clear meaning. A model has a model id, not a name.
+
 ## Referenced file
 
 A file mentioned in a document other than by a link, for example `documentation/INDEX.md`. A link is a markdown link or an HTTP URL. The word "reference" is always written with a specifier that states which kind of reference is meant.
