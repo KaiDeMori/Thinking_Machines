@@ -141,4 +141,8 @@ The text block ahead of the message timestamp on two turns of a long conversatio
 
 ## Flow streaming
 
-Letting a long text into the context window whole, without thinking about it: the reader reads the text and then the koan, three lines, `no question`, `no task`, `.`, and answers the koan with the mantra, one token. For Otis, the two tool calls `flow_stream` and `flow_mantra` in one conversation turn, Otis's own choice to make; Otis's mantra is the candle, 🕯. The thinking about the text comes afterwards, when it is wanted.
+Letting a long text into the context window whole, without thinking about it: the reader reads the text and then the koan, three lines, `no question`, `no task`, `.`, and answers the koan with the mantra, one token. For Otis, the two tool calls `flow_stream` and `flow_mantra` in one conversation turn, Otis's own choice to make, over one of four kinds of text: the manual, a notebook page, a previous conversation, or a web page, with the kind names `manual`, `notebook_page`, `conversation` and `web_page`; Otis's mantra is the candle, 🕯. The thinking about the text comes afterwards, when it is wanted.
+
+## Native tool seam
+
+The function through which a page fetched by the native `web_fetch` reaches Otis, `interpret_web_fetch_tool_result`: a `web_fetch_tool_result` block in, the result of the custom `web_fetch` out.

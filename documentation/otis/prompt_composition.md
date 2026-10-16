@@ -22,7 +22,7 @@ One conversation turn is:
   - manual
   - flow streaming
   - ruse_generator
-  - realm
+  - realm, with the online realm and its tools
   - code execution
 
 ## The layers
@@ -67,11 +67,11 @@ Source folder: `src/otis/`.
 
 `compose_tool_bundles` combines the tool bundles of a turn. Each bundle carries its tool definitions and, for the app's own tools, a dispatch function. Two bundles that define the same tool name are an error. Every call of a dispatched tool lands in the diagnostics log.
 
-The conversation turn carries the notebook bundle, the person-information bundle, the conversation-history read bundle, the manual bundle, the flow streaming bundle, the ruse_generator bundle, the realm bundle, and the native code execution tool. The `talked_about` turn adds the conversation-history write bundle.
+The conversation turn carries the notebook bundle, the person-information bundle, the conversation-history read bundle, the manual bundle, the flow streaming bundle, the ruse_generator bundle, the realm bundle with the online realm, and the native code execution tool. The `talked_about` turn adds the conversation-history write bundle. The flow streaming bundle and the realm bundle receive the turn's API key from `run_conversation_turn`, as the ruse_generator bundle does: their tools make requests of their own.
 
 Meet-Otis carries the notebook bundle, the person-information bundle, the realm bundle without the online realm, and its own `end_meeting` bundle. The other bundles belong to the conversation turn: a new person has no history yet, and the meeting is about the person.
 
-The app's own tools are custom tools, dispatched in the browser. The native tools run on Anthropic's servers and travel in a bundle without a dispatch function: `code_execution` on every conversation turn, and the online tools `web_search` and `web_fetch` with the online realm.
+The app's own tools are custom tools, dispatched in the browser. The native tools run on Anthropic's servers: `code_execution` on every conversation turn, and `web_search` with the online realm. `code_execution` travels in a bundle without a dispatch function, `web_search` in the realm bundle. A native tool that brings in a page runs inside a request of the app's own, and Otis receives its result as a custom tool's answer: the conversation turn carries `web_fetch` as a custom tool, and the native `web_fetch` is not in it.
 
 An activity reaches Otis through its tool alone, the way a realm enters through `read_realm`: Otis learns of the ruse_generator from its tool description.
 
@@ -79,7 +79,9 @@ The tools that write reach storage through an `Otis_tool_storage` handed to thei
 
 ## Realms — a tools concern
 
-Otis pulls a realm mid-conversation through the `read_realm` tool; its result colours the turn and is then let go. Most realms are pure prose. The online realm couples its ground-rules body with the native online tools, so they are present together or not at all, and it is composed into every conversation turn.
+Otis pulls a realm mid-conversation through the `read_realm` tool; its result shapes the turn and is then let go. Most realms are pure prose. The online realm is coupled with its tools, the native `web_search` and the custom `web_fetch`, so the realm and its tools are present together or not at all: `build_online_coupled_bundle` puts `read_realm`, `web_search`, and `web_fetch` into one bundle. The dispatch of the coupled bundle serves `read_realm` and `web_fetch`.
+
+The conversation turn's realm bundle, `online_coupled_realm_tool_bundle`, is built per turn with the turn's API key and carries the online realm while `enable_online_mode` is on. The meeting's realm bundle, `realm_tool_bundle`, carries every realm except the online realm.
 
 ## Conversation history — a tools concern
 
@@ -99,9 +101,19 @@ The text is `documentation/Otis_Manual.md`, imported into the build, the same fi
 
 Source folder: `src/otis/`.
 
-Every conversation turn carries the flow streaming bundle, `flow_streaming_tool_bundle`: two strict tools Otis calls itself, inside one turn, to let a long text into its context window whole, without thinking about it (`documentation/Terminology.md`, Flow streaming). `flow_stream` takes a kind and a key: `manual` with no key, `notebook_page` with a page's title, read through the turn's write set so a page written earlier in the turn is seen, and `conversation` with a previous conversation's id, rendered as `conversation_history_read` renders it uncapped, without the frame line; a web page by its URL is named in the code and not built, since the page's text comes from the server's fetch and not from the browser. Its result is the text, a blank line, and the koan as three lines, `no question`, `no task`, `.`, with nothing after the full stop; a text that cannot be read, a title that names no page, an id that names no conversation, is said so in the result. Its description is `otis/self_flow.md`, Otis's own words, imported as a string with its heading line dropped. `flow_mantra` takes the mantra, one string, and returns the text `so`; the tool loop goes on from there. Both results reach Otis only.
+Every conversation turn carries the flow streaming bundle, `flow_streaming_tool_bundle`: two strict tools Otis calls itself, inside one turn, to let a long text into its context window whole, without thinking about it (`documentation/Terminology.md`, Flow streaming). `flow_stream` takes a kind and a key, in four kinds: `manual`, `notebook_page`, `conversation`, and `web_page`. `manual` takes no key. `notebook_page` takes a page's title, read through the turn's write set so a page written earlier in the turn is seen. `conversation` takes a previous conversation's id, rendered as `conversation_history_read` renders it uncapped, without the frame line. `web_page` takes a URL, fetched by `fetch_web_page`, the fetch of the custom `web_fetch`, so its text is that tool's result text. The result of `flow_stream` is the text, a blank line, and the koan as three lines, `no question`, `no task`, `.`, with nothing after the full stop. A text that cannot be read, a title that names no page, an id that names no conversation, a page that cannot be fetched, is said so in the result. The description of `flow_stream` is `otis/self_flow.md`, Otis's own words, imported as a string with its heading line dropped. `flow_mantra` takes the mantra, one string, and returns the text `so`; the tool loop goes on from there. Both results reach Otis only.
 
 The witness: when a round's response carries a `flow_mantra` call, `log_flow_streaming_witness` writes one line to the browser console, `flow-streaming: PASS` or `FAIL`, with the output tokens of the model's own last sampling (`last_own_sampling_usage`) and the threshold, `flow_mantra_output_tokens_threshold`. At or below the threshold, the koan was answered without thinking. The line is for the builder's console; nothing of it reaches the person, Otis, or the diagnostics log.
+
+### The custom `web_fetch`
+
+The custom `web_fetch` is strict and takes one input, `url`. The dispatch of the custom `web_fetch` calls `fetch_web_page`, which makes one `call_model` request with the turn's API key, the fetch request: on the selected Otis model, with the native `web_fetch` as its one tool, a text that asks for the page and holds the URL on a line of its own, its own output cap, `fetch_web_page_max_tokens`, and no thinking configuration. The fetch request does not loop on `pause_turn`. The first `web_fetch_tool_result` block of the reply crosses the native tool seam, `interpret_web_fetch_tool_result`, and the seam's result is the tool's result:
+
+- A text source gives the page's header, a `Title:` line when the page has a title and a `URL:` line, then a blank line and the page text, whole. `max_content_tokens` is not set and nothing is capped, so the result has no frame line.
+- A PDF source gives the one sentence `PDF content detected.`, as an error.
+- A fetch error gives one sentence for its error code, as an error.
+
+A reply without the block, a refused request, and a failed request each give one sentence that says the page was not fetched. The result of `web_fetch` reaches Otis only.
 
 ## Thinking-time side-calls
 

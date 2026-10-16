@@ -53,21 +53,22 @@ export const context_window_tokens_by_otis_model: Readonly<Record<Online_model_i
 };
 
 /**
- * Toggle switch for the online-tools capability (server-side web_search / web_fetch) — edited by
- * hand, not exposed in the UI. Gates whether the online realm's tool specs are ever composed into
- * the main turn.
+ * Toggle switch for the online-tools capability — edited by hand, not exposed in the UI. Gates
+ * whether the online realm and its tools, the native web_search and the custom web_fetch, are ever
+ * composed into the main turn.
  */
 export const enable_online_mode = true;
 
 /**
  * The native online tools: server-executed and dispatch-less, unlike the app's own custom tools.
- * The one shared definition for every path that opts into online mode — a side-call, or the main
- * turn when the online realm is composed.
+ * Each is defined once, here. The main turn carries web_search_native_tool with the online realm,
+ * and not web_fetch_native_tool: that one runs in the app's own requests, the fetch request of
+ * the custom web_fetch (web_fetch_tool.ts) and every call_model or side-call request with
+ * `online: true`, which carries online_native_tools, as the ruse_generator's audit steps do.
  */
-export const online_native_tools: Named_tool_union[] = [
-  { name: "web_search", type: "web_search_20260318" },
-  { name: "web_fetch", type: "web_fetch_20260318" },
-];
+export const web_search_native_tool: Named_tool_union = { name: "web_search", type: "web_search_20260318" };
+export const web_fetch_native_tool: Named_tool_union = { name: "web_fetch", type: "web_fetch_20260318" };
+export const online_native_tools: Named_tool_union[] = [web_search_native_tool, web_fetch_native_tool];
 
 /**
  * The native code-execution tool: server-executed and dispatch-less, like the online tools. Runs

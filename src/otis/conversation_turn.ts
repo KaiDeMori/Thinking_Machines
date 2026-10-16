@@ -16,7 +16,7 @@ import { flow_streaming_tool_bundle } from "./flow_streaming_tools";
 import type { Otis_prose_layers } from "./otis_prompt_assembler";
 import { otis_manual_tool_bundle } from "./otis_manual_tool";
 import { build_recall_context } from "./recall_context";
-import { realm_tool_bundle } from "./realm_tools";
+import { online_coupled_realm_tool_bundle } from "./realm_tools";
 import { run_otis_turn } from "./run_otis_turn";
 import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
 import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
@@ -171,10 +171,10 @@ async function run_conversation_turn(parts: {
           ...otis_tool_bundles(write_set),
           conversation_history_read_tool_bundle(parts.conversation_id, write_set),
           otis_manual_tool_bundle,
-          flow_streaming_tool_bundle(parts.conversation_id, write_set),
+          flow_streaming_tool_bundle(parts.conversation_id, write_set, parts.api_key),
           ...history_write_bundles,
           ruse_generator_tool_bundle(parts.api_key),
-          realm_tool_bundle,
+          online_coupled_realm_tool_bundle(parts.api_key),
           { tools: code_execution_native_tools },
         ],
         model: selected_model,

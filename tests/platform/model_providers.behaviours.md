@@ -86,6 +86,8 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 - On `stop_reason: "pause_turn"`, `drive_tool_loop` re-appends the assistant content and re-calls with no new user message.
 - The `pause_turn` handling is bounded by the same round cap as ordinary tool use.
 - A request never holds the online tools without the rules that discipline them.
+- The native `web_fetch` is not in Otis's turn: it runs inside the app's own requests, the fetch request of the custom `web_fetch` and the ruse_generator's audit steps.
+- No PDF source is passed on.
 
 ## API key and cost
 

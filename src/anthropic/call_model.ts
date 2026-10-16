@@ -6,6 +6,7 @@ import { remove_confirmed_invalid_API_key } from "./confirmed_invalid_API_key";
 import {
   online_native_tools,
   otis_thinking_config,
+  web_fetch_native_tool,
   type Auxiliary_model_id,
   type Online_model_id,
   type Otis_reasoning_effort,
@@ -15,6 +16,7 @@ import type {
   Json_output_format,
   Message,
   Message_create_params,
+  Named_tool_union,
   Output_config,
   Refusal_stop_details,
   Text_block,
@@ -41,12 +43,18 @@ export type Call_model_options = Call_model_shared_options &
   (
     | {
         model: Online_model_id;
-        online?: boolean;
+        // true carries online_native_tools, the native web_search and web_fetch; "web_fetch" carries the native web_fetch alone, as the fetch request of the custom web_fetch does (web_fetch_tool.ts).
+        online?: boolean | "web_fetch";
         effort?: Otis_reasoning_effort;
         thinking?: Otis_thinking_type;
       }
     | { model: Auxiliary_model_id; online?: false; effort?: never; thinking?: never }
   );
+
+function online_tools_of(online: Call_model_options["online"]): Named_tool_union[] {
+  if (online === "web_fetch") return [web_fetch_native_tool];
+  return online ? online_native_tools : [];
+}
 
 export function build_call_model_request(
   options: Call_model_options,
@@ -60,7 +68,7 @@ export function build_call_model_request(
     messages: [{ role: "user", content: user_content }],
   };
   if (options.system) request.system = options.system;
-  const tools = [...(options.online ? online_native_tools : []), ...(options.tools ?? [])];
+  const tools = [...online_tools_of(options.online), ...(options.tools ?? [])];
   if (tools.length > 0) request.tools = tools;
   const output_config: Output_config = {};
   if (options.effort) output_config.effort = options.effort;

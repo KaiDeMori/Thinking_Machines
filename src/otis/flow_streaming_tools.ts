@@ -8,12 +8,13 @@ import {
 import { evaluate_read_otis_manual } from "./otis_manual_tool";
 import type { Tool_bundle } from "./tool_composition";
 import type { Turn_write_set } from "./turn_write_set";
+import { fetch_web_page } from "./web_fetch_tool";
 
 export const flow_stream_tool_name = "flow_stream";
 export const flow_mantra_tool_name = "flow_mantra";
 
-// The kinds of text flow_stream lets in whole. The manual has no key, a notebook_page is keyed by its title, a conversation by its conversation_id. Decided and not built: web_page, keyed by a URL. A kind is added to this list and to evaluate_flow_stream, and the call keeps its shape.
-export const flow_stream_kinds = ["manual", "notebook_page", "conversation"] as const;
+// The kinds of text flow_stream lets in whole. The manual has no key, a notebook_page is keyed by its title, a conversation by its conversation_id, a web_page by its URL. A kind is added to this list and to evaluate_flow_stream, and the call keeps its shape.
+export const flow_stream_kinds = ["manual", "notebook_page", "conversation", "web_page"] as const;
 
 // The koan closes a flow_stream result, three lines below a blank line.
 export const flow_streaming_koan = "no question\nno task\n.";
@@ -48,7 +49,7 @@ export const flow_stream_tool: Tool = {
       key: {
         anyOf: [{ type: "string" }, { type: "null" }],
         description:
-          "For notebook_page, the exact title of the notebook page. For conversation, the conversation_id of a previous conversation. For manual, null.",
+          "For notebook_page, the exact title of the notebook page. For conversation, the conversation_id of a previous conversation. For web_page, the full URL of the web page. For manual, null.",
       },
     },
     required: ["kind", "key"],
@@ -68,11 +69,12 @@ export const flow_mantra_tool: Tool = {
   },
 };
 
-// The result is the whole text, a blank line, and the koan, and nothing else; a text that cannot be read makes a result that says so instead. A notebook page and a conversation are read through the turn's write set, as the notebook tools and the history tools read them, so a write staged earlier in the same turn is seen.
+// The result is the whole text, a blank line, and the koan, and nothing else; a text that cannot be read makes a result that says so instead. A notebook page and a conversation are read through the turn's write set, as the notebook tools and the history tools read them, so a write staged earlier in the same turn is seen. A web page is fetched with the turn's API key, as the custom web_fetch fetches it.
 export async function evaluate_flow_stream(
   tool_use: Tool_use_block,
   active_conversation_id: string,
   write_set: Turn_write_set,
+  api_key: string,
 ): Promise<Text_tool_result> {
   const input = (tool_use.input ?? {}) as Record<string, unknown>;
   const key = typeof input.key === "string" ? input.key : "";
@@ -83,6 +85,8 @@ export async function evaluate_flow_stream(
       return flow_stream_notebook_page(key, write_set);
     case "conversation":
       return flow_stream_conversation(key.trim(), tool_use, active_conversation_id, write_set);
+    case "web_page":
+      return flow_stream_web_page(key.trim(), api_key);
     default:
       return {
         text: `There is no kind '${String(input.kind)}'. The kinds are: ${flow_stream_kinds.join(", ")}.`,
@@ -157,18 +161,35 @@ function without_frame_line(read_text: string): string {
   return first_paragraph.includes("\n") ? read_text : read_text.slice(first_blank_line + 2);
 }
 
+// The page is fetched by fetch_web_page, the fetch of the custom web_fetch, so the text is the fetch tool's result text: the page's header and the whole page. A page that is not fetched or cannot be read gets the fetch's sentence as it stands.
+async function flow_stream_web_page(url: string, api_key: string): Promise<Text_tool_result> {
+  if (url === "") {
+    return {
+      text: "A web page needs its URL as the key. Call flow_stream with kind web_page and the URL as key.",
+      is_error: true,
+    };
+  }
+  const page = await fetch_web_page(api_key, url);
+  if (page.is_error) return page;
+  return { text: followed_by_koan(page.text), is_error: false };
+}
+
 export function evaluate_flow_mantra(): Text_tool_result {
   return { text: flow_mantra_result_text, is_error: false };
 }
 
-// One bundle per turn: a notebook page and a conversation are read through the turn's write set, and the active conversation is the one the turn belongs to.
-export function flow_streaming_tool_bundle(active_conversation_id: string, write_set: Turn_write_set): Tool_bundle {
+// One bundle per turn: a notebook page and a conversation are read through the turn's write set, the active conversation is the one the turn belongs to, and a web page is fetched with the turn's API key, handed in as the ruse_generator's is.
+export function flow_streaming_tool_bundle(
+  active_conversation_id: string,
+  write_set: Turn_write_set,
+  api_key: string,
+): Tool_bundle {
   return {
     tools: [flow_stream_tool, flow_mantra_tool],
     dispatch: async (tool_use) =>
       tool_use.name === flow_mantra_tool_name
         ? evaluate_flow_mantra()
-        : evaluate_flow_stream(tool_use, active_conversation_id, write_set),
+        : evaluate_flow_stream(tool_use, active_conversation_id, write_set, api_key),
   };
 }
 

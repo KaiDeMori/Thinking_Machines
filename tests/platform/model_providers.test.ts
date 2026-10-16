@@ -71,6 +71,7 @@ import {
 import { run_otis_turn, type Run_otis_turn_options } from "@src/otis/run_otis_turn";
 import { run_ruse_generator_flow } from "@src/otis/ruse_generator_flow";
 import type { Tool_bundle } from "@src/otis/tool_composition";
+import { fetch_web_page } from "@src/otis/web_fetch_tool";
 import {
   create_conversation,
   read_conversation_by_id,
@@ -1238,12 +1239,92 @@ describe("Server-side online tools", () => {
   });
 
   test("A request never holds the online tools without the rules that discipline them", () => {
-    const without_the_realm = build_online_coupled_bundle([], undefined);
-    const with_the_realm = build_online_coupled_bundle([], { name: "online", description: "A test realm.", body: "A test body." });
+    const without_the_realm = build_online_coupled_bundle([], undefined, person_API_key);
+    const with_the_realm = build_online_coupled_bundle(
+      [],
+      { name: "online", description: "A test realm.", body: "A test body." },
+      person_API_key,
+    );
     const carries_online_tools = (bundle: Tool_bundle): boolean => bundle.tools.some((tool) => tool.name === "web_search");
     expect([carries_online_tools(without_the_realm), carries_online_tools(with_the_realm)]).toEqual([false, true]);
   });
+
+  test("The native `web_fetch` is not in Otis's turn: it runs inside the app's own requests, the fetch request of the custom `web_fetch` and the ruse_generator's audit steps", async () => {
+    write_stored_api_key(person_API_key);
+    await converse({ conversation_id: next_conversation_id() });
+    await send_meet_otis_message();
+    queue_answers(answer_message({ content: [text_block("fetched")] }));
+    await fetch_web_page(person_API_key, "https://example.test/page");
+    const ruse_generator_requests = (await run_ruse_flow_recording()).map(build_call_model_request);
+    expect({
+      conversation_turn: native_tool_names_of(sent_message_body(0).tools),
+      meet_otis: native_tool_names_of(sent_message_body(1).tools),
+      fetch_request: native_tool_names_of(sent_message_body(2).tools),
+      ruse_generator_steps: ruse_generator_requests.map((request) => native_tool_names_of(request.tools)),
+    }).toEqual({
+      conversation_turn: ["web_search", "code_execution"],
+      meet_otis: [],
+      fetch_request: ["web_fetch"],
+      ruse_generator_steps: [["web_search", "web_fetch"], [], ["web_search", "web_fetch"]],
+    });
+  });
+
+  test("No PDF source is passed on", async () => {
+    const conversation_id = next_conversation_id();
+    const PDF_URL = "https://example.test/paper.pdf";
+    const PDF_bytes = opaque_base64("pdf", 400);
+    const result = await converse({
+      conversation_id,
+      answers: [
+        answer_message({ stop_reason: "tool_use", content: [tool_use_block("toolu_fetch", "web_fetch", { url: PDF_URL })] }),
+        answer_message({
+          content: [
+            { type: "server_tool_use", id: "srvtoolu_fetch", name: "web_fetch", input: { url: PDF_URL } },
+            {
+              type: "web_fetch_tool_result",
+              tool_use_id: "srvtoolu_fetch",
+              content: {
+                type: "web_fetch_result",
+                url: PDF_URL,
+                retrieved_at: null,
+                content: {
+                  type: "document",
+                  title: "A paper",
+                  citations: null,
+                  source: { type: "base64", media_type: "application/pdf", data: PDF_bytes },
+                },
+              },
+            },
+            text_block("fetched"),
+          ],
+        }),
+        answer_message({ content: [text_block("The page is a PDF.")] }),
+      ],
+    });
+    const second_round = sent_message_body(2);
+    const last_message = second_round.messages[second_round.messages.length - 1];
+    const stored_turns = await stored_turns_of(conversation_id);
+    expect({
+      result: result.kind,
+      fetch_result: typeof last_message?.content === "string" ? null : last_message?.content,
+      PDF_bytes_in_the_turn: [sent_message_body(0), second_round, stored_turns].some((value) =>
+        JSON.stringify(value).includes(PDF_bytes),
+      ),
+    }).toEqual({
+      result: "reply_ready",
+      fetch_result: [{ type: "tool_result", tool_use_id: "toolu_fetch", content: "PDF content detected.", is_error: true }],
+      PDF_bytes_in_the_turn: false,
+    });
+  });
 });
+
+// The names of the native tools a request carries: a native tool has its versioned type, a custom tool has none.
+function native_tool_names_of(tools: readonly unknown[] | undefined): string[] {
+  return (tools ?? []).flatMap((tool) => {
+    const { name, type } = tool as { name?: unknown; type?: unknown };
+    return typeof type === "string" && type !== "custom" && typeof name === "string" ? [name] : [];
+  });
+}
 
 const input_samples: Record<API_key_check, string> = {
   empty: "   ",
