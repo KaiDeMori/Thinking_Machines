@@ -82,6 +82,14 @@ Found in the hall, not in the skill.
 - The key is never printed, logged, or written into any file, including the report.
 - The prompt also names the most requests the raven may make.
 
+## I. Which model, which effort?
+
+Found in the hall, not in the skill.
+
+- Ravens are `model: 'opus'` at `effort: 'max'`. Max is the hall's default; `high` by a cost reflex is not. Held still, the effort makes the token count of a flight a gauge of how hard the task was.
+- We never start a Fable as an agent.
+- A raven that makes a live API request on our behalf gets the model id, the reasoning level and thinking on named in its prompt, and sends all three with every request. Nothing that could think goes out with its thinking switched off by us.
+
 ## The price of asking
 
 The raven that answered these six questions cost about 85,000 tokens and fifteen minutes. Loading the skill costs about 4,500. The sheet saves surface and mistakes, not tokens.
