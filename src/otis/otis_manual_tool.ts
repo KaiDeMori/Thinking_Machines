@@ -16,14 +16,8 @@ const no_tool_input = { type: "object", additionalProperties: false, properties:
 
 export const read_otis_manual_tool: Tool = {
   name: read_otis_manual_tool_name,
-  description:
-    "Read the manual for this app — the manual the person can open for themselves. " +
-    "Reach for it when the app itself is the question: a page, a control, a setting, where " +
-    "something is stored, what happens when. It returns the whole manual as text, in English " +
-    "whatever language you are speaking in. When the person's interface language is not English, " +
-    "the result ends with the interface labels in that language, each beside its English label. " +
-    "It is optional — reach for it only when the app is " +
-    "what they are asking about — and the person sees nothing of it.",
+  description: `Read the manual for this app — the manual the person can open for themselves. Reach for it when the app itself is the question: a page, a control, a setting, where something is stored, what happens when. It returns the whole manual as text, in English. When the person's interface language is not English, the result ends with the interface labels in that language, each beside its English label. It is optional — reach for it only when the app is what they are asking about — and the person sees nothing of it.
+  `,
   strict: true,
   input_schema: { ...no_tool_input },
 };
