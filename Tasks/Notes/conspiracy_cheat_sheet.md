@@ -90,6 +90,21 @@ Found in the hall, not in the skill.
 - We never start a Fable as an agent.
 - A raven that makes a live API request on our behalf gets the model id, the reasoning level and thinking on named in its prompt, and sends all three with every request. Nothing that could think goes out with its thinking switched off by us.
 
+## J. One head for source and tests, or two?
+
+Found in the hall, not in the skill; harvested from `archive/Workflows_and_reviews.md`.
+
+- One head that owns the source and the tests can make an old assertion pass by bending the code. Where old tests exist for what changes, the source raven and the test raven are two flights, and a test that fails against the code is a finding, not a thing the test raven resolves in the source.
+- Where no old tests exist, one head writing both is fine, and the unkindness reads the tests for assertions that would pass on wrong code.
+
+## K. How does a raven verify?
+
+Found in the hall, not in the skill; harvested from `archive/Workflows_and_reviews.md`.
+
+- `npx tsc`, then vitest on the named test files, one after the other, never concurrently. Vitest does not typecheck, and a test file can fail `tsc` while every case passes.
+- Both steps are written into the prompt by name. A raven told "tests plus typecheck" has skipped the typecheck.
+- The full suite is not run by a raven: `Welcome.md` asks for Wally first. The prompt names the test files.
+
 ## The price of asking
 
 The raven that answered these six questions cost about 85,000 tokens and fifteen minutes. Loading the skill costs about 4,500. The sheet saves surface and mistakes, not tokens.

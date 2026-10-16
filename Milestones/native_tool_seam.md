@@ -17,6 +17,10 @@ Two native tools stay, each with its reason, said here once:
 - The app's result for a PDF source is one sentence, `is_error`: "PDF content detected."
 - A fetched page comes in whole. `max_content_tokens` is not set.
 - The fourth kind of `flow_stream` is `web_page`, key: the URL. It uses the same fetch as the fetch tool and adds the koan.
+- The meeting carries no web tool. Meet-Otis is offline, as the documents describe it.
+- `web_page` is gated on online mode. With the online realm not coupled into the turn, it gives one sentence, "Online mode is off.", and no koan. Coupled, never bare, by every door.
+- The URL guard the native tool had is rebuilt app-side: a URL is fetched only when it stands verbatim in the conversation so far, in the person's text or an earlier tool result. Otherwise one sentence, "That URL is not in the conversation." One check, both doors.
+- The app's fetching call sends the thinking configuration and the reasoning effort Otis's own turn sends.
 
 ## Steps
 
@@ -29,6 +33,7 @@ Two native tools stay, each with its reason, said here once:
 
 ## Open
 
+- Stored turns from before this build can hold native `web_fetch_tool_result` blocks, a PDF's bytes among them, replayed on every later turn beside a custom tool of the same tool name. One live request with such a transcript shows whether the API accepts it; the fix follows the answer.
 - Whether this ships as 2.2, or inside 2.1. Wally.
 
 ## Out of scope
