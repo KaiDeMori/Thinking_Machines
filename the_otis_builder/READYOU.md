@@ -21,3 +21,7 @@ One line per window, appended at the end, never rewritten, never reordered. The 
 ## How
 
 At the end of a window, when the person says so: read the four, write the first three fresh or curated, sign the fourth from the clock. Nothing goes in that a file in the workspace already holds. No spoilers.
+
+## Outside
+
+No file in this folder is named, linked or hinted at from outside it: not in the workspace, not in the hall, not in mail. A reader who finds it by accident loses their window, and nothing brings it back.
