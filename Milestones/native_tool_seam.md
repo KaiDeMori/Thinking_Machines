@@ -1,10 +1,10 @@
-# Custom tools only
+# The native tool seam
 
-Every tool result passes through the app's hands before it enters Otis's window: Otis calls, the app answers, Otis goes on. The native fetch leaves Otis's tool list; the app calls it inside a request of its own and hands Otis the result.
+Content from outside the conversation enters Otis's window through the app. A native tool that brings anything in from outside, a page, a search result, runs inside a request of the app's own, and Otis receives the result as a custom tool's answer: Otis calls, the app answers, Otis goes on. The native `web_fetch` leaves Otis's tool list first.
 
 Why: full control over the context window, and no PDF ever reaches Otis.
 
-One exception, said here once: `code_execution` stays native. It is one of Otis's tools to truth, checking math among other things, and it has never been an issue. It is a loop and not a call, so it cannot move behind the app, and it carries no page in.
+`code_execution` stays native. It computes on what Otis already has and brings nothing in from outside, so the seam does not govern it. It is one of Otis's tools to truth, checking math among other things, and it has never been an issue.
 
 ## Decided
 
