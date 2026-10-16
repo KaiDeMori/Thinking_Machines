@@ -173,7 +173,11 @@ export interface Text_tool_result {
 
 export type Tool_result_payload = Text_tool_result | (Text_tool_result & { entry: Tool_entry_result });
 
-export type Tool_dispatch = (tool_use: Tool_use_block) => Promise<Tool_result_payload>;
+// The conversation so far is every message of the tool loop when the call is dispatched, the response that holds the call last among them, so a native tool's result earlier in that response is in it. drive_tool_loop hands it to every dispatch; a dispatch that does not read it leaves it out of its parameters.
+export type Tool_dispatch = (
+  tool_use: Tool_use_block,
+  conversation_so_far?: readonly Message_param[],
+) => Promise<Tool_result_payload>;
 
 export type Message_creator = (messages: Message_param[]) => Promise<Message>;
 
@@ -241,10 +245,11 @@ export async function drive_tool_loop(
       return { status: "tool_rounds_exhausted", round_limit: max_tool_rounds };
     }
     const tool_results: Tool_result_block_param[] = [];
+    const conversation_so_far: Message_param[] = [...messages, { role: "assistant", content: message.content }];
     // Dispatched one at a time, not in parallel: tools in a round may write the same store (the notebook), and sequential dispatch keeps those writes from racing.
     for (const block of message.content) {
       if (block.type !== "tool_use") continue;
-      const result = await dispatch(block);
+      const result = await dispatch(block, conversation_so_far);
       if ("entry" in result) {
         entries.push({
           tool_name: block.name,

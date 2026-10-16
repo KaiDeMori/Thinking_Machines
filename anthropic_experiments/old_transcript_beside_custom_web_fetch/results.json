@@ -1,0 +1,266 @@
+[
+  {
+    "label": "request_1: tools = custom web_fetch, native web_search",
+    "request": {
+      "model": "claude-opus-5",
+      "max_tokens": 2048,
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "output_config": {
+        "effort": "max"
+      },
+      "system": [
+        {
+          "type": "text",
+          "text": "You are Otis, a thinking companion. Reply briefly.",
+          "cache_control": {
+            "type": "ephemeral",
+            "ttl": "1h"
+          }
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Could you fetch https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html for me?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll fetch that page."
+            },
+            {
+              "type": "server_tool_use",
+              "id": "srvtoolu_01QuietUniverseFetch00001",
+              "name": "web_fetch",
+              "input": {
+                "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html"
+              }
+            },
+            {
+              "type": "web_fetch_tool_result",
+              "tool_use_id": "srvtoolu_01QuietUniverseFetch00001",
+              "content": {
+                "type": "web_fetch_result",
+                "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html",
+                "retrieved_at": "2026-10-12T09:14:03Z",
+                "content": {
+                  "type": "document",
+                  "source": {
+                    "type": "text",
+                    "media_type": "text/plain",
+                    "data": "Notes on a Quiet Universe\n\nThe sky is quiet. After decades of listening, no signal has been found that anyone sent on purpose.\nThese notes take the silence as data rather than as a puzzle, and walk through three readings of it: life is rare, civilisations are brief, or the distances are too large for anyone to hear anyone else.\nThe last section argues for listening differently: for waste heat around stars, for slow probes, and for changes in the air of other worlds."
+                  },
+                  "title": "Notes on a Quiet Universe"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "text": "I have the page. What would you like to know about it?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Thanks. In one sentence, what was that page about?"
+            }
+          ]
+        }
+      ],
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "cache_control": {
+        "type": "ephemeral",
+        "ttl": "1h"
+      },
+      "tools": [
+        {
+          "name": "web_fetch",
+          "description": "Fetch one web page by its URL. The result is the page's title, when it has one, and its URL, then a blank line, then the whole text of the page. When the page cannot be fetched, the result says so in one sentence.",
+          "strict": true,
+          "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "The full URL of the web page, scheme included."
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        },
+        {
+          "name": "web_search",
+          "type": "web_search_20260318"
+        }
+      ]
+    },
+    "error": {
+      "status": 400,
+      "request_id": "req_011Cg6kJk8AVdkZqrYUvUPHr",
+      "body": {
+        "type": "error",
+        "error": {
+          "type": "invalid_request_error",
+          "message": "messages.1.content.1: `server_tool_use` block references `web_fetch`, but `web_fetch` is not defined in `tools` as a server tool. Use a `tool_use` block for client-executed tools."
+        },
+        "request_id": "req_011Cg6kJk8AVdkZqrYUvUPHr"
+      },
+      "message": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"messages.1.content.1: `server_tool_use` block references `web_fetch`, but `web_fetch` is not defined in `tools` as a server tool. Use a `tool_use` block for client-executed tools.\"},\"request_id\":\"req_011Cg6kJk8AVdkZqrYUvUPHr\"}"
+    }
+  },
+  {
+    "label": "request_2: no tools",
+    "request": {
+      "model": "claude-opus-5",
+      "max_tokens": 2048,
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "output_config": {
+        "effort": "max"
+      },
+      "system": [
+        {
+          "type": "text",
+          "text": "You are Otis, a thinking companion. Reply briefly.",
+          "cache_control": {
+            "type": "ephemeral",
+            "ttl": "1h"
+          }
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Could you fetch https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html for me?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll fetch that page."
+            },
+            {
+              "type": "server_tool_use",
+              "id": "srvtoolu_01QuietUniverseFetch00001",
+              "name": "web_fetch",
+              "input": {
+                "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html"
+              }
+            },
+            {
+              "type": "web_fetch_tool_result",
+              "tool_use_id": "srvtoolu_01QuietUniverseFetch00001",
+              "content": {
+                "type": "web_fetch_result",
+                "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html",
+                "retrieved_at": "2026-10-12T09:14:03Z",
+                "content": {
+                  "type": "document",
+                  "source": {
+                    "type": "text",
+                    "media_type": "text/plain",
+                    "data": "Notes on a Quiet Universe\n\nThe sky is quiet. After decades of listening, no signal has been found that anyone sent on purpose.\nThese notes take the silence as data rather than as a puzzle, and walk through three readings of it: life is rare, civilisations are brief, or the distances are too large for anyone to hear anyone else.\nThe last section argues for listening differently: for waste heat around stars, for slow probes, and for changes in the air of other worlds."
+                  },
+                  "title": "Notes on a Quiet Universe"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "text": "I have the page. What would you like to know about it?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Thanks. In one sentence, what was that page about?"
+            }
+          ]
+        }
+      ],
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "cache_control": {
+        "type": "ephemeral",
+        "ttl": "1h"
+      }
+    },
+    "http_status": 200,
+    "request_id": "req_011Cg6kJmzXtegSgif1Nrz13",
+    "response": {
+      "model": "claude-opus-5",
+      "id": "msg_011Cg6kJnHu1LC9X7qBs293y",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "CAISvwUK2AIIEhgCKkCHaoq9Llw8st+0OWVUq0JsWqn8oJDhgyvUIoR071AbiYX7AMizvge1dGxalWk0FN5NLMEvZjXgEjyc2SthY0MuMg1jbGF1ZGUtb3B1cy01OAFCCHRoaW5raW5nWiRlYzdhY2JjOS00MGQzLTQxYTktOTU0Yi01NTRlM2Q0M2IxYjWaAQ8KDWNsYXVkZS1vcHVzLTWoAaDZytYGwgFSCAwQABokAeOxAtqKA083Be56BCatBVmnDbM3DtoGBckPA083BQ5PBCatIAIyBBJxzyU6BN//6GxCBDgzI4pKBDgzI4pQAFoE2QXhVmAEaAFwAdoBYAoWcHJlZml4X2JlZm9yZV9ibG9ja192MRIg+3nb7f61Ax16HgGwlM4Ud8IYGipXQ5R5rJBrEew5b4siADIgwsATyGqckuIvlm89hhd2j4t6RMkCrcwJe/oeCYr7Th9IAxIMw0tCoJWinp2x59eZGgzUDt8TPHxrEVzVpyoiMMvz/Zs/5kZOHsAfigRiu15NMIla/ZzHmS6Am5lRTyKPUv3XOFky+jJbjtdXPXXvLyqTAtO1aiz5fAy3pzzdsqgSrEjOEdvH3bDb/vCj2wq0ukk57z/84a5dqaglT3xXCyzMugQ0DoNsdbD4uZ4x23uQF8xZsMBURncG9tmuG9QdqSNPzMIu2cM73on780tUv99pdnVtcyfNfG+HyhnxJ7YsDjM2NlusB519qr0ZwIBCk9u2wmLejcNK9/ETh7KojdkZtd/T+la3U9aZx1TvQT+9Lkq28AF4kH2LJ8USVVkM4Zp/KVjq/4ATKHGU28FWOLZR/4MWxszysFqP8351cn143WiJSgzrU+65AMWPZAI5/H+s73DLepHBF/TXbChdVGBzE+o/gKFJ9/JqkW7Wi8cvL7W5a9m6udiPd0AA2BDgdWupa00FGAE="
+        },
+        {
+          "type": "text",
+          "text": "It's a short piece treating the absence of detected alien signals as evidence rather than mystery — weighing three explanations (life is rare, civilisations are short-lived, distances too vast) and proposing we search instead for waste heat, slow probes, and altered planetary atmospheres.\n\nWorth noting: what came back was quite short — more abstract than full paper — so there may be more on the page than I received."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 415,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 213,
+        "output_tokens_details": {
+          "thinking_tokens": 86
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "input_transformations": [],
+      "diagnostics": null
+    }
+  }
+]

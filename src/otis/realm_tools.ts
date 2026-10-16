@@ -142,7 +142,7 @@ export function split_online_realm(
   };
 }
 
-// With the online realm, one bundle holds read_realm, the native web_search, and the custom web_fetch of web_fetch_tool_bundle, whose fetch request runs with the turn's API key; its dispatch serves read_realm and web_fetch. Without it, the bundle is the prose realms' alone.
+// With the online realm, one bundle holds read_realm, the native web_search, and the custom web_fetch of web_fetch_tool_bundle, whose fetch request runs with the turn's API key; its dispatch serves read_realm and web_fetch, and hands web_fetch the conversation so far for the URL guard. Without it, the bundle is the prose realms' alone.
 export function build_online_coupled_bundle(
   prose_realms: Realm_entry[],
   online_realm: Realm_entry | undefined,
@@ -153,13 +153,21 @@ export function build_online_coupled_bundle(
   const fetch_bundle = web_fetch_tool_bundle(api_key);
   return {
     tools: [build_read_realm_tool(registry), web_search_native_tool, ...fetch_bundle.tools],
-    dispatch: async (tool_use) =>
-      tool_use.name === web_fetch_tool_name ? fetch_bundle.dispatch(tool_use) : evaluate_read_realm(registry, tool_use),
+    dispatch: async (tool_use, conversation_so_far) =>
+      tool_use.name === web_fetch_tool_name
+        ? fetch_bundle.dispatch(tool_use, conversation_so_far)
+        : evaluate_read_realm(registry, tool_use),
   };
 }
 
 const { prose_realms, online_realm } = split_online_realm(realm_registry);
-const gated_online_realm = enable_online_mode ? online_realm : undefined;
+
+// Whether the conversation turn couples the online realm with its tools: enable_online_mode is on and the online realm is registered. The conversation turn's realm bundle carries the online realm while it holds, and the web_page kind of flow_stream fetches only while it holds (flow_streaming_tools.ts).
+export function online_realm_is_coupled(): boolean {
+  return enable_online_mode && online_realm !== undefined;
+}
+
+const gated_online_realm = online_realm_is_coupled() ? online_realm : undefined;
 
 realm_log.log(
   `online coupling — enabled=${enable_online_mode} present=${online_realm !== undefined} composed=${gated_online_realm !== undefined}`,

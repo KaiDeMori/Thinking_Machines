@@ -38,13 +38,13 @@ export function compose_tool_bundles(bundles: Tool_bundle[]): Composed_tools {
       tools.push(tool);
     }
   }
-  const dispatch: Tool_dispatch = async (tool_use) => {
+  const dispatch: Tool_dispatch = async (tool_use, conversation_so_far) => {
     const handler = dispatch_by_tool_name.get(tool_use.name);
     if (!handler) {
       tool_log.warn(`unknown tool '${tool_use.name}'`);
       return { text: `Unknown tool '${tool_use.name}'.`, is_error: true };
     }
-    const result = await handler(tool_use);
+    const result = await handler(tool_use, conversation_so_far);
     log_tool_call({ tool_name: tool_use.name, input: tool_use.input, result });
     if ("entry" in result) {
       tool_log.log(

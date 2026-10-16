@@ -2,11 +2,14 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 
 import type { Navigate } from "@src/app_router";
-import type { Text_tool_result } from "@src/anthropic/anthropic_client_seam";
+import type { Text_tool_result, Tool_result_payload } from "@src/anthropic/anthropic_client_seam";
 import {
   otis_model,
   otis_model_max_tokens,
+  otis_reasoning_effort,
+  otis_thinking_type,
   selectable_otis_model_ids,
+  selectable_reasoning_efforts,
   type Online_model_id,
 } from "@src/anthropic/anthropic_models";
 import type {
@@ -31,7 +34,7 @@ import {
   type Conversation_turn_result,
 } from "@src/otis/conversation_turn";
 import { evaluate_flow_stream, flow_stream_tool } from "@src/otis/flow_streaming_tools";
-import { find_intent_by_id } from "@src/otis/otis_prose_layers";
+import { available_intents, find_intent_by_id, type Intent_id } from "@src/otis/otis_prose_layers";
 import {
   build_online_coupled_bundle,
   realm_registry,
@@ -49,7 +52,11 @@ import {
 import { render_meet_otis_step } from "@src/pages/onboarding/meet_otis_step";
 import { create_conversation, type Stored_turn } from "@src/storage/conversation_store";
 import { commit_conversation_turn } from "@src/storage/conversation_turn_commit";
-import { write_selected_otis_model, write_stored_api_key } from "@src/storage/technical_config_storage";
+import {
+  write_selected_otis_model,
+  write_selected_reasoning_effort,
+  write_stored_api_key,
+} from "@src/storage/technical_config_storage";
 import { fixed_action_slot } from "@src/ui/fixed_actions";
 import manual_markdown from "../../documentation/Otis_Manual.md?raw";
 
@@ -111,6 +118,19 @@ vi.mock("@src/otis/otis_manual_tool", async (import_original) => {
   };
 });
 
+// enable_online_mode is a constant edited by hand; a test that needs online mode off sets the override, and the constant applies otherwise. The getter is read on every use, so the override reaches the code at call time.
+const online_mode_override = vi.hoisted(() => ({ off: false }));
+
+vi.mock("@src/anthropic/anthropic_models", async (import_original) => {
+  const original = await import_original<typeof import("@src/anthropic/anthropic_models")>();
+  return {
+    ...original,
+    get enable_online_mode() {
+      return online_mode_override.off ? false : original.enable_online_mode;
+    },
+  };
+});
+
 interface Wire_tool {
   name: string;
   type?: string;
@@ -164,6 +184,12 @@ const page_title = "On koans";
 const page_text = "A koan is a question to sit with.\n\nIt is not a riddle to solve.";
 const page_result_text = `Title: ${page_title}\nURL: ${page_URL}\n\n${page_text}`;
 const PDF_bytes = "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoK";
+
+// The conversation so far of a fetch whose URL the person wrote, so the URL guard lets the fetch go ahead.
+const conversation_with_the_URL: Message_param[] = [
+  { role: "user", content: [{ type: "text", text: `Please read ${page_URL}` }] },
+];
+const not_in_the_conversation: Text_tool_result = { text: "That URL is not in the conversation.", is_error: true };
 
 const prose_realm: Realm_entry = { name: "calm", description: "A test realm for calm moments.", body: "Be calm." };
 const online_realm: Realm_entry = { name: "online", description: "A test realm for the web.", body: "Go online only when asked." };
@@ -279,6 +305,17 @@ function fetch_error_block(error_code: Web_fetch_error_code): Web_fetch_tool_res
 
 const fetch_use_block = { type: "server_tool_use", id: "srvtoolu_fetch", name: "web_fetch", input: { url: page_URL } };
 
+const search_use_block = { type: "server_tool_use", id: "srvtoolu_search", name: "web_search", input: { query: "koans" } };
+
+// A native web_search result in a response, one result with its URL.
+function search_result_block(url: string): Record<string, unknown> {
+  return {
+    type: "web_search_tool_result",
+    tool_use_id: "srvtoolu_search",
+    content: [{ type: "web_search_result", url, title: "Found by the search", encrypted_content: "opaque", page_age: null }],
+  };
+}
+
 // The reply of a fetch request that ran its fetch: the server's call, its results, and the one word the request asks for.
 function answer_fetched(...result_blocks: Web_fetch_tool_result_block[]): Scripted_answer {
   return answer_message({ content: [fetch_use_block, ...result_blocks, text_block("fetched")] });
@@ -297,16 +334,29 @@ function dispatch_of(bundle: Tool_bundle): NonNullable<Tool_bundle["dispatch"]> 
   return bundle.dispatch;
 }
 
+// The custom web_fetch, called as the tool loop calls it, with the conversation so far: the person wrote the page's URL, unless a test hands in another conversation.
+function call_web_fetch(
+  url: string,
+  conversation_so_far: readonly Message_param[] = conversation_with_the_URL,
+): Promise<Tool_result_payload> {
+  return dispatch_of(web_fetch_tool_bundle(turn_API_key))(web_fetch_call(url), conversation_so_far);
+}
+
 async function flow_stream(
   kind: string,
   key: string | null,
-  parts: { write_set?: Turn_write_set; active_conversation_id?: string } = {},
+  parts: {
+    write_set?: Turn_write_set;
+    active_conversation_id?: string;
+    conversation_so_far?: readonly Message_param[];
+  } = {},
 ): Promise<Text_tool_result> {
   return evaluate_flow_stream(
     tool_use_of("toolu_flow", "flow_stream", { kind, key }),
     parts.active_conversation_id ?? "conversation_active",
     parts.write_set ?? create_turn_write_set(),
     turn_API_key,
+    parts.conversation_so_far ?? conversation_with_the_URL,
   );
 }
 
@@ -355,13 +405,22 @@ async function store_previous_conversation(
   await commit_conversation_turn({ conversation_id, turn, tool_results: [], staged_steps: [] });
 }
 
-async function run_conversation_turn(answers: Scripted_answer[]): Promise<Conversation_turn_result> {
+async function run_conversation_turn(
+  answers: Scripted_answer[],
+  parts: { intent_id?: Intent_id; user_prompt?: string } = {},
+): Promise<Conversation_turn_result> {
   const conversation_id = next_conversation_id();
-  await create_conversation({ conversation_id, intent_id: "discuss", conversation_opening: render_conversation_opening() });
-  const intent = find_intent_by_id("discuss");
-  if (!intent) throw new Error("no intent with the id discuss");
+  const intent_id = parts.intent_id ?? "discuss";
+  await create_conversation({ conversation_id, intent_id, conversation_opening: render_conversation_opening() });
+  const intent = find_intent_by_id(intent_id);
+  if (!intent) throw new Error(`no intent with the id ${intent_id}`);
   queue_answers(...answers);
-  start_conversation_turn({ api_key: turn_API_key, conversation_id, intent, user_prompt: "A question." });
+  start_conversation_turn({
+    api_key: turn_API_key,
+    conversation_id,
+    intent,
+    user_prompt: parts.user_prompt ?? "A question.",
+  });
   const registered = registered_conversation_turn(conversation_id);
   if (!registered) throw new Error("the conversation turn was not registered");
   return registered.result;
@@ -403,6 +462,7 @@ beforeEach(() => {
   sdk_transport.answers.length = 0;
   sdk_transport.unscripted_urls.length = 0;
   manual_override.text = null;
+  online_mode_override.off = false;
   // The development flag would hold every reply back before it is stored.
   vi.stubEnv("DEV", false);
   vi.spyOn(window, "alert").mockImplementation(() => undefined);
@@ -438,16 +498,29 @@ describe("Tools per turn", () => {
     });
   });
 
+  // Every conversation turn is the turn of one intent, so the turn of every intent is asserted.
   test("The native tools run on Anthropic's servers: `code_execution` on every conversation turn, and `web_search` with the online realm", async () => {
-    await run_conversation_turn([answer_message()]);
-    const tools = sent_message_body().tools ?? [];
-    expect({
-      native_tools: tool_kinds_of(tools).filter((kind) => kind.endsWith(": native")),
-      realm_names: realm_names_of(tools),
-    }).toEqual({
-      native_tools: ["web_search: native", "code_execution: native"],
-      realm_names: expect.arrayContaining(["online"]),
-    });
+    const turns: unknown[] = [];
+    for (const intent of available_intents) {
+      const request_index = message_requests().length;
+      const result = await run_conversation_turn([answer_message()], { intent_id: intent.intent_id });
+      const tools = sent_message_body(request_index).tools ?? [];
+      const realm_names = realm_names_of(tools);
+      turns.push({
+        intent_id: intent.intent_id,
+        result: result.kind,
+        native_tools: tool_kinds_of(tools).filter((kind) => kind.endsWith(": native")),
+        online_realm_listed: Array.isArray(realm_names) && realm_names.includes("online"),
+      });
+    }
+    expect(turns).toEqual(
+      available_intents.map((intent) => ({
+        intent_id: intent.intent_id,
+        result: "reply_ready",
+        native_tools: ["web_search: native", "code_execution: native"],
+        online_realm_listed: true,
+      })),
+    );
   });
 
   test("Meet-Otis carries the notebook bundle, the person-information bundle, the realm bundle without the online realm, and its own `end_meeting` bundle", async () => {
@@ -468,18 +541,21 @@ describe("Tools per turn", () => {
   });
 
   test("The flow streaming bundle and the realm bundle receive the turn's API key from `run_conversation_turn`, as the ruse_generator bundle does", async () => {
-    const result = await run_conversation_turn([
-      answer_message({
-        stop_reason: "tool_use",
-        content: [
-          tool_use_of("toolu_flow", "flow_stream", { kind: "web_page", key: page_URL }),
-          tool_use_of("toolu_fetch", "web_fetch", { url: page_URL }),
-        ],
-      }),
-      answer_fetched(fetch_result_block()),
-      answer_fetched(fetch_result_block()),
-      answer_message(),
-    ]);
+    const result = await run_conversation_turn(
+      [
+        answer_message({
+          stop_reason: "tool_use",
+          content: [
+            tool_use_of("toolu_flow", "flow_stream", { kind: "web_page", key: page_URL }),
+            tool_use_of("toolu_fetch", "web_fetch", { url: page_URL }),
+          ],
+        }),
+        answer_fetched(fetch_result_block()),
+        answer_fetched(fetch_result_block()),
+        answer_message(),
+      ],
+      { user_prompt: `Please read ${page_URL}` },
+    );
     const fetch_requests = message_requests().slice(1, 3);
     expect({
       result: result.kind,
@@ -528,7 +604,7 @@ describe("Realms — a tools concern", () => {
     const dispatch = dispatch_of(build_online_coupled_bundle([prose_realm], online_realm, turn_API_key));
     queue_answers(answer_fetched(fetch_result_block()));
     const realm_result = await dispatch(tool_use_of("toolu_realm", "read_realm", { realm_name: "online" }));
-    const fetch_result = await dispatch(web_fetch_call(page_URL));
+    const fetch_result = await dispatch(web_fetch_call(page_URL), conversation_with_the_URL);
     expect({ realm_result, fetch_result, fetch_requests: message_requests().length }).toEqual({
       realm_result: { text: "Go online only when asked.", is_error: false },
       fetch_result: { text: page_result_text, is_error: false },
@@ -612,7 +688,7 @@ describe("Flow streaming — a tools concern", () => {
   test("`web_page` takes a URL, fetched by `fetch_web_page`, the fetch of the custom `web_fetch`, so its text is that tool's result text", async () => {
     queue_answers(answer_fetched(fetch_result_block()), answer_fetched(fetch_result_block()));
     const flowed = await flow_stream("web_page", page_URL);
-    const fetched = await dispatch_of(web_fetch_tool_bundle(turn_API_key))(web_fetch_call(page_URL));
+    const fetched = await call_web_fetch(page_URL);
     expect({
       flowed,
       fetched,
@@ -621,6 +697,15 @@ describe("Flow streaming — a tools concern", () => {
       flowed: { text: `${page_result_text}\n\n${koan}`, is_error: false },
       fetched: { text: page_result_text, is_error: false },
       same_fetch_request: true,
+    });
+  });
+
+  test("With `enable_online_mode` off, `web_page` fetches nothing, and its result is the one sentence `Online mode is off.`, as an error", async () => {
+    online_mode_override.off = true;
+    const result = await flow_stream("web_page", page_URL);
+    expect({ result, requests: message_requests().length }).toEqual({
+      result: { text: "Online mode is off.", is_error: true },
+      requests: 0,
     });
   });
 
@@ -722,6 +807,14 @@ describe("Flow streaming — a tools concern", () => {
       "The page could not be fetched: its URL is not accessible.",
     ],
     [
+      "a web page without text",
+      async () => {
+        queue_answers(answer_fetched(fetch_result_block({ source: text_source(" \n\n ") })));
+        return flow_stream("web_page", page_URL);
+      },
+      `The page at '${page_URL}' could not be read: its text is empty.`,
+    ],
+    [
       "a PDF",
       async () => {
         queue_answers(answer_fetched(fetch_result_block({ source: PDF_source(PDF_bytes) })));
@@ -768,10 +861,10 @@ describe("Flow streaming — a tools concern", () => {
     });
   });
 
-  test("The dispatch of the custom `web_fetch` calls `fetch_web_page`, which makes one `call_model` request with the turn's API key, the fetch request: on the selected Otis model, with the native `web_fetch` as its one tool, a text that asks for the page and holds the URL on a line of its own, its own output cap, `fetch_web_page_max_tokens`, and no thinking configuration", async () => {
+  test("The dispatch of the custom `web_fetch` calls `fetch_web_page`, which makes one `call_model` request with the turn's API key, the fetch request: on the selected Otis model, with the native `web_fetch` as its one tool, a text that asks for the page and holds the URL on a line of its own, and its own output cap, `fetch_web_page_max_tokens`", async () => {
     write_selected_otis_model(alternative_model);
     queue_answers(answer_fetched(fetch_result_block()));
-    await dispatch_of(web_fetch_tool_bundle(turn_API_key))(web_fetch_call(page_URL));
+    await call_web_fetch(page_URL);
     const body = sent_message_body();
     const [request_message] = body.messages;
     const request_text = typeof request_message?.content === "string" ? request_message.content : "";
@@ -780,25 +873,122 @@ describe("Flow streaming — a tools concern", () => {
       API_key: message_requests()[0]?.headers.get("x-api-key"),
       model: body.model,
       tools: body.tools,
-      URL_line: request_text.split("\n").at(-1),
+      request_lines: request_text.split("\n"),
       max_tokens: body.max_tokens,
       cap_below_the_turn_cap: body.max_tokens < otis_model_max_tokens,
-      thinking: body.thinking,
     }).toEqual({
       requests: 1,
       API_key: turn_API_key,
       model: alternative_model,
       tools: [{ name: "web_fetch", type: expect.stringMatching(/^web_fetch_\d+$/) }],
-      URL_line: page_URL,
+      request_lines: ["Fetch the page at the URL below with web_fetch, then reply with the one word: fetched.", "", page_URL],
       max_tokens: fetch_web_page_max_tokens,
       cap_below_the_turn_cap: true,
-      thinking: undefined,
+    });
+  });
+
+  test("The fetch request thinks as the conversation turn does: it sends the thinking configuration of `otis_thinking_type` and the selected reasoning effort", async () => {
+    const selected_effort =
+      selectable_reasoning_efforts.find((effort) => effort !== otis_reasoning_effort) ?? otis_reasoning_effort;
+    write_selected_reasoning_effort(selected_effort);
+    await run_conversation_turn([answer_message()]);
+    queue_answers(answer_fetched(fetch_result_block()));
+    await call_web_fetch(page_URL);
+    const [turn_body, fetch_body] = [sent_message_body(0), sent_message_body(1)];
+    expect({
+      turn: { thinking_type: turn_body.thinking?.type, effort: turn_body.output_config?.effort },
+      fetch_request: { thinking: fetch_body.thinking, effort: fetch_body.output_config?.effort },
+    }).toEqual({
+      turn: { thinking_type: otis_thinking_type, effort: selected_effort },
+      fetch_request: {
+        thinking: { type: turn_body.thinking?.type, display: turn_body.thinking?.display },
+        effort: selected_effort,
+      },
+    });
+  });
+
+  test("`fetch_web_page` makes the fetch request for a URL that stands verbatim in the conversation so far, in the text of a user message or in a tool result, a native tool's result in the response that holds the call among them", async () => {
+    const search_URL = "https://example.test/found-by-the-search";
+    const in_a_tool_result: Message_param[] = [
+      { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_earlier", content: `See ${page_URL} for more.` }] },
+    ];
+    queue_answers(answer_fetched(fetch_result_block()), answer_fetched(fetch_result_block()));
+    const in_a_user_message = await call_web_fetch(page_URL, conversation_with_the_URL);
+    const in_an_earlier_tool_result = await flow_stream("web_page", page_URL, { conversation_so_far: in_a_tool_result });
+    const turn = await run_conversation_turn([
+      answer_message({
+        stop_reason: "tool_use",
+        content: [search_use_block, search_result_block(search_URL), tool_use_of("toolu_found", "web_fetch", { url: search_URL })],
+      }),
+      answer_fetched(fetch_result_block({ url: search_URL })),
+      answer_message(),
+    ]);
+    expect({
+      in_a_user_message,
+      in_an_earlier_tool_result,
+      turn: turn.kind,
+      in_a_search_result_of_the_same_response: tool_results_of(sent_message_body(4)),
+      requests: message_requests().length,
+    }).toEqual({
+      in_a_user_message: { text: page_result_text, is_error: false },
+      in_an_earlier_tool_result: { text: `${page_result_text}\n\n${koan}`, is_error: false },
+      turn: "reply_ready",
+      in_a_search_result_of_the_same_response: [
+        { tool_use_id: "toolu_found", content: `Title: ${page_title}\nURL: ${search_URL}\n\n${page_text}`, is_error: false },
+      ],
+      requests: 5,
+    });
+  });
+
+  test("For a URL that stands only in Otis's own text, or nowhere, no request is made, and the result is the one sentence `That URL is not in the conversation.`, as an error", async () => {
+    const composed_URL = "https://example.test/composed?about=A%20question";
+    const in_Otis_own_text: Message_param[] = [
+      { role: "user", content: [{ type: "text", text: "A question." }] },
+      { role: "assistant", content: `A note of mine: ${page_URL}` },
+      { role: "assistant", content: [{ type: "text", text: `I could read ${page_URL}.` }] },
+    ];
+    const without_the_scheme: Message_param[] = [{ role: "user", content: "Please read example.test/articles/koans" }];
+    const results = {
+      tool_with_the_URL_in_Otis_own_text: await call_web_fetch(page_URL, in_Otis_own_text),
+      tool_with_the_URL_without_its_scheme: await call_web_fetch(page_URL, without_the_scheme),
+      tool_with_the_URL_nowhere: await call_web_fetch(page_URL, []),
+      web_page_with_the_URL_in_Otis_own_text: await flow_stream("web_page", page_URL, { conversation_so_far: in_Otis_own_text }),
+      web_page_with_the_URL_nowhere: await flow_stream("web_page", page_URL, { conversation_so_far: [] }),
+    };
+    const fetch_requests_before_the_turn = message_requests().length;
+    const turn = await run_conversation_turn([
+      answer_message({
+        stop_reason: "tool_use",
+        content: [text_block(`Let me read ${composed_URL}.`), tool_use_of("toolu_composed", "web_fetch", { url: composed_URL })],
+      }),
+      answer_message(),
+    ]);
+    expect({
+      results,
+      fetch_requests_before_the_turn,
+      turn: turn.kind,
+      composed_in_the_same_response: tool_results_of(sent_message_body(1)),
+      turn_requests: message_requests().length,
+    }).toEqual({
+      results: {
+        tool_with_the_URL_in_Otis_own_text: not_in_the_conversation,
+        tool_with_the_URL_without_its_scheme: not_in_the_conversation,
+        tool_with_the_URL_nowhere: not_in_the_conversation,
+        web_page_with_the_URL_in_Otis_own_text: not_in_the_conversation,
+        web_page_with_the_URL_nowhere: not_in_the_conversation,
+      },
+      fetch_requests_before_the_turn: 0,
+      turn: "reply_ready",
+      composed_in_the_same_response: [
+        { tool_use_id: "toolu_composed", content: not_in_the_conversation.text, is_error: true },
+      ],
+      turn_requests: 2,
     });
   });
 
   test("The fetch request does not loop on `pause_turn`", async () => {
     queue_answers(answer_message({ stop_reason: "pause_turn", content: [fetch_use_block] }));
-    const result = await dispatch_of(web_fetch_tool_bundle(turn_API_key))(web_fetch_call(page_URL));
+    const result = await call_web_fetch(page_URL);
     expect({ result, requests: message_requests().length }).toEqual({
       result: { text: `The page at '${page_URL}' was not fetched.`, is_error: true },
       requests: 1,
@@ -812,7 +1002,7 @@ describe("Flow streaming — a tools concern", () => {
         fetch_result_block({ url: "https://example.test/second", title: "Second", source: text_source("Second page.") }),
       ),
     );
-    expect(await dispatch_of(web_fetch_tool_bundle(turn_API_key))(web_fetch_call(page_URL))).toEqual({
+    expect(await call_web_fetch(page_URL)).toEqual({
       text: page_result_text,
       is_error: false,
     });
@@ -827,6 +1017,14 @@ describe("Flow streaming — a tools concern", () => {
       with_a_title: { text: `Title: ${page_title}\nURL: ${page_URL}\n\n${long_page_text}`, is_error: false },
       without_a_title: { text: `URL: ${page_URL}\n\n${long_page_text}`, is_error: false },
     });
+  });
+
+  test("A text source whose text is empty, or whitespace alone, gives one sentence with the page's URL, `The page at '<URL>' could not be read: its text is empty.`, as an error", () => {
+    const empty_page_result = { text: `The page at '${page_URL}' could not be read: its text is empty.`, is_error: true };
+    expect({
+      empty: interpret_web_fetch_tool_result(fetch_result_block({ source: text_source("") })),
+      whitespace_alone: interpret_web_fetch_tool_result(fetch_result_block({ source: text_source(" \n\t\n ") })),
+    }).toEqual({ empty: empty_page_result, whitespace_alone: empty_page_result });
   });
 
   test("A PDF source gives the one sentence `PDF content detected.`, as an error", () => {
@@ -896,7 +1094,7 @@ describe("Flow streaming — a tools concern", () => {
     "A reply without the block, a refused request, and a failed request each give one sentence that says the page was not fetched",
     async (situation, answer, sentence) => {
       queue_answers(answer);
-      const result = await dispatch_of(web_fetch_tool_bundle(turn_API_key))(web_fetch_call(page_URL));
+      const result = await call_web_fetch(page_URL);
       expect({ situation, result }).toEqual({ situation, result: { text: sentence, is_error: true } });
     },
   );
