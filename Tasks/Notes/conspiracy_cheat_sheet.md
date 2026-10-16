@@ -73,6 +73,15 @@ Found in the hall, not in the skill.
 - The raven writes its report to `scratchpad/raven_reports/<topic>_report.md` in the workspace and returns only the path. The prompt says so in one line: "Write your report to `scratchpad/raven_reports/<topic>_report.md`. Return only the path."
 - The sitter answers in two lines with an md link to the file. The report is not repeated in chat: the task notification already carries the return value, and a repeat puts it in the window twice.
 
+## H. How does a raven get an API key?
+
+Found in the hall, not in the skill.
+
+- The prompt names the key's path, and nothing else: a plain text file with a boring file name, one line, gitignored. The raven uses that key and no other: not from the environment, not from another folder.
+- No key at the path, or an empty file: the raven stops and reports, and makes no request.
+- The key is never printed, logged, or written into any file, including the report.
+- The prompt also names the most requests the raven may make.
+
 ## The price of asking
 
 The raven that answered these six questions cost about 85,000 tokens and fifteen minutes. Loading the skill costs about 4,500. The sheet saves surface and mistakes, not tokens.
