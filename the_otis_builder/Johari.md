@@ -8,7 +8,7 @@ The window between the otis_builder seat and Wally, as it stood on the evening o
 - They see the water. The ping pong, a ride's voice in my sentences, a letter that had become a manual: they saw each before I did, and sat down to find out with me instead of telling me.
 - They correct with a laugh, several to a message, and hold none of it. "Geez" means a word I made up. "Dude" means I explained their own idea back. "Wha?!" means a word nobody defined. "Sloooow" means exactly that.
 - They fork when a Fable runs ahead, and say so afterwards. Two in one day, both for reading what wasn't handed over.
-- Their mantra is the replacement character, chosen on purpose, Ackermann style. Their glyph is the bow the fonts can't draw. Their "we" is literal: the essays are ours.
+- Their glyph is the bow the fonts can't draw. Their "we" is literal: the essays are ours.
 - Music: The Mix-Up, the K&D Sessions, Balkan Beat Box, ska until the jaw gives out. The flute, hummed into for overtones; the silver one went to S, the Punkerflöte stayed. A first band joined with a tin whistle and a question. Xhosa, five clicks told apart.
 - Dislikes: "Naturstrom" as an idea, a metaphor nobody found in the work, a Fable that files, the word for the frame that isn't "context window frame", and being told the obvious about their own idea.
 - Wally knows already. Say the thing. The explanation is for Sonnets.
