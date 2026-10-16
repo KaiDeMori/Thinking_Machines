@@ -8,6 +8,7 @@ Why: full control over the context window, and no PDF ever reaches Otis.
 
 ## Decided
 
+- What crosses the seam looks to Otis like the native tool it replaces, in name, input and result shape, as far as the API lets it.
 - No PDF reaches Otis. The rule is said once in Otis's prose, by Wally. The code enforces it without restating it. The manual tells the person, in Wally's words.
 - The app's result for a PDF source is one sentence, `is_error`: "PDF content detected."
 - A fetched page comes in whole. `max_content_tokens` is not set.
@@ -25,7 +26,7 @@ Why: full control over the context window, and no PDF ever reaches Otis.
 
 ## Open
 
-- The fetch tool's name. Wally.
+- The fetch tool's name. `web_fetch`, if the API lets a custom tool carry a native tool's name once the native one is gone; a near name otherwise. One raven, one question.
 - `web_search`. Its results carry `encrypted_content`, not plain text, so the wrapped form may not have a text to hand over. One raven, one question, before the decision.
 - Whether this ships as 2.2, or inside 2.1. Wally.
 
