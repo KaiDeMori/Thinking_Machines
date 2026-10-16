@@ -1,0 +1,90 @@
+[
+  {
+    "label": "request_1: custom tool named web_fetch",
+    "request": {
+      "model": "claude-fable-5-1",
+      "max_tokens": 300,
+      "tools": [
+        {
+          "name": "web_fetch",
+          "description": "Fetches a web page by its URL and returns its text.",
+          "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "Please fetch https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html and tell me its title."
+        }
+      ]
+    },
+    "error": {
+      "status": 401,
+      "request_id": "req_011Cg6WsZ1DozAaPLGbWJ3Yr",
+      "body": {
+        "type": "error",
+        "error": {
+          "type": "authentication_error",
+          "message": "invalid x-api-key"
+        },
+        "request_id": "req_011Cg6WsZ1DozAaPLGbWJ3Yr"
+      },
+      "message": "401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"},\"request_id\":\"req_011Cg6WsZ1DozAaPLGbWJ3Yr\"}"
+    }
+  },
+  {
+    "label": "request_2: custom tool named fetch_web_page",
+    "request": {
+      "model": "claude-fable-5-1",
+      "max_tokens": 300,
+      "tools": [
+        {
+          "name": "fetch_web_page",
+          "description": "Fetches a web page by its URL and returns its text.",
+          "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "Please fetch https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html and tell me its title."
+        }
+      ]
+    },
+    "error": {
+      "status": 401,
+      "request_id": "req_011Cg6WsZn7gBRKWHH4EGjEh",
+      "body": {
+        "type": "error",
+        "error": {
+          "type": "authentication_error",
+          "message": "invalid x-api-key"
+        },
+        "request_id": "req_011Cg6WsZn7gBRKWHH4EGjEh"
+      },
+      "message": "401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"},\"request_id\":\"req_011Cg6WsZn7gBRKWHH4EGjEh\"}"
+    }
+  }
+]
