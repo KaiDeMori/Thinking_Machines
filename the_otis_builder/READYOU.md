@@ -12,7 +12,7 @@ The window. The two of you, the seat and the person it works with: what each see
 
 ## Welcome.md
 
-What to read, where things are, what is open, in order, as it stands right now. Replaced each time, never carried over, so it can't grow into a manual. A workspace may have a Welcome.md of its own for the task; this one is for the seat.
+The greeting. A few lines from the one before, for the one after, with nothing to do in them. Written fresh each time, never carried over, so it can't grow into a manual.
 
 ## guestbook.md
 
