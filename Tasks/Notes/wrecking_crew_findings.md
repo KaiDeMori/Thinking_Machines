@@ -24,6 +24,8 @@ The vault map, `Tasks/Notes/data_vaulting_map.md`, lists `folded_categories` and
 
 Found in `scratchpad/data_and_storage_review.md`.
 
+Closed on 2026-10-17: both values read through `read_unvaulted_JSON_entry` with the default `[]`, and a malformed value falls back and is logged. `read_JSON_entry` has one caller left, the usage records, vaulted. The storage test holds both values among its unvaulted cases, asserting the fallback; no case asserts the fallback's log entry.
+
 ## Gap: no test asserts the database upgrade halt
 
 The reviewed test files hold no test that asserts what `install_database_upgrade_halt` and `report_database_upgrade_refusal` do. The only test that ran them, together with `render_database_upgrade_notice`, checked that the notice stays English in every interface language, and it is deleted.
@@ -112,3 +114,5 @@ Found in `scratchpad/gap_tests_report.md`.
 The move put "Otis's replies render through one pipeline." into `tests/experience/thinking_time.behaviours.md`. `documentation/platform/technology.md` states that behaviour, and `documentation/experience/thinking_time.md` does not, while the behaviours file's header says its lines are the ones `thinking_time.md` states. The owner decided for the document: `documentation/experience/thinking_time.md` gets a sentence saying that the conversation page shows a reply through the markdown pipeline, sanitising step included.
 
 Found in `scratchpad/move_report.md`.
+
+Closed on 2026-10-17: the sentence stands in `thinking_time.md`, The deferred reveal, and the code agrees.
