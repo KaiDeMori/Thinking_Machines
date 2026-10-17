@@ -63,7 +63,7 @@ These shapes halt the update:
 - A fetch call with no result anywhere in the turn.
 - A fetch result without its call before it in the turn.
 
-The halt names the record in the message the storage failure notice shows: the conversation by its id, or the meeting, and the turn by its index in the field path, such as `turns[2]`. The diagnostics log holds the store, the field path and the reason, without the id.
+The halt names the record in the message the storage failure notice shows, as does a halt at a field the record's validator cannot read: the conversation by its id, or the meeting, and the turn by its index in the field path, such as `turns[2]`. The diagnostics log holds the store, the field path and the reason, without the id.
 
 Every other block, a custom fetch pair among them, keeps its order. The move leaves an assistant message without a native fetch block that stands outside an exchange, every user message, and every turn without a native fetch pair exactly as they are. It leaves the reply text of a turn as it is: `reply_text_of_transcript` gathers the text blocks of every assistant message of the turn, in order.
 

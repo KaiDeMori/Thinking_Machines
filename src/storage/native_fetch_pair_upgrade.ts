@@ -69,12 +69,13 @@ interface Record_with_moved_turns<Record_type> {
 
 type Record_with_turns = { turns: Array<{ created_at: string; messages: Message_param[] }> };
 
-// A store whose records hold turns, as the move and the backfill read it: its validator, the copy store the upgrade handler fills, and the words with which a failure of the move or the backfill describes a record in the message the notice shows.
+// A store whose records hold turns, as the move and the backfill read it: its validator, the copy store the upgrade handler fills, and the words with which a failure describes a record in the message the notice shows: describe_record for a failure of the move or the backfill, which meets the record its validator read, and describe_stored_record for a failure of the validator, which meets the record as it is stored, null for a stored conversation without an id the validator reads.
 interface Store_with_turns<Record_type extends Record_with_turns> {
   store_name: string;
   copy_store_name: string;
   validate: Record_validator<Record_type>;
   describe_record: (record: Record_type) => string;
+  describe_stored_record: (stored_record: unknown) => string | null;
 }
 
 const conversations_with_turns: Store_with_turns<Stored_conversation> = {
@@ -82,6 +83,10 @@ const conversations_with_turns: Store_with_turns<Stored_conversation> = {
   copy_store_name: conversations_of_version_1_store_name,
   validate: validate_stored_conversation,
   describe_record: (conversation) => `the conversation "${conversation.conversation_id}"`,
+  describe_stored_record: (stored_record) => {
+    const conversation_id = conversation_id_of_stored_record(stored_record);
+    return conversation_id === null ? null : `the conversation "${conversation_id}"`;
+  },
 };
 
 const meetings_with_turns: Store_with_turns<Stored_meeting> = {
@@ -89,7 +94,15 @@ const meetings_with_turns: Store_with_turns<Stored_meeting> = {
   copy_store_name: meetings_of_version_1_store_name,
   validate: validate_stored_meeting,
   describe_record: () => "the meeting",
+  describe_stored_record: () => "the meeting",
 };
+
+// The id of a stored conversation as its validator reads it, a string that is not empty, or null when the stored record holds none.
+function conversation_id_of_stored_record(stored_record: unknown): string | null {
+  if (typeof stored_record !== "object" || stored_record === null) return null;
+  const { conversation_id } = stored_record as { conversation_id?: unknown };
+  return typeof conversation_id === "string" && conversation_id !== "" ? conversation_id : null;
+}
 
 // Called once before the first open of the personal data database (src/main.ts).
 export function install_native_fetch_pair_upgrade_handler(): void {
@@ -165,7 +178,17 @@ function read_with_moved_turns<Record_type extends Record_with_turns>(
   store: Store_with_turns<Record_type>,
 ): Record_validator<Record_with_moved_turns<Record_type>> {
   return (value, field_path_prefix = "") => {
-    const record = store.validate(value, field_path_prefix);
+    let record: Record_type;
+    try {
+      record = store.validate(value, field_path_prefix);
+    } catch (error) {
+      // A field the validator cannot read names the record as a failure of the move or the backfill does: the conversation by the id it is stored with, or the meeting. A stored conversation without an id the validator reads cannot be named, and its failure goes on as the validator raised it.
+      if (error instanceof Record_validation_error) {
+        const record_description = store.describe_stored_record(value);
+        if (record_description !== null) throw failure_describing_the_record(error, record_description);
+      }
+      throw error;
+    }
     const turns_path = join_field_path(field_path_prefix, "turns");
     let moved = false;
     for (const [index, turn] of record.turns.entries()) {
@@ -195,7 +218,7 @@ function read_with_moved_turns<Record_type extends Record_with_turns>(
   };
 }
 
-// The message is what the storage failure notice and the refusal of a restore show, so a failure of the move or the backfill says there which record it halted on, the conversation by its id or the meeting; the field path holds the index of the turn. The diagnostics log holds the field path and the reason, without the id.
+// The message is what the storage failure notice and the refusal of a restore show, so a failure of the validator, the move or the backfill says there which record it halted on, the conversation by its id or the meeting; the field path holds the index of the turn. The diagnostics log holds the field path and the reason, without the id.
 function failure_describing_the_record(
   error: Record_validation_error,
   record_description: string,
