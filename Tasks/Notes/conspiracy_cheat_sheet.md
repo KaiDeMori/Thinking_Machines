@@ -26,7 +26,7 @@ return { reply }
 ```
 
 - `effort` is one of `'low'`, `'medium'`, `'high'`, `'xhigh'`, `'max'`.
-- `model` is a string. The skill gives no example value. `'opus'` resolved to Opus 5.5 in a run from this seat; that is the one verified alias.
+- `model` is a string. The skill gives no example value. Two aliases are verified from this seat, read from the run's transcripts: `'opus'` resolves to `claude-opus-5-5`, `'sonnet'` to `claude-sonnet-5-5`.
 - The skill does not say a return is required. Its own example ends with a return, and the return is what the tool hands back.
 
 ## B. What can a raven do?
