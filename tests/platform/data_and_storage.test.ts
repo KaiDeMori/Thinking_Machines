@@ -29,9 +29,11 @@ import {
   mark_turn_revealed,
   read_all_conversations,
   read_conversation_by_id,
+  type Stored_conversation,
   type Stored_turn,
 } from "@src/storage/conversation_store";
 import { build_custom_style_record, put_custom_style, read_all_custom_styles } from "@src/storage/custom_style_store";
+import { Database_upgrade_refused } from "@src/storage/database_upgrade_refusal";
 import {
   folded_categories_storage_key,
   read_folded_categories,
@@ -45,9 +47,16 @@ import {
   notebooks_store_name,
   open_personal_data_database,
   person_information_store_name,
+  run_version_change,
   tool_results_store_name,
 } from "@src/storage/indexed_db";
-import { append_meeting_turn_step, read_meeting, type Stored_meeting_turn } from "@src/storage/meeting_store";
+import {
+  append_meeting_turn_step,
+  read_meeting,
+  type Stored_meeting,
+  type Stored_meeting_turn,
+} from "@src/storage/meeting_store";
+import { install_native_fetch_pair_upgrade_handler } from "@src/storage/native_fetch_pair_upgrade";
 import { read_notebook, write_notebook_page } from "@src/storage/notebook_store";
 import {
   onboarding_completion_flag_storage_key,
@@ -1208,6 +1217,261 @@ const expected_routes_that_know_otis_1 = {
   files_calling_the_conversion: ["src/backup/otis_1_converter.ts", "src/backup/restore_backup.ts"],
 };
 
+const personal_data_database_name = "otis_dio_personal_data";
+// The database version of the upgrade handler that moves the native fetch pairs; a build before it stored its data at the version below.
+const native_fetch_pair_upgrade_version = 2;
+const fetched_URL = "https://example.test/notes/quiet_universe";
+const second_fetched_URL = "https://example.test/notes/listening";
+const fetched_title = "Notes on a Quiet Universe";
+const fetched_text = "The sky is quiet.\n\nThese notes take the silence as data.";
+const second_fetched_text = "Listen for waste heat, slow probes, and the air of other worlds.";
+const fetched_PDF_bytes = "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoK";
+
+// The application opens the personal data database at database_version through open_personal_data_database. This opens it at any version and runs the version-change step the same way: the first failure is recorded, aborts the version-change transaction, and rejects the open.
+function open_at_version(version: number): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const open_request = indexedDB.open(personal_data_database_name, version);
+    let version_change_failure: unknown;
+    open_request.onupgradeneeded = (event) => {
+      run_version_change({
+        open_request,
+        stored_version: event.oldVersion,
+        opened_version: version,
+        record_failure_and_abort: (error) => {
+          if (version_change_failure !== undefined) return;
+          version_change_failure = error;
+          open_request.transaction?.abort();
+        },
+      });
+    };
+    open_request.onsuccess = () => resolve(open_request.result);
+    open_request.onerror = () => reject(version_change_failure ?? open_request.error);
+  });
+}
+
+// Writes the records underneath the seam into a database at the version below the upgrade's, as a build before the custom web_fetch stored them.
+async function store_before_the_upgrade(records: { conversations?: unknown[]; meetings?: unknown[] }): Promise<void> {
+  const database = await open_at_version(native_fetch_pair_upgrade_version - 1);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction([conversations_store_name, meetings_store_name], "readwrite");
+      for (const record of records.conversations ?? []) transaction.objectStore(conversations_store_name).put(record);
+      for (const record of records.meetings ?? []) transaction.objectStore(meetings_store_name).put(record);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
+interface Stored_database {
+  version: number;
+  object_stores: Record<string, unknown[]>;
+}
+
+// The stored version and every record, read underneath the seam through an open that names no version, which attaches to the database at whatever version it holds.
+async function read_stored_database(): Promise<Stored_database> {
+  const database = await new Promise<IDBDatabase>((resolve, reject) => {
+    const open_request = indexedDB.open(personal_data_database_name);
+    open_request.onsuccess = () => resolve(open_request.result);
+    open_request.onerror = () => reject(open_request.error);
+  });
+  try {
+    const object_stores: Record<string, unknown[]> = {};
+    for (const store_name of Array.from(database.objectStoreNames)) {
+      object_stores[store_name] = await new Promise<unknown[]>((resolve, reject) => {
+        const request = database.transaction(store_name, "readonly").objectStore(store_name).getAll();
+        request.onsuccess = () => resolve(request.result as unknown[]);
+        request.onerror = () => reject(request.error);
+      });
+    }
+    return { version: database.version, object_stores };
+  } finally {
+    database.close();
+  }
+}
+
+// Opens the database at the version of the upgrade, with the handler registered as src/main.ts registers it, and answers the failure, or undefined when the upgrade completed.
+async function failure_of_the_upgrade(version: number = native_fetch_pair_upgrade_version): Promise<unknown> {
+  install_native_fetch_pair_upgrade_handler();
+  try {
+    (await open_at_version(version)).close();
+    return undefined;
+  } catch (failure) {
+    return failure;
+  }
+}
+
+async function conversation_after_the_upgrade(conversation: Record<string, unknown>): Promise<Stored_conversation> {
+  await store_before_the_upgrade({ conversations: [conversation] });
+  const failure = await failure_of_the_upgrade();
+  if (failure !== undefined) throw failure;
+  return (await read_stored_database()).object_stores[conversations_store_name]?.[0] as Stored_conversation;
+}
+
+// The JSON text of the stored data before and after the upgrade, so a record that stays as it is can be checked byte for byte.
+async function stored_data_text_around_the_upgrade(records: {
+  conversations?: unknown[];
+  meetings?: unknown[];
+}): Promise<{ before: string; after: string; failure: unknown }> {
+  await store_before_the_upgrade(records);
+  const before = JSON.stringify((await read_stored_database()).object_stores);
+  const failure = await failure_of_the_upgrade();
+  return { before, after: JSON.stringify((await read_stored_database()).object_stores), failure };
+}
+
+interface Upgrade_halt_observation {
+  halted_with_a_storage_failure: boolean;
+  storage_failure_notice_shown: boolean;
+  notice_shows_the_failure: boolean;
+  application_content_replaced: boolean;
+  nothing_written: boolean;
+}
+
+async function observe_upgrade_halt(messages: unknown[]): Promise<Upgrade_halt_observation> {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  await clear_all_storage();
+  await store_before_the_upgrade({
+    conversations: [stored_conversation("conversation_one", [stored_turn("turn_one", messages)])],
+  });
+  const application_root = document.createElement("div");
+  application_root.append(document.createElement("main"));
+  install_storage_failure_halt(application_root);
+  // The stored version is part of the text, so a halt that raised it would count as a write.
+  const before = JSON.stringify(await read_stored_database());
+  const failure = await failure_of_the_upgrade();
+  return {
+    halted_with_a_storage_failure: failure instanceof Storage_failure,
+    storage_failure_notice_shown: storage_failure_notice_was_rendered(),
+    notice_shows_the_failure:
+      failure instanceof Error && application_root.querySelector("pre")?.textContent === failure.message,
+    application_content_replaced: application_root.querySelector("main") === null,
+    nothing_written: JSON.stringify(await read_stored_database()) === before,
+  };
+}
+
+const complete_upgrade_halt: Upgrade_halt_observation = {
+  halted_with_a_storage_failure: true,
+  storage_failure_notice_shown: true,
+  notice_shows_the_failure: true,
+  application_content_replaced: true,
+  nothing_written: true,
+};
+
+// The stored shapes keep the key order the validators build, which is the order the application writes, so a record put back through a validator is comparable byte for byte.
+function stored_conversation(conversation_id: string, turns: unknown[]): Record<string, unknown> {
+  return {
+    conversation_id,
+    intent_id: "discuss",
+    created_at: conversation_created_at,
+    conversation_opening: sample_opening,
+    turns,
+  };
+}
+
+function stored_turn(turn_id: string, messages: unknown[]): Record<string, unknown> {
+  return {
+    turn_id,
+    intent_id: "discuss",
+    user_prompt: `prompt of ${turn_id}`,
+    turn_status: "complete",
+    created_at: turn_created_at,
+    messages,
+    message_id: `message of ${turn_id}`,
+  };
+}
+
+function stored_meeting(turns: unknown[]): Record<string, unknown> {
+  return { meeting_kind: "meet_otis", wrapped: false, created_at: conversation_created_at, turns };
+}
+
+function stored_meeting_turn(turn_id: string, messages: unknown[]): Record<string, unknown> {
+  return {
+    turn_id,
+    user_message: `message of ${turn_id}`,
+    wraps: false,
+    created_at: turn_created_at,
+    messages,
+    message_id: `message id of ${turn_id}`,
+  };
+}
+
+function user_message(text: string): Record<string, unknown> {
+  return user_message_of([{ type: "text", text }]);
+}
+
+function user_message_of(content: unknown[]): Record<string, unknown> {
+  return { role: "user", content };
+}
+
+function assistant_message(content: unknown[]): Record<string, unknown> {
+  return { role: "assistant", content };
+}
+
+function text_content(text: string): Record<string, unknown> {
+  return { type: "text", text };
+}
+
+function text_source(data: unknown): Record<string, unknown> {
+  return { type: "text", media_type: "text/plain", data };
+}
+
+function PDF_source(data: string): Record<string, unknown> {
+  return { type: "base64", media_type: "application/pdf", data };
+}
+
+function native_fetch_call(id: string, url: string = fetched_URL): Record<string, unknown> {
+  return { type: "server_tool_use", id, name: "web_fetch", input: { url } };
+}
+
+// As the native web_fetch returned it in a response, which the tool loop stored verbatim.
+function native_fetch_result(
+  tool_use_id: string,
+  parts: { url?: string; source?: Record<string, unknown> } = {},
+): Record<string, unknown> {
+  return {
+    type: "web_fetch_tool_result",
+    tool_use_id,
+    content: {
+      type: "web_fetch_result",
+      url: parts.url ?? fetched_URL,
+      retrieved_at: "2026-10-12T09:14:03Z",
+      content: { type: "document", source: parts.source ?? text_source(fetched_text), title: fetched_title, citations: null },
+    },
+  };
+}
+
+// As the tool loop stores a call of the custom web_fetch and its result (drive_tool_loop).
+function custom_fetch_call(id: string, url: string = fetched_URL): Record<string, unknown> {
+  return { type: "tool_use", id, name: "web_fetch", input: { url } };
+}
+
+function custom_fetch_result(tool_use_id: string, content: string, is_error = false): Record<string, unknown> {
+  return { type: "tool_result", tool_use_id, content, is_error };
+}
+
+function page_result_text(url: string, text: string): string {
+  return `Title: ${fetched_title}\nURL: ${url}\n\n${text}`;
+}
+
+const thinking_content = { type: "thinking", thinking: "", signature: "signature_of_the_turn" };
+const native_search_call = {
+  type: "server_tool_use",
+  id: "srvtoolu_search",
+  name: "web_search",
+  input: { query: "quiet universe" },
+};
+const native_search_result = {
+  type: "web_search_tool_result",
+  tool_use_id: "srvtoolu_search",
+  content: [
+    { type: "web_search_result", title: "A result", url: "https://example.test/result", encrypted_content: "sealed", page_age: null },
+  ],
+};
+const fetch_request = user_message(`Please read ${fetched_URL}`);
+
 describe("Data and storage", () => {
   test("Every localStorage key starts with the storage prefix `otis_dio_`.", async () => {
     expect(await observe_local_storage_keys()).toEqual({ keys_were_written: true, keys_without_the_prefix: [] });
@@ -1279,6 +1543,295 @@ describe("Unreadable stored values", () => {
 
   test("When an unvaulted value is malformed, the result is a fallback", () => {
     expect(observe_unvaulted_values_that_are_malformed()).toEqual({ reads: unvaulted_defaults, halted: false });
+  });
+});
+
+describe("The database version", () => {
+  test("Stored data whose version lacks an upgrade handler is refused, and nothing is changed.", async () => {
+    await store_before_the_upgrade({
+      conversations: [
+        stored_conversation("conversation_one", [
+          stored_turn("turn_one", [
+            fetch_request,
+            assistant_message([native_fetch_call("srvtoolu_one"), native_fetch_result("srvtoolu_one")]),
+          ]),
+        ]),
+      ],
+    });
+    const before = JSON.stringify(await read_stored_database());
+    // The version above the native fetch pair handler's has no upgrade handler.
+    const failure = await failure_of_the_upgrade(native_fetch_pair_upgrade_version + 1);
+    expect({
+      refused: failure instanceof Database_upgrade_refused,
+      nothing_changed: JSON.stringify(await read_stored_database()) === before,
+    }).toEqual({ refused: true, nothing_changed: true });
+  });
+
+  test("A native fetch pair becomes a custom fetch pair, as `drive_tool_loop` stores a call of the custom `web_fetch` and its result", async () => {
+    const conversation = stored_conversation("conversation_one", [
+      stored_turn("turn_one", [
+        fetch_request,
+        assistant_message([
+          thinking_content,
+          text_content("I'll fetch that page."),
+          native_fetch_call("srvtoolu_one"),
+          native_fetch_result("srvtoolu_one"),
+          text_content("The page takes the silence as data."),
+        ]),
+      ]),
+    ]);
+    const upgraded = await conversation_after_the_upgrade(conversation);
+    expect({ version: (await read_stored_database()).version, messages: upgraded.turns[0]?.messages }).toStrictEqual({
+      version: native_fetch_pair_upgrade_version,
+      messages: [
+        fetch_request,
+        assistant_message([thinking_content, text_content("I'll fetch that page."), custom_fetch_call("srvtoolu_one")]),
+        user_message_of([custom_fetch_result("srvtoolu_one", page_result_text(fetched_URL, fetched_text))]),
+        assistant_message([text_content("The page takes the silence as data.")]),
+      ],
+    });
+  });
+
+  test("A PDF source becomes `PDF content detected.`, as an error, and nothing of the PDF is kept.", async () => {
+    const conversation = stored_conversation("conversation_one", [
+      stored_turn("turn_one", [
+        fetch_request,
+        assistant_message([
+          native_fetch_call("srvtoolu_one"),
+          native_fetch_result("srvtoolu_one", { source: PDF_source(fetched_PDF_bytes) }),
+          text_content("The page is a PDF."),
+        ]),
+      ]),
+    ]);
+    const upgraded = await conversation_after_the_upgrade(conversation);
+    expect({
+      messages: upgraded.turns[0]?.messages,
+      PDF_bytes_stored: JSON.stringify(await read_stored_database()).includes(fetched_PDF_bytes),
+    }).toStrictEqual({
+      messages: [
+        fetch_request,
+        assistant_message([custom_fetch_call("srvtoolu_one")]),
+        user_message_of([custom_fetch_result("srvtoolu_one", "PDF content detected.", true)]),
+        assistant_message([text_content("The page is a PDF.")]),
+      ],
+      PDF_bytes_stored: false,
+    });
+  });
+
+  test("Every native fetch pair of a turn becomes a custom fetch pair.", async () => {
+    const conversation = stored_conversation("conversation_one", [
+      stored_turn("turn_one", [
+        fetch_request,
+        assistant_message([
+          text_content("First the notes."),
+          native_fetch_call("srvtoolu_one"),
+          native_fetch_result("srvtoolu_one"),
+          text_content("Then the page they point to."),
+          native_fetch_call("srvtoolu_two", second_fetched_URL),
+          native_fetch_result("srvtoolu_two", { url: second_fetched_URL, source: text_source(second_fetched_text) }),
+          text_content("Both pages agree."),
+        ]),
+      ]),
+    ]);
+    const upgraded = await conversation_after_the_upgrade(conversation);
+    expect(upgraded.turns[0]?.messages).toStrictEqual([
+      fetch_request,
+      assistant_message([text_content("First the notes."), custom_fetch_call("srvtoolu_one")]),
+      user_message_of([custom_fetch_result("srvtoolu_one", page_result_text(fetched_URL, fetched_text))]),
+      assistant_message([text_content("Then the page they point to."), custom_fetch_call("srvtoolu_two", second_fetched_URL)]),
+      user_message_of([
+        custom_fetch_result("srvtoolu_two", page_result_text(second_fetched_URL, second_fetched_text)),
+      ]),
+      assistant_message([text_content("Both pages agree.")]),
+    ]);
+  });
+
+  test("Several calls in a row and then their results become one assistant message ending with their `tool_use` blocks and one user message with their `tool_result` blocks.", async () => {
+    const conversation = stored_conversation("conversation_one", [
+      stored_turn("turn_one", [
+        fetch_request,
+        assistant_message([
+          native_fetch_call("srvtoolu_one"),
+          native_fetch_call("srvtoolu_two", second_fetched_URL),
+          native_fetch_result("srvtoolu_two", { url: second_fetched_URL, source: text_source(second_fetched_text) }),
+          native_fetch_result("srvtoolu_one"),
+          text_content("Both pages agree."),
+        ]),
+      ]),
+    ]);
+    const upgraded = await conversation_after_the_upgrade(conversation);
+    expect(upgraded.turns[0]?.messages).toStrictEqual([
+      fetch_request,
+      assistant_message([custom_fetch_call("srvtoolu_one"), custom_fetch_call("srvtoolu_two", second_fetched_URL)]),
+      user_message_of([
+        custom_fetch_result("srvtoolu_two", page_result_text(second_fetched_URL, second_fetched_text)),
+        custom_fetch_result("srvtoolu_one", page_result_text(fetched_URL, fetched_text)),
+      ]),
+      assistant_message([text_content("Both pages agree.")]),
+    ]);
+  });
+
+  test("The upgrade handler of database version 2 moves every stored turn of every conversation and of the meeting.", async () => {
+    const messages_with_a_pair = [
+      fetch_request,
+      assistant_message([
+        native_fetch_call("srvtoolu_one"),
+        native_fetch_result("srvtoolu_one"),
+        text_content("The page takes the silence as data."),
+      ]),
+    ];
+    await store_before_the_upgrade({
+      conversations: [
+        stored_conversation("conversation_one", [stored_turn("turn_one", messages_with_a_pair)]),
+        stored_conversation("conversation_two", [stored_turn("turn_two", messages_with_a_pair)]),
+      ],
+      meetings: [stored_meeting([stored_meeting_turn("meeting_turn_one", messages_with_a_pair)])],
+    });
+    const failure = await failure_of_the_upgrade();
+    const stored = await read_stored_database();
+    const conversations = stored.object_stores[conversations_store_name] as Stored_conversation[];
+    const meetings = stored.object_stores[meetings_store_name] as Stored_meeting[];
+    const moved_messages = [
+      fetch_request,
+      assistant_message([custom_fetch_call("srvtoolu_one")]),
+      user_message_of([custom_fetch_result("srvtoolu_one", page_result_text(fetched_URL, fetched_text))]),
+      assistant_message([text_content("The page takes the silence as data.")]),
+    ];
+    expect({
+      failure,
+      conversation_messages: conversations.map((conversation) => conversation.turns[0]?.messages),
+      meeting_messages: meetings.map((meeting) => meeting.turns[0]?.messages),
+    }).toStrictEqual({
+      failure: undefined,
+      conversation_messages: [moved_messages, moved_messages],
+      meeting_messages: [moved_messages],
+    });
+  });
+
+  test("Every other block and every turn without a native fetch pair are left exactly as they are, and a record without a native fetch pair is not written.", async () => {
+    const turn_without_a_pair = stored_turn("turn_one", [
+      fetch_request,
+      assistant_message([
+        thinking_content,
+        native_search_call,
+        native_search_result,
+        text_content("The search found the notes."),
+      ]),
+      { role: "assistant", content: "A reply as one string." },
+    ]);
+    const conversation_without_a_pair = stored_conversation("conversation_without_a_pair", [turn_without_a_pair]);
+    const conversation_with_a_pair = stored_conversation("conversation_with_a_pair", [
+      turn_without_a_pair,
+      stored_turn("turn_two", [
+        fetch_request,
+        assistant_message([
+          native_search_call,
+          native_search_result,
+          native_fetch_call("srvtoolu_one"),
+          native_fetch_result("srvtoolu_one"),
+          text_content("The page takes the silence as data."),
+        ]),
+      ]),
+    ]);
+    await store_before_the_upgrade({ conversations: [conversation_without_a_pair, conversation_with_a_pair] });
+    const written_conversation_ids: unknown[] = [];
+    const original_put = IDBObjectStore.prototype.put;
+    // Only records which conversations the upgrade puts; every put still runs the original.
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+      this: IDBObjectStore,
+      value: unknown,
+      key?: IDBValidKey,
+    ) {
+      if (this.name === conversations_store_name) {
+        written_conversation_ids.push((value as { conversation_id?: unknown }).conversation_id);
+      }
+      return key === undefined ? original_put.call(this, value) : original_put.call(this, value, key);
+    });
+    const failure = await failure_of_the_upgrade();
+    const upgraded_conversations = (await read_stored_database()).object_stores[conversations_store_name] as Record<
+      string,
+      unknown
+    >[];
+    expect({
+      failure,
+      written_conversation_ids,
+      conversation_without_a_pair: JSON.stringify(
+        upgraded_conversations.find((record) => record.conversation_id === "conversation_without_a_pair"),
+      ),
+      conversation_with_a_pair: JSON.stringify(
+        upgraded_conversations.find((record) => record.conversation_id === "conversation_with_a_pair"),
+      ),
+    }).toStrictEqual({
+      failure: undefined,
+      written_conversation_ids: ["conversation_with_a_pair"],
+      conversation_without_a_pair: JSON.stringify(conversation_without_a_pair),
+      conversation_with_a_pair: JSON.stringify({
+        ...conversation_with_a_pair,
+        turns: [
+          turn_without_a_pair,
+          stored_turn("turn_two", [
+            fetch_request,
+            assistant_message([native_search_call, native_search_result, custom_fetch_call("srvtoolu_one")]),
+            user_message_of([custom_fetch_result("srvtoolu_one", page_result_text(fetched_URL, fetched_text))]),
+            assistant_message([text_content("The page takes the silence as data.")]),
+          ]),
+        ],
+      }),
+    });
+  });
+
+  test("A pair of the custom `web_fetch` is left exactly as it is.", async () => {
+    const stored = await stored_data_text_around_the_upgrade({
+      conversations: [
+        stored_conversation("conversation_one", [
+          stored_turn("turn_one", [
+            fetch_request,
+            assistant_message([text_content("I'll fetch that page."), custom_fetch_call("toolu_one")]),
+            user_message_of([custom_fetch_result("toolu_one", page_result_text(fetched_URL, fetched_text))]),
+            assistant_message([text_content("The page takes the silence as data.")]),
+          ]),
+        ]),
+      ],
+    });
+    expect({ failure: stored.failure, unchanged: stored.after === stored.before }).toEqual({
+      failure: undefined,
+      unchanged: true,
+    });
+  });
+
+  test("A call without its result in the same message halts the upgrade as a vault halt does: the upgrade writes nothing, the version included, and the application shows the storage failure notice.", async () => {
+    expect(
+      await observe_upgrade_halt([
+        fetch_request,
+        assistant_message([text_content("I'll fetch that page."), native_fetch_call("srvtoolu_one"), text_content("Done.")]),
+      ]),
+    ).toEqual(complete_upgrade_halt);
+  });
+
+  test("A result without its call before it, a block between a call and its result, and a message that cannot be read each halt the upgrade the same way.", async () => {
+    expect({
+      result_without_its_call_before_it: await observe_upgrade_halt([
+        fetch_request,
+        assistant_message([native_fetch_result("srvtoolu_one"), native_fetch_call("srvtoolu_one")]),
+      ]),
+      block_between_a_call_and_its_result: await observe_upgrade_halt([
+        fetch_request,
+        assistant_message([native_fetch_call("srvtoolu_one"), text_content("Fetching."), native_fetch_result("srvtoolu_one")]),
+      ]),
+      message_that_is_no_object: await observe_upgrade_halt([fetch_request, "not a message"]),
+      page_text_that_is_no_string: await observe_upgrade_halt([
+        fetch_request,
+        assistant_message([
+          native_fetch_call("srvtoolu_one"),
+          native_fetch_result("srvtoolu_one", { source: text_source(42) }),
+        ]),
+      ]),
+    }).toEqual({
+      result_without_its_call_before_it: complete_upgrade_halt,
+      block_between_a_call_and_its_result: complete_upgrade_halt,
+      message_that_is_no_object: complete_upgrade_halt,
+      page_text_that_is_no_string: complete_upgrade_halt,
+    });
   });
 });
 

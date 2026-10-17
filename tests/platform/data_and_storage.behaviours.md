@@ -12,6 +12,7 @@ The behaviours below are the ones `documentation/platform/data_and_storage.md` s
 - converter: The restore hands a version-1 archive to the converter, `convert_from_otis_1_backup` in `src/backup/otis_1_converter.ts`, the module that knows an Otis 1 shape: a pure function from the parsed archive and the picked Otis 1 user record to Otis 2 records and the conversion notice, without storage and without the DOM.
 - ordinary restore path: The converted state takes the ordinary restore path: the store-set check, the validators, the conversion notice, the overwrite question, the one transaction.
 - roster: The roster, `thinking_machines.users`, holds the Otis 1 user records.
+- native fetch pair: A native fetch pair is a `server_tool_use` block with the tool name `web_fetch` and its `web_fetch_tool_result` block, matched by `tool_use_id`, in one assistant message.
 
 ## Data and storage
 
@@ -31,6 +32,19 @@ The behaviours below are the ones `documentation/platform/data_and_storage.md` s
 - When a vaulted value is present and cannot be read, the result is a vault halt: the application halts, writes nothing, and shows the storage failure notice.
 - When an unvaulted value is missing, the read answers its default.
 - When an unvaulted value is malformed, the result is a fallback: the read answers its default.
+
+## The database version
+
+- Stored data whose version lacks an upgrade handler is refused, and nothing is changed.
+- A native fetch pair becomes a custom fetch pair, as `drive_tool_loop` stores a call of the custom `web_fetch` and its result: the assistant message ends with a `tool_use` block with the same id, the tool name `web_fetch`, and the same input; the next message, from the user, holds a `tool_result` block for that id with the text the native tool seam gives for the result; the blocks after the pair continue in a new assistant message.
+- A PDF source becomes `PDF content detected.`, as an error, and nothing of the PDF is kept.
+- Every native fetch pair of a turn becomes a custom fetch pair.
+- Several calls in a row and then their results become one assistant message ending with their `tool_use` blocks and one user message with their `tool_result` blocks.
+- The upgrade handler of database version 2 moves every stored turn of every conversation and of the meeting.
+- Every other block and every turn without a native fetch pair are left exactly as they are, and a record without a native fetch pair is not written.
+- A pair of the custom `web_fetch` is left exactly as it is.
+- A call without its result in the same message halts the upgrade as a vault halt does: the upgrade writes nothing, the version included, and the application shows the storage failure notice.
+- A result without its call before it, a block between a call and its result, and a message that cannot be read each halt the upgrade the same way.
 
 ## Restoring an Otis 1 Backup
 

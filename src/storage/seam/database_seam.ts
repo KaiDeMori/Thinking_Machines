@@ -225,6 +225,20 @@ export async function run_storage_transaction_steps(parts: {
   }
 }
 
+/**
+ * Runs the step of an upgrade handler on the version-change transaction of the open that upgrades the personal data database, through the handle every operation of the seam gets: a record read passes its validator, so a record that cannot be read is a storage failure, which shows the storage failure notice as on any read, and a record put passes its validator first.
+ * A failure reaches `record_failure_and_abort`, which aborts the version-change transaction, so the whole upgrade rolls back, the stored version with it.
+ */
+export function run_upgrade_step(parts: {
+  upgrade_transaction: IDBTransaction;
+  step: Storage_transaction_step;
+  record_failure_and_abort: (error: unknown) => void;
+  continue_with: () => void;
+}): void {
+  const handle = create_transaction_handle(parts.upgrade_transaction, parts.record_failure_and_abort);
+  run_wrapped(parts.record_failure_and_abort, () => parts.step(handle, parts.continue_with));
+}
+
 // A refused upgrade reaches its own halt handler here rather than at the opener, so it stops the application from whichever operation opened the database first, including one started inside a floating promise.
 async function open_storage_database(): Promise<IDBDatabase> {
   try {

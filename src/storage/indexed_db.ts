@@ -15,27 +15,45 @@ export const custom_styles_store_name = "custom_styles";
 export const tool_results_store_name = "tool_results";
 export const tool_results_by_turn_index_name = "by_turn_id";
 
+/**
+ * An upgrade handler: run in the version-change transaction when the stored data is one version below its own, it moves the stored data into the shape of its own version.
+ * It calls `continue_with` once, after it has issued its last request, so the upgrade handler of the next version reads what this one wrote.
+ * A failure it hands to `record_failure_and_abort` aborts the version-change transaction, which rolls the whole upgrade back, leaving the records and the stored version exactly as they were.
+ */
+export type Upgrade_handler = (parts: {
+  upgrade_transaction: IDBTransaction;
+  record_failure_and_abort: (error: unknown) => void;
+  continue_with: () => void;
+}) => void;
+
+// Keyed by the database version each handler moves the stored data into. Filled through register_upgrade_handler before the first open (src/main.ts) rather than imported here, because a handler reads and writes through the seam and the stores, and every one of those modules imports this one.
+const upgrade_handlers: Partial<Record<number, Upgrade_handler>> = {};
+
+export function register_upgrade_handler(parts: { version: number; handler: Upgrade_handler }): void {
+  upgrade_handlers[parts.version] = parts.handler;
+}
+
 export function open_personal_data_database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const open_request = indexedDB.open(personal_data_database_name, database_version);
-    let upgrade_refusal: Database_upgrade_refused | undefined;
+    let version_change_failure: unknown;
     open_request.onupgradeneeded = (event) => {
-      // A database that has never existed reports an old version of zero, so any other value means this browser already holds records written under an earlier schema. Aborting the version-change transaction rolls the whole upgrade back, leaving those records and the stored version exactly as they were.
-      if (event.oldVersion !== 0) {
-        upgrade_refusal = new Database_upgrade_refused({
-          stored_version: event.oldVersion,
-          opened_version: database_version,
-        });
-        const upgrade_transaction = open_request.transaction;
-        if (upgrade_transaction !== null) upgrade_transaction.abort();
-        return;
-      }
-      create_object_stores(open_request.result);
+      run_version_change({
+        open_request,
+        stored_version: event.oldVersion,
+        opened_version: database_version,
+        record_failure_and_abort: (error) => {
+          // The first failure is the cause; the abort is issued once.
+          if (version_change_failure !== undefined) return;
+          version_change_failure = error;
+          open_request.transaction?.abort();
+        },
+      });
     };
     open_request.onsuccess = () => resolve(open_request.result);
     open_request.onerror = () => {
-      if (upgrade_refusal !== undefined) {
-        reject(upgrade_refusal);
+      if (version_change_failure !== undefined) {
+        reject(version_change_failure);
         return;
       }
       const open_error = open_request.error;
@@ -65,6 +83,59 @@ function read_stored_database_version(): Promise<number> {
     };
     probe_request.onerror = () => reject(probe_request.error);
   });
+}
+
+/**
+ * The version-change step of an open of the personal data database, run in its upgradeneeded event.
+ * A database that has never existed reports a stored version of zero and receives its object stores.
+ * Any other stored version means this browser holds records written under an earlier schema. They receive the upgrade handler of every version above the stored one up to the opened one, one after the other, in the version-change transaction, so the move lands whole with the new version or not at all. When one of those versions has no upgrade handler, the open is refused: the version-change transaction aborts, leaving the records and the stored version exactly as they were.
+ * Exported for the tests of an upgrade handler, which run this step from an open at the version of the handler.
+ */
+export function run_version_change(parts: {
+  open_request: IDBOpenDBRequest;
+  stored_version: number;
+  opened_version: number;
+  record_failure_and_abort: (error: unknown) => void;
+}): void {
+  if (parts.stored_version === 0) {
+    create_object_stores(parts.open_request.result);
+    return;
+  }
+  const upgrade_transaction = parts.open_request.transaction;
+  const handlers = upgrade_handlers_between(parts.stored_version, parts.opened_version);
+  // Inside upgradeneeded the open request always holds its version-change transaction; without one, nothing could be moved, so the open is refused.
+  if (upgrade_transaction === null || handlers === null) {
+    parts.record_failure_and_abort(
+      new Database_upgrade_refused({ stored_version: parts.stored_version, opened_version: parts.opened_version }),
+    );
+    return;
+  }
+  // Each handler starts from the continuation of the one before it, so its requests are issued after every request of the earlier handler, and IndexedDB runs them in that order.
+  const run_handler_at = (index: number): void => {
+    const handler = handlers[index];
+    if (handler === undefined) return;
+    try {
+      handler({
+        upgrade_transaction,
+        record_failure_and_abort: parts.record_failure_and_abort,
+        continue_with: () => run_handler_at(index + 1),
+      });
+    } catch (error) {
+      parts.record_failure_and_abort(error);
+    }
+  };
+  run_handler_at(0);
+}
+
+// The upgrade handler of every version above the stored one up to the opened one, in order, or null when one of those versions has none.
+function upgrade_handlers_between(stored_version: number, opened_version: number): Upgrade_handler[] | null {
+  const handlers: Upgrade_handler[] = [];
+  for (let version = stored_version + 1; version <= opened_version; version += 1) {
+    const handler = upgrade_handlers[version];
+    if (handler === undefined) return null;
+    handlers.push(handler);
+  }
+  return handlers;
 }
 
 // Reached only on a database that does not exist, so every store is absent; the guards keep the function correct on its own terms rather than on its caller's.
