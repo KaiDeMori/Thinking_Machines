@@ -5,6 +5,7 @@ import type {
   Tool_use_block_param,
   Web_fetch_tool_result_block,
 } from "../anthropic/anthropic_types";
+import { render_message_timestamp_block } from "../otis/message_timestamp";
 import { interpret_web_fetch_tool_result, web_fetch_tool_name } from "../otis/web_fetch_tool";
 import { validate_stored_conversation, type Stored_conversation } from "./conversation_store";
 import {
@@ -31,7 +32,7 @@ import {
   type Record_validator,
 } from "./seam/record_validation";
 
-// The upgrade handler of database version 2. Stored turns from before the custom web_fetch hold native fetch pairs, a server_tool_use block with the tool name web_fetch and its web_fetch_tool_result block, and the API rejects their replay beside the custom tool of that tool name (anthropic_experiments/old_transcript_beside_custom_web_fetch/). The handler moves every stored turn of every conversation and of the meeting once, and each native fetch pair becomes a custom fetch pair. The restore of a Backup runs the same move over the archive (move_native_fetch_pairs_of_record).
+// The upgrade handler of database version 2. Stored turns from before the custom web_fetch hold native fetch pairs, a server_tool_use block with the tool name web_fetch and its web_fetch_tool_result block, and the API rejects their replay beside the custom tool of that tool name (anthropic_experiments/old_transcript_beside_custom_web_fetch/). The handler moves every stored turn of every conversation and of the meeting once, and each native fetch pair becomes a custom fetch pair. In the same pass over each turn, the backfill gives the user message of a turn stored before the message timestamp existed the message timestamp block it would have had (add_missing_message_timestamp_block). The restore of a Backup runs the same move and the same backfill over the archive (move_native_fetch_pairs_of_record).
 const native_fetch_pair_upgrade_version = 2;
 
 type Message_role = Message_param["role"];
@@ -40,6 +41,9 @@ type Content_block = Exclude<Message_param["content"], string>[number];
 const message_roles: readonly Message_role[] = ["user", "assistant"];
 const web_fetch_tool_result_content_types = ["web_fetch_result", "web_fetch_tool_result_error"] as const;
 const expect_optional_nullable_string = expectation_allowing_absence(expectation_allowing_null(expect_string));
+// The opening tags of the message timestamp block and of the context window block, as render_message_timestamp_block and render_context_window_block write them.
+const message_timestamp_opening_tag = "<message_timestamp>";
+const context_window_opening_tag = "<context_window>";
 
 // One block of an assistant message as the move reads it: a call of the native web_fetch, read into the tool_use block it becomes; a result of the native web_fetch, read into the tool_result block it becomes; or any other block, carried exactly as it stands, with the id of the server tool call it opens or answers when it is the call or the result of another server tool, such as web_search or code_execution.
 type Read_block =
@@ -57,14 +61,15 @@ interface Read_message {
 
 interface Record_with_moved_turns<Record_type> {
   record: Record_type;
+  // Whether the move or the backfill changed a turn of the record.
   moved: boolean;
-  // The record exactly as the store or the archive holds it, untouched by the move: what the copy store receives.
+  // The record exactly as the store or the archive holds it, untouched by the move and the backfill: what the copy store receives.
   stored_record: unknown;
 }
 
-type Record_with_turns = { turns: Array<{ messages: Message_param[] }> };
+type Record_with_turns = { turns: Array<{ created_at: string; messages: Message_param[] }> };
 
-// A store whose records hold turns, as the move reads it: its validator, the copy store the upgrade handler fills, and the words with which a failure of the move describes a record in the message the notice shows.
+// A store whose records hold turns, as the move and the backfill read it: its validator, the copy store the upgrade handler fills, and the words with which a failure of the move or the backfill describes a record in the message the notice shows.
 interface Store_with_turns<Record_type extends Record_with_turns> {
   store_name: string;
   copy_store_name: string;
@@ -92,8 +97,8 @@ export function install_native_fetch_pair_upgrade_handler(): void {
 }
 
 /**
- * The move of one record, shared by the upgrade handler of version 2 and the restore of a Backup (move_native_fetch_pairs_of_archived_state): a record of the conversations store or of the meetings store one of whose turns holds a native fetch pair comes back read through its validator with every turn moved; every other record comes back exactly as it was given.
- * A record the move cannot read throws its Record_validation_error, which describes the record.
+ * The move and the backfill of one record, shared by the upgrade handler of version 2 and the restore of a Backup (move_native_fetch_pairs_of_archived_state): a record of the conversations store or of the meetings store one of whose turns holds a native fetch pair, or a user message without the message timestamp block, comes back read through its validator with every turn moved and backfilled; every other record comes back exactly as it was given.
+ * A record the move or the backfill cannot read throws its Record_validation_error, which describes the record.
  */
 export function move_native_fetch_pairs_of_record(store_name: string, value: unknown): unknown {
   const reading = read_with_moved_turns_of_store(store_name, value);
@@ -130,7 +135,7 @@ const move_native_fetch_pairs_step: Storage_transaction_step = (handle, continue
   });
 };
 
-// Reads every record of one store through its validator with every turn moved. Each record one of whose turns moved goes, exactly as version 1 stored it, into the copy store, and then, moved, back into its own store, both through the same validator. A record without a native fetch pair is not written.
+// Reads every record of one store through its validator with every turn moved and backfilled. Each record one of whose turns changed goes, exactly as version 1 stored it, into the copy store, and then, changed, back into its own store, both through the same validator: once, whether the move, the backfill or both changed it. A record neither changed is not written.
 function move_turns_of_store<Record_type extends Record_with_turns>(parts: {
   handle: Storage_transaction_handle;
   store: Store_with_turns<Record_type>;
@@ -155,7 +160,7 @@ function move_turns_of_store<Record_type extends Record_with_turns>(parts: {
   });
 }
 
-// The move runs inside the reading of the record, so a turn it cannot read, or a pair it cannot move, fails as a record that cannot be read fails: on the stores, a storage failure naming the field, and the storage failure notice; in the restore, the refusal of the archive. The validators build the record and every turn afresh and pass the messages through untouched, so the move changes the record it read and leaves the stored record exactly as it was.
+// The move and the backfill run inside the reading of the record, in one pass over each turn, so a turn they cannot read, a pair the move cannot move, or a created_at the backfill cannot read fails as a record that cannot be read fails: on the stores, a storage failure naming the field, and the storage failure notice; in the restore, the refusal of the archive. The validators build the record and every turn afresh and pass the messages through untouched, so the move and the backfill change the record they read and leave the stored record exactly as it was.
 function read_with_moved_turns<Record_type extends Record_with_turns>(
   store: Store_with_turns<Record_type>,
 ): Record_validator<Record_with_moved_turns<Record_type>> {
@@ -164,24 +169,33 @@ function read_with_moved_turns<Record_type extends Record_with_turns>(
     const turns_path = join_field_path(field_path_prefix, "turns");
     let moved = false;
     for (const [index, turn] of record.turns.entries()) {
+      const turn_path = `${turns_path}[${index}]`;
       let moved_messages: Message_param[] | null;
+      let backfilled_messages: Message_param[] | null;
       try {
-        moved_messages = move_native_fetch_pairs(turn.messages, `${turns_path}[${index}].messages`);
+        moved_messages = move_native_fetch_pairs(turn.messages, `${turn_path}.messages`);
+        // The move has read every message of the turn, so the backfill meets only messages it can read.
+        backfilled_messages = add_missing_message_timestamp_block(
+          moved_messages ?? turn.messages,
+          turn.created_at,
+          turn_path,
+        );
       } catch (error) {
         if (error instanceof Record_validation_error) {
           throw failure_describing_the_record(error, store.describe_record(record));
         }
         throw error;
       }
-      if (moved_messages === null) continue;
-      turn.messages = moved_messages;
+      const changed_messages = backfilled_messages ?? moved_messages;
+      if (changed_messages === null) continue;
+      turn.messages = changed_messages;
       moved = true;
     }
     return { record, moved, stored_record: value };
   };
 }
 
-// The message is what the storage failure notice and the refusal of a restore show, so a failure of the move says there which record it halted on, the conversation by its id or the meeting; the field path holds the index of the turn. The diagnostics log holds the field path and the reason, without the id.
+// The message is what the storage failure notice and the refusal of a restore show, so a failure of the move or the backfill says there which record it halted on, the conversation by its id or the meeting; the field path holds the index of the turn. The diagnostics log holds the field path and the reason, without the id.
 function failure_describing_the_record(
   error: Record_validation_error,
   record_description: string,
