@@ -23,5 +23,9 @@ The behaviours below are the ones `documentation/experience/thinking_visuals.md`
 
 ## Custom styles
 
+- The custom style dialog saves a custom style.
+- The dialog opened by Update renames the style.
+- The dialog opened by Update changes the style's hotkey.
+- The dialog opened by Update saves the current Settings.
 - The dialog opened by Update deletes the style.
 - Custom styles are records in the IndexedDB store `custom_styles`.

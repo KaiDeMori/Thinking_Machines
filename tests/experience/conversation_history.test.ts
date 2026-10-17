@@ -36,6 +36,7 @@ import {
 } from "@src/otis/conversation_turn";
 import { available_intents, find_intent_by_id, type Intent_id } from "@src/otis/otis_prose_layers";
 import { compose_tool_bundles } from "@src/otis/tool_composition";
+import { reply_text_of_transcript } from "@src/otis/transcript_text";
 import { create_turn_write_set } from "@src/otis/turn_write_set";
 import { render_conversation_page } from "@src/pages/conversation_page";
 import { render_home_page } from "@src/pages/home_page";
@@ -335,6 +336,17 @@ async function last_turn_of(conversation_id: string): Promise<Stored_turn> {
 
 function tool_names_of(request: Message_create_params | undefined): string[] {
   return (request?.tools ?? []).map((tool) => ("name" in tool ? tool.name : ""));
+}
+
+// What each tool call of a stored turn answered, in call order: the text of every `tool_result` block of its transcript.
+function tool_result_texts_of(turn: Stored_turn): string[] {
+  return turn.messages.flatMap((message) =>
+    typeof message.content === "string"
+      ? []
+      : message.content.flatMap((block) =>
+          block.type === "tool_result" && typeof block.content === "string" ? [block.content] : [],
+        ),
+  );
 }
 
 async function stored_tool_results_of(turn: Stored_turn): Promise<Stored_tool_result[]> {
@@ -1127,6 +1139,46 @@ describe("Otis reads the history", () => {
         first_prompt_line_in_search: max_first_prompt_line_length + 100,
         hits: newest_first,
       },
+    });
+  });
+
+  test("A cap shortens the result, never the stored conversation.", async () => {
+    // Replies longer than the cap by a margin that follows the cap, so a changed cap cannot quietly end the cut.
+    const tokens_past_the_cap = Math.ceil(read_tool_reply_head_length / 10) + 20;
+    const first_reply = `needle ${numbered_text("first", tokens_past_the_cap)}`;
+    const second_reply = numbered_text("second", tokens_past_the_cap);
+    const previous = await seed_conversation({
+      created_at: "2026-03-02T12:00:00.000Z",
+      turns: [
+        { user_prompt: "q".repeat(max_first_prompt_line_length + 100), reply: first_reply },
+        { user_prompt: "A second question", reply: second_reply },
+      ],
+    });
+    const active = await seed_conversation({ created_at: "2026-06-01T00:00:00.000Z" });
+    script_model([
+      tool_round(
+        { name: conversation_history_read_tool_name, input: { conversation_id: previous.conversation_id, uncapped: false } },
+        { name: conversation_history_overview_tool_name, input: { uncapped: false } },
+        { name: conversation_history_search_tool_name, input: search_input("needle") },
+      ),
+      reply_step("Done."),
+    ]);
+    set_clock("2026-06-01T01:00:00.000Z");
+
+    await run_turn({ conversation_id: active.conversation_id, intent_id: "discuss" });
+    const results = tool_result_texts_of(await last_turn_of(active.conversation_id));
+    const stored_after = await read_stored(previous.conversation_id);
+
+    expect({
+      results_that_say_they_were_capped: results.map((text) => text.startsWith("Capped:")),
+      read_result_holds_the_whole_first_reply: results[0]?.includes(first_reply),
+      stored_replies: stored_after.turns.map((turn) => reply_text_of_transcript(turn.messages)),
+      stored_conversation_is_as_before: JSON.stringify(stored_after) === JSON.stringify(previous),
+    }).toEqual({
+      results_that_say_they_were_capped: [true, true, true],
+      read_result_holds_the_whole_first_reply: false,
+      stored_replies: [first_reply, second_reply],
+      stored_conversation_is_as_before: true,
     });
   });
 

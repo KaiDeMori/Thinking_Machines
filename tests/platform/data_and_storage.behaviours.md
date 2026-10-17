@@ -103,6 +103,7 @@ The behaviours below are the ones `documentation/platform/data_and_storage.md` s
 - Otis 2 reads the backup format version 2.
 - `convert_from_otis_1_backup` is a pure function from the parsed archive and the picked Otis 1 user record to Otis 2 records and the conversion notice, without storage and without the DOM.
 - The converted state takes the ordinary restore path: the store-set check, the move and the backfill of database version 2, the validators, the conversion notice, the overwrite question, the one transaction.
+- The records with a username are offered.
 - When there are several Otis 1 user records with a username, the person picks one.
 - The picked record's conversations become the records of the personal data database.
 - The picked record's categories become the records of the personal data database.

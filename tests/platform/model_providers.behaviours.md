@@ -41,6 +41,7 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 - The app keeps the prefix intact by never rebuilding a message.
 - The recall message is appended.
 - The recall message is stored.
+- A later write of the person information replaces the stored text whole.
 - Every replaying request carries `thinking-binding-controls-2026-08-01` with `prefix_mismatch_behavior: "drop_block"` (`otis_conversation_thinking_config`).
 
 ## Caching
@@ -62,6 +63,8 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 - When `usage_context` is omitted, `request_otis_reply` applies the fallback purpose `single_shot`.
 - When `usage_context` is omitted, `run_otis_tool_turn` applies the fallback purpose `tool_turn`.
 - When `usage_context` is omitted, `call_model` applies the fallback purpose `call_model`.
+- The sort proposal passes `sort_proposal` with its `conversation_id`.
+- Side-calls default to `side_call` (`Side_call_shared_options.purpose`).
 - Records are appended without a cap.
 
 ## Response classification
@@ -84,7 +87,11 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 ## Server-side online tools
 
 - On `stop_reason: "pause_turn"`, `drive_tool_loop` re-appends the assistant content and re-calls with no new user message.
+- Replaying assistant content with a `web_search_tool_result` block round-trips cleanly.
 - The `pause_turn` handling is bounded by the same round cap as ordinary tool use.
+- The native `web_search` and the custom `web_fetch` travel in the realm's `Tool_bundle` beside `read_realm`.
+- The online tools travel with a governing realm.
+- The ground-rules prose and the tool specs are composed as one unit.
 - A request never holds the online tools without the rules that discipline them.
 - The native `web_fetch` is not in Otis's turn: it runs inside the app's own requests, the fetch request of the custom `web_fetch` and the ruse_generator's audit steps.
 - No PDF source is passed on.

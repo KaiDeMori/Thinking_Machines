@@ -1,7 +1,12 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { await_request, custom_styles_store_name, open_personal_data_database } from "@src/storage/indexed_db";
-import { all_custom_styles, load_custom_styles, save_new_custom_style } from "@src/thinking_visuals/custom_styles";
+import {
+  all_custom_styles,
+  load_custom_styles,
+  save_new_custom_style,
+  subscribe as subscribe_custom_styles,
+} from "@src/thinking_visuals/custom_styles";
 import { clouds_in_the_sky_panel_controls } from "@src/thinking_visuals/panels/clouds_in_the_sky_controls";
 import { fractal_clouds_panel_controls } from "@src/thinking_visuals/panels/fractal_clouds_controls";
 import { fractal_clouds_WebGL_panel_controls } from "@src/thinking_visuals/panels/fractal_clouds_WebGL_controls";
@@ -263,6 +268,46 @@ async function start_world_from_a_custom_style(world_id: string, display_name: s
   return start_world_from_the_shelf_button(display_name);
 }
 
+// A creation time far in the past, so that a style whose `created_at` moved shows at once, however fast the test runs.
+const created_long_ago = "2020-02-03T04:05:06.789Z";
+
+// Only Date is faked, for the one save: the style takes its `created_at` from the clock.
+async function save_custom_style_long_ago(parts: { world_id: string; display_name: string; hotkey?: string }): Promise<void> {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(created_long_ago));
+  try {
+    await save_custom_style(parts);
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+async function start_world_from_a_style_saved_long_ago(world_id: string, display_name: string, hotkey?: string): Promise<Cloud_world> {
+  await save_custom_style_long_ago({ world_id, display_name, hotkey });
+  return start_world_from_the_shelf_button(display_name);
+}
+
+// A Blob does not come back from the fake IndexedDB as a Blob: its structured clone is Node's, which turns the jsdom Blob into a plain object. So the store shows every field of a record but the content of its emblem.
+async function read_stored_styles_without_emblems(): Promise<Array<Record<string, unknown>>> {
+  return (await read_stored_style_records()).map((record) =>
+    Object.fromEntries(Object.entries(record).filter(([field]) => field !== "image_blob")),
+  );
+}
+
+// The cache tells its listeners after the store has taken a write, so a change is complete once a listener hears it.
+async function await_the_cache_change_made_by(change: () => Promise<void>): Promise<void> {
+  let heard_a_change = false;
+  const unsubscribe = subscribe_custom_styles(() => {
+    heard_a_change = true;
+  });
+  try {
+    await change();
+    await vi.waitFor(() => expect(heard_a_change, "The cache of custom styles did not change.").toBe(true));
+  } finally {
+    unsubscribe();
+  }
+}
+
 describe("The worlds", () => {
   function mount_blank_screen() {
     const visual = track(create_blank_screen());
@@ -370,6 +415,127 @@ describe("Custom styles", () => {
   function shelf_in_the_document(): HTMLElement {
     return document.body.querySelector<HTMLElement>(".thinking-visual-shelf")!;
   }
+
+  // The world is part of the compared value, so that a failure names the world that broke.
+  test.each(cloud_world_kinds)("The custom style dialog saves a custom style.", async (kind) => {
+    capture_emblems();
+    const outcome_of_the_first_save = await save_a_style_through_the_dialog({ name: "Dawn", world_id: kind.world_id });
+    const stored_after_the_first_save = await read_stored_styles_without_emblems();
+    const cached_after_the_first_save = all_custom_styles().map((entry) => ({ style_id: entry.style_id, display_name: entry.display_name }));
+    const dawn_as_stored = stored_after_the_first_save[0];
+
+    const world = mount_cloud_world(kind);
+    press_key("c");
+    click_panel_button(world, "actions", "New");
+    await save_through_the_open_dialog(world, { name: "Evening" });
+    await vi.waitFor(() => expect(panel_button(world, "actions", "Update").hidden).toBe(false));
+    const stored_after_new = await read_stored_styles_without_emblems();
+    const evening_as_new_saved_it = stored_after_new.find((record) => record.display_name === "Evening");
+    const cached_after_new = all_custom_styles().map((entry) => ({ style_id: entry.style_id, display_name: entry.display_name }));
+    const cloud_count = number_input_for(world, kind.world_id, "target_cloud_count");
+    set_slider(cloud_count, Number(cloud_count.max));
+    click_panel_button(world, "actions", "Update");
+    await await_the_cache_change_made_by(() => save_through_the_open_dialog(world, {}));
+    const stored_after_update = await read_stored_styles_without_emblems();
+
+    expect({
+      world_id: kind.world_id,
+      outcome_of_the_first_save,
+      stored_after_the_first_save: stored_after_the_first_save.map((record) => ({ style_id: record.style_id, display_name: record.display_name })),
+      cached_after_the_first_save,
+    }).toEqual({
+      world_id: kind.world_id,
+      outcome_of_the_first_save: { kind: "saved", style_id: dawn_as_stored?.style_id },
+      stored_after_the_first_save: [{ style_id: dawn_as_stored?.style_id, display_name: "Dawn" }],
+      cached_after_the_first_save: [{ style_id: dawn_as_stored?.style_id, display_name: "Dawn" }],
+    });
+    expect({
+      world_id: kind.world_id,
+      cached_after_new,
+      names_stored_after_update: stored_after_update.map((record) => record.display_name).sort(),
+      evening_after_update: stored_after_update.find((record) => record.style_id === evening_as_new_saved_it?.style_id),
+      dawn_after_update: stored_after_update.find((record) => record.style_id === dawn_as_stored?.style_id),
+    }).toEqual({
+      world_id: kind.world_id,
+      cached_after_new: [
+        { style_id: dawn_as_stored?.style_id, display_name: "Dawn" },
+        { style_id: evening_as_new_saved_it?.style_id, display_name: "Evening" },
+      ],
+      names_stored_after_update: ["Dawn", "Evening"],
+      evening_after_update: {
+        ...evening_as_new_saved_it,
+        settings: { ...(evening_as_new_saved_it?.settings as object), target_cloud_count: Number(cloud_count.max) },
+      },
+      dawn_after_update: dawn_as_stored,
+    });
+  });
+
+  test("The dialog opened by Update renames the style.", async () => {
+    capture_emblems();
+    const world = await start_world_from_a_style_saved_long_ago("clouds_in_the_sky", "Evening");
+    const [evening_before] = await read_stored_styles_without_emblems();
+    click_panel_button(world, "actions", "Update");
+    await await_the_cache_change_made_by(() => save_through_the_open_dialog(world, { name: "Night" }));
+
+    expect({
+      stored: (await read_stored_styles_without_emblems()).map(({ style_id, created_at, display_name }) => ({ style_id, created_at, display_name })),
+      cached_names: all_custom_styles().map((entry) => entry.display_name),
+    }).toEqual({
+      stored: [{ style_id: evening_before.style_id, created_at: created_long_ago, display_name: "Night" }],
+      cached_names: ["Night"],
+    });
+  });
+
+  test("The dialog opened by Update changes the style's hotkey.", async () => {
+    capture_emblems();
+    const world = await start_world_from_a_style_saved_long_ago("clouds_in_the_sky", "Evening", "q");
+    const hotkeys_in_the_store_and_the_cache = async () => ({
+      stored: (await read_stored_styles_without_emblems()).map((record) => record.hotkey),
+      cached: all_custom_styles().map((entry) => entry.hotkey),
+    });
+    click_panel_button(world, "actions", "Update");
+    const hotkey_shown_at_first = dialog_part<HTMLInputElement>(dialog_of(world)!, "hotkey").value;
+    await await_the_cache_change_made_by(() => save_through_the_open_dialog(world, { hotkey_key: "R" }));
+    const after_pressing_an_upper_case_key = await hotkeys_in_the_store_and_the_cache();
+    click_panel_button(world, "actions", "Update");
+    const hotkey_shown_the_second_time = dialog_part<HTMLInputElement>(dialog_of(world)!, "hotkey").value;
+    await await_the_cache_change_made_by(() => save_through_the_open_dialog(world, {}));
+
+    expect({
+      hotkey_shown_at_first,
+      after_pressing_an_upper_case_key,
+      hotkey_shown_the_second_time,
+      after_saving_without_touching_the_field: await hotkeys_in_the_store_and_the_cache(),
+    }).toEqual({
+      hotkey_shown_at_first: "q",
+      after_pressing_an_upper_case_key: { stored: ["r"], cached: ["r"] },
+      hotkey_shown_the_second_time: "r",
+      after_saving_without_touching_the_field: { stored: ["r"], cached: ["r"] },
+    });
+  });
+
+  // The world is part of the compared value, so that a failure names the world that broke.
+  test.each(cloud_world_kinds)("The dialog opened by Update saves the current Settings.", async (kind) => {
+    capture_emblems();
+    const world = await start_world_from_a_style_saved_long_ago(kind.world_id, "Evening");
+    const [evening_before] = await read_stored_styles_without_emblems();
+    press_key("c");
+    const cloud_count = number_input_for(world, kind.world_id, "target_cloud_count");
+    set_slider(cloud_count, Number(cloud_count.max));
+    click_panel_button(world, "actions", "Update");
+    await await_the_cache_change_made_by(() => save_through_the_open_dialog(world, {}));
+    const stored = await read_stored_styles_without_emblems();
+
+    expect({
+      world_id: kind.world_id,
+      stored: stored.map(({ style_id, settings }) => ({ style_id, settings })),
+      cloud_count_stored: (stored[0]?.settings as { target_cloud_count?: number } | undefined)?.target_cloud_count,
+    }).toEqual({
+      world_id: kind.world_id,
+      stored: [{ style_id: evening_before.style_id, settings: world.read_settings() }],
+      cloud_count_stored: Number(cloud_count.max),
+    });
+  });
 
   test("The dialog opened by Update deletes the style.", async () => {
     const { world, dialog } = await open_the_update_dialog("Evening");

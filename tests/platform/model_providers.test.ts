@@ -64,7 +64,7 @@ import {
 } from "@src/otis/conversation_turn";
 import { assemble_otis_prompt, type Otis_prompt_input } from "@src/otis/otis_prompt_assembler";
 import { find_intent_by_id, type Intent_id } from "@src/otis/otis_prose_layers";
-import { build_online_coupled_bundle } from "@src/otis/realm_tools";
+import { build_online_coupled_bundle, find_realm_body, realm_registry, split_online_realm } from "@src/otis/realm_tools";
 import {
   is_recall_message,
 } from "@src/otis/recall_message";
@@ -77,7 +77,7 @@ import {
   type Stored_conversation,
   type Stored_turn,
 } from "@src/storage/conversation_store";
-import { write_person_information } from "@src/storage/person_information_store";
+import { read_person_information, write_person_information } from "@src/storage/person_information_store";
 import { language_storage_key, write_language } from "@src/storage/preference_store";
 import {
   anthropic_api_key_storage_key,
@@ -910,6 +910,31 @@ describe("The conversation check", () => {
     }).toEqual({ stored_first_message_is_the_recall_message: true, equals_the_message_that_was_sent: true });
   });
 
+  test("A later write of the person information replaces the stored text whole", async () => {
+    const conversation_id = next_conversation_id();
+    const first_notes = "Writes in Spanish and keeps the jargon in English.";
+    const second_notes = "Mother tongue is German.";
+    const answers_writing = (full_content: string): Scripted_answer[] => [
+      answer_message({
+        stop_reason: "tool_use",
+        content: [tool_use_block("toolu_person_information", "person_information_write", { full_content })],
+      }),
+      answer_message(),
+    ];
+    const first_result = await converse({ conversation_id, user_prompt: "The first prompt.", answers: answers_writing(first_notes) });
+    const stored_after_the_first = await read_person_information();
+    const second_result = await converse({ conversation_id, user_prompt: "The second prompt.", answers: answers_writing(second_notes) });
+    expect({
+      results: [first_result.kind, second_result.kind],
+      stored_after_the_first,
+      stored_after_the_second: await read_person_information(),
+    }).toEqual({
+      results: ["reply_ready", "reply_ready"],
+      stored_after_the_first: first_notes,
+      stored_after_the_second: second_notes,
+    });
+  });
+
   test("Every replaying request carries `thinking-binding-controls-2026-08-01` with `prefix_mismatch_behavior: \"drop_block\"`", async () => {
     write_stored_api_key(person_API_key);
     await converse({ conversation_id: next_conversation_id() });
@@ -1068,6 +1093,24 @@ describe("Token usage tracking", () => {
     queue_answers(answer_message());
     await call_entry_point(usage_context);
     expect(read_usage_records().map((record) => [record.purpose, record.conversation_id])).toEqual([expected_record]);
+  });
+
+  test("The sort proposal passes `sort_proposal` with its `conversation_id`", async () => {
+    const other_conversation = stored_conversation_of(next_conversation_id());
+    const sorted_conversation = stored_conversation_of(next_conversation_id());
+    const proposal = { title: "A title", summary: "A summary", category: "A category" };
+    queue_answers(answer_message({ content: [text_block(JSON.stringify(proposal))] }));
+    await request_sort_proposal(person_API_key, sorted_conversation, [other_conversation, sorted_conversation], [], "English");
+    expect(read_usage_records().map((record) => [record.purpose, record.conversation_id])).toEqual([
+      ["sort_proposal", sorted_conversation.conversation_id],
+    ]);
+  });
+
+  test("Side-calls default to `side_call` (`Side_call_shared_options.purpose`)", async () => {
+    write_stored_api_key(person_API_key);
+    queue_answers(answer_message());
+    await request_side_call({ model: auxiliary_model, instruction: "Say something.", max_tokens: 100 });
+    expect(read_usage_records().map((record) => [record.purpose, record.conversation_id])).toEqual([["side_call", undefined]]);
   });
 
   test("Records are appended without a cap", () => {
@@ -1237,17 +1280,105 @@ describe("Server-side online tools", () => {
     expect(creator.calls[1]).toEqual([...prefix, { role: "assistant", content: paused_content }]);
   });
 
-  // The realm bundle without the online realm and with it, each sent in a request of its own.
+  test("Replaying assistant content with a `web_search_tool_result` block round-trips cleanly", async () => {
+    const conversation_id = next_conversation_id();
+    const search_reply_content = [
+      { type: "server_tool_use", id: "srvtoolu_search", name: "web_search", input: { query: "why the sky is blue" } },
+      {
+        type: "web_search_tool_result",
+        tool_use_id: "srvtoolu_search",
+        content: [
+          {
+            type: "web_search_result",
+            url: "https://example.test/sky",
+            title: "The colour of the sky",
+            encrypted_content: opaque_base64("sky", 600),
+            page_age: "2 days ago",
+          },
+          {
+            type: "web_search_result",
+            url: "https://example.test/sea",
+            title: "The colour of the sea",
+            encrypted_content: opaque_base64("sea", 900),
+            page_age: null,
+          },
+        ],
+      },
+      {
+        type: "text",
+        text: "Sunlight scatters in the air.",
+        citations: [
+          {
+            type: "web_search_result_location",
+            cited_text: "Sunlight scatters",
+            url: "https://example.test/sky",
+            title: "The colour of the sky",
+            encrypted_index: opaque_base64("index", 60),
+          },
+        ],
+      },
+    ];
+    await converse({ conversation_id, user_prompt: "The first prompt.", answers: [answer_message({ content: search_reply_content })] });
+    await converse({ conversation_id, user_prompt: "The second prompt." });
+    const stored_messages = (await stored_turns_of(conversation_id))[0]?.messages ?? [];
+    expect({
+      stored_reply: stored_messages[stored_messages.length - 1],
+      resent_replies: sent_message_body(1).messages.filter((message) => message.role === "assistant"),
+    }).toStrictEqual({
+      stored_reply: { role: "assistant", content: search_reply_content },
+      resent_replies: [{ role: "assistant", content: search_reply_content }],
+    });
+  });
+
+  // The realm bundle without the online realm and with it, each sent in a request of its own, beside a prose realm.
   test("A request never holds the online tools without the rules that discipline them", async () => {
+    const prose_realm = { name: "prose", description: "A test prose realm.", body: "A test prose body." };
     const online_realm = { name: "online", description: "A test realm.", body: "A test body." };
     for (const realm of [undefined, online_realm]) {
       queue_answers(answer_message());
-      await run_otis_turn(run_otis_turn_options_of({ tool_bundles: [build_online_coupled_bundle([], realm, person_API_key)] }));
+      await run_otis_turn(run_otis_turn_options_of({ tool_bundles: [build_online_coupled_bundle([prose_realm], realm, person_API_key)] }));
     }
     expect([sent_message_body(0), sent_message_body(1)].map(online_tools_and_realm_names_of)).toEqual([
-      { online_tools: [], realm_names: [] },
-      { online_tools: ["web_search", "web_fetch"], realm_names: ["online"] },
+      { online_tools: [], realm_names: ["prose"] },
+      { online_tools: ["web_search", "web_fetch"], realm_names: ["prose", "online"] },
     ]);
+  });
+
+  test("The online tools travel with a governing realm: the native `web_search` and the custom `web_fetch` beside a `read_realm` that lists and serves the online realm", async () => {
+    const prose_realm_names = split_online_realm(realm_registry).prose_realms.map((realm) => realm.name);
+    const online_tool_names = ["web_search", "web_fetch"];
+    const online_tools_of = (body: Wire_body) => ({
+      native: native_tool_names_of(body.tools).filter((tool_name) => online_tool_names.includes(tool_name)),
+      custom: custom_tools_of(body)
+        .map((tool) => tool.name)
+        .filter((tool_name) => online_tool_names.includes(tool_name)),
+      realm_names: online_tools_and_realm_names_of(body).realm_names,
+    });
+    write_stored_api_key(person_API_key);
+    await converse({
+      conversation_id: next_conversation_id(),
+      answers: [
+        answer_message({
+          stop_reason: "tool_use",
+          content: [tool_use_block("toolu_realm", "read_realm", { realm_name: "online" })],
+        }),
+        answer_message(),
+      ],
+    });
+    await send_meet_otis_message();
+    const round_after_reading = sent_message_body(1);
+    const last_message = round_after_reading.messages[round_after_reading.messages.length - 1];
+    expect({
+      conversation_turn: online_tools_of(sent_message_body(0)),
+      reading_the_online_realm: typeof last_message?.content === "string" ? null : last_message?.content,
+      meeting: online_tools_of(sent_message_body(2)),
+    }).toEqual({
+      conversation_turn: { native: ["web_search"], custom: ["web_fetch"], realm_names: [...prose_realm_names, "online"] },
+      reading_the_online_realm: [
+        { type: "tool_result", tool_use_id: "toolu_realm", content: find_realm_body("online"), is_error: false },
+      ],
+      meeting: { native: [], custom: [], realm_names: prose_realm_names },
+    });
   });
 
   test("The native `web_fetch` is not in Otis's turn: it runs inside the app's own requests, the fetch request of the custom `web_fetch` and the ruse_generator's audit steps", async () => {

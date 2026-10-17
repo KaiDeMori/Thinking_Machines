@@ -99,6 +99,17 @@ Deleted tests whose behaviour no remaining test guards, and that are worth a tes
 - `tests/experience/application_flow.test.ts`: Turn lifecycle › On a reload in `in_flight`, the lifecycle moves to `unsent_prompt_saved`. Closed by "Turn lifecycle › Send stores the prompt as the conversation's unsent prompt, and it stays stored while the turn is in flight."
 - `tests/experience/interaction_loop.test.ts`: the rows for `interests`, `soundscape`, `help_with_this_place`, and "All these intents are `available_intents`". Closed by "The intent buttons › A conversation stored with one of the intent ids opens on the Conversation page, not as an intent that is not recognised."
 
+## Closed by the tests of 2026-10-17
+
+Every row of the triage tables that no earlier section closed has a case now, each named by its behaviour, each shown to fail on a deliberate break of its source in a throwaway copy:
+
+- The custom styles rows, in `tests/experience/cloud_worlds.test.ts` and `tests/experience/thinking_visuals.test.ts`: the record's seven fields, the shelf re-rendering, Update keeping and changing name, hotkey and settings, the dialog's outcome, the world adopting the style New saves.
+- The ledger rows, the search round trip, the online tools with a governing realm re-pinned to the custom `web_fetch` beside the native `web_search`, and the Otis 1 roster, in `tests/platform/model_providers.test.ts` and `tests/platform/data_and_storage.test.ts`.
+- The capped read, in `tests/experience/conversation_history.test.ts`; the locale and the person information replacement, in `tests/platform/internationalisation.test.ts` and `tests/platform/model_providers.test.ts`. The person information case sits in the model providers file because no document in this cut states the replacement; the owner may move it.
+- The seam scans carry a canary line each: `src/storage/seam/local_storage_seam.ts` was scanned. Over an empty glob they fail.
+
+The technical configuration row, the Restore offer gated on the personal data check, stays open.
+
 ## Flaky: Looking back tests under load
 
 Four Looking back tests that use `open_conversation_page_with_reply_shown`, in `tests/experience/interaction_loop.test.ts`, can time out with "The prompt box is not shown yet." under CPU load. The writing agent reproduced it with only those tests selected, under artificial load, without the new tests.

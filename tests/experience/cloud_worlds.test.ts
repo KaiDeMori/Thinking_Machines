@@ -1,9 +1,20 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { await_request, custom_styles_store_name, open_personal_data_database } from "@src/storage/indexed_db";
+import { build_custom_style_record, put_custom_style } from "@src/storage/custom_style_store";
 import { count_records } from "@src/storage/seam/database_seam";
-import type { Style_context } from "@src/thinking_visuals/custom_style_controller";
-import { load_custom_styles, save_new_custom_style } from "@src/thinking_visuals/custom_styles";
+import { begin_edit, begin_save_new, type Style_context } from "@src/thinking_visuals/custom_style_controller";
+import { open_custom_style_dialog, type Custom_style_dialog_result } from "@src/thinking_visuals/custom_style_dialog";
+import {
+  delete_custom_style,
+  load_custom_styles,
+  save_new_custom_style,
+  subscribe as subscribe_custom_styles,
+  update_custom_style,
+} from "@src/thinking_visuals/custom_styles";
+import type { Thinking_visual } from "@src/thinking_visuals/thinking_visual";
+import { build_thinking_visual_context } from "@src/thinking_visuals/thinking_visual_content";
+import { build_thinking_visual_shelf } from "@src/thinking_visuals/thinking_visual_shelf";
 import {
   capped_frames_per_second,
   create_capped_frame_loop,
@@ -472,7 +483,213 @@ const ways_to_turn_confirm_delete_back: ReadonlyArray<{ way: string; act: (dialo
   { way: "a change of the shelf hotkey", act: (dialog) => press_key("d", must_find(dialog, ".custom-style-dialog__hotkey")) },
 ];
 
+const cloud_world_ids: readonly Cloud_world_id[] = ["clouds_in_the_sky", "fractal_clouds", "fractal_clouds_WebGL"];
+
+function default_settings_of(world_id: Cloud_world_id): object {
+  switch (world_id) {
+    case "clouds_in_the_sky":
+      return default_clouds_in_the_sky_settings();
+    case "fractal_clouds":
+      return default_fractal_clouds_settings();
+    case "fractal_clouds_WebGL":
+      return default_fractal_clouds_WebGL_settings();
+  }
+}
+
+// jsdom does not implement toBlob, and the callback of the missing method would never run, so Save would wait for ever. Each capture is a Blob of its own, listed in the order of the captures.
+function capture_emblems(): Blob[] {
+  const emblems: Blob[] = [];
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback: BlobCallback, type?: string) => {
+    const emblem = new Blob([`emblem ${emblems.length + 1} captured by the dialog`], { type: type ?? "image/png" });
+    emblems.push(emblem);
+    callback(emblem);
+  });
+  return emblems;
+}
+
+// A creation time far in the past, so that a style whose `created_at` moved shows at once, however fast the test runs.
+const created_long_ago = "2020-02-03T04:05:06.789Z";
+
+// Only Date is faked, for the one save: the style takes its `created_at` from the clock.
+async function save_style_long_ago(parts: { world_id: Cloud_world_id; display_name: string; hotkey?: string }): ReturnType<typeof save_style> {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(created_long_ago));
+  try {
+    return await save_style({ ...parts, settings: default_settings_of(parts.world_id) });
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+// A Blob does not come back from the fake IndexedDB as a Blob: its structured clone is Node's, which turns the jsdom Blob into a plain object. So the store shows every field of a record but the content of its emblem.
+async function read_stored_styles_without_emblems(): Promise<Array<Record<string, unknown>>> {
+  return (await read_stored_custom_style_records()).map((record) =>
+    Object.fromEntries(Object.entries(record).filter(([field]) => field !== "image_blob")),
+  );
+}
+
+// What the app hands to the store is read at the call of `put`, which still calls through: there the emblem is a Blob, and in the store it no longer is one.
+function watch_puts_into_custom_styles(): () => Array<Record<string, unknown>> {
+  const put = vi.spyOn(IDBObjectStore.prototype, "put");
+  return () =>
+    put.mock.calls
+      .filter((_call, call_index) => (put.mock.contexts[call_index] as IDBObjectStore).name === custom_styles_store_name)
+      .map(([value]) => value as Record<string, unknown>);
+}
+
+// The cache tells its listeners after the store has taken a write, so a change is complete once a listener hears it.
+async function await_the_cache_change_made_by(change: () => Promise<void>): Promise<void> {
+  let heard_a_change = false;
+  const unsubscribe = subscribe_custom_styles(() => {
+    heard_a_change = true;
+  });
+  try {
+    await change();
+    await vi.waitFor(() => expect(heard_a_change, "The cache of custom styles did not change.").toBe(true));
+  } finally {
+    unsubscribe();
+  }
+}
+
+function mount_world_for_style(entry: Awaited<ReturnType<typeof save_style>>): Mounted_world {
+  return mount_cloud_world(entry.world_id as Cloud_world_id, {
+    overrides: entry.settings as Record<string, unknown>,
+    style_context: { origin: "custom", style_id: entry.style_id },
+  });
+}
+
+// A world the shelf started: the test has to dispose of it, as it does of the worlds it mounts itself.
+function mount_started_world(world_id: Cloud_world_id, world: Cloud_world): Mounted_world {
+  document.body.append(world.element);
+  const shadow_root = world.element.shadowRoot;
+  if (shadow_root === null) throw new Error(`${world_id} has no shadow root.`);
+  const mounted: Mounted_world = { world_id, world, shadow_root };
+  mounted_worlds.push(mounted);
+  return mounted;
+}
+
+// A panel edit: the cloud count goes to the top of its slider, the way the Clouds panel takes it. Returns the count set.
+function raise_the_cloud_count_in_the_panel(mounted: Mounted_world): number {
+  const row = control_rows_of(panel_of(mounted, "clouds")).find(
+    (candidate) => candidate.querySelector(".world-panel__label")?.textContent === "Cloud count",
+  );
+  if (row === undefined) throw new Error(`The Clouds panel of ${mounted.world_id} has no Cloud count control.`);
+  const slider = must_find<HTMLInputElement>(row, "input");
+  const raised_count = Number(slider.max);
+  slider.value = String(raised_count);
+  slider.dispatchEvent(new Event("input", { bubbles: true }));
+  return raised_count;
+}
+
+function the_open_dialog_of(mounted: Mounted_world): HTMLDialogElement {
+  return must_find<HTMLDialogElement>(mounted.shadow_root, "dialog.custom-style-dialog");
+}
+
+function type_name(dialog: HTMLElement, name: string): void {
+  const name_input = must_find<HTMLInputElement>(dialog, ".custom-style-dialog__name");
+  name_input.value = name;
+  name_input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function press_hotkey_key(dialog: HTMLElement, key: string): void {
+  press_key(key, must_find(dialog, ".custom-style-dialog__hotkey"));
+}
+
+async function save_through_the_open_dialog(mounted: Mounted_world, parts: { name?: string; hotkey_key?: string } = {}): Promise<void> {
+  const dialog = the_open_dialog_of(mounted);
+  if (parts.name !== undefined) type_name(dialog, parts.name);
+  if (parts.hotkey_key !== undefined) press_hotkey_key(dialog, parts.hotkey_key);
+  find_button(dialog, "Save").click();
+  await vi.waitFor(() => expect(dialog_is_open(mounted)).toBe(false));
+}
+
+// The world has adopted the style once Update shows, which is the last thing the world does after New.
+async function save_new_style_through_the_world(mounted: Mounted_world, display_name: string): Promise<void> {
+  open_actions_button(mounted, "New").click();
+  await save_through_the_open_dialog(mounted, { name: display_name });
+  await vi.waitFor(() => expect(open_actions_button(mounted, "Update").hidden).toBe(false));
+}
+
+function build_shelf_in_the_document(on_choose: (visual: Thinking_visual) => void): HTMLDivElement {
+  const shelf = build_thinking_visual_shelf(on_choose);
+  document.body.append(shelf);
+  return shelf;
+}
+
+function custom_buttons_of(shelf: HTMLElement): HTMLButtonElement[] {
+  return Array.from(shelf.querySelectorAll<HTMLButtonElement>(".thinking-visual-shelf__band--custom .thinking-visual-shelf__button"));
+}
+
+function captions_of_custom_buttons(shelf: HTMLElement): string[] {
+  return custom_buttons_of(shelf).map((button) => must_find(button, ".thinking-visual-shelf__caption").textContent ?? "");
+}
+
+function click_custom_button(shelf: HTMLElement, caption: string): void {
+  const index = captions_of_custom_buttons(shelf).indexOf(caption);
+  if (index < 0) throw new Error(`No custom button is captioned ${caption}.`);
+  custom_buttons_of(shelf)[index].click();
+}
+
+// The dialog is opened and answered in the same turn, so the promise it returns is the outcome of that answer.
+function outcome_of_the_dialog(mode: "create" | "edit", answer: (dialog: HTMLDialogElement) => void): Promise<Custom_style_dialog_result> {
+  const host = document.body.appendChild(document.createElement("div"));
+  const outcome = open_custom_style_dialog({
+    host,
+    world_id: "clouds_in_the_sky",
+    settings: default_clouds_in_the_sky_settings(),
+    mode,
+    initial_display_name: mode === "edit" ? "Dusk" : undefined,
+    initial_hotkey: mode === "edit" ? "q" : undefined,
+    hotkey_owners: new Map(),
+  });
+  answer(must_find<HTMLDialogElement>(host, "dialog"));
+  return outcome;
+}
+
+// `begin_save_new` and `begin_edit` open their dialog before they first wait, so it is in the host when they return their promise.
+async function begin_and_answer_the_dialog<Outcome>(
+  begin: (host: HTMLElement) => Promise<Outcome>,
+  answer: (dialog: HTMLDialogElement) => void,
+): Promise<Outcome> {
+  const host = document.body.appendChild(document.createElement("div"));
+  const outcome = begin(host);
+  answer(must_find<HTMLDialogElement>(host, "dialog"));
+  return outcome;
+}
+
 describe("Custom styles", () => {
+  test("A custom style record holds `style_id`, `world_id`, `display_name`, the optional `hotkey`, `created_at`, the emblem as an embedded Blob, and `settings`.", async () => {
+    const settings = { ...default_clouds_in_the_sky_settings(), target_cloud_count: 11 };
+    const shared_parts = {
+      world_id: "clouds_in_the_sky",
+      created_at: created_long_ago,
+      image_blob: new Blob(["the emblem of Dawn"], { type: "image/webp" }),
+      settings,
+    };
+    await put_custom_style(build_custom_style_record({ ...shared_parts, style_id: "dawn_with_a_hotkey", display_name: "Dawn", hotkey: "q" }));
+    await put_custom_style(build_custom_style_record({ ...shared_parts, style_id: "dusk_without_a_hotkey", display_name: "Dusk", hotkey: undefined }));
+    const stored = await read_stored_custom_style_records();
+    const fields_of_the_style_named = (display_name: string) =>
+      Object.keys(stored.find((record) => record.display_name === display_name) ?? {}).sort();
+
+    expect({
+      fields_of_the_style_with_a_hotkey: fields_of_the_style_named("Dawn"),
+      fields_of_the_style_without_one: fields_of_the_style_named("Dusk"),
+      style_with_a_hotkey_but_for_its_emblem: (await read_stored_styles_without_emblems()).find((record) => record.display_name === "Dawn"),
+    }).toEqual({
+      fields_of_the_style_with_a_hotkey: ["created_at", "display_name", "hotkey", "image_blob", "settings", "style_id", "world_id"],
+      fields_of_the_style_without_one: ["created_at", "display_name", "image_blob", "settings", "style_id", "world_id"],
+      style_with_a_hotkey_but_for_its_emblem: {
+        style_id: "dawn_with_a_hotkey",
+        world_id: "clouds_in_the_sky",
+        display_name: "Dawn",
+        hotkey: "q",
+        created_at: created_long_ago,
+        settings,
+      },
+    });
+  });
+
   test("`settings` is the world's flat settings object, stored opaque.", async () => {
     const unrecognised_settings = {
       ...default_clouds_in_the_sky_settings(),
@@ -492,6 +709,135 @@ describe("Custom styles", () => {
 
     expect(stored_after_boot).toBe(0);
     expect(await stored_custom_style_count()).toBe(1);
+  });
+
+  // The world is part of the compared value, so that a failure names the world that broke.
+  test.each(cloud_world_ids)("The shelf re-renders when the set changes.", async (world_id) => {
+    const worlds_started: Mounted_world[] = [];
+    const shelf = build_shelf_in_the_document((visual) => {
+      worlds_started.push(mount_started_world(world_id, visual.create(build_thinking_visual_context()) as unknown as Cloud_world));
+    });
+    const captions: Record<string, string[]> = { at_the_start: captions_of_custom_buttons(shelf) };
+    const dawn = await save_style({ world_id, display_name: "Dawn", settings: default_settings_of(world_id) });
+    const dusk = await save_style({ world_id, display_name: "Dusk", settings: default_settings_of(world_id) });
+    captions.after_saving_two_styles = captions_of_custom_buttons(shelf);
+    await update_custom_style(dusk.style_id, {
+      display_name: "Dusk at sea",
+      hotkey: undefined,
+      settings: { ...default_settings_of(world_id), target_cloud_count: 17 },
+      image_blob: make_emblem_blob(),
+    });
+    captions.after_renaming_the_second = captions_of_custom_buttons(shelf);
+    click_custom_button(shelf, "Dusk at sea");
+    const stored_dusk = (await read_stored_custom_style_records()).find((record) => record.style_id === dusk.style_id);
+    await delete_custom_style(dawn.style_id);
+    captions.after_deleting_the_first = captions_of_custom_buttons(shelf);
+    await delete_custom_style(dusk.style_id);
+    captions.after_deleting_both = captions_of_custom_buttons(shelf);
+
+    expect({
+      world_id,
+      captions,
+      cloud_count_stored: (stored_dusk?.settings as { target_cloud_count?: number } | undefined)?.target_cloud_count,
+      worlds_started: worlds_started.length,
+      settings_of_the_world_started: worlds_started[0]?.world.read_settings(),
+    }).toEqual({
+      world_id,
+      captions: {
+        at_the_start: [],
+        after_saving_two_styles: ["Dawn", "Dusk"],
+        after_renaming_the_second: ["Dawn", "Dusk at sea"],
+        after_deleting_the_first: ["Dusk at sea"],
+        after_deleting_both: [],
+      },
+      cloud_count_stored: 17,
+      worlds_started: 1,
+      settings_of_the_world_started: stored_dusk?.settings,
+    });
+  });
+
+  test("The dialog reports its outcome.", async () => {
+    const emblems = capture_emblems();
+    fake_the_timeouts();
+    const saved = await outcome_of_the_dialog("create", (dialog) => {
+      type_name(dialog, "  Evening  ");
+      press_hotkey_key(dialog, "Q");
+      find_button(dialog, "Save").click();
+    });
+    const deleted = await outcome_of_the_dialog("edit", (dialog) => {
+      const delete_button = find_button(dialog, "Delete");
+      click_with_count(delete_button, 1);
+      vi.advanceTimersByTime(delete_quiet_milliseconds);
+      click_with_count(delete_button, 1);
+    });
+    const cancelled = await outcome_of_the_dialog("create", (dialog) => find_button(dialog, "Cancel").click());
+
+    expect({
+      saved: saved.action === "save" ? { ...saved, image_blob: await saved.image_blob.text() } : saved,
+      deleted,
+      cancelled,
+    }).toEqual({
+      saved: { action: "save", display_name: "Evening", hotkey: "q", image_blob: await emblems[0]?.text() },
+      deleted: { action: "delete" },
+      cancelled: { action: "cancel" },
+    });
+  });
+
+  test("Persistence is the caller's.", async () => {
+    capture_emblems();
+    const dusk = await save_style_long_ago({ world_id: "clouds_in_the_sky", display_name: "Dusk", hotkey: "q" });
+    const dusk_as_stored = await read_stored_styles_without_emblems();
+    const settings_after_a_panel_edit = { ...default_clouds_in_the_sky_settings(), target_cloud_count: 20 };
+    const puts = watch_puts_into_custom_styles();
+
+    const new_then_cancel = await begin_and_answer_the_dialog(
+      (host) => begin_save_new(host, "clouds_in_the_sky", settings_after_a_panel_edit),
+      (dialog) => {
+        type_name(dialog, "Never saved");
+        find_button(dialog, "Cancel").click();
+      },
+    );
+    const update_then_cancel = await begin_and_answer_the_dialog(
+      (host) => begin_edit(host, dusk.style_id, "clouds_in_the_sky", settings_after_a_panel_edit),
+      (dialog) => {
+        type_name(dialog, "Renamed, never saved");
+        find_button(dialog, "Cancel").click();
+      },
+    );
+    const stored_after_the_two_cancels = await read_stored_styles_without_emblems();
+    const puts_after_the_two_cancels = puts().length;
+    await begin_and_answer_the_dialog(
+      (host) => begin_save_new(host, "clouds_in_the_sky", settings_after_a_panel_edit),
+      (dialog) => {
+        type_name(dialog, "  Evening  ");
+        press_hotkey_key(dialog, "R");
+        find_button(dialog, "Save").click();
+      },
+    );
+    const evening_as_stored = (await read_stored_styles_without_emblems()).filter((record) => record.style_id !== dusk.style_id);
+
+    expect({
+      new_then_cancel,
+      update_then_cancel,
+      stored_after_the_two_cancels,
+      puts_after_the_two_cancels,
+      evening_as_stored,
+    }).toEqual({
+      new_then_cancel: { kind: "cancelled" },
+      update_then_cancel: { kind: "cancelled" },
+      stored_after_the_two_cancels: dusk_as_stored,
+      puts_after_the_two_cancels: 0,
+      evening_as_stored: [
+        {
+          style_id: expect.any(String),
+          world_id: "clouds_in_the_sky",
+          display_name: "Evening",
+          hotkey: "r",
+          created_at: expect.any(String),
+          settings: settings_after_a_panel_edit,
+        },
+      ],
+    });
   });
 
   test("Delete takes two clicks with a quiet second between them: a double-click turns it into Confirm delete and deletes nothing.", async () => {
@@ -680,6 +1026,72 @@ describe("Custom styles", () => {
     expect(name_input.value).toBe("Dusk");
     find_button(dusk_world.shadow_root, "Cancel").click();
     await let_pending_work_finish();
+  });
+
+  // The world is part of the compared value, so that a failure names the world that broke.
+  test.each(cloud_world_ids)("New saves the current settings as a new style, and the world adopts it.", async (world_id) => {
+    capture_emblems();
+    const dawn = await save_style_long_ago({ world_id, display_name: "Dawn" });
+    const mounted = mount_cloud_world(world_id);
+    press_key("c");
+    await save_new_style_through_the_world(mounted, "Evening");
+    const stored_after_new = await read_stored_styles_without_emblems();
+    const evening_as_new_saved_it = stored_after_new.find((record) => record.display_name === "Evening");
+    const puts = watch_puts_into_custom_styles();
+    open_actions_button(mounted, "Update").click();
+    const name_the_dialog_opens_on = must_find<HTMLInputElement>(the_open_dialog_of(mounted), ".custom-style-dialog__name").value;
+    await await_the_cache_change_made_by(() => save_through_the_open_dialog(mounted, { name: "Evening twilight" }));
+    const stored_after_update = await read_stored_styles_without_emblems();
+
+    expect({
+      world_id,
+      name_the_dialog_opens_on,
+      style_ids_written_by_the_update: puts().map((record) => record.style_id),
+      stored_names_after_update: stored_after_update.map((record) => record.display_name).sort(),
+      dawn_after_update: stored_after_update.find((record) => record.style_id === dawn.style_id),
+      the_record_new_created_after_update: stored_after_update.find((record) => record.style_id === evening_as_new_saved_it?.style_id)?.display_name,
+    }).toEqual({
+      world_id,
+      name_the_dialog_opens_on: "Evening",
+      style_ids_written_by_the_update: [evening_as_new_saved_it?.style_id],
+      stored_names_after_update: ["Dawn", "Evening twilight"],
+      dawn_after_update: stored_after_new.find((record) => record.style_id === dawn.style_id),
+      the_record_new_created_after_update: "Evening twilight",
+    });
+  });
+
+  // The scenario is part of the compared value, so that a failure names the scenario that broke.
+  test.each([
+    { scenario: "a new name and a new hotkey key", name: "Dusk at sea", hotkey_key: "R", saved_name: "Dusk at sea", saved_hotkey: "r" },
+    { scenario: "the name and the hotkey untouched", name: undefined, hotkey_key: undefined, saved_name: "Dusk", saved_hotkey: "q" },
+  ])("Update saves the name, the hotkey, the current settings and a fresh emblem.", async ({ scenario, name, hotkey_key, saved_name, saved_hotkey }) => {
+    const emblems = capture_emblems();
+    const dusk = await save_style_long_ago({ world_id: "clouds_in_the_sky", display_name: "Dusk", hotkey: "q" });
+    const mounted = mount_world_for_style(dusk);
+    press_key("c");
+    const raised_count = raise_the_cloud_count_in_the_panel(mounted);
+    open_actions_button(mounted, "Update").click();
+    const puts = watch_puts_into_custom_styles();
+    await await_the_cache_change_made_by(() => save_through_the_open_dialog(mounted, { name, hotkey_key }));
+
+    expect({
+      scenario,
+      stored: await read_stored_styles_without_emblems(),
+      emblems_written_were_the_one_just_captured: puts().map((record) => record.image_blob === emblems[0]),
+    }).toEqual({
+      scenario,
+      stored: [
+        {
+          style_id: dusk.style_id,
+          world_id: "clouds_in_the_sky",
+          display_name: saved_name,
+          hotkey: saved_hotkey,
+          created_at: created_long_ago,
+          settings: { ...default_clouds_in_the_sky_settings(), target_cloud_count: raised_count },
+        },
+      ],
+      emblems_written_were_the_one_just_captured: [true],
+    });
   });
 });
 

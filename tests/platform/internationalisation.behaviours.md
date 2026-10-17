@@ -12,6 +12,7 @@ The behaviours below are the ones `documentation/platform/internationalisation.m
 
 ## Internationalisation
 
+- The app translates the interface, not the conversation.
 - English is the default locale.
 
 ## Two language concerns, kept apart

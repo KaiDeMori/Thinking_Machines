@@ -23,7 +23,7 @@ import { registered_conversation_turn, start_conversation_turn } from "@src/otis
 import { find_intent_by_id, type Available_intent } from "@src/otis/otis_prose_layers";
 import { render_appearance_page } from "@src/pages/appearance_page";
 import { render_onboarding_step } from "@src/pages/onboarding/onboarding";
-import { create_conversation } from "@src/storage/conversation_store";
+import { create_conversation, read_conversation_by_id, type Stored_turn } from "@src/storage/conversation_store";
 import { write_language } from "@src/storage/preference_store";
 import { clear_storage_failure_handler, report_storage_failure } from "@src/storage/seam/storage_failure";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
@@ -168,12 +168,18 @@ function language_hint_lines_of(system_text: string): string[] {
     .filter((line) => line !== "");
 }
 
-async function system_text_sent_in(locale_id: Locale_id): Promise<string> {
+interface Turn_under_locale {
+  request: Message_create_params;
+  stored_turn: Stored_turn;
+}
+
+// One conversation turn run under the locale: the request the model was sent, and the turn as stored once its reply is ready.
+async function run_turn_in(locale_id: Locale_id, user_prompt: string, reply_text: string): Promise<Turn_under_locale> {
   const intent = learn_about_intent();
-  const user_prompt = "A question.";
   write_language(locale_id);
   write_stored_api_key(well_formed_api_key);
-  network_stub.answers.message = () => Promise.resolve(reply_message("An answer."));
+  network_stub.answers.message = () => Promise.resolve(reply_message(reply_text));
+  const request_index = network_stub.requests.length;
   const conversation_id = crypto.randomUUID();
   await create_conversation({
     conversation_id,
@@ -185,7 +191,24 @@ async function system_text_sent_in(locale_id: Locale_id): Promise<string> {
   if (turn_result?.kind !== "reply_ready") {
     throw new Error(`The turn did not end with a reply: ${JSON.stringify(turn_result)}`);
   }
-  return system_text_of(sent_request(0));
+  const stored_turn = (await read_conversation_by_id(conversation_id))?.turns[0];
+  if (stored_turn === undefined) throw new Error("The conversation holds no turn after its reply.");
+  return { request: sent_request(request_index), stored_turn };
+}
+
+async function system_text_sent_in(locale_id: Locale_id): Promise<string> {
+  const { request } = await run_turn_in(locale_id, "A question.", "An answer.");
+  return system_text_of(request);
+}
+
+function last_message_sent(request: Message_create_params): { role: string; texts: string[] } {
+  const message = request.messages[request.messages.length - 1];
+  if (message === undefined) throw new Error("The request carries no message.");
+  const texts =
+    typeof message.content === "string"
+      ? [message.content]
+      : message.content.flatMap((block) => (block.type === "text" ? [block.text] : []));
+  return { role: message.role, texts };
 }
 
 function appearance_language_group(mount_point: HTMLElement, text: UI_strings): HTMLElement {
@@ -207,6 +230,34 @@ function render_appearance_page_in(locale_id: Locale_id): HTMLElement {
 describe("Internationalisation", () => {
   test("English is the default locale", () => {
     expect(current_UI_strings()).toBe(UI_strings_english);
+  });
+
+  test("The app translates the interface, not the conversation: in every locale the prompt is sent and stored as typed, and the reply is stored as the model returned it", async () => {
+    const typed_prompt = "Does 1,234.5 on 03/04/2026 read the same? Straße, Käse, mañana: all as typed.";
+    const model_reply = "It does: 1,234.5 on 03/04/2026, Straße, Käse and mañana, all as written.";
+    const turns = {} as Record<Locale_id, Turn_under_locale>;
+    for (const locale_id of all_locale_ids) {
+      turns[locale_id] = await run_turn_in(locale_id, typed_prompt, model_reply);
+    }
+    expect(
+      by_locale((locale_id) => {
+        const { request, stored_turn } = turns[locale_id];
+        return {
+          last_message_sent: last_message_sent(request),
+          stored_user_prompt: stored_turn.user_prompt,
+          stored_reply: stored_turn.messages[stored_turn.messages.length - 1],
+        };
+      }),
+    ).toEqual(
+      by_locale(() => ({
+        last_message_sent: {
+          role: "user",
+          texts: [expect.stringMatching(/^<message_timestamp>.+<\/message_timestamp>$/), typed_prompt],
+        },
+        stored_user_prompt: typed_prompt,
+        stored_reply: { role: "assistant", content: reply_message(model_reply).content },
+      })),
+    );
   });
 });
 

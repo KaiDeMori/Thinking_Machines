@@ -363,6 +363,13 @@ function files_outside_the_seam_using(member_names: ReadonlySet<string>): string
     .sort();
 }
 
+// The scans compare their findings with an empty list, so they would also pass over no file at all. The seam's own file, found under the path form the scans filter on, is their canary.
+const seam_file_the_scans_must_find = "src/storage/seam/local_storage_seam.ts";
+
+function scanned_source_paths(): string[] {
+  return parsed_source_files().map((file) => file.path);
+}
+
 const sample_usage_record: Usage_record = {
   recorded_at: sample_timestamp,
   purpose: "turn",
@@ -2059,10 +2066,12 @@ describe("Data and storage", () => {
 
 describe("The storage seam", () => {
   test("Every read of personal data passes through one layer, the storage seam, in `src/storage/seam/`; the Backup restore, the diagnostics log and the dev tools are the only readers outside it.", () => {
+    expect(scanned_source_paths()).toContain(seam_file_the_scans_must_find);
     expect(files_outside_the_seam_using(reading_member_names)).toEqual([]);
   });
 
   test("Every write of personal data passes through one layer, the storage seam, in `src/storage/seam/`; the Backup restore, the diagnostics log and the dev tools are the only writers outside it.", () => {
+    expect(scanned_source_paths()).toContain(seam_file_the_scans_must_find);
     expect(files_outside_the_seam_using(writing_member_names)).toEqual([]);
   });
 
@@ -3998,6 +4007,20 @@ describe("Restoring an Otis 1 Backup", () => {
       times_asked: session.offered_rosters.length,
       restored_conversation_ids: (await read_all_conversations()).map((conversation) => conversation.conversation_id),
     }).toEqual({ times_asked: 1, restored_conversation_ids: ["conversation_bea"] });
+  });
+
+  test("The records with a username are offered: each with its own `user_id` and `username`, in roster order, and none without a username.", async () => {
+    const state = otis_1_state({
+      users: [otis_1_user(bea_id, "Bea"), otis_1_user("user_without_username", ""), otis_1_user(ada_id, "Ada")],
+    });
+    const session = restore_session(ada_id);
+    await restore_otis_1_backup(state, session);
+    expect(session.offered_rosters).toEqual([
+      [
+        { user_id: bea_id, username: "Bea" },
+        { user_id: ada_id, username: "Ada" },
+      ],
+    ]);
   });
 
   test("The picked record's conversations become the records of the personal data database.", () => {

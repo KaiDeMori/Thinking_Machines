@@ -44,6 +44,7 @@ The behaviours below are the ones `documentation/experience/conversation_history
 - An excerpt taken from a summary names its source `Summary`, and `conversation_history_search` searches the summaries.
 - An excerpt taken from a prompt names its source `Turn <n>, Person`, and `conversation_history_search` searches the prompts.
 - An excerpt taken from a reply names its source `Turn <n>, Otis`, and `conversation_history_search` searches the replies.
+- A cap shortens the result, never the stored conversation.
 - The hits of `conversation_history_search` come newest first. `read_tool_reply_head_length` is the cap for each reply of `conversation_history_read`, `search_result_cap` for the conversations one search lists, and `max_first_prompt_line_length` for the first prompt line that stands in for a missing title. `uncapped: true` lifts every cap.
 - Every cut is stated: the frame line says, in the tool's own words, whether a cap cut anything and how to see everything whole.
 
