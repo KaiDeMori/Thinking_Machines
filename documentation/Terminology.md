@@ -133,7 +133,7 @@ The prefix of every IndexedDB database name and every localStorage key of Otis 2
 
 ## Message timestamp
 
-The text block ahead of the person's text in a message from the person, `<message_timestamp>2026-10-15T00:19+02:00</message_timestamp>`: the browser's local time when the message was sent, to the minute, with the UTC offset. Otis reads it; the person does not see it.
+The text block ahead of the person's text in a message from the person, `<message_timestamp>2026-10-15T00:19+02:00 Thursday</message_timestamp>`: the browser's local time when the message was sent, to the minute, with the UTC offset, followed by the local weekday in English. Otis reads it; the person does not see it.
 
 ## Context window mark
 
