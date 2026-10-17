@@ -434,7 +434,7 @@ function unmovable_pair(field_path: string, detail: string, reason_without_store
 
 /**
  * The backfill of one stored turn: its messages with the message timestamp block added to its user message, or null when that message carries the block or the turn has none, so such a turn is left exactly as it is.
- * The message carries the block when one of its first two blocks is a text block whose text opens with the message timestamp tag. The block it gains is rendered from the turn's created_at, in the time zone of the browser the backfill runs in, and goes where compose_new_user_message puts it: right after a context window block that opens the message, and first otherwise, so the rather-not-say turn's message gains it ahead of its label and its note. The message and its content are built afresh, so the stored message stays exactly as it was.
+ * The user message is the first message from the user in the turn, whatever its content (find_user_message_of_turn), and its content gains the block in the shape compose_new_user_message builds (content_with_message_timestamp_block). The block is rendered from the turn's created_at in the time zone of the browser the backfill runs in, with the offset that zone has at that instant. The message and its content are built afresh, so the stored message stays exactly as it was.
  * A created_at that is not a readable time halts, on every turn, a turn whose message carries the block among them. The detail can quote the created_at, which the notice shows; the reason, which the diagnostics log holds, names no stored value.
  */
 function add_missing_message_timestamp_block(
@@ -450,31 +450,49 @@ function add_missing_message_timestamp_block(
       reason_without_stored_value: "is not a readable time",
     });
   }
-  const user_message = find_user_message_of_text_blocks(messages);
+  const user_message = find_user_message_of_turn(messages);
   if (user_message === null) return null;
-  const { index, content, texts } = user_message;
-  if (texts.slice(0, 2).some((text) => text.startsWith(message_timestamp_opening_tag))) return null;
-  const timestamp_position = texts[0].startsWith(context_window_opening_tag) ? 1 : 0;
-  const content_with_timestamp: Content_block[] = [
+  const content_with_timestamp = content_with_message_timestamp_block(user_message.content, sent_at);
+  if (content_with_timestamp === null) return null;
+  return messages.map((message, message_index) =>
+    message_index === user_message.index ? { ...message, content: content_with_timestamp } : message,
+  );
+}
+
+/**
+ * The content of a user message with the message timestamp block where compose_new_user_message puts it, behind the context window block and ahead of the person's content, or null when the content carries the block, so a second run changes nothing.
+ * A string becomes the block and then one text block holding the string. An array of blocks carries the block when one of its first two blocks is a text block whose text opens with the message timestamp tag; otherwise it takes the block right after a context window block that opens it, and first otherwise, ahead of a document block and of the rather-not-say turn's label and note, and every block it holds is carried exactly as it stands.
+ */
+function content_with_message_timestamp_block(
+  content: Message_param["content"],
+  sent_at: Date,
+): Content_block[] | null {
+  if (typeof content === "string") return [render_message_timestamp_block(sent_at), { type: "text", text: content }];
+  const opening_texts = content.slice(0, 2).map(text_of_text_block);
+  if (opening_texts.some((text) => text !== null && text.startsWith(message_timestamp_opening_tag))) return null;
+  const timestamp_position = opening_texts[0]?.startsWith(context_window_opening_tag) ? 1 : 0;
+  return [
     ...content.slice(0, timestamp_position),
     render_message_timestamp_block(sent_at),
     ...content.slice(timestamp_position),
   ];
-  return messages.map((message, message_index) =>
-    message_index === index ? { ...message, content: content_with_timestamp } : message,
-  );
 }
 
-// The user message of a turn as compose_new_user_message and compose_rather_not_say_user_message build it, with its index and the text of each of its blocks: the first message from the user whose content is text blocks and nothing else. A message of tool_result blocks, as the tool loop and the move store it, is never it.
-function find_user_message_of_text_blocks(
+// The user message of a turn, with its index and its content: the first message from the user in the turn, whatever its content, a string, the shape compose_new_user_message built before the message timestamp block, in Otis 1 and in Otis 2, or an array of blocks, a document block among them. The recall message ahead of it is assistant-voiced. A message whose content holds a tool_result block, as the tool loop and the move store a tool's result later in the turn, is never it, and a turn whose first message from the user holds one has no user message.
+function find_user_message_of_turn(
   messages: readonly Message_param[],
-): { index: number; content: Content_block[]; texts: string[] } | null {
-  for (const [index, message] of messages.entries()) {
-    if (message.role !== "user" || typeof message.content === "string" || message.content.length === 0) continue;
-    const texts = message.content.map(text_of_text_block);
-    if (texts.every((text): text is string => text !== null)) return { index, content: message.content, texts };
-  }
-  return null;
+): { index: number; content: Message_param["content"] } | null {
+  const index = messages.findIndex((message) => message.role === "user");
+  if (index === -1) return null;
+  const { content } = messages[index];
+  if (typeof content !== "string" && content.some(is_tool_result_block)) return null;
+  return { index, content };
+}
+
+// Whether a block is a tool_result block. The move does not read the blocks of a user message, so the backfill reads each block without trusting its shape.
+function is_tool_result_block(block: unknown): boolean {
+  if (typeof block !== "object" || block === null) return false;
+  return (block as { type?: unknown }).type === "tool_result";
 }
 
 // The text of a text block, or null for any other block. The move does not read the blocks of a user message, so the backfill reads each block without trusting its shape.

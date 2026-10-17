@@ -4,6 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Otis — a calm, anti-engagement thinking companion. Static browser client, Anthropic-native.",
+  "engines": {
+    "node": ">=22.6"
+  },
   "scripts": {
     "predev": "node scripts/convert_png_sources_to_avif.mjs",
     "dev": "vite",

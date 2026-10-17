@@ -10,7 +10,7 @@ The behaviours below are the ones `documentation/platform/data_and_storage.md` s
 - vault halt: When a vaulted value is present and cannot be read, the result is a vault halt: the application halts, writes nothing, and shows the storage failure notice.
 - fallback: When an unvaulted value is malformed, the result is a fallback: the read answers its default.
 - converter: The restore hands a version-1 archive to the converter, `convert_from_otis_1_backup` in `src/backup/otis_1_converter.ts`, the module that knows an Otis 1 shape: a pure function from the parsed archive and the picked Otis 1 user record to Otis 2 records and the conversion notice, without storage and without the DOM.
-- ordinary restore path: The converted state takes the ordinary restore path: the store-set check, the move of database version 2, the validators, the conversion notice, the overwrite question, the one transaction.
+- ordinary restore path: The converted state takes the ordinary restore path: the store-set check, the move and the backfill of database version 2, the validators, the conversion notice, the overwrite question, the one transaction.
 - roster: The roster, `thinking_machines.users`, holds the Otis 1 user records.
 - native fetch pair: A native fetch pair is a `server_tool_use` block with the tool name `web_fetch` and its `web_fetch_tool_result` block, matched by `tool_use_id`.
 - custom fetch pair: A custom fetch pair is a `tool_use` block with the tool name `web_fetch` at the end of an assistant message and the `tool_result` block for its id in the next message, from the user, as `drive_tool_loop` stores a call of the custom `web_fetch` and its result.
@@ -54,7 +54,7 @@ The behaviours below are the ones `documentation/platform/data_and_storage.md` s
 - Every native fetch pair of a turn becomes a custom fetch pair.
 - Several calls in a row and then their results become one assistant message ending with their `tool_use` blocks and one user message with their `tool_result` blocks.
 - The upgrade handler of database version 2 moves every stored turn of every conversation and of the meeting.
-- Every other block and every turn without a native fetch pair are left exactly as they are, and a record without a native fetch pair is not written.
+- The move leaves every other block and every turn without a native fetch pair exactly as they are, and a record without a native fetch pair and without a missing block is not written.
 - A pair of the custom `web_fetch` is left exactly as it is.
 - A fetch call and its result in one assistant message become a custom fetch pair.
 - Several fetch calls and then their results become one exchange.
@@ -66,8 +66,9 @@ The behaviours below are the ones `documentation/platform/data_and_storage.md` s
 - The `tool_result` block holds the text the native tool seam, `interpret_web_fetch_tool_result`, gives for the result, with its `is_error`.
 - An unreadable message, a call with no result anywhere in the turn, a result without its call before it each halt the update.
 - The halt names the conversation id or the meeting, and the turn index; the log holds no id.
+- A conversation without a readable id is named by its store alone.
 - A halt writes nothing: version 1 stays, no copy store.
-- A record without a native fetch pair is not written.
+- A record without a native fetch pair and without a missing block is not written; a record changed by the backfill alone is.
 - Copy stores hold each changed record exactly as version 1 stored it, keyed as their own stores; unchanged records get none.
 - A database created at version 2 has no copy stores.
 - The restore moves archived conversations and the meeting; pre-version-2 and Otis 1 Backups land moved.
@@ -76,17 +77,24 @@ The behaviours below are the ones `documentation/platform/data_and_storage.md` s
 - The validators read a copy store with the validator of its own store.
 - The Backup takes the copy stores as it takes every object store.
 - The move leaves a turn's reply text as it is.
-- No block: it comes first, `[block, text]`.
-- A context window mark: the block comes second, `[mark, block, text]`.
-- The block present, first or second: the turn is unchanged byte for byte, and the function returns the value it was given.
-- A rather-not-say meeting turn `[label, note]` becomes `[block, label, note]`.
-- A tool_result user message is the same object afterwards.
-- An unreadable `created_at` halts with `The field "turns[i].created_at" of the conversation "<id>" is not a readable time (received "…")`, or "of the meeting". Nothing is written, copy stores included. The halt also happens when that turn has the block.
-- For a record changed by the backfill alone, the copy store holds the original.
-- The restore backfills conversations and the meeting. An unreadable `created_at` refuses the archive.
-- A record changed by both the move and the backfill is put once into its store and once into its copy store.
-- A user message whose content is a string is left as it is.
-- Pin the time zone: 2026-10-16T23:30Z in Europe/Berlin gives `2026-10-17T01:30+02:00 Saturday`.
+- The block goes first when the user message opens without the context window mark, rendered by `render_message_timestamp_block` from the turn's own `created_at`.
+- The block goes right after the context window mark when the message opens with one.
+- The block goes ahead of a `document` block: `[document, text]` becomes `[block, document, text]`.
+- A user message that carries the block, a text block whose text starts with `<message_timestamp>` among its first two blocks, is left exactly as it is, by the upgrade and by the restore.
+- A second run of the move and the backfill, the restore of a Backup taken after the upgrade, changes nothing.
+- The rather-not-say turn's message gets the block ahead of its label and its note.
+- The user message gains the block and nothing else, and every other message of the turn is left exactly as it is.
+- A user message that holds a `tool_result` block is never the user message of its turn, and a turn whose first message from the user holds one is left as it is.
+- A turn whose `created_at` is not a readable time halts the update, a turn whose user message carries the block among them, and nothing is written.
+- A record changed by the backfill alone is written, and its copy store holds it exactly as version 1 stored it.
+- The restore runs the same backfill: every turn of a Backup from before the message timestamp lands with it, in the conversations and in the meeting.
+- Every turn of an Otis 1 Backup lands with the block, a user message whose content is a string among them, and the archive file is untouched.
+- A record the backfill cannot read refuses the archive with the message of the halt, which names the record, and nothing is restored or changed.
+- A record the move and the backfill both change is put into its copy store once, and the changed record back into its store once.
+- A user message whose content is a string gains the block: the string becomes the block and then one text block holding the string.
+- The block carries the local weekday of the instant of `created_at`, in the time zone the browser has when the upgrade handler runs.
+- The block carries the UTC offset that zone has at the instant of `created_at`: in Europe/Berlin, 2026-10-16T23:30Z gives `2026-10-17T01:30+02:00 Saturday`.
+- A turn of July that the upgrade handler backfills in Berlin in November carries `+02:00`: in Europe/Berlin a turn of January carries `+01:00` and a turn of July `+02:00`, whatever the date the upgrade runs on.
 - A turn whose `created_at` is not a readable time halts the update; the halt names the record and the turn as a halt of the move does, with the field path of the `created_at`, and nothing is written.
 
 ## Restoring an Otis 1 Backup
@@ -94,7 +102,7 @@ The behaviours below are the ones `documentation/platform/data_and_storage.md` s
 - The Backup is the only route by which data of Otis 1 enters Otis 2.
 - Otis 2 reads the backup format version 2.
 - `convert_from_otis_1_backup` is a pure function from the parsed archive and the picked Otis 1 user record to Otis 2 records and the conversion notice, without storage and without the DOM.
-- The converted state takes the ordinary restore path: the store-set check, the move of database version 2, the validators, the conversion notice, the overwrite question, the one transaction.
+- The converted state takes the ordinary restore path: the store-set check, the move and the backfill of database version 2, the validators, the conversion notice, the overwrite question, the one transaction.
 - When there are several Otis 1 user records with a username, the person picks one.
 - The picked record's conversations become the records of the personal data database.
 - The picked record's categories become the records of the personal data database.

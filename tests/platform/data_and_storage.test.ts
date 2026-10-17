@@ -1625,6 +1625,11 @@ function user_message_of(content: unknown[]): Record<string, unknown> {
   return { role: "user", content };
 }
 
+// A user message whose content is a string, the shape of a prompt in Otis 1 and in Otis 2 before the message timestamp.
+function user_message_as_a_string(text: string): Record<string, unknown> {
+  return { role: "user", content: text };
+}
+
 function assistant_message(content: unknown[]): Record<string, unknown> {
   return { role: "assistant", content };
 }
@@ -1743,9 +1748,21 @@ function meeting_with_a_native_fetch_pair(): Record<string, unknown> {
   return stored_meeting([stored_meeting_turn("meeting_turn_one", messages_with_a_native_fetch_pair)]);
 }
 
-// The backfill of the message timestamp. The block the backfill gives a turn stored at created_at, rendered by render_message_timestamp_block from that time in the zone the test runs in, which stands for the browser's zone at the time of the upgrade.
+// The backfill of the message timestamp. The zone the test runs in stands for the browser's zone at the time of the upgrade. In Europe/Berlin, the block the backfill gives a turn stored at each of these instants, written out from the known instant.
+const message_timestamp_texts_in_Berlin: Readonly<Partial<Record<string, string>>> = {
+  "2026-02-01T10:00:00.000Z": "<message_timestamp>2026-02-01T11:00+01:00 Sunday</message_timestamp>",
+  "2026-02-02T08:15:00.000Z": "<message_timestamp>2026-02-02T09:15+01:00 Monday</message_timestamp>",
+  "2026-10-16T23:30:00.000Z": "<message_timestamp>2026-10-17T01:30+02:00 Saturday</message_timestamp>",
+};
+
+// The block the backfill gives a turn stored at created_at: written out in Europe/Berlin, and rendered by render_message_timestamp_block from that time in any other zone, which the test cannot know ahead.
 function message_timestamp_block_of(created_at: string): Record<string, unknown> {
-  return { ...render_message_timestamp_block(new Date(created_at)) };
+  if (zone_of_the_test !== "Europe/Berlin") return { ...render_message_timestamp_block(new Date(created_at)) };
+  const text_in_Berlin = message_timestamp_texts_in_Berlin[created_at];
+  if (text_in_Berlin === undefined) {
+    throw new Error(`No message timestamp block is written out for ${created_at} in Europe/Berlin.`);
+  }
+  return text_content(text_in_Berlin);
 }
 
 // The turn with another created_at in the same place among its fields, so the record keeps the order of its validator.
@@ -1757,11 +1774,17 @@ function without_created_at(turn: Record<string, unknown>): Record<string, unkno
   return Object.fromEntries(Object.entries(turn).filter(([field]) => field !== "created_at"));
 }
 
-const greeting_without_the_block = [user_message("Hello, Otis."), assistant_message([text_content("Hello.")])];
+// A greeting as a build before the message timestamp stored it: the prompt as a string.
+const greeting_without_the_block = [
+  user_message_as_a_string("Hello, Otis."),
+  assistant_message([text_content("Hello.")]),
+];
 const greeting_with_the_block = [
   user_message_of([stored_message_timestamp_block, text_content("Hello, Otis.")]),
   assistant_message([text_content("Hello.")]),
 ];
+// A document block, which the user message of a turn can hold ahead of its text.
+const document_content = { type: "document", source: text_source(fetched_text), title: fetched_title };
 
 // The halting turn stands second in a conversation beside one the move changes, or second in the meeting, which the upgrade reads after the moved conversation.
 function records_with_a_halting_turn(
@@ -2565,7 +2588,7 @@ describe("The database version", () => {
     });
   });
 
-  test("Every other block and every turn without a native fetch pair are left exactly as they are, and a record without a native fetch pair is not written.", async () => {
+  test("The move leaves every other block and every turn without a native fetch pair exactly as they are, and a record without a native fetch pair and without a missing block is not written.", async () => {
     const turn_without_a_pair = stored_turn("turn_one", [
       fetch_request,
       assistant_message([
@@ -2953,6 +2976,28 @@ describe("The database version", () => {
     }).toEqual({ ids_in_the_log_of_the_conversation_halt: [], ids_in_the_log_of_the_meeting_halt: [] });
   });
 
+  test("A conversation without a readable id is named by its store alone when its validator halts the update.", async () => {
+    const conversation = stored_conversation("conversation_one", [stored_turn("turn_one", greeting_without_the_block)]);
+    const halt_of = async (record: Record<string, unknown>) => {
+      const halt = await halt_of_the_upgrade({ conversations: [record] });
+      return { ...halt, names_a_record: /the conversation|the meeting/.test(halt.message ?? "") };
+    };
+    const halt_naming_the_store_alone = (field_path: string) => ({
+      halted_with_a_storage_failure: true,
+      message: expect.stringContaining(`a record in store "${conversations_store_name}", field "${field_path}"`),
+      nothing_written: true,
+      names_a_record: false,
+    });
+    expect({
+      id_that_is_no_string: await halt_of({ ...conversation, conversation_id: 42 }),
+      // The validator reads the title before the id.
+      empty_id_and_a_title_that_is_no_string: await halt_of({ ...conversation, conversation_id: "", title: 7 }),
+    }).toEqual({
+      id_that_is_no_string: halt_naming_the_store_alone("conversation_id"),
+      empty_id_and_a_title_that_is_no_string: halt_naming_the_store_alone("title"),
+    });
+  });
+
   test("A halt writes nothing: version 1 stays, no copy store.", async () => {
     await store_before_the_upgrade({
       conversations: [
@@ -3007,7 +3052,7 @@ describe("The database version", () => {
     });
   });
 
-  test("A record without a native fetch pair is not written.", async () => {
+  test("A record without a native fetch pair and without a missing block is not written; a record changed by the backfill alone is.", async () => {
     await store_before_the_upgrade({
       conversations: [
         conversation_with_a_native_fetch_pair("conversation_with_a_native_pair"),
@@ -3025,6 +3070,8 @@ describe("The database version", () => {
             assistant_message([native_search_call, native_search_result, text_content("The search found the notes.")]),
           ]),
         ]),
+        // No native fetch pair, and a user message without the block.
+        stored_conversation("conversation_with_a_string_prompt", [stored_turn("turn_one", greeting_without_the_block)]),
       ],
       meetings: [stored_meeting([stored_meeting_turn("meeting_turn_one", messages_without_a_fetch)])],
     });
@@ -3034,6 +3081,8 @@ describe("The database version", () => {
       puts: [
         [conversations_of_version_1_store_name, "conversation_with_a_native_pair"],
         [conversations_store_name, "conversation_with_a_native_pair"],
+        [conversations_of_version_1_store_name, "conversation_with_a_string_prompt"],
+        [conversations_store_name, "conversation_with_a_string_prompt"],
       ],
     });
   });
@@ -3418,7 +3467,20 @@ describe("The database version", () => {
     ]);
   });
 
-  test("The block present, first or second: the turn is unchanged byte for byte, and `move_native_fetch_pairs_of_record` returns the value it was given.", async () => {
+  test("A user message `[document, text]` becomes `[block, document, text]`.", async () => {
+    const reply = assistant_message([text_content("The notes take the silence as data.")]);
+    const upgraded = await conversation_after_the_upgrade(
+      stored_conversation("conversation_one", [
+        stored_turn("turn_one", [user_message_of([document_content, text_content("What do these notes say?")]), reply]),
+      ]),
+    );
+    expect(upgraded.turns[0]?.messages).toStrictEqual([
+      user_message_of([message_timestamp_block_of(turn_created_at), document_content, text_content("What do these notes say?")]),
+      reply,
+    ]);
+  });
+
+  test("A user message that carries the block, first or second, is left exactly as it is by the upgrade and by the restore.", async () => {
     const reply = assistant_message([text_content("Hello.")]);
     // The block as a build before the weekday stored it, so only its opening tag tells that the message carries it.
     const block_first = user_message_of([stored_message_timestamp_block, text_content("Hello, Otis.")]);
@@ -3427,33 +3489,74 @@ describe("The database version", () => {
       stored_message_timestamp_block,
       text_content("Still with me?"),
     ]);
-    const conversation_with_the_block_first = stored_conversation("conversation_first", [
-      stored_turn("turn_one", [block_first, reply]),
-    ]);
-    const conversation_with_the_block_second = stored_conversation("conversation_second", [
-      stored_turn("turn_one", [block_second, reply]),
-    ]);
-    const meeting_with_the_block_first = stored_meeting([stored_meeting_turn("meeting_turn_one", [block_first, reply])]);
-    const stored = await stored_data_text_around_the_upgrade({
-      conversations: [conversation_with_the_block_first, conversation_with_the_block_second],
-      meetings: [meeting_with_the_block_first],
-    });
+    const conversations = [
+      stored_conversation("conversation_first", [stored_turn("turn_one", [block_first, reply])]),
+      stored_conversation("conversation_second", [stored_turn("turn_one", [block_second, reply])]),
+    ];
+    const meeting = stored_meeting([stored_meeting_turn("meeting_turn_one", [block_first, reply])]);
+    const upgrade = await stored_data_text_around_the_upgrade({ conversations, meetings: [meeting] });
+    await clear_all_storage();
+    const restore = await restore_archive(
+      archive_of({ [conversations_store_name]: conversations, [meetings_store_name]: [meeting] }),
+    );
     expect({
-      failure: stored.failure,
-      unchanged: stored.after === stored.before,
-      copy_stores: stored.copy_stores,
-      returned_as_given: [
-        move_native_fetch_pairs_of_record(conversations_store_name, conversation_with_the_block_first) ===
-          conversation_with_the_block_first,
-        move_native_fetch_pairs_of_record(conversations_store_name, conversation_with_the_block_second) ===
-          conversation_with_the_block_second,
-        move_native_fetch_pairs_of_record(meetings_store_name, meeting_with_the_block_first) === meeting_with_the_block_first,
-      ],
+      failure: upgrade.failure,
+      unchanged_by_the_upgrade: upgrade.after === upgrade.before,
+      copy_stores: upgrade.copy_stores,
+      outcome_of_the_restore: restore.outcome,
+      unchanged_by_the_restore: text_of_the_record_stores(restore.stored) === JSON.stringify([conversations, [meeting]]),
     }).toEqual({
       failure: undefined,
-      unchanged: true,
+      unchanged_by_the_upgrade: true,
       copy_stores: { [conversations_of_version_1_store_name]: [], [meetings_of_version_1_store_name]: [] },
-      returned_as_given: [true, true, true],
+      outcome_of_the_restore: "restored",
+      unchanged_by_the_restore: true,
+    });
+  });
+
+  test("A second run of the move and the backfill, the restore of a Backup taken after the upgrade, changes nothing.", async () => {
+    const reply = assistant_message([text_content("Hello.")]);
+    const rather_not_say = user_message_of([text_content("I'd rather not say."), text_content(render_meeting_note())]);
+    await store_before_the_upgrade({
+      conversations: [
+        stored_conversation("conversation_one", [
+          stored_turn("turn_one", greeting_without_the_block),
+          stored_turn("turn_two", [user_message_of([document_content, text_content("What do these notes say?")]), reply]),
+          stored_turn("turn_three", [
+            user_message_as_a_string(`Please read ${fetched_URL}`),
+            ...messages_with_a_native_fetch_pair.slice(1),
+          ]),
+        ]),
+      ],
+      meetings: [
+        stored_meeting([
+          stored_meeting_turn("meeting_turn_one", greeting_without_the_block),
+          stored_meeting_turn("meeting_turn_two", [rather_not_say, reply]),
+        ]),
+      ],
+    });
+    const before_the_first_run = text_of_the_record_stores(await read_stored_database());
+    const first_run = await failure_of_the_upgrade();
+    const after_the_first_run = await read_stored_database();
+    await clear_all_storage();
+    // A Backup of the upgraded database holds the records as the first run left them, and its restore runs the move and the backfill over them a second time.
+    const second_run = await restore_archive(
+      archive_of({
+        [conversations_store_name]: after_the_first_run.object_stores[conversations_store_name] ?? [],
+        [meetings_store_name]: after_the_first_run.object_stores[meetings_store_name] ?? [],
+      }),
+    );
+    expect({
+      first_run,
+      changed_by_the_first_run: text_of_the_record_stores(after_the_first_run) !== before_the_first_run,
+      outcome_of_the_second_run: second_run.outcome,
+      unchanged_by_the_second_run:
+        text_of_the_record_stores(second_run.stored) === text_of_the_record_stores(after_the_first_run),
+    }).toStrictEqual({
+      first_run: undefined,
+      changed_by_the_first_run: true,
+      outcome_of_the_second_run: "restored",
+      unchanged_by_the_second_run: true,
     });
   });
 
@@ -3471,47 +3574,48 @@ describe("The database version", () => {
     });
   });
 
-  test("A `tool_result` user message is the same object afterwards.", () => {
-    const result_after_the_text = user_message_of([
-      custom_fetch_result("toolu_one", page_result_text(fetched_URL, fetched_text)),
-    ]);
-    const result_ahead_of_the_text = user_message_of([flow_stream_result]);
-    const only_result = user_message_of([custom_fetch_result("toolu_two", page_result_text(fetched_URL, fetched_text))]);
-    const conversation = stored_conversation("conversation_one", [
-      stored_turn("turn_one", [
-        user_message("Please read the notes."),
-        assistant_message([text_content("I'll fetch that page."), custom_fetch_call("toolu_one")]),
-        result_after_the_text,
-        assistant_message([text_content("The page takes the silence as data.")]),
-      ]),
-      // The first message from the user holds tool_result blocks, so the message of text blocks after it is the one that gains the block.
-      stored_turn("turn_two", [
-        result_ahead_of_the_text,
-        user_message("And the manual?"),
-        assistant_message([text_content("The manual agrees.")]),
-      ]),
-      // The only message from the user holds tool_result blocks, so the turn has no message to backfill.
-      stored_turn("turn_three", [
-        assistant_message([custom_fetch_call("toolu_two")]),
-        only_result,
-        assistant_message([text_content("The notes again.")]),
-      ]),
-    ]);
+  test("The user message gains the block and nothing else; every other message of the turn, a `tool_result` user message among them, is the same object afterwards.", () => {
+    const prompt = user_message_as_a_string("Please bring in the manual.");
+    // A tool round as the tool loop stores it (drive_tool_loop): the call, and its result in the next message, from the user.
+    const call = assistant_message([text_content("I'll bring in the manual."), flow_stream_call]);
+    const result = user_message_of([flow_stream_result]);
+    const reply = assistant_message([text_content("The manual agrees.")]);
+    const conversation = stored_conversation("conversation_one", [stored_turn("turn_one", [prompt, call, result, reply])]);
     const backfilled = move_native_fetch_pairs_of_record(conversations_store_name, conversation) as Stored_conversation;
-    const messages_of_turn = (index: number): unknown[] => backfilled.turns[index]?.messages ?? [];
+    const messages: unknown[] = backfilled.turns[0]?.messages ?? [];
     expect({
-      result_after_the_text: messages_of_turn(0)[2] === result_after_the_text,
-      result_ahead_of_the_text: messages_of_turn(1)[0] === result_ahead_of_the_text,
-      only_result: messages_of_turn(2)[1] === only_result,
-      messages_that_gained_the_block: [messages_of_turn(0)[0], messages_of_turn(1)[1]],
+      user_message: messages[0],
+      every_other_message_is_the_same_object: [messages[1] === call, messages[2] === result, messages[3] === reply],
     }).toStrictEqual({
-      result_after_the_text: true,
-      result_ahead_of_the_text: true,
-      only_result: true,
-      messages_that_gained_the_block: [
-        user_message_of([message_timestamp_block_of(turn_created_at), text_content("Please read the notes.")]),
-        user_message_of([message_timestamp_block_of(turn_created_at), text_content("And the manual?")]),
+      user_message: user_message_of([message_timestamp_block_of(turn_created_at), text_content("Please bring in the manual.")]),
+      every_other_message_is_the_same_object: [true, true, true],
+    });
+  });
+
+  test("A turn whose first message from the user holds a `tool_result` block is left as it is.", async () => {
+    // A result ahead of a prompt, and a result that is the only message from the user.
+    const result_ahead_of_a_prompt = [
+      user_message_of([flow_stream_result]),
+      user_message_as_a_string("And the manual?"),
+      assistant_message([text_content("The manual agrees.")]),
+    ];
+    const result_without_a_prompt = [
+      assistant_message([custom_fetch_call("toolu_two")]),
+      user_message_of([custom_fetch_result("toolu_two", page_result_text(fetched_URL, fetched_text))]),
+      assistant_message([text_content("The notes again.")]),
+    ];
+    const stored = await stored_data_text_around_the_upgrade({
+      conversations: [
+        stored_conversation("conversation_one", [
+          stored_turn("turn_one", result_ahead_of_a_prompt),
+          stored_turn("turn_two", result_without_a_prompt),
+        ]),
       ],
+    });
+    expect({ failure: stored.failure, unchanged: stored.after === stored.before, copy_stores: stored.copy_stores }).toEqual({
+      failure: undefined,
+      unchanged: true,
+      copy_stores: { [conversations_of_version_1_store_name]: [], [meetings_of_version_1_store_name]: [] },
     });
   });
 
@@ -3541,7 +3645,7 @@ describe("The database version", () => {
     });
   });
 
-  test("For a record changed by the backfill alone, the copy store holds the original.", async () => {
+  test("A record changed by the backfill alone is written, and its copy store holds it exactly as version 1 stored it.", async () => {
     // Stored with its fields in another order than its validator builds them, so only the record exactly as it was stored matches its copy.
     const conversation_in_its_stored_order = {
       turns: [stored_turn("turn_one", greeting_without_the_block)],
@@ -3572,12 +3676,12 @@ describe("The database version", () => {
     });
   });
 
-  test("The restore backfills conversations and the meeting.", async () => {
+  test("The restore backfills every turn of a Backup from before the message timestamp, conversations and the meeting.", async () => {
     const backfilled_messages = [
       user_message_of([message_timestamp_block_of(turn_created_at), text_content("Hello, Otis.")]),
       assistant_message([text_content("Hello.")]),
     ];
-    const backup_from_before_the_block = await restore_archive(
+    const restored = await restore_archive(
       archive_of({
         [conversations_store_name]: [
           stored_conversation("conversation_one", [stored_turn("turn_one", greeting_without_the_block)]),
@@ -3585,18 +3689,20 @@ describe("The database version", () => {
         [meetings_store_name]: [stored_meeting([stored_meeting_turn("meeting_turn_one", greeting_without_the_block)])],
       }),
     );
-    await clear_all_storage();
-    // An Otis 1 Backup as the cases above build one: a turn whose user message holds text blocks, and a kept turn whose user message is a string.
-    const otis_1_outcome = await restore_otis_1_backup(
+    expect({ outcome: restored.outcome, messages: messages_of_every_turn(restored.stored) }).toStrictEqual({
+      outcome: "restored",
+      messages: { conversations: [backfilled_messages], meetings: [backfilled_messages] },
+    });
+  });
+
+  test("The turns of an Otis 1 Backup whose user message is a string land with the block, and the archive file is untouched.", async () => {
+    // As Otis 1 stored them: a kept turn whose prompt is a string, and a meeting turn whose message is one.
+    const file = await otis_1_backup_file(
       otis_1_state({
         users: [otis_1_user(ada_id, "Ada")],
         object_stores: {
           [conversations_store_name]: [
-            otis_1_conversation({
-              user_id: ada_id,
-              conversation_id: "conversation_ada",
-              turns: [stored_turn("turn_one", greeting_without_the_block), kept_turn("turn_two")],
-            }),
+            otis_1_conversation({ user_id: ada_id, conversation_id: "conversation_ada", turns: [kept_turn("turn_one")] }),
           ],
           [meetings_store_name]: [
             { user_id: ada_id, ...stored_meeting([stored_meeting_turn("meeting_turn_one", greeting_without_the_block)]) },
@@ -3604,21 +3710,35 @@ describe("The database version", () => {
         },
       }),
     );
+    const bytes_before_the_restore = new Uint8Array(await file.arrayBuffer());
+    const outcome = await restore_from_backup_file(file, restore_session().dialogs);
+    const bytes_after_the_restore = new Uint8Array(await file.arrayBuffer());
+    const archived = parse_backup_archive(bytes_after_the_restore).state.object_stores;
+    const first_user_message_of = (record: unknown): unknown =>
+      (record as { turns: Array<{ messages: unknown[] }> } | undefined)?.turns[0]?.messages[0];
     expect({
-      backup_from_before_the_block: {
-        outcome: backup_from_before_the_block.outcome,
-        messages: messages_of_every_turn(backup_from_before_the_block.stored),
-      },
-      otis_1_backup: { outcome: otis_1_outcome, messages: messages_of_every_turn(await read_stored_database()) },
+      outcome,
+      messages: messages_of_every_turn(await read_stored_database()),
+      archive_file_unchanged:
+        bytes_after_the_restore.length === bytes_before_the_restore.length &&
+        bytes_after_the_restore.every((byte, index) => byte === bytes_before_the_restore[index]),
+      archived_user_messages: [
+        first_user_message_of(archived[conversations_store_name]?.[0]),
+        first_user_message_of(archived[meetings_store_name]?.[0]),
+      ],
     }).toStrictEqual({
-      backup_from_before_the_block: {
-        outcome: "restored",
-        messages: { conversations: [backfilled_messages], meetings: [backfilled_messages] },
+      outcome: "restored",
+      messages: {
+        conversations: [[user_message_of([message_timestamp_block_of(turn_created_at), text_content("prompt of turn_one")])]],
+        meetings: [
+          [
+            user_message_of([message_timestamp_block_of(turn_created_at), text_content("Hello, Otis.")]),
+            assistant_message([text_content("Hello.")]),
+          ],
+        ],
       },
-      otis_1_backup: {
-        outcome: "restored",
-        messages: { conversations: [backfilled_messages, kept_turn("turn_two").messages], meetings: [backfilled_messages] },
-      },
+      archive_file_unchanged: true,
+      archived_user_messages: [user_message_as_a_string("prompt of turn_one"), user_message_as_a_string("Hello, Otis.")],
     });
   });
 
@@ -3719,16 +3839,20 @@ describe("The database version", () => {
     });
   });
 
-  test("A user message whose content is a string is left as it is.", async () => {
-    const messages = [{ role: "user", content: "Hello, Otis." }, assistant_message([text_content("Hello.")])];
-    const stored = await stored_data_text_around_the_upgrade({
-      conversations: [stored_conversation("conversation_one", [stored_turn("turn_one", messages)])],
-      meetings: [stored_meeting([stored_meeting_turn("meeting_turn_one", messages)])],
+  test("A user message whose content is a string becomes the block and then one text block holding the string, `[block, text]`.", async () => {
+    const prompt = "Hello, Otis.\n\nAre you there?";
+    const reply = assistant_message([text_content("Here.")]);
+    await store_before_the_upgrade({
+      conversations: [
+        stored_conversation("conversation_one", [stored_turn("turn_one", [user_message_as_a_string(prompt), reply])]),
+      ],
+      meetings: [stored_meeting([stored_meeting_turn("meeting_turn_one", [user_message_as_a_string(prompt), reply])])],
     });
-    expect({ failure: stored.failure, unchanged: stored.after === stored.before, copy_stores: stored.copy_stores }).toEqual({
+    const failure = await failure_of_the_upgrade();
+    const backfilled_messages = [user_message_of([message_timestamp_block_of(turn_created_at), text_content(prompt)]), reply];
+    expect({ failure, messages: messages_of_every_turn(await read_stored_database()) }).toStrictEqual({
       failure: undefined,
-      unchanged: true,
-      copy_stores: { [conversations_of_version_1_store_name]: [], [meetings_of_version_1_store_name]: [] },
+      messages: { conversations: [backfilled_messages], meetings: [backfilled_messages] },
     });
   });
 
@@ -3747,7 +3871,7 @@ describe("The database version", () => {
       const [, date_of_the_block, weekday_of_the_block] =
         /^<message_timestamp>(\d{4}-\d{2}-\d{2})T\S+ (\w+)<\/message_timestamp>$/.exec(block_text) ?? [];
       const two_digits = (value: number): string => String(value).padStart(2, "0");
-      // The expected block comes from the same renderer with the same Date; the date and the weekday are read here from the local fields of that Date, and the weekday is compared with the UTC one.
+      // The expected block is written out in Europe/Berlin and comes from the renderer in any other zone; the date and the weekday are read here from the local fields of the same Date, and the weekday is compared with the UTC one.
       expect({
         block,
         date_of_the_block,
@@ -3776,6 +3900,29 @@ describe("The database version", () => {
           text_content("Hello, Otis."),
         ]),
       );
+    },
+  );
+
+  test.runIf(zone_of_the_test === "Europe/Berlin")(
+    "In Europe/Berlin a turn of January carries `+01:00` and a turn of July `+02:00`, whatever the date the upgrade runs on.",
+    async () => {
+      // The offset is the one the zone has at the turn's created_at. The date of a run falls in winter time or in summer time and one of the two turns in the other, so an offset taken from the date of the run fails one of them on any date.
+      const upgraded = await conversation_after_the_upgrade(
+        stored_conversation("conversation_one", [
+          with_created_at(stored_turn("turn_of_January", greeting_without_the_block), "2026-01-15T10:00:00.000Z"),
+          with_created_at(stored_turn("turn_of_July", greeting_without_the_block), "2026-07-15T10:00:00.000Z"),
+        ]),
+      );
+      expect(upgraded.turns.map((turn) => turn.messages[0])).toStrictEqual([
+        user_message_of([
+          text_content("<message_timestamp>2026-01-15T11:00+01:00 Thursday</message_timestamp>"),
+          text_content("Hello, Otis."),
+        ]),
+        user_message_of([
+          text_content("<message_timestamp>2026-07-15T12:00+02:00 Wednesday</message_timestamp>"),
+          text_content("Hello, Otis."),
+        ]),
+      ]);
     },
   );
 
