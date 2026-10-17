@@ -10,6 +10,8 @@ The test reviews found these. Each is a likely bug in the code or a gap in the t
 
 Found in `scratchpad/cloud_worlds_review.md`.
 
+Closed on 2026-10-17: `open_custom_style_dialog` ignores a click whose `event.detail` is above 1, so a double-click only arms Delete and deletes nothing. The armed state never expires; a later single click deletes, which is the designed two-step. Open from it: no test sends a click with `detail` 2, since jsdom's `click()` sets none, so the guard is untested.
+
 ## Gap: Meet Otis keeps stored person information
 
 `initialize_meet_otis_step` writes the empty person information record only when `read_person_information()` answers null. The reviewed test files hold no test that arriving at Meet Otis keeps person information that is already stored, and `person_information` is vaulted.
