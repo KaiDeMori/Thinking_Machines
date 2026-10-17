@@ -21,6 +21,7 @@ Two native tools stay, each with its reason, said here once:
 - `web_page` is gated on online mode. With the online realm not coupled into the turn, it gives one sentence, "Online mode is off.", and no koan. Coupled, never bare, by every door.
 - The URL guard the native tool had is rebuilt app-side: a URL is fetched only when it stands verbatim in the conversation so far, in the person's text or an earlier tool result. Otherwise one sentence, "That URL is not in the conversation." One check, both doors.
 - The app's fetching call sends the thinking configuration and the reasoning effort Otis's own turn sends.
+- A moved fetch pair keeps its `srvtoolu_` id. The API accepts the moved shape beside the conversation turn's tools and beside the meeting's tools with no web tool: `anthropic_experiments/moved_fetch_pair_replay/`.
 
 ## Steps
 

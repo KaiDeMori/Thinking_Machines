@@ -1,0 +1,572 @@
+[
+  {
+    "label": "move: the upgrade handler of database version 2, run on fake-indexeddb",
+    "stored_version": 1,
+    "opened_version": 2,
+    "native_turn_messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Could you fetch https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html for me?"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll fetch that page."
+          },
+          {
+            "type": "server_tool_use",
+            "id": "srvtoolu_01QuietUniverseFetch00001",
+            "name": "web_fetch",
+            "input": {
+              "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html"
+            }
+          },
+          {
+            "type": "web_fetch_tool_result",
+            "tool_use_id": "srvtoolu_01QuietUniverseFetch00001",
+            "content": {
+              "type": "web_fetch_result",
+              "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html",
+              "retrieved_at": "2026-10-12T09:14:03Z",
+              "content": {
+                "type": "document",
+                "source": {
+                  "type": "text",
+                  "media_type": "text/plain",
+                  "data": "Notes on a Quiet Universe\n\nThe sky is quiet. After decades of listening, no signal has been found that anyone sent on purpose.\nThese notes take the silence as data rather than as a puzzle, and walk through three readings of it: life is rare, civilisations are brief, or the distances are too large for anyone to hear anyone else.\nThe last section argues for listening differently: for waste heat around stars, for slow probes, and for changes in the air of other worlds."
+                },
+                "title": "Notes on a Quiet Universe"
+              }
+            }
+          },
+          {
+            "type": "text",
+            "text": "I have the page. What would you like to know about it?"
+          }
+        ]
+      }
+    ],
+    "moved_conversation_turn_messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Could you fetch https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html for me?"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll fetch that page."
+          },
+          {
+            "type": "tool_use",
+            "id": "srvtoolu_01QuietUniverseFetch00001",
+            "name": "web_fetch",
+            "input": {
+              "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html"
+            }
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "tool_result",
+            "tool_use_id": "srvtoolu_01QuietUniverseFetch00001",
+            "content": "Title: Notes on a Quiet Universe\nURL: https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html\n\nNotes on a Quiet Universe\n\nThe sky is quiet. After decades of listening, no signal has been found that anyone sent on purpose.\nThese notes take the silence as data rather than as a puzzle, and walk through three readings of it: life is rare, civilisations are brief, or the distances are too large for anyone to hear anyone else.\nThe last section argues for listening differently: for waste heat around stars, for slow probes, and for changes in the air of other worlds.",
+            "is_error": false
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I have the page. What would you like to know about it?"
+          }
+        ]
+      }
+    ],
+    "moved_meeting_turn_messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Could you fetch https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html for me?"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll fetch that page."
+          },
+          {
+            "type": "tool_use",
+            "id": "srvtoolu_01QuietUniverseFetch00001",
+            "name": "web_fetch",
+            "input": {
+              "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html"
+            }
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "tool_result",
+            "tool_use_id": "srvtoolu_01QuietUniverseFetch00001",
+            "content": "Title: Notes on a Quiet Universe\nURL: https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html\n\nNotes on a Quiet Universe\n\nThe sky is quiet. After decades of listening, no signal has been found that anyone sent on purpose.\nThese notes take the silence as data rather than as a puzzle, and walk through three readings of it: life is rare, civilisations are brief, or the distances are too large for anyone to hear anyone else.\nThe last section argues for listening differently: for waste heat around stars, for slow probes, and for changes in the air of other worlds.",
+            "is_error": false
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I have the page. What would you like to know about it?"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "label": "request_1: conversation turn, tools = custom web_fetch, native web_search",
+    "request": {
+      "model": "claude-opus-5",
+      "max_tokens": 2048,
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "output_config": {
+        "effort": "max"
+      },
+      "system": [
+        {
+          "type": "text",
+          "text": "You are Otis, a thinking companion. Reply briefly.",
+          "cache_control": {
+            "type": "ephemeral",
+            "ttl": "1h"
+          }
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Could you fetch https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html for me?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll fetch that page."
+            },
+            {
+              "type": "tool_use",
+              "id": "srvtoolu_01QuietUniverseFetch00001",
+              "name": "web_fetch",
+              "input": {
+                "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "srvtoolu_01QuietUniverseFetch00001",
+              "content": "Title: Notes on a Quiet Universe\nURL: https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html\n\nNotes on a Quiet Universe\n\nThe sky is quiet. After decades of listening, no signal has been found that anyone sent on purpose.\nThese notes take the silence as data rather than as a puzzle, and walk through three readings of it: life is rare, civilisations are brief, or the distances are too large for anyone to hear anyone else.\nThe last section argues for listening differently: for waste heat around stars, for slow probes, and for changes in the air of other worlds.",
+              "is_error": false
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I have the page. What would you like to know about it?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Thanks. In one sentence, what was that page about?"
+            }
+          ]
+        }
+      ],
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "cache_control": {
+        "type": "ephemeral",
+        "ttl": "1h"
+      },
+      "tools": [
+        {
+          "name": "web_fetch",
+          "description": "Fetch one web page by its URL. The result is the page's title, when it has one, and its URL, then a blank line, then the whole text of the page. When the page cannot be fetched, the result says so in one sentence.",
+          "strict": true,
+          "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "The full URL of the web page, scheme included."
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        },
+        {
+          "name": "web_search",
+          "type": "web_search_20260318"
+        }
+      ]
+    },
+    "http_status": 200,
+    "request_id": "req_011Cg6vfKBUsCH8BtLQAbHTT",
+    "response": {
+      "model": "claude-opus-5",
+      "id": "msg_011Cg6vfLNuqz4SgWvi7zvzG",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "CAIS7gMK3gIIEhgCKkANf2Xvs7R7qiblhF3+UCaxrQSC3B1hXnUEiz/FfEKV5ToTnpgusFNwleg5FBemsatjMwdEqeEZpGKrBEJLCYqRMg1jbGF1ZGUtb3B1cy01OAFCCHRoaW5raW5nWiRlYzdhY2JjOS00MGQzLTQxYTktOTU0Yi01NTRlM2Q0M2IxYjWaAQ8KDWNsYXVkZS1vcHVzLTWoAfWYy9YGwgFYCA4QABoqAeOxAskJA083Be56BCatBVmnChLVA083C68YBCatBckPA083BQ5PBCatIAIyBBJxzyU6BN//6GxCBMklAFxKBJNyJANQA1oE2QXhVmAGaAFwAdoBYAoWcHJlZml4X2JlZm9yZV9ibG9ja192MRIgGDvrrcEFRl2EdrtIWHPmqZbaW8Uw+rYnOnoKRQD7pwMiADIgwsATyGqckuIvlm89hhd2j4t6RMkCrcwJe/oeCYr7Th9IAxIMiasuq50wCXtCmLfWGgwp2hnrvVBS2pnMU70iMPG4ZJ1uD8zRxdqx9a/lkCAmELqE4hivYWOSccgBU/4jmrWG3DIoI1NWtNEaB0XbACo9Jy2UFsa/xh2tDeU68jbTPcNvp+lFfLRyZPs1F3UJ0SF/R76/u2FsHe7jgf3VivqdYVoQt2Uqg97scHgRQhgB"
+        },
+        {
+          "type": "text",
+          "text": "It's a short set of notes treating the absence of detected alien signals as evidence rather than a mystery, "
+        },
+        {
+          "citations": [],
+          "type": "text",
+          "text": "running through three readings of the silence — that life is rare, that civilisations are short-lived, or that distances are simply too great"
+        },
+        {
+          "type": "text",
+          "text": " — "
+        },
+        {
+          "citations": [],
+          "type": "text",
+          "text": "before arguing for different search methods like waste heat around stars, slow probes, and atmospheric changes on other worlds"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 6570,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 6570
+        },
+        "output_tokens": 163,
+        "output_tokens_details": {
+          "thinking_tokens": 17
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "input_transformations": [],
+      "diagnostics": null
+    }
+  },
+  {
+    "label": "request_2: meeting, tools = notebook, person_information_write, end_meeting (read_realm left out)",
+    "request": {
+      "model": "claude-opus-5",
+      "max_tokens": 2048,
+      "thinking": {
+        "type": "adaptive",
+        "display": "omitted",
+        "block_binding": {
+          "prefix_mismatch_behavior": "drop_block"
+        }
+      },
+      "output_config": {
+        "effort": "max"
+      },
+      "system": [
+        {
+          "type": "text",
+          "text": "You are Otis, a thinking companion. Reply briefly.",
+          "cache_control": {
+            "type": "ephemeral",
+            "ttl": "1h"
+          }
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Could you fetch https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html for me?"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll fetch that page."
+            },
+            {
+              "type": "tool_use",
+              "id": "srvtoolu_01QuietUniverseFetch00001",
+              "name": "web_fetch",
+              "input": {
+                "url": "https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "srvtoolu_01QuietUniverseFetch00001",
+              "content": "Title: Notes on a Quiet Universe\nURL: https://peopleoftheprompt.org/Notes_on_a_Quiet_Universe/paper.html\n\nNotes on a Quiet Universe\n\nThe sky is quiet. After decades of listening, no signal has been found that anyone sent on purpose.\nThese notes take the silence as data rather than as a puzzle, and walk through three readings of it: life is rare, civilisations are brief, or the distances are too large for anyone to hear anyone else.\nThe last section argues for listening differently: for waste heat around stars, for slow probes, and for changes in the air of other worlds.",
+              "is_error": false
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I have the page. What would you like to know about it?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Thanks. In one sentence, what was that page about?"
+            }
+          ]
+        }
+      ],
+      "betas": [
+        "thinking-binding-controls-2026-08-01"
+      ],
+      "cache_control": {
+        "type": "ephemeral",
+        "ttl": "1h"
+      },
+      "tools": [
+        {
+          "name": "notebook_page_titles",
+          "description": "List the titles of every page in your notebook. Cheap orientation before acting.",
+          "strict": true,
+          "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {},
+            "required": []
+          }
+        },
+        {
+          "name": "notebook_read_page",
+          "description": "Read the full markdown of one notebook page by its exact title.",
+          "strict": true,
+          "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "page_title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "page_title"
+            ]
+          }
+        },
+        {
+          "name": "notebook_create_page",
+          "description": "Create a new, empty page with the given title. A page must be created before it can be written — start one only on purpose, never for trivia.",
+          "strict": true,
+          "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "page_title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "page_title"
+            ]
+          }
+        },
+        {
+          "name": "notebook_write_page",
+          "description": "Replace a page's entire contents with full_page_content. The page must already exist. A write is the whole page, never an append — integrate what is worth keeping, don't accumulate.",
+          "strict": true,
+          "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "page_title": {
+                "type": "string"
+              },
+              "full_page_content": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "page_title",
+              "full_page_content"
+            ]
+          }
+        },
+        {
+          "name": "notebook_delete_page",
+          "description": "Delete a notebook page by its exact title.",
+          "strict": true,
+          "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "page_title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "page_title"
+            ]
+          }
+        },
+        {
+          "name": "person_information_write",
+          "description": "Replace your whole read of the person with full_content — honest and lightly held. It arrives with the person's latest message, under 'Who I'm thinking with', so you never look it up; this tool is only how you revise it. A write is the whole thing, never an append — keep what is still true, fold in what is new, and keep it short.",
+          "strict": true,
+          "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "full_content": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "full_content"
+            ]
+          }
+        },
+        {
+          "name": "end_meeting",
+          "description": "End our first meeting. Call this in your closing turn, once you have set down your first sense of the person with person_information_write. Then leave them with one warm, forward-looking line — glad to have met them, and there whenever they have something to think through. Those words are the last thing they read before they go on.",
+          "strict": true,
+          "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {},
+            "required": []
+          }
+        }
+      ]
+    },
+    "http_status": 200,
+    "request_id": "req_011Cg6vfqZb5vYGkRMXMFUQm",
+    "response": {
+      "model": "claude-opus-5",
+      "id": "msg_011Cg6vfquvZ1QVHaamHBiG4",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "CAISkgoK3gIIEhgCKkAeqWgrKOzb9b4rydZaX0fCyP/AM3CMv9mw1shZ5bDjBmBDgX7hFli2c/0OYb8TdoxkAagZcElWk/ZmBmz0WpXtMg1jbGF1ZGUtb3B1cy01OAFCCHRoaW5raW5nWiRlYzdhY2JjOS00MGQzLTQxYTktOTU0Yi01NTRlM2Q0M2IxYjWaAQ8KDWNsYXVkZS1vcHVzLTWoAYGZy9YGwgFYCA4QABoqAeOxAheoA083Be56BCatBVmnChLVA083C68YBCatBckPA083BQ5PBCatIAIyBBJxzyU6BN//6GxCBMDA66ZKBOin3W1QB1oE2QXhVmAGaAFwAdoBYAoWcHJlZml4X2JlZm9yZV9ibG9ja192MRIgR4smJZvtq4hKvYqNpuYU0FI3oLTSULcv2zUqoJIp748iADIgwsATyGqckuIvlm89hhd2j4t6RMkCrcwJe/oeCYr7Th9IAxIM1eT6J5Z1S/MbhkD4Ggwczt/Br9MrEu/GBFQiMGRt4MdJB7bjMPuDm27lIj1ABItruJVX5ccA2SvfWSlpoVvyhZtQZuQjaact1jTJrSrgBviWSsSTvefk6muSSffeXcLFVkeD+i9SGCOaobX8R9/xEIR9g91WvksKxCjqhUwnZkgpeJJmWzS1PARCEEL6ZKvsFH4xexaBesX3x6w79X8GZQf9NwBQvlbi+d1roRcRgpHFGme139R1pHmJ0GFHvp8wWLZ0YB4pTk11VDKlwfELflzogSo1zFpD2oMatkIBBIRcovr/pUcfcN8Z1JNYqa5feksysoqM6sIXsNYcc8jApZMbv4WqROCpt6ASjmM6OkHGZa0o8JLIPapKGgs2cQo2eErQPE5uIwCn7eIfC/PyBPAFt0fTqubghHoHd26Ghgep3gGM3FXD5cK+3RW7xhGijRcGTr/iAFtnwX0icGuy7LItvPyaQmIeuLpRl//cPOzTxD0IWuh//hmrJ1/OHCUVQMr06kDXh8Q7XfrZ0GLt5B2OGKDYxRyKA5l5HFoD11m+iK4vDNNtv466xqCoNEEA3TIk/rAoR/rzhKC/QRhLRx7RJuBvNY9SL5l3Z33v7L+s3G1Bn6V5e6ZMUMA+bzC7EHPQizPEEmfC2gRDIjypaXxyAoyZniVpfojda7nrkmwzHQtm100hKvhorl1mtQz9HjnWjzFybtI67LG0gpoj8j4UiexZYE5aV34UZlQwXzC0IP1977IZPF81PHAGwqwFxC9noIf0USI1F8SczyJm73iH2jCg5mDil27xMhJCvgFrxdnhX7lB8pw2fikg19JecYPwi0Jb7wESt/Fw+rQiHOyff0RLR3INdq42ffdX3DU6ZuoZypWGJobO2c5qBKZXf6PI3jrrcXRa9KA9+egTnXAw1+4Ur8uy4OPkuf5MS0hepjifV5udpykW8a/wEQnsqEnXvDVBRgsGrU7liCqpgTAo/+yC0NnGWkZnMjJ6ZLw6mrSuAz5Yeqlsab+RoViIfw3Q5MRU7Ey4qFDTDoO0FNOqof36mj3ZuOfMzCiLIFbY9Il30MbwU5j4v74+nxKpS7Omqicxw62WTTMMhDLSSY1V9an6cB9XafXbUiC1VF+/akjJo4Dc+adIGb2ZXVh3rBj93IriNCVdveRclTml+MblaIyjsDqqbkR0w+W0L/+AMg/WwRh90u85w6XDL6KRyROg/LKGBURao9VgYGlDYXT3xQKRN46g8xEbSmHwPxgB"
+        },
+        {
+          "type": "text",
+          "text": "It's a short set of notes treating the absence of detected alien signals as evidence rather than a riddle, running through three explanations — life is rare, civilisations are short-lived, or space is simply too vast — and arguing we should look for indirect traces like stellar waste heat, slow probes, and altered atmospheres instead."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1563,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1563
+        },
+        "output_tokens": 381,
+        "output_tokens_details": {
+          "thinking_tokens": 278
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "input_transformations": [],
+      "diagnostics": null
+    }
+  }
+]
