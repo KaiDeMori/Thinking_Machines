@@ -37,7 +37,6 @@ Two native tools stay, each with its reason, said here once:
 
 ## Open
 
-- The copy store keeps each changed record as version 1 stored it, a PDF's bytes included, and the document also says nothing of the PDF is kept. One of the two sentences goes: drop the bytes in the copy too, or keep the copy exact. Wally.
 - `release_words`, the release's own lines in the update notice, is a placeholder in all three catalogs. Wally, per release.
 - The full suite, by Wally's hand, before the version line moves.
 - Whether this ships as 2.2, or inside 2.1. Wally.
