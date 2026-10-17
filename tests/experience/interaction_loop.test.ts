@@ -242,6 +242,10 @@ function prompt_input_of(mount_point: HTMLElement): HTMLTextAreaElement {
   return prompt_input;
 }
 
+function waiting_kind_of(conversation_page: HTMLElement): string | undefined {
+  return conversation_page.querySelector<HTMLElement>(".waiting-area")?.dataset.waitingKind;
+}
+
 function type_words(mount_point: HTMLElement, words: string): void {
   const prompt_input = prompt_input_of(mount_point);
   prompt_input.value = words;
@@ -271,10 +275,17 @@ async function send_first_prompt(intent_label: string): Promise<Captured_turn> {
   return send_first_prompt_on(open_conversation_start(), intent_label, first_words);
 }
 
+// Show me is in the document before the page has composed the reply, and a click on it then does nothing; the page marks its waiting area `ready` once the reply is composed, so the click waits for that mark.
 async function open_conversation_page_with_reply_shown(): Promise<HTMLElement> {
   const mount_point = open_conversation_page();
   const reveal_label = current_UI_strings().conversation.reveal_button;
-  const reveal_button = await vi.waitFor(() => visible_button_in_document(reveal_label), { timeout: wait_milliseconds });
+  const reveal_button = await vi.waitFor(
+    () => {
+      if (waiting_kind_of(mount_point) !== "ready") throw new Error("The page is not in `ready` yet.");
+      return visible_button_in_document(reveal_label);
+    },
+    { timeout: wait_milliseconds },
+  );
   reveal_button.click();
   await vi.waitFor(
     () => {
