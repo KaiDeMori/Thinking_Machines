@@ -139,6 +139,14 @@ export function log_onboarding_step(step: string): void {
   append_log_entry(`onboarding · reached step: ${step}`, []);
 }
 
+// The events of the version check before the first open of the personal data database: the version seen, and on a raised version the update notice shown, the Backup handed to the browser or its failure, and the open at the raised version. None of them holds personal data.
+export function log_version_check_event(parts: { event: string; detail?: string }): void {
+  append_log_entry(
+    `version check · ${parts.event}`,
+    parts.detail === undefined ? [] : [{ title: "detail", body: parts.detail, holds_no_personal_data: true }],
+  );
+}
+
 export function log_thinking_visual_notice(parts: { world_id: string; detail: string }): void {
   append_log_entry(`visual · ${parts.world_id}`, [{ title: "notice", body: parts.detail, holds_no_personal_data: true }]);
 }

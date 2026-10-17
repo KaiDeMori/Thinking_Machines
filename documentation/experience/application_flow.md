@@ -6,7 +6,10 @@ How a person moves through the app, and the pages they move between. Everything 
 
 ```mermaid
 flowchart TD
-    OPEN(["App opens"]) --> HASKEY{"API key stored?"}
+    OPEN(["App opens"]) --> RAISED{"Stored database version below the version of this build?"}
+    RAISED -- "No" --> HASKEY{"API key stored?"}
+    RAISED -- "Yes" --> UPDATE["Update notice — Now: the Backup as a download, then the open at the version of this build"]
+    UPDATE --> HASKEY
     HASKEY -- "No — first startup" --> TECH["Technical configuration"]
     TECH --> PRELOAD["Preload"]
     PRELOAD -- "the initial route" --> DONE
@@ -41,7 +44,9 @@ Source folders: `src/`, `src/pages/`.
 
 The router holds the route union and `create_navigate`, which applies the theme, the font and the document language, then renders one page into the mount point. The routes are `technical_config`, `preload`, `onboarding` with its step, `home`, `config_hub`, `appearance`, `reread_intro`, `backup_restore`, `conversation_start` and `conversation`. The router resets the viewport to the top on every navigation.
 
-On boot, `determine_initial_route` decides the entry: no API key stored, the technical configuration; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home.
+On boot, before the router starts, the version check, `pass_database_version_check` in `src/database_version_check.ts`, compares the version of the personal data database with `database_version` (`documentation/platform/data_and_storage.md`, The order of events at a version raise). No database, the same version, and a version above it let the start go on at once. A version below it shows the update notice in the mount point, in the interface language: a heading, a line saying that this version of Otis changes how it stores what it keeps, the release's own words, and a line saying that a backup comes first and goes to the browser as a download. The notice holds one action, the forward step "Now", and no other: no Home, no Configuration, no cancel. "Now" makes the Backup the Backup page makes and then opens the database at the version of this build, and the start goes on as any start does. A Backup that fails ends the start at the storage failure notice.
+
+Once the version check lets the start go on, `determine_initial_route` decides the entry: no API key stored, the technical configuration; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home.
 
 Every page is one `render_*` function in its own file. The pages:
 
@@ -62,7 +67,7 @@ The router mounts the fixed actions before each page renders, so a page's own ac
 
 - top-left — **Home**, on every page except Home, onboarding and preload, and on the technical configuration only while the onboarding completion flag is set, so a person inside onboarding reaches Home only through the meeting's forward step. From Conversation start and the Conversation it also clears the active conversation's id; the unsent prompt stays with its conversation.
 - top-right — **Configuration**, on Home and on the configuration sub-pages, never on the hub itself; on the technical configuration under the same condition as Home. On the Conversation the corner holds **Sort conversation** instead, appended by the page and shown while no turn is in flight, no reply waits behind Show me, and at least one complete turn exists.
-- bottom-right — the **forward step**: the one action that moves the current page on, labelled per page (Continue, Take a seat), placed through `place_forward_step`.
+- bottom-right — the **forward step**: the one action that moves the current page on, labelled per page (Continue, Take a seat), placed through `place_forward_step`. The update notice places its own, "Now", before the router starts, and removes it once the Backup and the open it starts are done or have failed.
 - bottom-centre — the state line, and **Show me** beneath it once the reply is ready, on the Conversation while a turn is thinking or ready.
 - bottom-left — **Wide** / **Narrow**, on Conversation start and the Conversation: the column-width toggle.
 

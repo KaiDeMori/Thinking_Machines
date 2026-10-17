@@ -209,6 +209,15 @@ export const UI_strings_deutsch = {
   one_tab: {
     open_in_another_tab: "Otis ist in einem anderen Tab geöffnet.",
   },
+  update_notice: {
+    page_heading: "Eine neue Version von Otis",
+    storage_change: "Diese Version von Otis speichert anders, was Otis in diesem Browser aufbewahrt.",
+    release_words: "[Was diese Version ändert, in ihren eigenen Worten.]",
+    backup_first:
+      "Bevor sich etwas ändert, erstellt Otis ein Backup von allem, was hier gespeichert ist, und übergibt " +
+      "es deinem Browser als Download.",
+    now: "Jetzt",
+  },
   onboarding: {
     changeable_later: "Das lässt sich später noch ändern.",
     appearance: {

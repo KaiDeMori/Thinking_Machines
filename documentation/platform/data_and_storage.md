@@ -24,6 +24,19 @@ The personal data database opens at `database_version`, a whole number in `src/s
 - An upgrade handler receives the version-change transaction, `upgrade_transaction`. The handler of version 2 creates its copy stores on it and reads and writes every record through the storage seam, `run_upgrade_step`, so every record it reads and every record it puts passes its validator.
 - A record an upgrade handler cannot read or move halts the update as a vault halt does: nothing is written, the version and every object store the handler created included, and the application shows the storage failure notice.
 
+### The order of events at a version raise
+
+A release whose `database_version` is above the version the browser holds raises the version of the personal data database. Before anything opens the database, `src/main.ts` awaits the version check, `pass_database_version_check` in `src/database_version_check.ts`:
+
+1. The check reads the stored version, `read_database_versions`, through an open without a version, and closes it. That open reads no record, and on a database that does not exist its version-change step is aborted, so the read creates nothing. A read that fails ends the start at the storage failure notice.
+2. No database, a fresh install, and a stored version equal to `database_version` go on to the first open of the start, which creates or opens the database as on any start. A stored version above `database_version` goes on as well, and the first open refuses it with the database upgrade notice.
+3. A stored version below `database_version` shows the update notice, and the start waits for its one button, "Now". Nothing opens the database at `database_version` before it is pressed.
+4. "Now" makes the Backup through `create_backup_download`, the function the Backup page calls. Here it reads the database at its stored version, `open_personal_data_database_at_stored_version`, so no upgrade handler runs before the Backup, and the archive holds the records as the earlier build stored them. The archive is handed to the browser as a download; whether the file lands on disk is outside what the app can know. The upgrade handler of database version 2 keeps every record it changes in its copy stores.
+5. Once the archive is handed to the browser, the check opens the database at `database_version` through the seam, `open_and_close_storage_database`. The upgrade handlers run in the version-change step of that open, and the start goes on at the initial route.
+6. A Backup that fails halts the application with the storage failure notice: nothing is opened at `database_version`, and nothing is written. An open at the raised version that fails halts as on any open: the database upgrade notice for a refused upgrade, the storage failure notice otherwise.
+
+The diagnostics log holds an entry for each event, headed `version check`: the version seen on every start, the stored one or none beside the version of this build; the update notice shown; the Backup handed to the browser, with its file name, or the Backup failed, with the error; the database opened at the raised version, or the open failed, with the error; and a read of the version that failed, with the error.
+
 ### Database version 2: the native fetch pairs
 
 The upgrade handler of database version 2, in `src/storage/native_fetch_pair_upgrade.ts`, runs on the first open of a build whose `database_version` is 2 over stored data of version 1. It moves every stored turn of every conversation and of the meeting once.

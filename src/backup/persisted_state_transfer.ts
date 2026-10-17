@@ -1,4 +1,9 @@
-import { await_request, copy_store_names, open_personal_data_database } from "../storage/indexed_db";
+import {
+  await_request,
+  copy_store_names,
+  open_personal_data_database,
+  open_personal_data_database_at_stored_version,
+} from "../storage/indexed_db";
 import { anthropic_api_key_storage_key, API_key_removal_flag_storage_key } from "../storage/technical_config_storage";
 import { logging_enabled_storage_key } from "../diagnostics/otis_log";
 import { gallery_settings_storage_prefix } from "../dev/gallery_settings_storage_prefix";
@@ -48,9 +53,18 @@ export function replace_backed_up_local_storage(entries: Record<string, string>)
   }
 }
 
-export async function read_all_object_stores(): Promise<Record<string, unknown[]>> {
+/**
+ * The version a read of the whole database opens it at: `database_version`, the version of this build, as the Backup page reads it; or the version the browser holds, as the update reads it for its Backup before the first open at a raised version, so that no upgrade handler runs before the Backup is made.
+ */
+export type Version_read_at = "database_version" | "stored_version";
+
+export async function read_all_object_stores(
+  read_at: Version_read_at = "database_version",
+): Promise<Record<string, unknown[]>> {
   try {
-    const database = await open_personal_data_database();
+    const database = await (read_at === "stored_version"
+      ? open_personal_data_database_at_stored_version()
+      : open_personal_data_database());
     try {
       const store_names = Array.from(database.objectStoreNames);
       const transaction = database.transaction(store_names, "readonly");

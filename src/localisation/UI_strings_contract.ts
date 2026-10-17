@@ -176,6 +176,14 @@ export interface UI_strings {
   one_tab: {
     open_in_another_tab: string;
   };
+  update_notice: {
+    page_heading: string;
+    storage_change: string;
+    // The release's own words, written anew for each release that raises the database version.
+    release_words: string;
+    backup_first: string;
+    now: string;
+  };
   onboarding: {
     changeable_later: string;
     appearance: {

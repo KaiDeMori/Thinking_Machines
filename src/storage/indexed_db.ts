@@ -90,6 +90,60 @@ function read_stored_database_version(): Promise<number> {
   });
 }
 
+// The version the personal data database in this browser has, null when there is none, beside the version this build opens it at, `database_version`.
+export interface Database_versions {
+  stored_version: number | null;
+  opened_version: number;
+}
+
+/**
+ * Reads the version of the personal data database through an open without a version, which neither raises its version nor creates it, for the version check before the first open of a start (src/database_version_check.ts), which compares it with the version this build opens at.
+ */
+export async function read_database_versions(): Promise<Database_versions> {
+  const database = await open_at_stored_version_without_creating();
+  if (database === null) return { stored_version: null, opened_version: database_version };
+  const stored_version = database.version;
+  database.close();
+  return { stored_version, opened_version: database_version };
+}
+
+/**
+ * Opens the personal data database at the version it has, so no upgrade handler runs and the records are read as the build that wrote them stored them: the Backup the update makes before the first open at a raised version reads through it. There being no database is a failure, since there is nothing to read.
+ */
+export async function open_personal_data_database_at_stored_version(): Promise<IDBDatabase> {
+  const database = await open_at_stored_version_without_creating();
+  if (database === null) throw new Error("There is no personal data database to read at its stored version.");
+  return database;
+}
+
+// An open without a version attaches to the version that exists and runs no version-change step on a database that exists. On a database that does not exist it would create one at version 1 without object stores, which the open at `database_version` would then take for stored data, so its version-change step, which runs only there, is aborted: nothing is created, and the answer is null. A database at version 0, which a browser may keep after such an abort, answers null as well.
+function open_at_stored_version_without_creating(): Promise<IDBDatabase | null> {
+  return new Promise((resolve, reject) => {
+    const open_request = indexedDB.open(personal_data_database_name);
+    let database_is_absent = false;
+    open_request.onupgradeneeded = () => {
+      database_is_absent = true;
+      open_request.transaction?.abort();
+    };
+    open_request.onsuccess = () => {
+      const database = open_request.result;
+      if (database.version === 0) {
+        database.close();
+        resolve(null);
+        return;
+      }
+      resolve(database);
+    };
+    open_request.onerror = () => {
+      if (database_is_absent) {
+        resolve(null);
+        return;
+      }
+      reject(open_request.error);
+    };
+  });
+}
+
 /**
  * The version-change step of an open of the personal data database, run in its upgradeneeded event.
  * A database that has never existed reports a stored version of zero and receives its object stores.

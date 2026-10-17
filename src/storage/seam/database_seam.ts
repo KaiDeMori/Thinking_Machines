@@ -239,6 +239,15 @@ export function run_upgrade_step(parts: {
   run_wrapped(parts.record_failure_and_abort, () => parts.step(handle, parts.continue_with));
 }
 
+/**
+ * Opens the personal data database at the version of this build and closes it again: the open at a raised version, in whose version-change step the upgrade handlers run, made by the update once its Backup is handed to the browser (src/database_version_check.ts).
+ * A refused upgrade stops the application with the database upgrade notice, and a record an upgrade handler cannot read stops it with the storage failure notice, as on any open through the seam.
+ */
+export async function open_and_close_storage_database(): Promise<void> {
+  const database = await open_storage_database();
+  database.close();
+}
+
 // A refused upgrade reaches its own halt handler here rather than at the opener, so it stops the application from whichever operation opened the database first, including one started inside a floating promise.
 async function open_storage_database(): Promise<IDBDatabase> {
   try {
