@@ -17,6 +17,8 @@ import {
 } from "@src/backup/otis_1_converter";
 import { assert_store_sets_match, read_all_object_stores } from "@src/backup/persisted_state_transfer";
 import { restore_from_backup_file, type Restore_dialogs, type Restore_outcome } from "@src/backup/restore_backup";
+import { database_upgrade_notice_was_rendered, install_database_upgrade_halt } from "@src/database_upgrade_halt";
+import { act_on_database_versions, pass_database_version_check } from "@src/database_version_check";
 import { append_log_entry_to_browser_store, read_browser_log_as_markdown } from "@src/diagnostics/browser_log_store";
 import { set_logging_enabled } from "@src/diagnostics/otis_log";
 import { default_code_font_id, default_reading_font_id, default_size_id } from "@src/fonts/font_catalog";
@@ -36,7 +38,7 @@ import {
   type Stored_turn,
 } from "@src/storage/conversation_store";
 import { build_custom_style_record, put_custom_style, read_all_custom_styles } from "@src/storage/custom_style_store";
-import { Database_upgrade_refused } from "@src/storage/database_upgrade_refusal";
+import { clear_database_upgrade_handler, Database_upgrade_refused } from "@src/storage/database_upgrade_refusal";
 import {
   folded_categories_storage_key,
   read_folded_categories,
@@ -52,7 +54,9 @@ import {
   meetings_store_name,
   notebooks_store_name,
   open_personal_data_database,
+  open_personal_data_database_at_stored_version,
   person_information_store_name,
+  read_database_versions,
   run_version_change,
   tool_results_store_name,
 } from "@src/storage/indexed_db";
@@ -141,6 +145,7 @@ import {
 } from "@src/storage/usage_records_store";
 import { install_storage_failure_halt, storage_failure_notice_was_rendered } from "@src/storage_failure_halt";
 import { default_theme_id } from "@src/theme/theme_catalog";
+import { fixed_action_slot } from "@src/ui/fixed_actions";
 import { no_visual_representation_id } from "@src/visual_representation/visual_representation_catalog";
 
 const restore_path_log = vi.hoisted(() => ({
@@ -194,6 +199,12 @@ vi.mock("@src/backup/persisted_state_transfer", async (import_original) => {
   };
 });
 
+// The build opens the personal data database at its database_version, 1, so no start meets a raise yet. The open passes through to the original; a test of the order of events at a version raise makes it open at the version of a build above, as that build's open would (simulate_a_build_at).
+vi.mock("@src/storage/indexed_db", async (import_original) => {
+  const original = await import_original<typeof import("@src/storage/indexed_db")>();
+  return { ...original, open_personal_data_database: vi.fn(original.open_personal_data_database) };
+});
+
 const storage_prefix = "otis_dio_";
 const sample_timestamp = "2026-02-01T10:00:00.000Z";
 const backup_created_at = new Date("2026-03-01T12:00:00.000Z");
@@ -219,6 +230,7 @@ async function clear_all_storage(): Promise<void> {
 beforeEach(async () => {
   await clear_all_storage();
   clear_storage_failure_handler();
+  vi.mocked(open_personal_data_database).mockReset();
   restore_path_log.steps.length = 0;
   restore_path_log.converter_calls.length = 0;
   restore_path_log.moves.length = 0;
@@ -229,6 +241,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.restoreAllMocks();
   clear_storage_failure_handler();
+  clear_database_upgrade_handler();
 });
 
 function local_storage_entries(): Record<string, string> {
@@ -1727,6 +1740,183 @@ const store_names_with_copy_stores = [
   meetings_of_version_1_store_name,
 ].sort();
 
+// The order of events at a version raise. The build opens the personal data database at its database_version, 1, so no start meets a raise yet: a test hands the check a stored version below the version of a build above, and the open the storage seam makes then opens at that version and runs the version-change step, as that build's open_personal_data_database would. Each such open is recorded among the events; every other open stays as it is.
+function simulate_a_build_at(version_of_the_build: number, events: string[]): void {
+  vi.mocked(open_personal_data_database).mockImplementation(() => {
+    events.push(`open at version ${String(version_of_the_build)}`);
+    return open_at_version(version_of_the_build);
+  });
+}
+
+// The mount point the check renders into, holding the page the update notice would replace. The forward step's slot is emptied, so a button an earlier test left there is not taken for this one's.
+function new_application_root(): HTMLElement {
+  const application_root = document.createElement("div");
+  application_root.append(document.createElement("main"));
+  fixed_action_slot("bottom_right").replaceChildren();
+  return application_root;
+}
+
+function now_button(): HTMLButtonElement | null {
+  return fixed_action_slot("bottom_right").querySelector<HTMLButtonElement>(".fixed-action-forward-step");
+}
+
+// The update notice replaces the page in the mount point and places "Now" as the forward step.
+function update_notice_is_shown(application_root: HTMLElement): boolean {
+  return application_root.querySelector("main") === null || now_button() !== null;
+}
+
+async function press_now_once_shown(): Promise<void> {
+  await vi.waitFor(() => {
+    if (now_button() === null) throw new Error('The update notice shows no "Now".');
+  });
+  now_button()?.click();
+}
+
+interface Course_of_the_check {
+  course: "went_on" | "failed" | "waits_for_now";
+  failure: unknown;
+}
+
+// The check goes on, fails, or waits behind the update notice for "Now"; this waits until one of the three is seen.
+async function course_of_the_check(check: Promise<void>): Promise<Course_of_the_check> {
+  const seen: { ended: Course_of_the_check | null } = { ended: null };
+  check.then(
+    () => {
+      seen.ended = { course: "went_on", failure: undefined };
+    },
+    (failure: unknown) => {
+      seen.ended = { course: "failed", failure };
+    },
+  );
+  await vi.waitFor(() => {
+    if (seen.ended === null && now_button() === null) {
+      throw new Error("The check has neither ended nor shown the update notice.");
+    }
+  });
+  return seen.ended ?? { course: "waits_for_now", failure: undefined };
+}
+
+interface Handed_backups {
+  files: Blob[];
+  filenames: string[];
+}
+
+// jsdom downloads nothing: the file the Backup hands to the browser is taken from the object URL it asks for, and the click that would start the download records the hand-over among the events and does nothing else. A failure given makes the hand-over fail with it.
+function capture_the_downloads(events: string[], failure?: Error): Handed_backups {
+  const handed: Handed_backups = { files: [], filenames: [] };
+  vi.spyOn(URL, "createObjectURL").mockImplementation((content: Blob | MediaSource): string => {
+    if (failure !== undefined) throw failure;
+    if (content instanceof Blob) handed.files.push(content);
+    return "blob:backup";
+  });
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement): void {
+    handed.filenames.push(this.download);
+    events.push("Backup handed to the browser");
+  });
+  return handed;
+}
+
+async function archived_object_stores(handed: Handed_backups): Promise<Record<string, unknown[]>> {
+  const [handed_file] = handed.files;
+  if (handed_file === undefined || handed.files.length > 1) {
+    throw new Error(`The Backup handed ${String(handed.files.length)} files to the browser.`);
+  }
+  return parse_backup_archive(new Uint8Array(await handed_file.arrayBuffer())).state.object_stores;
+}
+
+// The object stores in the order of their store names, so two sets of the same stores compare as JSON.
+function by_store_name(object_stores: Record<string, unknown[]>): Record<string, unknown[]> {
+  return Object.fromEntries(
+    Object.keys(object_stores)
+      .sort()
+      .map((store_name) => [store_name, object_stores[store_name] ?? []]),
+  );
+}
+
+interface Raise_observation {
+  outcome: "resolved" | "rejected";
+  failure: unknown;
+  // In order: the Backup handed to the browser, and each open of the personal data database at the version of the build.
+  events: string[];
+  handed: Handed_backups;
+  stored_before: Stored_database;
+  stored_after: Stored_database;
+}
+
+// Stores the records as a build before the native fetch pair upgrade stored them, with its upgrade handler registered as src/main.ts registers it; simulates a build at the given version, by default the version of the upgrade; hands the check the raise; presses "Now" once it is shown; and waits for the check to end.
+async function run_the_check_through_a_raise(parts: {
+  records: { conversations?: unknown[]; meetings?: unknown[] };
+  version_of_the_build?: number;
+  application_root?: HTMLElement;
+  backup_failure?: Error;
+}): Promise<Raise_observation> {
+  const version_of_the_build = parts.version_of_the_build ?? native_fetch_pair_upgrade_version;
+  install_native_fetch_pair_upgrade_handler();
+  await store_before_the_upgrade(parts.records);
+  const stored_before = await read_stored_database();
+  const events: string[] = [];
+  const handed = capture_the_downloads(events, parts.backup_failure);
+  simulate_a_build_at(version_of_the_build, events);
+  const ending: Pick<Raise_observation, "outcome" | "failure"> = { outcome: "resolved", failure: undefined };
+  const check = act_on_database_versions(parts.application_root ?? new_application_root(), {
+    stored_version: stored_before.version,
+    opened_version: version_of_the_build,
+  }).catch((failure: unknown) => {
+    ending.outcome = "rejected";
+    ending.failure = failure;
+  });
+  await press_now_once_shown();
+  await check;
+  return { ...ending, events, handed, stored_before, stored_after: await read_stored_database() };
+}
+
+// What a read answers when an open at database_version refuses the database: the two versions the refusal carries.
+async function refusal_of(run: () => Promise<unknown>): Promise<unknown> {
+  try {
+    await run();
+    return "returned";
+  } catch (failure) {
+    if (failure instanceof Database_upgrade_refused) {
+      return { name: failure.name, stored_version: failure.stored_version, opened_version: failure.opened_version };
+    }
+    return message_of(failure) ?? String(failure);
+  }
+}
+
+async function personal_data_database_exists(): Promise<boolean> {
+  return (await indexedDB.databases()).some((database) => database.name === personal_data_database_name);
+}
+
+interface Version_check_entry {
+  event: string;
+  detail: string | null;
+}
+
+// The entries headed `version check` in the log text, in order, each with its event and the text of its detail section.
+function version_check_entries(log_text: string): Version_check_entry[] {
+  return log_text.split(/^(?=#{1,2} )/m).flatMap((piece) => {
+    const header = /^## \S+ · version check · (.*)$/m.exec(piece);
+    if (header === null || header.index !== 0) return [];
+    const detail = /\ndetail:\n([\s\S]*?)\n*$/.exec(piece);
+    return [{ event: header[1] ?? "", detail: detail?.[1] ?? null }];
+  });
+}
+
+// The `version check` entries the diagnostics log holds after run, and what run answered. A run that fails is part of what the log records.
+async function version_check_log_of<Result>(
+  run: () => Promise<Result>,
+): Promise<{ entries: Version_check_entry[]; result: Result | undefined }> {
+  const ran: { result?: Result } = {};
+  const log_text = await log_text_after(async () => {
+    try {
+      ran.result = await run();
+    } catch {
+      // The check logs its own failure, and the log is what is read here.
+    }
+  });
+  return { entries: version_check_entries(log_text), result: ran.result };
+}
+
 describe("Data and storage", () => {
   test("Every localStorage key starts with the storage prefix `otis_dio_`.", async () => {
     expect(await observe_local_storage_keys()).toEqual({ keys_were_written: true, keys_without_the_prefix: [] });
@@ -1820,6 +2010,308 @@ describe("The database version", () => {
       refused: failure instanceof Database_upgrade_refused,
       nothing_changed: JSON.stringify(await read_stored_database()) === before,
     }).toEqual({ refused: true, nothing_changed: true });
+  });
+
+  test("Without a database, the stored version reads as none; the read creates nothing, and the first open then creates the database with its object stores.", async () => {
+    const versions = await read_database_versions();
+    const database_after_the_read = await personal_data_database_exists();
+    // The first open of a start, as a page makes it through the storage seam.
+    await read_all_conversations();
+    const after_the_first_open = await read_stored_database();
+    expect({
+      stored_version: versions.stored_version,
+      database_after_the_read,
+      after_the_first_open: {
+        version: after_the_first_open.version,
+        store_names: Object.keys(after_the_first_open.object_stores),
+      },
+    }).toEqual({
+      stored_version: null,
+      database_after_the_read: false,
+      after_the_first_open: { version: versions.opened_version, store_names: store_names_without_copy_stores },
+    });
+  });
+
+  test("An equal version shows no update notice and goes on.", async () => {
+    await create_conversation({ conversation_id: "conversation_one", intent_id: "discuss", conversation_opening: sample_opening });
+    const versions = await read_database_versions();
+    if (versions.stored_version !== versions.opened_version) throw new Error("The database is not at the version of this build.");
+    const application_root = new_application_root();
+    const course = await course_of_the_check(pass_database_version_check(application_root));
+    expect({
+      course,
+      update_notice_shown: update_notice_is_shown(application_root),
+      conversations_after_it: (await read_all_conversations()).map((conversation) => conversation.conversation_id),
+    }).toEqual({
+      course: { course: "went_on", failure: undefined },
+      update_notice_shown: false,
+      conversations_after_it: ["conversation_one"],
+    });
+  });
+
+  test("A higher version shows no notice; the first open refuses it with the database upgrade notice.", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const this_build = (await read_database_versions()).opened_version;
+    // A later build left the database at the version above the version of this build.
+    (await open_at_version(this_build + 1)).close();
+    const application_root = new_application_root();
+    install_database_upgrade_halt(application_root);
+    const course = await course_of_the_check(pass_database_version_check(application_root));
+    const update_notice_shown = update_notice_is_shown(application_root);
+    const first_open = await name_of_outcome(() => read_all_conversations());
+    expect({
+      course,
+      update_notice_shown,
+      first_open,
+      database_upgrade_notice_shown: database_upgrade_notice_was_rendered(),
+      notice_detail: application_root.querySelector("pre")?.textContent,
+    }).toEqual({
+      course: { course: "went_on", failure: undefined },
+      update_notice_shown: false,
+      first_open: "Database_upgrade_refused",
+      database_upgrade_notice_shown: true,
+      notice_detail: `Database schema version\nStored data: ${String(this_build + 1)}\nThis build: ${String(this_build)}`,
+    });
+  });
+
+  test("The Backup holds the records exactly as stored, and is handed over before the version changes.", async () => {
+    const observation = await run_the_check_through_a_raise({
+      records: {
+        conversations: [conversation_with_a_native_fetch_pair("conversation_one")],
+        meetings: [meeting_with_a_native_fetch_pair()],
+      },
+    });
+    expect({
+      archived_records: JSON.stringify(by_store_name(await archived_object_stores(observation.handed))),
+      events: observation.events,
+    }).toStrictEqual({
+      archived_records: JSON.stringify(by_store_name(observation.stored_before.object_stores)),
+      events: ["Backup handed to the browser", `open at version ${String(native_fetch_pair_upgrade_version)}`],
+    });
+  });
+
+  test("After it, the database is at `database_version`, the upgrade handlers ran, and the check resolves.", async () => {
+    const conversation = conversation_with_a_native_fetch_pair("conversation_one");
+    const meeting = meeting_with_a_native_fetch_pair();
+    const observation = await run_the_check_through_a_raise({ records: { conversations: [conversation], meetings: [meeting] } });
+    expect({
+      outcome: observation.outcome,
+      failure: observation.failure,
+      version: observation.stored_after.version,
+      messages_of_every_turn: messages_of_every_turn(observation.stored_after),
+      copy_stores: JSON.stringify(copy_stores_of(observation.stored_after)),
+    }).toStrictEqual({
+      outcome: "resolved",
+      failure: undefined,
+      // The database_version of the simulated build.
+      version: native_fetch_pair_upgrade_version,
+      messages_of_every_turn: { conversations: [messages_with_the_pair_moved], meetings: [messages_with_the_pair_moved] },
+      copy_stores: JSON.stringify({
+        [conversations_of_version_1_store_name]: [conversation],
+        [meetings_of_version_1_store_name]: [meeting],
+      }),
+    });
+  });
+
+  test("A failed Backup rejects with its error; nothing is opened at `database_version`, nothing written.", async () => {
+    const backup_failure = new Error("The browser of the test refused the download.");
+    const observation = await run_the_check_through_a_raise({
+      records: {
+        conversations: [conversation_with_a_native_fetch_pair("conversation_one")],
+        meetings: [meeting_with_a_native_fetch_pair()],
+      },
+      backup_failure,
+    });
+    expect({
+      outcome: observation.outcome,
+      failure: message_of(observation.failure),
+      opens_at_database_version: observation.events.filter((event) => event.startsWith("open at version")),
+      stored_after: JSON.stringify(observation.stored_after),
+    }).toEqual({
+      outcome: "rejected",
+      failure: backup_failure.message,
+      opens_at_database_version: [],
+      stored_after: JSON.stringify(observation.stored_before),
+    });
+    expect(observation.failure).toBe(backup_failure);
+  });
+
+  test("A failed open at the raised version halts as on any open.", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // A build two versions above the stored one, with no upgrade handler for the second: the open is refused, as on any open.
+    const refused_root = new_application_root();
+    install_database_upgrade_halt(refused_root);
+    const refused = await run_the_check_through_a_raise({
+      records: { conversations: [conversation_with_a_native_fetch_pair("conversation_one")] },
+      version_of_the_build: native_fetch_pair_upgrade_version + 1,
+      application_root: refused_root,
+    });
+    const refused_open = {
+      failure: refused.failure instanceof Error ? refused.failure.name : refused.failure,
+      notice_shown: database_upgrade_notice_was_rendered(),
+      notice_detail: refused_root.querySelector("pre")?.textContent,
+      stored_after: JSON.stringify(refused.stored_after),
+    };
+    clear_database_upgrade_handler();
+    await clear_all_storage();
+    // A record the upgrade handler cannot read, a fetch call without its result: the open halts as a vault halt does, as on any open.
+    const halted_root = new_application_root();
+    install_storage_failure_halt(halted_root);
+    const halted = await run_the_check_through_a_raise({
+      records: {
+        conversations: [
+          stored_conversation("conversation_halting", [
+            stored_turn("turn_one", [fetch_request, assistant_message([native_fetch_call("srvtoolu_one")])]),
+          ]),
+        ],
+      },
+      application_root: halted_root,
+    });
+    const halted_open = {
+      failure: halted.failure instanceof Error ? halted.failure.name : halted.failure,
+      notice_shown: storage_failure_notice_was_rendered(),
+      notice_shows_the_failure:
+        halted.failure instanceof Error && halted_root.querySelector("pre")?.textContent === halted.failure.message,
+      stored_after: JSON.stringify(halted.stored_after),
+    };
+    expect({ refused_open, halted_open }).toEqual({
+      refused_open: {
+        failure: "Database_upgrade_refused",
+        notice_shown: true,
+        notice_detail: `Database schema version\nStored data: ${String(native_fetch_pair_upgrade_version - 1)}\nThis build: ${String(native_fetch_pair_upgrade_version + 1)}`,
+        stored_after: JSON.stringify(refused.stored_before),
+      },
+      halted_open: {
+        failure: "Storage_failure",
+        notice_shown: true,
+        notice_shows_the_failure: true,
+        stored_after: JSON.stringify(halted.stored_before),
+      },
+    });
+  });
+
+  test("`open_personal_data_database_at_stored_version` runs no handler, and without a database fails and creates none.", async () => {
+    const without_a_database = await name_of_outcome(() => open_personal_data_database_at_stored_version());
+    const created_without_a_database = await personal_data_database_exists();
+    // Stored data of the version below the native fetch pair upgrade, with its upgrade handler registered as src/main.ts registers it.
+    install_native_fetch_pair_upgrade_handler();
+    await store_before_the_upgrade({ conversations: [conversation_with_a_native_fetch_pair("conversation_one")] });
+    const before = JSON.stringify(await read_stored_database());
+    const database = await open_personal_data_database_at_stored_version();
+    const opened_at = database.version;
+    database.close();
+    expect({
+      without_a_database,
+      created_without_a_database,
+      opened_at,
+      stored_after_it: JSON.stringify(await read_stored_database()),
+    }).toEqual({
+      without_a_database: "Error",
+      created_without_a_database: false,
+      opened_at: native_fetch_pair_upgrade_version - 1,
+      stored_after_it: before,
+    });
+  });
+
+  test("`read_all_object_stores()` and `create_backup_download()` without arguments read at `database_version`.", async () => {
+    const this_build = (await read_database_versions()).opened_version;
+    // A later build left the database at the version above the version of this build, which an open at database_version refuses.
+    (await open_at_version(this_build + 1)).close();
+    capture_the_downloads([]);
+    const refusal_at_database_version = {
+      name: "Database_upgrade_refused",
+      stored_version: this_build + 1,
+      opened_version: this_build,
+    };
+    expect({
+      read_all_object_stores: await refusal_of(() => read_all_object_stores()),
+      create_backup_download: await refusal_of(() => create_backup_download()),
+    }).toEqual({
+      read_all_object_stores: refusal_at_database_version,
+      create_backup_download: refusal_at_database_version,
+    });
+  });
+
+  test("One `version check` log entry per event.", { timeout: 60_000 }, async () => {
+    const this_build = (await read_database_versions()).opened_version;
+    const stored_before_a_raise = String(native_fetch_pair_upgrade_version - 1);
+    const records = { conversations: [conversation_with_a_native_fetch_pair("conversation_one")] };
+
+    const start_without_a_database = await version_check_log_of(() => pass_database_version_check(new_application_root()));
+    await clear_all_storage();
+    await create_conversation({ conversation_id: "conversation_one", intent_id: "discuss", conversation_opening: sample_opening });
+    const start_at_the_same_version = await version_check_log_of(() => pass_database_version_check(new_application_root()));
+    await clear_all_storage();
+    const raise_that_succeeds = await version_check_log_of(() => run_the_check_through_a_raise({ records }));
+    await clear_all_storage();
+    const backup_failure = new Error("The browser of the test refused the download.");
+    const raise_whose_backup_fails = await version_check_log_of(() =>
+      run_the_check_through_a_raise({ records, backup_failure }),
+    );
+    await clear_all_storage();
+    const raise_whose_open_fails = await version_check_log_of(() =>
+      run_the_check_through_a_raise({ records, version_of_the_build: native_fetch_pair_upgrade_version + 1 }),
+    );
+    await clear_all_storage();
+    // The read of the version fails: every open of the personal data database throws, and every other open runs.
+    const read_failure = new Error("The browser of the test could not open the personal data database.");
+    const open = indexedDB.open.bind(indexedDB);
+    const open_spy = vi.spyOn(indexedDB, "open").mockImplementation((name: string, version?: number): IDBOpenDBRequest => {
+      if (name === personal_data_database_name) throw read_failure;
+      return version === undefined ? open(name) : open(name, version);
+    });
+    const read_that_fails = await version_check_log_of(() => pass_database_version_check(new_application_root()));
+    open_spy.mockRestore();
+
+    const file_name_of = (raise: Raise_observation | undefined): string =>
+      raise?.handed.filenames[0] ?? "no file was handed to the browser";
+    expect({
+      start_without_a_database: start_without_a_database.entries,
+      start_at_the_same_version: start_at_the_same_version.entries,
+      raise_that_succeeds: raise_that_succeeds.entries,
+      raise_whose_backup_fails: raise_whose_backup_fails.entries,
+      raise_whose_open_fails: raise_whose_open_fails.entries,
+      read_that_fails: read_that_fails.entries,
+    }).toEqual({
+      start_without_a_database: [
+        { event: `database version seen: stored none, this build ${String(this_build)}`, detail: null },
+      ],
+      start_at_the_same_version: [
+        { event: `database version seen: stored ${String(this_build)}, this build ${String(this_build)}`, detail: null },
+      ],
+      raise_that_succeeds: [
+        {
+          event: `database version seen: stored ${stored_before_a_raise}, this build ${String(native_fetch_pair_upgrade_version)}`,
+          detail: null,
+        },
+        { event: "update notice shown", detail: null },
+        { event: `Backup handed to the browser: ${file_name_of(raise_that_succeeds.result)}`, detail: null },
+        { event: `database opened at version ${String(native_fetch_pair_upgrade_version)}`, detail: null },
+      ],
+      raise_whose_backup_fails: [
+        {
+          event: `database version seen: stored ${stored_before_a_raise}, this build ${String(native_fetch_pair_upgrade_version)}`,
+          detail: null,
+        },
+        { event: "update notice shown", detail: null },
+        { event: "Backup failed", detail: expect.stringContaining(backup_failure.message) },
+      ],
+      raise_whose_open_fails: [
+        {
+          event: `database version seen: stored ${stored_before_a_raise}, this build ${String(native_fetch_pair_upgrade_version + 1)}`,
+          detail: null,
+        },
+        { event: "update notice shown", detail: null },
+        { event: `Backup handed to the browser: ${file_name_of(raise_whose_open_fails.result)}`, detail: null },
+        {
+          event: `database open at version ${String(native_fetch_pair_upgrade_version + 1)} failed`,
+          detail: expect.stringContaining(message_of(raise_whose_open_fails.result?.failure) ?? "the failure of the open"),
+        },
+      ],
+      read_that_fails: [
+        { event: "database version could not be read", detail: expect.stringContaining(read_failure.message) },
+      ],
+    });
   });
 
   test("A native fetch pair becomes a custom fetch pair, as `drive_tool_loop` stores a call of the custom `web_fetch` and its result", async () => {

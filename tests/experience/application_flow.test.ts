@@ -8,8 +8,13 @@ import { create_navigate, type Navigate, type Route } from "@src/app_router";
 import { build_backup_archive } from "@src/backup/backup_archive";
 import { is_any_personal_data_stored } from "@src/backup/personal_data_check";
 import { read_all_object_stores, read_backed_up_local_storage } from "@src/backup/persisted_state_transfer";
+import { act_on_database_versions } from "@src/database_version_check";
 import { determine_initial_route } from "@src/initial_route";
-import { current_UI_strings } from "@src/localisation/current_UI_strings";
+import { current_UI_strings, type UI_strings } from "@src/localisation/current_UI_strings";
+import type { Locale_id } from "@src/localisation/locale";
+import { UI_strings_deutsch } from "@src/localisation/UI_strings_deutsch";
+import { UI_strings_english } from "@src/localisation/UI_strings_english";
+import { UI_strings_espanol } from "@src/localisation/UI_strings_espanol";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import { registered_conversation_turn } from "@src/otis/conversation_turn";
 import { available_intents } from "@src/otis/otis_prose_layers";
@@ -19,9 +24,11 @@ import { render_technical_config_page } from "@src/pages/technical_config_page";
 import { read_active_conversation_id, set_active_conversation_id } from "@src/storage/active_conversation_id_store";
 import { create_conversation, read_all_conversations, read_conversation_by_id } from "@src/storage/conversation_store";
 import { commit_conversation_turn } from "@src/storage/conversation_turn_commit";
+import { read_database_versions, run_version_change, type Database_versions } from "@src/storage/indexed_db";
 import { read_notebook, write_notebook_page } from "@src/storage/notebook_store";
 import { set_onboarding_completion_flag } from "@src/storage/onboarding_completion_flag_store";
 import { read_person_information, write_person_information } from "@src/storage/person_information_store";
+import { write_language } from "@src/storage/preference_store";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
 import { read_unsent_prompt, save_unsent_prompt } from "@src/storage/unsent_prompt_store";
 import { fixed_action_slot, type Fixed_action_position } from "@src/ui/fixed_actions";
@@ -429,6 +436,91 @@ function fold_header_titled(root: ParentNode, title: string): HTMLButtonElement 
   return match;
 }
 
+const personal_data_database_name = "otis_dio_personal_data";
+
+const all_locale_ids: readonly Locale_id[] = ["english", "deutsch", "espanol"];
+
+const update_notice_of: Record<Locale_id, UI_strings["update_notice"]> = {
+  english: UI_strings_english.update_notice,
+  deutsch: UI_strings_deutsch.update_notice,
+  espanol: UI_strings_espanol.update_notice,
+};
+
+// The build's `database_version` is 1, so no start meets a raise yet: the check is handed one, from the version the browser holds to a version above it.
+async function store_before_a_raise(): Promise<Database_versions> {
+  await store_conversation({ turns: [{ user_prompt: "A question worth keeping.", reply_text: "A reply worth keeping." }] });
+  const { stored_version } = await read_database_versions();
+  if (stored_version === null) throw new Error("The test stored no personal data database.");
+  return { stored_version, opened_version: stored_version + 1 };
+}
+
+// A database at the version above the version this build opens, with the object stores the app creates, as a later build would leave it: the open at `database_version` refuses it. The check is handed a raise from that version.
+async function store_database_of_a_later_build(): Promise<Database_versions> {
+  const later_version = (await read_database_versions()).opened_version + 1;
+  await new Promise<void>((resolve, reject) => {
+    const open_request = indexedDB.open(personal_data_database_name, later_version);
+    open_request.onupgradeneeded = (event) => {
+      run_version_change({
+        open_request,
+        stored_version: event.oldVersion,
+        opened_version: later_version,
+        record_failure_and_abort: (error) => reject(error),
+      });
+    };
+    open_request.onsuccess = () => {
+      open_request.result.close();
+      resolve();
+    };
+    open_request.onerror = () => reject(open_request.error);
+  });
+  return { stored_version: later_version, opened_version: later_version + 1 };
+}
+
+// jsdom downloads nothing: the file the Backup hands to the browser is taken from the object URL it asks for, and the click that would start the download does nothing. A failure given makes the hand-over fail with it.
+function capture_the_downloads(failure?: Error): void {
+  vi.spyOn(URL, "createObjectURL").mockImplementation((): string => {
+    if (failure !== undefined) throw failure;
+    return "blob:backup";
+  });
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+}
+
+type Course_of_the_check = "waiting" | "resolved" | "rejected";
+
+interface Running_check {
+  course: () => Course_of_the_check;
+  // Settles once the check has ended, whichever way.
+  ended: Promise<void>;
+}
+
+function start_the_check(mount_point: HTMLElement, versions: Database_versions): Running_check {
+  let course: Course_of_the_check = "waiting";
+  const ended = act_on_database_versions(mount_point, versions).then(
+    () => {
+      course = "resolved";
+    },
+    () => {
+      course = "rejected";
+    },
+  );
+  return { course: () => course, ended };
+}
+
+function now_button(): HTMLButtonElement | null {
+  return fixed_action_slot("bottom_right").querySelector<HTMLButtonElement>(".fixed-action-forward-step");
+}
+
+async function until_the_update_notice_is_shown(): Promise<HTMLButtonElement> {
+  await until(() => now_button() !== null, "the update notice holds its button");
+  const button = now_button();
+  if (button === null) throw new Error("The update notice holds no button.");
+  return button;
+}
+
+async function stored_version_in_the_browser(): Promise<number | undefined> {
+  return (await indexedDB.databases()).find((database) => database.name === personal_data_database_name)?.version;
+}
+
 describe("The pages and the router", () => {
   test("While no personal data is stored (`Terminology.md`, Personal data), the technical configuration also offers Restore a backup, so a fresh install can be restored before any API key is entered", async () => {
     const { mount_point } = await render_technical_config();
@@ -518,6 +610,86 @@ describe("The pages and the router", () => {
     // The app opened no transaction in the mode `readwrite`. The spy is restored by `vi.restoreAllMocks()` in `afterEach`.
     expect(transaction_spy.mock.calls.filter(([, mode]) => mode === "readwrite")).toEqual([]);
   });
+
+  test("A lower version shows the update notice: heading, storage line, release words, backup line, in the interface language", async () => {
+    capture_the_downloads();
+    const versions = await store_before_a_raise();
+    const notices: Partial<Record<Locale_id, string[][]>> = {};
+    for (const locale_id of all_locale_ids) {
+      write_language(locale_id);
+      const mount_point = create_mount_point();
+      const check = start_the_check(mount_point, versions);
+      const now = await until_the_update_notice_is_shown();
+      notices[locale_id] = Array.from(mount_point.children, (child) => [child.tagName, child.textContent ?? ""]);
+      now.click();
+      await check.ended;
+      mount_point.remove();
+    }
+    const notice_in = (locale_id: Locale_id): string[][] => {
+      const text = update_notice_of[locale_id];
+      return [
+        ["H1", text.page_heading],
+        ["P", text.storage_change],
+        ["P", text.release_words],
+        ["P", text.backup_first],
+      ];
+    };
+    expect(notices).toEqual({ english: notice_in("english"), deutsch: notice_in("deutsch"), espanol: notice_in("espanol") });
+  });
+
+  test('The notice holds one button, the forward step "Now" ("Jetzt", "Ahora"), and no other fixed action', async () => {
+    capture_the_downloads();
+    const versions = await store_before_a_raise();
+    const actions: Partial<Record<Locale_id, unknown>> = {};
+    for (const locale_id of all_locale_ids) {
+      write_language(locale_id);
+      const mount_point = create_mount_point();
+      const check = start_the_check(mount_point, versions);
+      const now = await until_the_update_notice_is_shown();
+      actions[locale_id] = {
+        buttons: Array.from(document.querySelectorAll("button"), (button) => ({
+          label: button.textContent,
+          is_the_forward_step:
+            button.classList.contains("fixed-action-forward-step") && fixed_action_slot("bottom_right").contains(button),
+        })),
+        other_fixed_actions: fixed_action_positions
+          .filter((position) => position !== "bottom_right")
+          .flatMap((position) => Array.from(fixed_action_slot(position).children, (child) => child.outerHTML)),
+      };
+      now.click();
+      await check.ended;
+      mount_point.remove();
+    }
+    const one_forward_step = (label: string) => ({ buttons: [{ label, is_the_forward_step: true }], other_fixed_actions: [] });
+    expect(actions).toEqual({
+      english: one_forward_step("Now"),
+      deutsch: one_forward_step("Jetzt"),
+      espanol: one_forward_step("Ahora"),
+    });
+  });
+
+  test('Until "Now" is pressed, the check does not resolve and the stored version is unchanged', async () => {
+    capture_the_downloads();
+    const versions = await store_before_a_raise();
+    // With `database_version` at 1 an open at it would leave the stored version as it is; an open that names a version is what raises it, so each one is recorded. The spy lets every open run, and `vi.restoreAllMocks()` in `afterEach` restores it.
+    const open_spy = vi.spyOn(IDBFactory.prototype, "open");
+    const check = start_the_check(create_mount_point(), versions);
+    const now = await until_the_update_notice_is_shown();
+    await let_pending_work_finish();
+    const before_now = {
+      course: check.course(),
+      stored_version: await stored_version_in_the_browser(),
+      opens_naming_a_version: open_spy.mock.calls.filter(
+        ([name, version]) => name === personal_data_database_name && version !== undefined,
+      ),
+    };
+    now.click();
+    await check.ended;
+    expect({ before_now, once_pressed: check.course() }).toEqual({
+      before_now: { course: "waiting", stored_version: versions.stored_version, opens_naming_a_version: [] },
+      once_pressed: "resolved",
+    });
+  });
 });
 
 describe("Fixed actions and inline controls", () => {
@@ -530,6 +702,45 @@ describe("Fixed actions and inline controls", () => {
     expect({ active_id: read_active_conversation_id(), unsent_prompt: read_unsent_prompt(conversation_id) }).toEqual({
       active_id: null,
       unsent_prompt: "A draft that is not sent.",
+    });
+  });
+
+  test('"Now" is disabled once pressed', async () => {
+    capture_the_downloads();
+    const check = start_the_check(create_mount_point(), await store_before_a_raise());
+    const now = await until_the_update_notice_is_shown();
+    const disabled_before = now.disabled;
+    now.click();
+    const disabled_once_pressed = now.disabled;
+    await check.ended;
+    expect({ disabled_before, disabled_once_pressed }).toEqual({ disabled_before: false, disabled_once_pressed: true });
+  });
+
+  test('"Now" is removed after success and after failure', async () => {
+    const after_pressing_now = async (versions: Database_versions) => {
+      const check = start_the_check(create_mount_point(), versions);
+      const now = await until_the_update_notice_is_shown();
+      now.click();
+      await check.ended;
+      return {
+        course: check.course(),
+        now_in_the_document: now.isConnected,
+        forward_steps_left: fixed_action_slot("bottom_right").childElementCount,
+      };
+    };
+    capture_the_downloads();
+    const after_success = await after_pressing_now(await store_before_a_raise());
+    globalThis.indexedDB = new IDBFactory();
+    capture_the_downloads(new Error("The browser of the test refused the download."));
+    const after_a_failed_backup = await after_pressing_now(await store_before_a_raise());
+    globalThis.indexedDB = new IDBFactory();
+    capture_the_downloads();
+    const after_a_failed_open = await after_pressing_now(await store_database_of_a_later_build());
+    const removed = (course: Course_of_the_check) => ({ course, now_in_the_document: false, forward_steps_left: 0 });
+    expect({ after_success, after_a_failed_backup, after_a_failed_open }).toEqual({
+      after_success: removed("resolved"),
+      after_a_failed_backup: removed("rejected"),
+      after_a_failed_open: removed("rejected"),
     });
   });
 });

@@ -12,6 +12,7 @@ import { release_halt_notice_claim } from "@src/halt_notice_latch";
 import { determine_initial_route } from "@src/initial_route";
 import { current_UI_strings, type UI_strings } from "@src/localisation/current_UI_strings";
 import { apply_document_language } from "@src/localisation/document_language";
+import { label_pairs_for_locale } from "@src/localisation/label_table";
 import { language_hint_for_locale } from "@src/localisation/language_hint";
 import { locale_options, type Locale_id } from "@src/localisation/locale";
 import { UI_strings_deutsch } from "@src/localisation/UI_strings_deutsch";
@@ -349,5 +350,34 @@ describe("Locale-first onboarding", () => {
     render_onboarding_step(mount_point, navigate_stub, "language");
     click_button_labelled(mount_point, endonym_of("deutsch"));
     expect(window.localStorage.getItem("otis_dio_language")).toBe("deutsch");
+  });
+});
+
+describe("Locale notes", () => {
+  test("All three catalogs carry `update_notice`; the label table pairs it", () => {
+    const update_notice_keys = ["page_heading", "storage_change", "release_words", "backup_first", "now"] as const;
+    const english_texts: readonly string[] = update_notice_keys.map((key) => UI_strings_english.update_notice[key]);
+    const update_notice_pairs_in = (locale_id: Locale_id) =>
+      update_notice_keys.map((key) => ({
+        english: UI_strings_english.update_notice[key],
+        translation: catalog_of[locale_id].update_notice[key],
+      }));
+    const update_notice_lines_of_the_label_table = (locale_id: Locale_id) =>
+      label_pairs_for_locale(locale_id).filter((pair) => english_texts.includes(pair.english));
+    expect({
+      carried: by_locale((locale_id) =>
+        Object.entries(catalog_of[locale_id].update_notice).map(([key, text]) => ({
+          key,
+          is_a_text: typeof text === "string" && text.trim() !== "",
+        })),
+      ),
+      paired: {
+        deutsch: update_notice_lines_of_the_label_table("deutsch"),
+        espanol: update_notice_lines_of_the_label_table("espanol"),
+      },
+    }).toEqual({
+      carried: by_locale(() => update_notice_keys.map((key) => ({ key, is_a_text: true }))),
+      paired: { deutsch: update_notice_pairs_in("deutsch"), espanol: update_notice_pairs_in("espanol") },
+    });
   });
 });

@@ -39,6 +39,16 @@ The behaviours below are the ones `documentation/platform/data_and_storage.md` s
 ## The database version
 
 - Stored data whose version lacks an upgrade handler is refused, and nothing is changed.
+- Without a database, the stored version reads as none; the read creates nothing, and the first open then creates the database with its object stores.
+- An equal version shows no update notice and goes on.
+- A higher version shows no notice; the first open refuses it with the database upgrade notice.
+- The Backup holds the records exactly as stored, and is handed over before the version changes.
+- After it, the database is at `database_version`, the upgrade handlers ran, and the check resolves.
+- A failed Backup rejects with its error; nothing is opened at `database_version`, nothing written.
+- A failed open at the raised version halts as on any open.
+- `open_personal_data_database_at_stored_version` runs no handler, and without a database fails and creates none.
+- `read_all_object_stores()` and `create_backup_download()` without arguments read at `database_version`.
+- One `version check` log entry per event.
 - A native fetch pair becomes a custom fetch pair, as `drive_tool_loop` stores a call of the custom `web_fetch` and its result: the assistant message ends with a `tool_use` block with the same id, the tool name `web_fetch`, and the same input; the next message, from the user, holds a `tool_result` block for that id with the text the native tool seam gives for the result; the blocks after the pair continue in a new assistant message.
 - A PDF source becomes `PDF content detected.`, as an error.
 - Every native fetch pair of a turn becomes a custom fetch pair.

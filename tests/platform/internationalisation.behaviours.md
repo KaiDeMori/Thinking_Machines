@@ -38,3 +38,7 @@ The behaviours below are the ones `documentation/platform/internationalisation.m
 
 - Language is the first onboarding step.
 - Choosing a language stores it as the preference `otis_dio_language`.
+
+## Locale notes
+
+- All three catalogs carry `update_notice`; the label table pairs it.
