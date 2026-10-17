@@ -76,6 +76,30 @@ vi.mock("@src/dev/artificial_thinking_delay", () => ({
   },
 }));
 
+// The page reads the stored tool results while it opens, to compose a ready reply, and after a reveal; while a test holds these reads, each one waits, so the test looks at the page in between.
+const tool_result_read_stub = vi.hoisted(() => ({
+  held_until: null as Promise<void> | null,
+  release_hold: null as (() => void) | null,
+  held_count: 0,
+}));
+
+vi.mock("@src/storage/tool_result_store", async (import_original) => {
+  const original = await import_original<typeof import("@src/storage/tool_result_store")>();
+  return {
+    ...original,
+    read_tool_results_for_turns: async (
+      ...call_arguments: Parameters<typeof original.read_tool_results_for_turns>
+    ) => {
+      const hold = tool_result_read_stub.held_until;
+      if (hold !== null) {
+        tool_result_read_stub.held_count += 1;
+        await hold;
+      }
+      return original.read_tool_results_for_turns(...call_arguments);
+    },
+  };
+});
+
 // The shelf offers whatever this list holds at the moment the page builds it.
 const stub_catalog = vi.hoisted(() => ({ visuals: [] as Thinking_visual[] }));
 
@@ -211,6 +235,28 @@ function release_held_turns(): void {
   commit_delay_stub.release_hold?.();
   commit_delay_stub.held_until = null;
   commit_delay_stub.release_hold = null;
+}
+
+function hold_tool_result_reads(): void {
+  tool_result_read_stub.held_until = new Promise<void>((resolve) => {
+    tool_result_read_stub.release_hold = resolve;
+  });
+}
+
+function release_held_tool_result_reads(): void {
+  tool_result_read_stub.release_hold?.();
+  tool_result_read_stub.held_until = null;
+  tool_result_read_stub.release_hold = null;
+}
+
+// The held read goes on and the next read waits, so a test steps through the page's reads one at a time.
+function release_held_tool_result_read_and_hold_the_next(): void {
+  release_held_tool_result_reads();
+  hold_tool_result_reads();
+}
+
+async function until_tool_result_reads_held(held_count: number): Promise<void> {
+  await until(() => tool_result_read_stub.held_count === held_count);
 }
 
 let message_counter = 0;
@@ -398,6 +444,23 @@ class Conversation_page_view {
     return this.find(".fixed-action-reveal", this.bottom_centre_slot);
   }
 
+  get state_line(): HTMLElement {
+    return this.find(".fixed-action-state-line", this.bottom_centre_slot);
+  }
+
+  get flip_controls(): HTMLElement {
+    return this.find(".conversation-flip-controls");
+  }
+
+  get sort_conversation_button(): HTMLButtonElement {
+    const label = current_UI_strings().conversation.sort_conversation;
+    const button = Array.from(this.app.fixed_action_slot("top_right").querySelectorAll("button")).find(
+      (candidate) => candidate.textContent === label,
+    );
+    if (button === undefined) throw new Error("The page offers no Sort conversation.");
+    return button;
+  }
+
   get overlay(): HTMLElement {
     return this.find(".thinking-visual-overlay");
   }
@@ -423,7 +486,8 @@ class Conversation_page_view {
 
 const mount_points: HTMLElement[] = [];
 
-async function open_conversation_page(app: App_instance = first_app): Promise<Conversation_page_view> {
+// Returns at once, while the page reads what it opens with; open_conversation_page waits until the page is mounted.
+function start_opening_conversation_page(app: App_instance = first_app): Conversation_page_view {
   for (const stale_mount_point of mount_points.splice(0)) stale_mount_point.remove();
   const mount_point = document.createElement("main");
   document.body.append(mount_point);
@@ -431,8 +495,13 @@ async function open_conversation_page(app: App_instance = first_app): Promise<Co
   const navigate = (): void => {};
   app.mount_route_fixed_actions({ name: "conversation" }, navigate);
   app.render_conversation_page(mount_point, navigate);
-  await until(() => mount_point.querySelector(".waiting-area") !== null);
   return new Conversation_page_view(app, mount_point);
+}
+
+async function open_conversation_page(app: App_instance = first_app): Promise<Conversation_page_view> {
+  const view = start_opening_conversation_page(app);
+  await until(() => view.mount_point.querySelector(".waiting-area") !== null);
+  return view;
 }
 
 // The router remounts the fixed actions and replaces the page, while the left page's closures stay alive for as long as their promises are pending.
@@ -463,6 +532,207 @@ async function reveal_with_page_show_me(view: Conversation_page_view): Promise<v
 
 async function reveal_with_overlay_show_me(view: Conversation_page_view): Promise<void> {
   await click_show_me(view, view.overlay_reveal_button);
+}
+
+// Every Show me a person could click: the page's and the overlay's, while shown.
+function shown_show_me_buttons(): HTMLButtonElement[] {
+  const reveal_label = current_UI_strings().conversation.reveal_button;
+  return Array.from(document.querySelectorAll("button")).filter(
+    (button) => button.textContent === reveal_label && is_shown(button),
+  );
+}
+
+// A person clicks what is shown: each shown Show me takes one click, and the count says how many clicks landed.
+function click_shown_show_me(): number {
+  const shown_buttons = shown_show_me_buttons();
+  for (const button of shown_buttons) button.click();
+  return shown_buttons.length;
+}
+
+function reply_was_composed(reply_text: string): boolean {
+  return vi.mocked(render_markdown_to_safe_html).mock.calls.some(([markdown]) => markdown === reply_text);
+}
+
+interface Page_arrangement {
+  state_line: boolean;
+  visual_shelf: boolean;
+  prompt_box: boolean;
+  conversation_view: boolean;
+  flip_controls: boolean;
+  sort_conversation: boolean;
+  looking_into_the_distance: boolean;
+  turning_to_you: boolean;
+  show_me: boolean;
+}
+
+// Which parts of the page are shown. The flip controls keep their space while they do not apply, so they count as shown while they are visible.
+function page_arrangement(view: Conversation_page_view): Page_arrangement {
+  return {
+    state_line: is_shown(view.state_line),
+    visual_shelf: is_shown(view.shelf),
+    prompt_box: is_shown(view.prompt_box),
+    conversation_view: is_shown(view.conversation_view),
+    flip_controls: is_shown(view.flip_controls) && !view.flip_controls.classList.contains("is-invisible"),
+    sort_conversation: is_shown(view.sort_conversation_button),
+    looking_into_the_distance: is_shown(view.scene_image("looking_into_the_distance")),
+    turning_to_you: is_shown(view.scene_image("turning_to_you")),
+    show_me: is_shown(view.page_reveal_button),
+  };
+}
+
+const arrangement_while_thinking: Page_arrangement = {
+  state_line: true,
+  visual_shelf: true,
+  prompt_box: false,
+  conversation_view: false,
+  flip_controls: false,
+  sort_conversation: false,
+  looking_into_the_distance: true,
+  turning_to_you: false,
+  show_me: false,
+};
+
+const arrangement_in_ready: Page_arrangement = { ...arrangement_while_thinking, visual_shelf: false, show_me: true };
+
+interface Reply_being_composed {
+  view: Conversation_page_view;
+  conversation_id: string;
+}
+
+// Each way into `ready` leaves the page with its read of the stored tool results for the ready reply held, so the reply is not composed yet.
+interface Way_into_ready {
+  way: string;
+  reply_text: string;
+  hold_the_page_while_it_composes_the_reply: () => Promise<Reply_being_composed>;
+  arrangement_while_composing: Page_arrangement;
+}
+
+const reply_waiting_in_storage = "A reply that waits in storage for Show me";
+const reply_of_the_running_turn = "A reply that ends the running turn";
+
+const ways_into_ready: Way_into_ready[] = [
+  {
+    way: "the conversation page opens in `ready`",
+    reply_text: reply_waiting_in_storage,
+    hold_the_page_while_it_composes_the_reply: async () => {
+      const conversation_id = await seed_conversation([
+        { prompt: "First question", reply: "First answer", status: "complete" },
+        { prompt: "Second question", reply: reply_waiting_in_storage, status: "ready_to_reveal" },
+      ]);
+      hold_tool_result_reads();
+      const view = start_opening_conversation_page();
+      // The first read is the one for the complete turns, before the page is mounted; the second is the one for the ready reply.
+      await until_tool_result_reads_held(1);
+      release_held_tool_result_read_and_hold_the_next();
+      await until_tool_result_reads_held(2);
+      return { view, conversation_id };
+    },
+    arrangement_while_composing: { ...arrangement_in_ready, show_me: false },
+  },
+  {
+    way: "a turn ends in `reply_ready`",
+    reply_text: reply_of_the_running_turn,
+    hold_the_page_while_it_composes_the_reply: async () => {
+      const conversation_id = await seed_conversation([
+        { prompt: "First question", reply: "First answer", status: "complete" },
+      ]);
+      const view = await open_conversation_page();
+      await send_prompt(view, "Second question");
+      hold_tool_result_reads();
+      await answer_with_reply(reply_of_the_running_turn);
+      await until_tool_result_reads_held(1);
+      return { view, conversation_id };
+    },
+    arrangement_while_composing: arrangement_while_thinking,
+  },
+];
+
+function start_turn_in_the_background(conversation_id: string): void {
+  start_conversation_turn({
+    api_key: API_key_for_tests,
+    conversation_id,
+    intent: discuss_intent(),
+    user_prompt: "A question",
+  });
+}
+
+interface Opening_case {
+  opens_in: string;
+  prepare_conversation: () => Promise<void>;
+  // The page reads the stored tool results once for the complete turns, and in `ready` once more for the ready reply.
+  tool_result_reads_while_opening: number;
+}
+
+const opening_cases: Opening_case[] = [
+  {
+    opens_in: "idle",
+    prepare_conversation: async () => {
+      await seed_conversation([{ prompt: "A question", reply: "A reply", status: "complete" }]);
+    },
+    tool_result_reads_while_opening: 1,
+  },
+  {
+    opens_in: "thinking",
+    prepare_conversation: async () => {
+      start_turn_in_the_background(await seed_conversation([]));
+    },
+    tool_result_reads_while_opening: 1,
+  },
+  {
+    opens_in: "failed",
+    prepare_conversation: async () => {
+      const conversation_id = await seed_conversation([]);
+      start_turn_in_the_background(conversation_id);
+      await answer_with_failure({ status: "request_unreachable", message: "No route to the model" });
+      await registered_conversation_turn(conversation_id)?.result;
+    },
+    tool_result_reads_while_opening: 1,
+  },
+  {
+    opens_in: "ready",
+    prepare_conversation: async () => {
+      await seed_conversation([{ prompt: "A question", reply: "A reply", status: "ready_to_reveal" }]);
+    },
+    tool_result_reads_while_opening: 2,
+  },
+];
+
+interface Show_me_observation {
+  show_me_shown: boolean;
+  ready_mark: boolean;
+  show_me_focused: boolean;
+}
+
+// One observation after every change to a `hidden` attribute, to the waiting area's mark, or to the elements in the document: a step that changes Show me apart from the mark leaves an observation in which the two disagree.
+function record_show_me_against_ready_mark(app: App_instance): { observations: Show_me_observation[]; stop: () => void } {
+  const observations: Show_me_observation[] = [];
+  const observe = (): void => {
+    const reveal_button = app.fixed_action_slot("bottom_centre").querySelector<HTMLButtonElement>(".fixed-action-reveal");
+    const waiting_area = document.querySelector<HTMLElement>(".waiting-area");
+    observations.push({
+      show_me_shown: reveal_button !== null && !reveal_button.hidden,
+      ready_mark: waiting_area?.dataset.waitingKind === "ready",
+      show_me_focused: reveal_button !== null && document.activeElement === reveal_button,
+    });
+  };
+  const observer = new MutationObserver(observe);
+  observer.observe(document.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["hidden", "data-waiting-kind"],
+  });
+  return {
+    observations,
+    stop: () => {
+      if (observer.takeRecords().length > 0) observe();
+      observer.disconnect();
+    },
+  };
+}
+
+function without_repeats<Value>(values: Value[]): Value[] {
+  return values.filter((value, index) => index === 0 || value !== values[index - 1]);
 }
 
 async function settle_all_turns(): Promise<void> {
@@ -622,6 +892,7 @@ beforeEach(() => {
   write_stored_api_key(API_key_for_tests);
   model_stub.requests.length = 0;
   commit_delay_stub.entered_count = 0;
+  tool_result_read_stub.held_count = 0;
   visual_events.length = 0;
   stub_catalog.visuals.splice(
     0,
@@ -633,6 +904,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  release_held_tool_result_reads();
   await settle_all_turns();
   press_escape();
   for (const mount_point of mount_points.splice(0)) mount_point.remove();
@@ -677,6 +949,84 @@ describe("The deferred reveal", () => {
     const rendered_markdown = vi.mocked(render_markdown_to_safe_html).mock.calls.map(([markdown]) => markdown);
     expect(rendered_markdown.includes(reply_text)).toBe(true);
   });
+
+  test.each(ways_into_ready)(
+    "The page composes the reply for display before Show me appears, so a click on Show me cannot come before the reply is composed.",
+    async (way_into_ready) => {
+      const { view, conversation_id } = await way_into_ready.hold_the_page_while_it_composes_the_reply();
+      // What the person meets when they reach for Show me: whether the reply is composed, whether Show me holds the focus for Enter, and how many clicks land.
+      const try_show_me = (): { reply_composed: boolean; show_me_focused: boolean; clicks_landed: number } => {
+        const reply_composed = reply_was_composed(way_into_ready.reply_text);
+        const show_me_focused = document.activeElement === view.page_reveal_button;
+        return { reply_composed, show_me_focused, clicks_landed: click_shown_show_me() };
+      };
+      const while_composing = try_show_me();
+      release_held_tool_result_reads();
+      await wait_for_kind(view, "ready");
+      const once_composed = try_show_me();
+      if (once_composed.clicks_landed > 0) {
+        await until(() => view.waiting_kind === "idle" && !view.page_reveal_button.disabled);
+      }
+      // The way is part of the compared value, so that a failure names the way that broke.
+      expect({
+        way: way_into_ready.way,
+        while_composing,
+        once_composed,
+        reply_after_the_click: view.reply_text,
+        stored_statuses: await stored_turn_statuses(conversation_id),
+      }).toEqual({
+        way: way_into_ready.way,
+        while_composing: { reply_composed: false, show_me_focused: false, clicks_landed: 0 },
+        once_composed: { reply_composed: true, show_me_focused: true, clicks_landed: 1 },
+        reply_after_the_click: way_into_ready.reply_text,
+        stored_statuses: ["complete", "complete"],
+      });
+    },
+  );
+
+  test.each(ways_into_ready)(
+    "Once the reply is composed, Show me shows it at once: it marks the turn `complete` (`mark_turn_revealed`) and shows the reply.",
+    async (way_into_ready) => {
+      const { view, conversation_id } = await way_into_ready.hold_the_page_while_it_composes_the_reply();
+      release_held_tool_result_reads();
+      await wait_for_kind(view, "ready");
+      // The reads of the stored tool results stay held through the reveal, so the reply that shows is the one the page composed before Show me appeared.
+      hold_tool_result_reads();
+      const clicks_landed = click_shown_show_me();
+      if (clicks_landed > 0) await wait_for_kind(view, "idle");
+      const at_the_reveal = {
+        conversation_view_shown: is_shown(view.conversation_view),
+        reply: view.reply_text,
+        stored_statuses: await stored_turn_statuses(conversation_id),
+      };
+      release_held_tool_result_reads();
+      await until(() => !view.page_reveal_button.disabled);
+      expect({ way: way_into_ready.way, clicks_landed, at_the_reveal }).toEqual({
+        way: way_into_ready.way,
+        clicks_landed: 1,
+        at_the_reveal: {
+          conversation_view_shown: true,
+          reply: way_into_ready.reply_text,
+          stored_statuses: ["complete", "complete"],
+        },
+      });
+    },
+  );
+
+  test.each(ways_into_ready)(
+    "The page composes the reply for display before Show me appears, and only Show me waits for it: the state line, the shelf of thinking visuals, the prompt box, the conversation view, the flip controls, Sort conversation, and the visual representation follow the waiting state.",
+    async (way_into_ready) => {
+      const { view } = await way_into_ready.hold_the_page_while_it_composes_the_reply();
+      const while_composing = page_arrangement(view);
+      release_held_tool_result_reads();
+      await wait_for_kind(view, "ready");
+      expect({ way: way_into_ready.way, while_composing, once_composed: page_arrangement(view) }).toEqual({
+        way: way_into_ready.way,
+        while_composing: way_into_ready.arrangement_while_composing,
+        once_composed: arrangement_in_ready,
+      });
+    },
+  );
 
   test("Otis's replies render through one pipeline.", async () => {
     const reply_words = "A reply that carries a script";
@@ -839,6 +1189,61 @@ describe("The waiting states", () => {
         ["fixed-action-state-line", text.conversation.ready_state_line],
         ["fixed-action-reveal", text.conversation.reveal_button],
       ],
+    });
+  });
+
+  test("Show me shows exactly while the waiting area carries the `ready` mark, and it takes focus when it appears.", async () => {
+    await seed_conversation([{ prompt: "First question", reply: "First answer", status: "ready_to_reveal" }]);
+    const recording = record_show_me_against_ready_mark(first_app);
+    try {
+      const view = await open_conversation_page();
+      await wait_for_kind(view, "ready");
+      await reveal_with_page_show_me(view);
+      await send_prompt(view, "Second question");
+      await answer_with_reply("Second answer");
+      await wait_for_kind(view, "ready");
+      await reveal_with_page_show_me(view);
+    } finally {
+      recording.stop();
+    }
+    const observations = recording.observations;
+    expect({
+      show_me_apart_from_the_mark: observations.filter(
+        (observation) => observation.show_me_shown !== observation.ready_mark,
+      ),
+      show_me_shown_in_order: without_repeats(observations.map((observation) => observation.show_me_shown)),
+      focused_as_show_me_appears: observations
+        .filter((observation, index) => observation.show_me_shown && observations[index - 1]?.show_me_shown !== true)
+        .map((observation) => observation.show_me_focused),
+    }).toEqual({
+      show_me_apart_from_the_mark: [],
+      show_me_shown_in_order: [false, true, false, true, false],
+      focused_as_show_me_appears: [true, true],
+    });
+  });
+
+  test.each(opening_cases)("While the conversation page opens, Show me is hidden in every waiting state.", async (opening_case) => {
+    await opening_case.prepare_conversation();
+    hold_tool_result_reads();
+    const view = start_opening_conversation_page();
+    const show_me_shown_while_opening: boolean[] = [];
+    for (let read_number = 1; read_number <= opening_case.tool_result_reads_while_opening; read_number += 1) {
+      await until_tool_result_reads_held(read_number);
+      show_me_shown_while_opening.push(shown_show_me_buttons().length > 0);
+      if (read_number < opening_case.tool_result_reads_while_opening) release_held_tool_result_read_and_hold_the_next();
+      else release_held_tool_result_reads();
+    }
+    await until(
+      () => view.mount_point.querySelector(".waiting-area") !== null && view.waiting_kind === opening_case.opens_in,
+    );
+    expect({
+      opens_in: opening_case.opens_in,
+      show_me_shown_while_opening,
+      show_me_shown_once_open: is_shown(view.page_reveal_button),
+    }).toEqual({
+      opens_in: opening_case.opens_in,
+      show_me_shown_while_opening: new Array<boolean>(opening_case.tool_result_reads_while_opening).fill(false),
+      show_me_shown_once_open: opening_case.opens_in === "ready",
     });
   });
 

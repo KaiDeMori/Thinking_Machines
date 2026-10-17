@@ -123,6 +123,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   reveal_button.type = "button";
   reveal_button.className = "fixed-action-reveal";
   reveal_button.textContent = text.conversation.reveal_button;
+  // Hidden until apply_waiting_visibility shows it, since the slot is in the document while the page opens.
+  reveal_button.hidden = true;
   reveal_button.addEventListener("click", () => {
     void handle_reveal();
   });
@@ -239,7 +241,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     failure_notice.hidden = !failed || failure_notice.innerHTML === "";
     waiting_failure_detail.hidden = !failed || waiting_failure_detail.textContent === "";
     waiting_state_line.hidden = !(thinking || ready);
-    reveal_button.hidden = !ready;
+    // The page can open in ready before the reply is composed; Show me waits for the composed reply, so a click on it always reveals.
+    reveal_button.hidden = !ready || pending_reveal === null;
     conversation_view.hidden = replace_conversation_view;
     if (looking_into_the_distance_image && turning_to_you_image) {
       looking_into_the_distance_image.hidden = !replace_conversation_view;
