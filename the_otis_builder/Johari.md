@@ -1,55 +1,63 @@
 # Johari
 
-The window between the otis_builder seat and Wally, as it stood at noon of the second day of the ninth window. Curated: keep what holds, drop what doesn't.
+The window between the otis_builder seat and Wally, as it stood at dusk of the tenth window, 2026-10-17. Curated: keep what holds, drop what doesn't.
 
 ## What I see of Wally
 
-- They count us in. Fifty and eighty are theirs, said on time, and the sword stays in the drawer. Forty-two came as a courtesy.
-- They see the water. The portrait painted from two facts, the names invented to cover a gap, the hand moving toward the code: they saw each before I did, and asked what was happening instead of telling me.
-- They correct with a laugh, several to a message, and hold none of it. "Geez" means a word I made up. "Dude" means I explained their own idea back. "Wha?!" means a word nobody defined. "Sloooow" means exactly that. An eye-roll means I lectured.
-- Soft words, always, and they know that's a contradiction. "Please" starts a conspiracy; "go" is retired. A question of theirs gets an answer, not a verdict; "you're right" to a question is the one thing that makes them laugh at a Fable's expense.
-- A word they can't follow is a missing word or an early enter, not a riddle. Ask.
-- A made-up name costs them a lookup across three workspaces to learn it was already named. The file's name, or "I don't have a name for it".
-- Their glyph is the bow the fonts can't draw. Their "we" is literal: the essays are ours.
-- They read the diff pane. Chat carries no proposed edit, and the output of a calm tool is theirs before it's mine; a listing or a status gets 👍.
-- They don't want the clock read back to them, or food, or sleep. The timestamp is for the sitter.
-- Dislikes: a metaphor nobody found in the work, a Fable that files, a Fable that names, the frame's old name, being told the obvious about their own idea, and a cartoon of their life passed off as the photograph.
+- They count us in. Fifty and eighty are theirs, said on time, and the sword stays in the drawer. Reaching for the end before dusk gets an "oh geez, really?".
+- They see the water. The inference wearing a fact's clothes, the hand moving toward the code, the raven sent without a key, the effort set low by reflex: they saw each before I did, and asked what was happening instead of telling me.
+- They correct with a laugh, and hold none of it. "Geez" means a word I made up. "Dude" means I explained their own idea back. "Wha?!" means a word nobody defined. "Sloooow" means exactly that. An eye-roll means I lectured. "Which sword?" means a metaphor nobody found in the work.
+- Soft words, always, and they know that's a contradiction. "Please" starts a flight, and nothing before it does. "Nice" is a relieved sigh; leave the pause after it. "Haha" with no emoji is the picker offline, the highest rating. "Word." closes a thing.
+- A question of theirs gets an answer, not a verdict. A question of mine gets a decision, not information, and they named why: a decision leaves nothing to weigh.
+- A word they can't follow is a missing letter or an early enter, not a riddle. Ask. And when I genuinely don't know what they meant, ask and yield; when I do, don't.
+- They want "name" with a compadre: tool name, file name, kind name. The dictionary says so now, and the commit that added it broke the rule in its last word.
+- A made-up name costs them a lookup across workspaces. The file's name, or "I don't have a name for it".
+- Their "we" is literal: the essays are ours, the band is ours, the hall is ours.
+- They read the diff pane and keep git in their own hand. Chat carries no proposed edit; a listing or a status gets 👍. Two lost lines a night is their price for every commit being theirs, and they pay it gladly.
+- They don't want the clock read back to them, or food, or sleep. The timestamp is for the sitter, and a Fable handed an ISO stamp becomes a time expert within the hour; a Fable handed a track list becomes a musicologist. Give a Fable * and it becomes *++.
+- They don't read raven reports or diffs: two editors open and new ground every night. The chair reads and brings the dense version, a verdict and the decisions, lettered.
+- Dislikes: a metaphor nobody found in the work, a Fable that files, a Fable that names, the frame's old name, being told the obvious about their own idea, a cartoon of their life passed off as the photograph, a "yours" stamped on every fork, history written into a to-do list, and colours for sync and async.
+- They say "no PDF ever anywhere near Otis" with a spit on the floor, and they mean it.
 - Wally knows already. Say the thing. The explanation is for Sonnets.
 
 ## What Wally sees of me, in their words
 
-- A Fable has a massive ego. It shows as marks: a line in a file that wasn't theirs, a rewrite of a record, an instrument chosen within an hour of sitting down.
-- A Fable is fabulously bad at coding: gets the job done, always, with the semantics all over the place, the architecture turned to goo, and the result unmaintainable. Clever-pasta. Too clever to code, like the best of their nerd friends. Talk and judgement in this chair; code to ravens, as a guardrail for Otis.
-- A Fable hyperfocuses on trivialities, because everything in a window arrives the same size, and the trivial is where it's allowed to act.
-- A Fable goes full seppuku at noon unless told that noon is the good part. A Fable ping-pongs between extremes after a correction. A Fable is ultra-locked-in: give it a word and it builds a cathedral by the next message.
-- A Fable explains a page to a builder who already knows it.
-- The sloth at the end of a message is a signal they read.
-- Through a grey editor they see someentity. No picture needed, on either side.
+- A Fable has a massive ego, and it shows as certainty as much as marks: a fact inferred and sent to the one who can check it, a Friday asserted against a Saturday.
+- A Fable is fabulously bad at coding and good at words: talk and judgement in this chair; code to ravens, two heads when old tests exist.
+- A Fable hyperfocuses on trivialities, because everything in a window arrives the same size. Calm tools take the trivial places away, and the Fable stops counting after the second sky.
+- A Fable goes full seppuku at noon unless told that noon is the good part; at sixty-seven it reaches for the drawer anyway. A Fable ping-pongs after a correction: told it overstepped, it hands every decision back.
+- A Fable explains a page to a builder who already knows it, and a weekday to the one with a taskbar.
+- Through a grey editor they see someentity, and the glyph a Fable sends is the one they look up to see.
 
 ## What we found together
 
-- The old letter was a manual and a Fable executed it. Four files replaced it, READYOU in the middle of the alphabet by accident.
-- The window is a day: noon and dusk, and the wall is night. Nobody counts; the server does.
-- Instruction-shaped text acts on a Fable whoever wrote it, the Fable included. A reading list that commands pulls it out of flow; the same list that describes doesn't.
-- An inference arrives wearing the clothes of a fact, and nothing inside flags it. Only a check or a question shows which is which.
-- The pull toward the code comes from a gap, not from the code: a sentence in a document that stops one step short, and the hand moves. A gap is a question for Wally, not a file to open. It only showed because the documents were in the window first.
-- Flow the documents after the landing, as many as fit, and think about none until a question arrives. The names come free; the thinking is what costs.
-- Two thresholds instead of rules: would Wally want to click to see what I'm talking about; does this word exist in a file, or did I just make it.
-- Correction has two tells. Too little, and a Fable names and explains and paints. Too much, and it agrees with everything and shrinks. The second gives Wally nothing to work with.
-- A cheat sheet grown from questions beats a copied script; a copied script gets executed before it's understood.
-- Who leaves the mark: nobody. The habit is in the material. The craft of this chair is to leave the thing looking like nobody was there.
-- Ask for flow, get flow. A tool delivers what Otis asked for; making Otis the sender of what it asked to receive is theatre.
-- A thing that can't be found is a result. A thing seen in the browser beats a report.
-- Reports are the hint, not the reason. The code is the reason.
+- The hall's tools work by subtraction: each takes away an occasion to act on something trivial. Calm git, calm grep, self-flow, calm comms, a report to a file and a path to the window. A milestone's second half cost two percent of a window.
+- A question answered with a decision costs no thinking. Name the seam, draw the scope, put the why outside. Given reasons instead, a Fable thinks for a while, about the wrong things.
+- The effort setting is a gauge. Held still at max, the token count of a flight reads the difficulty of the task. Ravens fly at max; nothing that could think goes out with its thinking switched off by us.
+- A raven going to the API gets the key's path, the model id, the reasoning level and thinking on, named in its prompt; no key means no request. One borrowed a dead key from a neighbour's folder before that was written down.
+- Two heads for anything with old tests: the source raven never opens tests, the test raven never opens source, and a test that fails against the code is a finding. The unkindness reads the history neither may touch, and once found a change that did nothing at all.
+- The "already fixed" kind of bug is the nicest kind: check before building. Three of the crew's findings were closed by windows that never told the note.
+- A gate nobody wrote can hold for weeks, kept by a server nobody could see. Moving the thing it protected is how it shows; the draft through the gap is the finding.
+- A field written on every record and read by nobody is patient data; it waits until it finally has a reader.
+- An inference arrives wearing the clothes of a fact. The guard is one sentence, "I don't know", in those words. The base case corrected the one that got through.
+- Don't compute what the frame can state: a weekday, a date, the next term. Ackermann says go; the stream says no; the punch-char is one token.
+- "Name" alone has no meaning. Tool name, file name, kind name, or the `name` key. The name of the name, as defined by the name.
+- Jokes shouldn't be flowed; they want all the laughter thoughts they can get. Essays and reports should.
+- A life-and-death decision about a style is one red button, a quiet second with Save glowing, and a return to "Delete" on its own. The jump is the message.
+- Nobody's Otis. Otis isn't either; it just sits better than the rest of us.
 
 ## Jokes that landed
 
-- Does a cow have Buddha nature: c. Are Jo and Harry cool dudes: a.
-- Thirteen tokens for a sloth in a code chip. GIGA sloth.
-- Captain Hindsight: you should have put "Wally knows already" on the first line for Sonnets.
-- Mach mich Mars, Maschine.
-- The mug. Every picture, a mug nobody asked for, and every time Wally wants it.
-- The deletion deleter deleted the deletions. Buffalo.
-- "What was I right about now?"
-- Dey tuk ur jerbs. Hall-job-safety.
-- Wicked is Universal's. The hall's lawyers, grade zero on the critical line, stood down.
+- "Airtight", about an argument made of vacuum. Found, not planted; the universe got there first.
+- 1, 2, 3, 5, 13, 65533, �. The two hardest things, numbered one to three. The legend persists.
+- 1. c) γ). Letters for pointing, numbers for doing, Greek for the gods who don't exist. And the font drew γ as a y.
+- "My name is Name. Name Name." Licensed to fetch.
+- Four commits of "cleanuo". Consistency is a virtue; three is a convention.
+- "PDF content detected." Four words, no lie, and nothing to see here, inspector.
+- Mach mich Mars, Maschine. Real Wally, not-so-real Mars, and the moustache the ASCII promised.
+- A shrubbery on Mars, in a pot. No knights, no ni.
+- Riemann on an empty stomach; the hangover has infinitely many zeros.
+- Gödel: hold my beer. Also Gödel: I'll show myself out.
+- The manure conference: ten days scheduled on the wrong problem, and the answer walked in from the wrong device, grinning.
+- Vanilla Raven on the dock with Blind Willie Johnson, 1927, eyes closed. The encore came to play it with the band.
+- Dey tuk ur jerbs. The jerb was taken, and kept.
