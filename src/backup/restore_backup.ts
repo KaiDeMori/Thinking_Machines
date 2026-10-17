@@ -27,7 +27,7 @@ export interface Restore_dialogs {
 
 /**
  * The archive is parsed, checked against the live schema, moved, and run through the store validators before the overwrite question, so neither a broken file nor an archive holding a record the app could not read afterwards ever reaches it.
- * The move is the one the upgrade handler of database version 2 runs on the stores: every native fetch pair of the archived conversations and of the archived meeting becomes a custom fetch pair, so a Backup from before that version lands in its shape. A record the move cannot read refuses the archive as a record its validator cannot read does, and nothing is written.
+ * The move is the one the upgrade handler of database version 2 runs on the stores, with its backfill: every native fetch pair of the archived conversations and of the archived meeting becomes a custom fetch pair, and the user message of every turn stored without the message timestamp block gains it, so a Backup from before that version lands in its shape. A record the move or the backfill cannot read refuses the archive as a record its validator cannot read does, and nothing is written.
  * An archive of the Otis 1 format version is converted first: the roster decides whether the person picks an Otis 1 user record, the converted state is what the move and the validators take, and the conversion notice is read before the overwrite question.
  * Storage is untouched until the confirmation; the object stores are replaced first, in one transaction, and localStorage only once that has landed.
  */

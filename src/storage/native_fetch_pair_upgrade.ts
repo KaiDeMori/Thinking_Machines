@@ -408,3 +408,55 @@ function read_web_fetch_tool_result(block: Record<string, unknown>, field_path: 
 function unmovable_pair(field_path: string, detail: string, reason_without_stored_value: string = detail): Record_validation_error {
   return new Record_validation_error({ field_path, detail, reason_without_stored_value });
 }
+
+/**
+ * The backfill of one stored turn: its messages with the message timestamp block added to its user message, or null when that message carries the block or the turn has none, so such a turn is left exactly as it is.
+ * The message carries the block when one of its first two blocks is a text block whose text opens with the message timestamp tag. The block it gains is rendered from the turn's created_at, in the time zone of the browser the backfill runs in, and goes where compose_new_user_message puts it: right after a context window block that opens the message, and first otherwise, so the rather-not-say turn's message gains it ahead of its label and its note. The message and its content are built afresh, so the stored message stays exactly as it was.
+ * A created_at that is not a readable time halts, on every turn, a turn whose message carries the block among them. The detail can quote the created_at, which the notice shows; the reason, which the diagnostics log holds, names no stored value.
+ */
+function add_missing_message_timestamp_block(
+  messages: readonly Message_param[],
+  created_at: string,
+  turn_path: string,
+): Message_param[] | null {
+  const sent_at = new Date(created_at);
+  if (Number.isNaN(sent_at.getTime())) {
+    throw new Record_validation_error({
+      field_path: join_field_path(turn_path, "created_at"),
+      detail: `is not a readable time (received ${JSON.stringify(created_at)})`,
+      reason_without_stored_value: "is not a readable time",
+    });
+  }
+  const user_message = find_user_message_of_text_blocks(messages);
+  if (user_message === null) return null;
+  const { index, content, texts } = user_message;
+  if (texts.slice(0, 2).some((text) => text.startsWith(message_timestamp_opening_tag))) return null;
+  const timestamp_position = texts[0].startsWith(context_window_opening_tag) ? 1 : 0;
+  const content_with_timestamp: Content_block[] = [
+    ...content.slice(0, timestamp_position),
+    render_message_timestamp_block(sent_at),
+    ...content.slice(timestamp_position),
+  ];
+  return messages.map((message, message_index) =>
+    message_index === index ? { ...message, content: content_with_timestamp } : message,
+  );
+}
+
+// The user message of a turn as compose_new_user_message and compose_rather_not_say_user_message build it, with its index and the text of each of its blocks: the first message from the user whose content is text blocks and nothing else. A message of tool_result blocks, as the tool loop and the move store it, is never it.
+function find_user_message_of_text_blocks(
+  messages: readonly Message_param[],
+): { index: number; content: Content_block[]; texts: string[] } | null {
+  for (const [index, message] of messages.entries()) {
+    if (message.role !== "user" || typeof message.content === "string" || message.content.length === 0) continue;
+    const texts = message.content.map(text_of_text_block);
+    if (texts.every((text): text is string => text !== null)) return { index, content: message.content, texts };
+  }
+  return null;
+}
+
+// The text of a text block, or null for any other block. The move does not read the blocks of a user message, so the backfill reads each block without trusting its shape.
+function text_of_text_block(block: unknown): string | null {
+  if (typeof block !== "object" || block === null) return null;
+  const { type, text } = block as { type?: unknown; text?: unknown };
+  return type === "text" && typeof text === "string" ? text : null;
+}
