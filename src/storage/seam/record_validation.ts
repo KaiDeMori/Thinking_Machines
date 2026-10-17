@@ -1,5 +1,7 @@
 export class Record_validation_error extends Error {
   readonly field_path: string;
+  // The detail as the message holds it after the field path, kept apart so a caller that knows more about the record, such as the upgrade handler of database version 2, can raise the same failure with the record named.
+  readonly detail: string;
   readonly field_path_without_stored_value: string;
   readonly reason_without_stored_value: string;
 
@@ -13,6 +15,7 @@ export class Record_validation_error extends Error {
     super(`The field "${parts.field_path}" ${parts.detail}.`);
     this.name = "Record_validation_error";
     this.field_path = parts.field_path;
+    this.detail = parts.detail;
     this.field_path_without_stored_value = parts.field_path_without_stored_value ?? parts.field_path;
     this.reason_without_stored_value = parts.reason_without_stored_value ?? parts.detail;
   }

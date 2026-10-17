@@ -1,4 +1,4 @@
-import { await_request, open_personal_data_database } from "../storage/indexed_db";
+import { await_request, copy_store_names, open_personal_data_database } from "../storage/indexed_db";
 import { anthropic_api_key_storage_key, API_key_removal_flag_storage_key } from "../storage/technical_config_storage";
 import { logging_enabled_storage_key } from "../diagnostics/otis_log";
 import { gallery_settings_storage_prefix } from "../dev/gallery_settings_storage_prefix";
@@ -10,6 +10,7 @@ import { Database_upgrade_refused, report_database_upgrade_refusal } from "../st
 /**
  * Moves the whole of the persisted state in one direction or the other: out of the browser to build an archive, or back in to replace everything the browser holds.
  * Both directions enumerate storage at runtime rather than naming each entry — every localStorage key the app owns carries one prefix, and every object store of the database is taken whole — so a store or key added later is carried without this module knowing about it.
+ * The copy stores (`copy_store_names`) are the one set of stores it names: they are taken whole like every store, and they exist only in a database the upgrade handler of database version 2 ran in, so an archive may carry them or lack them.
  */
 
 // Per install, never part of an archive, and untouched by a restore.
@@ -96,18 +97,19 @@ function halt_on_database_upgrade_refusal(error: unknown): void {
   if (error instanceof Database_upgrade_refused) report_database_upgrade_refusal(error);
 }
 
+// A copy store counts on neither side: a Backup from before database version 2, or from a database created at version 2, lacks it, and a Backup from a database the upgrade handler ran in carries it.
 export function assert_store_sets_match(live_store_names: readonly string[], archived_store_names: readonly string[]): void {
   const live = new Set(live_store_names);
   const archived = new Set(archived_store_names);
-  const missing = live_store_names.filter((name) => !archived.has(name));
-  const unknown = archived_store_names.filter((name) => !live.has(name));
+  const missing = live_store_names.filter((name) => !archived.has(name) && !copy_store_names.includes(name));
+  const unknown = archived_store_names.filter((name) => !live.has(name) && !copy_store_names.includes(name));
   if (missing.length === 0 && unknown.length === 0) return;
   throw new Persistence_schema_error(
     `Object stores missing from the archive: [${missing.join(", ")}]; unknown to this app: [${unknown.join(", ")}].`,
   );
 }
 
-// One transaction across every store: each is cleared and refilled, and the whole replacement lands or none of it does.
+// One transaction across every store: each is cleared and refilled, and the whole replacement lands or none of it does. A copy store the archive lacks is left empty; an archived copy store the database lacks is not written, and its records stay in the archive file.
 export async function replace_all_object_stores(object_stores: Record<string, unknown[]>): Promise<void> {
   const database = await open_personal_data_database();
   try {
@@ -122,7 +124,7 @@ export async function replace_all_object_stores(object_stores: Record<string, un
         for (const store_name of store_names) {
           const store = transaction.objectStore(store_name);
           store.clear();
-          for (const record of object_stores[store_name]) store.put(record);
+          for (const record of object_stores[store_name] ?? []) store.put(record);
         }
       } catch (error) {
         // A record the store cannot key throws synchronously; without the abort the clears issued so far would commit on their own.

@@ -3,14 +3,17 @@ import { validate_stored_conversation_category } from "../storage/conversation_c
 import { validate_stored_custom_style } from "../storage/custom_style_store";
 import {
   conversation_categories_store_name,
+  conversations_of_version_1_store_name,
   conversations_store_name,
   custom_styles_store_name,
+  meetings_of_version_1_store_name,
   meetings_store_name,
   notebooks_store_name,
   person_information_store_name,
   tool_results_store_name,
 } from "../storage/indexed_db";
 import { validate_stored_meeting } from "../storage/meeting_store";
+import { move_native_fetch_pairs_of_record } from "../storage/native_fetch_pair_upgrade";
 import { validate_stored_notebook } from "../storage/notebook_store";
 import { validate_stored_person_information } from "../storage/person_information_store";
 import { expert_world_ids_storage_key, validate_expert_world_ids } from "../storage/preference_store";
@@ -42,6 +45,7 @@ export class Archive_validation_error extends Error {
 }
 
 // Both lookup keys come out of the archive, so a Map rather than an object literal: a store named "constructor" would find a function on Object.prototype and the check would call it as a validator.
+// A copy store holds records of its own store as version 1 stored them, so it reads through the validator of its own store.
 const object_store_validators = new Map<string, Record_validator<unknown>>([
   [conversations_store_name, validate_stored_conversation],
   [conversation_categories_store_name, validate_stored_conversation_category],
@@ -50,6 +54,8 @@ const object_store_validators = new Map<string, Record_validator<unknown>>([
   [meetings_store_name, validate_stored_meeting],
   [custom_styles_store_name, validate_stored_custom_style],
   [tool_results_store_name, validate_stored_tool_result],
+  [conversations_of_version_1_store_name, validate_stored_conversation],
+  [meetings_of_version_1_store_name, validate_stored_meeting],
 ]);
 
 const JSON_entry_validators = new Map<string, Record_validator<unknown>>([
@@ -61,6 +67,22 @@ const JSON_entry_validators = new Map<string, Record_validator<unknown>>([
 export function assert_archived_state_valid(state: Persisted_state): void {
   assert_archived_records_valid(state.object_stores);
   assert_archived_entries_valid(state.local_storage);
+}
+
+/**
+ * The archived state with the native fetch pairs of its conversations and of its meeting moved, by the move the upgrade handler of database version 2 runs on the stores (move_native_fetch_pairs_of_record), so a Backup from before that version and an Otis 1 Backup land in the shape of version 2. A record without a native fetch pair, and every record of another store, a copy store among them, stays exactly as the archive holds it.
+ * A record the move cannot read refuses the archive, as a record its validator cannot read does, with the message of the move, which describes the record.
+ */
+export function move_native_fetch_pairs_of_archived_state(state: Persisted_state): Persisted_state {
+  const object_stores: Record<string, unknown[]> = {};
+  for (const [store_name, records] of Object.entries(state.object_stores)) {
+    object_stores[store_name] = records.map((record, index) =>
+      run_validator(`the archived record ${store_name}[${index}]`, record, (value) =>
+        move_native_fetch_pairs_of_record(store_name, value),
+      ),
+    );
+  }
+  return { local_storage: state.local_storage, object_stores };
 }
 
 function assert_archived_records_valid(object_stores: Record<string, unknown[]>): void {
@@ -99,9 +121,9 @@ function assert_archived_entries_valid(entries: Record<string, string>): void {
   }
 }
 
-function run_validator(location: string, value: unknown, validate: Record_validator<unknown>): void {
+function run_validator<Value_type>(location: string, value: unknown, validate: Record_validator<Value_type>): Value_type {
   try {
-    validate(value);
+    return validate(value);
   } catch (caught_error) {
     if (caught_error instanceof Record_validation_error) {
       throw new Archive_validation_error({

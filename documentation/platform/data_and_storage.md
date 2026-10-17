@@ -6,7 +6,7 @@ Everything the app stores stays in the browser. Small values live in localStorag
 
 ## The storage seam
 
-The storage seam, in `src/storage/seam/`, is the one layer through which personal data is read and written: every localStorage entry the Backup takes and every record of the personal data database passes through it, and what the seam does with a value it cannot read, a halt or a fallback, is the vault map's to say. The seam validates the structured values on every read and on every write, so a structured value can only be written in a shape it can be read back in; a string preference is typed at its call sites and resolved on read. Three things live outside the seam on purpose: the Backup restore, which runs the archive through the seam's validators and then replaces the stores whole in one transaction; the diagnostics log database and the logging flag, which hold no personal data; and the console helpers.
+The storage seam, in `src/storage/seam/`, is the one layer through which personal data is read and written: every localStorage entry the Backup takes and every record of the personal data database passes through it, and what the seam does with a value it cannot read, a halt or a fallback, is the vault map's to say. The seam validates the structured values on every read and on every write, so a structured value can only be written in a shape it can be read back in; a string preference is typed at its call sites and resolved on read. Three things live outside the seam on purpose: the Backup restore, which moves the native fetch pairs of the archive (Database version 2: the native fetch pairs), runs the archive through the seam's validators, and then replaces the stores whole in one transaction; the diagnostics log database and the logging flag, which hold no personal data; and the console helpers.
 
 ## Unreadable stored values
 
@@ -20,23 +20,47 @@ Which stored values are vaulted is defined in `Tasks/Notes/data_vaulting_map.md`
 
 The personal data database opens at `database_version`, a whole number in `src/storage/indexed_db.ts` that rises only when a stored shape changes. The version-change step of the open, `run_version_change`, gives a database that has never existed its object stores. Stored data of an earlier version receives the upgrade handler of every version above it, one after the other, in the version-change transaction, so the move lands whole together with the new version or not at all. `src/main.ts` registers the upgrade handlers, through `register_upgrade_handler`, before the first open.
 
-- Stored data whose version lacks an upgrade handler is refused, and nothing is changed; the application shows the database upgrade notice.
-- An upgrade handler reads and writes through the storage seam, `run_upgrade_step`, so every record it reads and every record it puts passes its validator.
-- A record an upgrade handler cannot read or move halts the upgrade as a vault halt does: the upgrade writes nothing, the version included, and the application shows the storage failure notice.
+- Stored data is refused when a version above its own, up to the opened version, has no upgrade handler: nothing is changed, and the application shows the database upgrade notice.
+- An upgrade handler receives the version-change transaction, `upgrade_transaction`. The handler of version 2 creates its copy stores on it and reads and writes every record through the storage seam, `run_upgrade_step`, so every record it reads and every record it puts passes its validator.
+- A record an upgrade handler cannot read or move halts the update as a vault halt does: nothing is written, the version and every object store the handler created included, and the application shows the storage failure notice.
 
 ### Database version 2: the native fetch pairs
 
-The upgrade handler of database version 2, in `src/storage/native_fetch_pair_upgrade.ts`, runs on the first open of a build whose `database_version` is 2 over stored data of version 1. It moves every stored turn of every conversation and of the meeting once. A native fetch pair is a `server_tool_use` block with the tool name `web_fetch` and its `web_fetch_tool_result` block, matched by `tool_use_id`, in one assistant message. Every native fetch pair of a turn becomes a custom fetch pair, as `drive_tool_loop` stores a call of the custom `web_fetch` and its result:
+The upgrade handler of database version 2, in `src/storage/native_fetch_pair_upgrade.ts`, runs on the first open of a build whose `database_version` is 2 over stored data of version 1. It moves every stored turn of every conversation and of the meeting once.
 
-- The assistant message ends with a `tool_use` block with the same id, the tool name `web_fetch`, and the same input.
-- The next message, from the user, holds a `tool_result` block for that id: the text the native tool seam, `interpret_web_fetch_tool_result`, gives for the result, with its `is_error`. A PDF source becomes `PDF content detected.`, as an error, and nothing of the PDF is kept.
-- The blocks after the pair continue in a new assistant message.
+A native fetch pair is a `server_tool_use` block with the tool name `web_fetch` and its `web_fetch_tool_result` block, matched by `tool_use_id`. A custom fetch pair is a `tool_use` block with the tool name `web_fetch` at the end of an assistant message and the `tool_result` block for its id in the next message, from the user, as `drive_tool_loop` stores a call of the custom `web_fetch` and its result. The move turns every native fetch pair of a turn into a custom fetch pair:
 
-Several calls in a row and then their results become one assistant message ending with their `tool_use` blocks and one user message with their `tool_result` blocks. Every other block, a pair of the custom `web_fetch` among them, and every turn without a native fetch pair are left exactly as they are, and a record without a native fetch pair is not written. A call without its result in the same message, a result without its call before it, a block between a call and its result, a call among the results of earlier calls, and a message that cannot be read each halt the upgrade.
+- The `tool_use` block keeps the call's id, with its `srvtoolu_` prefix, and its input; it carries the tool name `web_fetch` and no `caller`.
+- The `tool_result` block holds the text the native tool seam, `interpret_web_fetch_tool_result`, gives for the result, with its `is_error`. A PDF source becomes `PDF content detected.`, as an error, and nothing of the PDF is kept.
+- Calls and their results gather into an exchange. An exchange starts at a fetch call and closes after the first block at which each of its calls has its result and no other server tool call is open, or at the end of the run of assistant messages it stands in.
+- A closed exchange becomes an assistant message with the blocks gathered since the last exchange and then the `tool_use` blocks in the order of the calls, and a user message with the `tool_result` blocks in the order of the results. The blocks after it continue in a new assistant message.
+
+The move turns these shapes into custom fetch pairs:
+
+- A fetch call and its result in one assistant message.
+- Several fetch calls and then their results in one assistant message, one pair after the other or in parallel.
+- A fetch call whose result stands in the next assistant message, as `drive_tool_loop` stores a `pause_turn` continuation.
+- A fetch pair among the pairs of other server tools, `web_search` and `code_execution`: their blocks keep their place and their order in the assistant message, and the user message of an exchange splits none of their pairs.
+- A fetch call made from inside `code_execution`, with a `caller` other than `direct`: moved the same way, so its `tool_use` follows the `code_execution` pair it was made in.
+- A fetch call whose result stands beyond a user message, a shape `drive_tool_loop` does not store: the result is brought forward into the exchange of its call.
+
+These shapes halt the update:
+
+- A message the move cannot read.
+- A fetch call with no result anywhere in the turn.
+- A fetch result without its call before it in the turn.
+
+The halt names the record in the message the storage failure notice shows: the conversation by its id, or the meeting, and the turn by its index in the field path, such as `turns[2]`. The diagnostics log holds the store, the field path and the reason, without the id.
+
+Every other block, a custom fetch pair among them, keeps its order. An assistant message without a native fetch block that stands outside an exchange, every user message, and every turn without a native fetch pair are left exactly as they are, and a record without a native fetch pair is not written. The move leaves the reply text of a turn as it is: `reply_text_of_transcript` gathers the text blocks of every assistant message of the turn, in order.
+
+The copy stores, `conversations_of_version_1` and `meetings_of_version_1`, hold every record the handler changes, exactly as version 1 stored it. The handler creates them in the version-change transaction, one for each store it moves and keyed as that store, and puts a record into its copy store before it puts the moved record back. Nothing in the app reads them; they are for a repair by hand. A database created at version 2 has none.
+
+The restore of a Backup runs the same move, `move_native_fetch_pairs_of_record`, over the archived conversations and the archived meeting, after the store-set check and before the validators, so a Backup from before version 2 and an Otis 1 Backup land moved. A record the move cannot read refuses the archive with the message of the move, which names the record, and nothing is restored or changed. The Backup takes the copy stores as it takes every object store. The store-set check counts a copy store on neither side, and the validators read a copy store with the validator of its own store. The restore fills the copy stores of the database from the archive and empties a copy store the archive lacks; the copies of an archive restored into a database without copy stores are not written and stay in the archive file.
 
 ## Restoring an Otis 1 Backup
 
-The Backup is the only route by which data of Otis 1 enters Otis 2. A Backup written by Otis 1 carries the backup format version 1 in its manifest; Otis 2 writes version 2 and reads both. The restore hands a version-1 archive to the converter, `convert_from_otis_1_backup` in `src/backup/otis_1_converter.ts`, the module that knows an Otis 1 shape: a pure function from the parsed archive and the picked Otis 1 user record to Otis 2 records and the conversion notice, without storage and without the DOM. The converted state takes the ordinary restore path: the store-set check, the validators, the conversion notice, the overwrite question, the one transaction.
+The Backup is the only route by which data of Otis 1 enters Otis 2. A Backup written by Otis 1 carries the backup format version 1 in its manifest; Otis 2 writes version 2 and reads both. The restore hands a version-1 archive to the converter, `convert_from_otis_1_backup` in `src/backup/otis_1_converter.ts`, the module that knows an Otis 1 shape: a pure function from the parsed archive and the picked Otis 1 user record to Otis 2 records and the conversion notice, without storage and without the DOM. The converted state takes the ordinary restore path: the store-set check, the move of database version 2, the validators, the conversion notice, the overwrite question, the one transaction.
 
 - The roster, `thinking_machines.users`, holds the Otis 1 user records. The records with a username are offered, and the person picks one when there are several. The picked record's preferences become the preference entries; its conversations, categories, notebook, person information, meeting and custom styles become the records of the personal data database; the tool results of its kept turns and the whole usage ledger come with them; the technical configuration entries are carried as they are. Nothing of the other Otis 1 user records is restored.
 - A turn that never received its reply, or ended in a failure, is deleted; the conversion notice counts them per conversation.

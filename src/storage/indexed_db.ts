@@ -15,10 +15,15 @@ export const custom_styles_store_name = "custom_styles";
 export const tool_results_store_name = "tool_results";
 export const tool_results_by_turn_index_name = "by_turn_id";
 
+// The copy stores of the upgrade handler of database version 2, created by that handler and by nothing else: each holds every record of its own store, the conversations or the meetings, that the handler changed, as version 1 stored it, keyed as in its own store. Nothing in the app reads them; they are for a repair by hand. A database created at version 2 has none.
+export const conversations_of_version_1_store_name = "conversations_of_version_1";
+export const meetings_of_version_1_store_name = "meetings_of_version_1";
+export const copy_store_names: readonly string[] = [conversations_of_version_1_store_name, meetings_of_version_1_store_name];
+
 /**
- * An upgrade handler: run in the version-change transaction when the stored data is one version below its own, it moves the stored data into the shape of its own version.
+ * An upgrade handler: run in the version-change transaction when the stored data is one version below its own, it moves the stored data into the shape of its own version. It receives that transaction, on which it can create object stores, such as a copy store through `create_copy_store`.
  * It calls `continue_with` once, after it has issued its last request, so the upgrade handler of the next version reads what this one wrote.
- * A failure it hands to `record_failure_and_abort` aborts the version-change transaction, which rolls the whole upgrade back, leaving the records and the stored version exactly as they were.
+ * A failure it hands to `record_failure_and_abort` aborts the version-change transaction, which rolls back everything the upgrade handlers did in it, the object stores they created included, leaving the records and the stored version exactly as they were.
  */
 export type Upgrade_handler = (parts: {
   upgrade_transaction: IDBTransaction;
@@ -166,6 +171,18 @@ function create_object_stores(database: IDBDatabase): void {
     });
     tool_results.createIndex(tool_results_by_turn_index_name, "turn_id");
   }
+}
+
+// Creates a copy store in the version-change transaction an upgrade handler receives, with the key path of the store whose records it copies, so a copied record keeps the key it has in its own store. A copy store that exists is left as it is. An abort of the version-change transaction takes the copy store away again, together with every record the handler wrote.
+export function create_copy_store(parts: {
+  upgrade_transaction: IDBTransaction;
+  copy_store_name: string;
+  copied_store_name: string;
+}): void {
+  const database = parts.upgrade_transaction.db;
+  if (database.objectStoreNames.contains(parts.copy_store_name)) return;
+  const key_path = parts.upgrade_transaction.objectStore(parts.copied_store_name).keyPath;
+  database.createObjectStore(parts.copy_store_name, { keyPath: key_path });
 }
 
 // Resolves on the transaction, not on the individual request: an IndexedDB transaction auto-commits once it goes idle, so a get-then-put inside `operate` runs as one atomic read-modify-write.

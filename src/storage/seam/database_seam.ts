@@ -227,7 +227,7 @@ export async function run_storage_transaction_steps(parts: {
 
 /**
  * Runs the step of an upgrade handler on the version-change transaction of the open that upgrades the personal data database, through the handle every operation of the seam gets: a record read passes its validator, so a record that cannot be read is a storage failure, which shows the storage failure notice as on any read, and a record put passes its validator first.
- * A failure reaches `record_failure_and_abort`, which aborts the version-change transaction, so the whole upgrade rolls back, the stored version with it.
+ * A failure reaches `record_failure_and_abort`, which aborts the version-change transaction, so everything the upgrade handlers did in it rolls back, the stored version with it.
  */
 export function run_upgrade_step(parts: {
   upgrade_transaction: IDBTransaction;

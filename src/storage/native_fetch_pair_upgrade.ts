@@ -6,14 +6,17 @@ import type {
   Web_fetch_tool_result_block,
 } from "../anthropic/anthropic_types";
 import { interpret_web_fetch_tool_result, web_fetch_tool_name } from "../otis/web_fetch_tool";
-import { validate_stored_conversation } from "./conversation_store";
+import { validate_stored_conversation, type Stored_conversation } from "./conversation_store";
 import {
+  conversations_of_version_1_store_name,
   conversations_store_name,
+  create_copy_store,
+  meetings_of_version_1_store_name,
   meetings_store_name,
   register_upgrade_handler,
   type Upgrade_handler,
 } from "./indexed_db";
-import { validate_stored_meeting } from "./meeting_store";
+import { validate_stored_meeting, type Stored_meeting } from "./meeting_store";
 import { run_upgrade_step, type Storage_transaction_handle, type Storage_transaction_step } from "./seam/database_seam";
 import {
   expect_array,
@@ -28,7 +31,7 @@ import {
   type Record_validator,
 } from "./seam/record_validation";
 
-// The upgrade handler of database version 2. Stored turns from before the custom web_fetch hold native fetch pairs, a server_tool_use block named web_fetch and its web_fetch_tool_result block, and the API rejects their replay beside the custom tool of that tool name (anthropic_experiments/old_transcript_beside_custom_web_fetch/). The handler moves every stored turn of every conversation and of the meeting once, and each native fetch pair becomes a custom fetch pair.
+// The upgrade handler of database version 2. Stored turns from before the custom web_fetch hold native fetch pairs, a server_tool_use block with the tool name web_fetch and its web_fetch_tool_result block, and the API rejects their replay beside the custom tool of that tool name (anthropic_experiments/old_transcript_beside_custom_web_fetch/). The handler moves every stored turn of every conversation and of the meeting once, and each native fetch pair becomes a custom fetch pair. The restore of a Backup runs the same move over the archive (move_native_fetch_pairs_of_record).
 const native_fetch_pair_upgrade_version = 2;
 
 type Message_role = Message_param["role"];
@@ -38,170 +41,295 @@ const message_roles: readonly Message_role[] = ["user", "assistant"];
 const web_fetch_tool_result_content_types = ["web_fetch_result", "web_fetch_tool_result_error"] as const;
 const expect_optional_nullable_string = expectation_allowing_absence(expectation_allowing_null(expect_string));
 
-// One block of an assistant message as the move reads it: a call of the native web_fetch, read into the tool_use block it becomes; a result of the native web_fetch, read into the tool_result block it becomes; or any other block, carried exactly as it stands.
+// One block of an assistant message as the move reads it: a call of the native web_fetch, read into the tool_use block it becomes; a result of the native web_fetch, read into the tool_result block it becomes; or any other block, carried exactly as it stands, with the id of the server tool call it opens or answers when it is the call or the result of another server tool, such as web_search or code_execution.
 type Read_block =
   | { kind: "native_fetch_call"; field_path: string; tool_use: Tool_use_block_param }
   | { kind: "native_fetch_result"; field_path: string; tool_result: Tool_result_block_param }
-  | { kind: "other"; field_path: string; block: Content_block };
+  | { kind: "other"; block: Content_block; opened_server_call_id: string | null; answered_server_call_id: string | null };
+
+type Fetch_block = Exclude<Read_block, { kind: "other" }>;
+
+// One stored message as the move reads it: the message, carried exactly as it stands when nothing of it moves, and the blocks of an assistant message whose content is an array of blocks. A user message and a message whose content is a string have no blocks here.
+interface Read_message {
+  message: Message_param;
+  assistant_blocks: Read_block[] | null;
+}
 
 interface Record_with_moved_turns<Record_type> {
   record: Record_type;
   moved: boolean;
+  // The record exactly as the store or the archive holds it, untouched by the move: what the copy store receives.
+  stored_record: unknown;
 }
 
 type Record_with_turns = { turns: Array<{ messages: Message_param[] }> };
+
+// A store whose records hold turns, as the move reads it: its validator, the copy store the upgrade handler fills, and the words with which a failure of the move describes a record in the message the notice shows.
+interface Store_with_turns<Record_type extends Record_with_turns> {
+  store_name: string;
+  copy_store_name: string;
+  validate: Record_validator<Record_type>;
+  describe_record: (record: Record_type) => string;
+}
+
+const conversations_with_turns: Store_with_turns<Stored_conversation> = {
+  store_name: conversations_store_name,
+  copy_store_name: conversations_of_version_1_store_name,
+  validate: validate_stored_conversation,
+  describe_record: (conversation) => `the conversation "${conversation.conversation_id}"`,
+};
+
+const meetings_with_turns: Store_with_turns<Stored_meeting> = {
+  store_name: meetings_store_name,
+  copy_store_name: meetings_of_version_1_store_name,
+  validate: validate_stored_meeting,
+  describe_record: () => "the meeting",
+};
 
 // Called once before the first open of the personal data database (src/main.ts).
 export function install_native_fetch_pair_upgrade_handler(): void {
   register_upgrade_handler({ version: native_fetch_pair_upgrade_version, handler: native_fetch_pair_upgrade_handler });
 }
 
-const native_fetch_pair_upgrade_handler: Upgrade_handler = (parts) =>
+/**
+ * The move of one record, shared by the upgrade handler of version 2 and the restore of a Backup (move_native_fetch_pairs_of_archived_state): a record of the conversations store or of the meetings store one of whose turns holds a native fetch pair comes back read through its validator with every turn moved; every other record comes back exactly as it was given.
+ * A record the move cannot read throws its Record_validation_error, which describes the record.
+ */
+export function move_native_fetch_pairs_of_record(store_name: string, value: unknown): unknown {
+  const reading = read_with_moved_turns_of_store(store_name, value);
+  return reading !== null && reading.moved ? reading.record : value;
+}
+
+function read_with_moved_turns_of_store(
+  store_name: string,
+  value: unknown,
+): Record_with_moved_turns<Record_with_turns> | null {
+  if (store_name === conversations_store_name) return read_with_moved_turns(conversations_with_turns)(value);
+  if (store_name === meetings_store_name) return read_with_moved_turns(meetings_with_turns)(value);
+  return null;
+}
+
+// The copy stores are created first, on the version-change transaction the handler receives; every record is then read and put through the storage seam.
+const native_fetch_pair_upgrade_handler: Upgrade_handler = (parts) => {
+  for (const store of [conversations_with_turns, meetings_with_turns]) {
+    create_copy_store({
+      upgrade_transaction: parts.upgrade_transaction,
+      copy_store_name: store.copy_store_name,
+      copied_store_name: store.store_name,
+    });
+  }
   run_upgrade_step({ ...parts, step: move_native_fetch_pairs_step });
+};
 
 // The conversations first, then the meeting, each store read whole before anything of it is put back.
 const move_native_fetch_pairs_step: Storage_transaction_step = (handle, continue_with) => {
   move_turns_of_store({
     handle,
-    store_name: conversations_store_name,
-    validate: validate_stored_conversation,
-    continue_with: () =>
-      move_turns_of_store({ handle, store_name: meetings_store_name, validate: validate_stored_meeting, continue_with }),
+    store: conversations_with_turns,
+    continue_with: () => move_turns_of_store({ handle, store: meetings_with_turns, continue_with }),
   });
 };
 
-// Reads every record of one store through its validator with every turn moved, and puts back, through the same validator, each record one of whose turns moved. A record without a native fetch pair is not written.
+// Reads every record of one store through its validator with every turn moved. Each record one of whose turns moved goes, exactly as version 1 stored it, into the copy store, and then, moved, back into its own store, both through the same validator. A record without a native fetch pair is not written.
 function move_turns_of_store<Record_type extends Record_with_turns>(parts: {
   handle: Storage_transaction_handle;
-  store_name: string;
-  validate: Record_validator<Record_type>;
+  store: Store_with_turns<Record_type>;
   continue_with: () => void;
 }): void {
-  parts.handle.get_all_records<Record_with_moved_turns<Record_type>>({
-    store_name: parts.store_name,
-    validate: read_with_moved_turns(parts.validate),
+  const { handle, store } = parts;
+  handle.get_all_records<Record_with_moved_turns<Record_type>>({
+    store_name: store.store_name,
+    validate: read_with_moved_turns(store),
     receive_records: (readings) => {
       for (const reading of readings) {
         if (!reading.moved) continue;
-        parts.handle.put_record({ store_name: parts.store_name, record: reading.record, validate: parts.validate });
+        handle.put_record<unknown>({
+          store_name: store.copy_store_name,
+          record: reading.stored_record,
+          validate: store.validate,
+        });
+        handle.put_record({ store_name: store.store_name, record: reading.record, validate: store.validate });
       }
       parts.continue_with();
     },
   });
 }
 
-// The move runs inside the reading of the record, so a turn it cannot read, or a pair it cannot move, fails as a record that cannot be read fails: a storage failure naming the field, and the storage failure notice.
+// The move runs inside the reading of the record, so a turn it cannot read, or a pair it cannot move, fails as a record that cannot be read fails: on the stores, a storage failure naming the field, and the storage failure notice; in the restore, the refusal of the archive. The validators build the record and every turn afresh and pass the messages through untouched, so the move changes the record it read and leaves the stored record exactly as it was.
 function read_with_moved_turns<Record_type extends Record_with_turns>(
-  validate: Record_validator<Record_type>,
+  store: Store_with_turns<Record_type>,
 ): Record_validator<Record_with_moved_turns<Record_type>> {
   return (value, field_path_prefix = "") => {
-    const record = validate(value, field_path_prefix);
+    const record = store.validate(value, field_path_prefix);
     const turns_path = join_field_path(field_path_prefix, "turns");
     let moved = false;
     for (const [index, turn] of record.turns.entries()) {
-      const moved_messages = move_native_fetch_pairs(turn.messages, `${turns_path}[${index}].messages`);
+      let moved_messages: Message_param[] | null;
+      try {
+        moved_messages = move_native_fetch_pairs(turn.messages, `${turns_path}[${index}].messages`);
+      } catch (error) {
+        if (error instanceof Record_validation_error) {
+          throw failure_describing_the_record(error, store.describe_record(record));
+        }
+        throw error;
+      }
       if (moved_messages === null) continue;
       turn.messages = moved_messages;
       moved = true;
     }
-    return { record, moved };
+    return { record, moved, stored_record: value };
   };
 }
 
-// The messages of one stored turn with every native fetch pair moved, or null when the turn holds none, so a turn without one is left exactly as it is.
-function move_native_fetch_pairs(messages: readonly unknown[], field_path: string): Message_param[] | null {
-  const moved_messages: Message_param[] = [];
-  let moved = false;
-  for (const [index, message] of messages.entries()) {
-    const replacement = move_pairs_of_message(message, `${field_path}[${index}]`);
-    if (replacement === null) {
-      moved_messages.push(message as Message_param);
-      continue;
-    }
-    moved_messages.push(...replacement);
-    moved = true;
-  }
-  return moved ? moved_messages : null;
-}
-
-// The messages one stored message becomes, or null when it holds no native fetch block, so it is left exactly as it is. A message is read as far as the move needs it: an object, its role, and its content, a string or an array of blocks. Only the blocks of an assistant message are walked.
-function move_pairs_of_message(value: unknown, field_path: string): Message_param[] | null {
-  const message = expect_object(value, field_path);
-  const role = expect_one_of(message.role, message_roles, join_field_path(field_path, "role"));
-  if (typeof message.content === "string") return null;
-  const content_path = join_field_path(field_path, "content");
-  const content = expect_array(message.content, content_path);
-  if (role !== "assistant") return null;
-  const blocks = content.map((block, index) => read_assistant_block(block, `${content_path}[${index}]`));
-  if (blocks.every((block) => block.kind === "other")) return null;
-  return move_pairs_of_assistant_blocks(blocks);
+// The message is what the storage failure notice and the refusal of a restore show, so a failure of the move says there which record it halted on, the conversation by its id or the meeting; the field path holds the index of the turn. The diagnostics log holds the field path and the reason, without the id.
+function failure_describing_the_record(
+  error: Record_validation_error,
+  record_description: string,
+): Record_validation_error {
+  return new Record_validation_error({
+    field_path: error.field_path,
+    detail: `of ${record_description} ${error.detail}`,
+    field_path_without_stored_value: error.field_path_without_stored_value,
+    reason_without_stored_value: error.reason_without_stored_value,
+  });
 }
 
 /**
- * The messages one assistant message becomes when its native fetch pairs are moved. The message ends after the tool_use blocks of its calls; the next message, from the user, holds their tool_result blocks in the order the results stood; the blocks after the results continue in a new assistant message. This is how the tool loop stores a call of the custom web_fetch and its result (drive_tool_loop), and the API takes a tool_result block only in the user message that follows the message of its tool_use block.
- * A pair that cannot be moved so throws: a call without its result in the same message, a result without its call before it, a block between a call and its result, or a call among the results of earlier calls.
+ * The messages of one stored turn with every native fetch pair moved, or null when the turn holds no native fetch block, so a turn without one is left exactly as it is.
+ * Every message is read, and every pair checked, before anything moves: a message the move cannot read, a fetch call with no result anywhere in the turn, and a fetch result without its call before it in the turn each halt.
  */
-function move_pairs_of_assistant_blocks(blocks: readonly Read_block[]): Message_param[] {
-  for (const block of blocks) {
-    if (block.kind !== "native_fetch_call") continue;
-    const call_id = block.tool_use.id;
-    const answered = blocks.some(
-      (candidate) => candidate.kind === "native_fetch_result" && candidate.tool_result.tool_use_id === call_id,
-    );
-    if (!answered) {
+function move_native_fetch_pairs(messages: readonly unknown[], field_path: string): Message_param[] | null {
+  const read_messages = messages.map((message, index) => read_message(message, `${field_path}[${index}]`));
+  const fetch_blocks = read_messages.flatMap((read) =>
+    (read.assistant_blocks ?? []).filter((block): block is Fetch_block => block.kind !== "other"),
+  );
+  if (fetch_blocks.length === 0) return null;
+  const results_of_calls = check_fetch_pairs(fetch_blocks);
+  return move_exchanges(read_messages, results_of_calls);
+}
+
+// Matches every fetch result to the open call of its id before it in the turn, and gives each call's result by the id of the call. The detail can quote the id, which the notice shows; the reason, which the diagnostics log holds, names no stored value.
+function check_fetch_pairs(fetch_blocks: readonly Fetch_block[]): Map<string, Tool_result_block_param> {
+  const open_calls = new Map<string, string>();
+  const results_of_calls = new Map<string, Tool_result_block_param>();
+  for (const block of fetch_blocks) {
+    if (block.kind === "native_fetch_call") {
+      open_calls.set(block.tool_use.id, block.field_path);
+      continue;
+    }
+    const tool_use_id = block.tool_result.tool_use_id;
+    if (!open_calls.has(tool_use_id)) {
       throw unmovable_pair(
         block.field_path,
-        `is a web_fetch call (id "${call_id}") without its web_fetch_tool_result in the same message`,
-        "is a web_fetch call without its web_fetch_tool_result in the same message",
+        `is a web_fetch_tool_result (tool_use_id "${tool_use_id}") without its web_fetch call before it in the turn`,
+        "is a web_fetch_tool_result without its web_fetch call before it in the turn",
       );
     }
+    open_calls.delete(tool_use_id);
+    results_of_calls.set(tool_use_id, block.tool_result);
   }
+  const unanswered_call = open_calls.entries().next();
+  if (!unanswered_call.done) {
+    const [call_id, call_field_path] = unanswered_call.value;
+    throw unmovable_pair(
+      call_field_path,
+      `is a web_fetch call (id "${call_id}") without its web_fetch_tool_result anywhere in the turn`,
+      "is a web_fetch call without its web_fetch_tool_result anywhere in the turn",
+    );
+  }
+  return results_of_calls;
+}
 
+/**
+ * The messages of a turn with its native fetch pairs moved into exchanges, as the tool loop stores a call of the custom web_fetch and its result (drive_tool_loop): the API takes a tool_result block only in the user message that follows the message of its tool_use block.
+ * An exchange starts at a fetch call. It closes after the first block at which each of its calls has its result and no other server tool call is open, so a pair of web_search or of code_execution, the one a fetch was called from among them, is never split by the user message. At the end of the run of assistant messages it stands in, a pause_turn continuation among them, it closes regardless, and a call open there takes its result from where it stands later in the turn.
+ * A closed exchange becomes an assistant message with the blocks gathered since the last exchange and then the tool_use blocks in the order of the calls, and a user message with the tool_result blocks in the order of the results. The blocks after it continue in a new assistant message.
+ * A stored assistant message that holds no native fetch block and stands outside an exchange, and every user message, are carried exactly as they stand.
+ */
+function move_exchanges(
+  read_messages: readonly Read_message[],
+  results_of_calls: ReadonlyMap<string, Tool_result_block_param>,
+): Message_param[] {
   const moved_messages: Message_param[] = [];
-  let assistant_blocks: Content_block[] = [];
-  let result_blocks: Tool_result_block_param[] = [];
-  let open_call_ids: string[] = [];
+  let gathered_blocks: Content_block[] = [];
+  let calls: Tool_use_block_param[] = [];
+  let results: Tool_result_block_param[] = [];
+  const open_call_ids = new Set<string>();
+  // Kept across the whole turn: a server tool call can be answered beyond a user message, as a code_execution call that ran a custom tool is answered.
+  const open_server_call_ids = new Set<string>();
+  const call_ids_answered_ahead = new Set<string>();
+
   const close_exchange = (): void => {
-    moved_messages.push({ role: "assistant", content: assistant_blocks }, { role: "user", content: result_blocks });
-    assistant_blocks = [];
-    result_blocks = [];
+    moved_messages.push(
+      { role: "assistant", content: [...gathered_blocks, ...calls] },
+      { role: "user", content: results },
+    );
+    gathered_blocks = [];
+    calls = [];
+    results = [];
   };
 
-  for (const block of blocks) {
-    if (block.kind === "native_fetch_call") {
-      if (result_blocks.length > 0) {
-        if (open_call_ids.length > 0) {
-          throw unmovable_pair(block.field_path, "is a web_fetch call among the web_fetch_tool_result blocks of earlier calls");
-        }
-        close_exchange();
+  for (const [index, read] of read_messages.entries()) {
+    const blocks = read.assistant_blocks;
+    if (blocks === null) {
+      moved_messages.push(read.message);
+      continue;
+    }
+    const carried = calls.length === 0 && blocks.every((block) => block.kind === "other");
+    for (const block of blocks) {
+      if (block.kind === "other") {
+        if (block.opened_server_call_id !== null) open_server_call_ids.add(block.opened_server_call_id);
+        if (block.answered_server_call_id !== null) open_server_call_ids.delete(block.answered_server_call_id);
+        if (!carried) gathered_blocks.push(block.block);
+      } else if (block.kind === "native_fetch_call") {
+        calls.push(block.tool_use);
+        open_call_ids.add(block.tool_use.id);
+      } else if (!call_ids_answered_ahead.has(block.tool_result.tool_use_id)) {
+        results.push(block.tool_result);
+        open_call_ids.delete(block.tool_result.tool_use_id);
       }
-      assistant_blocks.push(block.tool_use);
-      open_call_ids.push(block.tool_use.id);
-    } else if (block.kind === "native_fetch_result") {
-      const tool_use_id = block.tool_result.tool_use_id;
-      if (!open_call_ids.includes(tool_use_id)) {
-        throw unmovable_pair(
-          block.field_path,
-          `is a web_fetch_tool_result (tool_use_id "${tool_use_id}") without its web_fetch call before it in the same message`,
-          "is a web_fetch_tool_result without its web_fetch call before it in the same message",
-        );
+      if (calls.length > 0 && open_call_ids.size === 0 && open_server_call_ids.size === 0) close_exchange();
+    }
+    if (carried) {
+      moved_messages.push(read.message);
+      continue;
+    }
+    const next_message = read_messages.at(index + 1);
+    const run_continues = next_message !== undefined && next_message.assistant_blocks !== null;
+    if (calls.length > 0 && !run_continues) {
+      for (const call_id of open_call_ids) {
+        const result = results_of_calls.get(call_id);
+        // check_fetch_pairs found the result of every call after it, so a call open at the end of its run has its result later in the turn.
+        if (result === undefined) throw new Error(`The web_fetch call "${call_id}" has no result in its turn.`);
+        results.push(result);
+        call_ids_answered_ahead.add(call_id);
       }
-      open_call_ids = open_call_ids.filter((call_id) => call_id !== tool_use_id);
-      result_blocks.push(block.tool_result);
-    } else {
-      if (open_call_ids.length > 0) {
-        throw unmovable_pair(block.field_path, "stands between a web_fetch call and its web_fetch_tool_result");
-      }
-      if (result_blocks.length > 0) close_exchange();
-      assistant_blocks.push(block.block);
+      open_call_ids.clear();
+      close_exchange();
+    }
+    if (calls.length === 0 && gathered_blocks.length > 0) {
+      moved_messages.push({ role: "assistant", content: gathered_blocks });
+      gathered_blocks = [];
     }
   }
-  if (result_blocks.length > 0) close_exchange();
-  else if (assistant_blocks.length > 0) moved_messages.push({ role: "assistant", content: assistant_blocks });
   return moved_messages;
 }
 
-// The tool_use block keeps the call's id and input; the tool name is the custom web_fetch's. The tool_result block holds the text and the error flag the native tool seam gives for the result, so a PDF source becomes its one sentence and nothing of the PDF is kept.
+// One stored message read as far as the move needs it: an object, its role, and its content, a string or an array of blocks. Only the blocks of an assistant message are read further.
+function read_message(value: unknown, field_path: string): Read_message {
+  const message = expect_object(value, field_path);
+  const role = expect_one_of(message.role, message_roles, join_field_path(field_path, "role"));
+  if (typeof message.content === "string") return { message: value as Message_param, assistant_blocks: null };
+  const content_path = join_field_path(field_path, "content");
+  const content = expect_array(message.content, content_path);
+  if (role !== "assistant") return { message: value as Message_param, assistant_blocks: null };
+  return {
+    message: value as Message_param,
+    assistant_blocks: content.map((block, index) => read_assistant_block(block, `${content_path}[${index}]`)),
+  };
+}
+
+// The tool_use block keeps the call's id and input; the tool name is the custom web_fetch's, and a caller the call carried, direct or code_execution, is not kept. The tool_result block holds the text and the error flag the native tool seam gives for the result, so a PDF source becomes its one sentence and nothing of the PDF is kept.
 function read_assistant_block(value: unknown, field_path: string): Read_block {
   const block = expect_object(value, field_path);
   const block_type = expect_string(block.type, join_field_path(field_path, "type"));
@@ -231,7 +359,13 @@ function read_assistant_block(value: unknown, field_path: string): Read_block {
       },
     };
   }
-  return { kind: "other", field_path, block: block as unknown as Content_block };
+  return {
+    kind: "other",
+    block: block as unknown as Content_block,
+    opened_server_call_id: block_type === "server_tool_use" && typeof block.id === "string" ? block.id : null,
+    answered_server_call_id:
+      block_type.endsWith("_tool_result") && typeof block.tool_use_id === "string" ? block.tool_use_id : null,
+  };
 }
 
 // A web_fetch_tool_result block read as far as the native tool seam reads it, so the seam meets no field it cannot read: the error code of a fetch error; the URL, the title and the source type of a fetched page, and the source's text when the source is text.

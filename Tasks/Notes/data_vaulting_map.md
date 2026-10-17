@@ -37,8 +37,10 @@ If a language is ever split, for example Spanish into Peninsular and Mexican Spa
 
 - `conversation_categories`
 - `conversations`
+- `conversations_of_version_1` – a copy store: every conversation the upgrade handler of database version 2 changed, as version 1 stored it; nothing in the app reads it, and the restore checks it with the validator of `conversations` (`documentation/platform/data_and_storage.md`, Database version 2)
 - `custom_styles`
 - `meetings`
+- `meetings_of_version_1` – a copy store: the meeting as version 1 stored it, when the upgrade handler of database version 2 changed it; read as `conversations_of_version_1` is
 - `notebooks`
 - `person_information`
 - `tool_results`
