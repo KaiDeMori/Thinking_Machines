@@ -125,7 +125,7 @@ A build put on the server by hand, with its own version, the Otis version: the s
 
 ## Update
 
-The arrival of a new release in a browser that runs an older one: the client version in the browser is below the version the server announces. When the release changes a stored shape, its upgrade handler moves the stored data with it. "Upgrade" names only that handler, after the IndexedDB API's name for the step.
+The arrival of a new release in a browser that runs an older one: it comes with the next load of the page, since `index.html` is served with `Cache-Control: no-cache` and the built scripts and styles carry hashed file names. When the release raises the database version, the update notice asks once, the Backup is made, and the upgrade handler moves the stored data. "Upgrade" names only that handler, after the IndexedDB API's name for the step.
 
 ## Storage prefix, `otis_dio_`
 

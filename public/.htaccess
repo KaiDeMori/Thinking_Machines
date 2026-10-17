@@ -1,0 +1,9 @@
+# Sends Cache-Control: no-cache for index.html and otis_server_version.json, so a fresh load of the page is the current build.
+
+<Files "index.html">
+  Header set Cache-Control "no-cache"
+</Files>
+
+<Files "otis_server_version.json">
+  Header set Cache-Control "no-cache"
+</Files>
