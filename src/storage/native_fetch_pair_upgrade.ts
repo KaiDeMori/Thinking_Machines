@@ -32,7 +32,7 @@ import {
   type Record_validator,
 } from "./seam/record_validation";
 
-// The upgrade handler of database version 2. Stored turns from before the custom web_fetch hold native fetch pairs, a server_tool_use block with the tool name web_fetch and its web_fetch_tool_result block, and the API rejects their replay beside the custom tool of that tool name (anthropic_experiments/old_transcript_beside_custom_web_fetch/). The handler moves every stored turn of every conversation and of the meeting once, and each native fetch pair becomes a custom fetch pair. In the same pass over each turn, the backfill gives the user message of a turn stored before the message timestamp existed the message timestamp block it would have had (add_missing_message_timestamp_block). The restore of a Backup runs the same move and the same backfill over the archive (move_native_fetch_pairs_of_record).
+// The upgrade handler of database version 2. Stored turns from before the custom web_fetch hold native fetch pairs, a server_tool_use block with the tool name web_fetch and its web_fetch_tool_result block, and the API rejects their replay beside the custom tool of that tool name (anthropic_experiments/old_transcript_beside_custom_web_fetch/). The handler moves every stored turn of every conversation and of the meeting once, and each native fetch pair becomes a custom fetch pair. In the same pass over each turn, the backfill adds the message timestamp block to the user message of every turn stored without it (add_missing_message_timestamp_block). The restore of a Backup runs the same move and the same backfill over the archive (move_native_fetch_pairs_of_record).
 const native_fetch_pair_upgrade_version = 2;
 
 type Message_role = Message_param["role"];

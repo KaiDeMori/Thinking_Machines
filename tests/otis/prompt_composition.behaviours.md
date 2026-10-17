@@ -8,6 +8,16 @@ The behaviours below are the ones `documentation/otis/prompt_composition.md` sta
 - The native tool seam is `interpret_web_fetch_tool_result`.
 - The conversation so far is the one `drive_tool_loop` hands to every dispatch.
 
+## The conversation
+
+- `render_message_timestamp_block(sent_at)` returns `{ type: "text", text }`, where text is `<message_timestamp>YYYY-MM-DDTHH:MM±HH:MM Weekday</message_timestamp>`: the ISO part as before, one space, the weekday, nothing else.
+- Local noon on 2026-10-12 through 2026-10-18 gives Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday, in English whatever the selected language.
+- Day boundary, positive offset: 2026-10-16T23:30Z at +02:00 gives `2026-10-17T01:30+02:00 Saturday`, though it is Friday in UTC.
+- Day boundary, negative offset: 2026-10-17T03:00Z at -07:00 gives `2026-10-16T20:00-07:00 Friday`, though it is Saturday in UTC.
+- `compose_new_user_message` carries the block with the weekday, behind the context window mark when one is passed.
+- `compose_rather_not_say_user_message(label, sent_at)`: the first block is the same block with the weekday, then the label, then the meeting note.
+- `replayed_prefix_from_turns` replays stored turns verbatim: a stored block without a weekday stays without one; only the new user message carries the weekday.
+
 ## Tools per turn
 
 - The conversation turn carries `web_fetch` as a custom tool, and the native `web_fetch` is not in it.

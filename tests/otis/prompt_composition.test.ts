@@ -1,6 +1,10 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
 import type { Navigate } from "@src/app_router";
 import type { Text_tool_result, Tool_result_payload } from "@src/anthropic/anthropic_client_seam";
 import {
@@ -18,6 +22,7 @@ import type {
   Named_tool_union,
   Refusal_stop_details,
   Stop_reason,
+  Text_block_param,
   Tool_use_block,
   Usage,
   Web_fetch_tool_result_block,
@@ -27,13 +32,20 @@ import {
   conversation_history_read_tool_name,
   evaluate_conversation_history_read_tool,
 } from "@src/conversation_history/conversation_history_read_tools";
+import { active_locale_id, current_UI_strings } from "@src/localisation/current_UI_strings";
+import { apply_document_language } from "@src/localisation/document_language";
+import { locale_options, type Locale_id } from "@src/localisation/locale";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import {
+  compose_new_user_message,
   registered_conversation_turn,
+  replayed_prefix_from_turns,
   start_conversation_turn,
   type Conversation_turn_result,
 } from "@src/otis/conversation_turn";
 import { evaluate_flow_stream, flow_stream_tool } from "@src/otis/flow_streaming_tools";
+import { compose_rather_not_say_user_message, render_meeting_note } from "@src/otis/meeting_note";
+import { render_message_timestamp_block } from "@src/otis/message_timestamp";
 import { available_intents, find_intent_by_id, type Intent_id } from "@src/otis/otis_prose_layers";
 import {
   build_online_coupled_bundle,
@@ -52,6 +64,7 @@ import {
 import { render_meet_otis_step } from "@src/pages/onboarding/meet_otis_step";
 import { create_conversation, type Stored_turn } from "@src/storage/conversation_store";
 import { commit_conversation_turn } from "@src/storage/conversation_turn_commit";
+import { write_language } from "@src/storage/preference_store";
 import {
   write_selected_otis_model,
   write_selected_reasoning_effort,
@@ -455,6 +468,56 @@ async function send_meet_otis_message(answers: Scripted_answer[]): Promise<void>
   });
 }
 
+const message_timestamp_module_URL = pathToFileURL(resolve(import.meta.dirname, "../../src/otis/message_timestamp.ts")).href;
+
+interface Rendered_in_time_zone {
+  time_zone: string;
+  blocks: Text_block_param[];
+}
+
+// Inside this Vitest worker thread a TZ set on process.env never reaches Date: the worker's environment is a copy, and Node re-reads the zone only when the process's own environment changes. So the renderer runs in a Node process of its own, started with TZ in its environment before any Date exists in it, and that process reports the zone it ran in beside the blocks.
+function render_in_time_zone(time_zone: string, instants: readonly string[]): Rendered_in_time_zone {
+  const script = [
+    `const { render_message_timestamp_block } = await import(${JSON.stringify(message_timestamp_module_URL)});`,
+    `const blocks = ${JSON.stringify(instants)}.map((instant) => render_message_timestamp_block(new Date(instant)));`,
+    "process.stdout.write(JSON.stringify({ time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, blocks }));",
+  ].join("\n");
+  const child = spawnSync(
+    process.execPath,
+    ["--experimental-strip-types", "--no-warnings", "--input-type=module", "--eval", script],
+    { env: { ...process.env, TZ: time_zone }, encoding: "utf8" },
+  );
+  if (child.status !== 0) throw new Error(`the renderer did not run in ${time_zone}: ${child.stderr || child.error?.message}`);
+  return JSON.parse(child.stdout) as Rendered_in_time_zone;
+}
+
+// The weekday of an instant in UTC, from Intl rather than from the code under test.
+function UTC_weekday_of(instant: string): string {
+  return new Date(instant).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+}
+
+// A block's local date and time and its weekday, without the offset, which is the zone of the machine that runs the test; a text of another shape is returned whole, so the comparison shows it.
+function local_date_time_and_weekday(block: Text_block_param): string {
+  const match = /^<message_timestamp>(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})[+-]\d{2}:\d{2} (\S+)<\/message_timestamp>$/.exec(block.text);
+  return match ? `${match[1]} ${match[2]}` : block.text;
+}
+
+// What the Appearance page does when the person picks a language.
+function select_interface_language(locale_id: Locale_id): void {
+  write_language(locale_id);
+  apply_document_language();
+}
+
+function message_timestamp_texts_of(messages: readonly Message_param[]): string[] {
+  return messages.flatMap((message) =>
+    typeof message.content === "string"
+      ? []
+      : message.content.flatMap((block) =>
+          block.type === "text" && block.text.startsWith("<message_timestamp>") ? [block.text] : [],
+        ),
+  );
+}
+
 beforeEach(() => {
   vi.stubGlobal("indexedDB", new IDBFactory());
   localStorage.clear();
@@ -481,6 +544,158 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   expect(unscripted_urls).toEqual([]);
+});
+
+describe("The conversation", () => {
+  // A Date built from local parts shows its own date, time and weekday in whatever zone the run has; only the offset is the machine's, so it is matched by its shape.
+  const sent_on_Saturday_at_ten = new Date(2026, 9, 17, 10, 0);
+  const block_of_Saturday_at_ten = {
+    type: "text",
+    text: expect.stringMatching(/^<message_timestamp>2026-10-17T10:00[+-]\d{2}:\d{2} Saturday<\/message_timestamp>$/),
+  };
+
+  test('`render_message_timestamp_block(sent_at)` returns `{ type: "text", text }`, where text is `<message_timestamp>YYYY-MM-DDTHH:MM±HH:MM Weekday</message_timestamp>`: the ISO part as before, one space, the weekday, nothing else', () => {
+    // The documented example and the moment of the change in a known zone, to the character; and a Date of this run's zone, built from local parts.
+    expect({
+      in_Berlin: render_in_time_zone("Europe/Berlin", ["2026-10-14T22:19:42.500Z", "2026-10-17T08:00:00Z"]),
+      in_this_run: render_message_timestamp_block(new Date(2026, 9, 15, 0, 19, 42, 500)),
+    }).toStrictEqual({
+      in_Berlin: {
+        time_zone: "Europe/Berlin",
+        blocks: [
+          { type: "text", text: "<message_timestamp>2026-10-15T00:19+02:00 Thursday</message_timestamp>" },
+          { type: "text", text: "<message_timestamp>2026-10-17T10:00+02:00 Saturday</message_timestamp>" },
+        ],
+      },
+      in_this_run: {
+        type: "text",
+        text: expect.stringMatching(/^<message_timestamp>2026-10-15T00:19[+-]\d{2}:\d{2} Thursday<\/message_timestamp>$/),
+      },
+    });
+  });
+
+  test("Local noon on 2026-10-12 through 2026-10-18 gives Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday, in English whatever the selected language", () => {
+    const local_noons = [12, 13, 14, 15, 16, 17, 18].map((day) => new Date(2026, 9, day, 12, 0));
+    const seven_English_weekdays = [
+      "2026-10-12T12:00 Monday",
+      "2026-10-13T12:00 Tuesday",
+      "2026-10-14T12:00 Wednesday",
+      "2026-10-15T12:00 Thursday",
+      "2026-10-16T12:00 Friday",
+      "2026-10-17T12:00 Saturday",
+      "2026-10-18T12:00 Sunday",
+    ];
+    const document_language = document.documentElement.lang;
+    try {
+      const rendered_per_language = locale_options.map(({ id }) => {
+        select_interface_language(id);
+        return {
+          selected_language: active_locale_id(),
+          rendered: local_noons.map((sent_at) => local_date_time_and_weekday(render_message_timestamp_block(sent_at))),
+        };
+      });
+      expect(rendered_per_language).toEqual([
+        { selected_language: "english", rendered: seven_English_weekdays },
+        { selected_language: "deutsch", rendered: seven_English_weekdays },
+        { selected_language: "espanol", rendered: seven_English_weekdays },
+      ]);
+    } finally {
+      document.documentElement.lang = document_language;
+    }
+  });
+
+  test("Day boundary, positive offset: 2026-10-16T23:30Z at +02:00 gives `2026-10-17T01:30+02:00 Saturday`, though it is Friday in UTC", () => {
+    const instant = "2026-10-16T23:30:00Z";
+    expect({ ...render_in_time_zone("Europe/Berlin", [instant]), UTC_weekday: UTC_weekday_of(instant) }).toEqual({
+      time_zone: "Europe/Berlin",
+      blocks: [{ type: "text", text: "<message_timestamp>2026-10-17T01:30+02:00 Saturday</message_timestamp>" }],
+      UTC_weekday: "Friday",
+    });
+  });
+
+  test("Day boundary, negative offset: 2026-10-17T03:00Z at -07:00 gives `2026-10-16T20:00-07:00 Friday`, though it is Saturday in UTC", () => {
+    const instant = "2026-10-17T03:00:00Z";
+    expect({ ...render_in_time_zone("America/Los_Angeles", [instant]), UTC_weekday: UTC_weekday_of(instant) }).toEqual({
+      time_zone: "America/Los_Angeles",
+      blocks: [{ type: "text", text: "<message_timestamp>2026-10-16T20:00-07:00 Friday</message_timestamp>" }],
+      UTC_weekday: "Saturday",
+    });
+  });
+
+  test("`compose_new_user_message` carries the block with the weekday, behind the context window mark when one is passed", () => {
+    const prompt_block = { type: "text", text: "A question." };
+    expect({
+      without_a_mark: compose_new_user_message("A question.", sent_on_Saturday_at_ten),
+      with_noon: compose_new_user_message("A question.", sent_on_Saturday_at_ten, "noon"),
+      with_dusk: compose_new_user_message("A question.", sent_on_Saturday_at_ten, "dusk"),
+    }).toEqual({
+      without_a_mark: { role: "user", content: [block_of_Saturday_at_ten, prompt_block] },
+      with_noon: {
+        role: "user",
+        content: [{ type: "text", text: "<context_window>noon</context_window>" }, block_of_Saturday_at_ten, prompt_block],
+      },
+      with_dusk: {
+        role: "user",
+        content: [{ type: "text", text: "<context_window>dusk</context_window>" }, block_of_Saturday_at_ten, prompt_block],
+      },
+    });
+  });
+
+  test("`compose_rather_not_say_user_message(label, sent_at)`: the first block is the same block with the weekday, then the label, then the meeting note", () => {
+    const label = current_UI_strings().onboarding.meet_otis.rather_not_say_button;
+    expect(compose_rather_not_say_user_message(label, sent_on_Saturday_at_ten)).toEqual({
+      role: "user",
+      content: [block_of_Saturday_at_ten, { type: "text", text: label }, { type: "text", text: render_meeting_note() }],
+    });
+  });
+
+  test("`replayed_prefix_from_turns` replays stored turns verbatim: a stored block without a weekday stays without one; only the new user message carries the weekday", async () => {
+    const stored_turn = (position: string, message_timestamp: string, created_at: string): Stored_turn => ({
+      turn_id: `turn_${position}`,
+      intent_id: "discuss",
+      user_prompt: `The ${position} question.`,
+      turn_status: "complete",
+      created_at,
+      messages: [
+        { role: "user", content: [{ type: "text", text: message_timestamp }, { type: "text", text: `The ${position} question.` }] },
+        { role: "assistant", content: [{ type: "text", text: `The ${position} reply.` }] },
+      ],
+      message_id: `msg_${position}`,
+    });
+    const first_turn = stored_turn("first", "<message_timestamp>2026-10-15T00:19+02:00</message_timestamp>", "2026-10-14T22:19:00.000Z");
+    const second_turn = stored_turn("second", "<message_timestamp>2026-10-15T09:30+02:00</message_timestamp>", "2026-10-15T07:30:00.000Z");
+    const stored_messages = [...first_turn.messages, ...second_turn.messages];
+    const conversation_id = next_conversation_id();
+    const intent = find_intent_by_id("discuss");
+    if (!intent) throw new Error("no intent with the id discuss");
+    await create_conversation({ conversation_id, intent_id: intent.intent_id, conversation_opening: render_conversation_opening() });
+    for (const turn of [first_turn, second_turn]) {
+      await commit_conversation_turn({ conversation_id, turn, tool_results: [], staged_steps: [] });
+    }
+    queue_answers(answer_message());
+    start_conversation_turn({ api_key: turn_API_key, conversation_id, intent, user_prompt: "A question." });
+    const registered = registered_conversation_turn(conversation_id);
+    if (!registered) throw new Error("the conversation turn was not registered");
+    const result = await registered.result;
+    const request_messages = sent_message_body().messages;
+    expect({
+      result: result.kind,
+      replayed_prefix: replayed_prefix_from_turns([first_turn, second_turn]),
+      replayed_in_the_request: request_messages.slice(1, 1 + stored_messages.length),
+      message_timestamps_in_the_request: message_timestamp_texts_of(request_messages),
+    }).toEqual({
+      result: "reply_ready",
+      replayed_prefix: stored_messages,
+      replayed_in_the_request: stored_messages,
+      message_timestamps_in_the_request: [
+        "<message_timestamp>2026-10-15T00:19+02:00</message_timestamp>",
+        "<message_timestamp>2026-10-15T09:30+02:00</message_timestamp>",
+        expect.stringMatching(
+          /^<message_timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}[+-]\d{2}:\d{2} (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)<\/message_timestamp>$/,
+        ),
+      ],
+    });
+  });
 });
 
 describe("Tools per turn", () => {
