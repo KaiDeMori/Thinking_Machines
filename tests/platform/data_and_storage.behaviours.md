@@ -76,6 +76,18 @@ The behaviours below are the ones `documentation/platform/data_and_storage.md` s
 - The validators read a copy store with the validator of its own store.
 - The Backup takes the copy stores as it takes every object store.
 - The move leaves a turn's reply text as it is.
+- No block: it comes first, `[block, text]`.
+- A context window mark: the block comes second, `[mark, block, text]`.
+- The block present, first or second: the turn is unchanged byte for byte, and the function returns the value it was given.
+- A rather-not-say meeting turn `[label, note]` becomes `[block, label, note]`.
+- A tool_result user message is the same object afterwards.
+- An unreadable `created_at` halts with `The field "turns[i].created_at" of the conversation "<id>" is not a readable time (received "…")`, or "of the meeting". Nothing is written, copy stores included. The halt also happens when that turn has the block.
+- For a record changed by the backfill alone, the copy store holds the original.
+- The restore backfills conversations and the meeting. An unreadable `created_at` refuses the archive.
+- A record changed by both the move and the backfill is put once into its store and once into its copy store.
+- A user message whose content is a string is left as it is.
+- Pin the time zone: 2026-10-16T23:30Z in Europe/Berlin gives `2026-10-17T01:30+02:00 Saturday`.
+- A turn whose `created_at` is not a readable time halts the update; the halt names the record and the turn as a halt of the move does, with the field path of the `created_at`, and nothing is written.
 
 ## Restoring an Otis 1 Backup
 
