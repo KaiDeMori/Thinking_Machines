@@ -24,7 +24,7 @@ import {
   type Font_category,
 } from "../fonts/font_catalog";
 import { render_markdown_to_safe_html } from "../markdown/render_markdown";
-import example_markdown from "../../example_text.md?raw";
+import example_markdown from "./example_text.md?raw";
 
 export function build_appearance_controls(): HTMLElement {
   const container = document.createElement("div");
