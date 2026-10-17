@@ -23,6 +23,13 @@ The behaviours below are the ones `documentation/experience/cloud_worlds.md` sta
 
 - `settings` is the world's flat settings object, stored opaque.
 - Shipped styles are not stored.
+- Delete takes two clicks with a quiet second between them: a double-click turns it into Confirm delete and deletes nothing.
+- The first click turns Delete into Confirm delete, and every click in the next second is ignored.
+- A click after the quiet second deletes the style.
+- Save glows in the quiet second and not after it.
+- Without a click after the quiet second, Confirm delete turns back into Delete five seconds after the first click, and the next click turns it into Confirm delete again.
+- Cancel, Escape and a backdrop click cancel while Delete reads Confirm delete, and nothing changes five seconds after the first click.
+- Reroll, a change of the display name and a change of the shelf hotkey each turn Confirm delete back into Delete, and Save stops glowing.
 - A world runs under a style context, shipped or a custom style's id.
 
 ## The performance hint and the WebGL notice

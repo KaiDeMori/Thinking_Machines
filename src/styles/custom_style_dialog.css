@@ -133,3 +133,10 @@
   border-color: #cfd5cf;
   cursor: default;
 }
+
+/* For the quiet second after Delete arms, Save, the button that keeps the style, glows; a disabled
+   Save keeps its disabled look. */
+.custom-style-dialog__actions .custom-style-dialog__save.glowing:not(:disabled) {
+  filter: brightness(1.3);
+  box-shadow: 0 0 10px 3px rgba(31, 122, 52, 0.75);
+}

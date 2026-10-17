@@ -25,6 +25,10 @@ export type Custom_style_dialog_result =
 
 const name_placeholder = "<Title>";
 
+// Both durations start at the click that arms Delete: for the quiet second Delete ignores every click while Save glows, and at the end of the arming window an unconfirmed Delete disarms on its own.
+const delete_quiet_milliseconds = 1000;
+const delete_arming_window_milliseconds = 5000;
+
 type Hotkey_field_action = { kind: "replace"; character: string } | { kind: "clear" };
 
 // The field records a key press rather than taking typed text: every single character replaces what it holds, so a new key never waits for the old one to be deleted. Named keys such as Tab, Enter, and Escape keep their own behaviour.
@@ -133,6 +137,8 @@ export function open_custom_style_dialog(
     let seed = random_seed();
     let settled = false;
     let delete_confirming = false;
+    let delete_quiet_timer: ReturnType<typeof setTimeout> | null = null;
+    let delete_arming_window_timer: ReturnType<typeof setTimeout> | null = null;
 
     function repaint(): void {
       if (!scratch_context || !preview_context) return;
@@ -157,8 +163,22 @@ export function open_custom_style_dialog(
       save_button.disabled = name_input.value.trim() === "" || is_rejection(hotkey_verdict());
     }
 
+    function end_delete_quiet(): void {
+      if (delete_quiet_timer !== null) clearTimeout(delete_quiet_timer);
+      delete_quiet_timer = null;
+      save_button.classList.remove("glowing");
+    }
+
+    // Every path that disarms Delete, and closing the dialog, clears both timers, so no timer outlives the armed state or fires on a closed dialog.
+    function clear_delete_timers(): void {
+      end_delete_quiet();
+      if (delete_arming_window_timer !== null) clearTimeout(delete_arming_window_timer);
+      delete_arming_window_timer = null;
+    }
+
     function reset_delete_confirm(): void {
       if (!delete_button || !delete_confirming) return;
+      clear_delete_timers();
       delete_confirming = false;
       delete_button.dataset.confirming = "false";
       delete_button.textContent = "Delete";
@@ -167,6 +187,7 @@ export function open_custom_style_dialog(
     function settle(result: Custom_style_dialog_result): void {
       if (settled) return;
       settled = true;
+      clear_delete_timers();
       if (dialog.open) dialog.close();
       dialog.remove();
       scratch.remove();
@@ -215,8 +236,13 @@ export function open_custom_style_dialog(
         delete_confirming = true;
         delete_button.dataset.confirming = "true";
         delete_button.textContent = "Confirm delete";
+        save_button.classList.add("glowing");
+        delete_quiet_timer = setTimeout(end_delete_quiet, delete_quiet_milliseconds);
+        delete_arming_window_timer = setTimeout(reset_delete_confirm, delete_arming_window_milliseconds);
         return;
       }
+      // The quiet second ignores every click, a press of Enter or Space included, so no hurried hand confirms what it has just armed.
+      if (delete_quiet_timer !== null) return;
       settle({ action: "delete" });
     });
 

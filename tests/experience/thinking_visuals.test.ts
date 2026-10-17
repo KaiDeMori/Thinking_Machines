@@ -37,6 +37,7 @@ afterEach(() => {
   for (const visual of running_visuals.splice(0)) visual.dispose();
   document.body.replaceChildren();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 interface Cloud_world {
@@ -146,6 +147,14 @@ function type_name(dialog: HTMLElement, name: string): void {
 
 function press_hotkey_key(dialog: HTMLElement, key: string): void {
   dialog_part<HTMLInputElement>(dialog, "hotkey").dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+}
+
+// The quiet second of Delete, as `documentation/experience/cloud_worlds.md` states it: the dialog's module keeps its constant to itself.
+const delete_quiet_milliseconds = 1000;
+
+// Only setTimeout and clearTimeout are faked, the calls Delete's timers run on: fake-indexeddb keeps scheduling on the real setImmediate, and vi.waitFor polls on real timers, moving the fake clock on by its interval at each check.
+function fake_the_timeouts(): void {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 }
 
 async function read_stored_style_records(): Promise<Array<Record<string, unknown>>> {
@@ -333,7 +342,9 @@ describe("The panels", () => {
 
       click_panel_button(world, "actions", "Update");
       const delete_button = dialog_part<HTMLButtonElement>(dialog_of(world)!, "delete");
+      fake_the_timeouts();
       delete_button.click();
+      vi.advanceTimersByTime(delete_quiet_milliseconds);
       delete_button.click();
       await vi.waitFor(() => expect(update_is_hidden()).toBe(true));
       expect(all_custom_styles()).toHaveLength(0);
@@ -363,9 +374,11 @@ describe("Custom styles", () => {
   test("The dialog opened by Update deletes the style.", async () => {
     const { world, dialog } = await open_the_update_dialog("Evening");
     const delete_button = dialog_part<HTMLButtonElement>(dialog, "delete");
+    fake_the_timeouts();
     delete_button.click();
     const asks_for_confirmation = delete_button.dataset.confirming === "true";
     const styles_while_confirming = all_custom_styles().length;
+    vi.advanceTimersByTime(delete_quiet_milliseconds);
     delete_button.click();
     await vi.waitFor(() => expect(all_custom_styles()).toHaveLength(0));
     expect({

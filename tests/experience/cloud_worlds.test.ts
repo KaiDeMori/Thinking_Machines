@@ -325,6 +325,7 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("The frame loop", () => {
@@ -389,6 +390,88 @@ function open_actions_button(mounted: Mounted_world, label_start: string): HTMLB
   return find_button(panel_of(mounted, "actions"), label_start);
 }
 
+// The quiet second and the five seconds of Delete, as `documentation/experience/cloud_worlds.md` states them: the dialog's module keeps its two constants to itself.
+const delete_quiet_milliseconds = 1000;
+const delete_arming_window_milliseconds = 5000;
+
+// Only setTimeout and clearTimeout are faked, the calls Delete's timers run on: fake-indexeddb keeps scheduling on the real setImmediate, and vi.waitFor polls on real timers, moving the fake clock on by its interval at each check.
+function fake_the_timeouts(): void {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+}
+
+// jsdom fires the select event of the display name field, selected as the dialog opens, through a timeout of its own, so the timers of Delete are the ones added after the dialog opens.
+function count_timers_added_from_now(): () => number {
+  const timers_pending_now = vi.getTimerCount();
+  return () => vi.getTimerCount() - timers_pending_now;
+}
+
+// A click carries its count in `detail`: 1 for a single click, 2 for the second click of a double-click, 0 for a press of Enter or Space, which is also what jsdom's click() sends.
+function click_with_count(target: HTMLElement, click_count: number): void {
+  target.dispatchEvent(new MouseEvent("click", { detail: click_count, bubbles: true }));
+}
+
+function double_click(target: HTMLElement): void {
+  click_with_count(target, 1);
+  click_with_count(target, 2);
+}
+
+interface Update_dialog {
+  mounted: Mounted_world;
+  dialog: HTMLDialogElement;
+  delete_button: HTMLButtonElement;
+  save_button: HTMLButtonElement;
+}
+
+async function open_the_update_dialog(): Promise<Update_dialog> {
+  const dusk = await save_style({ display_name: "Dusk" });
+  const mounted = mount_world_for_saved_style(dusk);
+  press_key("c");
+  open_actions_button(mounted, "Update").click();
+  const dialog = must_find<HTMLDialogElement>(mounted.shadow_root, "dialog.custom-style-dialog");
+  return { mounted, dialog, delete_button: find_button(dialog, "Delete"), save_button: find_button(dialog, "Save") };
+}
+
+function dialog_is_open(mounted: Mounted_world): boolean {
+  return mounted.shadow_root.querySelector("dialog.custom-style-dialog") !== null;
+}
+
+interface Delete_and_save_state {
+  delete_caption: string | null;
+  delete_confirming: string | undefined;
+  save_glows: boolean;
+}
+
+// Save glows by the class `glowing`, and only while it is enabled, as `src/styles/custom_style_dialog.css` draws it.
+function delete_and_save_state(update_dialog: Update_dialog): Delete_and_save_state {
+  const { delete_button, save_button } = update_dialog;
+  return {
+    delete_caption: delete_button.textContent,
+    delete_confirming: delete_button.dataset.confirming,
+    save_glows: save_button.classList.contains("glowing") && !save_button.disabled,
+  };
+}
+
+const ways_to_cancel: ReadonlyArray<{ way: string; cancel: (dialog: HTMLDialogElement) => void }> = [
+  { way: "Cancel", cancel: (dialog) => find_button(dialog, "Cancel").click() },
+  // jsdom does not turn the Escape key into the dialog's cancel event, as a browser does, so the test fires that event.
+  { way: "Escape", cancel: (dialog) => dialog.dispatchEvent(new Event("cancel", { cancelable: true })) },
+  { way: "a backdrop click", cancel: (dialog) => click_with_count(dialog, 1) },
+];
+
+const ways_to_turn_confirm_delete_back: ReadonlyArray<{ way: string; act: (dialog: HTMLDialogElement) => void }> = [
+  { way: "Reroll", act: (dialog) => find_button(dialog, "Reroll").click() },
+  {
+    way: "a change of the display name",
+    act: (dialog) => {
+      const name_input = must_find<HTMLInputElement>(dialog, ".custom-style-dialog__name");
+      name_input.value = "Dusk at sea";
+      name_input.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+  },
+  // `d` belongs to no shipped button, so Save stays enabled.
+  { way: "a change of the shelf hotkey", act: (dialog) => press_key("d", must_find(dialog, ".custom-style-dialog__hotkey")) },
+];
+
 describe("Custom styles", () => {
   test("`settings` is the world's flat settings object, stored opaque.", async () => {
     const unrecognised_settings = {
@@ -410,6 +493,181 @@ describe("Custom styles", () => {
     expect(stored_after_boot).toBe(0);
     expect(await stored_custom_style_count()).toBe(1);
   });
+
+  test("Delete takes two clicks with a quiet second between them: a double-click turns it into Confirm delete and deletes nothing.", async () => {
+    fake_the_timeouts();
+    const update_dialog = await open_the_update_dialog();
+    double_click(update_dialog.delete_button);
+
+    expect({
+      after_the_double_click: delete_and_save_state(update_dialog),
+      dialog_open: dialog_is_open(update_dialog.mounted),
+      stored_styles: await stored_custom_style_count(),
+    }).toEqual({
+      after_the_double_click: { delete_caption: "Confirm delete", delete_confirming: "true", save_glows: true },
+      dialog_open: true,
+      stored_styles: 1,
+    });
+  });
+
+  test("The first click turns Delete into Confirm delete, and every click in the next second is ignored.", async () => {
+    fake_the_timeouts();
+    const update_dialog = await open_the_update_dialog();
+    click_with_count(update_dialog.delete_button, 1);
+    click_with_count(update_dialog.delete_button, 0);
+    const after_a_click_counted_0_at_once = delete_and_save_state(update_dialog);
+    vi.advanceTimersByTime(delete_quiet_milliseconds - 1);
+    click_with_count(update_dialog.delete_button, 1);
+    const after_a_click_counted_1_in_the_last_millisecond = delete_and_save_state(update_dialog);
+
+    expect({
+      after_a_click_counted_0_at_once,
+      after_a_click_counted_1_in_the_last_millisecond,
+      dialog_open: dialog_is_open(update_dialog.mounted),
+      stored_styles: await stored_custom_style_count(),
+    }).toEqual({
+      after_a_click_counted_0_at_once: { delete_caption: "Confirm delete", delete_confirming: "true", save_glows: true },
+      after_a_click_counted_1_in_the_last_millisecond: { delete_caption: "Confirm delete", delete_confirming: "true", save_glows: true },
+      dialog_open: true,
+      stored_styles: 1,
+    });
+  });
+
+  // The moment is part of the compared value, so that a failure names the moment that broke.
+  test.each([delete_quiet_milliseconds, delete_arming_window_milliseconds - 1])(
+    "A click after the quiet second deletes the style.",
+    async (milliseconds_after_the_first_click) => {
+      fake_the_timeouts();
+      const update_dialog = await open_the_update_dialog();
+      click_with_count(update_dialog.delete_button, 1);
+      vi.advanceTimersByTime(milliseconds_after_the_first_click);
+      click_with_count(update_dialog.delete_button, 1);
+
+      await vi.waitFor(async () =>
+        expect({
+          milliseconds_after_the_first_click,
+          dialog_open: dialog_is_open(update_dialog.mounted),
+          stored_styles: await stored_custom_style_count(),
+        }).toEqual({ milliseconds_after_the_first_click, dialog_open: false, stored_styles: 0 }),
+      );
+    },
+  );
+
+  test("Save glows in the quiet second and not after it.", async () => {
+    fake_the_timeouts();
+    const update_dialog = await open_the_update_dialog();
+    const save_glows = (): boolean => delete_and_save_state(update_dialog).save_glows;
+    const before_the_first_click = save_glows();
+    click_with_count(update_dialog.delete_button, 1);
+    const right_after_the_first_click = save_glows();
+    vi.advanceTimersByTime(delete_quiet_milliseconds - 1);
+    const in_the_last_millisecond_of_the_second = save_glows();
+    vi.advanceTimersByTime(1);
+
+    expect({
+      before_the_first_click,
+      right_after_the_first_click,
+      in_the_last_millisecond_of_the_second,
+      after_the_second: save_glows(),
+    }).toEqual({
+      before_the_first_click: false,
+      right_after_the_first_click: true,
+      in_the_last_millisecond_of_the_second: true,
+      after_the_second: false,
+    });
+  });
+
+  test("Without a click after the quiet second, Confirm delete turns back into Delete five seconds after the first click, and the next click turns it into Confirm delete again.", async () => {
+    fake_the_timeouts();
+    const update_dialog = await open_the_update_dialog();
+    click_with_count(update_dialog.delete_button, 1);
+    vi.advanceTimersByTime(delete_arming_window_milliseconds - 1);
+    const in_the_last_millisecond = delete_and_save_state(update_dialog);
+    vi.advanceTimersByTime(1);
+    const after_five_seconds = delete_and_save_state(update_dialog);
+    click_with_count(update_dialog.delete_button, 1);
+
+    expect({
+      in_the_last_millisecond,
+      after_five_seconds,
+      after_the_next_click: delete_and_save_state(update_dialog),
+      dialog_open: dialog_is_open(update_dialog.mounted),
+      stored_styles: await stored_custom_style_count(),
+    }).toEqual({
+      in_the_last_millisecond: { delete_caption: "Confirm delete", delete_confirming: "true", save_glows: false },
+      after_five_seconds: { delete_caption: "Delete", delete_confirming: "false", save_glows: false },
+      after_the_next_click: { delete_caption: "Confirm delete", delete_confirming: "true", save_glows: true },
+      dialog_open: true,
+      stored_styles: 1,
+    });
+  });
+
+  // The way is part of the compared value, so that a failure names the way that broke.
+  test.each(ways_to_cancel)(
+    "Cancel, Escape and a backdrop click cancel while Delete reads Confirm delete, and nothing changes five seconds after the first click.",
+    async ({ way, cancel }) => {
+      fake_the_timeouts();
+      const update_dialog = await open_the_update_dialog();
+      const timers_added = count_timers_added_from_now();
+      click_with_count(update_dialog.delete_button, 1);
+      const delete_holds_timers_while_armed = timers_added() > 0;
+      cancel(update_dialog.dialog);
+      const timers_left_after_cancelling = timers_added();
+      const right_after_cancelling = delete_and_save_state(update_dialog);
+      vi.advanceTimersByTime(delete_arming_window_milliseconds);
+
+      expect({
+        way,
+        delete_holds_timers_while_armed,
+        timers_left_after_cancelling,
+        five_seconds_after_the_first_click: delete_and_save_state(update_dialog),
+        dialog_open: dialog_is_open(update_dialog.mounted),
+        stored_styles: await stored_custom_style_count(),
+      }).toEqual({
+        way,
+        delete_holds_timers_while_armed: true,
+        timers_left_after_cancelling: 0,
+        five_seconds_after_the_first_click: right_after_cancelling,
+        dialog_open: false,
+        stored_styles: 1,
+      });
+    },
+  );
+
+  // The way is part of the compared value, so that a failure names the way that broke.
+  test.each(ways_to_turn_confirm_delete_back)(
+    "Reroll, a change of the display name and a change of the shelf hotkey each turn Confirm delete back into Delete, and Save stops glowing.",
+    async ({ way, act }) => {
+      fake_the_timeouts();
+      const update_dialog = await open_the_update_dialog();
+      const timers_added = count_timers_added_from_now();
+      click_with_count(update_dialog.delete_button, 1);
+      const after_the_first_click = delete_and_save_state(update_dialog);
+      act(update_dialog.dialog);
+      const turned_back = delete_and_save_state(update_dialog);
+      const timers_left_after_turning_back = timers_added();
+      vi.advanceTimersByTime(delete_quiet_milliseconds);
+      click_with_count(update_dialog.delete_button, 1);
+
+      expect({
+        way,
+        after_the_first_click,
+        turned_back,
+        timers_left_after_turning_back,
+        after_the_next_click: delete_and_save_state(update_dialog),
+        dialog_open: dialog_is_open(update_dialog.mounted),
+        stored_styles: await stored_custom_style_count(),
+      }).toEqual({
+        way,
+        after_the_first_click: { delete_caption: "Confirm delete", delete_confirming: "true", save_glows: true },
+        turned_back: { delete_caption: "Delete", delete_confirming: "false", save_glows: false },
+        timers_left_after_turning_back: 0,
+        after_the_next_click: { delete_caption: "Confirm delete", delete_confirming: "true", save_glows: true },
+        dialog_open: true,
+        stored_styles: 1,
+      });
+    },
+  );
 
   test("A world runs under a style context, shipped or a custom style's id.", async () => {
     await save_style({ display_name: "Dawn" });
