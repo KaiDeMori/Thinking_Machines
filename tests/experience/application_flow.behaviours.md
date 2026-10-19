@@ -9,8 +9,10 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 ## The pages and the router
 
 - While no personal data is stored (`Terminology.md`, Personal data), the technical configuration also offers Restore a backup, so a fresh install can be restored before any API key is entered.
+- While personal data is stored, the technical configuration is shown without the Restore a backup offer.
 - A completed restore on the technical configuration reloads the page.
 - The check for stored personal data is `is_any_personal_data_stored`, which looks for emptiness only.
+- The technical configuration appears once `is_any_personal_data_stored` has answered.
 - When `is_any_personal_data_stored` fails, the technical configuration is shown without the Restore a backup offer.
 - Nothing on What Otis keeps writes: the notebook and the person information are exactly as stored after folding, Show me and leaving through Home.
 - A lower version shows the update notice: heading, storage line, release words, backup line, in the interface language.

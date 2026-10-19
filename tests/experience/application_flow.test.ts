@@ -535,6 +535,19 @@ describe("The pages and the router", () => {
     }).toEqual({ heading: true, restore_button: true });
   });
 
+  test("While personal data is stored, the technical configuration is shown without the Restore a backup offer", async () => {
+    vi.mocked(is_any_personal_data_stored).mockResolvedValueOnce(true);
+
+    const { mount_point } = await render_technical_config();
+
+    expect({
+      page_is_shown: page_of_route_is_shown({ name: "technical_config" }, mount_point),
+      offers_restore: Array.from(mount_point.querySelectorAll("button")).some(
+        (button) => button.textContent === UI_text().backup_restore.restore_from_file,
+      ),
+    }).toEqual({ page_is_shown: true, offers_restore: false });
+  });
+
   test("A completed restore on the technical configuration reloads the page", async () => {
     await store_conversation({ turns: [{ user_prompt: "A question worth keeping.", reply_text: "A reply worth keeping." }] });
     const backup_bytes = await build_backup_archive(
@@ -564,6 +577,35 @@ describe("The pages and the router", () => {
     localStorage.setItem("otis_dio_folded_categories", "{ this is not JSON");
 
     expect(await is_any_personal_data_stored()).toBe(true);
+  });
+
+  test("The technical configuration appears once `is_any_personal_data_stored` has answered", async () => {
+    // The check is held pending until the test answers it, so the page can be looked at while it waits.
+    let answer_the_check: (personal_data_is_stored: boolean) => void = () => {};
+    vi.mocked(is_any_personal_data_stored).mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        answer_the_check = resolve;
+      }),
+    );
+    const mount_point = create_mount_point();
+    render_technical_config_page(mount_point, vi.fn<Navigate>());
+    const parts_shown = () => ({
+      heading: mount_point.querySelector("h1") !== null,
+      restore_button: Array.from(mount_point.querySelectorAll("button")).some(
+        (button) => button.textContent === UI_text().backup_restore.restore_from_file,
+      ),
+    });
+
+    // The page gets the time to render whatever it renders before the check has answered.
+    await let_pending_work_finish();
+    const while_pending = parts_shown();
+    answer_the_check(false);
+    await until(() => page_of_route_is_shown({ name: "technical_config" }, mount_point), "the technical configuration has rendered");
+
+    expect({ while_pending, once_answered: parts_shown() }).toEqual({
+      while_pending: { heading: false, restore_button: false },
+      once_answered: { heading: true, restore_button: true },
+    });
   });
 
   test("When `is_any_personal_data_stored` fails, the technical configuration is shown without the Restore a backup offer", async () => {
