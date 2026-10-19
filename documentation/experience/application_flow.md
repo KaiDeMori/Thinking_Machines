@@ -10,8 +10,9 @@ flowchart TD
     RAISED -- "No" --> HASKEY{"API key stored?"}
     RAISED -- "Yes" --> UPDATE["Update notice — Now: the Backup as a download, then the open at the version of this build"]
     UPDATE --> HASKEY
-    HASKEY -- "No — first startup" --> TECH["Technical configuration"]
-    TECH --> PRELOAD["Preload"]
+    HASKEY -- "No — first startup" --> KEY["API key page"]
+    KEY --> PRELOAD["Preload"]
+    TECH["Technical configuration"] --> PRELOAD
     PRELOAD -- "the initial route" --> DONE
     TECH -. "Restore a backup → reload" .-> OPEN
     HASKEY -- "Yes" --> DONE{"Onboarding complete?"}
@@ -42,18 +43,19 @@ flowchart TD
 
 Source folders: `src/`, `src/pages/`.
 
-The router holds the route union and `create_navigate`, which applies the theme, the font and the document language, then renders one page into the mount point. The routes are `technical_config`, `preload`, `onboarding` with its step, `home`, `config_hub`, `appearance`, `reread_intro`, `backup_restore`, `conversation_start` and `conversation`. The router resets the viewport to the top on every navigation.
+The router holds the route union and `create_navigate`, which applies the theme, the font and the document language, then renders one page into the mount point. The routes are `API_key`, `technical_config`, `preload`, `onboarding` with its step, `home`, `config_hub`, `appearance`, `reread_intro`, `backup_restore`, `conversation_start` and `conversation`. The router resets the viewport to the top on every navigation.
 
 On boot, before the router starts, the version check, `pass_database_version_check` in `src/database_version_check.ts`, compares the version of the personal data database with `database_version` (`documentation/platform/data_and_storage.md`, The order of events at a version raise). No database, the same version, and a version above it let the start go on at once. A version below it shows the update notice in the mount point, in the interface language: a heading, a line saying that this version of Otis changes how it stores what it keeps, the release's own words, and a line saying that a backup comes first and goes to the browser as a download. The notice holds one action, the forward step "Now", and no other: no Home, no Configuration, no cancel. "Now" makes the Backup the Backup page makes and then opens the database at the version of this build, and the start goes on as any start does. A Backup that fails ends the start at the storage failure notice.
 
-Once the version check lets the start go on, `determine_initial_route` decides the entry: no API key stored, the technical configuration; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home.
+Once the version check lets the start go on, `determine_initial_route` decides the entry: no API key stored, the API key page; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home.
 
 Every page is one `render_*` function in its own file. The pages:
 
 - **Home** — the landing once the app is set up: the shelf of previous conversations, the Start new conversation button, and Configuration. Home is the only place a conversation is started or continued. The shelf is described with the conversation history.
 - **Configuration hub** — leads to Appearance (language, theme, visual representation, fonts, text size), Technical configuration, Backup and restore, What Otis keeps, the re-read of the welcome text, the Manual, which opens the rendered `Otis_Manual.html` in a new tab and is the one entry that leaves the app, and the Diagnostics log.
 - **What Otis keeps** — the read-only view of the notebook and the person information, read through the stores: the notebook's pages as folds, one per title, closed on every render; the person information as one fold that opens on a warning and shows the text on Show me. Nothing on the page writes.
-- **Technical configuration** — per install: the API key field and its connection test. The same page serves at first startup and after a confirmed-invalid API key was removed, when it shows the removal notice under the empty field. After a successful test, a page opened without a stored API key runs the preload and enters at the initial route; a page opened with one returns to the Configuration hub. While no personal data is stored (`Terminology.md`, Personal data), the page also offers Restore a backup, so a fresh install can be restored before any API key is entered; a completed restore reloads the page. The check is `is_any_personal_data_stored`, which looks for emptiness only; the page appears once the check has answered, and a failed check shows it without the offer. A hidden Model section opens with `Ctrl+Shift+L` on this page. The page's last line names the Otis version, `otis_client_version_VQXZKJ` in `src/otis_version/otis_client_version.ts`, the one place the version is written.
+- **Technical configuration** — per install: the API key field and its connection test. The page shows the removal notice under the empty field after a confirmed-invalid API key was removed. After a successful test, a page opened without a stored API key runs the preload and enters at the initial route; a page opened with one returns to the Configuration hub. While no personal data is stored (`Terminology.md`, Personal data), the page also offers Restore a backup; a completed restore reloads the page. The check is `is_any_personal_data_stored`, which looks for emptiness only; the page appears once the check has answered, and a failed check shows it without the offer. A hidden Model section opens with `Ctrl+Shift+L` on this page. The page's last line names the Otis version, `otis_client_version_VQXZKJ` in `src/otis_version/otis_client_version.ts`, the one place the version is written.
+- **API key page** — the entry while no API key is stored, so the first page of a fresh browser: the heading "Your API key" and the technical configuration's API key field and connection test, one control both pages compose (`create_API_key_field`), and nothing else: no Model section, no Restore a backup, no fixed actions. A start after a confirmed-invalid API key was removed enters here as well, and the page shows the removal notice under the empty field. After a successful test, the page runs the preload and enters at the initial route.
 - **Preload** — a transient first-startup screen, shown after the connection test, that warms the bundled fonts and decodes the visual representations' mugshots before the initial route is entered.
 - **Conversation start** and **Conversation** — their own chapters below.
 
@@ -65,7 +67,7 @@ Every button is one of two kinds. A fixed action is one of the app's own verbs: 
 
 The router mounts the fixed actions before each page renders, so a page's own actions never outlive the page. Their positions:
 
-- top-left — **Home**, on every page except Home, onboarding and preload, and on the technical configuration only while the onboarding completion flag is set, so a person inside onboarding reaches Home only through the meeting's forward step. From Conversation start and the Conversation it also clears the active conversation's id; the unsent prompt stays with its conversation.
+- top-left — **Home**, on every page except Home, onboarding, preload and the API key page, and on the technical configuration only while the onboarding completion flag is set, so a person inside onboarding reaches Home only through the meeting's forward step. From Conversation start and the Conversation it also clears the active conversation's id; the unsent prompt stays with its conversation.
 - top-right — **Configuration**, on Home and on the configuration sub-pages, never on the hub itself; on the technical configuration under the same condition as Home. On the Conversation the corner holds **Sort conversation** instead, appended by the page and shown while no turn is in flight, no reply waits behind Show me, and at least one complete turn exists.
 - bottom-right — the **forward step**: the one action that moves the current page on, labelled per page (Continue, Take a seat), placed through `place_forward_step`. The update notice places its own, "Now", before the router starts, and removes it once the Backup and the open it starts are done or have failed.
 - bottom-centre — the state line, and **Show me** beneath it once the reply is ready, on the Conversation while a turn is thinking or ready.

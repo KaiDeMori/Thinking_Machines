@@ -5,6 +5,7 @@ import { render_home_page } from "./pages/home_page";
 import { render_onboarding_step } from "./pages/onboarding/onboarding";
 import { render_preload_page } from "./pages/preload_page";
 import { render_reread_intro_page } from "./pages/reread_intro_page";
+import { render_API_key_page } from "./pages/API_key_page";
 import { render_technical_config_page } from "./pages/technical_config_page";
 import { render_conversation_start_page } from "./pages/conversation_start_page";
 import { render_appearance_page } from "./pages/appearance_page";
@@ -24,6 +25,7 @@ export type Onboarding_step =
   | "meet_otis";
 
 export type Route =
+  | { name: "API_key" }
   | { name: "technical_config" }
   | { name: "preload" }
   | { name: "onboarding"; step: Onboarding_step }
@@ -61,6 +63,8 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
   scroll_viewport_to_top();
 
   switch (route.name) {
+    case "API_key":
+      return render_API_key_page(mount_point, navigate);
     case "technical_config":
       return render_technical_config_page(mount_point, navigate);
     case "preload":

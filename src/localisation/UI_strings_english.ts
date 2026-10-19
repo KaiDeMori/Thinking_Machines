@@ -199,6 +199,9 @@ export const UI_strings_english = {
     restore_backup_heading: "Restore a backup",
     client_version_line: (client_version) => `Otis version ${client_version}`,
   },
+  API_key: {
+    page_heading: "Your API key",
+  },
   preload: {
     message: "Loading…",
   },

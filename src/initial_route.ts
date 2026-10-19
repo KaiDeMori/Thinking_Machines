@@ -5,7 +5,7 @@ import { read_active_conversation_id } from "./storage/active_conversation_id_st
 import { read_onboarding_resume_step } from "./storage/onboarding_resume_step_store";
 
 export function determine_initial_route(): Route {
-  if (read_stored_api_key() === null) return { name: "technical_config" };
+  if (read_stored_api_key() === null) return { name: "API_key" };
   if (!read_onboarding_completion_flag()) return { name: "onboarding", step: read_onboarding_resume_step() };
   if (read_active_conversation_id() !== null) return { name: "conversation" };
   return { name: "home" };

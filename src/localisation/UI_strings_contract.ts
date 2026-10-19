@@ -170,6 +170,9 @@ export interface UI_strings {
     restore_backup_heading: string;
     client_version_line: (client_version: string) => string;
   };
+  API_key: {
+    page_heading: string;
+  };
   preload: {
     message: string;
   };
