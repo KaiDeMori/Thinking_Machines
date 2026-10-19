@@ -21,7 +21,14 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 - The API key page, the first page of a fresh browser, holds the heading "Your API key", the API key field and its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions.
 - On the API key page, the API key field and connection test are the technical configuration's, one control both pages compose (`create_API_key_field`).
 - A start after a confirmed-invalid API key was removed enters the API key page as well, and the page shows the removal notice under the empty field.
-- After a successful test, the API key page runs the preload and enters at the initial route.
+- After a successful test, the API key page runs the check `is_any_personal_data_stored` and then the preload.
+- After a successful test, the API key page moves on to the question page while no personal data is stored, and to the initial route otherwise, so a browser that lost only its API key never sees the question page or the restore page.
+- On the API key page, a failed check counts as personal data stored.
+- The preload is shown after the connection test, before the question page or the initial route is entered.
+- The question page holds two inline buttons, "I'm new here" and "I have a backup", and nothing else: no heading, no forward step, no fixed actions.
+- "I'm new here" enters onboarding at the language step; "I have a backup" opens the restore page.
+- The restore page holds the heading "Restore a backup", the restore control the technical configuration and Backup and restore compose (`build_restore_backup_control`), and beneath it one inline button, "Back", to the question page; no fixed actions.
+- A completed restore on the restore page reloads the page, and with the API key stored the reload enters at the initial route.
 
 ## Fixed actions and inline controls
 

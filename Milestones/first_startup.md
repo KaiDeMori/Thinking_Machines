@@ -22,8 +22,8 @@ Why: two people arrive at the same door with different first questions. The new 
 ## Steps
 
 1. [x] **The key page.** One `render_*` function in its own file, composed from the technical configuration's key field and connection test. On success, the preload, then the next step of the first startup.
-2. [ ] **The question page.** Two inline buttons. "I'm new here" enters onboarding at the language step; "I have a backup" opens the restore page.
-3. [ ] **The restore page.** `build_restore_backup_control` and "Back". A completed restore reloads the page.
+2. [x] **The question page.** Two inline buttons. "I'm new here" enters onboarding at the language step; "I have a backup" opens the restore page.
+3. [x] **The restore page.** `build_restore_backup_control` and "Back". A completed restore reloads the page.
 4. [ ] **The router.** Three routes, the initial route for "no API key stored", the fixed actions on the three pages: none.
 5. [ ] **Documentation.** `documentation/experience/application_flow.md`: the journey diagram, the pages and the router, fixed actions. `documentation/Otis_Manual.md`: the first startup in Wally's words, with the on-screen sentences quoted verbatim. `documentation/Terminology.md` only if a new term is needed.
 6. [ ] **Tests.** `tests/experience/application_flow.behaviours.md` and `application_flow.test.ts`: the behaviours the document states for the three pages and the initial route; the tests of the Restore offer on the technical configuration follow the document.
