@@ -17,14 +17,15 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 - A lower version shows the update notice: heading, storage line, release words, backup line, in the interface language.
 - The notice holds one button, the forward step "Now" ("Jetzt", "Ahora"), and no other fixed action.
 - Until "Now" is pressed, the check does not resolve and the stored version is unchanged.
-- `determine_initial_route` decides the entry: no API key stored, the API key page; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home.
+- `determine_initial_route` decides the entry: no API key stored, the API key page; no personal data stored, the question page; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home.
+- A reload on the question page or the restore page lands on the question page again.
+- In `determine_initial_route`, the check is `is_any_personal_data_stored`; a failed check counts as personal data stored.
 - The API key page, the first page of a fresh browser, holds the heading "Your API key", the API key field and its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions.
 - On the API key page, the API key field and connection test are the technical configuration's, one control both pages compose (`create_API_key_field`).
 - A start after a confirmed-invalid API key was removed enters the API key page as well, and the page shows the removal notice under the empty field.
-- After a successful test, the API key page runs the check `is_any_personal_data_stored` and then the preload.
-- After a successful test, the API key page moves on to the question page while no personal data is stored, and to the initial route otherwise, so a browser that lost only its API key never sees the question page or the restore page.
-- On the API key page, a failed check counts as personal data stored.
-- The preload is shown after the connection test, before the question page or the initial route is entered.
+- After a successful test, the API key page runs the preload and enters at the initial route, which `determine_initial_route` decides before the preload starts.
+- With the API key stored, the initial route the API key page enters is the question page only while no personal data is stored, so a browser that lost only its API key never sees the question page or the restore page.
+- The preload is shown after the connection test, before the initial route is entered.
 - The question page holds two inline buttons, "I'm new here" and "I have a backup", and nothing else: no heading, no forward step, no fixed actions.
 - "I'm new here" enters onboarding at the language step; "I have a backup" opens the restore page.
 - The restore page holds the heading "Restore a backup", the restore control the technical configuration and Backup and restore compose (`build_restore_backup_control`), and beneath it one inline button, "Back", to the question page; no fixed actions.

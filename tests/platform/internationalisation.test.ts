@@ -9,7 +9,6 @@ import sort_proposal_instruction from "@src/conversation_history/prompts/sort_pr
 import { run_sort_conversation_flow } from "@src/conversation_history/sort_conversation_flow";
 import { open_log_export_overlay } from "@src/diagnostics/log_export_overlay";
 import { release_halt_notice_claim } from "@src/halt_notice_latch";
-import { determine_initial_route } from "@src/initial_route";
 import { current_UI_strings, type UI_strings } from "@src/localisation/current_UI_strings";
 import { apply_document_language } from "@src/localisation/document_language";
 import { label_pairs_for_locale } from "@src/localisation/label_table";
@@ -22,6 +21,7 @@ import { render_conversation_opening } from "@src/otis/conversation_opening";
 import { registered_conversation_turn, start_conversation_turn } from "@src/otis/conversation_turn";
 import { find_intent_by_id, type Available_intent } from "@src/otis/otis_prose_layers";
 import { render_appearance_page } from "@src/pages/appearance_page";
+import { render_first_startup_question_page } from "@src/pages/first_startup_question_page";
 import { render_onboarding_step } from "@src/pages/onboarding/onboarding";
 import { create_conversation, read_conversation_by_id, type Stored_turn } from "@src/storage/conversation_store";
 import { write_language } from "@src/storage/preference_store";
@@ -393,7 +393,11 @@ describe("Reactivity", () => {
 describe("Locale-first onboarding", () => {
   test("Language is the first onboarding step", () => {
     write_stored_api_key(well_formed_api_key);
-    expect(determine_initial_route()).toEqual({ name: "onboarding", step: "language" });
+    const mount_point = new_mount_point();
+    const navigate = vi.fn();
+    render_first_startup_question_page(mount_point, navigate);
+    click_button_labelled(mount_point, UI_strings_english.first_startup_question.new_here);
+    expect(navigate).toHaveBeenCalledWith({ name: "onboarding", step: "language" });
   });
 
   test("Choosing a language stores it as the preference `otis_dio_language`", () => {

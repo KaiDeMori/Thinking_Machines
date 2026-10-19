@@ -4369,7 +4369,7 @@ describe("Restoring an Otis 1 Backup", () => {
         local_storage: { [otis_1_session_state_key(ada_id)]: JSON.stringify({ onboarding_resume_step: step }) },
       });
       await restore_otis_1_backup(state, restore_session(ada_id));
-      routes[step] = determine_initial_route();
+      routes[step] = await determine_initial_route();
     }
     expect(routes).toEqual(
       Object.fromEntries(steps_after_the_first.map((step) => [step, { name: "onboarding", step }])),
@@ -4381,7 +4381,7 @@ describe("Restoring an Otis 1 Backup", () => {
     const state = otis_1_state({ local_storage: { [otis_1_api_key_storage_key]: api_key_of_otis_1 } });
     expect(JSON.stringify(convert_and_validate(state, ada_id).state.local_storage)).not.toContain(api_key_of_otis_1);
     await restore_otis_1_backup(state, restore_session(ada_id));
-    expect(determine_initial_route()).toEqual({ name: "API_key" });
+    expect(await determine_initial_route()).toEqual({ name: "API_key" });
   });
 
   test("An archive of format version 1 without the roster is refused with a sentence that says so", async () => {

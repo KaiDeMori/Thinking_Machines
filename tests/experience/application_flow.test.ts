@@ -60,6 +60,12 @@ vi.mock("@src/backup/personal_data_check", async (import_original) => {
   return { ...original, is_any_personal_data_stored: vi.fn(original.is_any_personal_data_stored) };
 });
 
+// Passes through to the real decision unless a test installs an answer of its own, so a test can hold the initial route undecided.
+vi.mock("@src/initial_route", async (import_original) => {
+  const original = await import_original<typeof import("@src/initial_route")>();
+  return { ...original, determine_initial_route: vi.fn(original.determine_initial_route) };
+});
+
 const fixed_action_positions: readonly Fixed_action_position[] = [
   "top_left",
   "top_right",
@@ -357,6 +363,7 @@ beforeEach(() => {
   vi.mocked(run_otis_tool_turn).mockReset();
   vi.mocked(verify_api_key_connection).mockReset();
   vi.mocked(is_any_personal_data_stored).mockReset();
+  vi.mocked(determine_initial_route).mockReset();
 });
 
 afterEach(async () => {
@@ -791,46 +798,96 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("`determine_initial_route` decides the entry: no API key stored, the API key page; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home", async () => {
+  test("`determine_initial_route` decides the entry: no API key stored, the API key page; no personal data stored, the question page; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home", async () => {
     // Each start finds only the state written for it, through the stores. Each state meets one rule with the rules before it out of the way, and the second shows that no API key stored comes before the rules after it.
-    const entry_of_a_start_with = (write_stored_state: () => void): Route => {
+    const entry_of_a_start_with = async (write_stored_state: () => void | Promise<void>): Promise<Route> => {
+      globalThis.indexedDB = new IDBFactory();
       localStorage.clear();
-      write_stored_state();
-      return determine_initial_route();
+      await write_stored_state();
+      return await determine_initial_route();
     };
-    const a_fresh_browser = entry_of_a_start_with(() => {});
-    const conversation_id = await store_conversation();
 
     expect({
-      a_fresh_browser,
-      an_onboarded_install_in_a_conversation_without_an_API_key: entry_of_a_start_with(() => {
+      a_fresh_browser: await entry_of_a_start_with(() => {}),
+      an_onboarded_install_in_a_conversation_without_an_API_key: await entry_of_a_start_with(async () => {
         set_onboarding_completion_flag();
-        set_active_conversation_id(conversation_id);
+        set_active_conversation_id(await store_conversation());
       }),
-      an_API_key_alone: entry_of_a_start_with(store_API_key),
-      an_API_key_and_a_saved_resume_step: entry_of_a_start_with(() => {
+      an_API_key_alone: await entry_of_a_start_with(store_API_key),
+      an_API_key_and_a_stored_conversation: await entry_of_a_start_with(async () => {
+        store_API_key();
+        await store_conversation();
+      }),
+      an_API_key_and_a_saved_resume_step: await entry_of_a_start_with(() => {
         store_API_key();
         save_onboarding_resume_step("appearance");
       }),
-      an_onboarded_install_in_a_conversation: entry_of_a_start_with(() => {
+      an_onboarded_install_in_a_conversation: await entry_of_a_start_with(async () => {
         become_onboarded_install();
-        set_active_conversation_id(conversation_id);
+        set_active_conversation_id(await store_conversation());
       }),
-      an_onboarded_install: entry_of_a_start_with(become_onboarded_install),
+      an_onboarded_install: await entry_of_a_start_with(become_onboarded_install),
     }).toEqual({
       a_fresh_browser: { name: "API_key" },
       an_onboarded_install_in_a_conversation_without_an_API_key: { name: "API_key" },
-      an_API_key_alone: { name: "onboarding", step: "language" },
+      an_API_key_alone: { name: "first_startup_question" },
+      an_API_key_and_a_stored_conversation: { name: "onboarding", step: "language" },
       an_API_key_and_a_saved_resume_step: { name: "onboarding", step: "appearance" },
       an_onboarded_install_in_a_conversation: { name: "conversation" },
       an_onboarded_install: { name: "home" },
     });
   });
 
+  test("A reload on the question page or the restore page lands on the question page again", async () => {
+    // Both pages come after the API key page, so an API key that passed the connection test is stored.
+    store_API_key();
+    const entry_after_a_reload_on = async (route: Route): Promise<Route> => {
+      const before_the_reload = start_router();
+      before_the_reload.navigate(route);
+      await until(() => page_of_route_is_shown(route, before_the_reload.mount_point), "the page has rendered");
+      // jsdom cannot reload a page, so the page is hidden and the start begins again in an empty document.
+      window.dispatchEvent(new Event("pagehide"));
+      reset_document();
+      const { mount_point, navigate } = start_router();
+      const entry = await determine_initial_route();
+      navigate(entry);
+      await until(() => page_of_route_is_shown(entry, mount_point), "the entry page has rendered");
+      reset_document();
+      return entry;
+    };
+
+    expect({
+      on_the_question_page: await entry_after_a_reload_on({ name: "first_startup_question" }),
+      on_the_restore_page: await entry_after_a_reload_on({ name: "first_startup_restore" }),
+    }).toEqual({
+      on_the_question_page: { name: "first_startup_question" },
+      on_the_restore_page: { name: "first_startup_question" },
+    });
+  });
+
+  test("In `determine_initial_route`, the check is `is_any_personal_data_stored`; a failed check counts as personal data stored", async () => {
+    // A browser with the API key and nothing else stored, where the real check would find no personal data; each start's check answers what the test installs. Past the question page, such a start enters onboarding at the language step.
+    store_API_key();
+    const check = vi.mocked(is_any_personal_data_stored);
+
+    check.mockResolvedValueOnce(false);
+    const when_the_check_finds_none = await determine_initial_route();
+    check.mockResolvedValueOnce(true);
+    const when_the_check_finds_some = await determine_initial_route();
+    check.mockRejectedValueOnce(new Error("The check of the test failed."));
+    const when_the_check_fails = await determine_initial_route();
+
+    expect({ when_the_check_finds_none, when_the_check_finds_some, when_the_check_fails }).toEqual({
+      when_the_check_finds_none: { name: "first_startup_question" },
+      when_the_check_finds_some: { name: "onboarding", step: "language" },
+      when_the_check_fails: { name: "onboarding", step: "language" },
+    });
+  });
+
   test('The API key page, the first page of a fresh browser, holds the heading "Your API key", the API key field and its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions', async () => {
     const met_at_the_start = async (): Promise<{ page: string[][]; fixed_actions: string[] }> => {
       const { mount_point, navigate } = start_router();
-      navigate(determine_initial_route());
+      navigate(await determine_initial_route());
       await until(() => page_of_route_is_shown({ name: "API_key" }, mount_point), "the API key page has rendered");
       const met = {
         page: parts_of_the_page(mount_point),
@@ -902,7 +959,7 @@ describe("The pages and the router", () => {
     // The removal of a confirmed-invalid API key leaves no API key stored and the removal flag set.
     set_API_key_removal_flag();
     const { mount_point, navigate } = start_router();
-    const entry = determine_initial_route();
+    const entry = await determine_initial_route();
     navigate(entry);
     await until(() => page_of_route_is_shown(entry, mount_point), "the entry page has rendered");
 
@@ -917,12 +974,12 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("After a successful test, the API key page runs the check `is_any_personal_data_stored` and then the preload", async () => {
-    // The check is held pending until the test answers it, so the page can be looked at while it waits.
-    let answer_the_check: (personal_data_is_stored: boolean) => void = () => {};
-    vi.mocked(is_any_personal_data_stored).mockReturnValueOnce(
-      new Promise<boolean>((resolve) => {
-        answer_the_check = resolve;
+  test("After a successful test, the API key page runs the preload and enters at the initial route, which `determine_initial_route` decides before the preload starts", async () => {
+    // The decision is held until the test makes it, so the page can be looked at while it waits; the route decided is the test's own data.
+    let decide_the_initial_route: (route: Route) => void = () => {};
+    vi.mocked(determine_initial_route).mockReturnValueOnce(
+      new Promise<Route>((resolve) => {
+        decide_the_initial_route = resolve;
       }),
     );
     // The page is rendered on its own, without the router, so that every navigation it asks for is recorded and none of them is carried out.
@@ -932,20 +989,20 @@ describe("The pages and the router", () => {
     const routes_asked_for = (): Route[] => navigate.mock.calls.map(([route]) => route);
 
     run_the_connection_test(mount_point, { status: "connection_ok" });
-    await until(() => vi.mocked(is_any_personal_data_stored).mock.calls.length > 0, "the page has run the check");
-    // The page gets the time to ask for whatever it asks for before the check has answered.
+    await until(() => vi.mocked(determine_initial_route).mock.calls.length > 0, "the page has asked for the initial route");
+    // The page gets the time to ask for whatever it asks for before the initial route is decided.
     await let_pending_work_finish();
-    const while_the_check_is_pending = routes_asked_for();
-    answer_the_check(false);
+    const while_the_initial_route_is_undecided = routes_asked_for();
+    decide_the_initial_route({ name: "home" });
     await until(() => navigate.mock.calls.length >= 2, "the page has entered a route after the preload");
 
-    expect({ while_the_check_is_pending, once_the_check_has_answered: routes_asked_for() }).toEqual({
-      while_the_check_is_pending: [],
-      once_the_check_has_answered: [{ name: "preload" }, { name: "first_startup_question" }],
+    expect({ while_the_initial_route_is_undecided, once_it_is_decided: routes_asked_for() }).toEqual({
+      while_the_initial_route_is_undecided: [],
+      once_it_is_decided: [{ name: "preload" }, { name: "home" }],
     });
   });
 
-  test("After a successful test, the API key page moves on to the question page while no personal data is stored, and to the initial route otherwise, so a browser that lost only its API key never sees the question page or the restore page", async () => {
+  test("With the API key stored, the initial route the API key page enters is the question page only while no personal data is stored, so a browser that lost only its API key never sees the question page or the restore page", async () => {
     const on_a_fresh_browser = await routes_after_a_successful_test(render_API_key_page);
     // A browser that lost only its API key: an install that finished onboarding and keeps a conversation, without the API key the first start stored. Worked out once the API key is stored again, its initial route is Home.
     localStorage.clear();
@@ -959,18 +1016,8 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("On the API key page, a failed check counts as personal data stored", async () => {
-    vi.mocked(is_any_personal_data_stored).mockRejectedValueOnce(new Error("The check of the test failed."));
-
-    // On a fresh browser, where the check would find no personal data, the page enters at the initial route instead of the question page: worked out once the API key is stored, onboarding at the language step.
-    expect(await routes_after_a_successful_test(render_API_key_page)).toEqual([
-      { name: "preload" },
-      { name: "onboarding", step: "language" },
-    ]);
-  });
-
-  test("The preload is shown after the connection test, before the question page or the initial route is entered", async () => {
-    // On a fresh browser the API key page moves on to the question page, and the technical configuration, opened without a stored API key, enters at the initial route: worked out once the API key is stored, onboarding at the language step.
+  test("The preload is shown after the connection test, before the initial route is entered", async () => {
+    // On a fresh browser both pages enter at the initial route, the technical configuration opened without a stored API key: worked out once the API key is stored, the question page.
     const from_the_API_key_page = await routes_after_a_successful_test(render_API_key_page);
     // The API key the first test stored is removed, so the technical configuration is opened without one.
     localStorage.clear();
@@ -978,7 +1025,7 @@ describe("The pages and the router", () => {
 
     expect({ from_the_API_key_page, from_the_technical_configuration }).toEqual({
       from_the_API_key_page: [{ name: "preload" }, { name: "first_startup_question" }],
-      from_the_technical_configuration: [{ name: "preload" }, { name: "onboarding", step: "language" }],
+      from_the_technical_configuration: [{ name: "preload" }, { name: "first_startup_question" }],
     });
   });
 
@@ -1064,11 +1111,11 @@ describe("The pages and the router", () => {
     ]);
 
     await until(() => reload.mock.calls.length > 0, "the page has been reloaded");
-    // The reload enters at the route the start works out from what is stored now: the API key, and the restored install, which had not finished onboarding.
+    // The reload enters at the route the start works out from what is stored now: the API key, and the restored install, whose personal data is stored and which had not finished onboarding.
     expect({
       reloads: reload.mock.calls.length,
       restored_conversations: (await read_all_conversations()).length,
-      entry_after_the_reload: determine_initial_route(),
+      entry_after_the_reload: await determine_initial_route(),
     }).toEqual({ reloads: 1, restored_conversations: 1, entry_after_the_reload: { name: "onboarding", step: "language" } });
   });
 });
@@ -1159,7 +1206,7 @@ describe("Conversation start", () => {
     window.dispatchEvent(new Event("pagehide"));
     reset_document();
     const { mount_point, navigate } = start_router();
-    const entry = determine_initial_route();
+    const entry = await determine_initial_route();
     navigate(entry);
     await until(() => page_of_route_is_shown(entry, mount_point), "the entry page has rendered");
 
