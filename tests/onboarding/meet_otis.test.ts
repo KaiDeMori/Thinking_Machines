@@ -97,7 +97,6 @@ beforeEach(() => {
 afterEach(async () => {
   await let_pending_work_finish();
   vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 describe("The close", () => {
