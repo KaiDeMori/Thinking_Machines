@@ -20,13 +20,15 @@ import { UI_strings_espanol } from "@src/localisation/UI_strings_espanol";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import { registered_conversation_turn, start_conversation_turn } from "@src/otis/conversation_turn";
 import { find_intent_by_id, type Available_intent } from "@src/otis/otis_prose_layers";
-import { render_appearance_page } from "@src/pages/appearance_page";
+import { render_first_startup_language_page } from "@src/pages/first_startup_language_page";
 import { render_first_startup_question_page } from "@src/pages/first_startup_question_page";
+import { render_language_page } from "@src/pages/language_page";
 import { create_conversation, read_conversation_by_id, type Stored_turn } from "@src/storage/conversation_store";
 import { write_language } from "@src/storage/preference_store";
 import { clear_storage_failure_handler, report_storage_failure } from "@src/storage/seam/storage_failure";
 import { write_first_startup_language, write_stored_api_key } from "@src/storage/technical_config_storage";
 import { install_storage_failure_halt } from "@src/storage_failure_halt";
+import { fixed_action_slot } from "@src/ui/fixed_actions";
 
 const network_stub = vi.hoisted(() => {
   const requests: unknown[] = [];
@@ -215,22 +217,6 @@ function last_message_sent(request: Message_create_params): { role: string; text
   return { role: message.role, texts };
 }
 
-function appearance_language_group(mount_point: HTMLElement, text: UI_strings): HTMLElement {
-  const heading = Array.from(mount_point.querySelectorAll("h2")).find(
-    (candidate) => candidate.textContent === text.appearance.language_heading,
-  );
-  const group = heading?.nextElementSibling;
-  if (!(group instanceof HTMLElement)) throw new Error("The Appearance page shows no language group.");
-  return group;
-}
-
-function render_appearance_page_in(locale_id: Locale_id): HTMLElement {
-  write_language(locale_id);
-  const mount_point = new_mount_point();
-  render_appearance_page(mount_point, navigate_stub);
-  return mount_point;
-}
-
 describe("Internationalisation", () => {
   test("English is the default locale", () => {
     expect(current_UI_strings()).toBe(UI_strings_english);
@@ -309,6 +295,34 @@ describe("The seam", () => {
       { id: "deutsch", is_ascii_letters: true, spelled_out_endonym: "deutsch" },
       { id: "espanol", is_ascii_letters: true, spelled_out_endonym: "espanol" },
     ]);
+  });
+
+  test("The endonym carries the diacritics (`espanol` is shown as `Español`), and `locale_options` lists the endonyms for the language page of the first startup and the Language page of the Configuration hub", () => {
+    // Each page is rendered on its own in every interface language, and its buttons are what it offers.
+    const offered_on = (render_page: (mount_point: HTMLElement, navigate: Navigate) => void): string[] => {
+      const mount_point = new_mount_point();
+      render_page(mount_point, navigate_stub);
+      const labels = Array.from(mount_point.querySelectorAll("button"), (button) => button.textContent ?? "");
+      mount_point.remove();
+      return labels;
+    };
+    const endonyms = locale_options.map(({ endonym }) => endonym);
+    expect({
+      shown_for_espanol: endonym_of("espanol"),
+      offered: by_locale((locale_id) => {
+        write_language(locale_id);
+        return {
+          on_the_language_page_of_the_first_startup: offered_on(render_first_startup_language_page),
+          on_the_Language_page_of_the_Configuration_hub: offered_on(render_language_page),
+        };
+      }),
+    }).toEqual({
+      shown_for_espanol: "Español",
+      offered: by_locale(() => ({
+        on_the_language_page_of_the_first_startup: endonyms,
+        on_the_Language_page_of_the_Configuration_hub: endonyms,
+      })),
+    });
   });
 
   test("`current_UI_strings()` returns the catalog of the interface language", () => {
@@ -481,11 +495,32 @@ describe("Reactivity", () => {
     expect(document_languages).toEqual(["de", "es"]);
   });
 
-  test("The language control on the Appearance page applies the document language", () => {
-    const mount_point = render_appearance_page_in("english");
-    document.documentElement.lang = "en-US";
-    click_button_labelled(appearance_language_group(mount_point, UI_strings_english), endonym_of("deutsch"));
-    expect(document.documentElement.lang).toBe("de");
+  test("A choice on the Language page of the Configuration hub writes the language preference and opens the page again, so the page and its fixed actions show in the chosen language at once", () => {
+    // The page is entered through the router, which mounts its fixed actions, and each choice is made on the page the choice before it left, from English on. The preference is read under the name the behaviour gives it, and the fixed actions in the order of their positions.
+    const mount_point = new_mount_point();
+    create_navigate(mount_point)({ name: "language" });
+    const shown_after_choosing = (locale_id: Locale_id) => {
+      click_button_labelled(mount_point, endonym_of(locale_id));
+      return {
+        language_preference: window.localStorage.getItem("otis_dio_language"),
+        page_heading: mount_point.querySelector("h1")?.textContent,
+        fixed_actions: (["top_left", "top_right", "bottom_left", "bottom_centre", "bottom_right"] as const).flatMap(
+          (position) => Array.from(fixed_action_slot(position).children, (action) => action.textContent),
+        ),
+      };
+    };
+    const shown = {
+      deutsch: shown_after_choosing("deutsch"),
+      espanol: shown_after_choosing("espanol"),
+      english: shown_after_choosing("english"),
+    };
+    expect(shown).toEqual(
+      by_locale((locale_id) => ({
+        language_preference: locale_id,
+        page_heading: catalog_of[locale_id].language.page_heading,
+        fixed_actions: [catalog_of[locale_id].common.home, catalog_of[locale_id].home.configuration],
+      })),
+    );
   });
 });
 
@@ -551,6 +586,22 @@ describe("Locale-first startup", () => {
         language_hint_lines: [expect.stringContaining(language_hint_for_locale(locale_id))],
       })),
     );
+  });
+
+  test("After the first startup, the language is chosen on the Language page of the Configuration hub", () => {
+    // An install past its first startup: the API key is stored, and "I'm new here" wrote the language preference from the per-install language, here German. The Configuration hub is entered through the router, its Language entry is followed, and Español is chosen on the page it opens.
+    write_stored_api_key(well_formed_api_key);
+    write_first_startup_language("deutsch");
+    press_I_am_new_here();
+    const mount_point = new_mount_point();
+    create_navigate(mount_point)({ name: "config_hub" });
+    click_button_labelled(mount_point, UI_strings_deutsch.config_hub.language);
+    const page_opened = mount_point.querySelector("h1")?.textContent;
+    click_button_labelled(mount_point, endonym_of("espanol"));
+    expect({ page_opened, interface_language: active_locale_id() }).toEqual({
+      page_opened: UI_strings_deutsch.language.page_heading,
+      interface_language: "espanol",
+    });
   });
 });
 

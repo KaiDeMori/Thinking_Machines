@@ -40,6 +40,7 @@ The behaviours below are the ones `documentation/platform/technology.md` states,
 - `apply_font` resolves the reading font, the code font and the text size through the font catalog.
 - `apply_font` writes the body font, the mono font and the root font size to the document root.
 - The router applies the reading font, the code font and the text size on every navigation. The router applies the theme on every navigation.
+- The Appearance page applies the reading font, the code font and the text size live.
 
 ## Diagnostics log
 

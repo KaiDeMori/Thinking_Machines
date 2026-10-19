@@ -23,6 +23,7 @@ The behaviours below are the ones `documentation/platform/internationalisation.m
 ## The seam
 
 - The id is the spelled-out language name in ASCII.
+- The endonym carries the diacritics (`espanol` is shown as `Español`), and `locale_options` lists the endonyms for the language page of the first startup and the Language page of the Configuration hub.
 - `current_UI_strings()` returns the catalog of the interface language.
 - The interface language resolves in one place, `active_locale_id`, in this order: the language preference `otis_dio_language` while it is stored; else the per-install language `otis_dio_first_startup_language` when it names a locale; else English. Nothing else is tried.
 - A stored preference that names no locale reads as the default, English, and the per-install language is not read while a preference is stored.
@@ -36,12 +37,13 @@ The behaviours below are the ones `documentation/platform/internationalisation.m
 ## Reactivity
 
 - On navigation, the router re-applies the document language.
-- The language control on the Appearance page applies the document language.
+- A choice on the Language page of the Configuration hub writes the language preference and opens the page again, so the page and its fixed actions show in the chosen language at once.
 
 ## Locale-first startup
 
 - "I'm new here" on the question page writes the language preference, `otis_dio_language`, from the per-install language, or English while none is stored, and onboarding starts at the appearance step.
 - From then on the interface language resolves from the preference, and the language hint, which reads the preference, names the same language.
+- After the first startup, the language is chosen on the Language page of the Configuration hub.
 
 ## Locale notes
 

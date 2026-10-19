@@ -12,6 +12,12 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 
 ## The pages and the router
 
+- Among the routes is `language`, and for it `create_navigate` renders Language into the mount point.
+- The Configuration hub leads to Appearance, Language, Technical configuration, Backup and restore, What Otis keeps, the re-read of the welcome text, the Manual, which opens the rendered `Otis_Manual.html` in a new tab and is the one entry that leaves the app, and the Diagnostics log.
+- Appearance holds the theme, the visual representation, the fonts and the text size.
+- Language, a configuration sub-page, holds the heading "Language" and the language control, and nothing else; its fixed actions are Home and Configuration.
+- On Language, the language control is the one `build_language_control` builds, with the button of the interface language marked.
+- A choice on Language writes the language preference, `otis_dio_language`, and opens the page again, so the router applies the document language and the heading and the fixed actions show in the chosen language at once.
 - While personal data is stored, the technical configuration is shown without the Restore a backup offer.
 - A completed restore on the technical configuration reloads the page.
 - The check for stored personal data is `is_any_personal_data_stored`, which looks for emptiness only.

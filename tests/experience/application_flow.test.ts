@@ -16,6 +16,7 @@ import { is_any_personal_data_stored } from "@src/backup/personal_data_check";
 import { read_all_object_stores, read_backed_up_local_storage } from "@src/backup/persisted_state_transfer";
 import { build_restore_backup_control } from "@src/backup/restore_backup_control";
 import { act_on_database_versions } from "@src/database_version_check";
+import { is_log_export_overlay_open } from "@src/diagnostics/log_export_overlay";
 import { determine_initial_route } from "@src/initial_route";
 import { current_UI_strings, type UI_strings } from "@src/localisation/current_UI_strings";
 import type { Locale_id } from "@src/localisation/locale";
@@ -26,12 +27,14 @@ import { render_conversation_opening } from "@src/otis/conversation_opening";
 import { registered_conversation_turn } from "@src/otis/conversation_turn";
 import { available_intents } from "@src/otis/otis_prose_layers";
 import { render_API_key_page } from "@src/pages/API_key_page";
+import { render_config_hub_page } from "@src/pages/config_hub_page";
 import { render_conversation_page } from "@src/pages/conversation_page";
 import { render_conversation_start_page } from "@src/pages/conversation_start_page";
 import { render_first_startup_language_page } from "@src/pages/first_startup_language_page";
 import { render_first_startup_question_page } from "@src/pages/first_startup_question_page";
 import { render_first_startup_restore_page } from "@src/pages/first_startup_restore_page";
 import { build_language_control } from "@src/pages/language_control";
+import { render_language_page } from "@src/pages/language_page";
 import { render_onboarding_step } from "@src/pages/onboarding/onboarding";
 import { render_technical_config_page } from "@src/pages/technical_config_page";
 import { read_active_conversation_id, set_active_conversation_id } from "@src/storage/active_conversation_id_store";
@@ -359,6 +362,10 @@ function page_of_route_is_shown(route: Route, mount_point: HTMLElement): boolean
       );
     case "first_startup_restore":
       return mount_point.querySelector("h1")?.textContent === UI_text().technical_config.restore_backup_heading;
+    case "appearance":
+      return mount_point.querySelector("h1")?.textContent === UI_text().appearance.page_heading;
+    case "language":
+      return mount_point.querySelector("h1")?.textContent === UI_text().language.page_heading;
     case "conversation":
       return mount_point.querySelector(".conversation-view") !== null;
     default:
@@ -472,6 +479,16 @@ function fixed_actions_mounted(): string[] {
   return fixed_action_positions.flatMap((position) =>
     Array.from(fixed_action_slot(position).children, (child) => child.outerHTML),
   );
+}
+
+// The fixed actions the router has mounted, by what they show, position by position.
+function fixed_action_labels(): Record<Fixed_action_position, string[]> {
+  return Object.fromEntries(
+    fixed_action_positions.map((position) => [
+      position,
+      Array.from(fixed_action_slot(position).children, (child) => child.textContent ?? ""),
+    ]),
+  ) as Record<Fixed_action_position, string[]>;
 }
 
 interface Opened_conversation_start {
@@ -681,6 +698,191 @@ describe("The whole journey", () => {
 });
 
 describe("The pages and the router", () => {
+  test("Among the routes is `language`, and for it `create_navigate` renders Language into the mount point", async () => {
+    // Language as `render_language_page` renders it on its own, without the router.
+    const on_its_own = create_mount_point();
+    render_language_page(on_its_own, vi.fn<Navigate>());
+    const rendered_by_the_page = on_its_own.innerHTML;
+    on_its_own.remove();
+
+    const { mount_point, navigate } = start_router();
+    navigate({ name: "language" });
+    await until(() => page_of_route_is_shown({ name: "language" }, mount_point), "Language has rendered");
+
+    expect(mount_point.innerHTML).toBe(rendered_by_the_page);
+  });
+
+  test("The Configuration hub leads to Appearance, Language, Technical configuration, Backup and restore, What Otis keeps, the re-read of the welcome text, the Manual, which opens the rendered `Otis_Manual.html` in a new tab and is the one entry that leaves the app, and the Diagnostics log", async () => {
+    // The hub is rendered on its own, without the router, so that every navigation an entry asks for is recorded and none of them is carried out. Each button is pressed in turn; the link is read, since jsdom opens no tab.
+    const mount_point = create_mount_point();
+    const navigate = vi.fn<Navigate>();
+    render_config_hub_page(mount_point, navigate);
+    const where_each_entry_leads: { entry: string | null; leads_to: unknown }[] = [];
+    for (const entry of Array.from(mount_point.children).filter((child) => !(child instanceof HTMLHeadingElement))) {
+      if (entry instanceof HTMLAnchorElement) {
+        where_each_entry_leads.push({
+          entry: entry.textContent,
+          leads_to: { opens: entry.getAttribute("href"), in_a_new_tab: entry.target === "_blank" },
+        });
+        continue;
+      }
+      navigate.mockClear();
+      (entry as HTMLElement).click();
+      if (!is_log_export_overlay_open()) {
+        where_each_entry_leads.push({ entry: entry.textContent, leads_to: navigate.mock.calls.map(([route]) => route) });
+        continue;
+      }
+      where_each_entry_leads.push({ entry: entry.textContent, leads_to: "the log export overlay" });
+      // The overlay is closed again, so that it stays out of the tests after this one.
+      const close_label = UI_text().log_export.close;
+      await until(
+        () => Array.from(document.querySelectorAll("button")).some((button) => button.textContent?.trim() === close_label),
+        "the overlay holds its close button",
+      );
+      button_labelled(document.body, close_label).click();
+    }
+
+    const entry_labels = UI_text().config_hub;
+    expect(where_each_entry_leads).toEqual([
+      { entry: entry_labels.appearance, leads_to: [{ name: "appearance" }] },
+      { entry: entry_labels.language, leads_to: [{ name: "language" }] },
+      { entry: entry_labels.technical_config, leads_to: [{ name: "technical_config" }] },
+      { entry: entry_labels.backup_restore, leads_to: [{ name: "backup_restore" }] },
+      { entry: entry_labels.what_otis_keeps, leads_to: [{ name: "what_otis_keeps" }] },
+      { entry: entry_labels.reread_intro, leads_to: [{ name: "reread_intro" }] },
+      { entry: entry_labels.manual, leads_to: { opens: "Otis_Manual.html", in_a_new_tab: true } },
+      { entry: entry_labels.diagnostics_log, leads_to: "the log export overlay" },
+    ]);
+  });
+
+  test("Appearance holds the theme, the visual representation, the fonts and the text size", async () => {
+    // Appearance is reached through the Configuration hub, once the app is set up.
+    become_onboarded_install();
+    const { mount_point, navigate } = start_router();
+    navigate({ name: "appearance" });
+    await until(() => page_of_route_is_shown({ name: "appearance" }, mount_point), "Appearance has rendered");
+    // A setting is a heading with its choices, the buttons, right beneath it; the example text the page previews holds headings of its own, with no choices beneath them. The fonts are the reading font and the code font.
+    const settings = Array.from(mount_point.querySelectorAll("h2"))
+      .filter((heading) => (heading.nextElementSibling?.querySelector("button") ?? null) !== null)
+      .map((heading) => heading.textContent ?? "");
+    // The language has a page of its own, Language, so no button of the language control stands on Appearance.
+    const language_control_labels = build_language_control(() => {}).map((button) => button.textContent);
+    const language_choices = Array.from(mount_point.querySelectorAll("button"), (button) => button.textContent).filter(
+      (label) => language_control_labels.includes(label),
+    );
+
+    const text = UI_text().appearance;
+    expect({ settings: [...settings].sort(), language_choices }).toEqual({
+      settings: [
+        text.theme_heading,
+        text.visual_representation_heading,
+        text.reading_font_heading,
+        text.code_font_heading,
+        text.size_heading,
+      ].sort(),
+      language_choices: [],
+    });
+  });
+
+  test('Language, a configuration sub-page, holds the heading "Language" and the language control, and nothing else; its fixed actions are Home and Configuration', async () => {
+    // Language is reached through the Configuration hub, once the app is set up.
+    become_onboarded_install();
+    const { mount_point, navigate } = start_router();
+    navigate({ name: "language" });
+    await until(() => page_of_route_is_shown({ name: "language" }, mount_point), "Language has rendered");
+
+    expect({ page: Array.from(mount_point.children, layout_of), fixed_actions: fixed_action_labels() }).toEqual({
+      page: [
+        ["H1", "Language"],
+        ["BUTTON", "English"],
+        ["BUTTON", "Deutsch"],
+        ["BUTTON", "Español"],
+      ],
+      fixed_actions: {
+        top_left: [UI_text().common.home],
+        top_right: [UI_text().home.configuration],
+        bottom_left: [],
+        bottom_centre: [],
+        bottom_right: [],
+      },
+    });
+  });
+
+  test("On Language, the language control is the one `build_language_control` builds, with the button of the interface language marked", () => {
+    // The page is rendered on its own, once for each way the interface language resolves: from the language preference, which comes before the per-install language, from the per-install language, and English while neither is stored. The mark is the selected state.
+    const control_on_language_with = (write_stored_state: () => void): { control: string[]; marked: (string | null)[] } => {
+      localStorage.clear();
+      write_stored_state();
+      const mount_point = create_mount_point();
+      render_language_page(mount_point, vi.fn<Navigate>());
+      const buttons = Array.from(mount_point.querySelectorAll("button"));
+      mount_point.remove();
+      return {
+        control: buttons.map((button) => button.outerHTML),
+        marked: buttons.filter((button) => button.classList.contains("selected")).map((button) => button.textContent),
+      };
+    };
+    // The language control as `build_language_control` builds it with the button of the language given marked, and the label of that button.
+    const as_built_with_the_mark_on = (locale_id: Locale_id, label: string) => ({
+      control: build_language_control(() => {}, locale_id).map((button) => button.outerHTML),
+      marked: [label],
+    });
+
+    expect({
+      the_language_preference_deutsch: control_on_language_with(() => write_language("deutsch")),
+      the_language_preference_espanol_beside_the_per_install_language_deutsch: control_on_language_with(() => {
+        write_language("espanol");
+        write_first_startup_language("deutsch");
+      }),
+      the_per_install_language_deutsch_alone: control_on_language_with(() => write_first_startup_language("deutsch")),
+      neither: control_on_language_with(() => {}),
+    }).toEqual({
+      the_language_preference_deutsch: as_built_with_the_mark_on("deutsch", "Deutsch"),
+      the_language_preference_espanol_beside_the_per_install_language_deutsch: as_built_with_the_mark_on("espanol", "Español"),
+      the_per_install_language_deutsch_alone: as_built_with_the_mark_on("deutsch", "Deutsch"),
+      neither: as_built_with_the_mark_on("english", "English"),
+    });
+  });
+
+  test("A choice on Language writes the language preference, `otis_dio_language`, and opens the page again, so the router applies the document language and the heading and the fixed actions show in the chosen language at once", async () => {
+    // Language is reached through the Configuration hub, once the app is set up. It is entered through the router, which mounts its fixed actions, and each choice is made on the page the choice before it left, from English on; the language preference is read under the name the behaviour gives it.
+    become_onboarded_install();
+    const { mount_point, navigate } = start_router();
+    navigate({ name: "language" });
+    await until(() => page_of_route_is_shown({ name: "language" }, mount_point), "Language has rendered");
+    const shown_after_choosing = (label: string) => {
+      button_labelled(mount_point, label).click();
+      return {
+        language_preference: localStorage.getItem("otis_dio_language"),
+        document_language: document.documentElement.lang,
+        heading: mount_point.querySelector("h1")?.textContent,
+        fixed_actions: fixed_action_labels(),
+      };
+    };
+    const shown_in = (locale_id: Locale_id, text: UI_strings, document_language: string) => ({
+      language_preference: locale_id,
+      document_language,
+      heading: text.language.page_heading,
+      fixed_actions: {
+        top_left: [text.common.home],
+        top_right: [text.home.configuration],
+        bottom_left: [],
+        bottom_centre: [],
+        bottom_right: [],
+      },
+    });
+
+    expect({
+      Deutsch: shown_after_choosing("Deutsch"),
+      Español: shown_after_choosing("Español"),
+      English: shown_after_choosing("English"),
+    }).toEqual({
+      Deutsch: shown_in("deutsch", UI_strings_deutsch, "de"),
+      Español: shown_in("espanol", UI_strings_espanol, "es"),
+      English: shown_in("english", UI_strings_english, "en"),
+    });
+  });
+
   test("While personal data is stored, the technical configuration is shown without the Restore a backup offer", async () => {
     vi.mocked(is_any_personal_data_stored).mockResolvedValueOnce(true);
 

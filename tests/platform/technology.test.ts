@@ -454,7 +454,7 @@ describe("Themes", () => {
     const { current_UI_strings } = await import("@src/localisation/current_UI_strings");
     const mount_point = document.createElement("div");
     document.body.append(mount_point);
-    render_appearance_page(mount_point, vi.fn());
+    render_appearance_page(mount_point);
     const theme_labels = current_UI_strings().appearance.theme_options;
     const applied: (string | null)[] = [];
     for (const theme_id of ["pastel_rose", "black_on_white", "dark"] as const) {
@@ -472,6 +472,13 @@ function applied_fonts(): { body: string; mono: string; size: string } {
 
 function names_holding(value: string): string[] {
   return Object.keys(window.localStorage).filter((name) => window.localStorage.getItem(name) === value);
+}
+
+// A setting of the Appearance page stands beneath its heading.
+function setting_beneath_heading(container: ParentNode, heading: string): Element {
+  const setting = Array.from(container.querySelectorAll("h2")).find((candidate) => candidate.textContent === heading)?.nextElementSibling;
+  if (setting === null || setting === undefined) throw new Error(`no setting stands beneath the heading "${heading}"`);
+  return setting;
 }
 
 async function fonts_the_catalog_names(reading_font_id: string, code_font_id: string, size_id: string): Promise<ReturnType<typeof applied_fonts>> {
@@ -519,6 +526,38 @@ describe("Fonts", () => {
       navigate({ name: "preload" });
       applied.push({ ...applied_fonts(), theme: theme_of_document() });
       expected.push({ ...(await fonts_the_catalog_names(reading_font_id, code_font_id, size_id)), theme: theme_id });
+    }
+    expect(applied).toEqual(expected);
+  });
+
+  test("The Appearance page applies the reading font, the code font and the text size live.", async () => {
+    const { render_appearance_page } = await import("@src/pages/appearance_page");
+    const { current_UI_strings } = await import("@src/localisation/current_UI_strings");
+    const { code_font_options, reading_font_options } = await import("@src/fonts/font_catalog");
+    const mount_point = document.createElement("div");
+    document.body.append(mount_point);
+    render_appearance_page(mount_point);
+    const text = current_UI_strings().appearance;
+    // A font's button names the font, or the browser default; a reading font stands under its category, which is chosen first.
+    const font_label = (font: { display_name?: string; is_browser_default?: boolean }): string =>
+      font.is_browser_default === true ? text.browser_default_label : (font.display_name ?? "");
+    const choices = [
+      ["dejavu_serif", "fira_code", "small"],
+      ["atkinson", "dejavu_sans_mono", "large"],
+      ["sans_default", "mono_default", "jumbo"],
+    ] as const;
+    const applied = [];
+    const expected = [];
+    for (const [reading_font_id, code_font_id, size_id] of choices) {
+      const reading_font = reading_font_options.find((option) => option.id === reading_font_id);
+      const code_font = code_font_options.find((option) => option.id === code_font_id);
+      if (reading_font === undefined || code_font === undefined) throw new Error("the font catalog offers no such font");
+      button_labelled(setting_beneath_heading(mount_point, text.reading_font_heading), text.font_category_labels[reading_font.category]).click();
+      button_labelled(setting_beneath_heading(mount_point, text.reading_font_heading), font_label(reading_font)).click();
+      button_labelled(setting_beneath_heading(mount_point, text.code_font_heading), font_label(code_font)).click();
+      button_labelled(setting_beneath_heading(mount_point, text.size_heading), text.size_step_labels[size_id]).click();
+      applied.push(applied_fonts());
+      expected.push(await fonts_the_catalog_names(reading_font_id, code_font_id, size_id));
     }
     expect(applied).toEqual(expected);
   });
