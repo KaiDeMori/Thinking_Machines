@@ -17,7 +17,7 @@ export async function is_any_personal_data_stored(): Promise<boolean> {
       if ((await count_records({ store_name })) > 0) return true;
     }
   } catch (error) {
-    // The page that calls this catches the failure, so it never reaches the global unhandled-rejection logging and would otherwise go unlogged.
+    // Every caller catches the failure, the pages and determine_initial_route alike, so it never reaches the global unhandled-rejection logging and would otherwise go unlogged.
     log_uncaught_error({ source: "is_any_personal_data_stored", detail: describe_thrown_value(error) });
     throw error;
   }

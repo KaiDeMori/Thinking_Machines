@@ -13,14 +13,15 @@ flowchart TD
     HASKEY -- "No — first startup" --> KEY["API key page"]
     KEY --> PRELOAD["Preload"]
     TECH["Technical configuration"] --> PRELOAD
-    PRELOAD -- "from the API key page, while no personal data is stored" --> QUESTION["Question page"]
-    PRELOAD -- "otherwise, the initial route" --> DONE
+    PRELOAD -- "the initial route" --> PERSONAL
     QUESTION -- "I'm new here" --> LANG
     QUESTION -- "I have a backup" --> RESTORE["Restore page"]
     RESTORE -- "Back" --> QUESTION
     RESTORE -. "completed restore → reload" .-> OPEN
     TECH -. "Restore a backup → reload" .-> OPEN
-    HASKEY -- "Yes" --> DONE{"Onboarding complete?"}
+    HASKEY -- "Yes" --> PERSONAL{"Personal data stored?"}
+    PERSONAL -- "No" --> QUESTION["Question page"]
+    PERSONAL -- "Yes" --> DONE{"Onboarding complete?"}
     DONE -- "No — at the saved step, else Language" --> ONB
     DONE -- "Yes" --> RESUME{"Active conversation?"}
     RESUME -- "Yes — resume" --> CONV
@@ -52,7 +53,7 @@ The router holds the route union and `create_navigate`, which applies the theme,
 
 On boot, before the router starts, the version check, `pass_database_version_check` in `src/database_version_check.ts`, compares the version of the personal data database with `database_version` (`documentation/platform/data_and_storage.md`, The order of events at a version raise). No database, the same version, and a version above it let the start go on at once. A version below it shows the update notice in the mount point, in the interface language: a heading, a line saying that this version of Otis changes how it stores what it keeps, the release's own words, and a line saying that a backup comes first and goes to the browser as a download. The notice holds one action, the forward step "Now", and no other: no Home, no Configuration, no cancel. "Now" makes the Backup the Backup page makes and then opens the database at the version of this build, and the start goes on as any start does. A Backup that fails ends the start at the storage failure notice.
 
-Once the version check lets the start go on, `determine_initial_route` decides the entry: no API key stored, the API key page; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home.
+Once the version check lets the start go on, `determine_initial_route` decides the entry: no API key stored, the API key page; no personal data stored (`Terminology.md`, Personal data), the question page, so a reload on the question page or the restore page lands on the question page again; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home. The check is `is_any_personal_data_stored`; a failed check counts as personal data stored. With an API key stored, the router starts once the check has answered.
 
 Every page is one `render_*` function in its own file. The pages:
 
@@ -60,9 +61,9 @@ Every page is one `render_*` function in its own file. The pages:
 - **Configuration hub** — leads to Appearance (language, theme, visual representation, fonts, text size), Technical configuration, Backup and restore, What Otis keeps, the re-read of the welcome text, the Manual, which opens the rendered `Otis_Manual.html` in a new tab and is the one entry that leaves the app, and the Diagnostics log.
 - **What Otis keeps** — the read-only view of the notebook and the person information, read through the stores: the notebook's pages as folds, one per title, closed on every render; the person information as one fold that opens on a warning and shows the text on Show me. Nothing on the page writes.
 - **Technical configuration** — per install: the API key field and its connection test. The page shows the removal notice under the empty field after a confirmed-invalid API key was removed. After a successful test, a page opened without a stored API key runs the preload and enters at the initial route; a page opened with one returns to the Configuration hub. While no personal data is stored (`Terminology.md`, Personal data), the page also offers Restore a backup; a completed restore reloads the page. The check is `is_any_personal_data_stored`, which looks for emptiness only; the page appears once the check has answered, and a failed check shows it without the offer. A hidden Model section opens with `Ctrl+Shift+L` on this page. The page's last line names the Otis version, `otis_client_version_VQXZKJ` in `src/otis_version/otis_client_version.ts`, the one place the version is written.
-- **API key page** — the entry while no API key is stored, so the first page of a fresh browser: the heading "Your API key" and the technical configuration's API key field and connection test, one control both pages compose (`create_API_key_field`), and nothing else: no Model section, no Restore a backup, no fixed actions. A start after a confirmed-invalid API key was removed enters here as well, and the page shows the removal notice under the empty field. After a successful test, the page runs the check `is_any_personal_data_stored` and then the preload, and moves on to the question page while no personal data is stored (`Terminology.md`, Personal data), and to the initial route otherwise, so a browser that lost only its API key never sees the question page or the restore page. A failed check counts as personal data stored.
-- **Preload** — a transient first-startup screen, shown after the connection test, that warms the bundled fonts and decodes the visual representations' mugshots before the question page or the initial route is entered.
-- **Question page** — the page after the API key page while no personal data is stored: two inline buttons, "I'm new here" and "I have a backup", and nothing else: no heading, no forward step, no fixed actions. "I'm new here" enters onboarding at the language step; "I have a backup" opens the restore page.
+- **API key page** — the entry while no API key is stored, so the first page of a fresh browser: the heading "Your API key" and the technical configuration's API key field and connection test, one control both pages compose (`create_API_key_field`), and nothing else: no Model section, no Restore a backup, no fixed actions. A start after a confirmed-invalid API key was removed enters here as well, and the page shows the removal notice under the empty field. After a successful test, the page runs the preload and enters at the initial route, which `determine_initial_route` decides before the preload starts. With the API key stored, that is the question page only while no personal data is stored (`Terminology.md`, Personal data), so a browser that lost only its API key never sees the question page or the restore page.
+- **Preload** — a transient first-startup screen, shown after the connection test, that warms the bundled fonts and decodes the visual representations' mugshots before the initial route is entered.
+- **Question page** — the entry while an API key is stored and no personal data is stored, after the API key page and on every later start until something is stored: two inline buttons, "I'm new here" and "I have a backup", and nothing else: no heading, no forward step, no fixed actions. "I'm new here" enters onboarding at the language step; "I have a backup" opens the restore page.
 - **Restore page** — the heading "Restore a backup", the restore control the technical configuration and Backup and restore compose (`build_restore_backup_control`), and beneath it one inline button, "Back", to the question page; no fixed actions. A completed restore reloads the page, and with the API key stored the reload enters at the initial route.
 - **Conversation start** and **Conversation** — their own chapters below.
 

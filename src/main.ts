@@ -58,7 +58,9 @@ try {
     void load_custom_styles();
 
     const navigate = create_navigate(application_root);
-    navigate(determine_initial_route());
+    const initial_route = await determine_initial_route();
+    // A halt notice that replaced the mount point while the entry was decided stays on the screen.
+    if (!storage_failure_notice_was_rendered() && !database_upgrade_notice_was_rendered()) navigate(initial_route);
   }
 } catch (caught_error) {
   console.error(caught_error);

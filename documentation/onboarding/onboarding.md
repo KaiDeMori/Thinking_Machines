@@ -18,7 +18,7 @@ Source folder: `src/pages/onboarding/`.
 
 Source folder: `src/storage/`.
 
-The localStorage string entry `otis_dio_onboarding_completion_flag` holds `"true"` once onboarding is complete; any other value, and an absent entry, reads as not set. Meet Otis's Continue sets it. `determine_initial_route` routes to onboarding while the flag is not set, and the Home and Configuration fixed actions on the Technical configuration page appear only while it is set.
+The localStorage string entry `otis_dio_onboarding_completion_flag` holds `"true"` once onboarding is complete; any other value, and an absent entry, reads as not set. Meet Otis's Continue sets it. `determine_initial_route` routes to onboarding while the flag is not set and personal data is stored (`documentation/experience/application_flow.md`, The pages and the router), and the Home and Configuration fixed actions on the Technical configuration page appear only while it is set.
 
 A lost flag runs onboarding again. Meet Otis finds its wrapped meeting and shows Continue, so nothing is discarded.
 

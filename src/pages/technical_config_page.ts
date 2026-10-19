@@ -61,7 +61,7 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
   api_key_heading.textContent = text.technical_config.api_key_heading;
 
   const { input: api_key_input, test_button, outcome_line } = create_API_key_field(() => {
-    if (is_first_startup) void preload_then_enter(navigate, determine_initial_route());
+    if (is_first_startup) void enter_at_initial_route(navigate, page_heading);
     else navigate({ name: "config_hub" });
   });
 
@@ -173,4 +173,12 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
 
   // Focused here rather than through the autofocus attribute, which reaches only the first autofocus element of a document load.
   api_key_input.focus();
+}
+
+// The initial route is decided before the preload starts, and the preload leads to it.
+async function enter_at_initial_route(navigate: Navigate, page_element: HTMLElement): Promise<void> {
+  const initial_route = await determine_initial_route();
+  // A halt notice that replaced the page while the route was decided stays on the screen: the page is detached from the document and does not move on.
+  if (!page_element.isConnected) return;
+  await preload_then_enter(navigate, initial_route);
 }
