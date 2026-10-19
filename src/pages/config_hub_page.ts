@@ -16,6 +16,11 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
   appearance_button.textContent = text.config_hub.appearance;
   appearance_button.addEventListener("click", () => navigate({ name: "appearance" }));
 
+  const language_button = document.createElement("button");
+  language_button.type = "button";
+  language_button.textContent = text.config_hub.language;
+  language_button.addEventListener("click", () => navigate({ name: "language" }));
+
   const technical_config_button = document.createElement("button");
   technical_config_button.type = "button";
   technical_config_button.textContent = text.config_hub.technical_config;
@@ -53,6 +58,7 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
   mount_point.append(
     page_heading,
     appearance_button,
+    language_button,
     technical_config_button,
     backup_restore_button,
     what_otis_keeps_button,

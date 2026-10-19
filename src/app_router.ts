@@ -12,6 +12,7 @@ import { render_first_startup_restore_page } from "./pages/first_startup_restore
 import { render_technical_config_page } from "./pages/technical_config_page";
 import { render_conversation_start_page } from "./pages/conversation_start_page";
 import { render_appearance_page } from "./pages/appearance_page";
+import { render_language_page } from "./pages/language_page";
 import { render_what_otis_keeps_page } from "./pages/what_otis_keeps_page";
 import { apply_theme } from "./theme/theme_application";
 import { apply_font } from "./fonts/font_application";
@@ -37,6 +38,7 @@ export type Route =
   | { name: "home" }
   | { name: "config_hub" }
   | { name: "appearance" }
+  | { name: "language" }
   | { name: "reread_intro" }
   | { name: "backup_restore" }
   | { name: "what_otis_keeps" }
@@ -87,7 +89,9 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
     case "config_hub":
       return render_config_hub_page(mount_point, navigate);
     case "appearance":
-      return render_appearance_page(mount_point, navigate);
+      return render_appearance_page(mount_point);
+    case "language":
+      return render_language_page(mount_point, navigate);
     case "reread_intro":
       return render_reread_intro_page(mount_point);
     case "backup_restore":

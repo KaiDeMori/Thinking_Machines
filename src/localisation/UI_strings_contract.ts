@@ -20,6 +20,7 @@ export interface UI_strings {
   config_hub: {
     page_heading: string;
     appearance: string;
+    language: string;
     technical_config: string;
     backup_restore: string;
     what_otis_keeps: string;
@@ -87,7 +88,6 @@ export interface UI_strings {
   };
   appearance: {
     page_heading: string;
-    language_heading: string;
     theme_heading: string;
     visual_representation_heading: string;
     theme_options: {
@@ -105,6 +105,9 @@ export interface UI_strings {
     font_category_labels: { serif: string; sans: string; legibility: string };
     browser_default_label: string;
     size_step_labels: { small: string; medium: string; large: string; jumbo: string };
+  };
+  language: {
+    page_heading: string;
   };
   prompt_box: {
     first_words_placeholder: string;

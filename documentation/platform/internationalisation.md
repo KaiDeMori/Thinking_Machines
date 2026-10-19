@@ -19,7 +19,7 @@ Error text is English in every language as well: the chat notices for a failed t
 
 Source folder: `src/localisation/`.
 
-`Locale_id` is `"english" | "deutsch" | "espanol"`, with `english` as the default. `resolve_locale_id(stored_language)` answers the id that matches the stored value exactly, or nothing, and the language preference then reads as the default. The id is the spelled-out language name in ASCII; the endonym carries the diacritics (`espanol` is shown as `Español`), and `locale_options` lists the endonyms for the language page of the first startup and the Appearance page.
+`Locale_id` is `"english" | "deutsch" | "espanol"`, with `english` as the default. `resolve_locale_id(stored_language)` answers the id that matches the stored value exactly, or nothing, and the language preference then reads as the default. The id is the spelled-out language name in ASCII; the endonym carries the diacritics (`espanol` is shown as `Español`), and `locale_options` lists the endonyms for the language page of the first startup and the Language page of the Configuration hub.
 
 `UI_strings` is the contract, one interface that every catalog satisfies, so a catalog that omits a key fails the build. A string that needs a value is a typed function on the contract, for example `home.shelf_date(created_at)`, so there is no placeholder parsing and no runtime format step; each catalog owns the `Intl.DateTimeFormat` instances for the dates it renders. `current_UI_strings()` returns the catalog of the interface language, and pages read their strings from it with full autocomplete. The interface language resolves in one place, `active_locale_id`, in this order: the language preference `otis_dio_language` while it is stored; else the per-install language `otis_dio_first_startup_language`, which the language page of the first startup writes, when it names a locale; else English. Nothing else is tried. A stored preference that names no locale reads as the default, English, and the per-install language is not read while a preference is stored.
 
@@ -29,11 +29,11 @@ Adding a locale touches the `Locale_id` union, the locale options, the language 
 
 ## Reactivity
 
-The router re-runs each page's render on navigation and re-applies the theme, the font and the document language, so a language change shows on the next render. The language control on the Appearance page applies the document language and re-renders itself for instant feedback. `index.html` carries a static English `lang` as the pre-render default.
+The router re-runs each page's render on navigation and re-applies the theme, the font and the document language, so a language change shows on the next render. A choice on the Language page of the Configuration hub writes the language preference and opens the page again, so the page and its fixed actions show in the chosen language at once. `index.html` carries a static English `lang` as the pre-render default.
 
 ## Locale-first startup
 
-The language is the first choice of a fresh browser, since every page after it is localised. The language page of the first startup writes the per-install language, `otis_dio_first_startup_language`, and the pages of the first startup after it show in that language. "I'm new here" on the question page writes the language preference, `otis_dio_language`, from the per-install language, or English while none is stored, and onboarding starts at the appearance step. From then on the interface language resolves from the preference, and the language hint, which reads the preference, names the same language.
+The language is the first choice of a fresh browser, since every page after it is localised. The language page of the first startup writes the per-install language, `otis_dio_first_startup_language`, and the pages of the first startup after it show in that language. "I'm new here" on the question page writes the language preference, `otis_dio_language`, from the per-install language, or English while none is stored, and onboarding starts at the appearance step. From then on the interface language resolves from the preference, and the language hint, which reads the preference, names the same language. After the first startup, the language is chosen on the Language page of the Configuration hub.
 
 ## Locale notes
 

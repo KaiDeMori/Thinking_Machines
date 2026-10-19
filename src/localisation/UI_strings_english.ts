@@ -25,6 +25,7 @@ export const UI_strings_english = {
   config_hub: {
     page_heading: "Configuration",
     appearance: "Appearance",
+    language: "Language",
     technical_config: "Technical Configuration",
     backup_restore: "Backup and restore",
     what_otis_keeps: "What Otis keeps",
@@ -109,7 +110,6 @@ export const UI_strings_english = {
   },
   appearance: {
     page_heading: "Appearance",
-    language_heading: "Language",
     theme_heading: "Theme",
     visual_representation_heading: "Visual representation",
     theme_options: {
@@ -127,6 +127,9 @@ export const UI_strings_english = {
     font_category_labels: { serif: "Serif", sans: "Sans-serif", legibility: "Legibility" },
     browser_default_label: "Browser default",
     size_step_labels: { small: "Small", medium: "Medium", large: "Large", jumbo: "Jumbo" },
+  },
+  language: {
+    page_heading: "Language",
   },
   prompt_box: {
     first_words_placeholder: "Type your first words.",

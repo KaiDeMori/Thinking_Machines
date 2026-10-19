@@ -78,6 +78,7 @@ function home_action_for(route: Route, navigate: Navigate, text: UI_strings): Fi
   switch (route.name) {
     case "config_hub":
     case "appearance":
+    case "language":
     case "reread_intro":
     case "backup_restore":
     case "what_otis_keeps":
@@ -128,6 +129,7 @@ function configuration_action_for(route: Route, navigate: Navigate, text: UI_str
   switch (route.name) {
     case "home":
     case "appearance":
+    case "language":
     case "reread_intro":
     case "backup_restore":
     case "what_otis_keeps":
