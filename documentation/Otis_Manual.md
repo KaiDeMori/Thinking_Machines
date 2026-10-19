@@ -40,9 +40,9 @@ Keyboard:
 
 ### 1. Language selection
 
-The first time Otis opens in a browser, it asks the user to select one of the supported UI (User Interface) languages.
+The first time Otis opens in a browser, it asks the person to choose the interface language. Every page after it is in that language.
 
-Currently supported UI languages:
+The interface languages:
 
 * `English`
 * `Deutsch`
@@ -51,9 +51,7 @@ Currently supported UI languages:
 
 ### 2. Your API key
 
-The person provides the Anthropic API key.
-
-Enter your API under `Anthropic API Key` and press `Test`. A successful test stores the API key; a failed test names the reason.
+Enter the API key under `Anthropic API Key` and press `Test`. A successful test stores the API key; a failed test names the reason.
 
 ### 3. Asset loading
 
@@ -63,14 +61,14 @@ Otis then loads its fonts and images, showing "Loading…" until they are loaded
 
 Two buttons are shown:
 
-* `I'm new here`: begins onboarding
-* `I have a backup`: opens `Restore a backup`
+* `I'm new here` begins onboarding.
+* `I have a backup` opens `Restore a backup`, with `Back` to return to this question. Backup and restore describes the restore.
 
+### Reloading during first startup
 
---help--
-returns to the question. After a restore the page reloads and Otis continues with the restored contents, in the language the backup holds; the API key just entered stays.
+A reload returns to the step that was open: the language page until a language is chosen, the API key page until a key is stored, and the question until onboarding or a restore has begun.
 
-Reloading during these steps returns to the step that was open: the language page until a language is chosen, the API key page until a key is stored, and the question until onboarding or a restore has begun.
+### When the API key becomes invalid
 
 Otis asks for the API key again when Anthropic rejects the stored API key as invalid, for example after it was revoked or has expired. Otis then removes the stored API key, shows "The API key is invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one on the Technical Configuration page." in a dialog, and opens `Configuration → Technical Configuration`. Until a new API key is stored, that page shows "The previous API key was invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one." under the empty `Anthropic API Key` field, also after a reload or a browser restart. A successful `Test` shows "Loading…" again and returns to where the person was: an open conversation comes back with its unsent prompt in the prompt box, and `Meet Otis` starts again from Otis's first question. `Home` and `Configuration` appear on this page once onboarding is complete, so conversations and backups are reachable without an API key. A browser that had Otis before the language page existed and loses its API key sees the language page once, before the API key page.
 
@@ -193,6 +191,8 @@ While the field holds only the first characters of `sk-ant-`, nothing is shown.
 #### Restore
 
 `Restore from a backup file…` takes a backup archive, deletes everything Otis stores in this browser, and puts the contents of the archive in its place. The archive is checked completely before anything is replaced: an archive that is not a backup, was made by a different version of Otis, or holds a record this version cannot read is refused, and everything stored stays exactly as it is. The page then reloads and Otis continues with the restored contents. The stored API key remains as it was.
+
+At first startup, `I have a backup` opens the same operation on a page of its own, `Restore a backup`, with `Back` to return to the question. After the restore, Otis continues in the language the backup holds, and the API key entered before it stays.
 
 A backup made with the earlier Otis, the one with names, is restored the same way. When it holds several people, the page asks whose data to restore. Before the overwrite question, the page lists what is not carried over: the name, since Otis keeps none; everything of the other people; a prompt typed and never sent; and, per conversation, the turns that never received a reply or ended in a failure. A conversation whose starting question no longer exists continues from `What do you want to discuss?`. Everything else crosses whole: the conversations with their categories, the notebook, the person information, the `Meet Otis` conversation, the custom styles, the settings, and the record of token usage.
 
