@@ -32,7 +32,6 @@ Why: two people arrive at the same door with different first questions. The new 
 
 - The on-screen words of the three pages in the three interface languages. Wally.
 - The manual's lines for the first startup. Wally.
-- The Restore a backup offer on the technical configuration page, which the first startup no longer reaches: leave it, or a separate cleanup. Wally.
 
 ## Out of scope
 
