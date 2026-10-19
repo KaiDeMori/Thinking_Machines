@@ -21,7 +21,6 @@ import { mount_route_fixed_actions } from "./ui/fixed_actions";
 import { scroll_viewport_to_top } from "./ui/viewport";
 
 export type Onboarding_step =
-  | "language"
   | "appearance"
   | "visual_representation"
   | "welcome"

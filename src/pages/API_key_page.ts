@@ -4,7 +4,7 @@ import { current_UI_strings } from "../localisation/current_UI_strings";
 import { preload_then_enter } from "../preload/asset_preloading";
 import { create_API_key_field } from "./API_key_field";
 
-// The entry while no API key is stored, so the first page of a fresh browser: the heading, the API key field and its connection test, and nothing else. A test that passes stores the API key, runs the preload, and enters at the initial route, which is the question page of the first startup while no personal data is stored.
+// The entry while no API key is stored and a per-install language is, so the second page of a fresh browser, after the language page: the heading, the API key field and its connection test, and nothing else. A test that passes stores the API key, runs the preload, and enters at the initial route, which is the question page of the first startup while no personal data is stored.
 export function render_API_key_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
 

@@ -204,7 +204,7 @@ export const UI_strings_deutsch = {
     client_version_line: (client_version) => `Otis-Version ${client_version}`,
   },
   API_key: {
-    page_heading: "Your API key",
+    page_heading: "Dein API-Key",
   },
   preload: {
     message: "Lädt…",

@@ -18,11 +18,11 @@ export function is_resumable_onboarding_step(step: string | null): step is Onboa
   return step !== null && (resumable_onboarding_steps as readonly string[]).includes(step);
 }
 
-// Only a resumable step is recognised: any other value reads as the language step, and a present one is logged once per page load. A lost step restarts an unfinished onboarding at the language step.
+// Only a resumable step is recognised: any other value reads as the appearance step, and a present one is logged once per page load. A lost step restarts an unfinished onboarding at the appearance step.
 const onboarding_resume_step_preference: String_preference<Onboarding_step> = {
   key: onboarding_resume_step_storage_key,
   resolve: (stored) => (is_resumable_onboarding_step(stored) ? stored : undefined),
-  default_value: "language",
+  default_value: "appearance",
 };
 
 export function read_onboarding_resume_step(): Onboarding_step {
