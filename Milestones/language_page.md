@@ -20,8 +20,8 @@ Why: language is the one setting a person must be able to find when they cannot 
 
 ## Steps
 
-1. [ ] **The control.** The language buttons of the onboarding step become one module, composed by the onboarding step until step 4 removes that step.
-2. [ ] **The door.** The language page at the door, the per-install language, its place among the technical configuration entries and in the check, the interface language resolution, and the two entries of `determine_initial_route`.
+1. [x] **The control.** The language buttons of the onboarding step become one module, composed by the onboarding step until step 4 removes that step.
+2. [x] **The door.** The language page at the door, the per-install language, its place among the technical configuration entries and in the check, the interface language resolution, and the two entries of `determine_initial_route`.
 3. [ ] **The first startup speaks it.** "I'm new here" writes the preference from the per-install language and enters onboarding at the appearance step. The key page heading in German and Spanish.
 4. [ ] **Onboarding without the language step.** The step list and everything that names it.
 5. [ ] **The hub page.** The Language entry, the route, the page, its fixed actions. Appearance loses the control.

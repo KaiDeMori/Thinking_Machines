@@ -7,6 +7,7 @@ The behaviours below are the ones `documentation/platform/internationalisation.m
 - interface language: The interface language — the buttons, headings and labels of the app.
 - language hint: The bridge is the language hint: one soft line in the system prompt telling Otis which language to reply in.
 - language preference: Choosing a language stores it as the preference `otis_dio_language`, and the next screen shows in that language.
+- per-install language: The per-install language `otis_dio_first_startup_language`, which the language page of the first startup writes.
 - id: The id is the spelled-out language name in ASCII.
 - catalog: `UI_strings` is the contract, one interface that every catalog satisfies, so a catalog that omits a key fails the build.
 
@@ -22,7 +23,9 @@ The behaviours below are the ones `documentation/platform/internationalisation.m
 ## The seam
 
 - The id is the spelled-out language name in ASCII.
-- `current_UI_strings()` reads the language preference and returns the matching catalog.
+- `current_UI_strings()` returns the catalog of the interface language.
+- The interface language resolves in one place, `active_locale_id`, in this order: the language preference `otis_dio_language` while it is stored; else the per-install language `otis_dio_first_startup_language` when it names a locale; else English. Nothing else is tried.
+- A stored preference that names no locale reads as the default, English, and the per-install language is not read while a preference is stored.
 - `language_hint_for_locale` derives the language hint `English` from the locale `english`.
 - `language_hint_for_locale` derives the language hint `German` from the locale `deutsch`.
 - `language_hint_for_locale` derives the language hint `Spanish (Spain)` from the locale `espanol`; the Spanish language hint names the region, so Otis writes peninsular Spanish.

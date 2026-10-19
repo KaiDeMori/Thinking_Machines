@@ -131,6 +131,7 @@ import {
   set_API_key_removal_flag,
   write_cache_enabled,
   write_cache_TTL,
+  write_first_startup_language,
   write_model_selection_revealed,
   write_selected_otis_model,
   write_selected_reasoning_effort,
@@ -4381,6 +4382,7 @@ describe("Restoring an Otis 1 Backup", () => {
     const state = otis_1_state({ local_storage: { [otis_1_api_key_storage_key]: api_key_of_otis_1 } });
     expect(JSON.stringify(convert_and_validate(state, ada_id).state.local_storage)).not.toContain(api_key_of_otis_1);
     await restore_otis_1_backup(state, restore_session(ada_id));
+    write_first_startup_language("english"); // the person passed the language page before they restored
     expect(await determine_initial_route()).toEqual({ name: "API_key" });
   });
 

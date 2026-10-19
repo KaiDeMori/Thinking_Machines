@@ -9,7 +9,7 @@ import sort_proposal_instruction from "@src/conversation_history/prompts/sort_pr
 import { run_sort_conversation_flow } from "@src/conversation_history/sort_conversation_flow";
 import { open_log_export_overlay } from "@src/diagnostics/log_export_overlay";
 import { release_halt_notice_claim } from "@src/halt_notice_latch";
-import { current_UI_strings, type UI_strings } from "@src/localisation/current_UI_strings";
+import { active_locale_id, current_UI_strings, type UI_strings } from "@src/localisation/current_UI_strings";
 import { apply_document_language } from "@src/localisation/document_language";
 import { label_pairs_for_locale } from "@src/localisation/label_table";
 import { language_hint_for_locale } from "@src/localisation/language_hint";
@@ -26,7 +26,7 @@ import { render_onboarding_step } from "@src/pages/onboarding/onboarding";
 import { create_conversation, read_conversation_by_id, type Stored_turn } from "@src/storage/conversation_store";
 import { write_language } from "@src/storage/preference_store";
 import { clear_storage_failure_handler, report_storage_failure } from "@src/storage/seam/storage_failure";
-import { write_stored_api_key } from "@src/storage/technical_config_storage";
+import { write_first_startup_language, write_stored_api_key } from "@src/storage/technical_config_storage";
 import { install_storage_failure_halt } from "@src/storage_failure_halt";
 
 const network_stub = vi.hoisted(() => {
@@ -307,12 +307,107 @@ describe("The seam", () => {
     ]);
   });
 
-  test("`current_UI_strings()` reads the language preference and returns the matching catalog", () => {
-    const returned_catalogs = locale_options.map((option) => {
-      write_language(option.id);
+  test("`current_UI_strings()` returns the catalog of the interface language", () => {
+    // The interface language is chosen through the language preference, and through the per-install language while no preference is stored.
+    const catalog_returned_after = (write_interface_language: () => void): Locale_id | undefined => {
+      window.localStorage.clear();
+      write_interface_language();
       return locale_id_of_catalog(current_UI_strings());
+    };
+    expect({
+      through_the_language_preference: by_locale((locale_id) => catalog_returned_after(() => write_language(locale_id))),
+      through_the_per_install_language: by_locale((locale_id) =>
+        catalog_returned_after(() => write_first_startup_language(locale_id)),
+      ),
+    }).toEqual({
+      through_the_language_preference: by_locale((locale_id) => locale_id),
+      through_the_per_install_language: by_locale((locale_id) => locale_id),
     });
-    expect(returned_catalogs).toEqual(["english", "deutsch", "espanol"]);
+  });
+
+  test("The interface language resolves in one place, `active_locale_id`, in this order: the language preference `otis_dio_language` while it is stored; else the per-install language `otis_dio_first_startup_language` when it names a locale; else English. Nothing else is tried", () => {
+    // The entries are written under the names the behaviours give them. In one place: the catalog and the document language follow the id `active_locale_id` answers.
+    const interface_language_with = (stored_entries: Record<string, string>) => {
+      window.localStorage.clear();
+      for (const [key, value] of Object.entries(stored_entries)) window.localStorage.setItem(key, value);
+      const resolved = { active_locale_id: active_locale_id(), catalog: locale_id_of_catalog(current_UI_strings()) };
+      apply_document_language();
+      return { ...resolved, document_language: document.documentElement.lang };
+    };
+
+    const both_entries = interface_language_with({
+      otis_dio_language: "espanol",
+      otis_dio_first_startup_language: "deutsch",
+    });
+    const the_per_install_language_alone = interface_language_with({ otis_dio_first_startup_language: "deutsch" });
+    // A locale's endonym where its id belongs names no locale.
+    const a_per_install_language_that_names_no_locale = interface_language_with({
+      otis_dio_first_startup_language: "Deutsch",
+    });
+    // Nothing else is tried: with neither entry stored, the browser's language and the document's language are German.
+    vi.spyOn(navigator, "language", "get").mockReturnValue("de-DE");
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["de-DE", "de"]);
+    document.documentElement.lang = "de";
+    const other_languages_at_hand = {
+      browser_language: navigator.language,
+      browser_languages: navigator.languages,
+      document_language: document.documentElement.lang,
+    };
+    const neither_entry = interface_language_with({});
+
+    expect({
+      both_entries,
+      the_per_install_language_alone,
+      a_per_install_language_that_names_no_locale,
+      other_languages_at_hand,
+      neither_entry,
+    }).toEqual({
+      both_entries: { active_locale_id: "espanol", catalog: "espanol", document_language: "es" },
+      the_per_install_language_alone: { active_locale_id: "deutsch", catalog: "deutsch", document_language: "de" },
+      a_per_install_language_that_names_no_locale: {
+        active_locale_id: "english",
+        catalog: "english",
+        document_language: "en",
+      },
+      other_languages_at_hand: { browser_language: "de-DE", browser_languages: ["de-DE", "de"], document_language: "de" },
+      neither_entry: { active_locale_id: "english", catalog: "english", document_language: "en" },
+    });
+  });
+
+  test("A stored preference that names no locale reads as the default, English, and the per-install language is not read while a preference is stored", () => {
+    // The entries are written under the names the behaviours give them, the per-install language naming a locale of its own, and every read of either entry is recorded.
+    const get_item = vi.spyOn(Storage.prototype, "getItem");
+    const resolved_with_the_preference = (stored_preference: string) => {
+      window.localStorage.clear();
+      window.localStorage.setItem("otis_dio_language", stored_preference);
+      window.localStorage.setItem("otis_dio_first_startup_language", "deutsch");
+      get_item.mockClear();
+      const resolved = { active_locale_id: active_locale_id(), catalog: locale_id_of_catalog(current_UI_strings()) };
+      const reads_of = (key: string): number => get_item.mock.calls.filter(([read_key]) => read_key === key).length;
+      return {
+        ...resolved,
+        the_preference_is_read: reads_of("otis_dio_language") > 0,
+        reads_of_the_per_install_language: reads_of("otis_dio_first_startup_language"),
+      };
+    };
+
+    expect({
+      a_preference_that_names_no_locale: resolved_with_the_preference("francais"),
+      a_preference_that_names_a_locale: resolved_with_the_preference("espanol"),
+    }).toEqual({
+      a_preference_that_names_no_locale: {
+        active_locale_id: "english",
+        catalog: "english",
+        the_preference_is_read: true,
+        reads_of_the_per_install_language: 0,
+      },
+      a_preference_that_names_a_locale: {
+        active_locale_id: "espanol",
+        catalog: "espanol",
+        the_preference_is_read: true,
+        reads_of_the_per_install_language: 0,
+      },
+    });
   });
 
   test.each([

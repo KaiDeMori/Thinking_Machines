@@ -28,8 +28,11 @@ import { available_intents } from "@src/otis/otis_prose_layers";
 import { render_API_key_page } from "@src/pages/API_key_page";
 import { render_conversation_page } from "@src/pages/conversation_page";
 import { render_conversation_start_page } from "@src/pages/conversation_start_page";
+import { render_first_startup_language_page } from "@src/pages/first_startup_language_page";
 import { render_first_startup_question_page } from "@src/pages/first_startup_question_page";
 import { render_first_startup_restore_page } from "@src/pages/first_startup_restore_page";
+import { build_language_control } from "@src/pages/language_control";
+import { render_onboarding_step } from "@src/pages/onboarding/onboarding";
 import { render_technical_config_page } from "@src/pages/technical_config_page";
 import { read_active_conversation_id, set_active_conversation_id } from "@src/storage/active_conversation_id_store";
 import { create_conversation, read_all_conversations, read_conversation_by_id } from "@src/storage/conversation_store";
@@ -40,7 +43,11 @@ import { set_onboarding_completion_flag } from "@src/storage/onboarding_completi
 import { save_onboarding_resume_step } from "@src/storage/onboarding_resume_step_store";
 import { read_person_information, write_person_information } from "@src/storage/person_information_store";
 import { write_language } from "@src/storage/preference_store";
-import { set_API_key_removal_flag, write_stored_api_key } from "@src/storage/technical_config_storage";
+import {
+  set_API_key_removal_flag,
+  write_first_startup_language,
+  write_stored_api_key,
+} from "@src/storage/technical_config_storage";
 import { read_unsent_prompt, save_unsent_prompt } from "@src/storage/unsent_prompt_store";
 import { fixed_action_slot, type Fixed_action_position } from "@src/ui/fixed_actions";
 
@@ -331,6 +338,13 @@ async function send_prompt(elements: Conversation_elements, prompt: string): Pro
 
 function page_of_route_is_shown(route: Route, mount_point: HTMLElement): boolean {
   switch (route.name) {
+    case "first_startup_language": {
+      // The language page holds the language control alone, so its buttons, one per interface language, stand in the mount point itself.
+      const labels = Array.from(mount_point.children, (child) =>
+        child instanceof HTMLButtonElement ? child.textContent : null,
+      );
+      return ["English", "Deutsch", "Español"].every((label) => labels.includes(label));
+    }
     case "API_key":
       return mount_point.querySelector("h1")?.textContent === UI_text().API_key.page_heading;
     case "technical_config":
@@ -406,6 +420,32 @@ async function routes_after_a_successful_test(
   await until(() => navigate.mock.calls.length >= 2, "the page has entered a route after the preload");
   mount_point.remove();
   return navigate.mock.calls.map(([route]) => route);
+}
+
+// The language page is rendered on its own, without the router, and the button labelled as given is pressed: the routes the page asks for are recorded, and none of them is carried out.
+function choose_on_the_language_page(label: string): Route[] {
+  const mount_point = create_mount_point();
+  const navigate = vi.fn<Navigate>();
+  render_first_startup_language_page(mount_point, navigate);
+  button_labelled(mount_point, label).click();
+  mount_point.remove();
+  return navigate.mock.calls.map(([route]) => route);
+}
+
+// The page of the route is entered through the router, and the app is reloaded on it: the route the start after the reload enters.
+async function entry_after_a_reload_on(route: Route): Promise<Route> {
+  const before_the_reload = start_router();
+  before_the_reload.navigate(route);
+  await until(() => page_of_route_is_shown(route, before_the_reload.mount_point), "the page has rendered");
+  // jsdom cannot reload a page, so the page is hidden and the start begins again in an empty document.
+  window.dispatchEvent(new Event("pagehide"));
+  reset_document();
+  const { mount_point, navigate } = start_router();
+  const entry = await determine_initial_route();
+  navigate(entry);
+  await until(() => page_of_route_is_shown(entry, mount_point), "the entry page has rendered");
+  reset_document();
+  return entry;
 }
 
 // The line beneath the API key field and its Test button, which shows the field's check, the removal notice and the outcome of the test: on both pages, the first line after the field.
@@ -798,8 +838,8 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("`determine_initial_route` decides the entry: no API key stored, the API key page; no personal data stored, the question page; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home", async () => {
-    // Each start finds only the state written for it, through the stores. Each state meets one rule with the rules before it out of the way, and the second shows that no API key stored comes before the rules after it.
+  test("`determine_initial_route` decides the entry: no API key and no per-install language stored, the language page; no API key stored, the API key page; no personal data stored, the question page; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home", async () => {
+    // Each start finds only the state written for it, through the stores. Each state meets one rule with the rules before it out of the way, and the second and the fourth show that the two rules on a missing API key come before the rules after them.
     const entry_of_a_start_with = async (write_stored_state: () => void | Promise<void>): Promise<Route> => {
       globalThis.indexedDB = new IDBFactory();
       localStorage.clear();
@@ -809,10 +849,20 @@ describe("The pages and the router", () => {
 
     expect({
       a_fresh_browser: await entry_of_a_start_with(() => {}),
-      an_onboarded_install_in_a_conversation_without_an_API_key: await entry_of_a_start_with(async () => {
-        set_onboarding_completion_flag();
-        set_active_conversation_id(await store_conversation());
-      }),
+      an_onboarded_install_in_a_conversation_without_an_API_key_or_a_per_install_language: await entry_of_a_start_with(
+        async () => {
+          set_onboarding_completion_flag();
+          set_active_conversation_id(await store_conversation());
+        },
+      ),
+      a_per_install_language_alone: await entry_of_a_start_with(() => write_first_startup_language("deutsch")),
+      an_onboarded_install_in_a_conversation_with_a_per_install_language_but_no_API_key: await entry_of_a_start_with(
+        async () => {
+          write_first_startup_language("deutsch");
+          set_onboarding_completion_flag();
+          set_active_conversation_id(await store_conversation());
+        },
+      ),
       an_API_key_alone: await entry_of_a_start_with(store_API_key),
       an_API_key_and_a_stored_conversation: await entry_of_a_start_with(async () => {
         store_API_key();
@@ -828,8 +878,10 @@ describe("The pages and the router", () => {
       }),
       an_onboarded_install: await entry_of_a_start_with(become_onboarded_install),
     }).toEqual({
-      a_fresh_browser: { name: "API_key" },
-      an_onboarded_install_in_a_conversation_without_an_API_key: { name: "API_key" },
+      a_fresh_browser: { name: "first_startup_language" },
+      an_onboarded_install_in_a_conversation_without_an_API_key_or_a_per_install_language: { name: "first_startup_language" },
+      a_per_install_language_alone: { name: "API_key" },
+      an_onboarded_install_in_a_conversation_with_a_per_install_language_but_no_API_key: { name: "API_key" },
       an_API_key_alone: { name: "first_startup_question" },
       an_API_key_and_a_stored_conversation: { name: "onboarding", step: "language" },
       an_API_key_and_a_saved_resume_step: { name: "onboarding", step: "appearance" },
@@ -838,23 +890,22 @@ describe("The pages and the router", () => {
     });
   });
 
+  test("A reload on the language page or the API key page lands on the same page again", async () => {
+    // The language page is the first page of a fresh browser, so nothing is stored.
+    const on_the_language_page = await entry_after_a_reload_on({ name: "first_startup_language" });
+    // The API key page comes after the language page, so the per-install language a choice there writes is stored.
+    write_first_startup_language("english");
+    const on_the_API_key_page = await entry_after_a_reload_on({ name: "API_key" });
+
+    expect({ on_the_language_page, on_the_API_key_page }).toEqual({
+      on_the_language_page: { name: "first_startup_language" },
+      on_the_API_key_page: { name: "API_key" },
+    });
+  });
+
   test("A reload on the question page or the restore page lands on the question page again", async () => {
     // Both pages come after the API key page, so an API key that passed the connection test is stored.
     store_API_key();
-    const entry_after_a_reload_on = async (route: Route): Promise<Route> => {
-      const before_the_reload = start_router();
-      before_the_reload.navigate(route);
-      await until(() => page_of_route_is_shown(route, before_the_reload.mount_point), "the page has rendered");
-      // jsdom cannot reload a page, so the page is hidden and the start begins again in an empty document.
-      window.dispatchEvent(new Event("pagehide"));
-      reset_document();
-      const { mount_point, navigate } = start_router();
-      const entry = await determine_initial_route();
-      navigate(entry);
-      await until(() => page_of_route_is_shown(entry, mount_point), "the entry page has rendered");
-      reset_document();
-      return entry;
-    };
 
     expect({
       on_the_question_page: await entry_after_a_reload_on({ name: "first_startup_question" }),
@@ -884,7 +935,101 @@ describe("The pages and the router", () => {
     });
   });
 
-  test('The API key page, the first page of a fresh browser, holds the heading "Your API key", the API key field and its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions', async () => {
+  test("The language page, the first page of a fresh browser, holds the language control, one button per interface language, each labelled in its own language, and nothing else: no heading, no fixed actions", async () => {
+    const met_at_the_start = async (): Promise<{ page: unknown[]; fixed_actions: string[] }> => {
+      const { mount_point, navigate } = start_router();
+      navigate(await determine_initial_route());
+      await until(
+        () => page_of_route_is_shown({ name: "first_startup_language" }, mount_point),
+        "the language page has rendered",
+      );
+      const met = { page: Array.from(mount_point.children, layout_of), fixed_actions: fixed_actions_mounted() };
+      reset_document();
+      return met;
+    };
+
+    const on_a_fresh_browser = await met_at_the_start();
+    // An install that finished onboarding before there was a language page, and then lost its API key, starts here as well, where the technical configuration would show it Home and Configuration.
+    set_onboarding_completion_flag();
+    const on_an_onboarded_install = await met_at_the_start();
+
+    const the_language_page = {
+      page: [
+        ["BUTTON", "English"],
+        ["BUTTON", "Deutsch"],
+        ["BUTTON", "Español"],
+      ],
+      fixed_actions: [],
+    };
+    expect({ on_a_fresh_browser, on_an_onboarded_install }).toEqual({
+      on_a_fresh_browser: the_language_page,
+      on_an_onboarded_install: the_language_page,
+    });
+  });
+
+  test("On the language page, the language control is the one the onboarding language step composes as well (`build_language_control`)", () => {
+    // Each page is rendered on its own, and the control is what its buttons are.
+    const control_on = (render_page: (mount_point: HTMLElement) => void): unknown[] => {
+      const mount_point = create_mount_point();
+      render_page(mount_point);
+      const control = Array.from(mount_point.querySelectorAll("button"), layout_of);
+      mount_point.remove();
+      return control;
+    };
+    // The language control as `build_language_control` builds it.
+    const the_language_control = build_language_control(() => {}).map(layout_of);
+
+    expect({
+      on_the_language_page: control_on((mount_point) =>
+        render_first_startup_language_page(mount_point, vi.fn<Navigate>()),
+      ),
+      on_the_onboarding_language_step: control_on((mount_point) =>
+        render_onboarding_step(mount_point, vi.fn<Navigate>(), "language"),
+      ),
+    }).toEqual({ on_the_language_page: the_language_control, on_the_onboarding_language_step: the_language_control });
+  });
+
+  test("A choice on the language page writes the per-install language, `otis_dio_first_startup_language`, and opens the API key page", () => {
+    // Each choice is made on a fresh browser, and the per-install language is read under the name the behaviour gives it.
+    const after_choosing = (label: string): { per_install_language: string | null; routes_asked_for: Route[] } => {
+      localStorage.clear();
+      const routes_asked_for = choose_on_the_language_page(label);
+      return { per_install_language: localStorage.getItem("otis_dio_first_startup_language"), routes_asked_for };
+    };
+
+    expect({
+      English: after_choosing("English"),
+      Deutsch: after_choosing("Deutsch"),
+      Español: after_choosing("Español"),
+    }).toEqual({
+      English: { per_install_language: "english", routes_asked_for: [{ name: "API_key" }] },
+      Deutsch: { per_install_language: "deutsch", routes_asked_for: [{ name: "API_key" }] },
+      Español: { per_install_language: "espanol", routes_asked_for: [{ name: "API_key" }] },
+    });
+  });
+
+  test("A stored per-install language that names no locale counts as none", async () => {
+    // The per-install language is written under the name the behaviour gives it. A locale's endonym where its id belongs and an empty value name no locale.
+    const entry_of_a_start_with = async (stored_per_install_language: string | null): Promise<Route> => {
+      localStorage.clear();
+      if (stored_per_install_language !== null) {
+        localStorage.setItem("otis_dio_first_startup_language", stored_per_install_language);
+      }
+      return await determine_initial_route();
+    };
+
+    expect({
+      none: await entry_of_a_start_with(null),
+      an_endonym: await entry_of_a_start_with("Deutsch"),
+      an_empty_value: await entry_of_a_start_with(""),
+    }).toEqual({
+      none: { name: "first_startup_language" },
+      an_endonym: { name: "first_startup_language" },
+      an_empty_value: { name: "first_startup_language" },
+    });
+  });
+
+  test('The API key page, on a fresh browser the page after the language page, holds the heading "Your API key", the API key field and its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions', async () => {
     const met_at_the_start = async (): Promise<{ page: string[][]; fixed_actions: string[] }> => {
       const { mount_point, navigate } = start_router();
       navigate(await determine_initial_route());
@@ -899,6 +1044,8 @@ describe("The pages and the router", () => {
       return met;
     };
 
+    // On a fresh browser the API key page comes after the language page, so the per-install language a choice there writes is stored.
+    write_first_startup_language("english");
     const on_a_fresh_browser = await met_at_the_start();
     // An install that finished onboarding and then lost its API key starts here as well, where the technical configuration would show it Home and Configuration.
     set_onboarding_completion_flag();
@@ -955,22 +1102,51 @@ describe("The pages and the router", () => {
     expect(on_the_API_key_page).toEqual(on_the_technical_configuration);
   });
 
-  test("A start after a confirmed-invalid API key was removed enters the API key page as well, and the page shows the removal notice under the empty field", async () => {
-    // The removal of a confirmed-invalid API key leaves no API key stored and the removal flag set.
-    set_API_key_removal_flag();
-    const { mount_point, navigate } = start_router();
-    const entry = await determine_initial_route();
-    navigate(entry);
-    await until(() => page_of_route_is_shown(entry, mount_point), "the entry page has rendered");
+  test("A start after a confirmed-invalid API key was removed enters the API key page as well, after the language page while no per-install language is stored, and the page shows the removal notice under the empty field", async () => {
+    // Each start finds what the removal of a confirmed-invalid API key leaves, no API key stored and the removal flag set, and the per-install language given, if any.
+    const start_after_the_removal = async (
+      per_install_language?: Locale_id,
+    ): Promise<{ entry: Route; mount_point: HTMLElement }> => {
+      localStorage.clear();
+      set_API_key_removal_flag();
+      if (per_install_language !== undefined) write_first_startup_language(per_install_language);
+      const { mount_point, navigate } = start_router();
+      const entry = await determine_initial_route();
+      navigate(entry);
+      await until(() => page_of_route_is_shown(entry, mount_point), "the entry page has rendered");
+      return { entry, mount_point };
+    };
+    // What the API key page shows in its field and beneath it, once it has rendered.
+    const shown_on_the_API_key_page = async (mount_point: HTMLElement) => {
+      await until(() => page_of_route_is_shown({ name: "API_key" }, mount_point), "the API key page has rendered");
+      const shown = {
+        field_content: required_element<HTMLTextAreaElement>(mount_point, "#anthropic_api_key_input").value,
+        line_beneath_the_field: line_beneath_the_API_key_field(mount_point).textContent,
+      };
+      reset_document();
+      return shown;
+    };
 
-    expect({
-      entry,
-      field_content: required_element<HTMLTextAreaElement>(mount_point, "#anthropic_api_key_input").value,
-      line_beneath_the_field: line_beneath_the_API_key_field(mount_point).textContent,
-    }).toEqual({
-      entry: { name: "API_key" },
+    const with_a_per_install_language = await start_after_the_removal("english");
+    const shown_at_once = await shown_on_the_API_key_page(with_a_per_install_language.mount_point);
+    const without_a_per_install_language = await start_after_the_removal();
+    // The start has entered the language page, and a choice there opens the API key page.
+    button_labelled(without_a_per_install_language.mount_point, "English").click();
+    const shown_after_the_language_page = await shown_on_the_API_key_page(without_a_per_install_language.mount_point);
+
+    const the_removal_notice_under_the_empty_field = {
       field_content: "",
       line_beneath_the_field: UI_text().technical_config.API_key_removal_notice,
+    };
+    expect({
+      with_a_per_install_language: { entry: with_a_per_install_language.entry, ...shown_at_once },
+      without_a_per_install_language: { entry: without_a_per_install_language.entry, ...shown_after_the_language_page },
+    }).toEqual({
+      with_a_per_install_language: { entry: { name: "API_key" }, ...the_removal_notice_under_the_empty_field },
+      without_a_per_install_language: {
+        entry: { name: "first_startup_language" },
+        ...the_removal_notice_under_the_empty_field,
+      },
     });
   });
 
@@ -1003,6 +1179,8 @@ describe("The pages and the router", () => {
   });
 
   test("With the API key stored, the initial route the API key page enters is the question page only while no personal data is stored, so a browser that lost only its API key never sees the question page or the restore page", async () => {
+    // On a fresh browser the API key page comes after the language page, so the choice made there is stored.
+    choose_on_the_language_page("English");
     const on_a_fresh_browser = await routes_after_a_successful_test(render_API_key_page);
     // A browser that lost only its API key: an install that finished onboarding and keeps a conversation, without the API key the first start stored. Worked out once the API key is stored again, its initial route is Home.
     localStorage.clear();
