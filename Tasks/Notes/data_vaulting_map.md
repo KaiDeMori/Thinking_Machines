@@ -1,6 +1,6 @@
 # Data vaulting map
 
-Which values of the persisted state the storage seam guards with a halt, and which fall back. The persisted state is what `Persisted_state` (`src/backup/backup_archive.ts`) holds: localStorage entries and object stores. The per-install keys that `persisted_state_transfer.ts` leaves alone, the API key, the API key removal flag and the logging flag, are outside the persisted state and outside this map.
+Which values of the persisted state the storage seam guards with a halt, and which fall back. The persisted state is what `Persisted_state` (`src/backup/backup_archive.ts`) holds: localStorage entries and object stores. The technical configuration entries that `persisted_state_transfer.ts` leaves alone (`Terminology.md`, Technical configuration entry), the API key, the API key removal flag, the logging flag and the per-install language, are outside the persisted state and outside this map.
 
 ## Terms
 

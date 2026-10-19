@@ -144,6 +144,11 @@ export function write_language(language: string): void {
   write_string_preference(language_storage_key, language);
 }
 
+// Whether a language preference is stored, recognised or not: while one is, the interface language is the preference's read, and the per-install language is not consulted (`active_locale_id`).
+export function is_language_stored(): boolean {
+  return read_string_entry({ key: language_storage_key }) !== null;
+}
+
 export function read_theme(): Theme_id {
   return read_string_preference(theme_preference);
 }

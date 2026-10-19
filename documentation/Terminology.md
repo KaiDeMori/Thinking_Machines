@@ -33,6 +33,10 @@ The event of reading a malformed unvaulted value, resolved to its default. It is
 
 The values of the persisted state, `Persisted_state` in `src/backup/backup_archive.ts`: every localStorage entry the Backup takes and every record in any object store of the personal data database, `otis_dio_personal_data`. Which of them are vaulted is defined in `Tasks/Notes/data_vaulting_map.md`, the one place that lists them.
 
+## Technical configuration entry
+
+A localStorage entry under the storage prefix that belongs to the install, not to the person: the API key, the API key removal flag, the logging flag and the per-install language, `otis_dio_first_startup_language`. The list is `technical_config_storage_keys` in `src/storage/technical_config_storage.ts`. None of them is personal data: the Backup never takes one, a restore never touches one, and `is_any_personal_data_stored` skips them.
+
 ## Vault halt
 
 Valuable personal data must be protected, and a stored value that holds it is "vaulted".

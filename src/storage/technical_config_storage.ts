@@ -7,6 +7,7 @@ import {
   type Otis_reasoning_effort,
 } from "../anthropic/anthropic_models";
 import type { Cache_control } from "../anthropic/anthropic_types";
+import { resolve_locale_id, type Locale_id } from "../localisation/locale";
 import { read_string_preference, resolve_boolean_preference, type String_preference } from "./preference_store";
 import { read_string_entry, remove_entry, write_string_entry } from "./seam/local_storage_seam";
 import type { Prefixed_storage_identifier } from "./storage_prefix";
@@ -131,6 +132,19 @@ export function write_model_selection_revealed(revealed: boolean): void {
   write_string_entry({ key: model_selection_revealed_storage_key, value: String(revealed) });
 }
 
+// The per-install language, written by the language page of the first startup before the API key page. The interface language turns to it while no language preference is stored (`active_locale_id`), and the initial route reads it while no API key is stored.
+export const first_startup_language_storage_key: Prefixed_storage_identifier = "otis_dio_first_startup_language";
+
+// Answers nothing while no per-install language is stored. A stored value that names no locale reads as none, so the initial route offers the language page again.
+export function read_first_startup_language(): Locale_id | undefined {
+  const stored = read_string_entry({ key: first_startup_language_storage_key });
+  return stored === null ? undefined : resolve_locale_id(stored);
+}
+
+export function write_first_startup_language(language: Locale_id): void {
+  write_string_entry({ key: first_startup_language_storage_key, value: language });
+}
+
 // Every key this module owns. None of them is personal data (`is_any_personal_data_stored`), because the person sets each of them again in a few clicks.
 export const technical_config_storage_keys: readonly string[] = [
   anthropic_api_key_storage_key,
@@ -140,4 +154,5 @@ export const technical_config_storage_keys: readonly string[] = [
   otis_model_storage_key,
   otis_reasoning_effort_storage_key,
   model_selection_revealed_storage_key,
+  first_startup_language_storage_key,
 ];

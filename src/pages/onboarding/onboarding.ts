@@ -30,11 +30,3 @@ export function render_onboarding_step(
       return render_meet_otis_step(mount_point, navigate);
   }
 }
-
-export function build_choice_button(label: string, on_choose: () => void): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = label;
-  button.addEventListener("click", on_choose);
-  return button;
-}

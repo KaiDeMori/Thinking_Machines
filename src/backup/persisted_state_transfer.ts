@@ -4,7 +4,11 @@ import {
   open_personal_data_database,
   open_personal_data_database_at_stored_version,
 } from "../storage/indexed_db";
-import { anthropic_api_key_storage_key, API_key_removal_flag_storage_key } from "../storage/technical_config_storage";
+import {
+  anthropic_api_key_storage_key,
+  API_key_removal_flag_storage_key,
+  first_startup_language_storage_key,
+} from "../storage/technical_config_storage";
 import { logging_enabled_storage_key } from "../diagnostics/otis_log";
 import { gallery_settings_storage_prefix } from "../dev/gallery_settings_storage_prefix";
 import { storage_prefix } from "../storage/storage_prefix";
@@ -22,6 +26,7 @@ import { Database_upgrade_refused, report_database_upgrade_refusal } from "../st
 const local_storage_keys_left_alone: readonly string[] = [
   anthropic_api_key_storage_key,
   API_key_removal_flag_storage_key,
+  first_startup_language_storage_key,
   logging_enabled_storage_key,
 ];
 

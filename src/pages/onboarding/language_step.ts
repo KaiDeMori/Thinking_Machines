@@ -1,7 +1,6 @@
 import type { Navigate } from "../../app_router";
-import { locale_options } from "../../localisation/locale";
 import { write_language } from "../../storage/preference_store";
-import { build_choice_button } from "./onboarding";
+import { build_language_control } from "../language_control";
 
 export function render_language_step(mount_point: HTMLElement, navigate: Navigate): void {
   const choose = (language: string) => {
@@ -9,7 +8,5 @@ export function render_language_step(mount_point: HTMLElement, navigate: Navigat
     navigate({ name: "onboarding", step: "appearance" });
   };
 
-  for (const locale of locale_options) {
-    mount_point.append(build_choice_button(locale.endonym, () => choose(locale.id)));
-  }
+  mount_point.append(...build_language_control(choose));
 }
