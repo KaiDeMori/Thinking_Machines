@@ -6,6 +6,10 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 
 - A fixed action is one of the app's own verbs: it owns one fixed viewport position and appears there on every page it applies to, never in the page flow.
 
+## The whole journey
+
+- In onboarding, Appearance leads to Visual representation, Visual representation to Welcome, and Welcome to Meet Otis.
+
 ## The pages and the router
 
 - While personal data is stored, the technical configuration is shown without the Restore a backup offer.
@@ -17,12 +21,12 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 - A lower version shows the update notice: heading, storage line, release words, backup line, in the interface language.
 - The notice holds one button, the forward step "Now" ("Jetzt", "Ahora"), and no other fixed action.
 - Until "Now" is pressed, the check does not resolve and the stored version is unchanged.
-- `determine_initial_route` decides the entry: no API key and no per-install language stored, the language page; no API key stored, the API key page; no personal data stored, the question page; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home.
+- `determine_initial_route` decides the entry: no API key and no per-install language stored, the language page; no API key stored, the API key page; no personal data stored, the question page; the onboarding completion flag not set, onboarding at the saved resume step or at the appearance step; an active conversation stored, that conversation; otherwise Home.
 - A reload on the language page or the API key page lands on the same page again.
 - A reload on the question page or the restore page lands on the question page again.
 - In `determine_initial_route`, the check is `is_any_personal_data_stored`; a failed check counts as personal data stored.
 - The language page, the first page of a fresh browser, holds the language control, one button per interface language, each labelled in its own language, and nothing else: no heading, no fixed actions.
-- On the language page, the language control is the one the onboarding language step composes as well (`build_language_control`).
+- On the language page, the language control is the one `build_language_control` builds.
 - A choice on the language page writes the per-install language, `otis_dio_first_startup_language`, and opens the API key page.
 - A stored per-install language that names no locale counts as none.
 - The API key page, on a fresh browser the page after the language page, holds the heading "Your API key", the API key field and its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions.
@@ -32,7 +36,7 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 - With the API key stored, the initial route the API key page enters is the question page only while no personal data is stored, so a browser that lost only its API key never sees the question page or the restore page.
 - The preload is shown after the connection test, before the initial route is entered.
 - The question page holds two inline buttons, "I'm new here" and "I have a backup", and nothing else: no heading, no forward step, no fixed actions.
-- "I'm new here" enters onboarding at the language step; "I have a backup" opens the restore page.
+- "I'm new here" writes the language preference, `otis_dio_language`, from the per-install language, or English while none is stored, and enters onboarding at the appearance step; "I have a backup" opens the restore page.
 - The restore page holds the heading "Restore a backup", the restore control the technical configuration and Backup and restore compose (`build_restore_backup_control`), and beneath it one inline button, "Back", to the question page; no fixed actions.
 - A completed restore on the restore page reloads the page, and with the API key stored the reload enters at the initial route.
 

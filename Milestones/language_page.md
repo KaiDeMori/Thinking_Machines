@@ -22,8 +22,8 @@ Why: language is the one setting a person must be able to find when they cannot 
 
 1. [x] **The control.** The language buttons of the onboarding step become one module, composed by the onboarding step until step 4 removes that step.
 2. [x] **The door.** The language page at the door, the per-install language, its place among the technical configuration entries and in the check, the interface language resolution, and the two entries of `determine_initial_route`.
-3. [ ] **The first startup speaks it.** "I'm new here" writes the preference from the per-install language and enters onboarding at the appearance step. The key page heading in German and Spanish.
-4. [ ] **Onboarding without the language step.** The step list and everything that names it.
+3. [x] **The first startup speaks it.** "I'm new here" writes the preference from the per-install language and enters onboarding at the appearance step. The key page heading in German and Spanish.
+4. [x] **Onboarding without the language step.** The step list and everything that names it.
 5. [ ] **The hub page.** The Language entry, the route, the page, its fixed actions. Appearance loses the control.
 6. [ ] **Documentation.** `documentation/experience/application_flow.md`: the journey diagram, the pages, the router and the initial route. `documentation/onboarding/onboarding.md`: the steps. `documentation/platform/internationalisation.md`: where the language is chosen and how it resolves. `documentation/Terminology.md`: the per-install language among the technical configuration entries. `documentation/Otis_Manual.md`: the person's lines, in Wally's words.
 7. [ ] **Tests.** The pairs of the documents above, the behaviours they state.

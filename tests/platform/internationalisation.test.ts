@@ -4,7 +4,7 @@ import { IDBFactory } from "fake-indexeddb";
 
 import type { Message, Message_create_params } from "@src/anthropic/anthropic_types";
 import { anthropic_API_key_prefix } from "@src/anthropic/api_key_format";
-import { create_navigate, type Navigate } from "@src/app_router";
+import { create_navigate, type Navigate, type Route } from "@src/app_router";
 import sort_proposal_instruction from "@src/conversation_history/prompts/sort_proposal_instruction.md?raw";
 import { run_sort_conversation_flow } from "@src/conversation_history/sort_conversation_flow";
 import { open_log_export_overlay } from "@src/diagnostics/log_export_overlay";
@@ -22,7 +22,6 @@ import { registered_conversation_turn, start_conversation_turn } from "@src/otis
 import { find_intent_by_id, type Available_intent } from "@src/otis/otis_prose_layers";
 import { render_appearance_page } from "@src/pages/appearance_page";
 import { render_first_startup_question_page } from "@src/pages/first_startup_question_page";
-import { render_onboarding_step } from "@src/pages/onboarding/onboarding";
 import { create_conversation, read_conversation_by_id, type Stored_turn } from "@src/storage/conversation_store";
 import { write_language } from "@src/storage/preference_store";
 import { clear_storage_failure_handler, report_storage_failure } from "@src/storage/seam/storage_failure";
@@ -175,8 +174,13 @@ interface Turn_under_locale {
 
 // One conversation turn run under the locale: the request the model was sent, and the turn as stored once its reply is ready.
 async function run_turn_in(locale_id: Locale_id, user_prompt: string, reply_text: string): Promise<Turn_under_locale> {
-  const intent = learn_about_intent();
   write_language(locale_id);
+  return await run_turn(user_prompt, reply_text);
+}
+
+// One conversation turn run under whatever language is stored: the request the model was sent, and the turn as stored once its reply is ready.
+async function run_turn(user_prompt: string, reply_text: string): Promise<Turn_under_locale> {
+  const intent = learn_about_intent();
   write_stored_api_key(well_formed_api_key);
   network_stub.answers.message = () => Promise.resolve(reply_message(reply_text));
   const request_index = network_stub.requests.length;
@@ -485,21 +489,68 @@ describe("Reactivity", () => {
   });
 });
 
-describe("Locale-first onboarding", () => {
-  test("Language is the first onboarding step", () => {
-    write_stored_api_key(well_formed_api_key);
-    const mount_point = new_mount_point();
-    const navigate = vi.fn();
-    render_first_startup_question_page(mount_point, navigate);
-    click_button_labelled(mount_point, UI_strings_english.first_startup_question.new_here);
-    expect(navigate).toHaveBeenCalledWith({ name: "onboarding", step: "language" });
+// "I'm new here" is pressed on the question page, which speaks the interface language: the routes the page asks for.
+function press_I_am_new_here(): Route[] {
+  const mount_point = new_mount_point();
+  const navigate = vi.fn<Navigate>();
+  render_first_startup_question_page(mount_point, navigate);
+  click_button_labelled(mount_point, current_UI_strings().first_startup_question.new_here);
+  mount_point.remove();
+  return navigate.mock.calls.map(([route]) => route);
+}
+
+describe("Locale-first startup", () => {
+  test('"I\'m new here" on the question page writes the language preference, `otis_dio_language`, from the per-install language, or English while none is stored, and onboarding starts at the appearance step', () => {
+    // Each press is made at a start of its own, with the API key stored and the per-install language given, if any; the preference is read under the name the behaviour gives it.
+    const after_pressing_I_am_new_here = (per_install_language?: Locale_id) => {
+      window.localStorage.clear();
+      write_stored_api_key(well_formed_api_key);
+      if (per_install_language !== undefined) write_first_startup_language(per_install_language);
+      const routes = press_I_am_new_here();
+      return { language_preference: window.localStorage.getItem("otis_dio_language"), routes };
+    };
+    const onboarding_at_the_appearance_step = [{ name: "onboarding", step: "appearance" }];
+    expect({
+      with_a_per_install_language: by_locale((locale_id) => after_pressing_I_am_new_here(locale_id)),
+      while_none_is_stored: after_pressing_I_am_new_here(),
+    }).toEqual({
+      with_a_per_install_language: by_locale((locale_id) => ({
+        language_preference: locale_id,
+        routes: onboarding_at_the_appearance_step,
+      })),
+      while_none_is_stored: { language_preference: "english", routes: onboarding_at_the_appearance_step },
+    });
   });
 
-  test("Choosing a language stores it as the preference `otis_dio_language`", () => {
-    const mount_point = new_mount_point();
-    render_onboarding_step(mount_point, navigate_stub, "language");
-    click_button_labelled(mount_point, endonym_of("deutsch"));
-    expect(window.localStorage.getItem("otis_dio_language")).toBe("deutsch");
+  test("From then on the interface language resolves from the preference, and the language hint, which reads the preference, names the same language", async () => {
+    // Each start stores the API key and the per-install language, and "I'm new here" is pressed. From then on, every read of the per-install language is recorded while the interface language resolves, and a conversation turn shows the language hint its system prompt carries.
+    const get_item = vi.spyOn(Storage.prototype, "getItem");
+    const from_then_on = {} as Record<Locale_id, unknown>;
+    for (const locale_id of all_locale_ids) {
+      window.localStorage.clear();
+      write_stored_api_key(well_formed_api_key);
+      write_first_startup_language(locale_id);
+      press_I_am_new_here();
+      get_item.mockClear();
+      const interface_language = { active_locale_id: active_locale_id(), catalog: locale_id_of_catalog(current_UI_strings()) };
+      const reads_of_the_per_install_language = get_item.mock.calls.filter(
+        ([key]) => key === "otis_dio_first_startup_language",
+      ).length;
+      const { request } = await run_turn("A question.", "An answer.");
+      from_then_on[locale_id] = {
+        ...interface_language,
+        reads_of_the_per_install_language,
+        language_hint_lines: language_hint_lines_of(system_text_of(request)),
+      };
+    }
+    expect(from_then_on).toEqual(
+      by_locale((locale_id) => ({
+        active_locale_id: locale_id,
+        catalog: locale_id,
+        reads_of_the_per_install_language: 0,
+        language_hint_lines: [expect.stringContaining(language_hint_for_locale(locale_id))],
+      })),
+    );
   });
 });
 

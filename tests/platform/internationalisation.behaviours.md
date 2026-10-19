@@ -6,7 +6,7 @@ The behaviours below are the ones `documentation/platform/internationalisation.m
 
 - interface language: The interface language — the buttons, headings and labels of the app.
 - language hint: The bridge is the language hint: one soft line in the system prompt telling Otis which language to reply in.
-- language preference: Choosing a language stores it as the preference `otis_dio_language`, and the next screen shows in that language.
+- language preference: The language preference `otis_dio_language`.
 - per-install language: The per-install language `otis_dio_first_startup_language`, which the language page of the first startup writes.
 - id: The id is the spelled-out language name in ASCII.
 - catalog: `UI_strings` is the contract, one interface that every catalog satisfies, so a catalog that omits a key fails the build.
@@ -38,10 +38,10 @@ The behaviours below are the ones `documentation/platform/internationalisation.m
 - On navigation, the router re-applies the document language.
 - The language control on the Appearance page applies the document language.
 
-## Locale-first onboarding
+## Locale-first startup
 
-- Language is the first onboarding step.
-- Choosing a language stores it as the preference `otis_dio_language`.
+- "I'm new here" on the question page writes the language preference, `otis_dio_language`, from the per-install language, or English while none is stored, and onboarding starts at the appearance step.
+- From then on the interface language resolves from the preference, and the language hint, which reads the preference, names the same language.
 
 ## Locale notes
 

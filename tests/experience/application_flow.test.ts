@@ -10,7 +10,7 @@ import {
 import type { Message_param, Tool_use_block } from "@src/anthropic/anthropic_types";
 import { anthropic_API_key_prefix } from "@src/anthropic/api_key_format";
 import type { Connection_test_outcome } from "@src/anthropic/connection_outcome";
-import { create_navigate, type Navigate, type Route } from "@src/app_router";
+import { create_navigate, type Navigate, type Onboarding_step, type Route } from "@src/app_router";
 import { build_backup_archive } from "@src/backup/backup_archive";
 import { is_any_personal_data_stored } from "@src/backup/personal_data_check";
 import { read_all_object_stores, read_backed_up_local_storage } from "@src/backup/persisted_state_transfer";
@@ -639,6 +639,47 @@ async function stored_version_in_the_browser(): Promise<number | undefined> {
   return (await indexedDB.databases()).find((database) => database.name === personal_data_database_name)?.version;
 }
 
+describe("The whole journey", () => {
+  test("In onboarding, Appearance leads to Visual representation, Visual representation to Welcome, and Welcome to Meet Otis", async () => {
+    // Each step is rendered on its own, without the router, and moved on the way it moves on: the route it asks for is recorded, and none of them is carried out.
+    const routes_after_moving_on = async (
+      step: Onboarding_step,
+      move_on: (mount_point: HTMLElement) => Promise<void>,
+    ): Promise<Route[]> => {
+      const mount_point = create_mount_point();
+      const navigate = vi.fn<Navigate>();
+      render_onboarding_step(mount_point, navigate, step);
+      await move_on(mount_point);
+      await until(() => navigate.mock.calls.length > 0, `the step ${step} has asked for a route`);
+      reset_document();
+      return navigate.mock.calls.map(([route]) => route);
+    };
+    // Appearance and Welcome move on with their forward step, in the bottom-right position.
+    const with_the_forward_step = async (): Promise<void> => {
+      await until(
+        () => fixed_action_slot("bottom_right").querySelector(".fixed-action-forward-step") !== null,
+        "the step holds its forward step",
+      );
+      required_element<HTMLButtonElement>(fixed_action_slot("bottom_right"), ".fixed-action-forward-step").click();
+    };
+    // Visual representation moves on with a choice, here the first.
+    const with_a_choice = async (mount_point: HTMLElement): Promise<void> => {
+      await until(() => mount_point.querySelector("button") !== null, "the step holds its choices");
+      required_element<HTMLButtonElement>(mount_point, "button").click();
+    };
+
+    expect({
+      after_appearance: await routes_after_moving_on("appearance", with_the_forward_step),
+      after_visual_representation: await routes_after_moving_on("visual_representation", with_a_choice),
+      after_welcome: await routes_after_moving_on("welcome", with_the_forward_step),
+    }).toEqual({
+      after_appearance: [{ name: "onboarding", step: "visual_representation" }],
+      after_visual_representation: [{ name: "onboarding", step: "welcome" }],
+      after_welcome: [{ name: "onboarding", step: "meet_otis" }],
+    });
+  });
+});
+
 describe("The pages and the router", () => {
   test("While personal data is stored, the technical configuration is shown without the Restore a backup offer", async () => {
     vi.mocked(is_any_personal_data_stored).mockResolvedValueOnce(true);
@@ -838,8 +879,8 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("`determine_initial_route` decides the entry: no API key and no per-install language stored, the language page; no API key stored, the API key page; no personal data stored, the question page; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home", async () => {
-    // Each start finds only the state written for it, through the stores. Each state meets one rule with the rules before it out of the way, and the second and the fourth show that the two rules on a missing API key come before the rules after them.
+  test("`determine_initial_route` decides the entry: no API key and no per-install language stored, the language page; no API key stored, the API key page; no personal data stored, the question page; the onboarding completion flag not set, onboarding at the saved resume step or at the appearance step; an active conversation stored, that conversation; otherwise Home", async () => {
+    // Each start finds only the state written for it, through the stores. Each state meets one rule with the rules before it out of the way, and the second and the fourth show that the two rules on a missing API key come before the rules after them. The saved resume step is a step other than the appearance step, so the entry shows which of the two it is.
     const entry_of_a_start_with = async (write_stored_state: () => void | Promise<void>): Promise<Route> => {
       globalThis.indexedDB = new IDBFactory();
       localStorage.clear();
@@ -870,7 +911,7 @@ describe("The pages and the router", () => {
       }),
       an_API_key_and_a_saved_resume_step: await entry_of_a_start_with(() => {
         store_API_key();
-        save_onboarding_resume_step("appearance");
+        save_onboarding_resume_step("welcome");
       }),
       an_onboarded_install_in_a_conversation: await entry_of_a_start_with(async () => {
         become_onboarded_install();
@@ -883,8 +924,8 @@ describe("The pages and the router", () => {
       a_per_install_language_alone: { name: "API_key" },
       an_onboarded_install_in_a_conversation_with_a_per_install_language_but_no_API_key: { name: "API_key" },
       an_API_key_alone: { name: "first_startup_question" },
-      an_API_key_and_a_stored_conversation: { name: "onboarding", step: "language" },
-      an_API_key_and_a_saved_resume_step: { name: "onboarding", step: "appearance" },
+      an_API_key_and_a_stored_conversation: { name: "onboarding", step: "appearance" },
+      an_API_key_and_a_saved_resume_step: { name: "onboarding", step: "welcome" },
       an_onboarded_install_in_a_conversation: { name: "conversation" },
       an_onboarded_install: { name: "home" },
     });
@@ -917,7 +958,7 @@ describe("The pages and the router", () => {
   });
 
   test("In `determine_initial_route`, the check is `is_any_personal_data_stored`; a failed check counts as personal data stored", async () => {
-    // A browser with the API key and nothing else stored, where the real check would find no personal data; each start's check answers what the test installs. Past the question page, such a start enters onboarding at the language step.
+    // A browser with the API key and nothing else stored, where the real check would find no personal data; each start's check answers what the test installs. Past the question page, such a start enters onboarding at the appearance step.
     store_API_key();
     const check = vi.mocked(is_any_personal_data_stored);
 
@@ -930,8 +971,8 @@ describe("The pages and the router", () => {
 
     expect({ when_the_check_finds_none, when_the_check_finds_some, when_the_check_fails }).toEqual({
       when_the_check_finds_none: { name: "first_startup_question" },
-      when_the_check_finds_some: { name: "onboarding", step: "language" },
-      when_the_check_fails: { name: "onboarding", step: "language" },
+      when_the_check_finds_some: { name: "onboarding", step: "appearance" },
+      when_the_check_fails: { name: "onboarding", step: "appearance" },
     });
   });
 
@@ -967,26 +1008,15 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("On the language page, the language control is the one the onboarding language step composes as well (`build_language_control`)", () => {
-    // Each page is rendered on its own, and the control is what its buttons are.
-    const control_on = (render_page: (mount_point: HTMLElement) => void): unknown[] => {
-      const mount_point = create_mount_point();
-      render_page(mount_point);
-      const control = Array.from(mount_point.querySelectorAll("button"), layout_of);
-      mount_point.remove();
-      return control;
-    };
-    // The language control as `build_language_control` builds it.
-    const the_language_control = build_language_control(() => {}).map(layout_of);
+  test("On the language page, the language control is the one `build_language_control` builds", () => {
+    // The page is rendered on its own, and the control is what its buttons are.
+    const mount_point = create_mount_point();
+    render_first_startup_language_page(mount_point, vi.fn<Navigate>());
+    const on_the_language_page = Array.from(mount_point.querySelectorAll("button"), layout_of);
+    mount_point.remove();
 
-    expect({
-      on_the_language_page: control_on((mount_point) =>
-        render_first_startup_language_page(mount_point, vi.fn<Navigate>()),
-      ),
-      on_the_onboarding_language_step: control_on((mount_point) =>
-        render_onboarding_step(mount_point, vi.fn<Navigate>(), "language"),
-      ),
-    }).toEqual({ on_the_language_page: the_language_control, on_the_onboarding_language_step: the_language_control });
+    // The language control as `build_language_control` builds it.
+    expect(on_the_language_page).toEqual(build_language_control(() => {}).map(layout_of));
   });
 
   test("A choice on the language page writes the per-install language, `otis_dio_first_startup_language`, and opens the API key page", () => {
@@ -1220,23 +1250,52 @@ describe("The pages and the router", () => {
     });
   });
 
-  test('"I\'m new here" enters onboarding at the language step; "I have a backup" opens the restore page', async () => {
-    // The page is rendered on its own, without the router, so that every navigation it asks for is recorded and none of them is carried out.
-    const routes_after_pressing = async (label: string): Promise<Route[]> => {
+  test('"I\'m new here" writes the language preference, `otis_dio_language`, from the per-install language, or English while none is stored, and enters onboarding at the appearance step; "I have a backup" opens the restore page', async () => {
+    // Each button is pressed on the question page of a start of its own: the question page comes after the API key page, so an API key that passed the connection test is stored, and the per-install language given, if any. The page is rendered on its own, without the router, so that every navigation it asks for is recorded and none of them is carried out; the language preference is read under the name the behaviour gives it.
+    const after_pressing = async (
+      button: "new_here" | "has_backup",
+      per_install_language?: Locale_id,
+    ): Promise<{ language_preference: string | null; routes_asked_for: Route[] }> => {
+      localStorage.clear();
+      store_API_key();
+      if (per_install_language !== undefined) write_first_startup_language(per_install_language);
       const mount_point = create_mount_point();
       const navigate = vi.fn<Navigate>();
       render_first_startup_question_page(mount_point, navigate);
       await until(() => page_of_route_is_shown({ name: "first_startup_question" }, mount_point), "the question page has rendered");
-      button_labelled(mount_point, label).click();
+      // The page speaks the interface language, so the button is found by its label in that language.
+      button_labelled(mount_point, UI_text().first_startup_question[button]).click();
       mount_point.remove();
-      return navigate.mock.calls.map(([route]) => route);
+      return {
+        language_preference: localStorage.getItem("otis_dio_language"),
+        routes_asked_for: navigate.mock.calls.map(([route]) => route),
+      };
     };
+    const at_the_appearance_step = [{ name: "onboarding", step: "appearance" }];
 
     expect({
-      I_am_new_here: await routes_after_pressing(UI_text().first_startup_question.new_here),
-      I_have_a_backup: await routes_after_pressing(UI_text().first_startup_question.has_backup),
+      I_am_new_here_with_the_per_install_language_english: await after_pressing("new_here", "english"),
+      I_am_new_here_with_the_per_install_language_deutsch: await after_pressing("new_here", "deutsch"),
+      I_am_new_here_with_the_per_install_language_espanol: await after_pressing("new_here", "espanol"),
+      I_am_new_here_while_no_per_install_language_is_stored: await after_pressing("new_here"),
+      I_have_a_backup: (await after_pressing("has_backup")).routes_asked_for,
     }).toEqual({
-      I_am_new_here: [{ name: "onboarding", step: "language" }],
+      I_am_new_here_with_the_per_install_language_english: {
+        language_preference: "english",
+        routes_asked_for: at_the_appearance_step,
+      },
+      I_am_new_here_with_the_per_install_language_deutsch: {
+        language_preference: "deutsch",
+        routes_asked_for: at_the_appearance_step,
+      },
+      I_am_new_here_with_the_per_install_language_espanol: {
+        language_preference: "espanol",
+        routes_asked_for: at_the_appearance_step,
+      },
+      I_am_new_here_while_no_per_install_language_is_stored: {
+        language_preference: "english",
+        routes_asked_for: at_the_appearance_step,
+      },
       I_have_a_backup: [{ name: "first_startup_restore" }],
     });
   });
@@ -1294,7 +1353,7 @@ describe("The pages and the router", () => {
       reloads: reload.mock.calls.length,
       restored_conversations: (await read_all_conversations()).length,
       entry_after_the_reload: await determine_initial_route(),
-    }).toEqual({ reloads: 1, restored_conversations: 1, entry_after_the_reload: { name: "onboarding", step: "language" } });
+    }).toEqual({ reloads: 1, restored_conversations: 1, entry_after_the_reload: { name: "onboarding", step: "appearance" } });
   });
 });
 
