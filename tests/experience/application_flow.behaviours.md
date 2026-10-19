@@ -8,7 +8,6 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 
 ## The pages and the router
 
-- While no personal data is stored (`Terminology.md`, Personal data), the technical configuration also offers Restore a backup, so a fresh install can be restored before any API key is entered.
 - While personal data is stored, the technical configuration is shown without the Restore a backup offer.
 - A completed restore on the technical configuration reloads the page.
 - The check for stored personal data is `is_any_personal_data_stored`, which looks for emptiness only.
@@ -18,6 +17,11 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 - A lower version shows the update notice: heading, storage line, release words, backup line, in the interface language.
 - The notice holds one button, the forward step "Now" ("Jetzt", "Ahora"), and no other fixed action.
 - Until "Now" is pressed, the check does not resolve and the stored version is unchanged.
+- `determine_initial_route` decides the entry: no API key stored, the API key page; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home.
+- The API key page, the first page of a fresh browser, holds the heading "Your API key", the API key field and its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions.
+- On the API key page, the API key field and connection test are the technical configuration's, one control both pages compose (`create_API_key_field`).
+- A start after a confirmed-invalid API key was removed enters the API key page as well, and the page shows the removal notice under the empty field.
+- After a successful test, the API key page runs the preload and enters at the initial route.
 
 ## Fixed actions and inline controls
 

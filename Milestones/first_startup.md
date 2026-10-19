@@ -21,7 +21,7 @@ Why: two people arrive at the same door with different first questions. The new 
 
 ## Steps
 
-1. [ ] **The key page.** One `render_*` function in its own file, composed from the technical configuration's key field and connection test. On success, the preload, then the next step of the first startup.
+1. [x] **The key page.** One `render_*` function in its own file, composed from the technical configuration's key field and connection test. On success, the preload, then the next step of the first startup.
 2. [ ] **The question page.** Two inline buttons. "I'm new here" enters onboarding at the language step; "I have a backup" opens the restore page.
 3. [ ] **The restore page.** `build_restore_backup_control` and "Back". A completed restore reloads the page.
 4. [ ] **The router.** Three routes, the initial route for "no API key stored", the fixed actions on the three pages: none.

@@ -1,9 +1,15 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 
-import { run_otis_tool_turn, type Otis_reply_outcome, type Tool_dispatch } from "@src/anthropic/anthropic_client_seam";
+import {
+  run_otis_tool_turn,
+  verify_api_key_connection,
+  type Otis_reply_outcome,
+  type Tool_dispatch,
+} from "@src/anthropic/anthropic_client_seam";
 import type { Message_param, Tool_use_block } from "@src/anthropic/anthropic_types";
 import { anthropic_API_key_prefix } from "@src/anthropic/api_key_format";
+import type { Connection_test_outcome } from "@src/anthropic/connection_outcome";
 import { create_navigate, type Navigate, type Route } from "@src/app_router";
 import { build_backup_archive } from "@src/backup/backup_archive";
 import { is_any_personal_data_stored } from "@src/backup/personal_data_check";
@@ -18,6 +24,7 @@ import { UI_strings_espanol } from "@src/localisation/UI_strings_espanol";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import { registered_conversation_turn } from "@src/otis/conversation_turn";
 import { available_intents } from "@src/otis/otis_prose_layers";
+import { render_API_key_page } from "@src/pages/API_key_page";
 import { render_conversation_page } from "@src/pages/conversation_page";
 import { render_conversation_start_page } from "@src/pages/conversation_start_page";
 import { render_technical_config_page } from "@src/pages/technical_config_page";
@@ -27,15 +34,16 @@ import { commit_conversation_turn } from "@src/storage/conversation_turn_commit"
 import { read_database_versions, run_version_change, type Database_versions } from "@src/storage/indexed_db";
 import { read_notebook, write_notebook_page } from "@src/storage/notebook_store";
 import { set_onboarding_completion_flag } from "@src/storage/onboarding_completion_flag_store";
+import { save_onboarding_resume_step } from "@src/storage/onboarding_resume_step_store";
 import { read_person_information, write_person_information } from "@src/storage/person_information_store";
 import { write_language } from "@src/storage/preference_store";
-import { write_stored_api_key } from "@src/storage/technical_config_storage";
+import { set_API_key_removal_flag, write_stored_api_key } from "@src/storage/technical_config_storage";
 import { read_unsent_prompt, save_unsent_prompt } from "@src/storage/unsent_prompt_store";
 import { fixed_action_slot, type Fixed_action_position } from "@src/ui/fixed_actions";
 
 vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => {
   const original = await import_original<typeof import("@src/anthropic/anthropic_client_seam")>();
-  return { ...original, run_otis_tool_turn: vi.fn() };
+  return { ...original, run_otis_tool_turn: vi.fn(), verify_api_key_connection: vi.fn() };
 });
 
 // The development build holds every settled turn for five seconds to let the thinking visuals be seen; a test has no use for that wait.
@@ -314,8 +322,14 @@ async function send_prompt(elements: Conversation_elements, prompt: string): Pro
 
 function page_of_route_is_shown(route: Route, mount_point: HTMLElement): boolean {
   switch (route.name) {
+    case "API_key":
+      return mount_point.querySelector("h1")?.textContent === UI_text().API_key.page_heading;
     case "technical_config":
-      return mount_point.querySelector("#anthropic_api_key_input") !== null;
+      // The API key page holds the same API key field, so the hidden Model section, the technical configuration's alone, tells the two apart.
+      return (
+        mount_point.querySelector("#anthropic_api_key_input") !== null &&
+        mount_point.querySelector("#model_selection_section") !== null
+      );
     case "conversation":
       return mount_point.querySelector(".conversation-view") !== null;
     default:
@@ -332,6 +346,7 @@ beforeEach(() => {
     throw new Error("The test environment has no network.");
   });
   vi.mocked(run_otis_tool_turn).mockReset();
+  vi.mocked(verify_api_key_connection).mockReset();
   vi.mocked(is_any_personal_data_stored).mockReset();
 });
 
@@ -354,6 +369,25 @@ async function render_technical_config(): Promise<{
   render_technical_config_page(mount_point, navigate);
   await until(() => page_of_route_is_shown({ name: "technical_config" }, mount_point), "the technical configuration has rendered");
   return { mount_point, navigate };
+}
+
+// The connection test's answer is the test's own data, as the model's is: the field is given a well-formed API key, Test is pressed, and the test ends in the outcome given.
+function run_the_connection_test(mount_point: HTMLElement, outcome: Connection_test_outcome): void {
+  vi.mocked(verify_api_key_connection).mockResolvedValueOnce(outcome);
+  type_into(required_element<HTMLTextAreaElement>(mount_point, "#anthropic_api_key_input"), well_formed_API_key);
+  button_labelled(mount_point, UI_text().technical_config.test).click();
+}
+
+// The line beneath the API key field and its Test button, which shows the field's check, the removal notice and the outcome of the test: on both pages, the first line after the field.
+function line_beneath_the_API_key_field(mount_point: HTMLElement): HTMLParagraphElement {
+  return required_element(mount_point, "#anthropic_api_key_input ~ p");
+}
+
+// A page as it stands, element by element: a field by its id and its content, any other element by what it shows.
+function parts_of_the_page(mount_point: HTMLElement): string[][] {
+  return Array.from(mount_point.children, (child) =>
+    child instanceof HTMLTextAreaElement ? [child.tagName, child.id, child.value] : [child.tagName, child.textContent ?? ""],
+  );
 }
 
 interface Opened_conversation_start {
@@ -522,19 +556,6 @@ async function stored_version_in_the_browser(): Promise<number | undefined> {
 }
 
 describe("The pages and the router", () => {
-  test("While no personal data is stored (`Terminology.md`, Personal data), the technical configuration also offers Restore a backup, so a fresh install can be restored before any API key is entered", async () => {
-    const { mount_point } = await render_technical_config();
-
-    expect({
-      heading: Array.from(mount_point.querySelectorAll("h2"), (heading) => heading.textContent).includes(
-        UI_text().technical_config.restore_backup_heading,
-      ),
-      restore_button: Array.from(mount_point.querySelectorAll("button")).some(
-        (button) => button.textContent === UI_text().backup_restore.restore_from_file,
-      ),
-    }).toEqual({ heading: true, restore_button: true });
-  });
-
   test("While personal data is stored, the technical configuration is shown without the Restore a backup offer", async () => {
     vi.mocked(is_any_personal_data_stored).mockResolvedValueOnce(true);
 
@@ -730,6 +751,156 @@ describe("The pages and the router", () => {
     expect({ before_now, once_pressed: check.course() }).toEqual({
       before_now: { course: "waiting", stored_version: versions.stored_version, opens_naming_a_version: [] },
       once_pressed: "resolved",
+    });
+  });
+
+  test("`determine_initial_route` decides the entry: no API key stored, the API key page; the onboarding completion flag not set, onboarding at the saved resume step or at the language step; an active conversation stored, that conversation; otherwise Home", async () => {
+    // Each start finds only the state written for it, through the stores. Each state meets one rule with the rules before it out of the way, and the second shows that no API key stored comes before the rules after it.
+    const entry_of_a_start_with = (write_stored_state: () => void): Route => {
+      localStorage.clear();
+      write_stored_state();
+      return determine_initial_route();
+    };
+    const a_fresh_browser = entry_of_a_start_with(() => {});
+    const conversation_id = await store_conversation();
+
+    expect({
+      a_fresh_browser,
+      an_onboarded_install_in_a_conversation_without_an_API_key: entry_of_a_start_with(() => {
+        set_onboarding_completion_flag();
+        set_active_conversation_id(conversation_id);
+      }),
+      an_API_key_alone: entry_of_a_start_with(store_API_key),
+      an_API_key_and_a_saved_resume_step: entry_of_a_start_with(() => {
+        store_API_key();
+        save_onboarding_resume_step("appearance");
+      }),
+      an_onboarded_install_in_a_conversation: entry_of_a_start_with(() => {
+        become_onboarded_install();
+        set_active_conversation_id(conversation_id);
+      }),
+      an_onboarded_install: entry_of_a_start_with(become_onboarded_install),
+    }).toEqual({
+      a_fresh_browser: { name: "API_key" },
+      an_onboarded_install_in_a_conversation_without_an_API_key: { name: "API_key" },
+      an_API_key_alone: { name: "onboarding", step: "language" },
+      an_API_key_and_a_saved_resume_step: { name: "onboarding", step: "appearance" },
+      an_onboarded_install_in_a_conversation: { name: "conversation" },
+      an_onboarded_install: { name: "home" },
+    });
+  });
+
+  test('The API key page, the first page of a fresh browser, holds the heading "Your API key", the API key field and its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions', async () => {
+    const met_at_the_start = async (): Promise<{ page: string[][]; fixed_actions: string[] }> => {
+      const { mount_point, navigate } = start_router();
+      navigate(determine_initial_route());
+      await until(() => page_of_route_is_shown({ name: "API_key" }, mount_point), "the API key page has rendered");
+      const met = {
+        page: parts_of_the_page(mount_point),
+        fixed_actions: fixed_action_positions.flatMap((position) =>
+          Array.from(fixed_action_slot(position).children, (child) => child.outerHTML),
+        ),
+      };
+      reset_document();
+      return met;
+    };
+
+    const on_a_fresh_browser = await met_at_the_start();
+    // An install that finished onboarding and then lost its API key starts here as well, where the technical configuration would show it Home and Configuration.
+    set_onboarding_completion_flag();
+    const on_an_onboarded_install = await met_at_the_start();
+
+    const the_API_key_page = {
+      page: [
+        ["H1", "Your API key"],
+        ["TEXTAREA", "anthropic_api_key_input", ""],
+        ["BUTTON", UI_text().technical_config.test],
+        ["P", ""],
+      ],
+      fixed_actions: [],
+    };
+    expect({ on_a_fresh_browser, on_an_onboarded_install }).toEqual({
+      on_a_fresh_browser: the_API_key_page,
+      on_an_onboarded_install: the_API_key_page,
+    });
+  });
+
+  test("On the API key page, the API key field and connection test are the technical configuration's, one control both pages compose (`create_API_key_field`)", async () => {
+    const OpenAI_API_key = "sk-proj-" + "x".repeat(fake_API_key_length - "sk-proj-".length);
+    // Each way a connection test can fail; a test that passes moves the page on, and where each page moves on to is a behaviour of its own.
+    const failed_connection_tests: Connection_test_outcome[] = [
+      { status: "invalid_api_key" },
+      { status: "models_missing", missing_model_ids: ["claude-of-the-test"] },
+      { status: "request_failed", detail: "The request of the test did not reach Anthropic." },
+    ];
+    const what_the_field_shows = async (
+      render_page: (mount_point: HTMLElement, navigate: Navigate) => void,
+    ): Promise<Record<string, string | null>> => {
+      const mount_point = create_mount_point();
+      render_page(mount_point, vi.fn<Navigate>());
+      await until(() => mount_point.querySelector("#anthropic_api_key_input") !== null, "the page holds the API key field");
+      type_into(required_element<HTMLTextAreaElement>(mount_point, "#anthropic_api_key_input"), OpenAI_API_key);
+      const shown: Record<string, string | null> = {
+        OpenAI_API_key: line_beneath_the_API_key_field(mount_point).textContent,
+      };
+      for (const failed_test of failed_connection_tests) {
+        run_the_connection_test(mount_point, failed_test);
+        await until(
+          () => line_beneath_the_API_key_field(mount_point).textContent !== UI_text().technical_config.testing_connection,
+          "the connection test has ended",
+        );
+        shown[failed_test.status] = line_beneath_the_API_key_field(mount_point).textContent;
+      }
+      mount_point.remove();
+      return shown;
+    };
+
+    const on_the_technical_configuration = await what_the_field_shows(render_technical_config_page);
+    const on_the_API_key_page = await what_the_field_shows(render_API_key_page);
+
+    expect(on_the_API_key_page).toEqual(on_the_technical_configuration);
+  });
+
+  test("A start after a confirmed-invalid API key was removed enters the API key page as well, and the page shows the removal notice under the empty field", async () => {
+    // The removal of a confirmed-invalid API key leaves no API key stored and the removal flag set.
+    set_API_key_removal_flag();
+    const { mount_point, navigate } = start_router();
+    const entry = determine_initial_route();
+    navigate(entry);
+    await until(() => page_of_route_is_shown(entry, mount_point), "the entry page has rendered");
+
+    expect({
+      entry,
+      field_content: required_element<HTMLTextAreaElement>(mount_point, "#anthropic_api_key_input").value,
+      line_beneath_the_field: line_beneath_the_API_key_field(mount_point).textContent,
+    }).toEqual({
+      entry: { name: "API_key" },
+      field_content: "",
+      line_beneath_the_field: UI_text().technical_config.API_key_removal_notice,
+    });
+  });
+
+  test("After a successful test, the API key page runs the preload and enters at the initial route", async () => {
+    // The page is rendered on its own, without the router, so that every navigation it asks for is recorded and none of them is carried out.
+    const routes_after_a_successful_test = async (): Promise<Route[]> => {
+      const mount_point = create_mount_point();
+      const navigate = vi.fn<Navigate>();
+      render_API_key_page(mount_point, navigate);
+      run_the_connection_test(mount_point, { status: "connection_ok" });
+      await until(() => navigate.mock.calls.length >= 2, "the page has entered a route after the preload");
+      mount_point.remove();
+      return navigate.mock.calls.map(([route]) => route);
+    };
+
+    const on_a_fresh_browser = await routes_after_a_successful_test();
+    localStorage.clear();
+    // An install that finished onboarding and then lost its API key: worked out once the API key is stored, its initial route is Home.
+    set_onboarding_completion_flag();
+    const on_an_onboarded_install = await routes_after_a_successful_test();
+
+    expect({ on_a_fresh_browser, on_an_onboarded_install }).toEqual({
+      on_a_fresh_browser: [{ name: "preload" }, { name: "onboarding", step: "language" }],
+      on_an_onboarded_install: [{ name: "preload" }, { name: "home" }],
     });
   });
 });
