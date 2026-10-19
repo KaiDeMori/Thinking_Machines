@@ -8,4 +8,3 @@
 - The current step is step 1, the language page.
 - The first startup, `Milestones/first_startup.md`, is built and tested; its step 5 waits for Wally's words in the manual and the three strings in German and Spanish.
 - The S-side migration is out of scope for now, not forgotten.
-- The crew's findings for the builders are `Tasks/Notes/wrecking_crew_findings.md`.
