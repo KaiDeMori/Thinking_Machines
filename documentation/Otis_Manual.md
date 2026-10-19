@@ -38,13 +38,37 @@ Keyboard:
 
 ## First startup
 
-The first time Otis opens in a browser, it asks three things, one page each, in this order:
+### 1. Language selection
 
-1. The language: `English`, `Deutsch`, or `Español`, each button in its own language. Every page after it is in that language.
-2. The API key, under "Your API key": enter it under `Anthropic API Key` and press `Test`. A successful test stores the API key; a failed test names the reason. Otis then loads its fonts and images, showing "Loading…" until they are loaded, for at most a minute.
-3. `I'm new here` or `I have a backup`.
+The first time Otis opens in a browser, it asks the user to select one of the supported UI (User Interface) languages.
 
-`I'm new here` begins onboarding. `I have a backup` opens `Restore a backup`, where `Restore from a backup file…` takes the archive; Backup and restore describes what it holds. `Back` returns to the question. After a restore the page reloads and Otis continues with the restored contents, in the language the backup holds; the API key just entered stays.
+Currently supported UI languages:
+
+* `English`
+* `Deutsch`
+* `Español`
+
+
+### 2. Your API key
+
+The person provides the Anthropic API key.
+
+Enter your API under `Anthropic API Key` and press `Test`. A successful test stores the API key; a failed test names the reason.
+
+### 3. Asset loading
+
+Otis then loads its fonts and images, showing "Loading…" until they are loaded.
+
+### 4. New or returning person
+
+Two buttons are shown:
+
+* `I'm new here`: begins onboarding
+* `I have a backup`: opens `Restore a backup`
+
+
+--help--
+returns to the question. After a restore the page reloads and Otis continues with the restored contents, in the language the backup holds; the API key just entered stays.
 
 Reloading during these steps returns to the step that was open: the language page until a language is chosen, the API key page until a key is stored, and the question until onboarding or a restore has begun.
 
