@@ -209,11 +209,11 @@ export const UI_strings_espanol = {
     message: "Cargando…",
   },
   first_startup_question: {
-    new_here: "I'm new here",
-    has_backup: "I have a backup",
+    new_here: "Es mi primera vez aquí",
+    has_backup: "Tengo una copia de seguridad",
   },
   first_startup_restore: {
-    back: "Back",
+    back: "Volver",
   },
   one_tab: {
     open_in_another_tab: "Otis está abierto en otra pestaña.",

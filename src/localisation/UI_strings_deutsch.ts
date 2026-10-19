@@ -210,11 +210,11 @@ export const UI_strings_deutsch = {
     message: "Lädt…",
   },
   first_startup_question: {
-    new_here: "I'm new here",
-    has_backup: "I have a backup",
+    new_here: "Ich bin neu hier",
+    has_backup: "Ich habe ein Backup",
   },
   first_startup_restore: {
-    back: "Back",
+    back: "Zurück",
   },
   one_tab: {
     open_in_another_tab: "Otis ist in einem anderen Tab geöffnet.",
