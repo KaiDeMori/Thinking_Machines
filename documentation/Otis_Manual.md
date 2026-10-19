@@ -38,31 +38,32 @@ Keyboard:
 
 ## First startup
 
-The first time Otis opens in a browser, it asks for the API key. The steps run in this order:
+The first time Otis opens in a browser, it asks three things, one page each, in this order:
 
-1. Enter the API key under `Anthropic API Key` and press `Test`. A successful test stores the API key; a failed test names the reason.
-2. Otis loads its fonts and images, showing "Loading…" until they are loaded, for at most a minute.
-3. Onboarding begins.
+1. The language: `English`, `Deutsch`, or `Español`, each button in its own language. Every page after it is in that language.
+2. The API key, under "Your API key": enter it under `Anthropic API Key` and press `Test`. A successful test stores the API key; a failed test names the reason. Otis then loads its fonts and images, showing "Loading…" until they are loaded, for at most a minute.
+3. `I'm new here` or `I have a backup`.
 
-The section `Restore a backup` on this page is present while Otis stores nothing in this browser but the settings of this page, so a backup can be restored before any API key is entered. The page then reloads and asks for the API key, since a backup holds none.
+`I'm new here` begins onboarding. `I have a backup` opens `Restore a backup`, where `Restore from a backup file…` takes the archive; Backup and restore describes what it holds. `Back` returns to the question. After a restore the page reloads and Otis continues with the restored contents, in the language the backup holds; the API key just entered stays.
 
-Otis asks for the API key again when Anthropic rejects the stored API key as invalid, for example after it was revoked or has expired. Otis then removes the stored API key, shows "The API key is invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one on the Technical Configuration page." in a dialog, and opens `Configuration → Technical Configuration`. Until a new API key is stored, that page shows "The previous API key was invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one." under the empty `Anthropic API Key` field, also after a reload or a browser restart. A successful `Test` shows "Loading…" again and returns to where the person was: an open conversation comes back with its unsent prompt in the prompt box, and `Meet Otis` starts again from Otis's first question. `Home` and `Configuration` appear on this page once onboarding is complete, so conversations and backups are reachable without an API key.
+Reloading during these steps returns to the step that was open: the language page until a language is chosen, the API key page until a key is stored, and the question until onboarding or a restore has begun.
+
+Otis asks for the API key again when Anthropic rejects the stored API key as invalid, for example after it was revoked or has expired. Otis then removes the stored API key, shows "The API key is invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one on the Technical Configuration page." in a dialog, and opens `Configuration → Technical Configuration`. Until a new API key is stored, that page shows "The previous API key was invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one." under the empty `Anthropic API Key` field, also after a reload or a browser restart. A successful `Test` shows "Loading…" again and returns to where the person was: an open conversation comes back with its unsent prompt in the prompt box, and `Meet Otis` starts again from Otis's first question. `Home` and `Configuration` appear on this page once onboarding is complete, so conversations and backups are reachable without an API key. A browser that had Otis before the language page existed and loses its API key sees the language page once, before the API key page.
 
 ## Onboarding
 
-Onboarding runs once, at first startup. The steps run in this order:
+Onboarding runs once, at first startup, after `I'm new here`. The steps run in this order:
 
-1. The language: `English`, `Deutsch`, or `Español`. Every later page is in that language.
-2. The appearance, under "Hello fellow being!": theme, fonts, and text size, with a live preview.
-3. `Visual representation`: the image that stands for Otis, or `None`.
-4. The welcome, under "All the time in the world.", left through `Take a seat`.
-5. `Meet Otis`.
+1. The appearance, under "Hello fellow being!": theme, fonts, and text size, with a live preview.
+2. `Visual representation`: the image that stands for Otis, or `None`. A choice moves on at once.
+3. The welcome, under "All the time in the world.", left through `Take a seat`.
+4. `Meet Otis`.
 
 `Meet Otis` is a short opening conversation. The button `I'd rather not say at the moment.` under Otis's first question ends it with Otis's reply. The button is available until the first `Send`; a first `Send` that fails leaves it gone, and a reload brings the meeting back to its first question with the button. At the end of the meeting Otis writes the person information for the first time; What Otis keeps describes it.
 
 `Meet Otis` runs in one go and has ended once `Continue` appears. Reloading the page, closing the tab, or closing the browser before that starts it again from Otis's first question, and the browser asks for confirmation first.
 
-Onboarding need not complete in one sitting. If the browser is closed once a language is chosen, the next start resumes at the step that was left open.
+Onboarding need not complete in one sitting. If the browser is closed during it, the next start resumes at the step that was left open.
 
 ## Home
 
@@ -128,12 +129,15 @@ Each button of the visuals shows the key that starts it: the letter in bold with
 
 `Configuration → Appearance` holds, with a live preview, the following settings:
 
-- interface language
 - theme
 - reading font
 - code font
 - text size
 - visual representation of Otis
+
+### Language
+
+`Configuration → Language` holds the interface language: `English`, `Deutsch`, or `Español`, each button in its own language, with the current one marked. A choice applies at once: the page, `Home`, and `Configuration` show in the chosen language, and Otis is told the language as well.
 
 ### Re-read the intro
 
