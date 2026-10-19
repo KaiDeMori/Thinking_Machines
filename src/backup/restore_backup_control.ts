@@ -7,7 +7,7 @@ import { restore_from_backup_file } from "./restore_backup";
 const backup_file_extension = ".zip";
 
 /**
- * The restore button with its file picker and status line — one control shared by the backup page and the first-startup technical configuration page.
+ * The restore button with its file picker and status line — one control shared by the backup page, the technical configuration page while no personal data is stored, and the restore page of the first startup.
  * An Otis 1 Backup asks its questions inside the control: the pick of the Otis 1 user record, and the conversion notice, which stays on the page while the overwrite question is asked.
  * A completed restore reloads the page: every in-memory cache is rebuilt from storage, and the app comes back exactly where the backup was taken.
  */

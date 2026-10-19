@@ -6,6 +6,8 @@ import { render_onboarding_step } from "./pages/onboarding/onboarding";
 import { render_preload_page } from "./pages/preload_page";
 import { render_reread_intro_page } from "./pages/reread_intro_page";
 import { render_API_key_page } from "./pages/API_key_page";
+import { render_first_startup_question_page } from "./pages/first_startup_question_page";
+import { render_first_startup_restore_page } from "./pages/first_startup_restore_page";
 import { render_technical_config_page } from "./pages/technical_config_page";
 import { render_conversation_start_page } from "./pages/conversation_start_page";
 import { render_appearance_page } from "./pages/appearance_page";
@@ -28,6 +30,8 @@ export type Route =
   | { name: "API_key" }
   | { name: "technical_config" }
   | { name: "preload" }
+  | { name: "first_startup_question" }
+  | { name: "first_startup_restore" }
   | { name: "onboarding"; step: Onboarding_step }
   | { name: "home" }
   | { name: "config_hub" }
@@ -69,6 +73,10 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
       return render_technical_config_page(mount_point, navigate);
     case "preload":
       return render_preload_page(mount_point);
+    case "first_startup_question":
+      return render_first_startup_question_page(mount_point, navigate);
+    case "first_startup_restore":
+      return render_first_startup_restore_page(mount_point, navigate);
     case "onboarding":
       return render_onboarding_step(mount_point, navigate, route.step);
     case "home":

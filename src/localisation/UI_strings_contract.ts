@@ -176,6 +176,13 @@ export interface UI_strings {
   preload: {
     message: string;
   };
+  first_startup_question: {
+    new_here: string;
+    has_backup: string;
+  };
+  first_startup_restore: {
+    back: string;
+  };
   one_tab: {
     open_in_another_tab: string;
   };

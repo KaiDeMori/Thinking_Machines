@@ -208,6 +208,13 @@ export const UI_strings_espanol = {
   preload: {
     message: "Cargando…",
   },
+  first_startup_question: {
+    new_here: "I'm new here",
+    has_backup: "I have a backup",
+  },
+  first_startup_restore: {
+    back: "Back",
+  },
   one_tab: {
     open_in_another_tab: "Otis está abierto en otra pestaña.",
   },
