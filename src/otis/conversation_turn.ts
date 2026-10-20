@@ -55,6 +55,8 @@ export type Conversation_turn_failure = Exclude<Conversation_turn_result, { kind
 export interface Registered_conversation_turn {
   readonly result: Promise<Conversation_turn_result>;
   readonly settled: boolean;
+  // The moment the turn was sent, the same moment its message timestamp and `created_at` name; the cache clock counts from it while the turn runs.
+  readonly sent_at: Date;
 }
 
 // A failure stays registered after it settles, so a person who went elsewhere during the turn still sees it when they come back to the conversation.
@@ -75,8 +77,11 @@ export function start_conversation_turn(parts: {
   if (existing_entry && !existing_entry.settled) return;
 
   let has_settled = false;
+  // One read of the clock per turn: the message timestamp and `created_at` name this moment.
+  const sent_at = new Date();
   const entry: Registered_conversation_turn = {
-    result: run_conversation_turn(parts).then((turn_result) => {
+    sent_at,
+    result: run_conversation_turn({ ...parts, sent_at }).then((turn_result) => {
       has_settled = true;
       if (turn_result.kind === "reply_ready" && registered_conversation_turns.get(parts.conversation_id) === entry) {
         registered_conversation_turns.delete(parts.conversation_id);
@@ -105,13 +110,14 @@ async function run_conversation_turn(parts: {
   conversation_id: string;
   intent: Available_intent;
   user_prompt: string;
+  sent_at: Date;
 }): Promise<Conversation_turn_result> {
   begin_unload_guard();
   try {
     set_log_key(parts.conversation_id);
     const turn_id = crypto.randomUUID();
-    // One read of the clock per turn: the message timestamp and `created_at` name the same moment.
-    const sent_at = new Date();
+    // The one read of the clock for this turn, taken by start_conversation_turn: the message timestamp and `created_at` name the same moment.
+    const sent_at = parts.sent_at;
     const created_at = sent_at.toISOString();
 
     const conversation = await read_conversation_by_id(parts.conversation_id);
