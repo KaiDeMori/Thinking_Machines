@@ -374,15 +374,14 @@ While the field holds something else, a sentence under it names the problem:
 
 While the field holds only the first characters of `sk-ant-`, nothing is shown.
 
-#### Prompt caching
+#### Cache TTL
 
-`Prompt caching` selects Anthropic's prompt caching for every conversation in this browser:
+Two values:
 
 - `5 minutes`
 - `1 hour`
-- `No caching`
 
-A change applies from the next turn on. Anthropic's documentation describes the mechanism and its pricing.
+`Send` uses the current setting.
 
 ### Backup and restore
 
