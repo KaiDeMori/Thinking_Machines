@@ -15,34 +15,17 @@ import { model_selection_section_id } from "../model_selection_hotkey";
 import { otis_client_version_VQXZKJ } from "../otis_version/otis_client_version";
 import { preload_then_enter } from "../preload/asset_preloading";
 import {
-  read_cache_enabled,
-  read_cache_TTL,
+  read_cache_selection,
   read_model_selection_revealed,
   read_selected_otis_model,
   read_selected_reasoning_effort,
   read_stored_api_key,
-  write_cache_enabled,
-  write_cache_TTL,
+  write_cache_selection,
   write_selected_otis_model,
   write_selected_reasoning_effort,
-  type Cache_TTL,
+  type Cache_selection,
 } from "../storage/technical_config_storage";
 import { create_API_key_field } from "./API_key_field";
-
-type Cache_selection = "no_caching" | Cache_TTL;
-
-function current_cache_selection(): Cache_selection {
-  return read_cache_enabled() ? read_cache_TTL() : "no_caching";
-}
-
-function apply_cache_selection(selection: Cache_selection): void {
-  if (selection === "no_caching") {
-    write_cache_enabled(false);
-    return;
-  }
-  write_cache_enabled(true);
-  write_cache_TTL(selection);
-}
 
 export function render_technical_config_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
@@ -84,10 +67,10 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
     option_element.textContent = cache_option.label;
     cache_select.append(option_element);
   }
-  cache_select.value = current_cache_selection();
+  cache_select.value = read_cache_selection();
   cache_label.append(cache_select);
   cache_select.addEventListener("change", () => {
-    apply_cache_selection(cache_select.value as Cache_selection);
+    write_cache_selection(cache_select.value as Cache_selection);
   });
 
   const model_section = document.createElement("section");

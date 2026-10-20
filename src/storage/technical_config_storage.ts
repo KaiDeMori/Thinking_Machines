@@ -83,6 +83,22 @@ export function write_cache_TTL(cache_TTL: Cache_TTL): void {
   write_string_entry({ key: cache_TTL_storage_key, value: cache_TTL });
 }
 
+// The two entries as one choice, the way the technical configuration and the cache switch show it.
+export type Cache_selection = "no_caching" | Cache_TTL;
+
+export function read_cache_selection(): Cache_selection {
+  return read_cache_enabled() ? read_cache_TTL() : "no_caching";
+}
+
+export function write_cache_selection(selection: Cache_selection): void {
+  if (selection === "no_caching") {
+    write_cache_enabled(false);
+    return;
+  }
+  write_cache_enabled(true);
+  write_cache_TTL(selection);
+}
+
 export const otis_model_storage_key: Prefixed_storage_identifier = "otis_dio_otis_model";
 export const otis_reasoning_effort_storage_key: Prefixed_storage_identifier = "otis_dio_otis_reasoning_effort";
 export const model_selection_revealed_storage_key: Prefixed_storage_identifier = "otis_dio_model_selection_revealed";
