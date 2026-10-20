@@ -25,6 +25,10 @@ A preference is a value that the person picks.
 Example: the selected language.
 Every preference has a default.
 
+## Expert
+
+A preference, off by default, `otis_dio_expert`. While it is on, the root element carries `data-expert` and the elements of the class `expert` are shown: the controls and readings a person who pays for their own key wants in view. It is applied on every navigation, like the theme, by `apply_expert` in `src/ui/expert.ts`. The thinking visuals' expert controls, toggled per world with `E`, are the same word for the same idea inside a world.
+
 ## Fallback
 
 The event of reading a malformed unvaulted value, resolved to its default. It is the unvaulted counterpart of a vault halt (which is what happens when a vaulted value is present and cannot be read).

@@ -2,6 +2,56 @@ import "../styles/config_hub.css";
 import type { Navigate } from "../app_router";
 import { open_log_export_overlay } from "../diagnostics/log_export_overlay";
 import { current_UI_strings } from "../localisation/current_UI_strings";
+import { read_expert } from "../storage/preference_store";
+import { toggle_expert } from "../ui/expert";
+
+// The expert switch: while expert is off, the button opens a dialog with one sentence and two
+// buttons, and confirming turns expert on; while it is on, the button turns it off. Either way the
+// hub renders again, so the button's label follows the preference.
+function build_expert_switch(navigate: Navigate): HTMLElement[] {
+  const text = current_UI_strings();
+
+  const expert_button = document.createElement("button");
+  expert_button.type = "button";
+  expert_button.textContent = read_expert() ? text.config_hub.expert_off : text.config_hub.expert_on;
+
+  const dialog = document.createElement("dialog");
+  dialog.className = "expert-dialog";
+
+  const sentence = document.createElement("p");
+  sentence.textContent = text.expert.sentence;
+
+  const actions = document.createElement("form");
+  actions.method = "dialog";
+  const cancel_button = document.createElement("button");
+  cancel_button.type = "submit";
+  cancel_button.value = "cancel";
+  cancel_button.textContent = text.expert.cancel;
+  const confirm_button = document.createElement("button");
+  confirm_button.type = "submit";
+  confirm_button.value = "confirm";
+  confirm_button.textContent = text.expert.confirm;
+  actions.append(cancel_button, confirm_button);
+
+  dialog.append(sentence, actions);
+  dialog.addEventListener("close", () => {
+    if (dialog.returnValue !== "confirm") return;
+    toggle_expert();
+    navigate({ name: "config_hub" });
+  });
+
+  expert_button.addEventListener("click", () => {
+    if (read_expert()) {
+      toggle_expert();
+      navigate({ name: "config_hub" });
+      return;
+    }
+    dialog.returnValue = "";
+    dialog.showModal();
+  });
+
+  return [expert_button, dialog];
+}
 
 export function render_config_hub_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
@@ -65,5 +115,6 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
     reread_intro_button,
     manual_link,
     diagnostics_log_button,
+    ...build_expert_switch(navigate),
   );
 }

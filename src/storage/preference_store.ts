@@ -33,6 +33,7 @@ export const font_size_storage_key: Prefixed_storage_identifier = "otis_dio_font
 export const blank_screen_color_storage_key: Prefixed_storage_identifier = "otis_dio_blank_screen_color";
 export const wide_column_storage_key: Prefixed_storage_identifier = "otis_dio_wide_column";
 export const prompt_box_maximized_storage_key: Prefixed_storage_identifier = "otis_dio_prompt_box_maximized";
+export const expert_storage_key: Prefixed_storage_identifier = "otis_dio_expert";
 export const expert_world_ids_storage_key: Prefixed_storage_identifier = "otis_dio_expert_world_ids";
 
 export interface String_preference<Value extends string | boolean> {
@@ -93,6 +94,13 @@ const wide_column_preference: String_preference<boolean> = {
 
 const prompt_box_maximized_preference: String_preference<boolean> = {
   key: prompt_box_maximized_storage_key,
+  resolve: resolve_boolean_preference,
+  default_value: false,
+};
+
+// Expert: while it is on, the elements of the class `expert` are shown (`ui/expert.ts`).
+const expert_preference: String_preference<boolean> = {
+  key: expert_storage_key,
   resolve: resolve_boolean_preference,
   default_value: false,
 };
@@ -211,6 +219,14 @@ export function read_prompt_box_maximized(): boolean {
 
 export function write_prompt_box_maximized(prompt_box_maximized: boolean): void {
   write_string_preference(prompt_box_maximized_storage_key, prompt_box_maximized);
+}
+
+export function read_expert(): boolean {
+  return read_string_preference(expert_preference);
+}
+
+export function write_expert(expert: boolean): void {
+  write_string_preference(expert_storage_key, expert);
 }
 
 export const validate_expert_world_ids: Record_validator<string[]> = (value, field_path_prefix = "") =>

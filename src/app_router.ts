@@ -18,6 +18,7 @@ import { apply_theme } from "./theme/theme_application";
 import { apply_font } from "./fonts/font_application";
 import { apply_document_language } from "./localisation/document_language";
 import { apply_column_width } from "./ui/column_width";
+import { apply_expert } from "./ui/expert";
 import { mount_route_fixed_actions } from "./ui/fixed_actions";
 import { scroll_viewport_to_top } from "./ui/viewport";
 
@@ -52,6 +53,7 @@ export function create_navigate(mount_point: HTMLElement): Navigate {
     apply_theme();
     apply_font();
     apply_document_language();
+    apply_expert();
     render_route(route, mount_point, navigate);
   };
   return navigate;

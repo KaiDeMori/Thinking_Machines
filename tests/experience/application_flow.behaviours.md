@@ -14,6 +14,7 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 
 - Among the routes is `language`, and for it `create_navigate` renders Language into the mount point.
 - The Configuration hub leads to Appearance, Language, Technical configuration, Backup and restore, What Otis keeps, the re-read of the welcome text, the Manual, which opens the rendered `Otis_Manual.html` in a new tab and is the one entry that leaves the app, and the Diagnostics log.
+- Its last button is the Expert switch: while expert is off, the button opens a dialog with one sentence and two buttons, and confirming turns expert on; while it is on, the button turns it off. (Asserted with the line above, for the off state.)
 - Appearance holds the theme, the visual representation, the fonts and the text size.
 - Language, a configuration sub-page, holds the heading "Language" and the language control, and nothing else; its fixed actions are Home and Configuration.
 - On Language, the language control is the one `build_language_control` builds, with the button of the interface language marked.

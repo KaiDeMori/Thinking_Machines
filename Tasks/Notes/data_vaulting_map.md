@@ -54,6 +54,7 @@ If a language is ever split, for example Spanish into Peninsular and Mexican Spa
 - `cache_enabled`
 - `cache_TTL`
 - `code_font`
+- `expert` – the switch of the expert elements; a lost value hides them until it is switched on again
 - `expert_world_ids` – a choice, toggled per world with `E`
 - `folded_categories`
 - `font_size`

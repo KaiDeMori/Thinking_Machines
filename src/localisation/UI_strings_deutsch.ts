@@ -32,6 +32,13 @@ export const UI_strings_deutsch = {
     reread_intro: "Einführung erneut lesen",
     manual: "Handbuch",
     diagnostics_log: "Diagnose-Log",
+    expert_on: "I'm an Otis expert",
+    expert_off: "Just talking",
+  },
+  expert: {
+    sentence: "From now on, the conversation page shows the cache switch and the clock. Nothing else changes.",
+    confirm: "I'm an Otis expert",
+    cancel: "Not now",
   },
   backup_restore: {
     page_heading: "Backup und Wiederherstellung",

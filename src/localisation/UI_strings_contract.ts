@@ -27,6 +27,13 @@ export interface UI_strings {
     reread_intro: string;
     manual: string;
     diagnostics_log: string;
+    expert_on: string;
+    expert_off: string;
+  };
+  expert: {
+    sentence: string;
+    confirm: string;
+    cancel: string;
   };
   backup_restore: {
     page_heading: string;

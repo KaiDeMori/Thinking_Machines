@@ -55,6 +55,12 @@ body {
   max-width: var(--wide-column-width);
 }
 
+/* Expert, a preference (`expert.ts`): the elements of the class `expert` stand on their pages
+   either way, and are shown only while the root carries `data-expert`. */
+:root:not([data-expert]) .expert {
+  display: none;
+}
+
 h1 {
   font-size: 1.6rem;
   font-weight: 600;

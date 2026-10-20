@@ -718,7 +718,10 @@ describe("The pages and the router", () => {
     const navigate = vi.fn<Navigate>();
     render_config_hub_page(mount_point, navigate);
     const where_each_entry_leads: { entry: string | null; leads_to: unknown }[] = [];
-    for (const entry of Array.from(mount_point.children).filter((child) => !(child instanceof HTMLHeadingElement))) {
+    // The expert switch's dialog stands beside the entries and is not one.
+    for (const entry of Array.from(mount_point.children).filter(
+      (child) => !(child instanceof HTMLHeadingElement) && !(child instanceof HTMLDialogElement),
+    )) {
       if (entry instanceof HTMLAnchorElement) {
         where_each_entry_leads.push({
           entry: entry.textContent,
@@ -728,6 +731,12 @@ describe("The pages and the router", () => {
       }
       navigate.mockClear();
       (entry as HTMLElement).click();
+      const expert_dialog = mount_point.querySelector<HTMLDialogElement>("dialog.expert-dialog");
+      if (expert_dialog?.open) {
+        where_each_entry_leads.push({ entry: entry.textContent, leads_to: "the expert dialog" });
+        expert_dialog.close();
+        continue;
+      }
       if (!is_log_export_overlay_open()) {
         where_each_entry_leads.push({ entry: entry.textContent, leads_to: navigate.mock.calls.map(([route]) => route) });
         continue;
@@ -752,6 +761,7 @@ describe("The pages and the router", () => {
       { entry: entry_labels.reread_intro, leads_to: [{ name: "reread_intro" }] },
       { entry: entry_labels.manual, leads_to: { opens: "Otis_Manual.html", in_a_new_tab: true } },
       { entry: entry_labels.diagnostics_log, leads_to: "the log export overlay" },
+      { entry: entry_labels.expert_on, leads_to: "the expert dialog" },
     ]);
   });
 
