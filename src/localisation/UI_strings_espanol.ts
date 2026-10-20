@@ -141,6 +141,9 @@ export const UI_strings_espanol = {
   },
   prompt_box: {
     first_words_placeholder: "Escribe tus primeras palabras.",
+    cache_switch_title: "TTL de caché",
+    cache_5m: "5m",
+    cache_1h: "1h",
     send: "Enviar",
     maximize: "Maximizar",
     minimize: "Minimizar",

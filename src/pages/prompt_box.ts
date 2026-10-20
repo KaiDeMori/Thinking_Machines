@@ -3,12 +3,7 @@ import chevron_down_icon from "../../assets/icons/chevron_down.svg?raw";
 import chevron_up_icon from "../../assets/icons/chevron_up.svg?raw";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { start_conversation_turn } from "../otis/conversation_turn";
-import {
-  read_cache_selection,
-  read_stored_api_key,
-  write_cache_selection,
-  type Cache_selection,
-} from "../storage/technical_config_storage";
+import { read_cache_TTL, read_stored_api_key, write_cache_selection } from "../storage/technical_config_storage";
 import { read_prompt_box_maximized, write_prompt_box_maximized } from "../storage/preference_store";
 import { read_unsent_prompt, save_unsent_prompt } from "../storage/unsent_prompt_store";
 import { send_button_disabled } from "../ui/send_button_state";
@@ -69,25 +64,20 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   size_toggle_button.type = "button";
   size_toggle_button.className = "prompt-box-size-toggle";
 
-  // The cache switch, an expert element: the prompt caching setting the next send uses, as the
-  // technical configuration holds it. A click switches between 5 minutes and 1 hour, and switches
-  // caching on when it was off; the setting is one for the whole app, not per conversation.
+  // The cache switch, an expert element: the cache TTL the next send uses, as the technical
+  // configuration holds it, one for the whole app. A click sets the other TTL, and switches caching
+  // on should an older state have it off; the switch itself knows only the two TTLs.
   const cache_switch = document.createElement("button");
   cache_switch.type = "button";
   cache_switch.className = "expert prompt-box-cache-switch";
-  cache_switch.title = text.technical_config.cache_label;
+  cache_switch.title = text.prompt_box.cache_switch_title;
 
   function apply_cache_switch_label(): void {
-    const labels: Record<Cache_selection, string> = {
-      "5m": text.technical_config.cache_option_5m,
-      "1h": text.technical_config.cache_option_1h,
-      no_caching: text.technical_config.cache_option_no_caching,
-    };
-    cache_switch.textContent = labels[read_cache_selection()];
+    cache_switch.textContent = read_cache_TTL() === "5m" ? text.prompt_box.cache_5m : text.prompt_box.cache_1h;
   }
 
   cache_switch.addEventListener("click", () => {
-    write_cache_selection(read_cache_selection() === "5m" ? "1h" : "5m");
+    write_cache_selection(read_cache_TTL() === "5m" ? "1h" : "5m");
     apply_cache_switch_label();
   });
   apply_cache_switch_label();

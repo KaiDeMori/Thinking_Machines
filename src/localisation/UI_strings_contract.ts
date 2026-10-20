@@ -118,6 +118,9 @@ export interface UI_strings {
   };
   prompt_box: {
     first_words_placeholder: string;
+    cache_switch_title: string;
+    cache_5m: string;
+    cache_1h: string;
     send: string;
     maximize: string;
     minimize: string;

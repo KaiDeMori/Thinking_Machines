@@ -13,6 +13,9 @@
 .prompt-box-cache-switch {
   margin: 0 0 var(--space-sm) var(--space-sm);
   padding: var(--space-xs) var(--space-sm);
+  min-width: 3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
   border-color: transparent;
   background: none;
   color: var(--color-ink-soft);
