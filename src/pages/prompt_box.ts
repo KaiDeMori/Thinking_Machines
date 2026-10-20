@@ -6,6 +6,7 @@ import { start_conversation_turn } from "../otis/conversation_turn";
 import { read_cache_TTL, read_stored_api_key, write_cache_selection } from "../storage/technical_config_storage";
 import { read_prompt_box_maximized, write_prompt_box_maximized } from "../storage/preference_store";
 import { read_unsent_prompt, save_unsent_prompt } from "../storage/unsent_prompt_store";
+import { create_cache_clock, create_text_face } from "../ui/cache_clock";
 import { send_button_disabled } from "../ui/send_button_state";
 import type { Conversation_session } from "./conversation_session";
 
@@ -76,15 +77,23 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     cache_switch.textContent = read_cache_TTL() === "5m" ? text.prompt_box.cache_5m : text.prompt_box.cache_1h;
   }
 
+  // The cache clock, an expert element beside the switch: the minutes of the TTL left since the
+  // conversation's last send, refreshed once a minute, after a send, and when the TTL is switched.
+  const cache_clock = create_cache_clock(
+    () => get_session()?.get_conversation_id() ?? null,
+    create_text_face(text.prompt_box.cache_clock_title),
+  );
+
   cache_switch.addEventListener("click", () => {
     write_cache_selection(read_cache_TTL() === "5m" ? "1h" : "5m");
     apply_cache_switch_label();
+    void cache_clock.refresh();
   });
   apply_cache_switch_label();
 
   const actions_row = document.createElement("div");
   actions_row.className = "prompt-box-actions";
-  actions_row.append(send_button, cache_switch, size_toggle_button);
+  actions_row.append(send_button, cache_switch, cache_clock.element, size_toggle_button);
 
   const status_line = document.createElement("p");
 
@@ -192,6 +201,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
         intent: session.get_intent(),
         user_prompt,
       });
+      void cache_clock.refresh();
       on_turn_started();
     } finally {
       send_running = false;

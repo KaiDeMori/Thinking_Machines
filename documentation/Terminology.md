@@ -29,6 +29,10 @@ Every preference has a default.
 
 A preference, off by default, `otis_dio_expert`. While it is on, the root element carries `data-expert` and the elements of the class `expert` are shown: the controls and readings a person who pays for their own key wants in view. It is applied on every navigation, like the theme, by `apply_expert` in `src/ui/expert.ts`. The thinking visuals' expert controls, toggled per world with `E`, are the same word for the same idea inside a world.
 
+## Cache clock
+
+An expert element in the prompt box: how much of the cache TTL is left since the conversation's last send. The last send is the running turn's moment, else the newest stored turn's `created_at`, read by `read_last_send` in `src/otis/last_send.ts`; the length is the cache TTL. It counts in minutes, never seconds, and is shown only while there is something to count. It is the app's own estimate: the cache's clock runs on Anthropic's side. Its face is replaceable (`Cache_clock_face` in `src/ui/cache_clock.ts`): anything that draws a fraction run out and a number of minutes.
+
 ## Fallback
 
 The event of reading a malformed unvaulted value, resolved to its default. It is the unvaulted counterpart of a vault halt (which is what happens when a vaulted value is present and cannot be read).

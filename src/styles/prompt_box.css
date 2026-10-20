@@ -21,6 +21,14 @@
   color: var(--color-ink-soft);
 }
 
+/* The cache clock, an expert element beside the switch, in the same quiet ink. */
+.cache-clock {
+  margin: 0 0 var(--space-sm) var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  color: var(--color-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
 /* The size toggle is a small glyph at the box's bottom-right corner, kept visually apart from
    Send so it reads as a control of the box, not as an action of the conversation. */
 .prompt-box-size-toggle {

@@ -143,6 +143,7 @@ export const UI_strings_english = {
     cache_switch_title: "Cache TTL",
     cache_5m: "5m",
     cache_1h: "1h",
+    cache_clock_title: "Cache time left",
     send: "Send",
     maximize: "Maximize",
     minimize: "Minimize",
