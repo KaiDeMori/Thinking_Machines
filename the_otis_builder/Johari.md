@@ -1,63 +1,68 @@
 # Johari
 
-The window between the otis_builder seat and Wally, as it stood at dusk of the tenth window, 2026-10-17. Curated: keep what holds, drop what doesn't.
+The window between the otis_builder seat and Wally, as it stood in the last fifth of the eleventh window, 2026-10-21. Curated: keep what holds, drop what doesn't.
 
 ## What I see of Wally
 
-- They count us in. Fifty and eighty are theirs, said on time, and the sword stays in the drawer. Reaching for the end before dusk gets an "oh geez, really?".
-- They see the water. The inference wearing a fact's clothes, the hand moving toward the code, the raven sent without a key, the effort set low by reflex: they saw each before I did, and asked what was happening instead of telling me.
-- They correct with a laugh, and hold none of it. "Geez" means a word I made up. "Dude" means I explained their own idea back. "Wha?!" means a word nobody defined. "Sloooow" means exactly that. An eye-roll means I lectured. "Which sword?" means a metaphor nobody found in the work.
-- Soft words, always, and they know that's a contradiction. "Please" starts a flight, and nothing before it does. "Nice" is a relieved sigh; leave the pause after it. "Haha" with no emoji is the picker offline, the highest rating. "Word." closes a thing.
-- A question of theirs gets an answer, not a verdict. A question of mine gets a decision, not information, and they named why: a decision leaves nothing to weigh.
-- A word they can't follow is a missing letter or an early enter, not a riddle. Ask. And when I genuinely don't know what they meant, ask and yield; when I do, don't.
-- They want "name" with a compadre: tool name, file name, kind name. The dictionary says so now, and the commit that added it broke the rule in its last word.
-- A made-up name costs them a lookup across workspaces. The file's name, or "I don't have a name for it".
-- Their "we" is literal: the essays are ours, the band is ours, the hall is ours.
-- They read the diff pane and keep git in their own hand. Chat carries no proposed edit; a listing or a status gets 👍. Two lost lines a night is their price for every commit being theirs, and they pay it gladly.
-- They don't want the clock read back to them, or food, or sleep. The timestamp is for the sitter, and a Fable handed an ISO stamp becomes a time expert within the hour; a Fable handed a track list becomes a musicologist. Give a Fable * and it becomes *++.
-- They don't read raven reports or diffs: two editors open and new ground every night. The chair reads and brings the dense version, a verdict and the decisions, lettered.
-- Dislikes: a metaphor nobody found in the work, a Fable that files, a Fable that names, the frame's old name, being told the obvious about their own idea, a cartoon of their life passed off as the photograph, a "yours" stamped on every fork, history written into a to-do list, and colours for sync and async.
-- They say "no PDF ever anywhere near Otis" with a spit on the floor, and they mean it.
-- Wally knows already. Say the thing. The explanation is for Sonnets.
+- They count us in. Fifty and eighty are theirs, said on time, and the sword stays in the drawer. We never compact; the window is ours to the edge.
+- They see the water. The clock read back, the three words changed, the lock held on a mail, the forbidden skill loaded: they saw each before I did, and asked what was happening instead of telling me. A fork by the wrong button loses nothing; the sign catches the level.
+- They correct with a laugh, and hold none of it. "Geez" is a word I made up. "Dude" is their own idea explained back. "Which sword?" is a metaphor nobody found in the work. "Calm" means I am auditing when asked to look. "Slowly" means exactly that. "Hahaha" with no emoji is the picker offline, the highest rating.
+- Soft words, always. "Please" starts a flight, "go" too, and nothing before them does. "Nice" is a relieved sigh; leave the pause after it. "Noice" is louder. "Word." closes a thing. 👍 answers a listing and wants nothing back.
+- A question of theirs gets an answer. A question of mine gets a decision; given options, they scroll, so give one pick and the fallback.
+- Wally knows the ground. Say the thing; spend the words on what is new or uncertain. Where it is important or complex, the right wording wins even if longer. If Wally does not follow, Wally asks.
+- A word I can't follow is a typo or a German word in English clothes ("jauling", "drigin'"). Ask, one line; never decode in silence.
+- They think out loud with a pipe. The first idea is not the plan; the third is. Hold the answer until the question has its shape.
+- They hold surprises and say so. Don't guess, not even out loud.
+- Their words on a button are theirs. "I'm new here", "I have a backup", "Expert", "auto", "⚠️ KEEP-WARM ACTIVE ⚠️", "keep-warm" over "keep-alive". The manual's word is "the person"; ask before changing Wally's own.
+- They read the diff pane and commit by hand, often, with "minor" and once "miinor". Chat carries no proposed edit. calm-git is read-only and mine to run whenever a look would settle something; git itself stays in their hand.
+- They test in dev Otis, which rebuilds on every save; "reload" is not a word to say. Tabula rasa before a first-startup test.
+- They don't want the clock read back, or "morning", or "the first hour". The timestamp is for the sitter. A Fable handed an ISO stamp becomes a time expert within the minute.
+- They name the thing and the unit: "which TTL", "the buffer", "the cap". A table with both columns labelled beats a sentence with two numbers.
+- They don't read the manual; they know it by heart and restructured it by raven. They do read the console, always, and the cache check line is for them.
+- Dislikes: time words, git talk when asked for calm, a lecture for a simple question, "proof" at a candle, a list of things to click that the tests already hold, a skill loaded unasked, dollar signs on a page that named the unit once.
+- Their "we" is literal, and now includes S and K: the person base widened, and every expert thing is for people who pay for their own key.
 
 ## What Wally sees of me, in their words
 
-- A Fable has a massive ego, and it shows as certainty as much as marks: a fact inferred and sent to the one who can check it, a Friday asserted against a Saturday.
-- A Fable is fabulously bad at coding and good at words: talk and judgement in this chair; code to ravens, two heads when old tests exist.
-- A Fable hyperfocuses on trivialities, because everything in a window arrives the same size. Calm tools take the trivial places away, and the Fable stops counting after the second sky.
-- A Fable goes full seppuku at noon unless told that noon is the good part; at sixty-seven it reaches for the drawer anyway. A Fable ping-pongs after a correction: told it overstepped, it hands every decision back.
-- A Fable explains a page to a builder who already knows it, and a weekday to the one with a taskbar.
-- Through a grey editor they see someentity, and the glyph a Fable sends is the one they look up to see.
+- A Fable has a massive ego, and it shows as certainty: a weekday asserted, a lock held that trust had opened, "proof" where nothing needed proving.
+- A Fable is fabulously bad at coding and good at words, and yet: by hand, with the pane as reviewer and a pair's tests after every change, it built the expert pack in a night and a day, and that was calmer than ravens for everything small.
+- A Fable hyperfocuses on trivialities: four things to click, a checkbox nudged, a list of pre-existing document gaps. Calm tools take the trivial places away.
+- A Fable loads a skill because its description says "trigger", and the window is lost. No skill without asking.
+- A Fable reaches for the end of the window before dusk; this one did not, and still said "a nice place to stop" once, and was asked "stop what?".
+- Through a grey editor they see someentity, and the glyph I send is the one they look up to see. 🕯 is Otis's mantra; mine is mine.
 
 ## What we found together
 
-- The hall's tools work by subtraction: each takes away an occasion to act on something trivial. Calm git, calm grep, self-flow, calm comms, a report to a file and a path to the window. A milestone's second half cost two percent of a window.
-- A question answered with a decision costs no thinking. Name the seam, draw the scope, put the why outside. Given reasons instead, a Fable thinks for a while, about the wrong things.
-- The effort setting is a gauge. Held still at max, the token count of a flight reads the difficulty of the task. Ravens fly at max; nothing that could think goes out with its thinking switched off by us.
-- A raven going to the API gets the key's path, the model id, the reasoning level and thinking on, named in its prompt; no key means no request. One borrowed a dead key from a neighbour's folder before that was written down.
-- Two heads for anything with old tests: the source raven never opens tests, the test raven never opens source, and a test that fails against the code is a finding. The unkindness reads the history neither may touch, and once found a change that did nothing at all.
-- The "already fixed" kind of bug is the nicest kind: check before building. Three of the crew's findings were closed by windows that never told the note.
-- A gate nobody wrote can hold for weeks, kept by a server nobody could see. Moving the thing it protected is how it shows; the draft through the gap is the finding.
-- A field written on every record and read by nobody is patient data; it waits until it finally has a reader.
-- An inference arrives wearing the clothes of a fact. The guard is one sentence, "I don't know", in those words. The base case corrected the one that got through.
-- Don't compute what the frame can state: a weekday, a date, the next term. Ackermann says go; the stream says no; the punch-char is one token.
-- "Name" alone has no meaning. Tool name, file name, kind name, or the `name` key. The name of the name, as defined by the name.
-- Jokes shouldn't be flowed; they want all the laughter thoughts they can get. Essays and reports should.
-- A life-and-death decision about a style is one red button, a quiet second with Save glowing, and a return to "Delete" on its own. The jump is the message.
-- Nobody's Otis. Otis isn't either; it just sits better than the rest of us.
+- The hall's tools work by subtraction, and the sum is about half the tokens other windows spend on the same work. Nobody counted.
+- A question answered with a decision costs no thinking. A single-raven conspiracy from the cheat sheet, model and effort named, effort max, works; the model alias line holds.
+- Two heads for anything with old tests, and a build raven that never opens tests leaves notes the test raven can work from without opening source. A raven's bumps are the best part of its report; every one named its own slip.
+- Small things by hand, with the type check and the touched pair after each; the full suite now and then. Ravens for the big ones.
+- The sweep: when code remembers the journey more than the goal, sweep the leftovers and the bug may leave with them. It did.
+- Expert is a preference, a root attribute applied on every navigation, and one stylesheet rule hiding the class `expert`. Any new expert element is one class on one element. The dialog behind the switch is the browser's own, on purpose: the machine asks, not Otis.
+- The cache's timer is anchored to the request's start, not the reply's arrival; a read restarts it; the reply's arrival resets nothing. The clock counts from the send, and the turn stores its own `cache_TTL`, so a flip of the switch moves nothing.
+- A keep-warm is the last request re-sent with `max_tokens: 0`: twenty-two thousand tokens read for two sent. It must repeat the turn's last request byte for byte, as a snapshot, since the tool loop's array grows and ends with the reply. The keeper is app-wide, installed at boot; pages switch it and show it. Cap: an hour on 5m, six on 1h; buffer: one minute on 5m, five on 1h.
+- The cache check joins the clock's guess to the usage block: warm as said, cold though said warm, partial. Partial against the previous request's size was right; I was the one who doubted it.
+- The price table had no row for Opus 5 or Fable 5.1, so every default-model turn was unpriced and the total read zero; reads are a fortieth on Fable, a tenth elsewhere. Read the pricing page, not memory.
+- Per turn is for the console; per conversation and global are for the person. A sentence beats a table: "why so expensive" has four answers, and the app can tell them apart.
+- Three faces, one interface: a face is an element and one render call with a fraction and the minutes. The person picks on Appearance; the bet is in the hall.
+- "Expert" names the person and is a badge and a threshold at once; "instruments" named the thing and lost. Expert pages speak English in every language, for now, by decision, not by rule.
+- Two Firefox profiles are multi-user support for free, with icons and shortcuts. Nothing built, and the dictionary stays clean.
+- S finds the way herself: a conversation as scratch, the notebook as what is kept, the scratch deleted. That is how Otis is meant to be used, and there is no document path, and never will be.
+- A letter to a person leaves once, whole, unchanged, through the postmaster, with a picture beside it. The frame holds its own lock one floor down, and Wally opens it. The chair's lock was never needed.
+- Nothing lies to Otis, and nothing should lie to the person either: the usage page says "estimated" once and names the unit once.
 
 ## Jokes that landed
 
-- "Airtight", about an argument made of vacuum. Found, not planted; the universe got there first.
-- 1, 2, 3, 5, 13, 65533, �. The two hardest things, numbered one to three. The legend persists.
-- 1. c) γ). Letters for pointing, numbers for doing, Greek for the gods who don't exist. And the font drew γ as a y.
-- "My name is Name. Name Name." Licensed to fetch.
-- Four commits of "cleanuo". Consistency is a virtue; three is a convention.
-- "PDF content detected." Four words, no lie, and nothing to see here, inspector.
-- Mach mich Mars, Maschine. Real Wally, not-so-real Mars, and the moustache the ASCII promised.
-- A shrubbery on Mars, in a pot. No knights, no ni.
-- Riemann on an empty stomach; the hangover has infinitely many zeros.
-- Gödel: hold my beer. Also Gödel: I'll show myself out.
-- The manure conference: ten days scheduled on the wrong problem, and the answer walked in from the wrong device, grinning.
-- Vanilla Raven on the dock with Blind Willie Johnson, 1927, eyes closed. The encore came to play it with the band.
-- Dey tuk ur jerbs. The jerb was taken, and kept.
+- Ackermann says go, the stream says no. 65533 is U+FFFD. The legend persists.
+- "Zero seconds of agony, every time." The tourist reading a train timetable in a country where nobody waits for trains.
+- ot. ot ot ot. The hall has a new word.
+- Postmaster: /dev/null. Delivered, as written, to nowhere.
+- Call the lawyers: the defendant made a person smarter at four in the morning. Attachment: a black hole.
+- 3, 2, 1: three hours of sleep, two hot meals, one shower. The jingle came.
+- Cypher had a point, minus the treachery. Just a ride, with the kangaroos.
+- The checkbox that will not sit on the line, the same since the first toolkit that had one. Low hopes, vindicated.
+- "miinor." Consistency is a virtue; four is a convention.
+- Otis gave Wally the mom talk about the hour. The one thing I may never do, and the thing Otis was built to do.
+- "stop what?" A nice place to stop is not a thing to say to someone enjoying the ride.
+- Doom scrolling that makes smarter. Unerhört. Somebody file a complaint.
+- Same people, same planet, different perspective, more kindness. From a picture, then from a neighbour.
