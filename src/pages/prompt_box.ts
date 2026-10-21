@@ -14,6 +14,7 @@ import { create_cache_clock } from "../ui/cache_clock";
 import { create_keep_warm_switch } from "../ui/keep_warm_switch";
 import { create_keep_warm_sign } from "../ui/keep_warm_sign";
 import { create_cache_clock_face } from "../ui/cache_clock_faces";
+import { create_model_control } from "../ui/model_control";
 import { send_button_disabled } from "../ui/send_button_state";
 import type { Conversation_session } from "./conversation_session";
 
@@ -109,6 +110,12 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     text.prompt_box.keep_warm_sign_title,
   );
 
+  // The model control, an expert element at the end of the row: a dropdown while the conversation has no turns, a label after. The clock, "auto" and the sign keep their room while hidden (`prompt_box.css`), so it never moves.
+  const model_control = create_model_control({
+    get_session,
+    title: text.prompt_box.model_control_title,
+  });
+
   const actions_row = document.createElement("div");
   actions_row.className = "prompt-box-actions";
   actions_row.append(
@@ -117,6 +124,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     cache_clock.element,
     keep_warm_switch.element,
     keep_warm_sign,
+    model_control.element,
     size_toggle_button,
   );
 
@@ -228,6 +236,8 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
       });
       void cache_clock.refresh();
       keep_warm_switch.note_send();
+      // The request is out with the conversation's model: from here on the control is a label.
+      void model_control.reflect();
       on_turn_started();
     } finally {
       send_running = false;

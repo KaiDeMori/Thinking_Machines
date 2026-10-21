@@ -169,6 +169,18 @@ export function get_remembered_anthropic_models(): Anthropic.ModelInfo[] {
   return remembered_anthropic_models;
 }
 
+/**
+ * The label a model is shown by: its display_name from the catalog with a leading "Claude " removed,
+ * "Fable 5.1" for "Claude Fable 5.1"; the id itself while the catalog holds no entry for it. A
+ * catalog id may carry a date suffix, so an entry whose id starts with the model id counts, as
+ * missing_configured_model_ids reads them.
+ */
+export function model_label(model_id: string, models: readonly Anthropic.ModelInfo[]): string {
+  const entry = models.find((model) => model.id === model_id) ?? models.find((model) => model.id.startsWith(model_id));
+  if (entry === undefined) return model_id;
+  return entry.display_name.replace(/^Claude /, "");
+}
+
 export function missing_configured_model_ids(
   configured_model_ids: readonly Model_id[],
   available_model_ids: readonly string[],

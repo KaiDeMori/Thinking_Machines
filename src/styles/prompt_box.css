@@ -47,6 +47,39 @@
   padding: var(--space-xs) 0;
 }
 
+/* While expert is on, the clock, "auto" and the sign keep their room while hidden, so the model
+   control behind them never moves. The hourglass and the ring have their width without a reading;
+   the text face takes its width from its text, so it is given a line's worth. */
+:root[data-expert] .prompt-box-actions > .cache-clock[hidden],
+:root[data-expert] .prompt-box-actions > .cache-keep-warm[hidden],
+:root[data-expert] .prompt-box-actions > .keep-warm-sign[hidden] {
+  display: inline-block;
+  visibility: hidden;
+}
+
+.prompt-box-actions > .cache-clock .cache-clock-text {
+  display: inline-block;
+  min-width: 8em;
+}
+
+/* The model control at the end of the row, behind the sign: a dropdown while the conversation has
+   no turns, a label after, one width for both, in the row's quiet ink. */
+.prompt-box-actions > .model-control {
+  margin: 0 0 var(--space-sm) var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  min-width: 7em;
+  color: var(--color-ink-soft);
+  white-space: nowrap;
+  border-left: 1px solid color-mix(in srgb, var(--color-ink-soft) 25%, transparent);
+}
+
+.model-control-select {
+  border-color: transparent;
+  background: none;
+  color: var(--color-ink-soft);
+  font: inherit;
+}
+
 /* The size toggle is a small glyph at the box's bottom-right corner, kept visually apart from
    Send so it reads as a control of the box, not as an action of the conversation. */
 .prompt-box-size-toggle {

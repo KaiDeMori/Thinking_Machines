@@ -1,6 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-import { auxiliary_model, missing_configured_model_ids, remember_anthropic_models } from "./anthropic_models";
+import {
+  auxiliary_model,
+  get_remembered_anthropic_models,
+  missing_configured_model_ids,
+  remember_anthropic_models,
+} from "./anthropic_models";
 import { remove_confirmed_invalid_API_key } from "./confirmed_invalid_API_key";
 import type {
   Message,
@@ -360,6 +365,29 @@ export async function fetch_available_models(
     models.push(model);
   }
   return models;
+}
+
+// The catalog for the model control: the remembered one, else fetched once and remembered, with concurrent callers sharing the one fetch. A fetch that fails leaves nothing remembered, and the control shows the ids.
+let catalog_fetch: Promise<Anthropic.ModelInfo[]> | null = null;
+
+export function ensure_remembered_anthropic_models(api_key: string): Promise<Anthropic.ModelInfo[]> {
+  const remembered = get_remembered_anthropic_models();
+  if (remembered.length > 0) return Promise.resolve(remembered);
+  if (catalog_fetch === null) {
+    catalog_fetch = fetch_available_models(api_key)
+      .then((models) => {
+        remember_anthropic_models(models);
+        return models;
+      })
+      .catch((caught_error: unknown) => {
+        console.warn("[model control] the model catalog was not fetched; the ids stand in", caught_error);
+        return [];
+      })
+      .finally(() => {
+        catalog_fetch = null;
+      });
+  }
+  return catalog_fetch;
 }
 
 function extract_all_text(message: Message): string {

@@ -163,6 +163,7 @@ export const UI_strings_espanol = {
     keep_warm_label: "auto",
     keep_warm_sign_title: "⚠️ KEEP-WARM ACTIVE ⚠️",
     keep_warm_title: "Keep the cache warm while you think: a refresh shortly before it runs out, for at most an hour on 5m and six hours on 1h.",
+    model_control_title: "The model this conversation runs on: chosen before the first send, fixed from then on.",
     send: "Enviar",
     maximize: "Maximizar",
     minimize: "Minimizar",

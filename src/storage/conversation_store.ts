@@ -245,6 +245,17 @@ export async function update_conversation_intent(conversation_id: string, intent
   });
 }
 
+// Written while the conversation has no turns: the model control offers the change only then, and the store records what it is told.
+export async function update_conversation_settings(
+  conversation_id: string,
+  settings: Conversation_settings,
+): Promise<void> {
+  await mutate_conversation(conversation_id, "update_conversation_settings", (conversation) => {
+    conversation.settings = settings;
+    return "changed";
+  });
+}
+
 export function append_turn_step(conversation_id: string, turn: Stored_turn): Storage_transaction_step {
   return (handle, continue_with) => {
     handle.mutate_record({

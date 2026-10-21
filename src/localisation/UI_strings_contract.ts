@@ -140,6 +140,7 @@ export interface UI_strings {
     keep_warm_label: string;
     keep_warm_title: string;
     keep_warm_sign_title: string;
+    model_control_title: string;
     send: string;
     maximize: string;
     minimize: string;
