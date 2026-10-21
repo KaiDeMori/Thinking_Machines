@@ -22,33 +22,6 @@ This means Otis needs dedicated UI for:
 Toggled in config page.
 -> warning dialog.
 
-## cache settings [DONE]
-
-> Expert mode
-
-one UI element allows quick toggle between 5m and 60m. this will be used for the next "send" and is a global thing.
-I think just visible in the conversation page
-
-## cache timer [DONE]
-
-> Expert mode
-
-per-conversation.
-simply based on last send. no magic. its not accurate and it will never be.
-we will find nice calm design. a circle that fills seems right or a sand hourglass.
-
-
-## keep-warm checkbox
-
-with the "max tokens 0" trick.
-
-after the clock.
-per conversation.
-a checkbox, when enabled keeps the cache warm.
-label "keep-warm".
-should be on the shelf too, but only as a prominent warning symbol (we can try the unicode ⚠)
-a hard limit (i suggest 1h for 5m TTL and 6h for 60m).
-
 
 ## calm tools
 
