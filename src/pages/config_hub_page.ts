@@ -86,6 +86,13 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
   what_otis_keeps_button.textContent = text.config_hub.what_otis_keeps;
   what_otis_keeps_button.addEventListener("click", () => navigate({ name: "what_otis_keeps" }));
 
+  // Usage, an expert entry: shown while expert is on, like the clock it explains.
+  const usage_button = document.createElement("button");
+  usage_button.type = "button";
+  usage_button.className = "expert";
+  usage_button.textContent = text.config_hub.usage;
+  usage_button.addEventListener("click", () => navigate({ name: "usage" }));
+
   const reread_intro_button = document.createElement("button");
   reread_intro_button.type = "button";
   reread_intro_button.textContent = text.config_hub.reread_intro;
@@ -112,6 +119,7 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
     technical_config_button,
     backup_restore_button,
     what_otis_keeps_button,
+    usage_button,
     reread_intro_button,
     manual_link,
     diagnostics_log_button,

@@ -27,6 +27,7 @@ export interface UI_strings {
     reread_intro: string;
     manual: string;
     diagnostics_log: string;
+    usage: string;
     expert_on: string;
     expert_off: string;
   };
@@ -34,6 +35,17 @@ export interface UI_strings {
     sentence: string;
     confirm: string;
     cancel: string;
+  };
+  usage: {
+    page_heading: string;
+    explanation: string;
+    nothing_recorded: string;
+    total_line: (usd: string) => string;
+    cache_line: (saved_usd: string, percentage: string) => string;
+    requests_line: (count: number) => string;
+    unpriced_line: (count: number) => string;
+    conversations_heading: string;
+    deleted_conversation: string;
   };
   backup_restore: {
     page_heading: string;

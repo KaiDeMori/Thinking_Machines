@@ -758,6 +758,7 @@ describe("The pages and the router", () => {
       { entry: entry_labels.technical_config, leads_to: [{ name: "technical_config" }] },
       { entry: entry_labels.backup_restore, leads_to: [{ name: "backup_restore" }] },
       { entry: entry_labels.what_otis_keeps, leads_to: [{ name: "what_otis_keeps" }] },
+      { entry: entry_labels.usage, leads_to: [{ name: "usage" }] },
       { entry: entry_labels.reread_intro, leads_to: [{ name: "reread_intro" }] },
       { entry: entry_labels.manual, leads_to: { opens: "Otis_Manual.html", in_a_new_tab: true } },
       { entry: entry_labels.diagnostics_log, leads_to: "the log export overlay" },

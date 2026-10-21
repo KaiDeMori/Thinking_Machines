@@ -1,7 +1,7 @@
 import type { Usage } from "./anthropic_types";
 import type { Usage_record } from "../storage/usage_records_store";
 
-// A cache read is billed at a tenth of the input rate, regardless of which TTL wrote the entry it hit. A cache write's rate depends on its own TTL — the response's cache_creation breakdown says how many of a record's write tokens went to each bucket; see weighted_cache_creation_tokens, below.
+// A cache read is billed at a tenth of the input rate on most models, and cheaper on the newest (the price table below carries each model's own read price); the token-equivalent of the console line uses this one. A cache write's rate depends on its own TTL — the response's cache_creation breakdown says how many of a record's write tokens went to each bucket; see weighted_cache_creation_tokens, below.
 export const cache_read_multiplier = 0.1;
 export const cache_creation_1h_multiplier = 2.0;
 export const cache_creation_5m_multiplier = 1.25;
@@ -20,13 +20,16 @@ export function weighted_cache_creation_tokens(usage: Usage): number {
 interface Model_price {
   input_usd_per_million: number;
   output_usd_per_million: number;
+  // A cache read's price, which the pricing page states per model: a tenth of the input price on most, a fortieth on Fable 5.1.
+  cache_read_usd_per_million: number;
 }
 
-// USD per million tokens, matched against a record's model id by prefix — the same convention anthropic_models.ts uses for catalog lookups. Updated by hand as pricing changes; this table is the only place that happens.
+// USD per million tokens, from the pricing page as read on 2026-10-21, matched against a record's model id by prefix — the same convention anthropic_models.ts uses for catalog lookups. The longer id stands before the shorter one it begins with. Updated by hand as pricing changes; this table is the only place that happens.
 const model_prices: Record<string, Model_price> = {
-  "claude-opus-4-8": { input_usd_per_million: 5, output_usd_per_million: 25 },
-  "claude-sonnet-5": { input_usd_per_million: 2, output_usd_per_million: 10 },
-  "claude-haiku-4-5": { input_usd_per_million: 1, output_usd_per_million: 5 },
+  "claude-fable-5-1": { input_usd_per_million: 10, output_usd_per_million: 50, cache_read_usd_per_million: 0.25 },
+  "claude-opus-5": { input_usd_per_million: 5, output_usd_per_million: 25, cache_read_usd_per_million: 0.5 },
+  "claude-sonnet-5": { input_usd_per_million: 2, output_usd_per_million: 10, cache_read_usd_per_million: 0.2 },
+  "claude-haiku-4-5": { input_usd_per_million: 1, output_usd_per_million: 5, cache_read_usd_per_million: 0.1 },
 };
 
 function find_model_price(model: string): Model_price | null {
@@ -61,13 +64,12 @@ export function compute_record_cost(record: Usage_record): Record_cost {
 
   const counts = token_counts_of(record);
   const input_rate = price.input_usd_per_million / 1_000_000;
+  const cache_read_rate = price.cache_read_usd_per_million / 1_000_000;
   return {
     priced: true,
     actual_input_usd:
-      (counts.input_tokens +
-        weighted_cache_creation_tokens(record.usage) +
-        counts.cache_read_tokens * cache_read_multiplier) *
-      input_rate,
+      (counts.input_tokens + weighted_cache_creation_tokens(record.usage)) * input_rate +
+      counts.cache_read_tokens * cache_read_rate,
     baseline_input_usd:
       (counts.input_tokens + counts.cache_read_tokens + counts.cache_creation_tokens) * input_rate,
     output_usd: counts.output_tokens * (price.output_usd_per_million / 1_000_000),

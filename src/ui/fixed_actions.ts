@@ -82,6 +82,7 @@ function home_action_for(route: Route, navigate: Navigate, text: UI_strings): Fi
     case "reread_intro":
     case "backup_restore":
     case "what_otis_keeps":
+    case "usage":
       return { label: text.common.home, act: () => navigate({ name: "home" }) };
     // A person inside onboarding reaches Home only through the meeting's forward step, also while no API key is stored.
     case "technical_config":
@@ -133,6 +134,7 @@ function configuration_action_for(route: Route, navigate: Navigate, text: UI_str
     case "reread_intro":
     case "backup_restore":
     case "what_otis_keeps":
+    case "usage":
       return { label: text.home.configuration, act: () => navigate({ name: "config_hub" }) };
     case "technical_config":
       return read_onboarding_completion_flag()
