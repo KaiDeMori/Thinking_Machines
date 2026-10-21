@@ -10,7 +10,10 @@ import { find_intent_by_id } from "../otis/otis_prose_layers";
 import { read_all_categories } from "../storage/conversation_category_store";
 import { delete_conversation, read_all_conversations, type Stored_conversation } from "../storage/conversation_store";
 import { read_folded_categories, set_category_folded } from "../storage/folded_categories_store";
+import { read_cache_clock_face } from "../storage/preference_store";
 import { set_active_conversation_id } from "../storage/active_conversation_id_store";
+import { create_cache_clock } from "../ui/cache_clock";
+import { create_cache_clock_face } from "../ui/cache_clock_faces";
 
 interface Shelf_row_context {
   text: UI_strings;
@@ -129,7 +132,13 @@ function build_shelf_row(conversation: Stored_conversation, context: Shelf_row_c
   const title_element = document.createElement("span");
   title_element.className = "home-shelf__title";
   title_element.textContent = title;
-  entry_button.append(date, title_element);
+  // The cache clock, an expert element, after the title: the same clock and face as the conversation page, present while the conversation is still warm, so a person sees which conversation is cheap to continue before opening one.
+  const cache_clock = create_cache_clock(
+    () => conversation.conversation_id,
+    create_cache_clock_face(read_cache_clock_face(), text.prompt_box.cache_clock_title, text.prompt_box.cache_remaining),
+  );
+  cache_clock.element.classList.add("home-shelf__clock");
+  entry_button.append(date, title_element, cache_clock.element);
   entry_button.addEventListener("click", () => {
     set_active_conversation_id(conversation.conversation_id);
     navigate({ name: "conversation" });

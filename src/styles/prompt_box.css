@@ -22,7 +22,7 @@
 }
 
 /* The cache clock behind the switch and a hairline: the control, then the reading. */
-.cache-clock {
+.prompt-box-actions > .cache-clock {
   margin: 0 0 var(--space-sm) 0;
   padding: var(--space-xs) var(--space-sm);
   border-left: 1px solid color-mix(in srgb, var(--color-ink-soft) 25%, transparent);
