@@ -48,7 +48,7 @@ export const UI_strings_espanol = {
     deleted_conversation: "A deleted conversation",
   },
   expert: {
-    sentence: "From now on, the conversation page shows the cache switch and the clock. Nothing else changes.",
+    sentence: "Happy tuning! 🤗",
     confirm: "I'm an Otis expert",
     cancel: "Not now",
   },
