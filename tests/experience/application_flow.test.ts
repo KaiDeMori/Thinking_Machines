@@ -245,7 +245,12 @@ function transcript_of(planned_turn: Planned_turn): Message_param[] {
 async function store_conversation(plan: Planned_conversation = {}): Promise<string> {
   const conversation_id = crypto.randomUUID();
   const intent_id = "learn_about";
-  await create_conversation({ conversation_id, intent_id, conversation_opening: render_conversation_opening() });
+  await create_conversation({
+    conversation_id,
+    intent_id,
+    conversation_opening: render_conversation_opening(),
+    settings: { model: "claude-opus-5" },
+  });
   for (const [index, planned_turn] of (plan.turns ?? []).entries()) {
     await commit_conversation_turn({
       conversation_id,

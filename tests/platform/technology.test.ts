@@ -223,7 +223,12 @@ async function run_conversation_turn(user_prompt: string, conversation_id = "con
   const intent = available_intents[0];
   if (intent === undefined) throw new Error("the build offers no conversation intent");
   const conversation_opening = { role: "user", content: "opening" } as const;
-  await create_conversation({ conversation_id, intent_id: intent.intent_id, conversation_opening });
+  await create_conversation({
+    conversation_id,
+    intent_id: intent.intent_id,
+    conversation_opening,
+    settings: { model: "claude-opus-5" },
+  });
   start_conversation_turn({ api_key: probe_API_key, conversation_id, intent, user_prompt });
   const registered_turn = registered_conversation_turn(conversation_id);
   if (registered_turn === null) throw new Error("the turn was not registered");

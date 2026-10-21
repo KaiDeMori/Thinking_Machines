@@ -48,12 +48,19 @@ export interface Stored_turn {
   cache_TTL?: Cache_TTL;
 }
 
+// The values a conversation runs with, chosen while it has no turns and fixed from the first turn on.
+export interface Conversation_settings {
+  // The model id. Resolved where it is read: a selectable id is used as it is, any other string reads as the app's selected model, so a retired model never halts the conversation that used it.
+  model: string;
+}
+
 export interface Stored_conversation {
   conversation_id: string;
   intent_id: string;
   created_at: string;
   // Rendered once at creation and static thereafter: a later intent change leaves the opening recording the original selection.
   conversation_opening: Message_param;
+  settings: Conversation_settings;
   turns: Stored_turn[];
   // The sort fields, written together by sort_conversation. category_id is present exactly while the conversation has a category, which is what the by_category index relies on.
   title?: string;
@@ -95,6 +102,13 @@ export const validate_stored_turn: Record_validator<Stored_turn> = (value, field
   };
 };
 
+export const validate_conversation_settings: Record_validator<Conversation_settings> = (value, field_path_prefix = "") => {
+  const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
+  return {
+    model: expect_non_empty_string(record.model, join_field_path(field_path_prefix, "model")),
+  };
+};
+
 export const validate_stored_conversation: Record_validator<Stored_conversation> = (value, field_path_prefix = "") => {
   const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
   const turns_path = join_field_path(field_path_prefix, "turns");
@@ -116,6 +130,7 @@ export const validate_stored_conversation: Record_validator<Stored_conversation>
       record.conversation_opening,
       join_field_path(field_path_prefix, "conversation_opening"),
     ) as unknown as Message_param,
+    settings: validate_conversation_settings(record.settings, join_field_path(field_path_prefix, "settings")),
     turns: expect_array(record.turns, turns_path).map((turn, index) => validate_stored_turn(turn, `${turns_path}[${index}]`)),
     // An optional field is added only when the stored record carries it: the seam's mutate puts the object this function builds, so a key written here holding undefined would become an own property of the stored record and would change the persisted shape on every write.
     ...(title === undefined ? {} : { title }),
@@ -177,12 +192,14 @@ export async function create_conversation(parts: {
   conversation_id: string;
   intent_id: string;
   conversation_opening: Message_param;
+  settings: Conversation_settings;
 }): Promise<Stored_conversation> {
   const conversation: Stored_conversation = {
     conversation_id: parts.conversation_id,
     intent_id: parts.intent_id,
     created_at: new Date().toISOString(),
     conversation_opening: parts.conversation_opening,
+    settings: parts.settings,
     turns: [],
   };
   await put_record({

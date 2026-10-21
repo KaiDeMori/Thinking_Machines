@@ -194,6 +194,7 @@ async function seed_conversation(parts: Seed_parts): Promise<Stored_conversation
     conversation_id,
     intent_id: parts.intent_id ?? "discuss",
     conversation_opening: render_conversation_opening(),
+    settings: { model: "claude-opus-5" },
   });
   for (const seeded of parts.turns ?? []) {
     await append_seeded_turn(conversation_id, seeded, parts.created_at);

@@ -6,6 +6,7 @@ import {
   update_conversation_intent,
   type Stored_conversation,
 } from "../storage/conversation_store";
+import { read_selected_otis_model } from "../storage/technical_config_storage";
 
 export interface Conversation_session {
   get_intent(): Available_intent;
@@ -37,6 +38,8 @@ export function begin_new_conversation_session(intent: Available_intent): Conver
             conversation_id,
             intent_id: current_intent.intent_id,
             conversation_opening: render_conversation_opening(),
+            // The app's selected model at creation; the dropdown of step 2 replaces this with the session's settings.
+            settings: { model: read_selected_otis_model() },
           });
           set_active_conversation_id(conversation_id);
         })();

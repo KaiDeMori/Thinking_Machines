@@ -191,6 +191,7 @@ async function run_turn(user_prompt: string, reply_text: string): Promise<Turn_u
     conversation_id,
     intent_id: intent.intent_id,
     conversation_opening: render_conversation_opening(),
+    settings: { model: "claude-opus-5" },
   });
   start_conversation_turn({ api_key: well_formed_api_key, conversation_id, intent, user_prompt });
   const turn_result = await registered_conversation_turn(conversation_id)?.result;
@@ -273,6 +274,7 @@ async function capture_taxonomy_proposal_request_in(locale_id: Locale_id): Promi
     conversation_id,
     intent_id: learn_about_intent().intent_id,
     conversation_opening: render_conversation_opening(),
+    settings: { model: "claude-opus-5" },
   });
   const sort_flow = run_sort_conversation_flow(conversation_id);
   await until_settled(() => expect(network_stub.requests).toHaveLength(request_index + 1));

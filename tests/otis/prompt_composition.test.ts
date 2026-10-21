@@ -402,7 +402,12 @@ async function store_previous_conversation(
   conversation_id: string,
   exchange: { user_prompt: string; reply: string },
 ): Promise<void> {
-  await create_conversation({ conversation_id, intent_id: "discuss", conversation_opening: render_conversation_opening() });
+  await create_conversation({
+    conversation_id,
+    intent_id: "discuss",
+    conversation_opening: render_conversation_opening(),
+    settings: { model: "claude-opus-5" },
+  });
   const turn: Stored_turn = {
     turn_id: `turn_of_${conversation_id}`,
     intent_id: "discuss",
@@ -424,7 +429,12 @@ async function run_conversation_turn(
 ): Promise<Conversation_turn_result> {
   const conversation_id = next_conversation_id();
   const intent_id = parts.intent_id ?? "discuss";
-  await create_conversation({ conversation_id, intent_id, conversation_opening: render_conversation_opening() });
+  await create_conversation({
+    conversation_id,
+    intent_id,
+    conversation_opening: render_conversation_opening(),
+    settings: { model: "claude-opus-5" },
+  });
   const intent = find_intent_by_id(intent_id);
   if (!intent) throw new Error(`no intent with the id ${intent_id}`);
   queue_answers(...answers);
@@ -668,7 +678,12 @@ describe("The conversation", () => {
     const conversation_id = next_conversation_id();
     const intent = find_intent_by_id("discuss");
     if (!intent) throw new Error("no intent with the id discuss");
-    await create_conversation({ conversation_id, intent_id: intent.intent_id, conversation_opening: render_conversation_opening() });
+    await create_conversation({
+      conversation_id,
+      intent_id: intent.intent_id,
+      conversation_opening: render_conversation_opening(),
+      settings: { model: "claude-opus-5" },
+    });
     for (const turn of [first_turn, second_turn]) {
       await commit_conversation_turn({ conversation_id, turn, tool_results: [], staged_steps: [] });
     }

@@ -388,6 +388,7 @@ async function store_a_previous_conversation(intent_id = "discuss"): Promise<str
     conversation_id,
     intent_id,
     conversation_opening: render_conversation_opening(),
+    settings: { model: "claude-opus-5" },
   });
   return conversation_id;
 }

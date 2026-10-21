@@ -169,7 +169,7 @@ vi.mock("@src/backup/otis_1_converter", async (import_original) => {
   return {
     ...original,
     convert_from_otis_1_backup: vi.fn((state: Persisted_state, user_id: string) => {
-      const conversion = original.convert_from_otis_1_backup(state, user_id);
+      const conversion = original.convert_from_otis_1_backup(state, user_id, { model: "claude-opus-5" });
       restore_path_log.converter_calls.push({ converted_state: conversion.state });
       return conversion;
     }),
@@ -429,6 +429,7 @@ const other_value_writers: Value_writer[] = [
         conversation_id: "conversation_one",
         intent_id: "discuss",
         conversation_opening: sample_opening,
+        settings: { model: "claude-opus-5" },
       }),
   },
   { name: "category", write: () => create_category("Category one") },
@@ -638,7 +639,12 @@ const write_cases: Write_case[] = [
   {
     name: "conversation",
     attempt: () =>
-      create_conversation({ conversation_id: "", intent_id: "discuss", conversation_opening: sample_opening }),
+      create_conversation({
+        conversation_id: "",
+        intent_id: "discuss",
+        conversation_opening: sample_opening,
+        settings: { model: "claude-opus-5" },
+      }),
     read_back: read_all_conversations,
     written_value: [],
   },
@@ -1064,7 +1070,7 @@ function otis_1_conversation(parts: {
 }
 
 function convert_and_validate(state: Persisted_state, user_id: string): Conversion_outcome {
-  const conversion = convert_from_otis_1_backup(state, user_id);
+  const conversion = convert_from_otis_1_backup(state, user_id, { model: "claude-opus-5" });
   assert_archived_state_valid(conversion.state);
   return conversion;
 }
@@ -1183,7 +1189,7 @@ function observe_the_effects_of_a_conversion(): { storage_calls: number } {
     vi.spyOn(indexedDB, "deleteDatabase"),
     vi.spyOn(indexedDB, "databases"),
   ];
-  convert_from_otis_1_backup(state, ada_id);
+  convert_from_otis_1_backup(state, ada_id, { model: "claude-opus-5" });
   return { storage_calls: storage_spies.reduce((total, spy) => total + spy.mock.calls.length, 0) };
 }
 
@@ -2096,7 +2102,12 @@ describe("The storage seam", () => {
       ...kept_turn("turn_with_request_size", "ready_to_reveal"),
       request_tokens: 123456,
     };
-    await create_conversation({ conversation_id, intent_id: "discuss", conversation_opening: sample_opening });
+    await create_conversation({
+      conversation_id,
+      intent_id: "discuss",
+      conversation_opening: sample_opening,
+      settings: { model: "claude-opus-5" },
+    });
     await run_storage_transaction_steps({
       store_names: [conversations_store_name],
       steps: [
@@ -2173,7 +2184,12 @@ describe("The database version", () => {
   });
 
   test("An equal version shows no update notice and goes on.", async () => {
-    await create_conversation({ conversation_id: "conversation_one", intent_id: "discuss", conversation_opening: sample_opening });
+    await create_conversation({
+      conversation_id: "conversation_one",
+      intent_id: "discuss",
+      conversation_opening: sample_opening,
+      settings: { model: "claude-opus-5" },
+    });
     const versions = await read_database_versions();
     if (versions.stored_version !== versions.opened_version) throw new Error("The database is not at the version of this build.");
     const application_root = new_application_root();
@@ -2379,7 +2395,12 @@ describe("The database version", () => {
 
     const start_without_a_database = await version_check_log_of(() => pass_database_version_check(new_application_root()));
     await clear_all_storage();
-    await create_conversation({ conversation_id: "conversation_one", intent_id: "discuss", conversation_opening: sample_opening });
+    await create_conversation({
+      conversation_id: "conversation_one",
+      intent_id: "discuss",
+      conversation_opening: sample_opening,
+      settings: { model: "claude-opus-5" },
+    });
     const start_at_the_same_version = await version_check_log_of(() => pass_database_version_check(new_application_root()));
     await clear_all_storage();
     const raise_that_succeeds = await version_check_log_of(() => run_the_check_through_a_raise({ records }));
@@ -4045,6 +4066,7 @@ describe("Restoring an Otis 1 Backup", () => {
         intent_id: "discuss",
         created_at: conversation_created_at,
         conversation_opening: sample_opening,
+        settings: { model: "claude-opus-5" },
         title: "Ada title",
         summary: "Ada summary",
         category_id: "category_ada",

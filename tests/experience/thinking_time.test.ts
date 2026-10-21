@@ -332,6 +332,7 @@ async function seed_conversation(seed_turns: Seed_turn[]): Promise<string> {
     conversation_id,
     intent_id: discuss_intent_id,
     conversation_opening: render_conversation_opening(),
+    settings: { model: "claude-opus-5" },
   });
   for (const [turn_index, seed_turn] of seed_turns.entries()) {
     await commit_conversation_turn({

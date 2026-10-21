@@ -418,6 +418,7 @@ function stored_conversation_of(conversation_id: string): Stored_conversation {
     intent_id: "discuss",
     created_at: "2026-01-01T00:00:00.000Z",
     conversation_opening: render_conversation_opening(),
+    settings: { model: "claude-opus-5" },
     turns: [],
   };
 }
@@ -499,7 +500,12 @@ function next_conversation_id(): string {
 }
 
 async function store_conversation(conversation_id: string, intent_id: Intent_id = "discuss"): Promise<void> {
-  await create_conversation({ conversation_id, intent_id, conversation_opening: render_conversation_opening() });
+  await create_conversation({
+    conversation_id,
+    intent_id,
+    conversation_opening: render_conversation_opening(),
+    settings: { model: "claude-opus-5" },
+  });
 }
 
 async function stored_turns_of(conversation_id: string): Promise<Stored_turn[]> {

@@ -2,7 +2,7 @@ import type { Message_param } from "../anthropic/anthropic_types";
 import { is_resumable_onboarding_step } from "../initial_route";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
 import type { Stored_conversation_category } from "../storage/conversation_category_store";
-import type { Stored_conversation, Stored_turn } from "../storage/conversation_store";
+import type { Conversation_settings, Stored_conversation, Stored_turn } from "../storage/conversation_store";
 import type { Stored_custom_style } from "../storage/custom_style_store";
 import { folded_categories_storage_key } from "../storage/folded_categories_store";
 import {
@@ -151,12 +151,16 @@ export function read_otis_1_roster(state: Persisted_state): Otis_1_user_record[]
   return roster.map((record) => ({ user_id: record.user_id, username: record.username }));
 }
 
-export function convert_from_otis_1_backup(state: Persisted_state, user_id: string): Conversion_outcome {
+export function convert_from_otis_1_backup(
+  state: Persisted_state,
+  user_id: string,
+  settings: Conversation_settings,
+): Conversion_outcome {
   const stored_users = read_otis_1_stored_users(state);
   const picked = stored_users.find((record) => record.user_id === user_id);
   if (picked === undefined) throw new Otis_1_backup_error(`its roster holds no Otis 1 user with the id "${user_id}"`);
 
-  const conversations = convert_conversations(state, user_id);
+  const conversations = convert_conversations(state, user_id, settings);
   const tool_results = convert_tool_results(state, conversations.kept_turn_ids);
   const notebook = convert_notebook(state, user_id);
   const person_information = convert_person_information(state, user_id);
@@ -312,6 +316,7 @@ type Turn_conversion = { kind: "kept"; turn: Stored_turn } | { kind: "never_answ
 function convert_conversations(
   state: Persisted_state,
   user_id: string,
+  settings: Conversation_settings,
 ): { records: Stored_conversation[]; notice: Conversion_notice_conversation[]; kept_turn_ids: Set<string> } {
   const records: Stored_conversation[] = [];
   const notice: Conversion_notice_conversation[] = [];
@@ -347,6 +352,8 @@ function convert_conversations(
         record.conversation_opening,
         join_field_path(path, "conversation_opening"),
       ) as unknown as Message_param,
+      // Otis 1 stored no model on a conversation; the restore hands in the app's selected model at the time of the restore.
+      settings,
       turns,
       ...(title === undefined ? {} : { title }),
       ...(summary === undefined ? {} : { summary }),
