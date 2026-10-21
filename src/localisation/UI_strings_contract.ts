@@ -137,6 +137,8 @@ export interface UI_strings {
     cache_1h: string;
     cache_clock_title: string;
     cache_remaining: string;
+    keep_alive_label: string;
+    keep_alive_title: string;
     send: string;
     maximize: string;
     minimize: string;

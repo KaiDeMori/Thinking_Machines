@@ -159,6 +159,8 @@ export const UI_strings_english = {
     cache_1h: "1h",
     cache_clock_title: "Cache time remaining",
     cache_remaining: "remaining",
+    keep_alive_label: "auto",
+    keep_alive_title: "Keep the cache warm while you think: a refresh shortly before it runs out, for at most an hour on 5m and six hours on 1h.",
     send: "Send",
     maximize: "Maximize",
     minimize: "Minimize",

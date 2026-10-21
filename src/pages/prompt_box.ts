@@ -11,6 +11,7 @@ import {
 } from "../storage/preference_store";
 import { read_unsent_prompt, save_unsent_prompt } from "../storage/unsent_prompt_store";
 import { create_cache_clock } from "../ui/cache_clock";
+import { create_cache_keep_alive_switch } from "../ui/cache_keep_alive_switch";
 import { create_cache_clock_face } from "../ui/cache_clock_faces";
 import { send_button_disabled } from "../ui/send_button_state";
 import type { Conversation_session } from "./conversation_session";
@@ -96,9 +97,18 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   });
   apply_cache_switch_label();
 
+  // The keep-alive switch, an expert element after the clock: keeps the cache warm while the person thinks, within its cap.
+  const keep_alive_switch = create_cache_keep_alive_switch({
+    get_conversation_id: () => get_session()?.get_conversation_id() ?? null,
+    get_api_key: read_stored_api_key,
+    clock: cache_clock,
+    label: text.prompt_box.keep_alive_label,
+    title: text.prompt_box.keep_alive_title,
+  });
+
   const actions_row = document.createElement("div");
   actions_row.className = "prompt-box-actions";
-  actions_row.append(send_button, cache_switch, cache_clock.element, size_toggle_button);
+  actions_row.append(send_button, cache_switch, cache_clock.element, keep_alive_switch.element, size_toggle_button);
 
   const status_line = document.createElement("p");
 
@@ -207,6 +217,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
         user_prompt,
       });
       void cache_clock.refresh();
+      keep_alive_switch.note_send();
       on_turn_started();
     } finally {
       send_running = false;

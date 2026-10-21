@@ -33,6 +33,10 @@ A preference, off by default, `otis_dio_expert`. While it is on, the root elemen
 
 An expert element in the prompt box and on the shelf: how much of the cache TTL is left since the conversation's last send. The last send is the running turn's moment, else the newest stored turn's `created_at`, read by `read_last_send` in `src/otis/last_send.ts`; the length is the TTL that send was made with, stored on the turn as `cache_TTL`; a turn from before the field existed counts with the stored TTL, and a turn sent without caching warms nothing. It shows minutes, never seconds, moves every ten seconds, and is shown only while there is something to count. It is the app's own estimate: the cache's clock runs on Anthropic's side. Its face is replaceable (`Cache_clock_face` in `src/ui/cache_clock.ts`): anything that draws a fraction run out and a number of minutes. Three faces ship, in `src/ui/cache_clock_faces.ts`, an hourglass, a ring and the minutes as text, and the preference `otis_dio_cache_clock_face`, hourglass by default, chooses between them on the Appearance page.
 
+## Cache keep-alive
+
+A conversation's last request re-sent with `max_tokens: 0` (`send_cache_keep_alive`), so the server reads the cached prefix, restarts its timer and generates nothing; recorded under the usage purpose `cache_keep_alive`, so it is counted as the money it is. The keep-alive switch, an expert element in the prompt box (`src/ui/cache_keep_alive_switch.ts`), sends one shortly before the cache would run out, per conversation, off by default, for at most an hour of keeping warm on the 5m TTL and six hours on the 1h TTL, counted from the switch-on or the last real send; then it turns itself off.
+
 ## Fallback
 
 The event of reading a malformed unvaulted value, resolved to its default. It is the unvaulted counterpart of a vault halt (which is what happens when a vaulted value is present and cannot be read).
