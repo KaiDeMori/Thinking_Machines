@@ -24,6 +24,7 @@ import { install_notebook_dump_console_helper } from "./dev/notebook_dump_consol
 import { install_otis_console } from "./dev/otis_console";
 import { install_storage_reset_console_helper } from "./dev/storage_reset_console_helper";
 import { install_usage_report_console_helper } from "./dev/usage_report_console_helper";
+import { install_cache_keep_alive_console_helper } from "./dev/cache_keep_alive_console_helper";
 import { become_the_one_tab } from "./one_tab_lock";
 
 const application_root = document.getElementById("app");
@@ -79,5 +80,6 @@ install_meeting_dump_console_helper();
 if (import.meta.env.DEV) {
   install_model_listing_console_helper();
   install_usage_report_console_helper();
+  install_cache_keep_alive_console_helper();
   install_conversation_history_console_helper();
 }

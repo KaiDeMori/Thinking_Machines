@@ -2,6 +2,7 @@ import type { Message } from "../anthropic/anthropic_types";
 import type { Stored_conversation } from "../storage/conversation_store";
 import { read_cache_TTL, type Cache_TTL } from "../storage/technical_config_storage";
 import { cache_TTL_milliseconds } from "../ui/cache_clock";
+import { read_last_keep_alive } from "../otis/cache_keep_alive";
 
 /**
  * The cache check, a dev line in the browser console: what the cache clock said before a send,
@@ -32,8 +33,15 @@ export function expect_cache(conversation: Stored_conversation, sent_at: Date): 
   const newest = conversation.turns.reduce((latest, turn) => (turn.created_at > latest.created_at ? turn : latest));
   const previous_request_tokens = newest.request_tokens ?? null;
   // A turn from before the field existed counts with the stored TTL, as the clock does; a turn sent without caching warmed nothing.
-  const cache_TTL = "cache_TTL" in newest ? (newest.cache_TTL ?? null) : read_cache_TTL();
-  const gap_milliseconds = sent_at.getTime() - new Date(newest.created_at).getTime();
+  let cache_TTL = "cache_TTL" in newest ? (newest.cache_TTL ?? null) : read_cache_TTL();
+  let previous_sent_at = new Date(newest.created_at);
+  // A keep-alive since the newest turn restarted the timer, as the clock knows.
+  const keep_alive = read_last_keep_alive(conversation.conversation_id);
+  if (keep_alive && keep_alive.sent_at > previous_sent_at) {
+    cache_TTL = keep_alive.cache_TTL;
+    previous_sent_at = keep_alive.sent_at;
+  }
+  const gap_milliseconds = sent_at.getTime() - previous_sent_at.getTime();
   if (cache_TTL === null) return { said: "cold", gap_milliseconds, cache_TTL, previous_request_tokens };
   const said = gap_milliseconds >= 0 && gap_milliseconds < cache_TTL_milliseconds[cache_TTL] ? "warm" : "cold";
   return { said, gap_milliseconds, cache_TTL, previous_request_tokens };

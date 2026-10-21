@@ -13,6 +13,7 @@ import type { Usage_context } from "../anthropic/record_model_usage";
 import { read_cache_enabled, read_cache_TTL } from "../storage/technical_config_storage";
 import { log_flow_streaming_witness } from "./flow_streaming_tools";
 import { assemble_otis_prompt, type Otis_prose_layers } from "./otis_prompt_assembler";
+import { remember_conversation_request } from "./cache_keep_alive";
 import { place_recall_message } from "./recall_message";
 import { compose_tool_bundles, type Tool_bundle } from "./tool_composition";
 
@@ -62,6 +63,15 @@ export async function run_otis_turn(
     cache_TTL: read_cache_TTL(),
     tools,
   });
+
+  // The request as it goes out is remembered for the conversation's keep-alive, which re-sends it byte for byte.
+  if (options.usage_context?.conversation_id) {
+    remember_conversation_request(
+      options.usage_context.conversation_id,
+      request,
+      read_cache_enabled() ? read_cache_TTL() : undefined,
+    );
+  }
 
   // Every round's response passes the flow-streaming witness, which writes its console line only for a round that holds a flow_mantra call, and the caller's observer, if any.
   const observe_response: Response_observer = (message) => {

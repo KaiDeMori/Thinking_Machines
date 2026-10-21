@@ -60,6 +60,8 @@ Caching is configurable by the person: `cache_enabled` (bool) and `cache_TTL` (`
 
 A cache setting changed mid-conversation applies from the next turn on, since `run_otis_turn` reads both settings fresh. The token and cost interpretation below reads each response's own usage breakdown rather than assuming a TTL, so every response is priced by the TTL that wrote its cache.
 
+A cache keep-alive (`send_cache_keep_alive`) re-sends a conversation's last request with `max_tokens: 0`: the server reads the cached prefix, restarts its timer and generates nothing, and the response's usage is recorded under the purpose `cache_keep_alive`. The request is the turn's first, remembered as it went out by `run_otis_turn` in memory for the page (`src/otis/cache_keep_alive.ts`), since caching is a prefix match and the keep-alive must repeat it byte for byte; a tool loop's later rounds extend it, and the tail they add is written again by the next real turn. The moment of the last keep-alive counts as the conversation's last send for the cache clock and the cache check. Nothing schedules a keep-alive; the console helper `otis.cache_keep_alive()` sends one by hand for the active conversation.
+
 ### Token usage tracking
 
 Source folders: `src/anthropic/`, `src/storage/`.

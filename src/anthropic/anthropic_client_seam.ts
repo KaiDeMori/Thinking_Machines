@@ -165,6 +165,37 @@ export async function request_otis_reply(
   }
 }
 
+export type Cache_keep_alive_outcome =
+  | { kind: "kept_alive"; usage: Usage }
+  | { kind: "refused"; detail: string };
+
+/**
+ * A cache keep-alive: the request re-sent with `max_tokens: 0`, so the server reads the cached
+ * prefix, restarts its timer, and generates nothing. The request must be the one whose prefix the
+ * cache holds, byte for byte: caching is a prefix match. Logged and recorded like any request,
+ * under its own purpose, so the Usage page counts what it costs.
+ */
+export async function send_cache_keep_alive(
+  api_key: string,
+  request: Message_create_params,
+  usage_context?: Usage_context,
+): Promise<Cache_keep_alive_outcome> {
+  const anthropic_client = create_anthropic_client(api_key);
+  const keep_alive_request: Message_create_params = { ...request, max_tokens: 0 };
+  log_model_request({ round: 0, request: keep_alive_request });
+  try {
+    const message = await anthropic_client.beta.messages.create(keep_alive_request);
+    log_model_response({ round: 0, message });
+    record_model_usage(message, { purpose: "cache_keep_alive", ...usage_context, round: 0 });
+    if (!message.usage) return { kind: "refused", detail: "The response carried no usage." };
+    return { kind: "kept_alive", usage: message.usage };
+  } catch (caught_error) {
+    log_model_error({ round: 0, error: caught_error });
+    remove_confirmed_invalid_API_key(api_key, caught_error);
+    return { kind: "refused", detail: describe_request_failure(caught_error) };
+  }
+}
+
 // A dispatch always returns the wire text and error flag for the tool_result block; one that also resolves to a persisted, structured record attaches it as `entry` — the wire text and the record can never disagree by construction, since the dispatch renders both from the same outcome.
 export interface Text_tool_result {
   text: string;
