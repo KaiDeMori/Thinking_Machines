@@ -36,6 +36,11 @@
   white-space: nowrap;
 }
 
+#keep-warm-checkbox {
+  margin: 0;
+  padding: 0;
+}
+
 /* The keep-warm sign beside the switch: the glyph alone, with a little air. */
 .prompt-box-actions > .keep-warm-sign {
   margin: 0 0 var(--space-sm) 0;

@@ -19,34 +19,35 @@ export function create_cache_keep_alive_switch(config: {
   label: string;
   title: string;
 }): Cache_keep_alive_switch {
-  const element = document.createElement("label");
-  element.className = "expert cache-keep-alive";
-  element.title = config.title;
-  element.hidden = true;
+  const keep_warm_label = document.createElement("label");
+  keep_warm_label.className = "expert cache-keep-alive";
+  keep_warm_label.title = config.title;
+  keep_warm_label.hidden = true;
 
-  const checkbox = document.createElement("input");
-  checkbox.type = "checkbox";
-  element.append(checkbox, ` ${config.label}`);
+  const keep_warm_checkbox = document.createElement("input");
+  keep_warm_checkbox.type = "checkbox";
+  keep_warm_checkbox.id = "keep-warm-checkbox";
+  keep_warm_label.append(keep_warm_checkbox, ` ${config.label}`);
 
-  checkbox.addEventListener("change", () => {
+  keep_warm_checkbox.addEventListener("change", () => {
     const conversation_id = config.get_conversation_id();
     if (!conversation_id) {
-      checkbox.checked = false;
+      keep_warm_checkbox.checked = false;
       return;
     }
-    set_kept_warm(conversation_id, checkbox.checked);
+    set_kept_warm(conversation_id, keep_warm_checkbox.checked);
   });
 
   async function reflect(): Promise<void> {
     const conversation_id = config.get_conversation_id();
     const last_send = conversation_id ? await read_last_send(conversation_id) : null;
-    element.hidden = !last_send;
-    checkbox.checked = conversation_id ? is_kept_warm(conversation_id) : false;
+    keep_warm_label.hidden = !last_send;
+    keep_warm_checkbox.checked = conversation_id ? is_kept_warm(conversation_id) : false;
   }
 
   // Every tick while the switch is on a page, so a switch-off by the keeper shows; the tick stops itself once the element is gone.
   const ticker = setInterval(() => {
-    if (!element.isConnected) {
+    if (!keep_warm_label.isConnected) {
       clearInterval(ticker);
       return;
     }
@@ -56,7 +57,7 @@ export function create_cache_keep_alive_switch(config: {
   void reflect();
 
   return {
-    element,
+    element: keep_warm_label,
     note_send() {
       const conversation_id = config.get_conversation_id();
       if (conversation_id) note_kept_warm_send(conversation_id);
