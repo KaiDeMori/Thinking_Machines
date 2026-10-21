@@ -34,6 +34,7 @@ export const blank_screen_color_storage_key: Prefixed_storage_identifier = "otis
 export const wide_column_storage_key: Prefixed_storage_identifier = "otis_dio_wide_column";
 export const prompt_box_maximized_storage_key: Prefixed_storage_identifier = "otis_dio_prompt_box_maximized";
 export const expert_storage_key: Prefixed_storage_identifier = "otis_dio_expert";
+export const cache_clock_face_storage_key: Prefixed_storage_identifier = "otis_dio_cache_clock_face";
 export const expert_world_ids_storage_key: Prefixed_storage_identifier = "otis_dio_expert_world_ids";
 
 export interface String_preference<Value extends string | boolean> {
@@ -103,6 +104,16 @@ const expert_preference: String_preference<boolean> = {
   key: expert_storage_key,
   resolve: resolve_boolean_preference,
   default_value: false,
+};
+
+// The face of the cache clock (`ui/cache_clock.ts`): the hourglass by default, or the ring.
+export type Cache_clock_face_id = "hourglass" | "ring";
+export const cache_clock_face_ids: readonly Cache_clock_face_id[] = ["hourglass", "ring"];
+
+const cache_clock_face_preference: String_preference<Cache_clock_face_id> = {
+  key: cache_clock_face_storage_key,
+  resolve: (stored) => cache_clock_face_ids.find((id) => id === stored),
+  default_value: "hourglass",
 };
 
 // "none" is a choice of its own, so it is recognised beside the representations' ids.
@@ -227,6 +238,14 @@ export function read_expert(): boolean {
 
 export function write_expert(expert: boolean): void {
   write_string_preference(expert_storage_key, expert);
+}
+
+export function read_cache_clock_face(): Cache_clock_face_id {
+  return read_string_preference(cache_clock_face_preference);
+}
+
+export function write_cache_clock_face(face: Cache_clock_face_id): void {
+  write_string_preference(cache_clock_face_storage_key, face);
 }
 
 export const validate_expert_world_ids: Record_validator<string[]> = (value, field_path_prefix = "") =>

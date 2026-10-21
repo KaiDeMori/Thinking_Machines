@@ -1,10 +1,44 @@
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import {
+  cache_clock_face_ids,
+  read_cache_clock_face,
   read_visual_representation,
+  write_cache_clock_face,
   write_visual_representation,
 } from "../storage/preference_store";
+import { create_cache_clock_face } from "../ui/cache_clock_faces";
 import { build_appearance_controls, build_appearance_layout } from "./appearance_controls";
 import { build_visual_representation_choices } from "./visual_representation_choice";
+
+// The cache clock's face, an expert group: one button per face, each showing its face half run
+// out, with the chosen one marked. A choice is stored and shows on the next prompt box.
+function build_cache_clock_face_group(heading_text: string, face_title: string): HTMLElement {
+  const group = document.createElement("div");
+  group.className = "expert";
+  const heading = document.createElement("h2");
+  heading.textContent = heading_text;
+  const row = document.createElement("div");
+  row.className = "appearance-cache-clock-faces";
+
+  const buttons = new Map<string, HTMLButtonElement>();
+  for (const face_id of cache_clock_face_ids) {
+    const button = document.createElement("button");
+    button.type = "button";
+    const face = create_cache_clock_face(face_id, face_title);
+    face.render({ fraction_run_out: 0.5, minutes_left: 30, cache_TTL: "1h" });
+    button.append(face.element);
+    button.classList.toggle("selected", face_id === read_cache_clock_face());
+    button.addEventListener("click", () => {
+      write_cache_clock_face(face_id);
+      for (const [id, each] of buttons) each.classList.toggle("selected", id === face_id);
+    });
+    buttons.set(face_id, button);
+    row.append(button);
+  }
+
+  group.append(heading, row);
+  return group;
+}
 
 export function render_appearance_page(mount_point: HTMLElement): void {
   mount_point.replaceChildren();
@@ -31,6 +65,7 @@ export function render_appearance_page(mount_point: HTMLElement): void {
       build_appearance_controls(),
       visual_heading,
       visual_group,
+      build_cache_clock_face_group(text.appearance.cache_clock_heading, text.prompt_box.cache_clock_title),
     ]),
   );
 }

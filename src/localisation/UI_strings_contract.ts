@@ -112,6 +112,7 @@ export interface UI_strings {
     font_category_labels: { serif: string; sans: string; legibility: string };
     browser_default_label: string;
     size_step_labels: { small: string; medium: string; large: string; jumbo: string };
+    cache_clock_heading: string;
   };
   language: {
     page_heading: string;

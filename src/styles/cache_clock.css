@@ -1,0 +1,69 @@
+/* The face choice on Appearance: each button shows its face at the row's size, a little larger. */
+.appearance-cache-clock-faces button .cache-clock-face {
+  height: 2em;
+  font-size: 1em;
+}
+
+/* The cache clock's faces (`cache_clock_faces.ts`): the size of the row's line, drawn in the
+   soft ink the row's other quiet controls use, and the done colour once the TTL has run out. */
+.cache-clock-face {
+  --cache-clock-ink: var(--color-ink-soft);
+  --cache-clock-track: color-mix(in srgb, var(--color-ink-soft) 25%, transparent);
+  height: 1.5em;
+  vertical-align: middle;
+  overflow: visible;
+}
+
+.cache-clock-face[data-done] {
+  --cache-clock-ink: var(--color-ink);
+}
+
+.cache-clock-ring {
+  width: 1.5em;
+}
+
+.cache-clock-ring-track,
+.cache-clock-ring-arc {
+  fill: none;
+  stroke-width: 10;
+}
+
+.cache-clock-ring-track {
+  stroke: var(--cache-clock-track);
+}
+
+.cache-clock-ring-arc {
+  stroke: var(--cache-clock-ink);
+  stroke-linecap: round;
+  transition: stroke 0.6s;
+}
+
+.cache-clock-hourglass {
+  width: 0.95em;
+}
+
+.cache-clock-glass {
+  fill: none;
+  stroke: var(--cache-clock-track);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+.cache-clock-cap {
+  fill: var(--cache-clock-track);
+}
+
+.cache-clock-sand {
+  fill: var(--cache-clock-ink);
+  transition: fill 0.6s;
+}
+
+.cache-clock-sand-stream {
+  stroke: var(--cache-clock-ink);
+  stroke-width: 4;
+  stroke-dasharray: 6 6;
+}
+
+.cache-clock-face[data-done] .cache-clock-sand-stream {
+  display: none;
+}

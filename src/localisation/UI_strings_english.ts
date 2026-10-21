@@ -134,6 +134,7 @@ export const UI_strings_english = {
     font_category_labels: { serif: "Serif", sans: "Sans-serif", legibility: "Legibility" },
     browser_default_label: "Browser default",
     size_step_labels: { small: "Small", medium: "Medium", large: "Large", jumbo: "Jumbo" },
+    cache_clock_heading: "Cache clock",
   },
   language: {
     page_heading: "Language",

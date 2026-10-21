@@ -4,9 +4,14 @@ import chevron_up_icon from "../../assets/icons/chevron_up.svg?raw";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { start_conversation_turn } from "../otis/conversation_turn";
 import { read_cache_TTL, read_stored_api_key, write_cache_selection } from "../storage/technical_config_storage";
-import { read_prompt_box_maximized, write_prompt_box_maximized } from "../storage/preference_store";
+import {
+  read_cache_clock_face,
+  read_prompt_box_maximized,
+  write_prompt_box_maximized,
+} from "../storage/preference_store";
 import { read_unsent_prompt, save_unsent_prompt } from "../storage/unsent_prompt_store";
-import { create_cache_clock, create_text_face } from "../ui/cache_clock";
+import { create_cache_clock } from "../ui/cache_clock";
+import { create_cache_clock_face } from "../ui/cache_clock_faces";
 import { send_button_disabled } from "../ui/send_button_state";
 import type { Conversation_session } from "./conversation_session";
 
@@ -81,7 +86,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   // conversation's last send, refreshed once a minute, after a send, and when the TTL is switched.
   const cache_clock = create_cache_clock(
     () => get_session()?.get_conversation_id() ?? null,
-    create_text_face(text.prompt_box.cache_clock_title),
+    create_cache_clock_face(read_cache_clock_face(), text.prompt_box.cache_clock_title),
   );
 
   cache_switch.addEventListener("click", () => {

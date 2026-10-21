@@ -772,9 +772,12 @@ describe("The pages and the router", () => {
     navigate({ name: "appearance" });
     await until(() => page_of_route_is_shown({ name: "appearance" }, mount_point), "Appearance has rendered");
     // A setting is a heading with its choices, the buttons, right beneath it; the example text the page previews holds headings of its own, with no choices beneath them. The fonts are the reading font and the code font.
+    // The cache clock's face is an expert group, shown only while expert is on, and stands apart from the settings.
     const settings = Array.from(mount_point.querySelectorAll("h2"))
       .filter((heading) => (heading.nextElementSibling?.querySelector("button") ?? null) !== null)
+      .filter((heading) => !heading.parentElement?.classList.contains("expert"))
       .map((heading) => heading.textContent ?? "");
+    const expert_groups = Array.from(mount_point.querySelectorAll(".expert h2"), (heading) => heading.textContent ?? "");
     // The language has a page of its own, Language, so no button of the language control stands on Appearance.
     const language_control_labels = build_language_control(() => {}).map((button) => button.textContent);
     const language_choices = Array.from(mount_point.querySelectorAll("button"), (button) => button.textContent).filter(
@@ -782,7 +785,7 @@ describe("The pages and the router", () => {
     );
 
     const text = UI_text().appearance;
-    expect({ settings: [...settings].sort(), language_choices }).toEqual({
+    expect({ settings: [...settings].sort(), expert_groups, language_choices }).toEqual({
       settings: [
         text.theme_heading,
         text.visual_representation_heading,
@@ -790,6 +793,7 @@ describe("The pages and the router", () => {
         text.code_font_heading,
         text.size_heading,
       ].sort(),
+      expert_groups: [text.cache_clock_heading],
       language_choices: [],
     });
   });
