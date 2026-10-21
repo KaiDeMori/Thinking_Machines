@@ -112,7 +112,12 @@ maybe
 documentation/misc/Warning_Icon.md
 
 
+-----
 
+
+# limits!
+
+We need limits for notebook page sizes and the person page.
 
 
 
