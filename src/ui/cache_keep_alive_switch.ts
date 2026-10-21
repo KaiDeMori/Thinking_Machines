@@ -17,8 +17,8 @@ import { cache_TTL_milliseconds, type Cache_clock } from "./cache_clock";
  */
 const tick_milliseconds = 10_000;
 
-// A keep-alive goes out once this much of the TTL is left: three ticks of room on the short one, six on the long.
-const keep_alive_margin_milliseconds: Record<Cache_TTL, number> = { "5m": 30_000, "1h": 60_000 };
+// The buffer: how much cache time is left when the keep-alive goes out. One minute of the 5m TTL, five minutes of the 1h TTL.
+const keep_alive_buffer_milliseconds: Record<Cache_TTL, number> = { "5m": 60_000, "1h": 5 * 60_000 };
 
 const cap_milliseconds: Record<Cache_TTL, number> = { "5m": 60 * 60_000, "1h": 6 * 60 * 60_000 };
 
@@ -99,7 +99,7 @@ export function create_cache_keep_alive_switch(config: {
 
     const length = cache_TTL_milliseconds[last_send.cache_TTL];
     const remaining = length - (Date.now() - last_send.sent_at.getTime());
-    if (remaining > keep_alive_margin_milliseconds[last_send.cache_TTL]) return;
+    if (remaining > keep_alive_buffer_milliseconds[last_send.cache_TTL]) return;
     // A running turn restarts the cache by itself; a keep-alive beside it would only pay twice.
     const running_turn = registered_conversation_turn(conversation_id);
     if (running_turn && !running_turn.settled) return;
