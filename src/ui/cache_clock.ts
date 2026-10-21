@@ -29,7 +29,7 @@ const minute_milliseconds = 60_000;
 // The tick: the faces move this often, gliding to each new position over the tick's length (`--cache-clock-tick` in the stylesheet); the minutes they show change only once a minute.
 const tick_milliseconds = 10_000;
 
-const TTL_milliseconds: Record<Cache_TTL, number> = {
+export const cache_TTL_milliseconds: Record<Cache_TTL, number> = {
   "5m": 5 * minute_milliseconds,
   "1h": 60 * minute_milliseconds,
 };
@@ -49,7 +49,7 @@ export function create_cache_clock(get_conversation_id: () => string | null, fac
       element.hidden = true;
       return;
     }
-    const length = TTL_milliseconds[last_send.cache_TTL];
+    const length = cache_TTL_milliseconds[last_send.cache_TTL];
     const elapsed = Date.now() - last_send.sent_at.getTime();
     if (elapsed < 0 || elapsed >= length) {
       element.hidden = true;

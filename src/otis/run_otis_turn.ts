@@ -1,4 +1,8 @@
-import { run_otis_tool_turn, type Otis_reply_outcome } from "../anthropic/anthropic_client_seam";
+import {
+  run_otis_tool_turn,
+  type Otis_reply_outcome,
+  type Response_observer,
+} from "../anthropic/anthropic_client_seam";
 import type {
   Online_model_id,
   Otis_reasoning_effort,
@@ -29,6 +33,8 @@ export interface Run_otis_turn_options {
   reasoning_effort: Otis_reasoning_effort;
   thinking_type: Otis_thinking_type;
   usage_context?: Usage_context;
+  // Called with each response of the tool loop, beside the flow-streaming witness: a caller's own console line, such as the cache check.
+  observe_response?: Response_observer;
 }
 
 // Tests substitute a stub here, keeping the request- and tool-composition above it unit-testable without a real network call.
@@ -57,6 +63,10 @@ export async function run_otis_turn(
     tools,
   });
 
-  // Every round's response passes the flow-streaming witness, which writes its console line only for a round that holds a flow_mantra call.
-  return run_tool_turn(options.api_key, request, dispatch, options.usage_context, log_flow_streaming_witness);
+  // Every round's response passes the flow-streaming witness, which writes its console line only for a round that holds a flow_mantra call, and the caller's observer, if any.
+  const observe_response: Response_observer = (message) => {
+    options.observe_response?.(message);
+    log_flow_streaming_witness(message);
+  };
+  return run_tool_turn(options.api_key, request, dispatch, options.usage_context, observe_response);
 }

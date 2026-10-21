@@ -72,6 +72,8 @@ Source folders: `src/dev/` and `src/diagnostics/`.
 
 The console helpers are the builder's tools, offered in the browser console under the one name `otis`; some exist in the hosted build as well. They stand outside the app and outside the seam's guarantees, and each does what it is for. The documentation reasons about the app as if they did not exist.
 
+Beside them, two console lines per model response, never the person's, never Otis's, never the diagnostics log's: the `[usage]` line, the response's usage block with its cache counts (`record_model_usage`), and the `[cache check]` line, what the cache clock said before the send against what the first response's usage block says the cache did (`src/dev/cache_check.ts`): warm or cold as said, cold though said warm, or a partial read that says the prefix changed, with the gap, the TTL and the counts.
+
 ## Testing
 
 Source folder: `tests/`.

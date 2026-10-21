@@ -11,6 +11,7 @@ import { conversation_history_write_tool_bundle } from "../conversation_history/
 import { create_logger, preview_for_log } from "../diagnostics/otis_log";
 import { log_turn_outcome, log_turn_start, set_log_key } from "../diagnostics/file_log";
 import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_delay";
+import { cache_check_observer, expect_cache } from "../dev/cache_check";
 import { resolve_thinking_visuals_debug_outcome, thinking_visuals_debug_mode_active } from "../dev/thinking_visuals_debug_mode";
 import { flow_streaming_tool_bundle } from "./flow_streaming_tools";
 import type { Otis_prose_layers } from "./otis_prompt_assembler";
@@ -192,6 +193,8 @@ async function run_conversation_turn(parts: {
         reasoning_effort: selected_effort,
         thinking_type: otis_thinking_type,
         usage_context: { purpose: "conversation_turn", conversation_id: parts.conversation_id },
+        // The cache check: what the clock said before this send, judged against the first response, in the console.
+        observe_response: cache_check_observer(expect_cache(conversation, sent_at)),
       });
     }
 
