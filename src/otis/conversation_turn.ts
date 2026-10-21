@@ -31,6 +31,8 @@ import { to_reply_failure, type Reply_failure } from "./system_notices";
 import { otis_tool_bundles } from "./tool_composition";
 import { create_turn_write_set } from "./turn_write_set";
 import {
+  read_cache_enabled,
+  read_cache_TTL,
   read_selected_otis_model,
   read_selected_reasoning_effort,
 } from "../storage/technical_config_storage";
@@ -119,6 +121,8 @@ async function run_conversation_turn(parts: {
     // The one read of the clock for this turn, taken by start_conversation_turn: the message timestamp and `created_at` name the same moment.
     const sent_at = parts.sent_at;
     const created_at = sent_at.toISOString();
+    // The cache TTL this request goes out with, read once here and stored on the turn, so the cache clock counts the length the request had, not the setting of a later day. run_otis_turn reads the same setting for the request itself.
+    const cache_TTL = read_cache_enabled() ? read_cache_TTL() : undefined;
 
     const conversation = await read_conversation_by_id(parts.conversation_id);
     if (!conversation) {
@@ -214,6 +218,7 @@ async function run_conversation_turn(parts: {
       messages: compose_turn_transcript(recall_message, new_user_message, outcome),
       message_id: outcome.message_id,
       ...(outcome.request_tokens === undefined ? {} : { request_tokens: outcome.request_tokens }),
+      ...(cache_TTL === undefined ? {} : { cache_TTL }),
     };
     await commit_conversation_turn({
       conversation_id: parts.conversation_id,

@@ -1,4 +1,5 @@
 import type { Message_param } from "../anthropic/anthropic_types";
+import type { Cache_TTL } from "./technical_config_storage";
 import {
   conversation_categories_store_name,
   conversations_by_category_index_name,
@@ -43,6 +44,8 @@ export interface Stored_turn {
   message_id: string;
   // The size of the request that produced the reply, in tokens, as the server reported it in the terminal response's usage. Read to place the context window marks (crossed_context_window_mark). Absent when the response carried no usage, and on a turn stored without it, such as one converted from an Otis 1 Backup.
   request_tokens?: number;
+  // The cache TTL the turn's request was sent with, the length of the cache entry it wrote or refreshed. Read by the cache clock (read_last_send). Absent on a turn sent without caching, and on a turn stored before the field existed, such as one converted from an Otis 1 Backup.
+  cache_TTL?: Cache_TTL;
 }
 
 export interface Stored_conversation {
@@ -66,6 +69,7 @@ export interface Sort_fields {
 }
 
 const turn_statuses: readonly Stored_turn["turn_status"][] = ["ready_to_reveal", "complete"];
+const cache_TTLs: readonly Cache_TTL[] = ["5m", "1h"];
 
 export const validate_stored_turn: Record_validator<Stored_turn> = (value, field_path_prefix = "") => {
   const record = expect_object(value, field_path_prefix === "" ? "record" : field_path_prefix);
@@ -73,6 +77,10 @@ export const validate_stored_turn: Record_validator<Stored_turn> = (value, field
     record.request_tokens,
     join_field_path(field_path_prefix, "request_tokens"),
   );
+  const cache_TTL =
+    record.cache_TTL === undefined
+      ? undefined
+      : expect_one_of(record.cache_TTL, cache_TTLs, join_field_path(field_path_prefix, "cache_TTL"));
   return {
     turn_id: expect_non_empty_string(record.turn_id, join_field_path(field_path_prefix, "turn_id")),
     intent_id: expect_non_empty_string(record.intent_id, join_field_path(field_path_prefix, "intent_id")),
@@ -83,6 +91,7 @@ export const validate_stored_turn: Record_validator<Stored_turn> = (value, field
     message_id: expect_string(record.message_id, join_field_path(field_path_prefix, "message_id")),
     // Added only when the stored turn carries it, for the reason validate_stored_conversation gives for its optional fields.
     ...(request_tokens === undefined ? {} : { request_tokens }),
+    ...(cache_TTL === undefined ? {} : { cache_TTL }),
   };
 };
 

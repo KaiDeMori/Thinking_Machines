@@ -84,7 +84,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
   // The cache clock, an expert element behind the switch and a hairline: the control, then the
   // reading, as two things in the row. The switch sets the next send's TTL; the clock counts the
-  // last send's, so a flip moves nothing and a send restarts it.
+  // last send's, which the turn stores, so a flip moves nothing and a send restarts it.
   const cache_clock = create_cache_clock(
     () => get_session()?.get_conversation_id() ?? null,
     create_cache_clock_face(read_cache_clock_face(), text.prompt_box.cache_clock_title, text.prompt_box.cache_remaining),
@@ -206,7 +206,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
         intent: session.get_intent(),
         user_prompt,
       });
-      void cache_clock.refresh({ sent_now: true });
+      void cache_clock.refresh();
       on_turn_started();
     } finally {
       send_running = false;

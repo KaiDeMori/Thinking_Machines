@@ -1,5 +1,5 @@
 import { read_last_send } from "../otis/last_send";
-import { read_cache_TTL, type Cache_TTL } from "../storage/technical_config_storage";
+import type { Cache_TTL } from "../storage/technical_config_storage";
 
 /**
  * The cache clock, an expert element: how much of the cache TTL is left since the conversation's
@@ -22,8 +22,7 @@ export interface Cache_clock_face {
 
 export interface Cache_clock {
   element: HTMLElement;
-  // Reads the clock again; after a send, the TTL that send was made with is the one it counts against.
-  refresh(options?: { sent_now?: boolean }): Promise<void>;
+  refresh(): Promise<void>;
 }
 
 const minute_milliseconds = 60_000;
@@ -41,21 +40,17 @@ export function create_cache_clock(get_conversation_id: () => string | null, fac
   element.hidden = true;
   element.append(face.element);
 
-  // The TTL of the last send, the length of the cache entry it wrote or refreshed. The switch
-  // sets the next send's TTL, so a flip must not move the clock; only a send does. Before the
-  // first send of this page, the stored TTL stands in, the best guess for a conversation reopened.
-  let cache_TTL_of_last_send: Cache_TTL = read_cache_TTL();
-
-  async function refresh(options: { sent_now?: boolean } = {}): Promise<void> {
-    if (options.sent_now) cache_TTL_of_last_send = read_cache_TTL();
+  // The last send brings its own TTL, the length of the cache entry it wrote or refreshed, so the
+  // switch, which sets the next send's TTL, moves the clock not at all; only a send does.
+  async function refresh(): Promise<void> {
     const conversation_id = get_conversation_id();
     const last_send = conversation_id ? await read_last_send(conversation_id) : null;
     if (!last_send) {
       element.hidden = true;
       return;
     }
-    const length = TTL_milliseconds[cache_TTL_of_last_send];
-    const elapsed = Date.now() - last_send.getTime();
+    const length = TTL_milliseconds[last_send.cache_TTL];
+    const elapsed = Date.now() - last_send.sent_at.getTime();
     if (elapsed < 0 || elapsed >= length) {
       element.hidden = true;
       return;

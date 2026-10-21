@@ -413,7 +413,7 @@ const small_value_writers: Value_writer[] = [
   { name: "API key", write: () => write_stored_api_key("api_key_one") },
   { name: "API key removal flag", write: () => set_API_key_removal_flag() },
   { name: "cache enabled", write: () => write_cache_enabled(false) },
-  { name: "cache TTL", write: () => write_cache_TTL("5m") },
+  { name: "cache TTL", write: () => write_cache_TTL("1h") },
   { name: "selected model", write: () => write_selected_otis_model(otis_model) },
   { name: "selected reasoning effort", write: () => write_selected_reasoning_effort(otis_reasoning_effort) },
   { name: "model selection revealed", write: () => write_model_selection_revealed(true) },
@@ -891,7 +891,7 @@ const unvaulted_cases: Unvaulted_case[] = [
     key: cache_TTL_storage_key,
     malformed_value: "2h",
     read: read_cache_TTL,
-    default_value: "1h",
+    default_value: "5m",
   },
   {
     name: "selected model",
