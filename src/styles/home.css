@@ -127,12 +127,17 @@
   white-space: nowrap;
 }
 
-/* The cache clock after the title: the conversation page's clock at the shelf's size, centred on the line. */
+/* The cache clock after the title, with the keep-warm sign behind it: the conversation page's clock at the shelf's size, centred on the line. */
 .home-shelf__clock {
   grid-column: 3;
   align-self: center;
   padding-inline: var(--space-sm);
   font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.home-shelf__clock > .keep-warm-sign {
+  margin-left: var(--space-xs);
 }
 
 .home-shelf__title {

@@ -139,6 +139,7 @@ export interface UI_strings {
     cache_remaining: string;
     keep_alive_label: string;
     keep_alive_title: string;
+    keep_warm_sign_title: string;
     send: string;
     maximize: string;
     minimize: string;

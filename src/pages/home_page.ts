@@ -14,6 +14,7 @@ import { read_cache_clock_face } from "../storage/preference_store";
 import { set_active_conversation_id } from "../storage/active_conversation_id_store";
 import { create_cache_clock } from "../ui/cache_clock";
 import { create_cache_clock_face } from "../ui/cache_clock_faces";
+import { create_keep_warm_sign } from "../ui/keep_warm_sign";
 
 interface Shelf_row_context {
   text: UI_strings;
@@ -137,8 +138,13 @@ function build_shelf_row(conversation: Stored_conversation, context: Shelf_row_c
     () => conversation.conversation_id,
     create_cache_clock_face(read_cache_clock_face(), text.prompt_box.cache_clock_title, text.prompt_box.cache_remaining),
   );
-  cache_clock.element.classList.add("home-shelf__clock");
-  entry_button.append(date, title_element, cache_clock.element);
+  const clock_cell = document.createElement("span");
+  clock_cell.className = "home-shelf__clock";
+  clock_cell.append(
+    cache_clock.element,
+    create_keep_warm_sign(() => conversation.conversation_id, text.prompt_box.keep_warm_sign_title),
+  );
+  entry_button.append(date, title_element, clock_cell);
   entry_button.addEventListener("click", () => {
     set_active_conversation_id(conversation.conversation_id);
     navigate({ name: "conversation" });

@@ -35,7 +35,7 @@ An expert element in the prompt box and on the shelf: how much of the cache TTL 
 
 ## Cache keep-alive
 
-A conversation's last request re-sent with `max_tokens: 0` (`send_cache_keep_alive`), so the server reads the cached prefix, restarts its timer and generates nothing; recorded under the usage purpose `cache_keep_alive`, so it is counted as the money it is. The keep-alive switch, an expert element in the prompt box (`src/ui/cache_keep_alive_switch.ts`), sends one shortly before the cache would run out, per conversation, off by default, for at most an hour of keeping warm on the 5m TTL and six hours on the 1h TTL, counted from the switch-on or the last real send; then it turns itself off.
+A conversation's last request re-sent with `max_tokens: 0` (`send_cache_keep_alive`), so the server reads the cached prefix, restarts its timer and generates nothing; recorded under the usage purpose `cache_keep_alive`, so it is counted as the money it is. The cache keeper (`src/otis/cache_keeper.ts`), one for the app, installed at boot and ticking while the tab is open, sends one shortly before the cache would run out for every conversation switched on, per conversation, off by default and off again after a reload, for at most an hour of keeping warm on the 5m TTL and six hours on the 1h TTL, counted from the switch-on or the last real send; then it switches the conversation off. The keep-alive switch in the prompt box switches a conversation on and off, and the keep-warm sign, "⚠️", in the prompt box and on the shelf, shows while a conversation is kept warm.
 
 ## Fallback
 
