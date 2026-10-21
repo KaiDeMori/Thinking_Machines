@@ -71,7 +71,7 @@ export function write_cache_enabled(cache_enabled: boolean): void {
 const cache_TTL_preference: String_preference<Cache_TTL> = {
   key: cache_TTL_storage_key,
   resolve: (stored) => (stored === "5m" || stored === "1h" ? stored : undefined),
-  default_value: "1h",
+  default_value: "5m",
 };
 
 export function read_cache_TTL(): Cache_TTL {
