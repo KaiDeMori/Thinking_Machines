@@ -37,7 +37,7 @@ const TTL_milliseconds: Record<Cache_TTL, number> = {
 
 export function create_cache_clock(get_conversation_id: () => string | null, face: Cache_clock_face): Cache_clock {
   const element = document.createElement("span");
-  element.className = "expert cache-clock";
+  element.className = "cache-clock";
   element.hidden = true;
   element.append(face.element);
 

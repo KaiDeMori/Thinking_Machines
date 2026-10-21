@@ -11,6 +11,9 @@
 
 /* The cache switch, an expert element beside Send: quiet, so Send stays the one action of the row. */
 .prompt-box-cache-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
   margin: 0 0 var(--space-sm) var(--space-sm);
   padding: var(--space-xs) var(--space-sm);
   min-width: 3em;
@@ -21,12 +24,20 @@
   color: var(--color-ink-soft);
 }
 
-/* The cache clock, an expert element beside the switch, in the same quiet ink. */
+/* The cache clock inside the switch: the face, then a hairline when the face is text, then the TTL. */
 .cache-clock {
-  margin: 0 0 var(--space-sm) var(--space-xs);
-  padding: var(--space-xs) var(--space-sm);
-  color: var(--color-ink-soft);
-  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cache-clock:has(.cache-clock-text) + .prompt-box-cache-TTL {
+  padding-left: var(--space-xs);
+  border-left: 1px solid color-mix(in srgb, var(--color-ink-soft) 25%, transparent);
+}
+
+/* A hidden clock leaves the switch to its TTL alone. */
+.cache-clock[hidden] {
+  display: none;
 }
 
 /* The size toggle is a small glyph at the box's bottom-right corner, kept visually apart from
