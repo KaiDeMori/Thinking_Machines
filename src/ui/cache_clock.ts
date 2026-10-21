@@ -33,19 +33,6 @@ const TTL_milliseconds: Record<Cache_TTL, number> = {
   "1h": 60 * minute_milliseconds,
 };
 
-// The plain face: the minutes left as a word.
-export function create_text_face(title: string): Cache_clock_face {
-  const element = document.createElement("span");
-  element.className = "cache-clock-face";
-  element.title = title;
-  return {
-    element,
-    render(state) {
-      element.textContent = `${state.minutes_left}m`;
-    },
-  };
-}
-
 export function create_cache_clock(get_conversation_id: () => string | null, face: Cache_clock_face): Cache_clock {
   const element = document.createElement("span");
   element.className = "expert cache-clock";
