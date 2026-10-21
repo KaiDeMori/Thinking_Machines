@@ -39,21 +39,22 @@ async function fill_sections(
   text: UI_strings,
 ): Promise<void> {
   const report = build_usage_report(read_usage_records());
-  const money = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" });
 
   if (report.overall.request_count === 0) {
     overall_section.append(line(text.usage.nothing_recorded));
     return;
   }
 
-  overall_section.append(
-    line(text.usage.total_line(money.format(report.overall.total_usd))),
-    line(text.usage.cache_line(money.format(saved_usd(report.overall)), `${Math.round(report.overall.savings_percentage)}%`)),
-    line(text.usage.requests_line(report.overall.request_count)),
-  );
+  const rows: [string, string][] = [
+    [text.usage.total_label, amount(report.overall.total_usd)],
+    [text.usage.cache_savings_label, amount(saved_usd(report.overall))],
+    [text.usage.relative_label, `${Math.round(report.overall.savings_percentage)}%`],
+    [text.usage.requests_label, String(report.overall.request_count)],
+  ];
   if (report.overall.unpriced_request_count > 0) {
-    overall_section.append(line(text.usage.unpriced_line(report.overall.unpriced_request_count)));
+    rows.push([text.usage.unpriced_label, String(report.overall.unpriced_request_count)]);
   }
+  overall_section.append(table(rows));
 
   const conversation_ids = Object.keys(report.by_conversation);
   if (conversation_ids.length === 0) return;
@@ -61,24 +62,37 @@ async function fill_sections(
   const conversations = new Map((await read_all_conversations()).map((conversation) => [conversation.conversation_id, conversation]));
   const heading = document.createElement("h2");
   heading.textContent = text.usage.conversations_heading;
-  const list = document.createElement("ul");
-  list.className = "usage__list";
   // The costly ones first: that is the question a person brings to this page.
   const by_cost = conversation_ids
     .map((conversation_id) => ({ conversation_id, aggregate: report.by_conversation[conversation_id] }))
     .sort((first, second) => second.aggregate.total_usd - first.aggregate.total_usd);
-  for (const { conversation_id, aggregate } of by_cost) {
-    const item = document.createElement("li");
-    const title = document.createElement("span");
-    title.className = "usage__title";
-    title.textContent = title_of(conversations.get(conversation_id), text);
-    const cost = document.createElement("span");
-    cost.className = "usage__cost";
-    cost.textContent = money.format(aggregate.total_usd);
-    item.append(title, cost);
-    list.append(item);
+  conversations_section.append(
+    heading,
+    table(by_cost.map(({ conversation_id, aggregate }) => [title_of(conversations.get(conversation_id), text), amount(aggregate.total_usd)])),
+  );
+}
+
+// The unit is named once, in the explanation; the numbers stand bare, two decimals, in the mono font.
+function amount(usd: number): string {
+  return usd.toFixed(2);
+}
+
+// Labels left, values right: one table for the overall lines and one for the conversations.
+function table(rows: readonly (readonly [string, string])[]): HTMLTableElement {
+  const element = document.createElement("table");
+  element.className = "usage__table";
+  for (const [label, value] of rows) {
+    const row = document.createElement("tr");
+    const label_cell = document.createElement("td");
+    label_cell.className = "usage__label";
+    label_cell.textContent = label;
+    const value_cell = document.createElement("td");
+    value_cell.className = "usage__value";
+    value_cell.textContent = value;
+    row.append(label_cell, value_cell);
+    element.append(row);
   }
-  conversations_section.append(heading, list);
+  return element;
 }
 
 function saved_usd(aggregate: Usage_aggregate): number {

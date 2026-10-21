@@ -1,26 +1,24 @@
-/* The Usage page: a few lines of words, then the conversations with their cost, the costly first. */
-.usage__list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+/* The Usage page: labels left, values right in the mono font, the costly conversations first. */
+.usage__table {
+  border-collapse: collapse;
+  margin: var(--space-sm) 0 var(--space-md);
 }
 
-.usage__list li {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-md);
+.usage__table td {
   padding: var(--space-xs) 0;
+  vertical-align: baseline;
 }
 
-.usage__title {
-  min-width: 0;
+.usage__label {
+  max-width: 28em;
+  padding-right: var(--space-md);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.usage__cost {
-  flex: none;
-  color: var(--color-ink-soft);
+.usage__value {
+  text-align: right;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }

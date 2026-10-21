@@ -40,10 +40,11 @@ export interface UI_strings {
     page_heading: string;
     explanation: string;
     nothing_recorded: string;
-    total_line: (usd: string) => string;
-    cache_line: (saved_usd: string, percentage: string) => string;
-    requests_line: (count: number) => string;
-    unpriced_line: (count: number) => string;
+    total_label: string;
+    cache_savings_label: string;
+    relative_label: string;
+    requests_label: string;
+    unpriced_label: string;
     conversations_heading: string;
     deleted_conversation: string;
   };
