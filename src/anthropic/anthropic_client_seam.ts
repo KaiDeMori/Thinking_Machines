@@ -165,30 +165,30 @@ export async function request_otis_reply(
   }
 }
 
-export type Cache_keep_alive_outcome =
-  | { kind: "kept_alive"; usage: Usage }
+export type Cache_keep_warm_outcome =
+  | { kind: "kept_warm"; usage: Usage }
   | { kind: "refused"; detail: string };
 
 /**
- * A cache keep-alive: the request re-sent with `max_tokens: 0`, so the server reads the cached
+ * A cache keep-warm: the request re-sent with `max_tokens: 0`, so the server reads the cached
  * prefix, restarts its timer, and generates nothing. The request must be the one whose prefix the
  * cache holds, byte for byte: caching is a prefix match. Logged and recorded like any request,
  * under its own purpose, so the Usage page counts what it costs.
  */
-export async function send_cache_keep_alive(
+export async function send_cache_keep_warm(
   api_key: string,
   request: Message_create_params,
   usage_context?: Usage_context,
-): Promise<Cache_keep_alive_outcome> {
+): Promise<Cache_keep_warm_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
-  const keep_alive_request: Message_create_params = { ...request, max_tokens: 0 };
-  log_model_request({ round: 0, request: keep_alive_request });
+  const keep_warm_request: Message_create_params = { ...request, max_tokens: 0 };
+  log_model_request({ round: 0, request: keep_warm_request });
   try {
-    const message = await anthropic_client.beta.messages.create(keep_alive_request);
+    const message = await anthropic_client.beta.messages.create(keep_warm_request);
     log_model_response({ round: 0, message });
-    record_model_usage(message, { purpose: "cache_keep_alive", ...usage_context, round: 0 });
+    record_model_usage(message, { purpose: "cache_keep_warm", ...usage_context, round: 0 });
     if (!message.usage) return { kind: "refused", detail: "The response carried no usage." };
-    return { kind: "kept_alive", usage: message.usage };
+    return { kind: "kept_warm", usage: message.usage };
   } catch (caught_error) {
     log_model_error({ round: 0, error: caught_error });
     remove_confirmed_invalid_API_key(api_key, caught_error);
@@ -215,7 +215,7 @@ export type Message_creator = (messages: Message_param[]) => Promise<Message>;
 // Called with each response of the tool loop, after it is logged and its usage recorded: a caller writes the console lines of its own tools here, so the loop itself stays tool-agnostic.
 export type Response_observer = (message: Message) => void;
 
-// Called with each round's request, as it goes out: a caller that must repeat the request byte for byte, the cache keep-alive, remembers it here.
+// Called with each round's request, as it goes out: a caller that must repeat the request byte for byte, the cache keep-warm, remembers it here.
 export type Request_observer = (request: Message_create_params) => void;
 
 const max_tool_rounds = 10;

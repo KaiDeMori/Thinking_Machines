@@ -2,25 +2,25 @@ import { is_kept_warm, note_kept_warm_send, set_kept_warm } from "../otis/cache_
 import { read_last_send } from "../otis/last_send";
 
 /**
- * The keep-alive switch, an expert element beside the cache clock: the checkbox that tells the
+ * The keep-warm switch, an expert element beside the cache clock: the checkbox that tells the
  * cache keeper (`cache_keeper.ts`) to keep this conversation warm. The keeper does the keeping;
  * the switch shows its state and is hidden with the clock, while there is nothing to keep warm.
  */
 const tick_milliseconds = 10_000;
 
-export interface Cache_keep_alive_switch {
+export interface Keep_warm_switch {
   element: HTMLElement;
   // A real send restarts the keeper's cap for this conversation.
   note_send(): void;
 }
 
-export function create_cache_keep_alive_switch(config: {
+export function create_keep_warm_switch(config: {
   get_conversation_id: () => string | null;
   label: string;
   title: string;
-}): Cache_keep_alive_switch {
+}): Keep_warm_switch {
   const keep_warm_label = document.createElement("label");
-  keep_warm_label.className = "expert cache-keep-alive";
+  keep_warm_label.className = "expert cache-keep-warm";
   keep_warm_label.title = config.title;
   keep_warm_label.hidden = true;
 

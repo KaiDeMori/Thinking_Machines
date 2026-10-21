@@ -2,7 +2,7 @@ import type { Message } from "../anthropic/anthropic_types";
 import type { Stored_conversation } from "../storage/conversation_store";
 import { read_cache_TTL, type Cache_TTL } from "../storage/technical_config_storage";
 import { cache_TTL_milliseconds } from "../ui/cache_clock";
-import { read_last_keep_alive } from "../otis/cache_keep_alive";
+import { read_last_keep_warm } from "../otis/cache_keep_warm";
 
 /**
  * The cache check, a dev line in the browser console: what the cache clock said before a send,
@@ -37,11 +37,11 @@ export function expect_cache(conversation: Stored_conversation, sent_at: Date): 
   // A turn from before the field existed counts with the stored TTL, as the clock does; a turn sent without caching warmed nothing.
   let cache_TTL = "cache_TTL" in newest ? (newest.cache_TTL ?? null) : read_cache_TTL();
   let previous_sent_at = new Date(newest.created_at);
-  // A keep-alive since the newest turn restarted the timer, as the clock knows.
-  const keep_alive = read_last_keep_alive(conversation.conversation_id);
-  if (keep_alive && keep_alive.sent_at > previous_sent_at) {
-    cache_TTL = keep_alive.cache_TTL;
-    previous_sent_at = keep_alive.sent_at;
+  // A keep-warm since the newest turn restarted the timer, as the clock knows.
+  const keep_warm = read_last_keep_warm(conversation.conversation_id);
+  if (keep_warm && keep_warm.sent_at > previous_sent_at) {
+    cache_TTL = keep_warm.cache_TTL;
+    previous_sent_at = keep_warm.sent_at;
   }
   const gap_milliseconds = sent_at.getTime() - previous_sent_at.getTime();
   if (cache_TTL === null) return { said: "cold", gap_milliseconds, cache_TTL, previous_request_tokens };
@@ -49,7 +49,7 @@ export function expect_cache(conversation: Stored_conversation, sent_at: Date): 
   return { said, gap_milliseconds, cache_TTL, previous_request_tokens };
 }
 
-// Below this share of the previous request, a warm read is a partial one: the prefix changed somewhere, or a keep-alive repeated a shorter request than the turn's last.
+// Below this share of the previous request, a warm read is a partial one: the prefix changed somewhere, or a keep-warm repeated a shorter request than the turn's last.
 const whole_prefix_share = 0.9;
 
 export function judge_cache(expectation: Cache_expectation, message: Message): string {

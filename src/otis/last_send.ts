@@ -1,12 +1,12 @@
 import { read_conversation_by_id } from "../storage/conversation_store";
 import { read_cache_enabled, read_cache_TTL, type Cache_TTL } from "../storage/technical_config_storage";
-import { read_last_keep_alive } from "./cache_keep_alive";
+import { read_last_keep_warm } from "./cache_keep_warm";
 import { registered_conversation_turn } from "./conversation_turn";
 
 /**
  * A conversation's last send: its moment and the cache TTL it went out with, the length of the
  * cache entry it wrote or refreshed. The running turn's, else the latest of the newest stored
- * turn and the last keep-alive of this page, else none. The cache clock counts from it. It is
+ * turn and the last keep-warm of this page, else none. The cache clock counts from it. It is
  * the app's own reading, not Anthropic's: the cache's clock runs on their side, so the count is
  * an estimate and never more.
  *
@@ -25,9 +25,9 @@ export async function read_last_send(conversation_id: string): Promise<Last_send
   }
 
   const stored = await read_stored_last_send(conversation_id);
-  const keep_alive = read_last_keep_alive(conversation_id);
-  if (!keep_alive) return stored;
-  if (!stored || keep_alive.sent_at > stored.sent_at) return keep_alive;
+  const keep_warm = read_last_keep_warm(conversation_id);
+  if (!keep_warm) return stored;
+  if (!stored || keep_warm.sent_at > stored.sent_at) return keep_warm;
   return stored;
 }
 

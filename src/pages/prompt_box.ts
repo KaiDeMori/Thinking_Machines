@@ -11,7 +11,7 @@ import {
 } from "../storage/preference_store";
 import { read_unsent_prompt, save_unsent_prompt } from "../storage/unsent_prompt_store";
 import { create_cache_clock } from "../ui/cache_clock";
-import { create_cache_keep_alive_switch } from "../ui/cache_keep_alive_switch";
+import { create_keep_warm_switch } from "../ui/keep_warm_switch";
 import { create_keep_warm_sign } from "../ui/keep_warm_sign";
 import { create_cache_clock_face } from "../ui/cache_clock_faces";
 import { send_button_disabled } from "../ui/send_button_state";
@@ -98,11 +98,11 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   });
   apply_cache_switch_label();
 
-  // The keep-alive switch, an expert element after the clock, tells the cache keeper to keep the cache warm while the person thinks, within its cap; the sign beside it says so while it does.
-  const keep_alive_switch = create_cache_keep_alive_switch({
+  // The keep-warm switch, an expert element after the clock, tells the cache keeper to keep the cache warm while the person thinks, within its cap; the sign beside it says so while it does.
+  const keep_warm_switch = create_keep_warm_switch({
     get_conversation_id: () => get_session()?.get_conversation_id() ?? null,
-    label: text.prompt_box.keep_alive_label,
-    title: text.prompt_box.keep_alive_title,
+    label: text.prompt_box.keep_warm_label,
+    title: text.prompt_box.keep_warm_title,
   });
   const keep_warm_sign = create_keep_warm_sign(
     () => get_session()?.get_conversation_id() ?? null,
@@ -115,7 +115,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     send_button,
     cache_switch,
     cache_clock.element,
-    keep_alive_switch.element,
+    keep_warm_switch.element,
     keep_warm_sign,
     size_toggle_button,
   );
@@ -227,7 +227,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
         user_prompt,
       });
       void cache_clock.refresh();
-      keep_alive_switch.note_send();
+      keep_warm_switch.note_send();
       on_turn_started();
     } finally {
       send_running = false;

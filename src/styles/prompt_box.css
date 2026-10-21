@@ -28,8 +28,8 @@
   border-left: 1px solid color-mix(in srgb, var(--color-ink-soft) 25%, transparent);
 }
 
-/* The keep-alive switch after the clock, in the same quiet ink; the label is inline, so `hidden` needs no help. */
-.prompt-box-actions > .cache-keep-alive {
+/* The keep-warm switch after the clock, in the same quiet ink; the label is inline, so `hidden` needs no help. */
+.prompt-box-actions > .cache-keep-warm {
   margin: 0 0 var(--space-sm) var(--space-xs);
   padding: var(--space-xs) var(--space-sm);
   color: var(--color-ink-soft);

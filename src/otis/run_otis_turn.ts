@@ -14,7 +14,7 @@ import type { Usage_context } from "../anthropic/record_model_usage";
 import { read_cache_enabled, read_cache_TTL } from "../storage/technical_config_storage";
 import { log_flow_streaming_witness } from "./flow_streaming_tools";
 import { assemble_otis_prompt, type Otis_prose_layers } from "./otis_prompt_assembler";
-import { remember_conversation_request } from "./cache_keep_alive";
+import { remember_conversation_request } from "./cache_keep_warm";
 import { place_recall_message } from "./recall_message";
 import { compose_tool_bundles, type Tool_bundle } from "./tool_composition";
 
@@ -65,7 +65,7 @@ export async function run_otis_turn(
     tools,
   });
 
-  // Each round's request, as it goes out, is remembered for the conversation's keep-alive, which re-sends the last of them byte for byte.
+  // Each round's request, as it goes out, is remembered for the conversation's keep-warm, which re-sends the last of them byte for byte.
   const conversation_id = options.usage_context?.conversation_id;
   const cache_TTL = read_cache_enabled() ? read_cache_TTL() : undefined;
   const observe_request: Request_observer = (round_request) => {

@@ -1,15 +1,15 @@
-import { send_cache_keep_alive, type Cache_keep_alive_outcome } from "../anthropic/anthropic_client_seam";
+import { send_cache_keep_warm, type Cache_keep_warm_outcome } from "../anthropic/anthropic_client_seam";
 import type { Message_create_params } from "../anthropic/anthropic_types";
 import type { Cache_TTL } from "../storage/technical_config_storage";
 
 /**
  * Keeping a conversation's cache warm. The last request a conversation sent is remembered here,
- * in memory, exactly as it went out; a keep-alive re-sends it with no output, which reads the
- * cached prefix and restarts its timer (`send_cache_keep_alive`). The memory lives as long as the
- * page: a keep-alive is for a conversation the person is in the middle of, not for one reopened.
+ * in memory, exactly as it went out; a keep-warm re-sends it with no output, which reads the
+ * cached prefix and restarts its timer (`send_cache_keep_warm`). The memory lives as long as the
+ * page: a keep-warm is for a conversation the person is in the middle of, not for one reopened.
  *
  * The remembered request is the turn's last: every round of a tool loop replaces it, so the
- * keep-alive repeats the longest prefix the cache holds, tool results included.
+ * keep-warm repeats the longest prefix the cache holds, tool results included.
  */
 interface Remembered_request {
   request: Message_create_params;
@@ -18,13 +18,13 @@ interface Remembered_request {
 
 const remembered_requests = new Map<string, Remembered_request>();
 
-// The last keep-alive of a conversation, the moment the cache's timer restarted from: read by the clock beside the stored turns.
-export interface Keep_alive_moment {
+// The last keep-warm of a conversation, the moment the cache's timer restarted from: read by the clock beside the stored turns.
+export interface Keep_warm_moment {
   sent_at: Date;
   cache_TTL: Cache_TTL;
 }
 
-const last_keep_alives = new Map<string, Keep_alive_moment>();
+const last_keep_warms = new Map<string, Keep_warm_moment>();
 
 export function remember_conversation_request(
   conversation_id: string,
@@ -38,29 +38,29 @@ export function remember_conversation_request(
   remembered_requests.set(conversation_id, { request, cache_TTL });
 }
 
-export function read_last_keep_alive(conversation_id: string): Keep_alive_moment | null {
-  return last_keep_alives.get(conversation_id) ?? null;
+export function read_last_keep_warm(conversation_id: string): Keep_warm_moment | null {
+  return last_keep_warms.get(conversation_id) ?? null;
 }
 
-export type Keep_alive_result =
-  | { kind: "kept_alive"; sent_at: Date; cache_TTL: Cache_TTL; cache_read_tokens: number; cache_creation_tokens: number }
+export type Keep_warm_result =
+  | { kind: "kept_warm"; sent_at: Date; cache_TTL: Cache_TTL; cache_read_tokens: number; cache_creation_tokens: number }
   | { kind: "nothing_to_keep"; detail: string }
   | { kind: "refused"; detail: string };
 
-export async function keep_conversation_cache_alive(api_key: string, conversation_id: string): Promise<Keep_alive_result> {
+export async function keep_conversation_cache_warm(api_key: string, conversation_id: string): Promise<Keep_warm_result> {
   const remembered = remembered_requests.get(conversation_id);
   if (!remembered) {
     return { kind: "nothing_to_keep", detail: "No request of this conversation was sent with caching on this page." };
   }
   const sent_at = new Date();
-  const outcome: Cache_keep_alive_outcome = await send_cache_keep_alive(api_key, remembered.request, {
-    purpose: "cache_keep_alive",
+  const outcome: Cache_keep_warm_outcome = await send_cache_keep_warm(api_key, remembered.request, {
+    purpose: "cache_keep_warm",
     conversation_id,
   });
   if (outcome.kind === "refused") return outcome;
-  last_keep_alives.set(conversation_id, { sent_at, cache_TTL: remembered.cache_TTL });
+  last_keep_warms.set(conversation_id, { sent_at, cache_TTL: remembered.cache_TTL });
   return {
-    kind: "kept_alive",
+    kind: "kept_warm",
     sent_at,
     cache_TTL: remembered.cache_TTL,
     cache_read_tokens: outcome.usage.cache_read_input_tokens ?? 0,
