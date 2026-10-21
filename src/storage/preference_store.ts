@@ -106,9 +106,9 @@ const expert_preference: String_preference<boolean> = {
   default_value: false,
 };
 
-// The face of the cache clock (`ui/cache_clock.ts`): the hourglass by default, or the ring.
-export type Cache_clock_face_id = "hourglass" | "ring";
-export const cache_clock_face_ids: readonly Cache_clock_face_id[] = ["hourglass", "ring"];
+// The face of the cache clock (`ui/cache_clock.ts`): the hourglass by default, the ring, or the minutes as text.
+export type Cache_clock_face_id = "hourglass" | "ring" | "text";
+export const cache_clock_face_ids: readonly Cache_clock_face_id[] = ["hourglass", "ring", "text"];
 
 const cache_clock_face_preference: String_preference<Cache_clock_face_id> = {
   key: cache_clock_face_storage_key,

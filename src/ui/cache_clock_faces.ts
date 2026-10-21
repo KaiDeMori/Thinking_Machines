@@ -21,7 +21,24 @@ function svg_element<Name extends keyof SVGElementTagNameMap>(
 }
 
 export function create_cache_clock_face(face_id: Cache_clock_face_id, title: string): Cache_clock_face {
-  return face_id === "ring" ? create_ring_face(title) : create_hourglass_face(title);
+  if (face_id === "ring") return create_ring_face(title);
+  if (face_id === "text") return create_text_face(title);
+  return create_hourglass_face(title);
+}
+
+// The plain face: the minutes left as a word, in the same ink as the drawn faces.
+function create_text_face(title: string): Cache_clock_face {
+  const element = document.createElement("span");
+  element.className = "cache-clock-face cache-clock-text";
+  element.title = title;
+  return {
+    element,
+    render(state: Cache_clock_state) {
+      element.textContent = `${state.minutes_left}m`;
+      if (state.fraction_run_out >= 1) element.dataset.done = "";
+      else delete element.dataset.done;
+    },
+  };
 }
 
 function create_ring_face(title: string): Cache_clock_face {

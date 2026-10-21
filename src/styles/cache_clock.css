@@ -7,6 +7,8 @@
 /* The cache clock's faces (`cache_clock_faces.ts`): the size of the row's line, drawn in the
    soft ink the row's other quiet controls use, and the done colour once the TTL has run out. */
 .cache-clock-face {
+  /* The glide between two ticks: as long as the tick itself (`cache_clock.ts`). */
+  --cache-clock-tick: 10s;
   --cache-clock-ink: var(--color-ink-soft);
   --cache-clock-track: color-mix(in srgb, var(--color-ink-soft) 25%, transparent);
   height: 1.5em;
@@ -22,6 +24,15 @@
   width: 1.5em;
 }
 
+.cache-clock-text {
+  display: inline-block;
+  min-width: 2.5em;
+  color: var(--cache-clock-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  line-height: 1.5em;
+}
+
 .cache-clock-ring-track,
 .cache-clock-ring-arc {
   fill: none;
@@ -35,7 +46,7 @@
 .cache-clock-ring-arc {
   stroke: var(--cache-clock-ink);
   stroke-linecap: round;
-  transition: stroke 0.6s;
+  transition: stroke 0.6s, stroke-dashoffset var(--cache-clock-tick) linear;
 }
 
 .cache-clock-hourglass {
@@ -55,7 +66,11 @@
 
 .cache-clock-sand {
   fill: var(--cache-clock-ink);
-  transition: fill 0.6s;
+  transition: fill 0.6s, y var(--cache-clock-tick) linear, height var(--cache-clock-tick) linear;
+}
+
+.cache-clock-sand-stream {
+  transition: y2 var(--cache-clock-tick) linear;
 }
 
 .cache-clock-sand-stream {

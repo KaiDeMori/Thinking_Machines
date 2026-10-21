@@ -31,7 +31,7 @@ A preference, off by default, `otis_dio_expert`. While it is on, the root elemen
 
 ## Cache clock
 
-An expert element in the prompt box: how much of the cache TTL is left since the conversation's last send. The last send is the running turn's moment, else the newest stored turn's `created_at`, read by `read_last_send` in `src/otis/last_send.ts`; the length is the cache TTL. It counts in minutes, never seconds, and is shown only while there is something to count. It is the app's own estimate: the cache's clock runs on Anthropic's side. Its face is replaceable (`Cache_clock_face` in `src/ui/cache_clock.ts`): anything that draws a fraction run out and a number of minutes. Two faces ship, in `src/ui/cache_clock_faces.ts`, an hourglass and a ring, and the preference `otis_dio_cache_clock_face`, hourglass by default, chooses between them on the Appearance page.
+An expert element in the prompt box: how much of the cache TTL is left since the conversation's last send. The last send is the running turn's moment, else the newest stored turn's `created_at`, read by `read_last_send` in `src/otis/last_send.ts`; the length is the cache TTL. It shows minutes, never seconds, moves every ten seconds, and is shown only while there is something to count. It is the app's own estimate: the cache's clock runs on Anthropic's side. Its face is replaceable (`Cache_clock_face` in `src/ui/cache_clock.ts`): anything that draws a fraction run out and a number of minutes. Three faces ship, in `src/ui/cache_clock_faces.ts`, an hourglass, a ring and the minutes as text, and the preference `otis_dio_cache_clock_face`, hourglass by default, chooses between them on the Appearance page.
 
 ## Fallback
 

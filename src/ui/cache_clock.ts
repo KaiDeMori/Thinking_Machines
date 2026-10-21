@@ -3,7 +3,7 @@ import { read_cache_TTL, type Cache_TTL } from "../storage/technical_config_stor
 
 /**
  * The cache clock, an expert element: how much of the cache TTL is left since the conversation's
- * last send. It counts in minutes, never seconds, and is shown only while there is something to
+ * last send. It shows minutes, never seconds, moves every ten seconds, and is shown only while there is something to
  * count: no last send, or a TTL that has run out, and the clock is not there. It is the app's own
  * estimate, since the cache's clock runs on Anthropic's side.
  *
@@ -27,6 +27,8 @@ export interface Cache_clock {
 }
 
 const minute_milliseconds = 60_000;
+// The tick: the faces move this often, gliding to each new position over the tick's length (`--cache-clock-tick` in the stylesheet); the minutes they show change only once a minute.
+const tick_milliseconds = 10_000;
 
 const TTL_milliseconds: Record<Cache_TTL, number> = {
   "5m": 5 * minute_milliseconds,
@@ -61,14 +63,14 @@ export function create_cache_clock(get_conversation_id: () => string | null, fac
     element.hidden = false;
   }
 
-  // Once a minute while the clock is on a page; the tick stops itself once the element is gone.
+  // Every tick while the clock is on a page; the tick stops itself once the element is gone.
   const ticker = setInterval(() => {
     if (!element.isConnected) {
       clearInterval(ticker);
       return;
     }
     void refresh();
-  }, minute_milliseconds);
+  }, tick_milliseconds);
 
   void refresh();
 
