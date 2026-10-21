@@ -215,6 +215,9 @@ export type Message_creator = (messages: Message_param[]) => Promise<Message>;
 // Called with each response of the tool loop, after it is logged and its usage recorded: a caller writes the console lines of its own tools here, so the loop itself stays tool-agnostic.
 export type Response_observer = (message: Message) => void;
 
+// Called with each round's request, as it goes out: a caller that must repeat the request byte for byte, the cache keep-alive, remembers it here.
+export type Request_observer = (request: Message_create_params) => void;
+
 const max_tool_rounds = 10;
 
 const tool_turn_log = create_logger("tool-turn");
@@ -311,11 +314,13 @@ export async function run_otis_tool_turn(
   dispatch: Tool_dispatch,
   usage_context?: Usage_context,
   observe_response?: Response_observer,
+  observe_request?: Request_observer,
 ): Promise<Otis_reply_outcome> {
   const anthropic_client = create_anthropic_client(api_key);
   // The request throw is caught inside drive_tool_loop, so no outer catch is needed here.
   let round = 0;
   const create_and_log_message: Message_creator = async (messages) => {
+    observe_request?.({ ...request, messages });
     // The conversation is logged as events (prompt at turn start, replies as responses, tool results as tool calls), so the request only contributes its envelope — logged once at the opening round, and only when it changed. Later rounds add no new envelope.
     if (round === 0) {
       log_model_request({ round, request, incremental: true });

@@ -21,7 +21,9 @@ export interface Cache_expectation {
   // How long after the previous send this one goes out, in milliseconds.
   gap_milliseconds: number | null;
   cache_TTL: Cache_TTL | null;
-  // The size of the previous request, as the server reported it: the most the cache could hand back.
+  // The size of the previous turn's last request, as the server reported it: the prefix the cache holds
+  // after that turn, and so the most the next request can read. The reply the turn drew and the message
+  // that follows are never cached by the time the next request arrives, and are written new.
   previous_request_tokens: number | null;
 }
 
@@ -47,7 +49,7 @@ export function expect_cache(conversation: Stored_conversation, sent_at: Date): 
   return { said, gap_milliseconds, cache_TTL, previous_request_tokens };
 }
 
-// Below this share of the previous request, a warm read is a partial one: the prefix changed somewhere.
+// Below this share of the previous request, a warm read is a partial one: the prefix changed somewhere, or a keep-alive repeated a shorter request than the turn's last.
 const whole_prefix_share = 0.9;
 
 export function judge_cache(expectation: Cache_expectation, message: Message): string {

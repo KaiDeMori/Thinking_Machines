@@ -8,8 +8,8 @@ import type { Cache_TTL } from "../storage/technical_config_storage";
  * cached prefix and restarts its timer (`send_cache_keep_alive`). The memory lives as long as the
  * page: a keep-alive is for a conversation the person is in the middle of, not for one reopened.
  *
- * The remembered request is the turn's first, the one that meets the conversation's cache. A tool
- * loop's later rounds extend it; the tail they add is written again by the next real turn.
+ * The remembered request is the turn's last: every round of a tool loop replaces it, so the
+ * keep-alive repeats the longest prefix the cache holds, tool results included.
  */
 interface Remembered_request {
   request: Message_create_params;
