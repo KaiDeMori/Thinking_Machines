@@ -25,9 +25,9 @@ export function create_cache_clock_face(
   title: string,
   remaining_word: string,
 ): Cache_clock_face {
-  if (face_id === "ring") return create_ring_face(title);
+  if (face_id === "ring") return create_ring_face();
   if (face_id === "text") return create_text_face(title, remaining_word);
-  return create_hourglass_face(title);
+  return create_hourglass_face();
 }
 
 // The plain face: the minutes remaining as a word, in the same ink as the drawn faces.
@@ -45,10 +45,10 @@ function create_text_face(title: string, remaining_word: string): Cache_clock_fa
   };
 }
 
-function create_ring_face(title: string): Cache_clock_face {
+// The drawn faces carry the minutes as their tooltip, since their shape does not say the number.
+function create_ring_face(): Cache_clock_face {
   const svg = svg_element("svg", { class: "cache-clock-face cache-clock-ring", viewBox: "0 0 100 100" });
   const title_element = svg_element("title", {});
-  title_element.textContent = title;
   const track = svg_element("circle", { class: "cache-clock-ring-track", cx: "50", cy: "50", r: "44" });
   const arc = svg_element("circle", {
     class: "cache-clock-ring-arc",
@@ -65,6 +65,7 @@ function create_ring_face(title: string): Cache_clock_face {
   return {
     element: svg,
     render(state: Cache_clock_state) {
+      title_element.textContent = `${state.minutes_left}m`;
       arc.setAttribute("stroke-dashoffset", String(1 - state.fraction_run_out));
       // A round cap would leave a dot at zero.
       arc.style.opacity = state.fraction_run_out > 0 ? "1" : "0";
@@ -78,10 +79,9 @@ function create_ring_face(title: string): Cache_clock_face {
 const neck_y = 80;
 const bulb_height = 68;
 
-function create_hourglass_face(title: string): Cache_clock_face {
+function create_hourglass_face(): Cache_clock_face {
   const svg = svg_element("svg", { class: "cache-clock-face cache-clock-hourglass", viewBox: "0 0 100 160" });
   const title_element = svg_element("title", {});
-  title_element.textContent = title;
 
   const defs = svg_element("defs", {});
   const glass_shape = svg_element("path", { id: "cache_clock_glass_shape", d: "M18 12 H82 L50 80 L82 148 H18 L50 80 Z" });
@@ -103,6 +103,7 @@ function create_hourglass_face(title: string): Cache_clock_face {
   return {
     element: svg,
     render(state: Cache_clock_state) {
+      title_element.textContent = `${state.minutes_left}m`;
       const progress = Math.min(Math.max(state.fraction_run_out, 0), 1);
       // Constant flow through triangular bulbs: the level follows a square root, not time. Mirrored
       // bulbs: both sand surfaces are always the same distance from the neck.
