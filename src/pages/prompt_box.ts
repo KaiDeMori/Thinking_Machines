@@ -77,31 +77,28 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   cache_switch.type = "button";
   cache_switch.className = "expert prompt-box-cache-switch";
   cache_switch.title = text.prompt_box.cache_switch_title;
-  const cache_TTL_label = document.createElement("span");
-  cache_TTL_label.className = "prompt-box-cache-TTL";
 
   function apply_cache_switch_label(): void {
-    cache_TTL_label.textContent = read_cache_TTL() === "5m" ? text.prompt_box.cache_5m : text.prompt_box.cache_1h;
+    cache_switch.textContent = read_cache_TTL() === "5m" ? text.prompt_box.cache_5m : text.prompt_box.cache_1h;
   }
 
-  // The cache clock, inside the switch, before the TTL: the TTL left since the conversation's last
-  // send, so the switch reads as one object, "this long, and this much of it left".
+  // The cache clock, an expert element behind the switch and a hairline: the control, then the
+  // reading, as two things in the row. The switch sets the next send's TTL; the clock counts the
+  // last send's, so a flip moves nothing and a send restarts it.
   const cache_clock = create_cache_clock(
     () => get_session()?.get_conversation_id() ?? null,
-    create_cache_clock_face(read_cache_clock_face(), text.prompt_box.cache_clock_title),
+    create_cache_clock_face(read_cache_clock_face(), text.prompt_box.cache_clock_title, text.prompt_box.cache_remaining),
   );
 
   cache_switch.addEventListener("click", () => {
     write_cache_selection(read_cache_TTL() === "5m" ? "1h" : "5m");
     apply_cache_switch_label();
-    void cache_clock.refresh();
   });
   apply_cache_switch_label();
-  cache_switch.append(cache_clock.element, cache_TTL_label);
 
   const actions_row = document.createElement("div");
   actions_row.className = "prompt-box-actions";
-  actions_row.append(send_button, cache_switch, size_toggle_button);
+  actions_row.append(send_button, cache_switch, cache_clock.element, size_toggle_button);
 
   const status_line = document.createElement("p");
 
@@ -209,7 +206,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
         intent: session.get_intent(),
         user_prompt,
       });
-      void cache_clock.refresh();
+      void cache_clock.refresh({ sent_now: true });
       on_turn_started();
     } finally {
       send_running = false;

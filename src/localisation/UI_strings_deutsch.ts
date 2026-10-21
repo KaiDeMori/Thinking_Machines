@@ -148,6 +148,7 @@ export const UI_strings_deutsch = {
     cache_5m: "5m",
     cache_1h: "1h",
     cache_clock_title: "Verbleibende Cache-Zeit",
+    cache_remaining: "verbleibend",
     send: "Senden",
     maximize: "Vergrößern",
     minimize: "Verkleinern",

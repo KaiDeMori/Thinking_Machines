@@ -146,6 +146,7 @@ export const UI_strings_espanol = {
     cache_5m: "5m",
     cache_1h: "1h",
     cache_clock_title: "Tiempo de caché restante",
+    cache_remaining: "restante",
     send: "Enviar",
     maximize: "Maximizar",
     minimize: "Minimizar",

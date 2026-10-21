@@ -3,10 +3,10 @@ import type { Cache_clock_face_id } from "../storage/preference_store";
 import type { Cache_clock_face, Cache_clock_state } from "./cache_clock";
 
 /**
- * The two faces of the cache clock, drawn as inline SVG, each a pure function of the fraction
- * run out. Both come from Wally's egg timer prototype: the ring draws the fraction as an arc,
- * the hourglass drains its sand by a square root, the level a constant flow through triangular
- * bulbs gives. Past the end, both turn the done colour, which the stylesheet sets.
+ * The faces of the cache clock, each a pure function of the fraction run out: the minutes as
+ * text, and two drawn as inline SVG from Wally's egg timer prototype. The ring draws the fraction
+ * as an arc; the hourglass drains its sand by a square root, the level a constant flow through
+ * triangular bulbs gives. Past the end, every face turns the done colour, which the stylesheet sets.
  */
 
 const svg_namespace = "http://www.w3.org/2000/svg";
@@ -20,21 +20,25 @@ function svg_element<Name extends keyof SVGElementTagNameMap>(
   return element;
 }
 
-export function create_cache_clock_face(face_id: Cache_clock_face_id, title: string): Cache_clock_face {
+export function create_cache_clock_face(
+  face_id: Cache_clock_face_id,
+  title: string,
+  remaining_word: string,
+): Cache_clock_face {
   if (face_id === "ring") return create_ring_face(title);
-  if (face_id === "text") return create_text_face(title);
+  if (face_id === "text") return create_text_face(title, remaining_word);
   return create_hourglass_face(title);
 }
 
-// The plain face: the minutes left as a word, in the same ink as the drawn faces.
-function create_text_face(title: string): Cache_clock_face {
+// The plain face: the minutes remaining as a word, in the same ink as the drawn faces.
+function create_text_face(title: string, remaining_word: string): Cache_clock_face {
   const element = document.createElement("span");
   element.className = "cache-clock-face cache-clock-text";
   element.title = title;
   return {
     element,
     render(state: Cache_clock_state) {
-      element.textContent = `${state.minutes_left}m`;
+      element.textContent = `${remaining_word}: ${state.minutes_left}m`;
       if (state.fraction_run_out >= 1) element.dataset.done = "";
       else delete element.dataset.done;
     },
@@ -59,7 +63,7 @@ function create_ring_face(title: string): Cache_clock_face {
   svg.append(title_element, track, arc);
 
   return {
-    element: svg as unknown as HTMLElement,
+    element: svg,
     render(state: Cache_clock_state) {
       arc.setAttribute("stroke-dashoffset", String(1 - state.fraction_run_out));
       // A round cap would leave a dot at zero.
@@ -97,7 +101,7 @@ function create_hourglass_face(title: string): Cache_clock_face {
   svg.append(title_element, defs, sand, stream, glass, top_cap, bottom_cap);
 
   return {
-    element: svg as unknown as HTMLElement,
+    element: svg,
     render(state: Cache_clock_state) {
       const progress = Math.min(Math.max(state.fraction_run_out, 0), 1);
       // Constant flow through triangular bulbs: the level follows a square root, not time. Mirrored

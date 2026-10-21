@@ -13,7 +13,6 @@
   --cache-clock-track: color-mix(in srgb, var(--color-ink-soft) 25%, transparent);
   height: 1.5em;
   vertical-align: middle;
-  overflow: visible;
 }
 
 .cache-clock-face[data-done] {
@@ -25,11 +24,9 @@
 }
 
 .cache-clock-text {
-  display: inline-block;
-  min-width: 2.5em;
+  white-space: nowrap;
   color: var(--cache-clock-ink);
   font-variant-numeric: tabular-nums;
-  text-align: center;
   line-height: 1.5em;
 }
 
@@ -70,13 +67,10 @@
 }
 
 .cache-clock-sand-stream {
-  transition: y2 var(--cache-clock-tick) linear;
-}
-
-.cache-clock-sand-stream {
   stroke: var(--cache-clock-ink);
   stroke-width: 4;
   stroke-dasharray: 6 6;
+  transition: y2 var(--cache-clock-tick) linear;
 }
 
 .cache-clock-face[data-done] .cache-clock-sand-stream {

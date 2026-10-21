@@ -12,7 +12,7 @@ import { build_visual_representation_choices } from "./visual_representation_cho
 
 // The cache clock's face, an expert group: one button per face, each showing its face half run
 // out, with the chosen one marked. A choice is stored and shows on the next prompt box.
-function build_cache_clock_face_group(heading_text: string, face_title: string): HTMLElement {
+function build_cache_clock_face_group(heading_text: string, face_title: string, remaining_word: string): HTMLElement {
   const group = document.createElement("div");
   group.className = "expert";
   const heading = document.createElement("h2");
@@ -24,8 +24,8 @@ function build_cache_clock_face_group(heading_text: string, face_title: string):
   for (const face_id of cache_clock_face_ids) {
     const button = document.createElement("button");
     button.type = "button";
-    const face = create_cache_clock_face(face_id, face_title);
-    face.render({ fraction_run_out: 0.5, minutes_left: 30, cache_TTL: "1h" });
+    const face = create_cache_clock_face(face_id, face_title, remaining_word);
+    face.render({ fraction_run_out: 0.5, minutes_left: 30 });
     button.append(face.element);
     button.classList.toggle("selected", face_id === read_cache_clock_face());
     button.addEventListener("click", () => {
@@ -65,7 +65,11 @@ export function render_appearance_page(mount_point: HTMLElement): void {
       build_appearance_controls(),
       visual_heading,
       visual_group,
-      build_cache_clock_face_group(text.appearance.cache_clock_heading, text.prompt_box.cache_clock_title),
+      build_cache_clock_face_group(
+        text.appearance.cache_clock_heading,
+        text.prompt_box.cache_clock_title,
+        text.prompt_box.cache_remaining,
+      ),
     ]),
   );
 }

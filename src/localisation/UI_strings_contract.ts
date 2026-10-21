@@ -123,6 +123,7 @@ export interface UI_strings {
     cache_5m: string;
     cache_1h: string;
     cache_clock_title: string;
+    cache_remaining: string;
     send: string;
     maximize: string;
     minimize: string;
