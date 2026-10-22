@@ -101,7 +101,17 @@ export function write_cache_selection(selection: Cache_selection): void {
 
 export const otis_model_storage_key: Prefixed_storage_identifier = "otis_dio_otis_model";
 export const otis_reasoning_effort_storage_key: Prefixed_storage_identifier = "otis_dio_otis_reasoning_effort";
-export const model_selection_revealed_storage_key: Prefixed_storage_identifier = "otis_dio_model_selection_revealed";
+
+/**
+ * The default conversation settings, per install: what a new conversation starts with, and what
+ * meet-Otis and the connection test run on, since they have no conversation. The first default is
+ * the constants otis_model and otis_reasoning_effort; the Model section of the technical
+ * configuration changes the stored default from there, one key at a time.
+ */
+export interface Default_conversation_settings {
+  model: Online_model_id;
+  reasoning_effort: Otis_reasoning_effort;
+}
 
 // Falls back to otis_model on an empty store, on a value written by an older build, or on a hand-edited one.
 const otis_model_preference: String_preference<Online_model_id> = {
@@ -110,19 +120,6 @@ const otis_model_preference: String_preference<Online_model_id> = {
   default_value: otis_model,
 };
 
-export function read_selected_otis_model(): Online_model_id {
-  return read_string_preference(otis_model_preference);
-}
-
-// The model id a conversation stores, read as a model: a selectable id as it is, any other string — a model since retired, a hand-edited value — as the app's selected model, so a stored id this build does not offer never stops a conversation.
-export function resolve_stored_otis_model(stored_model: string): Online_model_id {
-  return otis_model_preference.resolve(stored_model) ?? read_selected_otis_model();
-}
-
-export function write_selected_otis_model(model: Online_model_id): void {
-  write_string_entry({ key: otis_model_storage_key, value: model });
-}
-
 // Falls back to otis_reasoning_effort on an empty store, on a value written by an older build, or on a hand-edited one.
 const otis_reasoning_effort_preference: String_preference<Otis_reasoning_effort> = {
   key: otis_reasoning_effort_storage_key,
@@ -130,27 +127,24 @@ const otis_reasoning_effort_preference: String_preference<Otis_reasoning_effort>
   default_value: otis_reasoning_effort,
 };
 
-export function read_selected_reasoning_effort(): Otis_reasoning_effort {
-  return read_string_preference(otis_reasoning_effort_preference);
+export function read_default_conversation_settings(): Default_conversation_settings {
+  return {
+    model: read_string_preference(otis_model_preference),
+    reasoning_effort: read_string_preference(otis_reasoning_effort_preference),
+  };
 }
 
-export function write_selected_reasoning_effort(effort: Otis_reasoning_effort): void {
+export function write_default_otis_model(model: Online_model_id): void {
+  write_string_entry({ key: otis_model_storage_key, value: model });
+}
+
+export function write_default_reasoning_effort(effort: Otis_reasoning_effort): void {
   write_string_entry({ key: otis_reasoning_effort_storage_key, value: effort });
 }
 
-// Absent reads as false: the section stays hidden until the hotkey has revealed it at least once.
-const model_selection_revealed_preference: String_preference<boolean> = {
-  key: model_selection_revealed_storage_key,
-  resolve: resolve_boolean_preference,
-  default_value: false,
-};
-
-export function read_model_selection_revealed(): boolean {
-  return read_string_preference(model_selection_revealed_preference);
-}
-
-export function write_model_selection_revealed(revealed: boolean): void {
-  write_string_entry({ key: model_selection_revealed_storage_key, value: String(revealed) });
+// The model id a conversation stores, read as a model: a selectable id as it is, any other string — a model since retired, a hand-edited value — as the default's model, so a stored id this build does not offer never stops a conversation.
+export function resolve_stored_otis_model(stored_model: string): Online_model_id {
+  return otis_model_preference.resolve(stored_model) ?? read_default_conversation_settings().model;
 }
 
 // The per-install language, written by the language page of the first startup before the API key page. The interface language turns to it while no language preference is stored (`active_locale_id`), and the initial route reads it while no API key is stored.
@@ -174,6 +168,5 @@ export const technical_config_storage_keys: readonly string[] = [
   cache_TTL_storage_key,
   otis_model_storage_key,
   otis_reasoning_effort_storage_key,
-  model_selection_revealed_storage_key,
   first_startup_language_storage_key,
 ];

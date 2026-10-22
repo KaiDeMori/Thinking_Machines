@@ -8,7 +8,7 @@ import {
   type Conversation_settings,
   type Stored_conversation,
 } from "../storage/conversation_store";
-import { read_selected_otis_model } from "../storage/technical_config_storage";
+import { read_default_conversation_settings } from "../storage/technical_config_storage";
 
 export interface Conversation_session {
   get_intent(): Available_intent;
@@ -23,8 +23,8 @@ export interface Conversation_session {
 export function begin_new_conversation_session(intent: Available_intent): Conversation_session {
   const conversation_id = crypto.randomUUID();
   let current_intent = intent;
-  // A new conversation starts on the app's selected model; the model control replaces it until the first send.
-  let current_settings: Conversation_settings = { model: read_selected_otis_model() };
+  // A new conversation starts on the default conversation settings; the model control replaces the model until the first send.
+  let current_settings: Conversation_settings = { model: read_default_conversation_settings().model };
   // Memoised so concurrent callers create the record once: the first call starts the creation, and every later call, including one racing it, returns the same promise instead of starting a second.
   let persist_promise: Promise<void> | null = null;
 

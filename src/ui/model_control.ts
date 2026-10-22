@@ -3,7 +3,7 @@ import { get_remembered_anthropic_models, model_label, selectable_otis_model_ids
 import { registered_conversation_turn } from "../otis/conversation_turn";
 import type { Conversation_session } from "../pages/conversation_session";
 import { read_conversation_by_id } from "../storage/conversation_store";
-import { read_selected_otis_model, read_stored_api_key } from "../storage/technical_config_storage";
+import { read_default_conversation_settings, read_stored_api_key } from "../storage/technical_config_storage";
 
 /**
  * The model control, an expert element at the end of the prompt box row: the model the conversation
@@ -43,7 +43,7 @@ export function create_model_control(config: {
   element.append(select, label);
 
   function current_model(): string {
-    return config.get_session()?.get_settings().model ?? read_selected_otis_model();
+    return config.get_session()?.get_settings().model ?? read_default_conversation_settings().model;
   }
 
   function apply_labels(): void {

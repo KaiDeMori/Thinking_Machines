@@ -60,7 +60,6 @@ If a language is ever split, for example Spanish into Peninsular and Mexican Spa
 - `folded_categories`
 - `font_size`
 - `language` – see "Unvaulted in practice: language"
-- `model_selection_revealed`
 - `onboarding_completion_flag` – a lost value runs onboarding again; Meet Otis finds its wrapped meeting and shows `Continue`, so nothing is discarded
 - `onboarding_resume_step` – a lost value restarts an unfinished onboarding at Language
 - `otis_model`

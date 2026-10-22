@@ -13,7 +13,7 @@ import {
   replace_all_object_stores,
   replace_backed_up_local_storage,
 } from "./persisted_state_transfer";
-import { read_selected_otis_model } from "../storage/technical_config_storage";
+import { read_default_conversation_settings } from "../storage/technical_config_storage";
 
 export type Restore_outcome = "restored" | "cancelled";
 
@@ -41,7 +41,7 @@ export async function restore_from_backup_file(file: File, dialogs: Restore_dial
     const only_record = roster.length === 1 ? roster[0] : undefined;
     const user_id = only_record === undefined ? await dialogs.pick_otis_1_user(roster) : only_record.user_id;
     if (user_id === null) return "cancelled";
-    const conversion = convert_from_otis_1_backup(state, user_id, { model: read_selected_otis_model() });
+    const conversion = convert_from_otis_1_backup(state, user_id, { model: read_default_conversation_settings().model });
     state = conversion.state;
     conversion_notice = conversion.conversion_notice;
   }

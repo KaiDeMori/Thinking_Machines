@@ -36,8 +36,7 @@ import { set_onboarding_completion_flag } from "../../storage/onboarding_complet
 import { clear_onboarding_resume_step } from "../../storage/onboarding_resume_step_store";
 import { read_language } from "../../storage/preference_store";
 import {
-  read_selected_otis_model,
-  read_selected_reasoning_effort,
+  read_default_conversation_settings,
   read_stored_api_key,
 } from "../../storage/technical_config_storage";
 import { discard_unwrapped_meeting } from "../../storage/unwrapped_meeting_discard";
@@ -226,9 +225,8 @@ async function initialize_meet_otis_step(
       const new_user_message = wraps
         ? compose_rather_not_say_user_message(user_message, sent_at)
         : compose_new_user_message(user_message, sent_at);
-      // One read per turn, so a setting change mid-turn cannot make the log and the request disagree.
-      const selected_model = read_selected_otis_model();
-      const selected_effort = read_selected_reasoning_effort();
+      // The meeting has no conversation, so it runs on the default conversation settings. One read per turn, so a setting change mid-turn cannot make the log and the request disagree.
+      const { model: selected_model, reasoning_effort: selected_effort } = read_default_conversation_settings();
       const outcome = await run_otis_turn({
         api_key,
         prose_layers: {

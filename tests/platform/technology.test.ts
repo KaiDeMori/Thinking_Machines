@@ -350,10 +350,8 @@ describe("Target platform", () => {
   test("Every hotkey that uses `Ctrl` works with `Cmd` as well, so the hotkeys work the same on macOS.", async () => {
     const { install_submit_shortcuts } = await import("@src/input_shortcuts");
     const { install_log_export_hotkey, is_log_export_overlay_open } = await import("@src/diagnostics/log_export_overlay");
-    const { install_model_selection_hotkey, model_selection_section_id } = await import("@src/model_selection_hotkey");
     install_submit_shortcuts();
     install_log_export_hotkey();
-    install_model_selection_hotkey();
 
     const form = document.createElement("div");
     const text_area = document.createElement("textarea");
@@ -361,10 +359,8 @@ describe("Target platform", () => {
     submit_button.dataset.submitShortcut = "";
     const send_button = document.createElement("button");
     send_button.dataset.sendShortcut = "";
-    const model_selection_section = document.createElement("section");
-    model_selection_section.id = model_selection_section_id;
     form.append(text_area, submit_button);
-    document.body.append(form, send_button, model_selection_section);
+    document.body.append(form, send_button);
     const clicks = { submit: 0, send: 0 };
     submit_button.addEventListener("click", () => (clicks.submit += 1));
     send_button.addEventListener("click", () => (clicks.send += 1));
@@ -373,23 +369,20 @@ describe("Target platform", () => {
       clicks.submit = 0;
       clicks.send = 0;
       window.localStorage.clear();
-      model_selection_section.hidden = true;
       press_key(text_area, { key: "Enter", [modifier]: true });
       press_key(document.body, { key: "Enter", [modifier]: true });
       press_key(document, { key: "F", shiftKey: true, [modifier]: true });
       const log_export_opened = is_log_export_overlay_open();
       press_key(document, { key: "Escape" });
       const log_export_closed_again = !is_log_export_overlay_open();
-      press_key(document, { key: "L", code: "KeyL", shiftKey: true, [modifier]: true });
       return {
         submit_in_text_area: clicks.submit === 1,
         send_from_anywhere: clicks.send === 1,
         log_export_opens: log_export_opened && log_export_closed_again,
-        model_selection_toggles: !model_selection_section.hidden,
       };
     };
 
-    const works = { submit_in_text_area: true, send_from_anywhere: true, log_export_opens: true, model_selection_toggles: true };
+    const works = { submit_in_text_area: true, send_from_anywhere: true, log_export_opens: true };
     expect({ ctrl: outcome_with("ctrlKey"), cmd: outcome_with("metaKey") }).toEqual({ ctrl: works, cmd: works });
   });
 });

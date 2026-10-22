@@ -11,18 +11,15 @@ import { build_restore_backup_control } from "../backup/restore_backup_control";
 import { is_any_personal_data_stored } from "../backup/personal_data_check";
 import { determine_initial_route } from "../initial_route";
 import { current_UI_strings } from "../localisation/current_UI_strings";
-import { model_selection_section_id } from "../model_selection_hotkey";
 import { otis_client_version_VQXZKJ } from "../otis_version/otis_client_version";
 import { preload_then_enter } from "../preload/asset_preloading";
 import {
   read_cache_selection,
-  read_model_selection_revealed,
-  read_selected_otis_model,
-  read_selected_reasoning_effort,
+  read_default_conversation_settings,
   read_stored_api_key,
   write_cache_selection,
-  write_selected_otis_model,
-  write_selected_reasoning_effort,
+  write_default_otis_model,
+  write_default_reasoning_effort,
   type Cache_selection,
 } from "../storage/technical_config_storage";
 import { create_API_key_field } from "./API_key_field";
@@ -73,9 +70,11 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
     write_cache_selection(cache_select.value as Cache_selection);
   });
 
+  // The default conversation settings, an expert section: what a new conversation starts with.
   const model_section = document.createElement("section");
-  model_section.id = model_selection_section_id;
-  model_section.hidden = !read_model_selection_revealed();
+  model_section.id = "default_conversation_settings_section";
+  model_section.className = "expert";
+  const default_settings = read_default_conversation_settings();
 
   const model_heading = document.createElement("h2");
   model_heading.textContent = text.technical_config.model_heading;
@@ -91,10 +90,10 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
     option_element.textContent = model_id;
     otis_model_select.append(option_element);
   }
-  otis_model_select.value = read_selected_otis_model();
+  otis_model_select.value = default_settings.model;
   model_label.append(otis_model_select);
   otis_model_select.addEventListener("change", () => {
-    write_selected_otis_model(otis_model_select.value as Online_model_id);
+    write_default_otis_model(otis_model_select.value as Online_model_id);
   });
 
   const effort_label = document.createElement("label");
@@ -108,10 +107,10 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
     option_element.textContent = effort;
     reasoning_effort_select.append(option_element);
   }
-  reasoning_effort_select.value = read_selected_reasoning_effort();
+  reasoning_effort_select.value = default_settings.reasoning_effort;
   effort_label.append(reasoning_effort_select);
   reasoning_effort_select.addEventListener("change", () => {
-    write_selected_reasoning_effort(reasoning_effort_select.value as Otis_reasoning_effort);
+    write_default_reasoning_effort(reasoning_effort_select.value as Otis_reasoning_effort);
   });
 
   model_section.append(model_heading, model_label, effort_label);

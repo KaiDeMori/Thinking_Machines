@@ -46,7 +46,6 @@ import {
 import {
   cache_enabled_storage_key,
   cache_TTL_storage_key,
-  model_selection_revealed_storage_key,
   otis_model_storage_key,
   otis_reasoning_effort_storage_key,
 } from "../storage/technical_config_storage";
@@ -72,7 +71,6 @@ const otis_1_technical_configuration_keys: ReadonlyArray<readonly [string, strin
   ["thinking_machines.cache_TTL", cache_TTL_storage_key],
   ["thinking_machines.otis_model", otis_model_storage_key],
   ["thinking_machines.otis_reasoning_effort", otis_reasoning_effort_storage_key],
-  ["thinking_machines.model_selection_revealed", model_selection_revealed_storage_key],
 ];
 
 // The theme id the first Otis 1 upload wrote, and the id it was renamed to in the second.
@@ -352,7 +350,7 @@ function convert_conversations(
         record.conversation_opening,
         join_field_path(path, "conversation_opening"),
       ) as unknown as Message_param,
-      // Otis 1 stored no model on a conversation; the restore hands in the app's selected model at the time of the restore.
+      // Otis 1 stored no model on a conversation; the restore hands in the default conversation settings' model at the time of the restore.
       settings,
       turns,
       ...(title === undefined ? {} : { title }),

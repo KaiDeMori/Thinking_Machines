@@ -356,10 +356,10 @@ function page_of_route_is_shown(route: Route, mount_point: HTMLElement): boolean
     case "API_key":
       return mount_point.querySelector("h1")?.textContent === UI_text().API_key.page_heading;
     case "technical_config":
-      // The API key page holds the same API key field, so the hidden Model section, the technical configuration's alone, tells the two apart.
+      // The API key page holds the same API key field, so the Model section, the technical configuration's alone, tells the two apart.
       return (
         mount_point.querySelector("#anthropic_api_key_input") !== null &&
-        mount_point.querySelector("#model_selection_section") !== null
+        mount_point.querySelector("#default_conversation_settings_section") !== null
       );
     case "first_startup_question":
       return Array.from(mount_point.querySelectorAll("button")).some(

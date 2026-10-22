@@ -34,7 +34,7 @@ import { create_turn_write_set } from "./turn_write_set";
 import {
   read_cache_enabled,
   read_cache_TTL,
-  read_selected_reasoning_effort,
+  read_default_conversation_settings,
   resolve_stored_otis_model,
 } from "../storage/technical_config_storage";
 import { read_language } from "../storage/preference_store";
@@ -141,7 +141,7 @@ async function run_conversation_turn(parts: {
 
     // One resolution and one read per turn: the log line, the diagnostics entry, and the request must describe the same values even if the app's selection changes while the turn runs. The model is the conversation's, from its settings, and every request inside the turn runs on it; the effort is still the app's selection.
     const conversation_model = resolve_stored_otis_model(conversation.settings.model);
-    const selected_effort = read_selected_reasoning_effort();
+    const selected_effort = read_default_conversation_settings().reasoning_effort;
 
     turn_log.log(
       `turn start — intent=${parts.intent.intent_id} model=${conversation_model} effort=${selected_effort} thinking=${otis_thinking_type}`,

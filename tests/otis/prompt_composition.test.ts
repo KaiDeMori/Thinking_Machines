@@ -66,8 +66,8 @@ import { create_conversation, type Stored_turn } from "@src/storage/conversation
 import { commit_conversation_turn } from "@src/storage/conversation_turn_commit";
 import { write_language } from "@src/storage/preference_store";
 import {
-  write_selected_otis_model,
-  write_selected_reasoning_effort,
+  write_default_otis_model,
+  write_default_reasoning_effort,
   write_stored_api_key,
 } from "@src/storage/technical_config_storage";
 import { fixed_action_slot } from "@src/ui/fixed_actions";
@@ -1095,7 +1095,7 @@ describe("Flow streaming — a tools concern", () => {
 
   test("The dispatch of the custom `web_fetch` calls `fetch_web_page`, which makes one `call_model` request with the turn's API key, the fetch request: on the model of the conversation, handed in beside the API key, not on the Otis model selection, with the native `web_fetch` as its one tool, a text that asks for the page and holds the URL on a line of its own, and its own output cap, `fetch_web_page_max_tokens`", async () => {
     // The selection stands on the default and the conversation holds another model, so a request that reads the selection shows.
-    write_selected_otis_model(otis_model);
+    write_default_otis_model(otis_model);
     queue_answers(answer_fetched(fetch_result_block()));
     await call_web_fetch(page_URL);
     const body = sent_message_body();
@@ -1123,7 +1123,7 @@ describe("Flow streaming — a tools concern", () => {
   test("The fetch request thinks as the conversation turn does: it sends the thinking configuration of `otis_thinking_type` and the selected reasoning effort", async () => {
     const selected_effort =
       selectable_reasoning_efforts.find((effort) => effort !== otis_reasoning_effort) ?? otis_reasoning_effort;
-    write_selected_reasoning_effort(selected_effort);
+    write_default_reasoning_effort(selected_effort);
     await run_conversation_turn([answer_message()]);
     queue_answers(answer_fetched(fetch_result_block()));
     await call_web_fetch(page_URL);

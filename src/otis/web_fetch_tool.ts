@@ -2,7 +2,7 @@ import type { Text_tool_result } from "../anthropic/anthropic_client_seam";
 import { otis_thinking_type, type Online_model_id } from "../anthropic/anthropic_models";
 import type { Message_param, Tool, Tool_use_block, Web_fetch_tool_result_block } from "../anthropic/anthropic_types";
 import { call_model } from "../anthropic/call_model";
-import { read_selected_reasoning_effort } from "../storage/technical_config_storage";
+import { read_default_conversation_settings } from "../storage/technical_config_storage";
 import type { Tool_bundle } from "./tool_composition";
 
 export const web_fetch_tool_name = "web_fetch";
@@ -103,7 +103,7 @@ export async function fetch_web_page(
   const outcome = await call_model(api_key, {
     model,
     online: "web_fetch",
-    effort: read_selected_reasoning_effort(),
+    effort: read_default_conversation_settings().reasoning_effort,
     thinking: otis_thinking_type,
     max_tokens: fetch_web_page_max_tokens,
     instruction: fetch_web_page_instruction,

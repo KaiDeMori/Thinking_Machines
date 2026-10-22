@@ -87,7 +87,7 @@ import {
   read_stored_api_key,
   write_cache_enabled,
   write_cache_TTL,
-  write_selected_otis_model,
+  write_default_otis_model,
   write_stored_api_key,
   type Cache_TTL,
 } from "@src/storage/technical_config_storage";
@@ -657,7 +657,7 @@ describe("Models", () => {
     "Every call on the model of the conversation (the conversation turn, each `ruse_generator` step) runs on the model the conversation holds, not on the Otis model selection, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap",
     async (call_site, send_requests) => {
       // The selection stands on the default and the conversation holds another model, so a call that reads the selection shows.
-      write_selected_otis_model(otis_model);
+      write_default_otis_model(otis_model);
       const requests = await send_requests();
       expect({ call_site, requests_seen: requests.length > 0 }).toEqual({ call_site, requests_seen: true });
       expect({ call_site, requests }).toMatchObject({
@@ -672,7 +672,7 @@ describe("Models", () => {
   );
 
   test("Meet-Otis reads the Otis model selection fresh when it starts, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap", async () => {
-    write_selected_otis_model(alternative_model);
+    write_default_otis_model(alternative_model);
     write_stored_api_key(person_API_key);
     await send_meet_otis_message();
     expect(sent_message_body()).toMatchObject({
@@ -1549,7 +1549,7 @@ describe("API key and cost", () => {
   ])(
     "The connection test resolves into a `Connection_test_outcome`: `connection_ok` when the catalog holds the selected Otis model and `auxiliary_model`, `models_missing` with the exact `missing_model_ids` when either is not present, `invalid_api_key` on HTTP 401, and `request_failed` on any other HTTP failure",
     async (scripted_answer, answer, expected_outcome) => {
-      write_selected_otis_model(alternative_model);
+      write_default_otis_model(alternative_model);
       queue_answers(answer);
       expect({ scripted_answer, outcome: await verify_api_key_connection(person_API_key) }).toMatchObject({
         scripted_answer,
