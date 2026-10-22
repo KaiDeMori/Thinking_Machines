@@ -59,6 +59,14 @@ When a vaulted value is present and cannot be read, the application halts, write
 
 One exchange between the person and Otis, started from an intent button: the record, the store, the page.
 
+## Conversation settings
+
+The values a conversation runs with, `Conversation_settings`, a required field of the stored conversation, `settings`: today the model id, `model`. They are chosen while the conversation has no turns, through the model control in the prompt box, and fixed from the first turn on; the conversation session is their one writer. The stored model id is resolved where it is read (`resolve_stored_otis_model`): a selectable id as it is, any other string as the default's model, so a retired model never halts the conversation that used it. The conversation turn and every request made inside it, the fetch request of the custom `web_fetch`, the `web_page` kind of flow streaming and the ruse_generator's steps, run on the conversation's model.
+
+## Default conversation settings
+
+What a new conversation starts with, per install: the model and the reasoning effort, `Default_conversation_settings`, read by `read_default_conversation_settings` in `src/storage/technical_config_storage.ts`. The first default is the constants `otis_model` and `otis_reasoning_effort`; the Model section of the technical configuration, an expert element, changes the stored default from there, one key at a time. A new conversation copies the default's model into its own settings. Meet-Otis and the connection test run on the default, since they have no conversation. The reasoning effort is the default's for every call; it is not yet a conversation's own.
+
 ## Intent
 
 One of the buttons on the conversation start page, `intent_id`. It sets the initial direction of a conversation; the topic drifts freely.
@@ -101,7 +109,7 @@ A thinking visual with its own engine and its own settings type. The cloud world
 
 ## Settings
 
-The flat object of a world's engine values, its own type per world: look and motion, no identity, no pace.
+The flat object of values a thing runs with, its own type per thing: a world's engine values, look and motion, no identity, no pace (`Meadow_settings`, `Cloud_settings`); a conversation's model (`Conversation_settings`, Conversation settings).
 
 ## Style
 
