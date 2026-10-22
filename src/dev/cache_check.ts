@@ -1,7 +1,6 @@
 import type { Message } from "../anthropic/anthropic_types";
 import type { Stored_conversation } from "../storage/conversation_store";
-import { read_cache_TTL, type Cache_TTL } from "../storage/technical_config_storage";
-import { cache_TTL_milliseconds } from "../ui/cache_clock";
+import { cache_TTL_milliseconds, read_cache_TTL, type Cache_TTL } from "../storage/technical_config_storage";
 import { read_last_keep_warm } from "../otis/cache_keep_warm";
 
 /**

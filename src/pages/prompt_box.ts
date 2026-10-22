@@ -99,16 +99,17 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
   });
   apply_cache_switch_label();
 
-  // The keep-warm switch, an expert element after the clock, tells the cache keeper to keep the cache warm while the person thinks, within its cap; the sign beside it says so while it does.
-  const keep_warm_switch = create_keep_warm_switch({
-    get_conversation_id: () => get_session()?.get_conversation_id() ?? null,
-    label: text.prompt_box.keep_warm_label,
-    title: text.prompt_box.keep_warm_title,
-  });
+  // The keep-warm switch, an expert element after the clock, switches the keep-warm of this conversation on and off, within its cap; the sign beside it shows while the keep-warm runs, and follows the switch at once.
   const keep_warm_sign = create_keep_warm_sign(
     () => get_session()?.get_conversation_id() ?? null,
     text.prompt_box.keep_warm_sign_title,
   );
+  const keep_warm_switch = create_keep_warm_switch({
+    get_conversation_id: () => get_session()?.get_conversation_id() ?? null,
+    label: text.prompt_box.keep_warm_label,
+    title: text.prompt_box.keep_warm_title,
+    on_change: () => keep_warm_sign.reflect(),
+  });
 
   // The model control, an expert element at the end of the row: a dropdown while the conversation has no turns, a label after. The clock, "auto" and the sign keep their room while hidden (`prompt_box.css`), so it never moves.
   const model_control = create_model_control({
@@ -123,7 +124,7 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
     cache_switch,
     cache_clock.element,
     keep_warm_switch.element,
-    keep_warm_sign,
+    keep_warm_sign.element,
     model_control.element,
     size_toggle_button,
   );

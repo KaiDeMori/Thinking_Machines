@@ -1,16 +1,17 @@
-import { is_kept_warm, note_kept_warm_send, set_kept_warm } from "../otis/cache_keeper";
+import { is_kept_warm, note_kept_warm_send, set_kept_warm } from "../otis/cache_keep_warm";
 import { read_last_send } from "../otis/last_send";
 
 /**
- * The keep-warm switch, an expert element beside the cache clock: the checkbox that tells the
- * cache keeper (`cache_keeper.ts`) to keep this conversation warm. The keeper does the keeping;
- * the switch shows its state and is hidden with the clock, while there is nothing to keep warm.
+ * The keep-warm switch, an expert element beside the cache clock: the checkbox that switches the
+ * keep-warm of this conversation on and off (`cache_keep_warm.ts`). The keep-warm does the
+ * keeping; the switch shows its state and is hidden with the clock, while there is nothing to
+ * keep warm.
  */
 const tick_milliseconds = 10_000;
 
 export interface Keep_warm_switch {
   element: HTMLElement;
-  // A real send restarts the keeper's cap for this conversation.
+  // A real send restarts the keep-warm's cap for this conversation.
   note_send(): void;
 }
 
@@ -18,6 +19,8 @@ export function create_keep_warm_switch(config: {
   get_conversation_id: () => string | null;
   label: string;
   title: string;
+  // Called right after a click switched the keep-warm, so what shows its state can follow at once.
+  on_change?: () => void;
 }): Keep_warm_switch {
   const keep_warm_label = document.createElement("label");
   keep_warm_label.className = "expert cache-keep-warm";
@@ -36,6 +39,7 @@ export function create_keep_warm_switch(config: {
       return;
     }
     set_kept_warm(conversation_id, keep_warm_checkbox.checked);
+    config.on_change?.();
   });
 
   async function reflect(): Promise<void> {
@@ -45,7 +49,7 @@ export function create_keep_warm_switch(config: {
     keep_warm_checkbox.checked = conversation_id ? is_kept_warm(conversation_id) : false;
   }
 
-  // Every tick while the switch is on a page, so a switch-off by the keeper shows; the tick stops itself once the element is gone.
+  // Every tick while the switch is on a page, so a switch-off at the cap shows; the tick stops itself once the element is gone.
   const ticker = setInterval(() => {
     if (!keep_warm_label.isConnected) {
       clearInterval(ticker);

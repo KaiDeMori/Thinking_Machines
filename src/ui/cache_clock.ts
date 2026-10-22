@@ -1,5 +1,5 @@
 import { read_last_send } from "../otis/last_send";
-import type { Cache_TTL } from "../storage/technical_config_storage";
+import { cache_TTL_milliseconds } from "../storage/technical_config_storage";
 
 /**
  * The cache clock, an expert element: how much of the cache TTL is left since the conversation's
@@ -28,11 +28,6 @@ export interface Cache_clock {
 const minute_milliseconds = 60_000;
 // The tick: the faces move this often, gliding to each new position over the tick's length (`--cache-clock-tick` in the stylesheet); the minutes they show change only once a minute.
 const tick_milliseconds = 10_000;
-
-export const cache_TTL_milliseconds: Record<Cache_TTL, number> = {
-  "5m": 5 * minute_milliseconds,
-  "1h": 60 * minute_milliseconds,
-};
 
 export function create_cache_clock(get_conversation_id: () => string | null, face: Cache_clock_face): Cache_clock {
   const element = document.createElement("span");

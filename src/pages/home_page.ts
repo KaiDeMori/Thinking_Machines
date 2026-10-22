@@ -142,7 +142,7 @@ function build_shelf_row(conversation: Stored_conversation, context: Shelf_row_c
   clock_cell.className = "home-shelf__clock";
   clock_cell.append(
     cache_clock.element,
-    create_keep_warm_sign(() => conversation.conversation_id, text.prompt_box.keep_warm_sign_title),
+    create_keep_warm_sign(() => conversation.conversation_id, text.prompt_box.keep_warm_sign_title).element,
   );
   entry_button.append(date, title_element, clock_cell);
   entry_button.addEventListener("click", () => {

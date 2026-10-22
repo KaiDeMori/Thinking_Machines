@@ -99,6 +99,12 @@ export function write_cache_selection(selection: Cache_selection): void {
   write_cache_TTL(selection);
 }
 
+// The length of each cache TTL: what the cache clock counts against, and what the keep-warm's buffer is measured from.
+export const cache_TTL_milliseconds: Record<Cache_TTL, number> = {
+  "5m": 5 * 60_000,
+  "1h": 60 * 60_000,
+};
+
 export const otis_model_storage_key: Prefixed_storage_identifier = "otis_dio_otis_model";
 export const otis_reasoning_effort_storage_key: Prefixed_storage_identifier = "otis_dio_otis_reasoning_effort";
 
