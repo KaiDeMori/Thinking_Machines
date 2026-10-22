@@ -828,7 +828,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("On Language, the language control is the one `build_language_control` builds, with the button of the interface language marked", () => {
+  test("On Language, the language control is the one `build_language_control` builds, with the button of the current interface language marked", () => {
     // The page is rendered on its own, once for each way the interface language resolves: from the language preference, which comes before the per-install language, from the per-install language, and English while neither is stored. The mark is the selected state.
     const control_on_language_with = (write_stored_state: () => void): { control: string[]; marked: (string | null)[] } => {
       localStorage.clear();
@@ -864,7 +864,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("A choice on Language writes the language preference, `otis_dio_language`, and opens the page again, so the router applies the document language and the heading and the fixed actions show in the chosen language at once", async () => {
+  test("A choice on Language writes the language preference, `otis_dio_language`, and opens the page again. The router then applies the document language, so the heading and the fixed actions show in the chosen language at once", async () => {
     // Language is reached through the Configuration hub, once the app is set up. It is entered through the router, which mounts its fixed actions, and each choice is made on the page the choice before it left, from English on; the language preference is read under the name the behaviour gives it.
     become_onboarded_install();
     const { mount_point, navigate } = start_router();
@@ -1047,7 +1047,7 @@ describe("The pages and the router", () => {
     expect(notices).toEqual({ english: notice_in("english"), deutsch: notice_in("deutsch"), espanol: notice_in("espanol") });
   });
 
-  test('The notice holds one button, the forward step "Now" ("Jetzt", "Ahora"), and no other fixed action', async () => {
+  test('The notice has one button, the forward step "Now" ("Jetzt", "Ahora"), and no other fixed action', async () => {
     capture_the_downloads();
     const versions = await store_before_a_raise();
     const actions: Partial<Record<Locale_id, unknown>> = {};
@@ -1101,7 +1101,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("`determine_initial_route` decides the entry: no API key and no per-install language stored, the language page; no API key stored, the API key page; no personal data stored, the question page; the onboarding completion flag not set, onboarding at the saved resume step or at the appearance step; an active conversation stored, that conversation; otherwise Home", async () => {
+  test("`determine_initial_route` decides the entry: no API key and no per-install language stored, the language page; no API key stored, the API key page; no personal data stored, the question page; the onboarding completion flag not set, onboarding at the saved resume step or at the appearance step if none is saved; an active conversation stored, that conversation; otherwise Home", async () => {
     // Each start finds only the state written for it, through the stores. Each state meets one rule with the rules before it out of the way, and the second and the fourth show that the two rules on a missing API key come before the rules after them. The saved resume step is a step other than the appearance step, so the entry shows which of the two it is.
     const entry_of_a_start_with = async (write_stored_state: () => void | Promise<void>): Promise<Route> => {
       globalThis.indexedDB = new IDBFactory();
@@ -1179,7 +1179,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("In `determine_initial_route`, the check is `is_any_personal_data_stored`; a failed check counts as personal data stored", async () => {
+  test("In `determine_initial_route`, the check for stored personal data is `is_any_personal_data_stored`. A failed check counts as personal data stored", async () => {
     // A browser with the API key and nothing else stored, where the real check would find no personal data; each start's check answers what the test installs. Past the question page, such a start enters onboarding at the appearance step.
     store_API_key();
     const check = vi.mocked(is_any_personal_data_stored);
@@ -1198,7 +1198,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("The language page, the first page of a fresh browser, holds the language control, one button per interface language, each labelled in its own language, and nothing else: no heading, no fixed actions", async () => {
+  test("The language page, the first page of a fresh browser, has the language control, with one button per interface language, each labelled in its own language, and nothing else: no heading, no fixed actions", async () => {
     const met_at_the_start = async (): Promise<{ page: unknown[]; fixed_actions: string[] }> => {
       const { mount_point, navigate } = start_router();
       navigate(await determine_initial_route());
@@ -1260,7 +1260,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("A stored per-install language that names no locale counts as none", async () => {
+  test("A stored per-install language that matches no locale counts as not stored", async () => {
     // The per-install language is written under the name the behaviour gives it. A locale's endonym where its id belongs and an empty value name no locale.
     const entry_of_a_start_with = async (stored_per_install_language: string | null): Promise<Route> => {
       localStorage.clear();
@@ -1281,7 +1281,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test('The API key page, on a fresh browser the page after the language page, holds the heading "Your API key", the API key field and its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions', async () => {
+  test('The API key page, which on a fresh browser is the page after the language page, has the heading "Your API key" and the API key field with its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions', async () => {
     const met_at_the_start = async (): Promise<{ page: string[][]; fixed_actions: string[] }> => {
       const { mount_point, navigate } = start_router();
       navigate(await determine_initial_route());
@@ -1318,7 +1318,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("On the API key page, the API key field and connection test are the technical configuration's, one control both pages compose (`create_API_key_field`)", async () => {
+  test("On the API key page, the field and the test are shared with the technical configuration: both pages compose one control (`create_API_key_field`)", async () => {
     const OpenAI_API_key = "sk-proj-" + "x".repeat(fake_API_key_length - "sk-proj-".length);
     // Each way a connection test can fail; a test that passes moves the page on, and where each page moves on to is a behaviour of its own.
     const failed_connection_tests: Connection_test_outcome[] = [
@@ -1354,7 +1354,7 @@ describe("The pages and the router", () => {
     expect(on_the_API_key_page).toEqual(on_the_technical_configuration);
   });
 
-  test("A start after a confirmed-invalid API key was removed enters the API key page as well, after the language page while no per-install language is stored, and the page shows the removal notice under the empty field", async () => {
+  test("A start after a confirmed-invalid API key was removed also enters the API key page. If no per-install language is stored, the language page comes first. The page shows the removal notice under the empty field", async () => {
     // Each start finds what the removal of a confirmed-invalid API key leaves, no API key stored and the removal flag set, and the per-install language given, if any.
     const start_after_the_removal = async (
       per_install_language?: Locale_id,
@@ -1472,7 +1472,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test('"I\'m new here" writes the language preference, `otis_dio_language`, from the per-install language, or English while none is stored, and enters onboarding at the appearance step; "I have a backup" opens the restore page', async () => {
+  test('"I\'m new here" writes the language preference, `otis_dio_language`, from the per-install language (English while none is stored) and enters onboarding at the appearance step. "I have a backup" opens the restore page', async () => {
     // Each button is pressed on the question page of a start of its own: the question page comes after the API key page, so an API key that passed the connection test is stored, and the per-install language given, if any. The page is rendered on its own, without the router, so that every navigation it asks for is recorded and none of them is carried out; the language preference is read under the name the behaviour gives it.
     const after_pressing = async (
       button: "new_here" | "has_backup",
@@ -1522,7 +1522,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test('The restore page holds the heading "Restore a backup", the restore control the technical configuration and Backup and restore compose (`build_restore_backup_control`), and beneath it one inline button, "Back", to the question page; no fixed actions', async () => {
+  test('The restore page has the heading "Restore a backup", the restore control, and beneath it one inline button, "Back", to the question page. The restore control is the one that the technical configuration and Backup and restore also compose (`build_restore_backup_control`). The page has no fixed actions', async () => {
     // The restore page comes after the API key page, so an API key that passed the connection test is stored.
     store_API_key();
     const { mount_point, navigate } = start_router();
@@ -1592,7 +1592,7 @@ describe("Fixed actions and inline controls", () => {
     });
   });
 
-  test('"Now" is disabled once pressed', async () => {
+  test('Once pressed, "Now" is disabled', async () => {
     capture_the_downloads();
     const check = start_the_check(create_mount_point(), await store_before_a_raise());
     const now = await until_the_update_notice_is_shown();
