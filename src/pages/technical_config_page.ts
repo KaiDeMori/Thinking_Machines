@@ -45,10 +45,13 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
     else navigate({ name: "config_hub" });
   });
 
+  // The caching setting, an expert element: its third option, no caching, makes every send cost more.
   const caching_heading = document.createElement("h2");
+  caching_heading.className = "expert";
   caching_heading.textContent = text.technical_config.caching_heading;
 
   const cache_label = document.createElement("label");
+  cache_label.className = "expert";
   cache_label.textContent = text.technical_config.cache_label;
 
   const cache_select = document.createElement("select");
@@ -101,7 +104,8 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
 
   const reasoning_effort_select = document.createElement("select");
   reasoning_effort_select.id = "reasoning_effort_select";
-  for (const effort of selectable_reasoning_efforts) {
+  // Highest first, so the list reads the way the words do: max at the top, low at the bottom.
+  for (const effort of [...selectable_reasoning_efforts].reverse()) {
     const option_element = document.createElement("option");
     option_element.value = effort;
     option_element.textContent = effort;
