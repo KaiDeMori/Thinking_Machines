@@ -654,7 +654,7 @@ describe("Models", () => {
       async () => (await run_ruse_flow_recording(alternative_model)).map(build_call_model_request),
     ],
   ])(
-    "Every call on the model of the conversation (the conversation turn, each `ruse_generator` step) runs on the model the conversation holds, not on the Otis model selection, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap",
+    "Every call on the model of the conversation (the conversation turn, each `ruse_generator` step) runs on the model the conversation holds, not on the default's model, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap",
     async (call_site, send_requests) => {
       // The selection stands on the default and the conversation holds another model, so a call that reads the selection shows.
       write_default_otis_model(otis_model);
@@ -671,7 +671,7 @@ describe("Models", () => {
     },
   );
 
-  test("Meet-Otis reads the Otis model selection fresh when it starts, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap", async () => {
+  test("Meet-Otis reads the default conversation settings fresh when it starts, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap", async () => {
     write_default_otis_model(alternative_model);
     write_stored_api_key(person_API_key);
     await send_meet_otis_message();
@@ -1547,7 +1547,7 @@ describe("API key and cost", () => {
     ["HTTP 403", answer_error(403), { status: "request_failed" }],
     ["HTTP 500", answer_error(500), { status: "request_failed" }],
   ])(
-    "The connection test resolves into a `Connection_test_outcome`: `connection_ok` when the catalog holds the selected Otis model and `auxiliary_model`, `models_missing` with the exact `missing_model_ids` when either is not present, `invalid_api_key` on HTTP 401, and `request_failed` on any other HTTP failure",
+    "The connection test resolves into a `Connection_test_outcome`: `connection_ok` when the catalog holds the default's model and `auxiliary_model`, `models_missing` with the exact `missing_model_ids` when either is not present, `invalid_api_key` on HTTP 401, and `request_failed` on any other HTTP failure",
     async (scripted_answer, answer, expected_outcome) => {
       write_default_otis_model(alternative_model);
       queue_answers(answer);

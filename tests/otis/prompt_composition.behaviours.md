@@ -45,7 +45,7 @@ The behaviours below are the ones `documentation/otis/prompt_composition.md` sta
 ### The custom `web_fetch`
 
 - The custom `web_fetch` is strict and takes one input, `url`.
-- The dispatch of the custom `web_fetch` calls `fetch_web_page`, which makes one `call_model` request with the turn's API key, the fetch request: on the selected Otis model, with the native `web_fetch` as its one tool, a text that asks for the page and holds the URL on a line of its own, and its own output cap, `fetch_web_page_max_tokens`.
+- The dispatch of the custom `web_fetch` calls `fetch_web_page`, which makes one `call_model` request with the turn's API key, the fetch request: on the model of the conversation, handed in beside the API key, not on the default's, with the native `web_fetch` as its one tool, a text that asks for the page and holds the URL on a line of its own, and its own output cap, `fetch_web_page_max_tokens`.
 - The fetch request thinks as the conversation turn does: it sends the thinking configuration of `otis_thinking_type` and the selected reasoning effort.
 - `fetch_web_page` makes the fetch request for a URL that stands verbatim in the conversation so far, in the text of a user message or in a tool result, a native tool's result in the response that holds the call among them.
 - For a URL that stands only in Otis's own text, or nowhere, no request is made, and the result is the one sentence `That URL is not in the conversation.`, as an error.

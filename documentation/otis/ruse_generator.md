@@ -12,7 +12,7 @@ Otis calls `ruse_generator` with its one input, `correct_statement`; the tool is
 
 Source folders: `src/otis/`, `src/anthropic/`.
 
-The dispatch guards the input first: a blank `correct_statement` resolves to the state `input_statement_empty` and runs no step. Otherwise `run_ruse_generator_flow` runs the steps in order, each one `call_model` request with a structured output format, on the selected Otis model read at each attempt, with `otis_thinking_type` and `otis_model_max_tokens`, at effort `high`:
+The dispatch guards the input first: a blank `correct_statement` resolves to the state `input_statement_empty` and runs no step. Otherwise `run_ruse_generator_flow` runs the steps in order, each one `call_model` request with a structured output format, on the conversation's model, handed in by the turn (`Terminology.md`, Conversation settings), with `otis_thinking_type` and `otis_model_max_tokens`, at effort `high`:
 
 1. `audit_input`, online: is the statement entirely true? The reply's web search and web fetch result blocks are harvested as the sources, title and URL, without duplicates and without a source whose URL is empty; a fetched page without a title is listed under its URL.
 2. `manipulate`, offline: rewrite the statement with exactly one fact altered, keep the other details, restructuring allowed, and name the altered fact. The result is `faulty_statement` and `altered_fact`.

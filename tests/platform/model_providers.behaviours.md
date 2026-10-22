@@ -18,7 +18,8 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 
 ## Models
 
-- Every call on the Otis model (the conversation turn, meet-Otis, each `ruse_generator` step) reads the Otis model selection fresh when it starts, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap.
+- Every call on the model of the conversation (the conversation turn, each `ruse_generator` step) runs on the model the conversation holds, not on the default's model, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap.
+- Meet-Otis reads the default conversation settings fresh when it starts, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap.
 - The side-calls and the sort proposal use `auxiliary_model`.
 - The model ids are a typed union rather than bare strings: `Online_model_id` for the tier that carries online tools, `Auxiliary_model_id` for the tier that does not.
 - A call that needs online tools cannot be handed a model that does not support them.
@@ -101,7 +102,7 @@ The behaviours below are the ones `documentation/platform/model_providers.md` st
 - The API key lives in localStorage, `otis_dio_anthropic_api_key`.
 - The API key is per-install.
 - On every change, `check_API_key_input` sorts the trimmed content into `empty`, `leading_part_of_prefix`, `OpenAI_API_key`, `not_Anthropic_API_key`, or `well_formed`.
-- The connection test resolves into a `Connection_test_outcome`: `connection_ok` when the catalog holds the selected Otis model and `auxiliary_model`, `models_missing` with the exact `missing_model_ids` when either is not present, `invalid_api_key` on HTTP 401, and `request_failed` on any other HTTP failure.
+- The connection test resolves into a `Connection_test_outcome`: `connection_ok` when the catalog holds the default's model and `auxiliary_model`, `models_missing` with the exact `missing_model_ids` when either is not present, `invalid_api_key` on HTTP 401, and `request_failed` on any other HTTP failure.
 - A confirmed-invalid API key is removed by `request_otis_reply`, by the message creator inside `run_otis_tool_turn`, and by `call_model`.
 - On HTTP 401, and only while the stored entry holds the API key the failed request was made with, `remove_confirmed_invalid_API_key` removes the entry with `clear_stored_api_key` and shows the native alert `technical_config.API_key_removed_alert` in the interface language; every other failure, HTTP 403 included, removes nothing: the stored API key stays in place.
 - The same removal that clears the stored entry also sets the API key removal flag, `otis_dio_API_key_removal_flag`.

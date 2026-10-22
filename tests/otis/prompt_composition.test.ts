@@ -1093,7 +1093,7 @@ describe("Flow streaming — a tools concern", () => {
     });
   });
 
-  test("The dispatch of the custom `web_fetch` calls `fetch_web_page`, which makes one `call_model` request with the turn's API key, the fetch request: on the model of the conversation, handed in beside the API key, not on the Otis model selection, with the native `web_fetch` as its one tool, a text that asks for the page and holds the URL on a line of its own, and its own output cap, `fetch_web_page_max_tokens`", async () => {
+  test("The dispatch of the custom `web_fetch` calls `fetch_web_page`, which makes one `call_model` request with the turn's API key, the fetch request: on the model of the conversation, handed in beside the API key, not on the default's, with the native `web_fetch` as its one tool, a text that asks for the page and holds the URL on a line of its own, and its own output cap, `fetch_web_page_max_tokens`", async () => {
     // The selection stands on the default and the conversation holds another model, so a request that reads the selection shows.
     write_default_otis_model(otis_model);
     queue_answers(answer_fetched(fetch_result_block()));
