@@ -10,7 +10,7 @@ import { read_usage_records } from "../storage/usage_records_store";
  * Usage, an expert page of the Configuration hub: what Otis has cost in this browser, in words,
  * from the usage records every reply leaves (`record_model_usage`) and the price table
  * (`usage_analysis.ts`). An estimate from the current prices; Anthropic's invoice is the one that
- * counts. The page reads and writes nothing.
+ * counts. The page only reads. It writes nothing.
  */
 export function render_usage_page(mount_point: HTMLElement): void {
   mount_point.replaceChildren();
