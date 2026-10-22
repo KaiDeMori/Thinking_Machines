@@ -34,8 +34,8 @@ import { create_turn_write_set } from "./turn_write_set";
 import {
   read_cache_enabled,
   read_cache_TTL,
-  read_selected_otis_model,
   read_selected_reasoning_effort,
+  resolve_stored_otis_model,
 } from "../storage/technical_config_storage";
 import { read_language } from "../storage/preference_store";
 import { language_hint_for_locale } from "../localisation/language_hint";
@@ -139,17 +139,17 @@ async function run_conversation_turn(parts: {
         ? [conversation_history_write_tool_bundle(parts.conversation_id, write_set)]
         : [];
 
-    // One read per turn: the log line, the diagnostics entry, and the request must describe the same values even if the setting changes while the turn runs.
-    const selected_model = read_selected_otis_model();
+    // One resolution and one read per turn: the log line, the diagnostics entry, and the request must describe the same values even if the app's selection changes while the turn runs. The model is the conversation's, from its settings, and every request inside the turn runs on it; the effort is still the app's selection.
+    const conversation_model = resolve_stored_otis_model(conversation.settings.model);
     const selected_effort = read_selected_reasoning_effort();
 
     turn_log.log(
-      `turn start — intent=${parts.intent.intent_id} model=${selected_model} effort=${selected_effort} thinking=${otis_thinking_type}`,
+      `turn start — intent=${parts.intent.intent_id} model=${conversation_model} effort=${selected_effort} thinking=${otis_thinking_type}`,
     );
     log_turn_start({
       label: `conversation ${parts.conversation_id}`,
       intent_id: parts.intent.intent_id,
-      model: selected_model,
+      model: conversation_model,
       reasoning_effort: selected_effort,
       thinking_type: otis_thinking_type,
       user_prompt: parts.user_prompt,
@@ -158,7 +158,7 @@ async function run_conversation_turn(parts: {
     // Computed from the sizes stored on the turns alone, against the window of the model this turn runs on; the mark rides the stored transcript like the timestamp, so it replays.
     const context_window_mark = crossed_context_window_mark(
       conversation.turns.map((turn) => turn.request_tokens),
-      context_window_tokens_by_otis_model[selected_model],
+      context_window_tokens_by_otis_model[conversation_model],
     );
     const new_user_message = compose_new_user_message(parts.user_prompt, sent_at, context_window_mark);
 
@@ -182,13 +182,13 @@ async function run_conversation_turn(parts: {
           ...otis_tool_bundles(write_set),
           conversation_history_read_tool_bundle(parts.conversation_id, write_set),
           otis_manual_tool_bundle,
-          flow_streaming_tool_bundle(parts.conversation_id, write_set, parts.api_key),
+          flow_streaming_tool_bundle(parts.conversation_id, write_set, parts.api_key, conversation_model),
           ...history_write_bundles,
-          ruse_generator_tool_bundle(parts.api_key),
-          online_coupled_realm_tool_bundle(parts.api_key),
+          ruse_generator_tool_bundle(parts.api_key, conversation_model),
+          online_coupled_realm_tool_bundle(parts.api_key, conversation_model),
           { tools: code_execution_native_tools },
         ],
-        model: selected_model,
+        model: conversation_model,
         max_tokens: otis_model_max_tokens,
         reasoning_effort: selected_effort,
         thinking_type: otis_thinking_type,

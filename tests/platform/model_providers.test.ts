@@ -499,12 +499,16 @@ function next_conversation_id(): string {
   return `conversation_${conversation_counter}`;
 }
 
-async function store_conversation(conversation_id: string, intent_id: Intent_id = "discuss"): Promise<void> {
+async function store_conversation(
+  conversation_id: string,
+  intent_id: Intent_id = "discuss",
+  model = "claude-opus-5",
+): Promise<void> {
   await create_conversation({
     conversation_id,
     intent_id,
     conversation_opening: render_conversation_opening(),
-    settings: { model: "claude-opus-5" },
+    settings: { model },
   });
 }
 
@@ -619,7 +623,7 @@ const audit_delta_verdict = {
   notes: "Clean.",
 };
 
-async function run_ruse_flow_recording(): Promise<Call_model_options[]> {
+async function run_ruse_flow_recording(model: Online_model_id): Promise<Call_model_options[]> {
   const options_seen: Call_model_options[] = [];
   const results = [audit_input_verdict, manipulation, audit_delta_verdict];
   const call = vi.fn<typeof call_model>(async (...call_arguments) => {
@@ -629,7 +633,7 @@ async function run_ruse_flow_recording(): Promise<Call_model_options[]> {
     const result = results[step_index] ?? {};
     return { status: "message_ready", message: message_of({ content: [text_block(JSON.stringify(result))] }) };
   });
-  await run_ruse_generator_flow(person_API_key, "A statement.", call);
+  await run_ruse_generator_flow(person_API_key, model, "A statement.", call);
   return options_seen;
 }
 
@@ -639,23 +643,21 @@ describe("Models", () => {
     [
       "the conversation turn",
       async () => {
-        await converse({ conversation_id: next_conversation_id() });
+        const conversation_id = next_conversation_id();
+        await store_conversation(conversation_id, "discuss", alternative_model);
+        await converse({ conversation_id });
         return [sent_message_body()];
       },
     ],
     [
-      "meet-Otis",
-      async () => {
-        write_stored_api_key(person_API_key);
-        await send_meet_otis_message();
-        return [sent_message_body()];
-      },
+      "a `ruse_generator` step",
+      async () => (await run_ruse_flow_recording(alternative_model)).map(build_call_model_request),
     ],
-    ["a `ruse_generator` step", async () => (await run_ruse_flow_recording()).map(build_call_model_request)],
   ])(
-    "Every call on the Otis model (the conversation turn, meet-Otis, each `ruse_generator` step) reads the Otis model selection fresh when it starts, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap",
+    "Every call on the model of the conversation (the conversation turn, each `ruse_generator` step) runs on the model the conversation holds, not on the Otis model selection, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap",
     async (call_site, send_requests) => {
-      write_selected_otis_model(alternative_model);
+      // The selection stands on the default and the conversation holds another model, so a call that reads the selection shows.
+      write_selected_otis_model(otis_model);
       const requests = await send_requests();
       expect({ call_site, requests_seen: requests.length > 0 }).toEqual({ call_site, requests_seen: true });
       expect({ call_site, requests }).toMatchObject({
@@ -668,6 +670,17 @@ describe("Models", () => {
       });
     },
   );
+
+  test("Meet-Otis reads the Otis model selection fresh when it starts, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap", async () => {
+    write_selected_otis_model(alternative_model);
+    write_stored_api_key(person_API_key);
+    await send_meet_otis_message();
+    expect(sent_message_body()).toMatchObject({
+      model: alternative_model,
+      max_tokens: otis_model_max_tokens,
+      thinking: { type: "adaptive", display: otis_thinking_display },
+    });
+  });
 
   test("The side-calls and the sort proposal use `auxiliary_model`", async () => {
     write_stored_api_key(person_API_key);
@@ -1172,7 +1185,7 @@ describe("Response classification", () => {
     const creator = scripted_creator([message_of(declined_message_parts)], { repeat_last: true });
     await drive_tool_loop(creator.create_message, [], unexpected_dispatch);
     const call = vi.fn<typeof call_model>(async () => ({ status: "refused" }));
-    const outcome = await run_ruse_generator_flow(person_API_key, "A statement.", call);
+    const outcome = await run_ruse_generator_flow(person_API_key, otis_model, "A statement.", call);
     expect({ tool_loop_calls: creator.calls.length, ruse_flow_calls: call.mock.calls.length, ruse_flow_outcome: outcome }).toEqual({
       tool_loop_calls: 1,
       ruse_flow_calls: 1,
@@ -1342,7 +1355,7 @@ describe("Server-side online tools", () => {
     const online_realm = { name: "online", description: "A test realm.", body: "A test body." };
     for (const realm of [undefined, online_realm]) {
       queue_answers(answer_message());
-      await run_otis_turn(run_otis_turn_options_of({ tool_bundles: [build_online_coupled_bundle([prose_realm], realm, person_API_key)] }));
+      await run_otis_turn(run_otis_turn_options_of({ tool_bundles: [build_online_coupled_bundle([prose_realm], realm, person_API_key, otis_model)] }));
     }
     expect([sent_message_body(0), sent_message_body(1)].map(online_tools_and_realm_names_of)).toEqual([
       { online_tools: [], realm_names: ["prose"] },
@@ -1393,8 +1406,8 @@ describe("Server-side online tools", () => {
     await converse({ conversation_id: next_conversation_id() });
     await send_meet_otis_message();
     queue_answers(answer_message({ content: [text_block("fetched")] }));
-    await fetch_web_page(person_API_key, page_URL, [user_message(`Please read ${page_URL}`)]);
-    const ruse_generator_requests = (await run_ruse_flow_recording()).map(build_call_model_request);
+    await fetch_web_page(person_API_key, otis_model, page_URL, [user_message(`Please read ${page_URL}`)]);
+    const ruse_generator_requests = (await run_ruse_flow_recording(otis_model)).map(build_call_model_request);
     expect({
       conversation_turn: native_tool_names_of(sent_message_body(0).tools),
       meet_otis: native_tool_names_of(sent_message_body(1).tools),

@@ -1,5 +1,6 @@
 import self_flow_source from "../../otis/self_flow.md?raw";
 import { last_own_sampling_usage, type Text_tool_result } from "../anthropic/anthropic_client_seam";
+import type { Online_model_id } from "../anthropic/anthropic_models";
 import type { Message, Message_param, Tool, Tool_use_block } from "../anthropic/anthropic_types";
 import {
   conversation_history_read_tool_name,
@@ -70,12 +71,13 @@ export const flow_mantra_tool: Tool = {
   },
 };
 
-// The result is the whole text, a blank line, and the koan, and nothing else; a text that cannot be read makes a result that says so instead. A notebook page and a conversation are read through the turn's write set, as the notebook tools and the history tools read them, so a write staged earlier in the same turn is seen. A web page is fetched with the turn's API key and the conversation so far, as the custom web_fetch fetches it.
+// The result is the whole text, a blank line, and the koan, and nothing else; a text that cannot be read makes a result that says so instead. A notebook page and a conversation are read through the turn's write set, as the notebook tools and the history tools read them, so a write staged earlier in the same turn is seen. A web page is fetched with the turn's API key, on the conversation's model, and with the conversation so far, as the custom web_fetch fetches it.
 export async function evaluate_flow_stream(
   tool_use: Tool_use_block,
   active_conversation_id: string,
   write_set: Turn_write_set,
   api_key: string,
+  model: Online_model_id,
   conversation_so_far: readonly Message_param[],
 ): Promise<Text_tool_result> {
   const input = (tool_use.input ?? {}) as Record<string, unknown>;
@@ -88,7 +90,7 @@ export async function evaluate_flow_stream(
     case "conversation":
       return flow_stream_conversation(key.trim(), tool_use, active_conversation_id, write_set);
     case "web_page":
-      return flow_stream_web_page(key.trim(), api_key, conversation_so_far);
+      return flow_stream_web_page(key.trim(), api_key, model, conversation_so_far);
     default:
       return {
         text: `There is no kind '${String(input.kind)}'. The kinds are: ${flow_stream_kinds.join(", ")}.`,
@@ -167,6 +169,7 @@ function without_frame_line(read_text: string): string {
 async function flow_stream_web_page(
   url: string,
   api_key: string,
+  model: Online_model_id,
   conversation_so_far: readonly Message_param[],
 ): Promise<Text_tool_result> {
   if (!online_realm_is_coupled()) return { text: "Online mode is off.", is_error: true };
@@ -176,7 +179,7 @@ async function flow_stream_web_page(
       is_error: true,
     };
   }
-  const page = await fetch_web_page(api_key, url, conversation_so_far);
+  const page = await fetch_web_page(api_key, model, url, conversation_so_far);
   if (page.is_error) return page;
   return { text: followed_by_koan(page.text), is_error: false };
 }
@@ -185,18 +188,19 @@ export function evaluate_flow_mantra(): Text_tool_result {
   return { text: flow_mantra_result_text, is_error: false };
 }
 
-// One bundle per turn: a notebook page and a conversation are read through the turn's write set, the active conversation is the one the turn belongs to, and a web page is fetched with the turn's API key, handed in as the ruse_generator's is, and with the conversation so far, which the tool loop hands to the dispatch; a dispatch without it reads an empty conversation, in which no URL stands.
+// One bundle per turn: a notebook page and a conversation are read through the turn's write set, the active conversation is the one the turn belongs to, and a web page is fetched with the turn's API key and on the conversation's model, both handed in as the ruse_generator's are, and with the conversation so far, which the tool loop hands to the dispatch; a dispatch without it reads an empty conversation, in which no URL stands.
 export function flow_streaming_tool_bundle(
   active_conversation_id: string,
   write_set: Turn_write_set,
   api_key: string,
+  model: Online_model_id,
 ): Tool_bundle {
   return {
     tools: [flow_stream_tool, flow_mantra_tool],
     dispatch: async (tool_use, conversation_so_far = []) =>
       tool_use.name === flow_mantra_tool_name
         ? evaluate_flow_mantra()
-        : evaluate_flow_stream(tool_use, active_conversation_id, write_set, api_key, conversation_so_far),
+        : evaluate_flow_stream(tool_use, active_conversation_id, write_set, api_key, model, conversation_so_far),
   };
 }
 

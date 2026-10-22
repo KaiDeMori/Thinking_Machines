@@ -114,6 +114,11 @@ export function read_selected_otis_model(): Online_model_id {
   return read_string_preference(otis_model_preference);
 }
 
+// The model id a conversation stores, read as a model: a selectable id as it is, any other string — a model since retired, a hand-edited value — as the app's selected model, so a stored id this build does not offer never stops a conversation.
+export function resolve_stored_otis_model(stored_model: string): Online_model_id {
+  return otis_model_preference.resolve(stored_model) ?? read_selected_otis_model();
+}
+
 export function write_selected_otis_model(model: Online_model_id): void {
   write_string_entry({ key: otis_model_storage_key, value: model });
 }

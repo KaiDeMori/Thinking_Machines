@@ -2,11 +2,11 @@ import { call_model, extract_structured_output } from "../anthropic/call_model";
 import {
   otis_model_max_tokens,
   otis_thinking_type,
+  type Online_model_id,
   type Otis_reasoning_effort,
 } from "../anthropic/anthropic_models";
 import type { Message } from "../anthropic/anthropic_types";
 import { create_logger } from "../diagnostics/otis_log";
-import { read_selected_otis_model } from "../storage/technical_config_storage";
 
 const ruse_generator_log = create_logger("ruse-generator");
 
@@ -83,10 +83,11 @@ function is_audit_input_result(value: unknown): value is Audit_input_result {
 async function attempt_audit_input(
   call: Call_model_fn,
   api_key: string,
+  model: Online_model_id,
   correct_statement: string,
 ): Promise<Step_outcome<{ sources: Ruse_source[] }>> {
   const outcome = await call(api_key, {
-    model: read_selected_otis_model(),
+    model,
     online: true,
     effort: audit_input_effort,
     thinking: otis_thinking_type,
@@ -159,10 +160,11 @@ function is_manipulate_result(value: unknown): value is Manipulate_result {
 async function attempt_manipulate(
   call: Call_model_fn,
   api_key: string,
+  model: Online_model_id,
   correct_statement: string,
 ): Promise<Step_outcome<Manipulate_result>> {
   const outcome = await call(api_key, {
-    model: read_selected_otis_model(),
+    model,
     effort: manipulate_effort,
     thinking: otis_thinking_type,
     max_tokens: otis_model_max_tokens,
@@ -237,12 +239,13 @@ function audit_delta_context(
 async function attempt_audit_delta(
   call: Call_model_fn,
   api_key: string,
+  model: Online_model_id,
   correct_statement: string,
   faulty_statement: string,
   altered_fact: string,
 ): Promise<Step_outcome<null>> {
   const outcome = await call(api_key, {
-    model: read_selected_otis_model(),
+    model,
     online: true,
     effort: audit_delta_effort,
     thinking: otis_thinking_type,
@@ -287,18 +290,19 @@ function step_failure(
 
 export async function run_ruse_generator_flow(
   api_key: string,
+  model: Online_model_id,
   correct_statement: string,
   call: Call_model_fn = call_model,
 ): Promise<Ruse_generator_outcome> {
   const audit_input_outcome = await run_step_with_retries("audit_input", () =>
-    attempt_audit_input(call, api_key, correct_statement),
+    attempt_audit_input(call, api_key, model, correct_statement),
   );
   if (audit_input_outcome.kind !== "ok") {
     return step_failure(audit_input_outcome, "input_statement_faulty");
   }
 
   const manipulate_outcome = await run_step_with_retries("manipulate", () =>
-    attempt_manipulate(call, api_key, correct_statement),
+    attempt_manipulate(call, api_key, model, correct_statement),
   );
   if (manipulate_outcome.kind !== "ok") {
     // manipulate has no verdict of its own; only a technical exhaustion or a refusal reach here.
@@ -309,7 +313,7 @@ export async function run_ruse_generator_flow(
   const { faulty_statement, altered_fact } = manipulate_outcome.value;
 
   const audit_delta_outcome = await run_step_with_retries("audit_delta", () =>
-    attempt_audit_delta(call, api_key, correct_statement, faulty_statement, altered_fact),
+    attempt_audit_delta(call, api_key, model, correct_statement, faulty_statement, altered_fact),
   );
   if (audit_delta_outcome.kind !== "ok") {
     return step_failure(audit_delta_outcome, "audit_delta_failed");

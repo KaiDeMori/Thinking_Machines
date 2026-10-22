@@ -1,5 +1,5 @@
 import type { Text_tool_result } from "../anthropic/anthropic_client_seam";
-import { enable_online_mode, web_search_native_tool } from "../anthropic/anthropic_models";
+import { enable_online_mode, web_search_native_tool, type Online_model_id } from "../anthropic/anthropic_models";
 import type { Tool, Tool_use_block } from "../anthropic/anthropic_types";
 import { create_logger } from "../diagnostics/otis_log";
 import type { Tool_bundle } from "./tool_composition";
@@ -142,15 +142,16 @@ export function split_online_realm(
   };
 }
 
-// With the online realm, one bundle holds read_realm, the native web_search, and the custom web_fetch of web_fetch_tool_bundle, whose fetch request runs with the turn's API key; its dispatch serves read_realm and web_fetch, and hands web_fetch the conversation so far for the URL guard. Without it, the bundle is the prose realms' alone.
+// With the online realm, one bundle holds read_realm, the native web_search, and the custom web_fetch of web_fetch_tool_bundle, whose fetch request runs with the turn's API key and on the conversation's model; its dispatch serves read_realm and web_fetch, and hands web_fetch the conversation so far for the URL guard. Without it, the bundle is the prose realms' alone.
 export function build_online_coupled_bundle(
   prose_realms: Realm_entry[],
   online_realm: Realm_entry | undefined,
   api_key: string,
+  model: Online_model_id,
 ): Tool_bundle {
   if (!online_realm) return build_realm_tool_bundle(prose_realms);
   const registry = [...prose_realms, online_realm];
-  const fetch_bundle = web_fetch_tool_bundle(api_key);
+  const fetch_bundle = web_fetch_tool_bundle(api_key, model);
   return {
     tools: [build_read_realm_tool(registry), web_search_native_tool, ...fetch_bundle.tools],
     dispatch: async (tool_use, conversation_so_far) =>
@@ -176,7 +177,7 @@ realm_log.log(
 // The meeting turn's realm bundle: every realm except the online realm, so a meeting carries no online tool.
 export const realm_tool_bundle: Tool_bundle = build_realm_tool_bundle(prose_realms);
 
-// The conversation turn's realm bundle, built per turn for the turn's API key: every realm, with the online realm and its tools while enable_online_mode is on.
-export function online_coupled_realm_tool_bundle(api_key: string): Tool_bundle {
-  return build_online_coupled_bundle(prose_realms, gated_online_realm, api_key);
+// The conversation turn's realm bundle, built per turn for the turn's API key and the conversation's model: every realm, with the online realm and its tools while enable_online_mode is on.
+export function online_coupled_realm_tool_bundle(api_key: string, model: Online_model_id): Tool_bundle {
+  return build_online_coupled_bundle(prose_realms, gated_online_realm, api_key, model);
 }

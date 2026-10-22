@@ -188,6 +188,7 @@ function well_formed_API_key(marker: string): string {
 }
 
 const turn_API_key = well_formed_API_key("turn");
+// The model the conversation of a test runs on when the test hands one in beside the API key: not the default `otis_model`, which the app's selection stands on while no test writes it, so a request that reads the selection shows.
 const alternative_model: Online_model_id =
   selectable_otis_model_ids.find((model_id) => model_id !== otis_model) ?? otis_model;
 
@@ -352,7 +353,7 @@ function call_web_fetch(
   url: string,
   conversation_so_far: readonly Message_param[] = conversation_with_the_URL,
 ): Promise<Tool_result_payload> {
-  return dispatch_of(web_fetch_tool_bundle(turn_API_key))(web_fetch_call(url), conversation_so_far);
+  return dispatch_of(web_fetch_tool_bundle(turn_API_key, alternative_model))(web_fetch_call(url), conversation_so_far);
 }
 
 async function flow_stream(
@@ -369,6 +370,7 @@ async function flow_stream(
     parts.active_conversation_id ?? "conversation_active",
     parts.write_set ?? create_turn_write_set(),
     turn_API_key,
+    alternative_model,
     parts.conversation_so_far ?? conversation_with_the_URL,
   );
 }
@@ -806,8 +808,8 @@ describe("Tools per turn", () => {
 
 describe("Realms — a tools concern", () => {
   test("The online realm is coupled with its tools, the native `web_search` and the custom `web_fetch`, so the realm and its tools are present together or not at all", () => {
-    const with_the_realm = build_online_coupled_bundle([prose_realm], online_realm, turn_API_key);
-    const without_the_realm = build_online_coupled_bundle([prose_realm], undefined, turn_API_key);
+    const with_the_realm = build_online_coupled_bundle([prose_realm], online_realm, turn_API_key, alternative_model);
+    const without_the_realm = build_online_coupled_bundle([prose_realm], undefined, turn_API_key, alternative_model);
     expect({
       with_the_realm: {
         tools: tool_kinds_of(with_the_realm.tools),
@@ -831,7 +833,7 @@ describe("Realms — a tools concern", () => {
   });
 
   test("The dispatch of the coupled bundle serves `read_realm` and `web_fetch`", async () => {
-    const dispatch = dispatch_of(build_online_coupled_bundle([prose_realm], online_realm, turn_API_key));
+    const dispatch = dispatch_of(build_online_coupled_bundle([prose_realm], online_realm, turn_API_key, alternative_model));
     queue_answers(answer_fetched(fetch_result_block()));
     const realm_result = await dispatch(tool_use_of("toolu_realm", "read_realm", { realm_name: "online" }));
     const fetch_result = await dispatch(web_fetch_call(page_URL), conversation_with_the_URL);
@@ -1068,7 +1070,7 @@ describe("Flow streaming — a tools concern", () => {
   );
 
   test("The custom `web_fetch` is strict and takes one input, `url`", async () => {
-    const empty_URL_result = await dispatch_of(web_fetch_tool_bundle(turn_API_key))(web_fetch_call("  "));
+    const empty_URL_result = await dispatch_of(web_fetch_tool_bundle(turn_API_key, alternative_model))(web_fetch_call("  "));
     expect({
       tool: web_fetch_tool,
       input_names: Object.keys(web_fetch_tool.input_schema.properties as Record<string, unknown>),
@@ -1091,8 +1093,9 @@ describe("Flow streaming — a tools concern", () => {
     });
   });
 
-  test("The dispatch of the custom `web_fetch` calls `fetch_web_page`, which makes one `call_model` request with the turn's API key, the fetch request: on the selected Otis model, with the native `web_fetch` as its one tool, a text that asks for the page and holds the URL on a line of its own, and its own output cap, `fetch_web_page_max_tokens`", async () => {
-    write_selected_otis_model(alternative_model);
+  test("The dispatch of the custom `web_fetch` calls `fetch_web_page`, which makes one `call_model` request with the turn's API key, the fetch request: on the model of the conversation, handed in beside the API key, not on the Otis model selection, with the native `web_fetch` as its one tool, a text that asks for the page and holds the URL on a line of its own, and its own output cap, `fetch_web_page_max_tokens`", async () => {
+    // The selection stands on the default and the conversation holds another model, so a request that reads the selection shows.
+    write_selected_otis_model(otis_model);
     queue_answers(answer_fetched(fetch_result_block()));
     await call_web_fetch(page_URL);
     const body = sent_message_body();

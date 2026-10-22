@@ -1,4 +1,5 @@
 import type { Tool_call_entry, Tool_dispatch, Tool_entry_result } from "../anthropic/anthropic_client_seam";
+import type { Online_model_id } from "../anthropic/anthropic_models";
 import type { Tool } from "../anthropic/anthropic_types";
 import { ruse_generator_sections, ruse_generator_text } from "./ruse_generator_activity";
 import {
@@ -28,6 +29,7 @@ export const ruse_generator_tool: Tool = {
 // Every outcome resolves to an entry rendered once through the shared renderer, so a live call and its replay render identically and Otis's revise-and-re-call stays explained.
 export function create_ruse_generator_dispatch(
   api_key: string,
+  model: Online_model_id,
   run_flow: typeof run_ruse_generator_flow = run_ruse_generator_flow,
 ): Tool_dispatch {
   return async (tool_use) => {
@@ -36,7 +38,7 @@ export function create_ruse_generator_dispatch(
       typeof input.correct_statement === "string" ? input.correct_statement.trim() : "";
     const result: Tool_entry_result = !correct_statement
       ? { outcome: "error", status: "input_statement_empty", detail: ruse_generator_text("input_statement_empty") }
-      : await resolve_ruse_generator_result(api_key, correct_statement, run_flow);
+      : await resolve_ruse_generator_result(api_key, model, correct_statement, run_flow);
     const entry: Tool_call_entry = {
       tool_name: ruse_generator_tool_name,
       tool_use_id: tool_use.id,
@@ -53,10 +55,11 @@ export function create_ruse_generator_dispatch(
 
 async function resolve_ruse_generator_result(
   api_key: string,
+  model: Online_model_id,
   correct_statement: string,
   run_flow: typeof run_ruse_generator_flow,
 ): Promise<Tool_entry_result> {
-  const outcome = await run_flow(api_key, correct_statement);
+  const outcome = await run_flow(api_key, model, correct_statement);
   switch (outcome.status) {
     case "ok": {
       const { faulty_statement, altered_fact, sources } = outcome.record;
@@ -84,10 +87,10 @@ async function resolve_ruse_generator_result(
   }
 }
 
-export function ruse_generator_tool_bundle(api_key: string): Tool_bundle {
+export function ruse_generator_tool_bundle(api_key: string, model: Online_model_id): Tool_bundle {
   return {
     tools: [ruse_generator_tool],
-    dispatch: create_ruse_generator_dispatch(api_key),
+    dispatch: create_ruse_generator_dispatch(api_key, model),
   };
 }
 

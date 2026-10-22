@@ -1,8 +1,8 @@
 import type { Text_tool_result } from "../anthropic/anthropic_client_seam";
-import { otis_thinking_type } from "../anthropic/anthropic_models";
+import { otis_thinking_type, type Online_model_id } from "../anthropic/anthropic_models";
 import type { Message_param, Tool, Tool_use_block, Web_fetch_tool_result_block } from "../anthropic/anthropic_types";
 import { call_model } from "../anthropic/call_model";
-import { read_selected_otis_model, read_selected_reasoning_effort } from "../storage/technical_config_storage";
+import { read_selected_reasoning_effort } from "../storage/technical_config_storage";
 import type { Tool_bundle } from "./tool_composition";
 
 export const web_fetch_tool_name = "web_fetch";
@@ -90,9 +90,10 @@ function conversation_holds_URL(conversation_so_far: readonly Message_param[], u
   return conversation_so_far.some((message) => texts_the_URL_guard_reads(message).some((text) => text.includes(url)));
 }
 
-// One call_model request on the selected Otis model, with the native web_fetch as its one tool, the thinking configuration and the reasoning effort of the conversation turn, and no loop on pause_turn. The request replays nothing, so it carries no thinking binding. It is made only for a URL that passes the URL guard. The first web_fetch_tool_result block of the reply crosses the native tool seam; a URL the guard stops, a reply without the block, a refusal and a failed request each give one sentence.
+// One call_model request on the model handed in, the model of the conversation, with the native web_fetch as its one tool, the thinking configuration and the reasoning effort of the conversation turn, and no loop on pause_turn. The request replays nothing, so it carries no thinking binding. It is made only for a URL that passes the URL guard. The first web_fetch_tool_result block of the reply crosses the native tool seam; a URL the guard stops, a reply without the block, a refusal and a failed request each give one sentence.
 export async function fetch_web_page(
   api_key: string,
+  model: Online_model_id,
   url: string,
   conversation_so_far: readonly Message_param[],
 ): Promise<Text_tool_result> {
@@ -100,7 +101,7 @@ export async function fetch_web_page(
     return { text: "That URL is not in the conversation.", is_error: true };
   }
   const outcome = await call_model(api_key, {
-    model: read_selected_otis_model(),
+    model,
     online: "web_fetch",
     effort: read_selected_reasoning_effort(),
     thinking: otis_thinking_type,
@@ -138,6 +139,7 @@ export const web_fetch_tool: Tool = {
 
 export async function evaluate_web_fetch(
   api_key: string,
+  model: Online_model_id,
   tool_use: Tool_use_block,
   conversation_so_far: readonly Message_param[],
 ): Promise<Text_tool_result> {
@@ -146,13 +148,14 @@ export async function evaluate_web_fetch(
   if (url === "") {
     return { text: "A web page needs its URL. Call web_fetch with the page's URL as url.", is_error: true };
   }
-  return fetch_web_page(api_key, url, conversation_so_far);
+  return fetch_web_page(api_key, model, url, conversation_so_far);
 }
 
-// The fetch request runs with the turn's API key, handed in as the ruse_generator's is. The URL guard reads the conversation so far, which the tool loop hands to the dispatch; a dispatch without it reads an empty conversation, in which no URL stands. The online realm couples this bundle into the conversation turn (realm_tools.ts).
-export function web_fetch_tool_bundle(api_key: string): Required<Tool_bundle> {
+// The fetch request runs with the turn's API key and on the conversation's model, both handed in as the ruse_generator's are. The URL guard reads the conversation so far, which the tool loop hands to the dispatch; a dispatch without it reads an empty conversation, in which no URL stands. The online realm couples this bundle into the conversation turn (realm_tools.ts).
+export function web_fetch_tool_bundle(api_key: string, model: Online_model_id): Required<Tool_bundle> {
   return {
     tools: [web_fetch_tool],
-    dispatch: async (tool_use, conversation_so_far = []) => evaluate_web_fetch(api_key, tool_use, conversation_so_far),
+    dispatch: async (tool_use, conversation_so_far = []) =>
+      evaluate_web_fetch(api_key, model, tool_use, conversation_so_far),
   };
 }
