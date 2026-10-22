@@ -662,7 +662,7 @@ async function stored_version_in_the_browser(): Promise<number | undefined> {
 }
 
 describe("The whole journey", () => {
-  test("In onboarding, Appearance leads to Visual representation, Visual representation to Welcome, and Welcome to Meet Otis", async () => {
+  test("In onboarding, Appearance leads to Visual representation, then Welcome, then Meet Otis", async () => {
     // Each step is rendered on its own, without the router, and moved on the way it moves on: the route it asks for is recorded, and none of them is carried out.
     const routes_after_moving_on = async (
       step: Onboarding_step,
@@ -804,7 +804,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test('Language, a configuration sub-page, holds the heading "Language" and the language control, and nothing else; its fixed actions are Home and Configuration', async () => {
+  test('Language holds the heading "Language" and the language control, and nothing else; its fixed actions are Home and Configuration', async () => {
     // Language is reached through the Configuration hub, once the app is set up.
     become_onboarded_install();
     const { mount_point, navigate } = start_router();
@@ -1198,7 +1198,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("The language page, the first page of a fresh browser, has the language control, with one button per interface language, each labelled in its own language, and nothing else: no heading, no fixed actions", async () => {
+  test("The language page has the language control, with one button per interface language, each labelled in its own language, and nothing else: no heading, no fixed actions", async () => {
     const met_at_the_start = async (): Promise<{ page: unknown[]; fixed_actions: string[] }> => {
       const { mount_point, navigate } = start_router();
       navigate(await determine_initial_route());
@@ -1281,7 +1281,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test('The API key page, which on a fresh browser is the page after the language page, has the heading "Your API key" and the API key field with its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions', async () => {
+  test('The API key page has the heading "Your API key" and the API key field with its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions', async () => {
     const met_at_the_start = async (): Promise<{ page: string[][]; fixed_actions: string[] }> => {
       const { mount_point, navigate } = start_router();
       navigate(await determine_initial_route());
@@ -1430,7 +1430,7 @@ describe("The pages and the router", () => {
     });
   });
 
-  test("With the API key stored, the initial route the API key page enters is the question page only while no personal data is stored, so a browser that lost only its API key never sees the question page or the restore page", async () => {
+  test("With the API key stored, the initial route is the question page only while no personal data is stored, so a browser that lost only its API key never sees the question page or the restore page", async () => {
     // On a fresh browser the API key page comes after the language page, so the choice made there is stored.
     choose_on_the_language_page("English");
     const on_a_fresh_browser = await routes_after_a_successful_test(render_API_key_page);

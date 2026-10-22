@@ -8,7 +8,7 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 
 ## The whole journey
 
-- In onboarding, Appearance leads to Visual representation, Visual representation to Welcome, and Welcome to Meet Otis.
+- In onboarding, Appearance leads to Visual representation, then Welcome, then Meet Otis.
 
 ## The pages and the router
 
@@ -16,7 +16,7 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 - The Configuration hub leads to Appearance, Language, Technical configuration, Backup and restore, What Otis keeps, Usage (an expert entry), the re-read of the welcome text, the Manual and the Diagnostics log. The Manual opens the rendered `Otis_Manual.html` in a new tab and is the one entry that leaves the app.
 - The hub's last button is the Expert switch. While expert is off, the button opens a dialog with one sentence and two buttons, and confirming turns expert on. While expert is on, the button turns it off. (Asserted with the line above, for the off state.)
 - Appearance holds the theme, the visual representation, the fonts and the text size, and, as an expert group, the cache clock's face.
-- Language, a configuration sub-page, holds the heading "Language" and the language control, and nothing else; its fixed actions are Home and Configuration.
+- Language holds the heading "Language" and the language control, and nothing else; its fixed actions are Home and Configuration.
 - On Language, the language control is the one `build_language_control` builds, with the button of the current interface language marked.
 - A choice on Language writes the language preference, `otis_dio_language`, and opens the page again. The router then applies the document language, so the heading and the fixed actions show in the chosen language at once.
 - While personal data is stored, the technical configuration is shown without the Restore a backup offer.
@@ -32,15 +32,15 @@ The behaviours below are the ones `documentation/experience/application_flow.md`
 - A reload on the language page or the API key page lands on the same page again.
 - A reload on the question page or the restore page lands on the question page again.
 - In `determine_initial_route`, the check for stored personal data is `is_any_personal_data_stored`. A failed check counts as personal data stored.
-- The language page, the first page of a fresh browser, has the language control, with one button per interface language, each labelled in its own language, and nothing else: no heading, no fixed actions.
+- The language page has the language control, with one button per interface language, each labelled in its own language, and nothing else: no heading, no fixed actions.
 - On the language page, the language control is the one `build_language_control` builds.
 - A choice on the language page writes the per-install language, `otis_dio_first_startup_language`, and opens the API key page.
 - A stored per-install language that matches no locale counts as not stored.
-- The API key page, which on a fresh browser is the page after the language page, has the heading "Your API key" and the API key field with its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions.
+- The API key page has the heading "Your API key" and the API key field with its connection test, and nothing else: no Model section, no Restore a backup, no fixed actions.
 - On the API key page, the field and the test are shared with the technical configuration: both pages compose one control (`create_API_key_field`).
 - A start after a confirmed-invalid API key was removed also enters the API key page. If no per-install language is stored, the language page comes first. The page shows the removal notice under the empty field.
 - After a successful test, the API key page runs the preload and enters at the initial route, which `determine_initial_route` decides before the preload starts.
-- With the API key stored, the initial route the API key page enters is the question page only while no personal data is stored, so a browser that lost only its API key never sees the question page or the restore page.
+- With the API key stored, the initial route is the question page only while no personal data is stored, so a browser that lost only its API key never sees the question page or the restore page.
 - The preload is shown after the connection test, before the initial route is entered.
 - The question page holds two inline buttons, "I'm new here" and "I have a backup", and nothing else: no heading, no forward step, no fixed actions.
 - "I'm new here" writes the language preference, `otis_dio_language`, from the per-install language (English while none is stored) and enters onboarding at the appearance step. "I have a backup" opens the restore page.
