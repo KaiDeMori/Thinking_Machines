@@ -13,9 +13,11 @@ They are also interested in efficiently using models and cache (for wally, reaso
 
 This means Otis needs dedicated UI for:
 
-- easily checking estimated cost
-- easily switching models (wallys reocmmendation is: per-conversation)
-- setting cache on a "per-send" basis.
+- easily checking estimated cost (done: the Usage page)
+- easily switching models (done: per conversation, chosen before the first turn)
+- setting cache on a "per-send" basis (done: the cache switch in the prompt box)
+
+Decided: no reasoning effort per conversation. The effort stays the install's default. Effort isn't the knob, it's a symptom: the hall runs on max and stays cheap because its tools keep the window calm. An expensive turn is answered with a calmer tool for Otis, not with a lower effort. See "calm tools".
 
 ## Expert mode
 
