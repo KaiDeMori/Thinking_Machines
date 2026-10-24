@@ -1,6 +1,6 @@
 /**
  * The page selector, a fixed action in the bottom-right corner of the Conversation page: the
- * previous page, a dropdown with every page, "3 / 7", and the next page. It pages through the
+ * previous page, a dropdown with every page's number, and the next page. It pages through the
  * complete turns from anywhere in the chat. The page drives it: `render` tells it the page in view
  * and the number of pages, `set_visible` follows the waiting state, and `on_select` asks for a page.
  */
@@ -50,7 +50,7 @@ export function create_page_selector(config: {
       for (let n = 1; n <= next_page_count; n += 1) {
         const option = document.createElement("option");
         option.value = String(n);
-        option.textContent = `${n} / ${next_page_count}`;
+        option.textContent = String(n);
         select.append(option);
       }
     }

@@ -1063,9 +1063,9 @@ describe("The deferred reveal", () => {
       position_after_flipping_back: view.position_label,
       prompt_after_flipping_back: view.turn_prompt_text,
     }).toEqual({
-      position_before_reveal: "1 / 1",
-      position_after_reveal: "2 / 2",
-      position_after_flipping_back: "1 / 2",
+      position_before_reveal: "1",
+      position_after_reveal: "2",
+      position_after_flipping_back: "1",
       prompt_after_flipping_back: "First question",
     });
   });
