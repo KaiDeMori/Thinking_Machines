@@ -44,6 +44,17 @@ body {
   }
 }
 
+/* A narrow viewport: the column meets the corners, so the page keeps room at its top and bottom for
+   the fixed actions (`fixed_actions.css`), and the first line and the last element clear them. The
+   actions themselves change not at all. A desktop is wider than this; a desktop window made this
+   narrow gets the room too, since its corners would land on the text as well. */
+@media (max-width: 60rem) {
+  #app {
+    padding-top: var(--fixed-action-room);
+    padding-bottom: var(--fixed-action-room);
+  }
+}
+
 /* The wide column, a preference on the reading pages (`column_width.ts`): the column
    and the text caps inside it widen together, so the reply and the prompt box move as one. A
    percentage of the body, not of the viewport, so the reserved gutter keeps it centred. */

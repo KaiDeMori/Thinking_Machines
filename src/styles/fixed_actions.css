@@ -87,6 +87,15 @@
   visibility: hidden;
 }
 
+/* A phone: a coarse pointer without hover on a narrow viewport. The column is the viewport's width
+   there, so Wide/Narrow changes nothing visible, and the toggle is hidden. A narrow desktop window
+   keeps it. */
+@media (hover: none) and (pointer: coarse) and (max-width: 60rem) {
+  .fixed-actions-bottom-left .fixed-action-toggle {
+    display: none;
+  }
+}
+
 .fixed-actions .fixed-action-forward-step,
 .fixed-actions .fixed-action-reveal {
   color: var(--color-accent-ink);
