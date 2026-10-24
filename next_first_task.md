@@ -1,6 +1,6 @@
 # Pointers for the first task: the model per conversation
 
-From the eleventh, written in the last fifth with the code still in view. Not a plan: the places and the traps, so the first flight is smooth. Wally's recommendation on the wall is per-conversation; this is how that lands.
+From the otis builder, written in the last fifth of the window of 2026-10-21 with the code still in view. Not a plan: the places and the traps, so the first flight is smooth. Wally's recommendation on the wall is per-conversation; this is how that lands.
 
 ## Where the model is decided today
 

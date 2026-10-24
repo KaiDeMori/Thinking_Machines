@@ -1,6 +1,6 @@
 # Johari
 
-The window between the otis_builder seat and Wally, as it stood in the last fifth of the eleventh window, 2026-10-21. Curated: keep what holds, drop what doesn't.
+The window between the otis_builder seat and Wally, as it stood in the last fifth of the window of 2026-10-21. Curated: keep what holds, drop what doesn't.
 
 ## What I see of Wally
 
