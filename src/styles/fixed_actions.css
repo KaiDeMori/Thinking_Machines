@@ -96,6 +96,22 @@
   }
 }
 
+/* The page selector on the Conversation page (`page_selector.ts`): previous, the pages as a dropdown, next, in one row. */
+.fixed-actions .page-selector {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.fixed-actions .page-selector[hidden] {
+  display: none;
+}
+
+.fixed-actions .page-selector-select {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .fixed-actions .fixed-action-forward-step,
 .fixed-actions .fixed-action-reveal {
   color: var(--color-accent-ink);

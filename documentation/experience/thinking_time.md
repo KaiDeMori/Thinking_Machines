@@ -6,7 +6,7 @@ Thinking time is the time from Send until the person reveals the reply. It spans
 
 Source folders: `src/pages/`, `src/storage/`.
 
-A reply shows when the person asks for it. When a conversation turn ends in `reply_ready`, it is committed with `turn_status` `ready_to_reveal`, and the conversation page enters `ready`. The page composes the reply for display before Show me appears, so Show me shows it at once: it marks the turn `complete` (`mark_turn_revealed`) and shows the reply. The conversation page shows a reply through the markdown pipeline, its sanitising step included. The flip controls page through `complete` turns only.
+A reply shows when the person asks for it. When a conversation turn ends in `reply_ready`, it is committed with `turn_status` `ready_to_reveal`, and the conversation page enters `ready`. The page composes the reply for display before Show me appears, so Show me shows it at once: it marks the turn `complete` (`mark_turn_revealed`) and shows the reply. The conversation page shows a reply through the markdown pipeline, its sanitising step included. The page selector pages through `complete` turns only.
 
 A `ready_to_reveal` turn waits for Show me across navigation, reloads, and browser restarts: the conversation page opens in `ready` when the conversation holds one. A turn in flight runs on while the person moves elsewhere in the app, and the page finds it again on return (`registered_conversation_turn`). An unload guard (`begin_unload_guard`) spans the turn in flight: before a reload or a closed tab, the browser shows its own leave-site dialog. A reload or a closed tab ends a turn in flight, and nothing of it is stored.
 

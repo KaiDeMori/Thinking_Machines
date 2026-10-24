@@ -182,6 +182,7 @@ export const UI_strings_deutsch = {
     no_api_key_detail: "Kein API-Key — öffne zuerst die Konfiguration.",
     intent_not_recognised: "Die gespeicherte Intention wird nicht mehr erkannt.",
     sort_conversation: "Konversation einsortieren",
+    page_selector_title: "Seite",
     looking_into_the_distance_alt: "Otis sitzt neben dir und blickt beim Nachdenken in die Ferne.",
     turning_to_you_alt: "Otis sitzt neben dir und wendet sich dir beim Sprechen zu.",
   },

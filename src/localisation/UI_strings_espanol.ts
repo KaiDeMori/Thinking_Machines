@@ -180,6 +180,7 @@ export const UI_strings_espanol = {
     no_api_key_detail: "No hay clave de API — abre primero la Configuración.",
     intent_not_recognised: "La intención guardada ya no se reconoce.",
     sort_conversation: "Clasificar conversación",
+    page_selector_title: "Página",
     looking_into_the_distance_alt: "Otis está sentado a tu lado, mirando a lo lejos mientras piensa.",
     turning_to_you_alt: "Otis está sentado a tu lado, vuelto hacia ti mientras habla.",
   },

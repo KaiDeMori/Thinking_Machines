@@ -41,7 +41,7 @@
 
 /* Otis's presence on the page: one slot of fixed pixel size that both the waiting states and the reply share, so a state change swaps only the picture and moves nothing around it.
    Both scene images are in the slot from the start, one visible at a time, so the swap never waits on a decode.
-   A float beside the heading: a float never moves a block box, so the heading and the flip controls sit where they sit on every page, and the conversation clears below the image. */
+   A float beside the heading: a float never moves a block box, so the heading and the title and category sit where they sit on every page, and the conversation clears below the image. */
 .otis-presence {
   float: right;
   width: var(--otis-presence-size);
@@ -68,11 +68,10 @@
   clear: both;
 }
 
-/* The wide column widens the conversation, not the page: the heading, the flip controls, and the title and category keep the reading column's width and position, centred on the same axis, so each sits exactly where it sits in the narrow column and the heading where it sits on every other page.
+/* The wide column widens the conversation, not the page: the heading and the title and category keep the reading column's width and position, centred on the same axis, so each sits exactly where it sits in the narrow column and the heading where it sits on every other page.
    The float cannot centre through auto margins, so it gets the same arithmetic as a right margin: half of whatever the column is wider than the reading column, floored at zero.
    The attribute exists only on Conversation start and the Conversation, so the heading rule reaches no other page. */
 :root[data-wide-column] #app > h1,
-:root[data-wide-column] #app > .conversation-flip-controls,
 :root[data-wide-column] #app > .conversation-title-and-category {
   max-width: calc(var(--measure) - 2 * var(--space-lg));
   margin-inline: auto;
@@ -80,15 +79,6 @@
 
 :root[data-wide-column] .otis-presence {
   margin-right: max(0px, calc((100% - (var(--measure) - 2 * var(--space-lg))) / 2));
-}
-
-/* Keeps its space while the controls do not apply, so the reply beneath never moves. */
-.conversation-flip-controls {
-  min-height: 2.75rem;
-}
-
-.conversation-flip-controls.is-invisible {
-  visibility: hidden;
 }
 
 .waiting-area {

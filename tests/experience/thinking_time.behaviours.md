@@ -13,9 +13,9 @@ The behaviours below are the ones `documentation/experience/thinking_time.md` st
 - The conversation page composes the reply for display while the person waits.
 - The page composes the reply for display before Show me appears, so a click on Show me cannot come before the reply is composed.
 - Once the reply is composed, Show me shows it at once: it marks the turn `complete` (`mark_turn_revealed`) and shows the reply.
-- The page composes the reply for display before Show me appears, and only Show me waits for it: the state line, the shelf of thinking visuals, the prompt box, the conversation view, the flip controls, Sort conversation, and the visual representation follow the waiting state.
+- The page composes the reply for display before Show me appears, and only Show me waits for it: the state line, the shelf of thinking visuals, the prompt box, the conversation view, the page selector, Sort conversation, and the visual representation follow the waiting state.
 - Otis's replies render through one pipeline.
-- The flip controls page through `complete` turns only.
+- The page selector pages through `complete` turns only.
 - The conversation page opens in `ready` when the conversation holds a `ready_to_reveal` turn.
 - A turn in flight runs on while the person moves elsewhere in the app.
 - When the person returns, the conversation page finds the turn in flight again (`registered_conversation_turn`).

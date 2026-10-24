@@ -402,11 +402,16 @@ class Conversation_page_view {
   }
 
   get position_label(): string {
-    return (this.find(".conversation-flip-controls span").textContent ?? "").trim();
+    const select = this.find<HTMLSelectElement>(".page-selector select", this.bottom_right_slot);
+    return (select.options[select.selectedIndex]?.textContent ?? "").trim();
   }
 
   get flip_back_button(): HTMLButtonElement {
-    return this.find(".conversation-flip-controls button:first-of-type");
+    return this.find(".page-selector button:first-of-type", this.bottom_right_slot);
+  }
+
+  get bottom_right_slot(): HTMLElement {
+    return this.app.fixed_action_slot("bottom_right");
   }
 
   get prompt_box(): HTMLElement {
@@ -449,8 +454,8 @@ class Conversation_page_view {
     return this.find(".fixed-action-state-line", this.bottom_centre_slot);
   }
 
-  get flip_controls(): HTMLElement {
-    return this.find(".conversation-flip-controls");
+  get page_selector(): HTMLElement {
+    return this.find(".page-selector", this.bottom_right_slot);
   }
 
   get sort_conversation_button(): HTMLButtonElement {
@@ -559,21 +564,21 @@ interface Page_arrangement {
   visual_shelf: boolean;
   prompt_box: boolean;
   conversation_view: boolean;
-  flip_controls: boolean;
+  page_selector: boolean;
   sort_conversation: boolean;
   looking_into_the_distance: boolean;
   turning_to_you: boolean;
   show_me: boolean;
 }
 
-// Which parts of the page are shown. The flip controls keep their space while they do not apply, so they count as shown while they are visible.
+// Which parts of the page are shown.
 function page_arrangement(view: Conversation_page_view): Page_arrangement {
   return {
     state_line: is_shown(view.state_line),
     visual_shelf: is_shown(view.shelf),
     prompt_box: is_shown(view.prompt_box),
     conversation_view: is_shown(view.conversation_view),
-    flip_controls: is_shown(view.flip_controls) && !view.flip_controls.classList.contains("is-invisible"),
+    page_selector: is_shown(view.page_selector),
     sort_conversation: is_shown(view.sort_conversation_button),
     looking_into_the_distance: is_shown(view.scene_image("looking_into_the_distance")),
     turning_to_you: is_shown(view.scene_image("turning_to_you")),
@@ -586,7 +591,7 @@ const arrangement_while_thinking: Page_arrangement = {
   visual_shelf: true,
   prompt_box: false,
   conversation_view: false,
-  flip_controls: false,
+  page_selector: false,
   sort_conversation: false,
   looking_into_the_distance: true,
   turning_to_you: false,
@@ -1015,7 +1020,7 @@ describe("The deferred reveal", () => {
   );
 
   test.each(ways_into_ready)(
-    "The page composes the reply for display before Show me appears, and only Show me waits for it: the state line, the shelf of thinking visuals, the prompt box, the conversation view, the flip controls, Sort conversation, and the visual representation follow the waiting state.",
+    "The page composes the reply for display before Show me appears, and only Show me waits for it: the state line, the shelf of thinking visuals, the prompt box, the conversation view, the page selector, Sort conversation, and the visual representation follow the waiting state.",
     async (way_into_ready) => {
       const { view } = await way_into_ready.hold_the_page_while_it_composes_the_reply();
       const while_composing = page_arrangement(view);
@@ -1041,7 +1046,7 @@ describe("The deferred reveal", () => {
     }).toEqual({ reply_words_shown: true, script_elements_in_reply: 0 });
   });
 
-  test("The flip controls page through `complete` turns only.", async () => {
+  test("The page selector pages through `complete` turns only.", async () => {
     await seed_conversation([
       { prompt: "First question", reply: "First answer", status: "complete" },
       { prompt: "Second question", reply: "Second answer", status: "ready_to_reveal" },

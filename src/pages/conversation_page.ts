@@ -30,6 +30,7 @@ import { build_thinking_visual_context } from "../thinking_visuals/thinking_visu
 import { build_thinking_visual_shelf } from "../thinking_visuals/thinking_visual_shelf";
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 import { fixed_action_slot } from "../ui/fixed_actions";
+import { create_page_selector } from "../ui/page_selector";
 import { scroll_viewport_to_top } from "../ui/viewport";
 import { build_visual_representation_scene_image } from "../visual_representation/visual_representation_scene_image";
 
@@ -73,16 +74,16 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   reply_container.className = "otis-reply";
   conversation_view.append(turn_prompt.element, reply_container);
 
-  const flip_controls = document.createElement("div");
-  flip_controls.className = "conversation-flip-controls";
-  const flip_back_button = document.createElement("button");
-  flip_back_button.type = "button";
-  flip_back_button.textContent = "←";
-  const position_label = document.createElement("span");
-  const flip_forward_button = document.createElement("button");
-  flip_forward_button.type = "button";
-  flip_forward_button.textContent = "→";
-  flip_controls.append(flip_back_button, position_label, flip_forward_button);
+  // The page selector takes the free bottom-right corner: paging through the complete turns from anywhere in the chat. The view it shows is rendered through the one function every view goes through.
+  const page_selector = create_page_selector({
+    title: text.conversation.page_selector_title,
+    on_select: (page) => {
+      viewing_index = page - 1;
+      render_current_view();
+      if (viewing_index >= complete_turns.length - 1) apply_focus_target();
+    },
+  });
+  fixed_action_slot("bottom_right").append(page_selector.element);
 
   const title_and_category = create_conversation_title_and_category();
 
@@ -179,20 +180,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   );
   let viewing_index = complete_turns.length - 1;
 
-  flip_back_button.addEventListener("click", () => {
-    if (viewing_index > 0) {
-      viewing_index -= 1;
-      render_current_view();
-    }
-  });
-  flip_forward_button.addEventListener("click", () => {
-    if (viewing_index < complete_turns.length - 1) {
-      viewing_index += 1;
-      render_current_view();
-      if (viewing_index >= complete_turns.length - 1) apply_focus_target();
-    }
-  });
-
   function activate_thinking_visual(visual: Thinking_visual): void {
     thinking_visual_overlay.activate(visual);
     if (current_waiting_state.kind === "ready") thinking_visual_overlay.finish();
@@ -200,11 +187,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
 
   function render_current_view(): void {
     const has_replies = complete_turns.length > 0;
-    const viewing_latest = viewing_index >= complete_turns.length - 1;
 
-    position_label.textContent = has_replies ? ` ${viewing_index + 1} / ${complete_turns.length} ` : "";
-    flip_back_button.disabled = viewing_index <= 0;
-    flip_forward_button.disabled = viewing_latest;
+    page_selector.render(viewing_index + 1, complete_turns.length);
 
     const viewing_turn = has_replies ? complete_turns[viewing_index] : undefined;
     show_turn(
@@ -248,10 +232,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       looking_into_the_distance_image.hidden = !replace_conversation_view;
       turning_to_you_image.hidden = replace_conversation_view;
     }
-    flip_controls.classList.toggle(
-      "is-invisible",
-      replace_conversation_view || complete_turns.length === 0,
-    );
+    // One page is no choice: the selector shows from the second complete turn on, and never over the wait.
+    page_selector.set_visible(!replace_conversation_view && complete_turns.length > 1);
     prompt_box.container.hidden = !(viewing_latest && (state.kind === "idle" || state.kind === "failed"));
     sort_button.hidden = !((state.kind === "idle" || state.kind === "failed") && complete_turns.length > 0);
     if (focus_is_on_hidden_element()) apply_focus_target();
@@ -399,7 +381,6 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     otis_presence,
     page_heading,
     title_and_category.element,
-    flip_controls,
     conversation_view,
     waiting_area,
     prompt_box.container,
