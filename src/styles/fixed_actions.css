@@ -107,9 +107,12 @@
   display: none;
 }
 
+/* The page numbers in the code font, right-aligned, with room for three digits, so the dropdown keeps one width up to page 999. */
 .fixed-actions .page-selector-select {
   margin: 0;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  text-align: right;
+  min-width: 4.5em;
 }
 
 .fixed-actions .fixed-action-forward-step,
