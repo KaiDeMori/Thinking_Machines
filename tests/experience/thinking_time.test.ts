@@ -402,15 +402,15 @@ class Conversation_page_view {
   }
 
   get position_label(): string {
-    return (this.find(".page-selector .dropdown-label", this.bottom_right_slot).textContent ?? "").trim();
+    return (this.find(".page-selector .dropdown-label", this.top_left_slot).textContent ?? "").trim();
   }
 
   get flip_back_button(): HTMLButtonElement {
-    return this.find(".page-selector > button:first-of-type", this.bottom_right_slot);
+    return this.find(".page-selector > button:first-of-type", this.top_left_slot);
   }
 
-  get bottom_right_slot(): HTMLElement {
-    return this.app.fixed_action_slot("bottom_right");
+  get top_left_slot(): HTMLElement {
+    return this.app.fixed_action_slot("top_left");
   }
 
   get prompt_box(): HTMLElement {
@@ -454,7 +454,7 @@ class Conversation_page_view {
   }
 
   get page_selector(): HTMLElement {
-    return this.find(".page-selector", this.bottom_right_slot);
+    return this.find(".page-selector", this.top_left_slot);
   }
 
   get sort_conversation_button(): HTMLButtonElement {

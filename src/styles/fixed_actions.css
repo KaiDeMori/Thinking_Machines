@@ -24,6 +24,19 @@
 .fixed-actions-top-left {
   top: var(--space-md);
   left: var(--space-md);
+  /* Home and the page selector in one row. */
+  flex-direction: row;
+  gap: var(--space-sm);
+}
+
+.page-selector {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.page-selector[hidden] {
+  display: none;
 }
 
 .fixed-actions-top-right {

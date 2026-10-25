@@ -74,7 +74,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   reply_container.className = "otis-reply";
   conversation_view.append(turn_prompt.element, reply_container);
 
-  // The page selector takes the free bottom-right corner: paging through the complete turns from anywhere in the chat. The view it shows is rendered through the one function every view goes through.
+  // The page selector stands beside Home in the top-left corner: paging and Home are the same errand, finding the page, and when it is not in this conversation the next click is Home. The view it shows is rendered through the one function every view goes through.
   const page_selector = create_page_selector({
     title: text.conversation.page_selector_title,
     on_select: (page) => {
@@ -83,7 +83,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
       if (viewing_index >= complete_turns.length - 1) apply_focus_target();
     },
   });
-  fixed_action_slot("bottom_right").append(page_selector.element);
+  fixed_action_slot("top_left").append(page_selector.element);
 
   const title_and_category = create_conversation_title_and_category();
 
