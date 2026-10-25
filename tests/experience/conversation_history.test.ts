@@ -86,7 +86,7 @@ vi.mock("@src/dev/artificial_thinking_delay", () => ({ apply_artificial_thinking
 
 
 const test_API_key = "sk-ant-test-key";
-const new_category_option_text = "New category…";
+const new_category_option_text = "New shelf…";
 const fixed_action_positions = ["top_left", "top_right", "bottom_left", "bottom_centre", "bottom_right"] as const;
 
 // The polling below can outlast the default limit when the machine is busy.
@@ -500,7 +500,7 @@ async function show_conversation_page(conversation_id: string): Promise<void> {
 interface Sort_dialog_view {
   title: HTMLInputElement;
   summary: HTMLTextAreaElement;
-  category: HTMLSelectElement;
+  category: HTMLElement;
   name: HTMLInputElement;
   sort: HTMLButtonElement;
 }
@@ -522,19 +522,20 @@ function read_sort_dialog(): Sort_dialog_view {
   return {
     title: control_labelled<HTMLInputElement>("Title"),
     summary: control_labelled<HTMLTextAreaElement>("Summary"),
-    category: control_labelled<HTMLSelectElement>("Category"),
+    category: control_labelled<HTMLElement>("Shelf"),
     name: control_labelled<HTMLInputElement>("Name"),
     sort: button_labelled("Shelve"),
   };
 }
 
-function choose_option(select: HTMLSelectElement, option_text: string): void {
-  const option = must_find(
-    Array.from(select.options).find((candidate) => candidate.textContent === option_text),
-    `the option ${option_text}`,
-  );
-  select.value = option.value;
-  select.dispatchEvent(new Event("change", { bubbles: true }));
+// The dropdown lists its entries as buttons; choosing one is clicking it.
+function choose_option(dropdown: HTMLElement, option_text: string): void {
+  must_find(
+    Array.from(dropdown.querySelectorAll<HTMLButtonElement>(".dropdown-entry")).find(
+      (candidate) => candidate.textContent === option_text,
+    ),
+    `the entry ${option_text}`,
+  ).click();
 }
 
 function enter_text(control: HTMLInputElement | HTMLTextAreaElement, text: string): void {

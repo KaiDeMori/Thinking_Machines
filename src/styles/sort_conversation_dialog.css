@@ -50,10 +50,16 @@
 
 .sort-conversation-dialog__field input,
 .sort-conversation-dialog__field textarea,
-.sort-conversation-dialog__field select {
+.sort-conversation-dialog__field .dropdown,
+.sort-conversation-dialog__field .dropdown-button {
   width: 100%;
   max-width: none;
   margin: 0;
+}
+
+/* The shelf's name at the left of its button, the chevron at the right, as a field reads. */
+.sort-conversation-dialog__field .dropdown-button {
+  justify-content: space-between;
 }
 
 .sort-conversation-dialog__field textarea {

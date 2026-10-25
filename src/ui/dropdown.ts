@@ -17,6 +17,8 @@ export interface Dropdown {
   element: HTMLElement;
   // The entries to offer and the value among them that is current. Called again whenever either changes.
   render(entries: readonly Dropdown_entry[], value: string): void;
+  set_disabled(disabled: boolean): void;
+  focus(): void;
 }
 
 const list_gap_pixels = 4;
@@ -64,7 +66,8 @@ export function create_dropdown(config: { title: string; on_select: (value: stri
       entry_button.textContent = entry.label;
       if (entry.value === value) entry_button.dataset.selected = "";
       entry_button.addEventListener("click", () => {
-        list.hidePopover();
+        // The simulated browser of the tests has no popover; the real ones close the list here.
+        list.hidePopover?.();
         if (entry.value !== current_value) config.on_select(entry.value);
       });
       list.append(entry_button);
@@ -117,5 +120,14 @@ export function create_dropdown(config: { title: string; on_select: (value: stri
     buttons[next]?.focus();
   });
 
-  return { element, render };
+  return {
+    element,
+    render,
+    set_disabled(disabled) {
+      button.disabled = disabled;
+    },
+    focus() {
+      button.focus();
+    },
+  };
 }

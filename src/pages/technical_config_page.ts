@@ -22,6 +22,7 @@ import {
   write_default_reasoning_effort,
   type Cache_selection,
 } from "../storage/technical_config_storage";
+import { create_dropdown } from "../ui/dropdown";
 import { create_API_key_field } from "./API_key_field";
 
 export function render_technical_config_page(mount_point: HTMLElement, navigate: Navigate): void {
@@ -54,24 +55,21 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
   cache_label.className = "expert";
   cache_label.textContent = text.technical_config.cache_label;
 
-  const cache_select = document.createElement("select");
-  cache_select.id = "cache_config_select";
-  const cache_options: { value: Cache_selection; label: string }[] = [
+  const cache_entries = [
     { value: "5m", label: text.technical_config.cache_option_5m },
     { value: "1h", label: text.technical_config.cache_option_1h },
     { value: "no_caching", label: text.technical_config.cache_option_no_caching },
   ];
-  for (const cache_option of cache_options) {
-    const option_element = document.createElement("option");
-    option_element.value = cache_option.value;
-    option_element.textContent = cache_option.label;
-    cache_select.append(option_element);
-  }
-  cache_select.value = read_cache_selection();
-  cache_label.append(cache_select);
-  cache_select.addEventListener("change", () => {
-    write_cache_selection(cache_select.value as Cache_selection);
+  const cache_dropdown = create_dropdown({
+    title: text.technical_config.cache_label,
+    on_select: (value) => {
+      write_cache_selection(value as Cache_selection);
+      cache_dropdown.render(cache_entries, value);
+    },
   });
+  cache_dropdown.element.id = "cache_config_select";
+  cache_dropdown.render(cache_entries, read_cache_selection());
+  cache_label.append(cache_dropdown.element);
 
   // The default conversation settings, an expert section: what a new conversation starts with.
   const model_section = document.createElement("section");
@@ -85,37 +83,34 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
   const model_label = document.createElement("label");
   model_label.textContent = text.technical_config.model_label;
 
-  const otis_model_select = document.createElement("select");
-  otis_model_select.id = "otis_model_select";
-  for (const model_id of selectable_otis_model_ids) {
-    const option_element = document.createElement("option");
-    option_element.value = model_id;
-    option_element.textContent = model_id;
-    otis_model_select.append(option_element);
-  }
-  otis_model_select.value = default_settings.model;
-  model_label.append(otis_model_select);
-  otis_model_select.addEventListener("change", () => {
-    write_default_otis_model(otis_model_select.value as Online_model_id);
+  // The model by its id: this page is where the id matters, as the thing that goes on the wire; the conversation shows the name.
+  const model_entries = selectable_otis_model_ids.map((model_id) => ({ value: model_id, label: model_id }));
+  const model_dropdown = create_dropdown({
+    title: text.technical_config.model_label,
+    on_select: (value) => {
+      write_default_otis_model(value as Online_model_id);
+      model_dropdown.render(model_entries, value);
+    },
   });
+  model_dropdown.element.id = "otis_model_select";
+  model_dropdown.render(model_entries, default_settings.model);
+  model_label.append(model_dropdown.element);
 
   const effort_label = document.createElement("label");
   effort_label.textContent = text.technical_config.effort_label;
 
-  const reasoning_effort_select = document.createElement("select");
-  reasoning_effort_select.id = "reasoning_effort_select";
   // Highest first, so the list reads the way the words do: max at the top, low at the bottom.
-  for (const effort of [...selectable_reasoning_efforts].reverse()) {
-    const option_element = document.createElement("option");
-    option_element.value = effort;
-    option_element.textContent = effort;
-    reasoning_effort_select.append(option_element);
-  }
-  reasoning_effort_select.value = default_settings.reasoning_effort;
-  effort_label.append(reasoning_effort_select);
-  reasoning_effort_select.addEventListener("change", () => {
-    write_default_reasoning_effort(reasoning_effort_select.value as Otis_reasoning_effort);
+  const effort_entries = [...selectable_reasoning_efforts].reverse().map((effort) => ({ value: effort, label: effort }));
+  const effort_dropdown = create_dropdown({
+    title: text.technical_config.effort_label,
+    on_select: (value) => {
+      write_default_reasoning_effort(value as Otis_reasoning_effort);
+      effort_dropdown.render(effort_entries, value);
+    },
   });
+  effort_dropdown.element.id = "reasoning_effort_select";
+  effort_dropdown.render(effort_entries, default_settings.reasoning_effort);
+  effort_label.append(effort_dropdown.element);
 
   model_section.append(model_heading, model_label, effort_label);
 

@@ -1,5 +1,6 @@
 import "../styles/sort_conversation_dialog.css";
 import { current_UI_strings } from "../localisation/current_UI_strings";
+import { create_dropdown } from "../ui/dropdown";
 import {
   find_category_by_name,
   normalise_category_name,
@@ -54,17 +55,19 @@ export function open_sort_conversation_dialog(
     title_input.type = "text";
     const summary_input = document.createElement("textarea");
     summary_input.rows = 3;
-    const category_select = document.createElement("select");
-    for (const category of options.categories) {
-      const option = document.createElement("option");
-      option.value = category.category_id;
-      option.textContent = category.name;
-      category_select.append(option);
-    }
-    const new_category_option = document.createElement("option");
-    new_category_option.value = new_category_option_value;
-    new_category_option.textContent = text.new_category_option;
-    category_select.append(new_category_option);
+    // The shelves in creation order, then "New shelf…" as the last entry, which reveals the name field.
+    const category_entries = [
+      ...options.categories.map((category) => ({ value: category.category_id, label: category.name })),
+      { value: new_category_option_value, label: text.new_category_option },
+    ];
+    let category_value = new_category_option_value;
+    const category_dropdown = create_dropdown({
+      title: text.category_label,
+      on_select: (value) => {
+        set_category(value);
+        if (value === new_category_option_value) name_input.focus();
+      },
+    });
     const name_input = document.createElement("input");
     name_input.type = "text";
 
@@ -74,7 +77,7 @@ export function open_sort_conversation_dialog(
     fields.append(
       build_field("title", text.title_label, title_input),
       build_field("summary", text.summary_label, summary_input),
-      build_field("category", text.category_label, category_select),
+      build_field("category", text.category_label, category_dropdown.element),
       name_field,
     );
 
@@ -102,14 +105,17 @@ export function open_sort_conversation_dialog(
       resolve(result);
     }
 
-    function reflect_category_choice(): void {
-      name_field.hidden = category_select.value !== new_category_option_value;
+    function set_category(value: string): void {
+      category_value = value;
+      category_dropdown.render(category_entries, value);
+      name_field.hidden = value !== new_category_option_value;
     }
 
     function set_busy(busy: boolean): void {
-      for (const control of [title_input, summary_input, category_select, name_input, propose_again_button, sort_button]) {
+      for (const control of [title_input, summary_input, name_input, propose_again_button, sort_button]) {
         control.disabled = busy;
       }
+      category_dropdown.set_disabled(busy);
     }
 
     function apply_proposal(proposal: Sort_proposal): void {
@@ -117,13 +123,12 @@ export function open_sort_conversation_dialog(
       summary_input.value = proposal.summary;
       const existing = find_category_by_name(options.categories, proposal.category);
       if (existing) {
-        category_select.value = existing.category_id;
+        set_category(existing.category_id);
         name_input.value = "";
       } else {
-        category_select.value = new_category_option_value;
+        set_category(new_category_option_value);
         name_input.value = normalise_category_name(proposal.category);
       }
-      reflect_category_choice();
     }
 
     async function run_proposal(): Promise<void> {
@@ -155,8 +160,8 @@ export function open_sort_conversation_dialog(
 
     // A new name that matches an existing category by the matching rule selects that category instead of creating a duplicate.
     function chosen_category(): Sort_dialog_category | null {
-      if (category_select.value !== new_category_option_value) {
-        return category_select.value ? { kind: "existing", category_id: category_select.value } : null;
+      if (category_value !== new_category_option_value) {
+        return category_value ? { kind: "existing", category_id: category_value } : null;
       }
       const name = normalise_category_name(name_input.value);
       if (!name) return null;
@@ -174,16 +179,13 @@ export function open_sort_conversation_dialog(
       const category = chosen_category();
       if (!category) {
         state_line.textContent = text.category_required;
-        (category_select.value === new_category_option_value ? name_input : category_select).focus();
+        if (category_value === new_category_option_value) name_input.focus();
+        else category_dropdown.focus();
         return;
       }
       settle({ action: "sort", title, summary: summary_input.value.trim(), category });
     }
 
-    category_select.addEventListener("change", () => {
-      reflect_category_choice();
-      if (category_select.value === new_category_option_value) name_input.focus();
-    });
     cancel_button.addEventListener("click", () => settle({ action: "cancel" }));
     propose_again_button.addEventListener("click", () => {
       void run_proposal();
@@ -205,11 +207,10 @@ export function open_sort_conversation_dialog(
     if (options.initial_values) {
       title_input.value = options.initial_values.title;
       summary_input.value = options.initial_values.summary;
-      category_select.value = options.initial_values.category_id;
+      set_category(options.initial_values.category_id);
     } else {
-      category_select.value = new_category_option_value;
+      set_category(new_category_option_value);
     }
-    reflect_category_choice();
     dialog.showModal();
     if (options.initial_values) {
       title_input.focus();

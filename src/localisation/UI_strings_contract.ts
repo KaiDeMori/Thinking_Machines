@@ -117,6 +117,7 @@ export interface UI_strings {
       white_on_black: string;
       pastel_rose: string;
       pastel_bleu: string;
+      high_contrast: string;
     };
     visual_none_label: string;
     reading_font_heading: string;

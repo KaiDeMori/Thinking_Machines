@@ -140,6 +140,7 @@ export const UI_strings_espanol = {
       white_on_black: "blanco sobre negro",
       pastel_rose: "pastel rosa (sesgo tierno ❤️)",
       pastel_bleu: "pastel azul (sesgo tierno 💙)",
+      high_contrast: "alto contraste",
     },
     visual_none_label: "Ninguna",
     reading_font_heading: "Fuente de lectura",

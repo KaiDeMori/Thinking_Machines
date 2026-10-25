@@ -198,7 +198,7 @@ interface Converse_parts {
 
 interface Technical_config_view {
   mount_point: HTMLElement;
-  cache_select: HTMLSelectElement;
+  cache_select: HTMLElement;
 }
 
 interface Meet_otis_view {
@@ -544,13 +544,13 @@ async function render_technical_config(): Promise<Technical_config_view> {
   });
   return {
     mount_point,
-    cache_select: query_required<HTMLSelectElement>(mount_point, "#cache_config_select"),
+    cache_select: query_required<HTMLElement>(mount_point, "#cache_config_select"),
   };
 }
 
-function choose_option(select: HTMLSelectElement, value: string): void {
-  select.value = value;
-  select.dispatchEvent(new Event("change", { bubbles: true }));
+// The dropdown lists its entries as buttons; choosing one is clicking it.
+function choose_option(dropdown: HTMLElement, value: string): void {
+  query_required<HTMLButtonElement>(dropdown, `.dropdown-entry[data-value="${value}"]`).click();
 }
 
 async function open_meet_otis(navigate: Mock<Navigate> = vi.fn<Navigate>()): Promise<Meet_otis_view> {

@@ -142,6 +142,7 @@ export const UI_strings_deutsch = {
       white_on_black: "weiß auf schwarz",
       pastel_rose: "pastell rosa (niedlich-bias ❤️)",
       pastel_bleu: "pastell blau (niedlich-bias 💙)",
+      high_contrast: "hoher Kontrast",
     },
     visual_none_label: "Keine",
     reading_font_heading: "Leseschrift",
