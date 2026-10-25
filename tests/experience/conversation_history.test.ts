@@ -524,7 +524,7 @@ function read_sort_dialog(): Sort_dialog_view {
     summary: control_labelled<HTMLTextAreaElement>("Summary"),
     category: control_labelled<HTMLSelectElement>("Category"),
     name: control_labelled<HTMLInputElement>("Name"),
-    sort: button_labelled("Sort conversation"),
+    sort: button_labelled("Shelve"),
   };
 }
 
@@ -873,7 +873,7 @@ describe("The shelf", () => {
 });
 
 describe("Taxonomizing a conversation", () => {
-  test('On "Sort conversation", the flow creates the category if it is new and calls `sort_conversation` with the title, the summary and the category.', async () => {
+  test('On "Shelve", the flow creates the category if it is new and calls `sort_conversation` with the title, the summary and the category.', async () => {
     const { conversation } = await seed_conversation_without_category();
     fail_proposals();
     const { view, flow } = await open_sort_flow(conversation.conversation_id);

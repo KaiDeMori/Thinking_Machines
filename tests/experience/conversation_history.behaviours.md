@@ -29,7 +29,7 @@ The behaviours below are the ones `documentation/experience/conversation_history
 
 ## Taxonomizing a conversation
 
-- On "Sort conversation", the flow creates the category if it is new and calls `sort_conversation` with the title, the summary and the category.
+- On "Shelve", the flow creates the category if it is new and calls `sort_conversation` with the title, the summary and the category.
 - The usage purpose of the taxonomy proposal call is `sort_proposal`.
 
 ## Otis reads the history
