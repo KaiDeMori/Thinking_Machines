@@ -107,16 +107,18 @@
   display: none;
 }
 
-/* The page numbers in the code font, right-aligned, with room for three digits, so the dropdown keeps one width up to page 999. The list stays a descendant, so the rule reaches its entries too. */
-.page-selector .dropdown-button {
-  min-width: 4.5em;
-  justify-content: flex-end;
-}
-
+/* The page numbers in the code font, right-aligned. The label reserves three digits' width, `3ch`
+   of the code font, so the button keeps one width up to page 999. The list stays a descendant, so
+   the font rule reaches its entries too. */
 .page-selector .dropdown-label,
 .page-selector .dropdown-entry {
   font-family: var(--font-mono);
   text-align: right;
+}
+
+.page-selector .dropdown-label {
+  display: inline-block;
+  min-width: 3ch;
 }
 
 .fixed-actions .fixed-action-forward-step,
