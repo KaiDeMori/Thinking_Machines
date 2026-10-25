@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dev — controls gallery</title>
+    <style>
+      /* The strip of theme buttons, in page flow above the sections, as the thinking visuals gallery has it. */
+      .gallery-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        padding: 8px 12px;
+        background: rgb(20, 30, 38);
+        color: #dfe7ec;
+        font: 13px system-ui, sans-serif;
+      }
+
+      .gallery-controls button {
+        font: inherit;
+        padding: 3px 10px;
+        margin: 0;
+        cursor: pointer;
+      }
+
+      .gallery-controls button[data-selected="true"] {
+        outline: 2px solid #7fd0ff;
+      }
+
+      .gallery-section {
+        padding: 1rem 1.5rem 1.5rem;
+        border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+      }
+
+      .gallery-section h2 {
+        margin: 0 0 0.75rem;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        opacity: 0.6;
+      }
+
+      .gallery-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2rem;
+        align-items: center;
+      }
+
+      /* A fixed-actions layer in the page flow: the same rules as in the corners, without the corner. */
+      .fixed-actions.gallery-static {
+        position: static;
+        display: inline-flex;
+        pointer-events: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="gallery-controls" id="gallery_controls"></div>
+    <div id="gallery_sections"></div>
+    <script type="module" src="./controls_gallery.ts"></script>
+  </body>
+</html>
