@@ -30,11 +30,11 @@ A preference, off by default, `otis_dio_expert`. While it is on, the root elemen
 
 ## Cache clock
 
-An expert element in the prompt box and on the shelf: how much of the cache TTL is left since the conversation's last send. The last send is the running turn's moment, else the newest stored turn's `created_at`, read by `read_last_send` in `src/otis/last_send.ts`; the length is the TTL that send was made with, stored on the turn as `cache_TTL`; a turn from before the field existed counts with the stored TTL, and a turn sent without caching warms nothing. It shows minutes, never seconds, moves every ten seconds, and is shown only while there is something to count. It is the app's own estimate: the cache's clock runs on Anthropic's side. Its face is replaceable (`Cache_clock_face` in `src/ui/cache_clock.ts`): anything that draws a fraction run out and a number of minutes. Three faces ship, in `src/ui/cache_clock_faces.ts`, an hourglass, a ring and the minutes as text, and the preference `otis_dio_cache_clock_face`, hourglass by default, chooses between them on the Appearance page.
+An expert element in the prompt box and in the library: how much of the cache TTL is left since the conversation's last send. The last send is the running turn's moment, else the newest stored turn's `created_at`, read by `read_last_send` in `src/otis/last_send.ts`; the length is the TTL that send was made with, stored on the turn as `cache_TTL`; a turn from before the field existed counts with the stored TTL, and a turn sent without caching warms nothing. It shows minutes, never seconds, moves every ten seconds, and is shown only while there is something to count. It is the app's own estimate: the cache's clock runs on Anthropic's side. Its face is replaceable (`Cache_clock_face` in `src/ui/cache_clock.ts`): anything that draws a fraction run out and a number of minutes. Three faces ship, in `src/ui/cache_clock_faces.ts`, an hourglass, a ring and the minutes as text, and the preference `otis_dio_cache_clock_face`, hourglass by default, chooses between them on the Appearance page.
 
 ## Cache keep-warm
 
-A conversation's last request re-sent with `max_tokens: 0` (`send_cache_keep_warm`), so the server reads the cached prefix, restarts its timer and generates nothing; recorded under the usage purpose `cache_keep_warm`, so it is counted as the money it is. The keep-warm (`src/otis/cache_keep_warm.ts`), installed at boot and ticking while the tab is open, sends one shortly before the cache would run out for every conversation switched on, per conversation, off by default and off again after a reload, for at most an hour of keeping warm on the 5m TTL and six hours on the 1h TTL, counted from the switch-on or the last real send; then the conversation is switched off. The keep-warm switch in the prompt box switches a conversation on and off, and the keep-warm sign, "⚠️", in the prompt box and on the shelf, shows while a conversation is kept warm.
+A conversation's last request re-sent with `max_tokens: 0` (`send_cache_keep_warm`), so the server reads the cached prefix, restarts its timer and generates nothing; recorded under the usage purpose `cache_keep_warm`, so it is counted as the money it is. The keep-warm (`src/otis/cache_keep_warm.ts`), installed at boot and ticking while the tab is open, sends one shortly before the cache would run out for every conversation switched on, per conversation, off by default and off again after a reload, for at most an hour of keeping warm on the 5m TTL and six hours on the 1h TTL, counted from the switch-on or the last real send; then the conversation is switched off. The keep-warm switch in the prompt box switches a conversation on and off, and the keep-warm sign, "⚠️", in the prompt box and in the library, shows while a conversation is kept warm.
 
 ## Fallback
 
@@ -72,23 +72,32 @@ One of the buttons on the conversation start page, `intent_id`. It sets the init
 
 ## Taxonomy
 
-The structure of the conversations: the conversation categories and the taxonomy fields of the conversations. The shelf shows it, and taxonomizing grows it. A word of the files; the interface says "Category" and "Sort conversation".
+The structure of the conversations: the conversation categories and the taxonomy fields of the conversations. The library shows it, and shelving grows it. A word of the files; the person's words are the library, the shelf and shelving (The person's words).
 
 ## Conversation category
 
-The one-level container a conversation is taxonomized into. In interface text, "category" where the context is the shelf.
+The one-level container a conversation is taxonomized into. In the person's words, a shelf.
 
 ## Unsorted conversation
 
-A conversation without a category. The exception carries the word; a conversation with a category is a conversation.
+A conversation without a category. The exception carries the word; a conversation with a category is a conversation. In the person's words, a conversation with no shelf yet.
 
 ## Taxonomize
 
-To put a conversation into the taxonomy, giving it its title, summary, and category in one act. The action label "Sort conversation" and the identifiers `sort_conversation`, `sorted_at`, `conversation_history_sort` and `sort_proposal` carry the older word.
+To put a conversation into the taxonomy, giving it its title, summary, and category in one act. In the person's words, to shelve. The identifiers `sort_conversation`, `sorted_at`, `conversation_history_sort` and `sort_proposal` carry the older word.
+
+## The person's words
+
+Four words the interface uses for what the files call by other names, decided with S on 2026-10-25. A conversation stays a conversation; the picture goes exactly as far as it helps.
+
+- **Library** — Home's list of every conversation the person has had: the room with the shelves. The files say "Home" for the page and "the list" for the list.
+- **Shelf** — a conversation category. A shelved conversation stands on a shelf under the shelf's name; a conversation without a category has no shelf yet. The files say "category" and "unsorted".
+- **Shelve** — to give a conversation its title, its summary and its shelf in one act, through the button on the Conversation page. The files say "taxonomize", and the button says "Sort conversation" until its words follow.
+- **Page** — one turn of a conversation as the Conversation page shows it: a prompt and its reply, one at a time, with the page selector paging through them. The files say "turn", a word that misleads a person here.
 
 ## Sort
 
-To order a list, such as the shelf by date or by name. The shelf is in creation order, and nothing sorts it.
+To order a list, such as the library by date or by name. The library is in creation order, and nothing sorts it.
 
 ## Title
 
@@ -96,7 +105,7 @@ The taxonomy field that describes what a conversation is about. Written by taxon
 
 ## Shelf
 
-The list of previous conversations on Home, in two regions: the categories region and the unsorted region.
+In the person's words, a conversation category (The person's words). The list of previous conversations on Home, which the files once called the shelf, is the library to the person and the list to the files; it has two regions, the categories region and the unsorted region.
 
 ## Visual shelf
 
