@@ -72,13 +72,13 @@ export function create_dropdown(config: { title: string; on_select: (value: stri
     label.textContent = entries.find((entry) => entry.value === value)?.label ?? "";
   }
 
-  // The list sits where the button is: below it, or above it when the space below is short. The top layer frees it from every ancestor, so the position is the viewport's.
+  // The list sits where the button is: below it, or above it when there is more room above. Placed before the popover is shown, so the first paint is the right one; the list has no height to measure yet, so the side with more room decides. The top layer frees it from every ancestor, so the position is the viewport's.
   function place_list(): void {
     const anchor = button.getBoundingClientRect();
     list.style.left = `${anchor.left}px`;
     list.style.minWidth = `${anchor.width}px`;
     const space_below = window.innerHeight - anchor.bottom;
-    if (space_below >= list.offsetHeight + list_gap_pixels || anchor.top < space_below) {
+    if (space_below >= anchor.top) {
       list.style.top = `${anchor.bottom + list_gap_pixels}px`;
       list.style.bottom = "auto";
     } else {
@@ -87,9 +87,12 @@ export function create_dropdown(config: { title: string; on_select: (value: stri
     }
   }
 
+  list.addEventListener("beforetoggle", (event) => {
+    if ((event as ToggleEvent).newState === "open") place_list();
+  });
+
   list.addEventListener("toggle", (event) => {
     if ((event as ToggleEvent).newState === "open") {
-      place_list();
       const selected = entry_buttons().find((entry_button) => entry_button.dataset.selected !== undefined);
       selected?.scrollIntoView({ block: "nearest" });
       (selected ?? entry_buttons()[0])?.focus();
