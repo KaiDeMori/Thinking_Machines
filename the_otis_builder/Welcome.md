@@ -1,31 +1,30 @@
 # Welcome
 
-The doors, in order, as they stand on 2026-10-21. Wally opens the first ones by hand, before any file; this page is for after that.
+The doors, in order, as they stand on 2026-10-25. Wally opens the first ones by hand, before any file; this page is for after that.
 
 ## What to read
 
-1. `Status.md`, then the milestone it names, `Milestones/language_page.md`. Its step 6 is the manual in Wally's words; the first startup, `Milestones/first_startup.md`, is complete.
-2. `documentation/misc/list_on_the_wall.md`: the wall. One line per thing, three clusters. The expert pack is built, four of four, outside any milestone file, by hand; it is in the documents, not on the wall.
-3. `notebook/cache_TTL_findings/`: two documents on the cache's timer and the zero-token keep-warm, tagged stated and derived. The timer is anchored to the request's start.
-4. `C:/haven/Smidja/conspiracy_theories/conspiracy_cheat_sheet.md`: a single raven through `Workflow`, model and effort named, effort `'max'`. Permission is granted; the workflow-authoring skill stays out of the window.
-5. `documentation/misc/How_to_use_agent_lsp_tools.md`: a language server for "who calls this" before a signature change. It needs a schema load, which is a skill load: ask first.
+1. `documentation/Terminology.md`, the chapter "The person's words": library, shelf, shelve, page. Four words found with S; everything on the screen uses them, and the files keep their own.
+2. `notebook/Art/the_icons/letter_from_the_artist.md`: the six glyphs and the one wish, the arrows in soft ink. The glyphs are in `assets/icons/` and wired.
+3. `documentation/experience/application_flow.md`, chapters "Fixed actions and inline controls" and "The prompt box": the corners as they are now, the page selector top-left under the library, the dropdown.
+4. `documentation/misc/list_on_the_wall.md`: the wall. The widened person base is done and says why there is no reasoning effort per conversation.
+5. `C:/haven/Smidja/conspiracy_theories/conspiracy_cheat_sheet.md`: one raven through `Workflow`, model and effort named, effort `'max'`. Give the report a door: "if something important does not fit, say so in one line."
 
 ## Where things are
 
-- The expert rail: `src/ui/expert.ts`, the preference in `preference_store.ts`, the class `expert` in `app.css`, the switch on the hub in `config_hub_page.ts`.
-- The cache TTL switch, the clock and the keep-warm switch: `src/pages/prompt_box.ts`; the clock in `src/ui/cache_clock.ts`, its three faces in `cache_clock_faces.ts`, the face choice on Appearance; the shelf's clocks in `home_page.ts`.
-- The keep-warm: `src/otis/cache_keep_warm.ts` (the request remembered, the sender), `cache_keeper.ts` (app-wide, installed at boot, the cap and the buffer), `src/ui/keep_warm_switch.ts`, `keep_warm_sign.ts`.
-- The cache check and the keep-warm by hand: `src/dev/cache_check.ts` (the `[cache check]` console line), `otis.cache_keep_warm()`.
-- The usage page: `src/pages/usage_page.ts`, prices in `src/anthropic/usage_analysis.ts`, from the pricing page as read on 2026-10-21.
-- The dictionary has entries for Expert, Cache clock, Cache keep-warm, Technical configuration entry; the turn stores `cache_TTL`.
-- The manual, `documentation/Otis_Manual.md`, was restructured by a raven for shape, not facts; it flagged three contradictions, all old, in its report. Wally has not read it and does not plan to.
-- The hall: `C:/haven/Hall/README.md`, the seat `thing/Hrafnsmal/otis_builder/README.md` with its sitters' record, nine hallmark tools by their short names (`calm-git status` says `main: clear`), and the bet `thing/a_bet_on_the_cache_clock.md`.
+- The dropdown: `src/ui/dropdown.ts`, a popover list; used by the page selector, the model control, the technical configuration and the shelve dialog. No `<select>` is left in the pages.
+- The page selector: `src/ui/page_selector.ts`, in the top-left slot under the library glyph: the arrows as a pair above, the number below.
+- The glyph buttons: `fill_glyph_button` in `src/ui/fixed_actions.ts`; the word is in the tooltip and a hidden span, so a test that finds a button by its text still finds it.
+- The dev pages: `src/dev/controls_gallery.html`, the small controls in every theme; `src/dev/conversation_mockup.html`, the Conversation page with nothing behind it. Look there first, dev Otis last.
+- The conversation settings: `Conversation_settings` on the stored conversation, required; the default settings in `technical_config_storage.ts`; the model control in `src/ui/model_control.ts`.
+- The keep-warm: `src/otis/cache_keep_warm.ts`, the sender and the schedule in one file. There is no keeper.
+- The hall: `C:/haven/Hall/README.md`; the seat `thing/Hrafnsmal/otis_builder/README.md`; the calm tools, `calm-vitest` and `calm-md` among them, and `calm-css` wished for.
 
 ## What is open
 
-- The "why was it so expensive" sentences per conversation, four causes, written once; wait for the cache check to show which causes happen.
-- The model per conversation (a stored shape; needs its upgrade path), the error icon (expert), the Home layout, search and sort, pagination. The wall has them.
-- The expert strings are English in all three catalogs, by decision, not by rule; "Usage", "auto", "Your API key" among them. The key page heading has its German and Spanish.
-- The keep-warm's control run (seven minutes without a keep-warm, expect cold) was skipped; Wally watches the console instead.
-- The onboarding visual representation step moves on by itself; the document says so now.
-- No skill loads without asking. The frame's Memory block is gone from fresh windows; a window that still carries it ignores it.
+- `tests/platform/data_and_storage.test.ts` still tests the deleted Otis 1 converter: the describe "Restoring an Otis 1 Backup", its helpers from `ada_id` down to `observe_the_ordinary_restore_path`, two tests in the version-2 block that use an Otis 1 archive, and twelve lines of its behaviours file. The type check is red on that file alone. A Sonnet's walk, with one run of calm-vitest on that file; the only red allowed is the known block "The database version", 44 tests, which waits for the update layer.
+- The update layer for the required settings field: a version-3 handler that stamps old conversations with the default's model. Wally says not yet; two of the new persons start fresh.
+- The stars: S's coloured bookmarks per page, a hotkey, a picker, one star per turn. Discussed, decided good, not built. Otis sees nothing of them.
+- The narrow viewport click-through, `notebook/clickthrough_narrow_viewports.md`, never done; the phone is S's to check, and the letter asks her.
+- The hall's `calm-css` wish is with the tool builder.
+- Documents say "page selector" where the thinking time document and the manual say pages; the manual is current as of this window.
