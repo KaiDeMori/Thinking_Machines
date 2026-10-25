@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dev — conversation mock-up</title>
+    <style>
+      /* The strip floats at the top centre, between the corners, so it never sits on a fixed action. */
+      .mockup-controls {
+        position: fixed;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 41;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 0 0 8px 8px;
+        background: rgb(20, 30, 38);
+        color: #dfe7ec;
+        font: 12px system-ui, sans-serif;
+      }
+
+      .mockup-controls button {
+        font: inherit;
+        padding: 2px 8px;
+        margin: 0;
+        cursor: pointer;
+      }
+
+      .mockup-controls button[data-selected="true"] {
+        outline: 2px solid #7fd0ff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mockup-controls" id="mockup_controls"></div>
+    <div id="app"></div>
+    <script type="module" src="./conversation_mockup.ts"></script>
+  </body>
+</html>
