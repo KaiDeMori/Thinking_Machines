@@ -16,7 +16,8 @@
   .wide { width: 144px; height: 64px; }
   .corner { display: grid; gap: 8px; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .pair .button { height: 64px; font-size: 24px; line-height: 1; }
+  .pair .button { height: 64px; color: var(--color-ink-soft); }
+  .soft_ink { display: inline-flex; color: var(--color-ink-soft); }
   .states { display: flex; gap: 8px; }
   .state { display: grid; gap: 4px; justify-items: center; font-size: 11px; color: var(--color-ink-soft); }
   .strip { display: flex; gap: 14px; align-items: center; color: var(--color-ink); }
@@ -40,12 +41,12 @@
     <rect x="33.1" y="8.5" width="5" height="12" rx="1.25"/>
     <path d="M33.1 11.25H38.1"/>
   </g>
-</svg></div><div class="pair"><div class="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M19 12H5"/>
-  <path d="M10.5 6.5L5 12L10.5 17.5"/>
-</svg></div><div class="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M5 12H19"/>
-  <path d="M13.5 6.5L19 12L13.5 17.5"/>
+</svg></div><div class="pair"><div class="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M19.5 12H4.85"/>
+  <path d="M8.19 7.27L5.12 11.21Q4.5 12 5.12 12.79L8.19 16.73"/>
+</svg></div><div class="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M4.5 12H19.15"/>
+  <path d="M15.81 7.27L18.88 11.21Q19.5 12 18.88 12.79L15.81 16.73"/>
 </svg></div></div></div>
     <div class="states">
       <div class="state"><div class="button square"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -78,13 +79,13 @@
     <rect x="33.1" y="8.5" width="5" height="12" rx="1.25"/>
     <path d="M33.1 11.25H38.1"/>
   </g>
-</svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M19 12H5"/>
-  <path d="M10.5 6.5L5 12L10.5 17.5"/>
-</svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M5 12H19"/>
-  <path d="M13.5 6.5L19 12L13.5 17.5"/>
-</svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+</svg><span class="soft_ink"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M19.5 12H4.85"/>
+  <path d="M8.19 7.27L5.12 11.21Q4.5 12 5.12 12.79L8.19 16.73"/>
+</svg></span><span class="soft_ink"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M4.5 12H19.15"/>
+  <path d="M15.81 7.27L18.88 11.21Q19.5 12 18.88 12.79L15.81 16.73"/>
+</svg></span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <g transform="rotate(-12 12 11.75)">
     <path stroke="none" style="fill: var(--color-accent, currentColor)" d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V16.5H7.75A1.75 1.75 0 0 0 6 18.25Z"/>
     <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
@@ -110,13 +111,13 @@
     <rect x="33.1" y="8.5" width="5" height="12" rx="1.25"/>
     <path d="M33.1 11.25H38.1"/>
   </g>
-</svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M19 12H5"/>
-  <path d="M10.5 6.5L5 12L10.5 17.5"/>
-</svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M5 12H19"/>
-  <path d="M13.5 6.5L19 12L13.5 17.5"/>
-</svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+</svg><span class="soft_ink"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M19.5 12H4.85"/>
+  <path d="M8.19 7.27L5.12 11.21Q4.5 12 5.12 12.79L8.19 16.73"/>
+</svg></span><span class="soft_ink"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M4.5 12H19.15"/>
+  <path d="M15.81 7.27L18.88 11.21Q19.5 12 18.88 12.79L15.81 16.73"/>
+</svg></span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <g transform="rotate(-12 12 11.75)">
     <path stroke="none" style="fill: var(--color-accent, currentColor)" d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V16.5H7.75A1.75 1.75 0 0 0 6 18.25Z"/>
     <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>

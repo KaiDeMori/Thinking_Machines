@@ -17,7 +17,7 @@
   .strip { display: flex; gap: 14px; align-items: center; }
   .icon { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
   .fill_accent { fill: var(--color-accent); stroke: none; }
-  .icon.arrow { stroke-width: var(--arrow_weight, 1.5); }
+  .icon.arrow { stroke-width: var(--arrow_weight, 1.5); stroke: var(--arrow_color, currentColor); }
 </style>
 </head>
 <body>
@@ -31,6 +31,9 @@
 
 <template id="soft_previous"><svg viewBox="0 0 24 24"><path d="M18 12H6.3"/><path d="M9.08 8.06L6.55 11.29Q6 12 6.55 12.71L9.08 15.94"/></svg></template>
 <template id="soft_next"><svg viewBox="0 0 24 24"><path d="M6 12H17.7"/><path d="M14.92 8.06L17.45 11.29Q18 12 17.45 12.71L14.92 15.94"/></svg></template>
+
+<template id="big_previous"><svg viewBox="0 0 24 24"><path d="M19.5 12H4.85"/><path d="M8.19 7.27L5.12 11.21Q4.5 12 5.12 12.79L8.19 16.73"/></svg></template>
+<template id="big_next"><svg viewBox="0 0 24 24"><path d="M4.5 12H19.15"/><path d="M15.81 7.27L18.88 11.21Q19.5 12 18.88 12.79L15.81 16.73"/></svg></template>
 
 <template id="triangle_previous"><svg viewBox="0 0 24 24"><path d="M18.5 12H10.5"/><path d="M10.5 7.25L5.25 12L10.5 16.75Z"/></svg></template>
 <template id="triangle_next"><svg viewBox="0 0 24 24"><path d="M5.5 12H13.5"/><path d="M13.5 7.25L18.75 12L13.5 16.75Z"/></svg></template>
@@ -72,9 +75,15 @@
   };
 
   const rows = document.getElementById("rows");
-  for (const [variant, label, arrow_weight] of [["now", "now · 1.5", 1.5], ["soft", "soft · 1.5", 1.5], ["soft", "soft · 1.75", 1.75], ["soft", "soft · 2", 2], ["soft", "soft · 2.25", 2.25]]) {
+  const ink_soft = "var(--color-ink-soft)";
+  for (const [variant, label, arrow_weight, arrow_color] of [
+    ["soft", "soft · 2 · ink", 2, "currentColor"],
+    ["big", "big · 1.75 · soft ink", 1.75, ink_soft],
+    ["big", "big · 2 · soft ink", 2, ink_soft],
+    ["big", "big · 2.25 · soft ink", 2.25, ink_soft],
+  ]) {
     rows.insertAdjacentHTML("beforeend", `
-      <div class="row" style="--arrow_weight: ${arrow_weight}">
+      <div class="row" style="--arrow_weight: ${arrow_weight}; --arrow_color: ${arrow_color}">
         <div class="label">${label}</div>
         <div class="pair"><div class="button" data-icon="${variant}_previous"></div><div class="button" data-icon="${variant}_next"></div></div>
         <div class="small">

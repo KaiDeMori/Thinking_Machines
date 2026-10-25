@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Otis icons · arrows in the corner</title>
+<link rel="stylesheet" href="the_icons/theme_tokens.css">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-body); }
+  .panel { padding: 18px 22px 22px; display: grid; gap: 14px; width: max-content; }
+  .theme_name { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-soft); }
+  .row { display: flex; gap: 28px; align-items: start; }
+  figure { margin: 0; display: grid; gap: 8px; justify-items: center; }
+  figcaption { font-size: 12px; color: var(--color-ink-soft); }
+  .corner { display: grid; gap: 8px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .button { display: grid; place-items: center; box-sizing: border-box; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-ink); height: 64px; }
+  .wide { width: 144px; }
+  .icon { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+  .icon.arrow { stroke-width: var(--arrow_weight); stroke: var(--arrow_color); }
+</style>
+</head>
+<body>
+<main class="panel">
+  <h2 class="theme_name" id="theme_name"></h2>
+  <div class="row" id="row"></div>
+</main>
+
+<template id="library"><svg viewBox="0 0 44 24">
+  <path d="M2.5 20.5H41.5"/>
+  <rect x="5.5" y="6" width="5" height="14.5" rx="1.25"/>
+  <path d="M5.5 9H10.5"/>
+  <rect x="14" y="3.5" width="5.5" height="17" rx="1.25"/>
+  <path d="M14 6.5H19.5M14 17.5H19.5"/>
+  <rect x="23" y="7" width="4.5" height="13.5" rx="1.25"/>
+  <path d="M23 17.5H27.5"/>
+  <g transform="rotate(-20 33.1 20.5)">
+    <rect x="33.1" y="8.5" width="5" height="12" rx="1.25"/>
+    <path d="M33.1 11.25H38.1"/>
+  </g>
+</svg></template>
+
+<template id="soft_previous"><svg viewBox="0 0 24 24"><path d="M18 12H6.3"/><path d="M9.08 8.06L6.55 11.29Q6 12 6.55 12.71L9.08 15.94"/></svg></template>
+<template id="soft_next"><svg viewBox="0 0 24 24"><path d="M6 12H17.7"/><path d="M14.92 8.06L17.45 11.29Q18 12 17.45 12.71L14.92 15.94"/></svg></template>
+<template id="big_previous"><svg viewBox="0 0 24 24"><path d="M19.5 12H4.85"/><path d="M8.19 7.27L5.12 11.21Q4.5 12 5.12 12.79L8.19 16.73"/></svg></template>
+<template id="big_next"><svg viewBox="0 0 24 24"><path d="M4.5 12H19.15"/><path d="M15.81 7.27L18.88 11.21Q19.5 12 18.88 12.79L15.81 16.73"/></svg></template>
+
+<script>
+  const [theme_part, zoom] = decodeURIComponent(location.hash.slice(1)).split("@");
+  const theme = theme_part || "default";
+  if (theme !== "default") document.documentElement.dataset.theme = theme;
+  if (zoom) document.documentElement.style.zoom = zoom;
+  document.getElementById("theme_name").textContent = theme;
+
+  const place_icon = (container, id, height, is_arrow) => {
+    const svg = document.getElementById(id).content.firstElementChild.cloneNode(true);
+    const [, , view_width, view_height] = svg.getAttribute("viewBox").split(" ").map(Number);
+    svg.setAttribute("height", height);
+    svg.setAttribute("width", height * view_width / view_height);
+    svg.classList.add("icon");
+    if (is_arrow) svg.classList.add("arrow");
+    container.append(svg);
+  };
+
+  const row = document.getElementById("row");
+  for (const [variant, label, arrow_weight, arrow_color] of [
+    ["soft", "soft · 2 · ink", 2, "currentColor"],
+    ["big", "big · 2.25 · soft ink", 2.25, "var(--color-ink-soft)"],
+  ]) {
+    const figure = document.createElement("figure");
+    figure.style.setProperty("--arrow_weight", arrow_weight);
+    figure.style.setProperty("--arrow_color", arrow_color);
+    figure.innerHTML = `
+      <div class="corner">
+        <div class="button wide" data-library></div>
+        <div class="pair"><div class="button" data-arrow="${variant}_previous"></div><div class="button" data-arrow="${variant}_next"></div></div>
+      </div>
+      <figcaption>${label}</figcaption>`;
+    place_icon(figure.querySelector("[data-library]"), "library", 32, false);
+    figure.querySelectorAll("[data-arrow]").forEach(button => place_icon(button, button.dataset.arrow, 32, true));
+    row.append(figure);
+  }
+</script>
+</body>
+</html>
