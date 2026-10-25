@@ -1,4 +1,6 @@
 import "../styles/fixed_actions.css";
+import configuration_icon from "../../assets/icons/configuration.svg?raw";
+import library_icon from "../../assets/icons/library.svg?raw";
 
 import type { Navigate, Route } from "../app_router";
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
@@ -20,6 +22,8 @@ const positions: readonly Fixed_action_position[] = [
 interface Fixed_action {
   label: string;
   act: () => void;
+  // Bundled SVG markup; the button shows it, and the label moves into the tooltip and a hidden span, so the word stays readable and findable.
+  icon?: string;
 }
 
 let slots: Map<Fixed_action_position, HTMLElement> | null = null;
@@ -69,12 +73,31 @@ function ensure_slots(): Map<Fixed_action_position, HTMLElement> {
 function build_action_button(action: Fixed_action): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = action.label;
+  if (action.icon === undefined) button.textContent = action.label;
+  else fill_glyph_button(button, action.icon, action.label);
   button.addEventListener("click", action.act);
   return button;
 }
 
+/**
+ * A glyph button: the bundled SVG as the picture, the word as the tooltip and in a hidden span, so
+ * the button still reads as its word to anything that reads text. Bundled icon markup, not model
+ * output, so it needs no sanitising. Filling again replaces the picture, for a glyph with states.
+ */
+export function fill_glyph_button(button: HTMLButtonElement, icon: string, label: string): void {
+  button.classList.add("fixed-action-glyph");
+  button.title = label;
+  const picture = document.createElement("span");
+  picture.className = "fixed-action-glyph-picture";
+  picture.innerHTML = icon;
+  const word = document.createElement("span");
+  word.className = "visually-hidden";
+  word.textContent = label;
+  button.replaceChildren(picture, word);
+}
+
 function home_action_for(route: Route, navigate: Navigate, text: UI_strings): Fixed_action | null {
+  const library: Fixed_action = { label: text.common.home, icon: library_icon, act: () => navigate({ name: "home" }) };
   switch (route.name) {
     case "config_hub":
     case "appearance":
@@ -83,14 +106,14 @@ function home_action_for(route: Route, navigate: Navigate, text: UI_strings): Fi
     case "backup_restore":
     case "what_otis_keeps":
     case "usage":
-      return { label: text.common.home, act: () => navigate({ name: "home" }) };
+      return library;
     // A person inside onboarding reaches Home only through the meeting's forward step, also while no API key is stored.
     case "technical_config":
-      return read_onboarding_completion_flag() ? { label: text.common.home, act: () => navigate({ name: "home" }) } : null;
+      return read_onboarding_completion_flag() ? library : null;
     case "conversation_start":
     case "conversation":
       return {
-        label: text.common.home,
+        ...library,
         act: () => {
           clear_active_conversation_id();
           navigate({ name: "home" });
@@ -127,6 +150,11 @@ function build_toggle_label(label: string): HTMLSpanElement {
 }
 
 function configuration_action_for(route: Route, navigate: Navigate, text: UI_strings): Fixed_action | null {
+  const configuration: Fixed_action = {
+    label: text.home.configuration,
+    icon: configuration_icon,
+    act: () => navigate({ name: "config_hub" }),
+  };
   switch (route.name) {
     case "home":
     case "appearance":
@@ -135,11 +163,9 @@ function configuration_action_for(route: Route, navigate: Navigate, text: UI_str
     case "backup_restore":
     case "what_otis_keeps":
     case "usage":
-      return { label: text.home.configuration, act: () => navigate({ name: "config_hub" }) };
+      return configuration;
     case "technical_config":
-      return read_onboarding_completion_flag()
-        ? { label: text.home.configuration, act: () => navigate({ name: "config_hub" }) }
-        : null;
+      return read_onboarding_completion_flag() ? configuration : null;
     default:
       return null;
   }

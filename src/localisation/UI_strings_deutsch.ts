@@ -183,6 +183,8 @@ export const UI_strings_deutsch = {
     intent_not_recognised: "Die gespeicherte Intention wird nicht mehr erkannt.",
     sort_conversation: "Einsortieren",
     page_selector_title: "Seite",
+    previous_page: "Vorherige Seite",
+    next_page: "Nächste Seite",
     looking_into_the_distance_alt: "Otis sitzt neben dir und blickt beim Nachdenken in die Ferne.",
     turning_to_you_alt: "Otis sitzt neben dir und wendet sich dir beim Sprechen zu.",
   },

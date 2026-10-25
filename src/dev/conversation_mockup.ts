@@ -1,6 +1,9 @@
 import "../styles/theme_tokens.css";
 import "../styles/app.css";
 import "../styles/conversation_page.css";
+import library_icon from "../../assets/icons/library.svg?raw";
+import taxonomized_icon from "../../assets/icons/taxonomy_taxonomized.svg?raw";
+import unplaced_icon from "../../assets/icons/taxonomy_unplaced.svg?raw";
 
 import { register_bundled_fonts } from "../fonts/bundled_fonts";
 import { apply_font } from "../fonts/font_application";
@@ -11,7 +14,7 @@ import { create_prompt_box } from "../pages/prompt_box";
 import { create_turn_prompt } from "../pages/turn_prompt";
 import type { Stored_conversation } from "../storage/conversation_store";
 import { default_theme_id, theme_ids } from "../theme/theme_catalog";
-import { fixed_action_slot } from "../ui/fixed_actions";
+import { fill_glyph_button, fixed_action_slot } from "../ui/fixed_actions";
 import { create_page_selector } from "../ui/page_selector";
 import { build_visual_representation_scene_image } from "../visual_representation/visual_representation_scene_image";
 
@@ -59,22 +62,32 @@ wide_toggle.addEventListener("click", () => {
 controls.append(wide_toggle);
 
 // The corners, as the Conversation page has them, with no actions behind the buttons.
-function corner_button(label: string): HTMLButtonElement {
+function corner_button(label: string, icon?: string): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = label;
+  if (icon === undefined) button.textContent = label;
+  else fill_glyph_button(button, icon, label);
   return button;
 }
-fixed_action_slot("top_left").append(corner_button(text.common.home));
+fixed_action_slot("top_left").append(corner_button(text.common.home, library_icon));
 const page_count = 123;
 const page_selector = create_page_selector({
   title: text.conversation.page_selector_title,
+  previous_title: text.conversation.previous_page,
+  next_title: text.conversation.next_page,
   on_select: (page) => page_selector.render(page, page_count),
 });
 page_selector.render(7, page_count);
 page_selector.set_visible(true);
 fixed_action_slot("top_left").append(page_selector.element);
-fixed_action_slot("top_right").append(corner_button(text.conversation.sort_conversation));
+// The mock conversation has no shelf yet, so the shelve button shows the unplaced book; a click swaps it, so both states can be seen.
+const shelve_button = corner_button(text.conversation.sort_conversation, unplaced_icon);
+let shelved = false;
+shelve_button.addEventListener("click", () => {
+  shelved = !shelved;
+  fill_glyph_button(shelve_button, shelved ? taxonomized_icon : unplaced_icon, text.conversation.sort_conversation);
+});
+fixed_action_slot("top_right").append(shelve_button);
 fixed_action_slot("bottom_left").append(corner_button(text.common.wide_column));
 
 // The page, top to bottom: Otis's presence, the heading, the title and category, the prompt and the reply, the prompt box.

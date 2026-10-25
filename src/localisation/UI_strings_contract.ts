@@ -158,6 +158,8 @@ export interface UI_strings {
     intent_not_recognised: string;
     sort_conversation: string;
     page_selector_title: string;
+    previous_page: string;
+    next_page: string;
     looking_into_the_distance_alt: string;
     turning_to_you_alt: string;
   };

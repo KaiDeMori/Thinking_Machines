@@ -1,4 +1,6 @@
 import "../styles/conversation_page.css";
+import taxonomized_icon from "../../assets/icons/taxonomy_taxonomized.svg?raw";
+import unplaced_icon from "../../assets/icons/taxonomy_unplaced.svg?raw";
 import { render_markdown_to_safe_html } from "../markdown/render_markdown";
 
 import type { Message_param } from "../anthropic/anthropic_types";
@@ -10,7 +12,12 @@ import {
 } from "../conversation_history/sort_conversation_flow";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
-import { mark_turn_revealed, read_active_conversation, type Stored_turn } from "../storage/conversation_store";
+import {
+  mark_turn_revealed,
+  read_active_conversation,
+  type Stored_conversation,
+  type Stored_turn,
+} from "../storage/conversation_store";
 import { read_tool_results_for_turns, type Stored_tool_result } from "../storage/tool_result_store";
 import { create_conversation_title_and_category } from "./conversation_title_and_category";
 import { create_prompt_box } from "./prompt_box";
@@ -29,7 +36,7 @@ import { create_thinking_visual_overlay } from "../thinking_visuals/thinking_vis
 import { build_thinking_visual_context } from "../thinking_visuals/thinking_visual_content";
 import { build_thinking_visual_shelf } from "../thinking_visuals/thinking_visual_shelf";
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
-import { fixed_action_slot } from "../ui/fixed_actions";
+import { fill_glyph_button, fixed_action_slot } from "../ui/fixed_actions";
 import { create_page_selector } from "../ui/page_selector";
 import { scroll_viewport_to_top } from "../ui/viewport";
 import { build_visual_representation_scene_image } from "../visual_representation/visual_representation_scene_image";
@@ -77,6 +84,8 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   // The page selector stands beside Home in the top-left corner: paging and Home are the same errand, finding the page, and when it is not in this conversation the next click is Home. The view it shows is rendered through the one function every view goes through.
   const page_selector = create_page_selector({
     title: text.conversation.page_selector_title,
+    previous_title: text.conversation.previous_page,
+    next_title: text.conversation.next_page,
     on_select: (page) => {
       viewing_index = page - 1;
       render_current_view();
@@ -138,14 +147,18 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   });
   fixed_action_slot("bottom_centre").append(waiting_state_line, reveal_button);
 
-  // The sort action takes the free top-right corner. It follows the waiting state, since a turn in flight may change what there is to sort.
+  // The shelve action takes the free top-right corner. It follows the waiting state, since a turn in flight may change what there is to shelve, and its glyph shows whether the conversation has a shelf yet.
   const sort_button = document.createElement("button");
   sort_button.type = "button";
-  sort_button.textContent = text.conversation.sort_conversation;
   sort_button.addEventListener("click", () => {
     void handle_sort();
   });
   fixed_action_slot("top_right").append(sort_button);
+
+  function show_shelve_state(conversation: Stored_conversation): void {
+    const icon = conversation.category_id === undefined ? unplaced_icon : taxonomized_icon;
+    fill_glyph_button(sort_button, icon, text.conversation.sort_conversation);
+  }
 
   const thinking_visual_overlay = create_thinking_visual_overlay({
     reveal_label: text.conversation.reveal_button,
@@ -338,14 +351,20 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     }
     if (sort_result === "sorted") {
       const sorted = await read_active_conversation();
-      if (sorted) await title_and_category.show_title_and_category(sorted);
+      if (sorted) {
+        await title_and_category.show_title_and_category(sorted);
+        show_shelve_state(sorted);
+      }
     }
     if (API_key_entry_needed(page_heading)) navigate({ name: "technical_config" });
   }
 
   async function reload_to_latest(): Promise<void> {
     const refreshed = await read_active_conversation();
-    if (refreshed) await title_and_category.show_title_and_category(refreshed);
+    if (refreshed) {
+      await title_and_category.show_title_and_category(refreshed);
+      show_shelve_state(refreshed);
+    }
     complete_turns = complete_turns_of(refreshed?.turns ?? []);
     tool_results_by_turn = await read_tool_results_for_turns(
       complete_turns.map((turn) => turn.turn_id),
@@ -376,6 +395,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   }
 
   await title_and_category.show_title_and_category(active_conversation);
+  show_shelve_state(active_conversation);
 
   mount_point.append(
     otis_presence,

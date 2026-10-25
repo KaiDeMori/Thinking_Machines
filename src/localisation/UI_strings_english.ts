@@ -180,6 +180,8 @@ export const UI_strings_english = {
     intent_not_recognised: "The saved intent is no longer recognised.",
     sort_conversation: "Shelve",
     page_selector_title: "Page",
+    previous_page: "Previous page",
+    next_page: "Next page",
     looking_into_the_distance_alt: "Otis sits beside you, looking into the distance while it thinks.",
     turning_to_you_alt: "Otis sits beside you, turned to you as it speaks.",
   },

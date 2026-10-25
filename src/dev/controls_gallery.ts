@@ -1,12 +1,19 @@
 import "../styles/theme_tokens.css";
 import "../styles/app.css";
 import "../styles/fixed_actions.css";
+import configuration_icon from "../../assets/icons/configuration.svg?raw";
+import library_icon from "../../assets/icons/library.svg?raw";
+import next_page_icon from "../../assets/icons/next_page.svg?raw";
+import previous_page_icon from "../../assets/icons/previous_page.svg?raw";
+import taxonomized_icon from "../../assets/icons/taxonomy_taxonomized.svg?raw";
+import unplaced_icon from "../../assets/icons/taxonomy_unplaced.svg?raw";
 
 import { register_bundled_fonts } from "../fonts/bundled_fonts";
 import { apply_font } from "../fonts/font_application";
 import { create_prompt_box } from "../pages/prompt_box";
 import { default_theme_id, theme_ids } from "../theme/theme_catalog";
 import { create_dropdown } from "../ui/dropdown";
+import { fill_glyph_button } from "../ui/fixed_actions";
 import { create_page_selector } from "../ui/page_selector";
 
 /**
@@ -50,6 +57,26 @@ function section(title: string): HTMLElement {
   return row;
 }
 
+// The corner glyphs in their buttons, as the corners hold them: the artist's six, at the row's size.
+const glyph_row = section("Corner glyphs");
+const glyphs: [string, string][] = [
+  [library_icon, "Library"],
+  [unplaced_icon, "Shelve, no shelf yet"],
+  [taxonomized_icon, "Shelve, shelved"],
+  [configuration_icon, "Configuration"],
+  [previous_page_icon, "Previous page"],
+  [next_page_icon, "Next page"],
+];
+for (const [icon, label] of glyphs) {
+  const holder = document.createElement("div");
+  holder.className = "fixed-actions gallery-static";
+  const button = document.createElement("button");
+  button.type = "button";
+  fill_glyph_button(button, icon, label);
+  holder.append(button);
+  glyph_row.append(holder);
+}
+
 // The dropdown on its own, with words for entries, driving itself.
 const dropdown_row = section("Dropdown");
 const word_dropdown = create_dropdown({
@@ -70,6 +97,8 @@ for (const page_count of [1, 2, 12, 110]) {
   holder.className = "fixed-actions gallery-static";
   const selector = create_page_selector({
     title: `${page_count} pages`,
+    previous_title: "Previous page",
+    next_title: "Next page",
     on_select: (page) => selector.render(page, page_count),
   });
   selector.render(page_count, page_count);

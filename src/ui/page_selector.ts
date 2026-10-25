@@ -1,4 +1,7 @@
+import next_page_icon from "../../assets/icons/next_page.svg?raw";
+import previous_page_icon from "../../assets/icons/previous_page.svg?raw";
 import { create_dropdown, type Dropdown_entry } from "./dropdown";
+import { fill_glyph_button } from "./fixed_actions";
 
 /**
  * The page selector, a fixed action in the bottom-right corner of the Conversation page: the
@@ -15,6 +18,8 @@ export interface Page_selector {
 
 export function create_page_selector(config: {
   title: string;
+  previous_title: string;
+  next_title: string;
   on_select: (page: number) => void;
 }): Page_selector {
   const element = document.createElement("div");
@@ -23,14 +28,14 @@ export function create_page_selector(config: {
 
   const previous_button = document.createElement("button");
   previous_button.type = "button";
-  previous_button.textContent = "←";
+  fill_glyph_button(previous_button, previous_page_icon, config.previous_title);
   const dropdown = create_dropdown({
     title: config.title,
     on_select: (value) => config.on_select(Number(value)),
   });
   const next_button = document.createElement("button");
   next_button.type = "button";
-  next_button.textContent = "→";
+  fill_glyph_button(next_button, next_page_icon, config.next_title);
   // The arrows as one pair above, the number below: the hand flips pages without crossing the dropdown.
   const arrows = document.createElement("div");
   arrows.className = "page-selector-arrows";

@@ -181,6 +181,8 @@ export const UI_strings_espanol = {
     intent_not_recognised: "La intención guardada ya no se reconoce.",
     sort_conversation: "Colocar en estante",
     page_selector_title: "Página",
+    previous_page: "Página anterior",
+    next_page: "Página siguiente",
     looking_into_the_distance_alt: "Otis está sentado a tu lado, mirando a lo lejos mientras piensa.",
     turning_to_you_alt: "Otis está sentado a tu lado, vuelto hacia ti mientras habla.",
   },

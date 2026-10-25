@@ -107,6 +107,30 @@
     -1px -1px 0 var(--color-canvas);
 }
 
+/* A glyph button (`fill_glyph_button`): the picture at the height of a line and a half, its width
+   from the drawing, in the button's ink; the word is in the tooltip and a hidden span. */
+.fixed-actions .fixed-action-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.fixed-action-glyph-picture {
+  display: block;
+}
+
+.fixed-action-glyph-picture svg {
+  display: block;
+  height: 1.5em;
+  width: auto;
+}
+
+/* The page arrows, the artist's wish: quiet in the soft ink, so the library above them stays the landmark. */
+.page-selector-arrows button {
+  color: var(--color-ink-soft);
+}
+
 /* A toggle stacks both of its labels in one cell, so it keeps the width of the wider one. */
 .fixed-action-toggle {
   display: grid;
