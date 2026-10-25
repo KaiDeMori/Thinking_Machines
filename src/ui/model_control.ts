@@ -4,6 +4,7 @@ import { registered_conversation_turn } from "../otis/conversation_turn";
 import type { Conversation_session } from "../pages/conversation_session";
 import { read_conversation_by_id } from "../storage/conversation_store";
 import { read_default_conversation_settings, read_stored_api_key } from "../storage/technical_config_storage";
+import { create_dropdown, type Dropdown_entry } from "./dropdown";
 
 /**
  * The model control, an expert element at the end of the prompt box row: the model the conversation
@@ -28,42 +29,39 @@ export function create_model_control(config: {
   element.className = "expert model-control";
   element.title = config.title;
 
-  const select = document.createElement("select");
-  select.className = "model-control-select";
-  for (const model_id of selectable_otis_model_ids) {
-    const option = document.createElement("option");
-    option.value = model_id;
-    select.append(option);
-  }
+  const dropdown = create_dropdown({
+    title: config.title,
+    on_select: (model) => {
+      const session = config.get_session();
+      if (!session) return;
+      void session.set_settings({ model });
+      shown_model = model;
+      apply_labels();
+    },
+  });
 
   const label = document.createElement("span");
   label.className = "model-control-label";
   label.hidden = true;
 
-  element.append(select, label);
+  element.append(dropdown.element, label);
+
+  let shown_model = "";
 
   function current_model(): string {
     return config.get_session()?.get_settings().model ?? read_default_conversation_settings().model;
   }
 
+  // The entries carry the catalog's labels, or the ids until the catalog lands. A stored model the dropdown does not offer leaves it blank rather than naming another one.
   function apply_labels(): void {
     const models = get_remembered_anthropic_models();
-    for (const option of select.options) option.textContent = model_label(option.value, models);
-    label.textContent = model_label(current_model(), models);
+    const entries: Dropdown_entry[] = selectable_otis_model_ids.map((model_id) => ({
+      value: model_id,
+      label: model_label(model_id, models),
+    }));
+    dropdown.render(entries, shown_model);
+    label.textContent = model_label(shown_model, models);
   }
-
-  function show_model(model: string): void {
-    select.value = model;
-    // A stored model the dropdown does not offer leaves it blank rather than naming another one.
-    if (select.value !== model) select.selectedIndex = -1;
-  }
-
-  select.addEventListener("change", () => {
-    const session = config.get_session();
-    if (!session) return;
-    void session.set_settings({ model: select.value });
-    apply_labels();
-  });
 
   async function reflect(): Promise<void> {
     const session = config.get_session();
@@ -71,8 +69,8 @@ export function create_model_control(config: {
     const stored = conversation_id ? await read_conversation_by_id(conversation_id) : null;
     const in_flight = conversation_id !== null && registered_conversation_turn(conversation_id) !== null;
     const locked = in_flight || (stored !== null && stored.turns.length > 0);
-    show_model(stored?.settings.model ?? current_model());
-    select.hidden = locked;
+    shown_model = stored?.settings.model ?? current_model();
+    dropdown.element.hidden = locked;
     label.hidden = !locked;
     apply_labels();
   }

@@ -73,10 +73,17 @@
   border-left: 1px solid color-mix(in srgb, var(--color-ink-soft) 25%, transparent);
 }
 
-/* Quiet like the row's other controls, but uncoloured: the browser keeps its menu (`app.css`, select). */
-.model-control-select {
+/* The dropdown's button, quiet like the row's other controls: no border, no surface, the soft ink. */
+.model-control .dropdown-button {
+  padding: 0;
   border-color: transparent;
-  font: inherit;
+  background: none;
+  color: var(--color-ink-soft);
+}
+
+.model-control .dropdown-button:hover:not(:disabled) {
+  color: var(--color-ink);
+  background: none;
 }
 
 /* The size toggle is a small glyph at the box's bottom-right corner, kept visually apart from
