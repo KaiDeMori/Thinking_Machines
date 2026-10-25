@@ -27,7 +27,7 @@ Beyond the app's own files, the browser talks to Anthropic alone: every request 
 
 ## Navigation
 
-`Home` is the hub. Every conversation starts and continues there. `Configuration` is reached from there.
+`Library` is the hub: the page that holds every conversation. Every conversation starts and continues there. `Configuration` is reached from there.
 
 The buttons in the corners of the window keep their corner on every page where they appear.
 
@@ -95,7 +95,7 @@ A successful `Test` shows "Loading…" again. It then returns to where the perso
 - An open conversation comes back with its unsent prompt in the prompt box.
 - `Meet Otis` starts again from Otis's first question.
 
-`Home` and `Configuration` appear on this page once onboarding is complete. Through them, conversations and backups are reachable without an API key.
+`Library` and `Configuration` appear on this page once onboarding is complete. Through them, conversations and backups are reachable without an API key.
 
 A browser that had Otis before the language page existed and loses its API key sees the language page once, before the API key page.
 
@@ -126,22 +126,22 @@ The button `I'd rather not say at the moment.` under Otis's first question ends 
 
 At the end of the meeting, Otis writes the person information for the first time. What Otis keeps describes it.
 
-## Home
+## The library
 
-`Home` holds the shelf of previous conversations:
+`Library` holds every previous conversation, on shelves:
 
-- sorted conversations grouped by category, oldest first within a category
-- unsorted conversations under `Unsorted`, newest first
+- shelved conversations grouped by shelf, oldest first within a shelf
+- conversations without a shelf under `No shelf yet`, newest first
 
 Positions follow the order of creation. Nothing reorders a conversation by activity.
 
-A category exists while at least one conversation is in it. A click on a category's header folds its conversations away and shows their count. The fold is remembered.
+A shelf exists while at least one conversation is on it. A click on a shelf's header folds its conversations away and shows their count. The fold is remembered.
 
-An unsorted conversation shows the first line of its first prompt as its title. That title is cut short when it is long. Hovering over a row shows the whole title and the summary.
+A conversation without a shelf shows the first line of its first prompt as its title. That title is cut short when it is long. Hovering over a row shows the whole title and the summary.
 
 ### Deleting a conversation
 
-Deleting a conversation is possible on `Home` alone. The `×` at the end of its row deletes it, after a confirmation. Deleting the last conversation of a category deletes the category.
+Deleting a conversation is possible in the library alone. The `×` at the end of its row deletes it, after a confirmation. Deleting the last conversation of a shelf deletes the shelf.
 
 ## Start a new conversation
 
@@ -160,11 +160,11 @@ Text typed into the prompt box is saved as the conversation's unsent prompt:
 - one second after typing stops
 - again when the page is closed or reloaded
 
-A new conversation is on the shelf as soon as its first words are typed.
+A new conversation is in the library as soon as its first words are typed.
 
 Each conversation keeps its own unsent prompt. Each of these leaves it in place:
 
-- leaving through `Home`
+- leaving through `Library`
 - reading another conversation
 - a reload
 - a browser restart
@@ -177,9 +177,9 @@ The unsent prompt is back in the prompt box when the person returns. It is remov
 
 The conversation page shows one turn: a reply, and above it the prompt it answers. The prompt shows in one line, cut short where it does not fit. The chevron at the end of that line shows the whole prompt and hides it again. Every page opens with the prompt in one line.
 
-The flip controls page through the turns.
+The arrows and the page number in the top-left corner, under `Library`, page through the turns: the arrows one page at a time, the number opens a list of every page.
 
-Above the flip controls, the page shows the conversation's category and, below it, its title. Both are the same on every page. An unsorted conversation shows `Unsorted` alone. Hovering over either line names it and shows its whole text.
+Above the prompt, the page shows the conversation's shelf and, below it, its title. Both are the same on every page. A conversation without a shelf shows `No shelf yet` alone. Hovering over either line names it and shows its whole text.
 
 ### Waiting for the reply
 
@@ -193,11 +193,11 @@ A ready reply waits behind `Show me` until the person presses it.
 
 The person may leave while a reply is being prepared or is ready:
 
-- through `Home`
+- through `Library`
 - by closing the tab
 - by closing the browser
 
-On return, the conversation is where it was left. Waiting for the reply describes the ready reply. Leaving through `Home` while a reply is being prepared lets the reply arrive and wait.
+On return, the conversation is where it was left. Waiting for the reply describes the ready reply. Leaving through `Library` while a reply is being prepared lets the reply arrive and wait.
 
 While a reply is being prepared, each of these makes the browser ask for confirmation first:
 
@@ -207,7 +207,7 @@ While a reply is being prepared, each of these makes the browser ask for confirm
 
 The browser asks because leaving this way discards the reply in preparation. Nothing is requested again on return. The prompt stays in the prompt box, ready to send again.
 
-Leaving through `Home` asks nothing.
+Leaving through `Library` asks nothing.
 
 ### The reply
 
@@ -220,20 +220,20 @@ Its content says which.
 
 When something fails describes a turn that fails.
 
-### Sorting a conversation
+### Shelving a conversation
 
-`Sort conversation` in the top-right corner opens a dialog for the conversation's title, summary, and category.
+`Shelve` in the top-right corner, the book, opens a dialog for the conversation's title, summary, and shelf. The book is tilted and coloured while the conversation has no shelf, and upright once it has one.
 
 It is offered while:
 
 - the conversation has at least one turn whose reply has been shown
 - no turn is being prepared or waiting behind `Show me`
 
-On an unsorted conversation, Otis proposes all three. A sorted conversation opens with its stored values. The proposed title describes the conversation's topic. The proposal is written in the interface language. `Propose again` requests a fresh proposal.
+On a conversation without a shelf, Otis proposes all three. A shelved conversation opens with its stored values. The proposed title describes the conversation's topic. The proposal is written in the interface language. `Propose again` requests a fresh proposal.
 
-A new category name that matches an existing category, ignoring case and surplus spaces, selects that category.
+A new shelf name that matches an existing shelf, ignoring case and surplus spaces, selects that shelf.
 
-A conversation can be sorted again at any time.
+A conversation can be shelved again at any time.
 
 ## What Otis keeps
 
@@ -351,7 +351,7 @@ The button's image is painted from the settings. `Reroll 🎲` paints it anew.
 
 Each button is in its own language. The current one is marked.
 
-A choice applies at once. The page, `Home`, and `Configuration` show in the chosen language. Otis is told the language as well.
+A choice applies at once. The page, `Library`, and `Configuration` show in the chosen language. Otis is told the language as well.
 
 ### Re-read the intro
 
@@ -389,7 +389,7 @@ Two values:
 
 #### Backup
 
-`Create backup` produces one archive of everything Otis stores in this browser except the API key and the diagnostics log: the conversations with their categories, the notebook, the person information, the `Meet Otis` conversation, the custom styles, the settings, and Otis's record of its token usage.
+`Create backup` produces one archive of everything Otis stores in this browser except the API key and the diagnostics log: the conversations with their shelves, the notebook, the person information, the `Meet Otis` conversation, the custom styles, the settings, and Otis's record of its token usage.
 
 The browser receives it as a download.
 
@@ -430,7 +430,7 @@ A conversation whose starting question no longer exists continues from `What do 
 
 Everything else crosses whole:
 
-- the conversations with their categories
+- the conversations with their shelves
 - the notebook
 - the person information
 - the `Meet Otis` conversation
@@ -481,20 +481,20 @@ Report the problem with that technical detail and the diagnostics log, and leave
 
 | Term | Meaning |
 |---|---|
-| conversation | One exchange between the person and Otis, started and continued from `Home`. It stays on the shelf and can be continued at any time. |
+| conversation | One exchange between the person and Otis, started and continued from `Library`. It stays in the library and can be continued at any time. |
 | intent | The purpose a conversation is started with. Set by the button chosen under `Start new conversation`. |
 | topic | What a conversation is about after a few turns. |
-| title | The text that identifies a conversation on the shelf. The first line of its first prompt until the conversation is sorted; afterwards a description of its topic. |
-| turn | One prompt and the reply it receives. |
+| title | The text that identifies a conversation in the library. The first line of its first prompt until the conversation is shelved; afterwards a description of its topic. |
+| turn | One prompt and the reply it receives: one page of the conversation. |
 | prompt | The person's text in a turn. |
 | reply | Otis's text in a turn. |
 | unsent prompt | Prompt text typed into a conversation's prompt box and not yet answered. Saved automatically per conversation and kept until the turn that sends it receives its reply. |
-| the shelf | The list of previous conversations on `Home`. |
+| the library | The list of every previous conversation, under `Library`. |
 | notebook | A set of named pages that Otis writes and reads. |
 | person information | Otis's description of the person, written by Otis. |
-| category | A named group of conversations on the shelf. Created by sorting; gone when its last conversation leaves it. |
-| unsorted conversation | A conversation without a category. |
-| sort | To give a conversation a title, a summary, and a category. |
+| shelf | A named group of conversations in the library. Created by shelving; gone when its last conversation leaves it. |
+| no shelf yet | A conversation without a shelf. |
+| shelve | To give a conversation a title, a summary, and a shelf. |
 | thinking visual | A full-screen scene the person may step into while a reply is being prepared. |
 | visual representation | The set of images that stands for Otis on the pages. One of several, or none. |
 | diagnostics log | Otis's record of its own activity, available for copying and saving. |
