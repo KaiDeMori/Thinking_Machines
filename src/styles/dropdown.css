@@ -26,7 +26,6 @@
   padding: var(--space-xs);
   max-height: 50vh;
   overflow: auto;
-  scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--color-ink-soft) 40%, transparent) transparent;
   color: var(--color-ink);
   background: var(--color-surface);
