@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Otis icons · round 2 · S's idea</title>
+<link rel="stylesheet" href="../../src/styles/theme_tokens.css">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-body); }
+  .panel { padding: 18px 22px 22px; display: grid; gap: 14px; width: max-content; }
+  .theme_name { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-soft); }
+  .row { display: grid; grid-template-columns: 52px auto auto; gap: 18px; align-items: center; }
+  .header { font-size: 11px; color: var(--color-ink-soft); }
+  .header .squares > div { width: 64px; text-align: center; }
+  .label { font-size: var(--font-size-base); color: var(--color-ink-soft); }
+  .button { display: grid; place-items: center; box-sizing: border-box; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-ink); }
+  .square { width: 64px; height: 64px; }
+  .squares { display: flex; gap: 8px; }
+  .small { display: grid; gap: 12px; }
+  .strip { display: flex; gap: 14px; align-items: center; }
+  .icon { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+  .fill_accent { fill: var(--color-accent); stroke: none; }
+</style>
+</head>
+<body>
+<main class="panel">
+  <h2 class="theme_name" id="theme_name"></h2>
+  <div class="row header">
+    <div></div>
+    <div class="squares"><div>unplaced</div><div>taxonomized</div></div>
+    <div>20 px · 16 px</div>
+  </div>
+  <div class="row">
+    <div class="label">now</div>
+    <div class="squares"><div class="button square" data-icon="b1_unplaced"></div><div class="button square" data-icon="b1_taxonomized"></div></div>
+    <div class="small"><div class="strip" data-size="20" data-icons="b1_unplaced b1_taxonomized"></div><div class="strip" data-size="16" data-icons="b1_unplaced b1_taxonomized"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">S</div>
+    <div class="squares"><div class="button square" data-icon="b1_unplaced"></div><div class="button square" data-icon="b_s_taxonomized"></div></div>
+    <div class="small"><div class="strip" data-size="20" data-icons="b1_unplaced b_s_taxonomized"></div><div class="strip" data-size="16" data-icons="b1_unplaced b_s_taxonomized"></div></div>
+  </div>
+</main>
+
+<template id="b1_unplaced"><svg viewBox="0 0 24 24">
+  <g transform="rotate(-12 12 11.75)">
+    <path class="fill_accent" d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V16.5H7.75A1.75 1.75 0 0 0 6 18.25Z"/>
+    <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+  </g>
+</svg></template>
+
+<template id="b1_taxonomized"><svg viewBox="0 0 24 24">
+  <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+  <path d="M9.75 8.5H14.25M10.75 11.5H13.25"/>
+  <path d="M3 20H21"/>
+</svg></template>
+
+<template id="b_s_taxonomized"><svg viewBox="0 0 24 24">
+  <g transform="rotate(12 12 11.75)">
+    <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+    <path d="M9.75 8.5H14.25M10.75 11.5H13.25"/>
+  </g>
+</svg></template>
+
+<script>
+  const [theme_part, zoom] = decodeURIComponent(location.hash.slice(1)).split("@");
+  const theme = theme_part || "default";
+  if (theme !== "default") document.documentElement.dataset.theme = theme;
+  if (zoom) document.documentElement.style.zoom = zoom;
+  document.getElementById("theme_name").textContent = theme;
+
+  const place_icon = (container, id, height) => {
+    const svg = document.getElementById(id).content.firstElementChild.cloneNode(true);
+    const [, , view_width, view_height] = svg.getAttribute("viewBox").split(" ").map(Number);
+    svg.setAttribute("height", height);
+    svg.setAttribute("width", height * view_width / view_height);
+    svg.classList.add("icon");
+    container.append(svg);
+  };
+
+  document.querySelectorAll("[data-icon]").forEach(element => place_icon(element, element.dataset.icon, 32));
+  document.querySelectorAll("[data-icons]").forEach(strip => {
+    for (const id of strip.dataset.icons.split(" ")) place_icon(strip, id, Number(strip.dataset.size));
+  });
+</script>
+</body>
+</html>
