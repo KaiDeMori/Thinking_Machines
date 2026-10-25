@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Otis icons · final</title>
+<link rel="stylesheet" href="theme_tokens.css">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-body); }
+  .panel { padding: 18px 22px 22px; display: grid; gap: 16px; width: max-content; }
+  .theme_name { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-soft); }
+  .row { display: flex; gap: 18px; align-items: start; }
+  .button { display: grid; place-items: center; box-sizing: border-box; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-ink); }
+  .button svg { height: 32px; width: auto; }
+  .square { width: 64px; height: 64px; }
+  .wide { width: 144px; height: 64px; }
+  .corner { display: grid; gap: 8px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pair .button { height: 64px; font-size: 24px; line-height: 1; }
+  .states { display: flex; gap: 8px; }
+  .state { display: grid; gap: 4px; justify-items: center; font-size: 11px; color: var(--color-ink-soft); }
+  .strip { display: flex; gap: 14px; align-items: center; color: var(--color-ink); }
+  .size_20 svg { height: 20px; width: auto; }
+  .size_16 svg { height: 16px; width: auto; }
+</style>
+</head>
+<body>
+<main class="panel">
+  <h2 class="theme_name" id="theme_name"></h2>
+  <div class="row">
+    <div class="corner"><div class="button wide"><svg xmlns="http://www.w3.org/2000/svg" width="44" height="24" viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M2.5 20.5H41.5"/>
+  <rect x="5.5" y="6" width="5" height="14.5" rx="1.25"/>
+  <path d="M5.5 9H10.5"/>
+  <rect x="14" y="3.5" width="5.5" height="17" rx="1.25"/>
+  <path d="M14 6.5H19.5M14 17.5H19.5"/>
+  <rect x="23" y="7" width="4.5" height="13.5" rx="1.25"/>
+  <path d="M23 17.5H27.5"/>
+  <g transform="rotate(-20 33.1 20.5)">
+    <rect x="33.1" y="8.5" width="5" height="12" rx="1.25"/>
+    <path d="M33.1 11.25H38.1"/>
+  </g>
+</svg></div><div class="pair"><div class="button">←</div><div class="button">→</div></div></div>
+    <div class="states">
+      <div class="state"><div class="button square"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <g transform="rotate(-12 12 11.75)">
+    <path stroke="none" style="fill: var(--color-accent, currentColor)" d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V16.5H7.75A1.75 1.75 0 0 0 6 18.25Z"/>
+    <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+  </g>
+</svg></div>unplaced</div>
+      <div class="state"><div class="button square"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <g transform="rotate(12 12 11.75)">
+    <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+    <path d="M9.75 8.5H14.25M10.75 11.5H13.25"/>
+  </g>
+</svg></div>taxonomized</div>
+      <div class="state"><div class="button square"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M9.82 5.09Q10.49 4.91 10.53 4.21L10.59 3.24Q10.64 2.34 11.54 2.26A9.75 9.75 0 0 1 12.46 2.26Q13.36 2.34 13.41 3.24L13.47 4.21Q13.51 4.91 14.18 5.09A7.25 7.25 0 0 1 15.34 5.57Q15.95 5.92 16.47 5.45L17.2 4.81Q17.87 4.21 18.56 4.79A9.75 9.75 0 0 1 19.21 5.44Q19.79 6.13 19.19 6.8L18.55 7.53Q18.08 8.05 18.43 8.66A7.25 7.25 0 0 1 18.91 9.82Q19.09 10.49 19.79 10.53L20.76 10.59Q21.66 10.64 21.74 11.54A9.75 9.75 0 0 1 21.74 12.46Q21.66 13.36 20.76 13.41L19.79 13.47Q19.09 13.51 18.91 14.18A7.25 7.25 0 0 1 18.43 15.34Q18.08 15.95 18.55 16.47L19.19 17.2Q19.79 17.87 19.21 18.56A9.75 9.75 0 0 1 18.56 19.21Q17.87 19.79 17.2 19.19L16.47 18.55Q15.95 18.08 15.34 18.43A7.25 7.25 0 0 1 14.18 18.91Q13.51 19.09 13.47 19.79L13.41 20.76Q13.36 21.66 12.46 21.74A9.75 9.75 0 0 1 11.54 21.74Q10.64 21.66 10.59 20.76L10.53 19.79Q10.49 19.09 9.82 18.91A7.25 7.25 0 0 1 8.66 18.43Q8.05 18.08 7.53 18.55L6.8 19.19Q6.13 19.79 5.44 19.21A9.75 9.75 0 0 1 4.79 18.56Q4.21 17.87 4.81 17.2L5.45 16.47Q5.92 15.95 5.57 15.34A7.25 7.25 0 0 1 5.09 14.18Q4.91 13.51 4.21 13.47L3.24 13.41Q2.34 13.36 2.26 12.46A9.75 9.75 0 0 1 2.26 11.54Q2.34 10.64 3.24 10.59L4.21 10.53Q4.91 10.49 5.09 9.82A7.25 7.25 0 0 1 5.57 8.66Q5.92 8.05 5.45 7.53L4.81 6.8Q4.21 6.13 4.79 5.44A9.75 9.75 0 0 1 5.44 4.79Q6.13 4.21 6.8 4.81L7.53 5.45Q8.05 5.92 8.66 5.57A7.25 7.25 0 0 1 9.82 5.09Z"/>
+  <circle cx="12" cy="12" r="3"/>
+</svg></div>configuration</div>
+    </div>
+  </div>
+  <div class="strip size_20"><svg xmlns="http://www.w3.org/2000/svg" width="44" height="24" viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M2.5 20.5H41.5"/>
+  <rect x="5.5" y="6" width="5" height="14.5" rx="1.25"/>
+  <path d="M5.5 9H10.5"/>
+  <rect x="14" y="3.5" width="5.5" height="17" rx="1.25"/>
+  <path d="M14 6.5H19.5M14 17.5H19.5"/>
+  <rect x="23" y="7" width="4.5" height="13.5" rx="1.25"/>
+  <path d="M23 17.5H27.5"/>
+  <g transform="rotate(-20 33.1 20.5)">
+    <rect x="33.1" y="8.5" width="5" height="12" rx="1.25"/>
+    <path d="M33.1 11.25H38.1"/>
+  </g>
+</svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <g transform="rotate(-12 12 11.75)">
+    <path stroke="none" style="fill: var(--color-accent, currentColor)" d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V16.5H7.75A1.75 1.75 0 0 0 6 18.25Z"/>
+    <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+  </g>
+</svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <g transform="rotate(12 12 11.75)">
+    <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+    <path d="M9.75 8.5H14.25M10.75 11.5H13.25"/>
+  </g>
+</svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M9.82 5.09Q10.49 4.91 10.53 4.21L10.59 3.24Q10.64 2.34 11.54 2.26A9.75 9.75 0 0 1 12.46 2.26Q13.36 2.34 13.41 3.24L13.47 4.21Q13.51 4.91 14.18 5.09A7.25 7.25 0 0 1 15.34 5.57Q15.95 5.92 16.47 5.45L17.2 4.81Q17.87 4.21 18.56 4.79A9.75 9.75 0 0 1 19.21 5.44Q19.79 6.13 19.19 6.8L18.55 7.53Q18.08 8.05 18.43 8.66A7.25 7.25 0 0 1 18.91 9.82Q19.09 10.49 19.79 10.53L20.76 10.59Q21.66 10.64 21.74 11.54A9.75 9.75 0 0 1 21.74 12.46Q21.66 13.36 20.76 13.41L19.79 13.47Q19.09 13.51 18.91 14.18A7.25 7.25 0 0 1 18.43 15.34Q18.08 15.95 18.55 16.47L19.19 17.2Q19.79 17.87 19.21 18.56A9.75 9.75 0 0 1 18.56 19.21Q17.87 19.79 17.2 19.19L16.47 18.55Q15.95 18.08 15.34 18.43A7.25 7.25 0 0 1 14.18 18.91Q13.51 19.09 13.47 19.79L13.41 20.76Q13.36 21.66 12.46 21.74A9.75 9.75 0 0 1 11.54 21.74Q10.64 21.66 10.59 20.76L10.53 19.79Q10.49 19.09 9.82 18.91A7.25 7.25 0 0 1 8.66 18.43Q8.05 18.08 7.53 18.55L6.8 19.19Q6.13 19.79 5.44 19.21A9.75 9.75 0 0 1 4.79 18.56Q4.21 17.87 4.81 17.2L5.45 16.47Q5.92 15.95 5.57 15.34A7.25 7.25 0 0 1 5.09 14.18Q4.91 13.51 4.21 13.47L3.24 13.41Q2.34 13.36 2.26 12.46A9.75 9.75 0 0 1 2.26 11.54Q2.34 10.64 3.24 10.59L4.21 10.53Q4.91 10.49 5.09 9.82A7.25 7.25 0 0 1 5.57 8.66Q5.92 8.05 5.45 7.53L4.81 6.8Q4.21 6.13 4.79 5.44A9.75 9.75 0 0 1 5.44 4.79Q6.13 4.21 6.8 4.81L7.53 5.45Q8.05 5.92 8.66 5.57A7.25 7.25 0 0 1 9.82 5.09Z"/>
+  <circle cx="12" cy="12" r="3"/>
+</svg></div>
+  <div class="strip size_16"><svg xmlns="http://www.w3.org/2000/svg" width="44" height="24" viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M2.5 20.5H41.5"/>
+  <rect x="5.5" y="6" width="5" height="14.5" rx="1.25"/>
+  <path d="M5.5 9H10.5"/>
+  <rect x="14" y="3.5" width="5.5" height="17" rx="1.25"/>
+  <path d="M14 6.5H19.5M14 17.5H19.5"/>
+  <rect x="23" y="7" width="4.5" height="13.5" rx="1.25"/>
+  <path d="M23 17.5H27.5"/>
+  <g transform="rotate(-20 33.1 20.5)">
+    <rect x="33.1" y="8.5" width="5" height="12" rx="1.25"/>
+    <path d="M33.1 11.25H38.1"/>
+  </g>
+</svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <g transform="rotate(-12 12 11.75)">
+    <path stroke="none" style="fill: var(--color-accent, currentColor)" d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V16.5H7.75A1.75 1.75 0 0 0 6 18.25Z"/>
+    <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+  </g>
+</svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <g transform="rotate(12 12 11.75)">
+    <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+    <path d="M9.75 8.5H14.25M10.75 11.5H13.25"/>
+  </g>
+</svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M9.82 5.09Q10.49 4.91 10.53 4.21L10.59 3.24Q10.64 2.34 11.54 2.26A9.75 9.75 0 0 1 12.46 2.26Q13.36 2.34 13.41 3.24L13.47 4.21Q13.51 4.91 14.18 5.09A7.25 7.25 0 0 1 15.34 5.57Q15.95 5.92 16.47 5.45L17.2 4.81Q17.87 4.21 18.56 4.79A9.75 9.75 0 0 1 19.21 5.44Q19.79 6.13 19.19 6.8L18.55 7.53Q18.08 8.05 18.43 8.66A7.25 7.25 0 0 1 18.91 9.82Q19.09 10.49 19.79 10.53L20.76 10.59Q21.66 10.64 21.74 11.54A9.75 9.75 0 0 1 21.74 12.46Q21.66 13.36 20.76 13.41L19.79 13.47Q19.09 13.51 18.91 14.18A7.25 7.25 0 0 1 18.43 15.34Q18.08 15.95 18.55 16.47L19.19 17.2Q19.79 17.87 19.21 18.56A9.75 9.75 0 0 1 18.56 19.21Q17.87 19.79 17.2 19.19L16.47 18.55Q15.95 18.08 15.34 18.43A7.25 7.25 0 0 1 14.18 18.91Q13.51 19.09 13.47 19.79L13.41 20.76Q13.36 21.66 12.46 21.74A9.75 9.75 0 0 1 11.54 21.74Q10.64 21.66 10.59 20.76L10.53 19.79Q10.49 19.09 9.82 18.91A7.25 7.25 0 0 1 8.66 18.43Q8.05 18.08 7.53 18.55L6.8 19.19Q6.13 19.79 5.44 19.21A9.75 9.75 0 0 1 4.79 18.56Q4.21 17.87 4.81 17.2L5.45 16.47Q5.92 15.95 5.57 15.34A7.25 7.25 0 0 1 5.09 14.18Q4.91 13.51 4.21 13.47L3.24 13.41Q2.34 13.36 2.26 12.46A9.75 9.75 0 0 1 2.26 11.54Q2.34 10.64 3.24 10.59L4.21 10.53Q4.91 10.49 5.09 9.82A7.25 7.25 0 0 1 5.57 8.66Q5.92 8.05 5.45 7.53L4.81 6.8Q4.21 6.13 4.79 5.44A9.75 9.75 0 0 1 5.44 4.79Q6.13 4.21 6.8 4.81L7.53 5.45Q8.05 5.92 8.66 5.57A7.25 7.25 0 0 1 9.82 5.09Z"/>
+  <circle cx="12" cy="12" r="3"/>
+</svg></div>
+</main>
+<script>
+  const [theme_part, zoom] = decodeURIComponent(location.hash.slice(1)).split("@");
+  const theme = theme_part || "default";
+  if (theme !== "default") document.documentElement.dataset.theme = theme;
+  if (zoom) document.documentElement.style.zoom = zoom;
+  document.getElementById("theme_name").textContent = theme;
+</script>
+</body>
+</html>
