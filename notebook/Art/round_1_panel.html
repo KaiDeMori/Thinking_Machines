@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Otis icons · round 1</title>
+<link rel="stylesheet" href="../../src/styles/theme_tokens.css">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-body); }
+  .panel { padding: 18px 22px 22px; display: grid; gap: 16px; width: max-content; }
+  .theme_name { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-soft); }
+  .groups { display: grid; grid-template-columns: auto auto; gap: 22px 34px; align-items: start; }
+  .full_width { grid-column: 1 / -1; }
+  h3 { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-ink-soft); }
+  .row { display: flex; gap: 16px; align-items: flex-start; }
+  figure { margin: 0; display: grid; gap: 6px; justify-items: center; }
+  figcaption { font-size: 12px; color: var(--color-ink-soft); }
+  .button { display: grid; place-items: center; box-sizing: border-box; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-ink); }
+  .square { width: 64px; height: 64px; }
+  .wide { width: 144px; height: 64px; }
+  .corner { display: grid; gap: 8px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pair .button { height: 64px; font-size: 24px; line-height: 1; }
+  .states { display: flex; gap: 8px; }
+  .state { display: grid; gap: 4px; justify-items: center; font-size: 11px; color: var(--color-ink-soft); }
+  .strip { display: flex; gap: 18px; align-items: center; }
+  .icon { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+  .fill_accent { fill: var(--color-accent); stroke: none; }
+  .on_accent { stroke: var(--color-accent-ink); }
+</style>
+</head>
+<body>
+<main class="panel">
+  <h2 class="theme_name" id="theme_name"></h2>
+  <div class="groups">
+    <section class="full_width">
+      <h3>A · Library</h3>
+      <div class="row">
+        <figure>
+          <div class="corner"><div class="button wide" data-icon="a1"></div><div class="pair"><div class="button">←</div><div class="button">→</div></div></div>
+          <figcaption>A1 · row</figcaption>
+        </figure>
+        <figure>
+          <div class="corner"><div class="button wide" data-icon="a2"></div><div class="pair"><div class="button">←</div><div class="button">→</div></div></div>
+          <figcaption>A2 · leaning</figcaption>
+        </figure>
+        <figure>
+          <div class="corner"><div class="button wide" data-icon="a3"></div><div class="pair"><div class="button">←</div><div class="button">→</div></div></div>
+          <figcaption>A3 · two shelves</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section>
+      <h3>B · Taxonomy</h3>
+      <div class="row">
+        <figure>
+          <div class="states">
+            <div class="state"><div class="button square" data-icon="b1_unplaced"></div>unplaced</div>
+            <div class="state"><div class="button square" data-icon="b_taxonomized"></div>taxonomized</div>
+          </div>
+          <figcaption>B1 · askew</figcaption>
+        </figure>
+        <figure>
+          <div class="states">
+            <div class="state"><div class="button square" data-icon="b2_unplaced"></div>unplaced</div>
+            <div class="state"><div class="button square" data-icon="b_taxonomized"></div>taxonomized</div>
+          </div>
+          <figcaption>B2 · open</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section>
+      <h3>C · Configuration</h3>
+      <div class="row">
+        <figure><div class="button square" data-icon="c1"></div><figcaption>C1 · eight</figcaption></figure>
+        <figure><div class="button square" data-icon="c2"></div><figcaption>C2 · six</figcaption></figure>
+        <figure><div class="button square" data-icon="c3"></div><figcaption>C3 · ten</figcaption></figure>
+      </div>
+    </section>
+    <section class="full_width">
+      <h3>Small</h3>
+      <div class="strip" id="strip"></div>
+    </section>
+  </div>
+</main>
+
+<template id="a1"><svg viewBox="0 0 44 24">
+  <path d="M2.5 20.5H41.5"/>
+  <rect x="6.75" y="7" width="5" height="13.5" rx="1.25"/>
+  <path d="M6.75 10H11.75"/>
+  <rect x="15.25" y="3.5" width="5.5" height="17" rx="1.25"/>
+  <path d="M15.25 6.5H20.75M15.25 17.5H20.75"/>
+  <rect x="24.25" y="8" width="4.5" height="12.5" rx="1.25"/>
+  <path d="M24.25 17.5H28.75"/>
+  <rect x="32.25" y="5.5" width="5" height="15" rx="1.25"/>
+  <path d="M32.25 8.5H37.25"/>
+</svg></template>
+
+<template id="a2"><svg viewBox="0 0 44 24">
+  <path d="M2.5 20.5H41.5"/>
+  <rect x="5.5" y="6" width="5" height="14.5" rx="1.25"/>
+  <path d="M5.5 9H10.5"/>
+  <rect x="14" y="3.5" width="5.5" height="17" rx="1.25"/>
+  <path d="M14 6.5H19.5M14 17.5H19.5"/>
+  <rect x="23" y="7" width="4.5" height="13.5" rx="1.25"/>
+  <path d="M23 17.5H27.5"/>
+  <g transform="rotate(-20 33.1 20.5)">
+    <rect x="33.1" y="8.5" width="5" height="12" rx="1.25"/>
+    <path d="M33.1 11.25H38.1"/>
+  </g>
+</svg></template>
+
+<template id="a3"><svg viewBox="0 0 44 24">
+  <path d="M4 10.75H40M4 21H40"/>
+  <rect x="8.75" y="4.5" width="4" height="6.25" rx="1"/>
+  <rect x="16.25" y="3" width="4.5" height="7.75" rx="1"/>
+  <rect x="24.25" y="5" width="3.5" height="5.75" rx="1"/>
+  <rect x="31.25" y="3.75" width="4" height="7" rx="1"/>
+  <rect x="8.5" y="14.25" width="4.5" height="6.75" rx="1"/>
+  <rect x="16.5" y="15.25" width="4" height="5.75" rx="1"/>
+  <rect x="24" y="13.5" width="4.5" height="7.5" rx="1"/>
+  <rect x="32" y="14.75" width="3.5" height="6.25" rx="1"/>
+</svg></template>
+
+<template id="b1_unplaced"><svg viewBox="0 0 24 24">
+  <g transform="rotate(-12 12 11.75)">
+    <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+  </g>
+</svg></template>
+
+<template id="b2_unplaced"><svg viewBox="0 0 24 24">
+  <path d="M12 7.5C10.25 6 7 5.5 3.5 6V17.5C7 17 10.25 17.5 12 19C13.75 17.5 17 17 20.5 17.5V6C17 5.5 13.75 6 12 7.5Z"/>
+  <path d="M12 7.5V19"/>
+</svg></template>
+
+<template id="b_taxonomized"><svg viewBox="0 0 24 24">
+  <path class="fill_accent" d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V16.5H7.75A1.75 1.75 0 0 0 6 18.25Z"/>
+  <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+  <path class="on_accent" d="M9.5 8H14.5M9.5 11H13"/>
+  <path d="M3 20H21"/>
+</svg></template>
+
+<template id="c1"><svg viewBox="0 0 24 24">
+  <path d="M9.82 5.09Q10.49 4.91 10.53 4.21L10.59 3.24Q10.64 2.34 11.54 2.26A9.75 9.75 0 0 1 12.46 2.26Q13.36 2.34 13.41 3.24L13.47 4.21Q13.51 4.91 14.18 5.09A7.25 7.25 0 0 1 15.34 5.57Q15.95 5.92 16.47 5.45L17.2 4.81Q17.87 4.21 18.56 4.79A9.75 9.75 0 0 1 19.21 5.44Q19.79 6.13 19.19 6.8L18.55 7.53Q18.08 8.05 18.43 8.66A7.25 7.25 0 0 1 18.91 9.82Q19.09 10.49 19.79 10.53L20.76 10.59Q21.66 10.64 21.74 11.54A9.75 9.75 0 0 1 21.74 12.46Q21.66 13.36 20.76 13.41L19.79 13.47Q19.09 13.51 18.91 14.18A7.25 7.25 0 0 1 18.43 15.34Q18.08 15.95 18.55 16.47L19.19 17.2Q19.79 17.87 19.21 18.56A9.75 9.75 0 0 1 18.56 19.21Q17.87 19.79 17.2 19.19L16.47 18.55Q15.95 18.08 15.34 18.43A7.25 7.25 0 0 1 14.18 18.91Q13.51 19.09 13.47 19.79L13.41 20.76Q13.36 21.66 12.46 21.74A9.75 9.75 0 0 1 11.54 21.74Q10.64 21.66 10.59 20.76L10.53 19.79Q10.49 19.09 9.82 18.91A7.25 7.25 0 0 1 8.66 18.43Q8.05 18.08 7.53 18.55L6.8 19.19Q6.13 19.79 5.44 19.21A9.75 9.75 0 0 1 4.79 18.56Q4.21 17.87 4.81 17.2L5.45 16.47Q5.92 15.95 5.57 15.34A7.25 7.25 0 0 1 5.09 14.18Q4.91 13.51 4.21 13.47L3.24 13.41Q2.34 13.36 2.26 12.46A9.75 9.75 0 0 1 2.26 11.54Q2.34 10.64 3.24 10.59L4.21 10.53Q4.91 10.49 5.09 9.82A7.25 7.25 0 0 1 5.57 8.66Q5.92 8.05 5.45 7.53L4.81 6.8Q4.21 6.13 4.79 5.44A9.75 9.75 0 0 1 5.44 4.79Q6.13 4.21 6.8 4.81L7.53 5.45Q8.05 5.92 8.66 5.57A7.25 7.25 0 0 1 9.82 5.09Z"/>
+  <circle cx="12" cy="12" r="3"/>
+</svg></template>
+
+<template id="c2"><svg viewBox="0 0 24 24">
+  <path d="M9.32 5.54Q10.07 5.27 10.09 4.47L10.12 3.43Q10.14 2.43 11.13 2.29A9.75 9.75 0 0 1 12.87 2.29Q13.86 2.43 13.88 3.43L13.91 4.47Q13.93 5.27 14.68 5.54A7 7 0 0 1 16.26 6.44Q16.86 6.96 17.56 6.58L18.48 6.08Q19.36 5.6 19.97 6.39A9.75 9.75 0 0 1 20.85 7.9Q21.22 8.83 20.37 9.35L19.47 9.89Q18.79 10.31 18.94 11.09A7 7 0 0 1 18.94 12.91Q18.79 13.69 19.47 14.11L20.37 14.65Q21.22 15.17 20.85 16.1A9.75 9.75 0 0 1 19.97 17.61Q19.36 18.4 18.48 17.92L17.56 17.42Q16.86 17.04 16.26 17.56A7 7 0 0 1 14.68 18.46Q13.93 18.73 13.91 19.53L13.88 20.57Q13.86 21.57 12.87 21.71A9.75 9.75 0 0 1 11.13 21.71Q10.14 21.57 10.12 20.57L10.09 19.53Q10.07 18.73 9.32 18.46A7 7 0 0 1 7.74 17.56Q7.14 17.04 6.44 17.42L5.52 17.92Q4.64 18.4 4.03 17.61A9.75 9.75 0 0 1 3.15 16.1Q2.78 15.17 3.63 14.65L4.53 14.11Q5.21 13.69 5.06 12.91A7 7 0 0 1 5.06 11.09Q5.21 10.31 4.53 9.89L3.63 9.35Q2.78 8.83 3.15 7.9A9.75 9.75 0 0 1 4.03 6.39Q4.64 5.6 5.52 6.08L6.44 6.58Q7.14 6.96 7.74 6.44A7 7 0 0 1 9.32 5.54Z"/>
+  <circle cx="12" cy="12" r="3.25"/>
+</svg></template>
+
+<template id="c3"><svg viewBox="0 0 24 24">
+  <path d="M10.28 4.19Q10.82 4.09 10.88 3.54L10.97 2.84Q11.05 2.15 11.75 2.1A9.9 9.9 0 0 1 12.25 2.1Q12.95 2.15 13.03 2.84L13.12 3.54Q13.18 4.09 13.72 4.19A8 8 0 0 1 15.2 4.67Q15.69 4.9 16.07 4.5L16.55 3.98Q17.02 3.47 17.61 3.85A9.9 9.9 0 0 1 18.02 4.14Q18.56 4.59 18.22 5.2L17.88 5.81Q17.61 6.29 17.99 6.69A8 8 0 0 1 18.9 7.95Q19.16 8.43 19.7 8.32L20.39 8.19Q21.08 8.05 21.34 8.7A9.9 9.9 0 0 1 21.49 9.18Q21.67 9.86 21.03 10.15L20.39 10.45Q19.89 10.68 19.96 11.22A8 8 0 0 1 19.96 12.78Q19.89 13.32 20.39 13.55L21.03 13.85Q21.67 14.14 21.49 14.82A9.9 9.9 0 0 1 21.34 15.3Q21.08 15.95 20.39 15.81L19.7 15.68Q19.16 15.57 18.9 16.05A8 8 0 0 1 17.99 17.31Q17.61 17.71 17.88 18.19L18.22 18.8Q18.56 19.41 18.02 19.86A9.9 9.9 0 0 1 17.61 20.15Q17.02 20.53 16.55 20.02L16.07 19.5Q15.69 19.1 15.2 19.33A8 8 0 0 1 13.72 19.81Q13.18 19.91 13.12 20.46L13.03 21.16Q12.95 21.85 12.25 21.9A9.9 9.9 0 0 1 11.75 21.9Q11.05 21.85 10.97 21.16L10.88 20.46Q10.82 19.91 10.28 19.81A8 8 0 0 1 8.8 19.33Q8.31 19.1 7.93 19.5L7.45 20.02Q6.98 20.53 6.39 20.15A9.9 9.9 0 0 1 5.98 19.86Q5.44 19.41 5.78 18.8L6.12 18.19Q6.39 17.71 6.01 17.31A8 8 0 0 1 5.1 16.05Q4.84 15.57 4.3 15.68L3.61 15.81Q2.92 15.95 2.66 15.3A9.9 9.9 0 0 1 2.51 14.82Q2.33 14.14 2.97 13.85L3.61 13.55Q4.11 13.32 4.04 12.78A8 8 0 0 1 4.04 11.22Q4.11 10.68 3.61 10.45L2.97 10.15Q2.33 9.86 2.51 9.18A9.9 9.9 0 0 1 2.66 8.7Q2.92 8.05 3.61 8.19L4.3 8.32Q4.84 8.43 5.1 7.95A8 8 0 0 1 6.01 6.69Q6.39 6.29 6.12 5.81L5.78 5.2Q5.44 4.59 5.98 4.14A9.9 9.9 0 0 1 6.39 3.85Q6.98 3.47 7.45 3.98L7.93 4.5Q8.31 4.9 8.8 4.67A8 8 0 0 1 10.28 4.19Z"/>
+  <circle cx="12" cy="12" r="3.5"/>
+</svg></template>
+
+<script>
+  const [theme_part, zoom] = decodeURIComponent(location.hash.slice(1)).split("@");
+  const theme = theme_part || "default";
+  if (theme !== "default") document.documentElement.dataset.theme = theme;
+  if (zoom) document.documentElement.style.zoom = zoom;
+  document.getElementById("theme_name").textContent = theme;
+
+  const place_icon = (container, id, height) => {
+    const svg = document.getElementById(id).content.firstElementChild.cloneNode(true);
+    const [, , view_width, view_height] = svg.getAttribute("viewBox").split(" ").map(Number);
+    svg.setAttribute("height", height);
+    svg.setAttribute("width", height * view_width / view_height);
+    svg.classList.add("icon");
+    container.append(svg);
+  };
+
+  document.querySelectorAll("[data-icon]").forEach(element => place_icon(element, element.dataset.icon, 32));
+  const strip = document.getElementById("strip");
+  ["a1", "a2", "a3", "b1_unplaced", "b2_unplaced", "b_taxonomized", "c1", "c2", "c3"]
+    .forEach(id => place_icon(strip, id, 20));
+</script>
+</body>
+</html>
