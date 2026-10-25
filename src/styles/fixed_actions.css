@@ -107,12 +107,9 @@
   display: none;
 }
 
-/* The page numbers in the code font, right-aligned, with room for three digits, so the dropdown keeps one width up to page 999. */
+/* Bare for the moment: every author style off the select, to see what the browser draws on its own. */
 .fixed-actions .page-selector-select {
-  margin: 0;
-  font-family: var(--font-mono);
-  text-align: right;
-  min-width: 4.5em;
+  all: revert;
 }
 
 .fixed-actions .fixed-action-forward-step,

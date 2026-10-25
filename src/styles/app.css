@@ -140,18 +140,15 @@ input {
   max-width: var(--text-measure);
 }
 
+/* A select keeps the browser's own colours and menu: an author colour on a select makes Firefox
+   abandon its menu for a bare list. The themes set `color-scheme`, so the browser draws it light or
+   dark to match. Only the font, the border and the padding are ours. */
 select {
   font: inherit;
-  color: var(--color-ink);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: var(--space-sm);
   cursor: pointer;
-}
-
-select:hover {
-  background: var(--color-surface-hover);
 }
 
 textarea {
