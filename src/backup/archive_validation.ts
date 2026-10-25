@@ -70,7 +70,7 @@ export function assert_archived_state_valid(state: Persisted_state): void {
 }
 
 /**
- * The archived state with the native fetch pairs of its conversations and of its meeting moved and their turns backfilled, by the move and the backfill the upgrade handler of database version 2 runs on the stores (move_native_fetch_pairs_of_record), so a Backup from before that version and an Otis 1 Backup land in the shape of version 2, and the user message of every turn stored without the message timestamp block gains it. A record neither changes, and every record of another store, a copy store among them, stays exactly as the archive holds it.
+ * The archived state with the native fetch pairs of its conversations and of its meeting moved and their turns backfilled, by the move and the backfill the upgrade handler of database version 2 runs on the stores (move_native_fetch_pairs_of_record), so a Backup from before that version lands in the shape of version 2, and the user message of every turn stored without the message timestamp block gains it. A record neither changes, and every record of another store, a copy store among them, stays exactly as the archive holds it.
  * A record the move or the backfill cannot read refuses the archive, as a record its validator cannot read does, with the message of the halt, which describes the record.
  */
 export function move_native_fetch_pairs_of_archived_state(state: Persisted_state): Persisted_state {

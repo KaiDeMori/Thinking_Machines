@@ -478,7 +478,7 @@ function content_with_message_timestamp_block(
   ];
 }
 
-// The user message of a turn, with its index and its content: the first message from the user in the turn, whatever its content, a string, the shape compose_new_user_message built before the message timestamp block, in Otis 1 and in Otis 2, or an array of blocks, a document block among them. The recall message ahead of it is assistant-voiced. A message whose content holds a tool_result block, as the tool loop and the move store a tool's result later in the turn, is never it, and a turn whose first message from the user holds one has no user message.
+// The user message of a turn, with its index and its content: the first message from the user in the turn, whatever its content, a string, the shape compose_new_user_message built before the message timestamp block, or an array of blocks, a document block among them. The recall message ahead of it is assistant-voiced. A message whose content holds a tool_result block, as the tool loop and the move store a tool's result later in the turn, is never it, and a turn whose first message from the user holds one has no user message.
 function find_user_message_of_turn(
   messages: readonly Message_param[],
 ): { index: number; content: Message_param["content"] } | null {

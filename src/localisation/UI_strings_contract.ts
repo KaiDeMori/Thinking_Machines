@@ -64,13 +64,6 @@ export interface UI_strings {
     schema_mismatch: string;
     restore_failed: (detail: string) => string;
     cancel: string;
-    otis_1_pick_question: string;
-    otis_1_notice_heading: string;
-    otis_1_notice_username: (username: string) => string;
-    otis_1_notice_left_behind: (username: string) => string;
-    otis_1_notice_unsent_draft: (draft: string) => string;
-    otis_1_notice_conversation_turns: (name: string, never_answered: number, failed: number) => string;
-    otis_1_notice_conversation_intent: (name: string, intent_question: string) => string;
   };
   what_otis_keeps: {
     page_heading: string;

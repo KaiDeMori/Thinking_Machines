@@ -2,7 +2,7 @@ import { read_string_preference, type String_preference } from "./preference_sto
 import { write_string_entry } from "./seam/local_storage_seam";
 import type { Prefixed_storage_identifier } from "./storage_prefix";
 
-// localStorage, not IndexedDB: the router reads the flag at boot, before any async work runs, so the read must be synchronous. The key is exported for the converter of Otis 1 Backups, which writes the entry without reading it.
+// localStorage, not IndexedDB: the router reads the flag at boot, before any async work runs, so the read must be synchronous.
 export const onboarding_completion_flag_storage_key: Prefixed_storage_identifier = "otis_dio_onboarding_completion_flag";
 
 // Only "true" is recognised: any other value reads as not set, and a present one is logged once per page load. A lost flag runs onboarding again, and meet-Otis finds its wrapped meeting, so nothing is discarded.

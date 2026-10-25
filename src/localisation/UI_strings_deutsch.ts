@@ -81,21 +81,6 @@ export const UI_strings_deutsch = {
       "Dieses Backup stammt aus einer anderen Version von Otis und kann daher nicht wiederhergestellt werden.",
     restore_failed: (detail) => `Die Wiederherstellung ist fehlgeschlagen. ${detail}`,
     cancel: "Abbrechen",
-    otis_1_pick_question:
-      "Dieses Backup stammt von Proto-Otis und enthält mehrere Personen. Wessen Daten sollen wiederhergestellt werden?",
-    otis_1_notice_heading: "Dieses Backup stammt von Proto-Otis. Nicht übernommen wird:",
-    otis_1_notice_username: (username) => `Der Name „${username}“. Otis führt keinen Namen.`,
-    otis_1_notice_left_behind: (username) => `Alles von „${username}“.`,
-    otis_1_notice_unsent_draft: (draft) => `Ein getippter, nie gesendeter Prompt: „${draft}“`,
-    otis_1_notice_conversation_turns: (name, never_answered, failed) => {
-      const parts = [
-        ...(never_answered > 0 ? [`${String(never_answered)} ${never_answered === 1 ? "Frage" : "Fragen"} ohne Antwort`] : []),
-        ...(failed > 0 ? [`${String(failed)} ${failed === 1 ? "Frage" : "Fragen"}, deren Antwort fehlgeschlagen ist`] : []),
-      ];
-      return `${name}: ${parts.join(" und ")}.`;
-    },
-    otis_1_notice_conversation_intent: (name, intent_question) =>
-      `${name}: wird unter „${intent_question}“ fortgesetzt, da die eigene Startfrage nicht mehr existiert.`,
   },
   what_otis_keeps: {
     page_heading: "Was Otis aufbewahrt",

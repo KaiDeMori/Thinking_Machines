@@ -1,5 +1,4 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
-import { otis_1_backup_format_version } from "./otis_1_converter";
 
 /**
  * The archive layout:
@@ -13,11 +12,11 @@ import { otis_1_backup_format_version } from "./otis_1_converter";
  */
 
 export const backup_format_name = "OTIS_backup";
-// The format version names the shapes of the records as much as the layout: Otis 2 writes 2, and Otis 1 wrote 1 into the same layout with its own shapes.
+// The format version names the shapes of the records as much as the layout.
 export const backup_format_version = 2;
 
-// The versions this build reads: its own, restored as it is, and the one Otis 1 wrote, which the restore hands to the converter.
-const readable_backup_format_versions: readonly number[] = [otis_1_backup_format_version, backup_format_version];
+// The versions this build reads: its own, restored as it is.
+const readable_backup_format_versions: readonly number[] = [backup_format_version];
 
 const manifest_path = "manifest.json";
 const local_storage_path = "local_storage.json";
@@ -41,7 +40,7 @@ export interface Persisted_state {
 
 export interface Parsed_backup {
   created_at: Date;
-  /** The version the manifest names, one of the readable ones; the restore converts an archive of the Otis 1 version before restoring it. */
+  /** The version the manifest names, one of the readable ones. */
   format_version: number;
   state: Persisted_state;
 }

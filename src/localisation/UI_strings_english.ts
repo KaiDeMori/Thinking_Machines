@@ -78,21 +78,6 @@ export const UI_strings_english = {
     schema_mismatch: "That backup was made with a different version of Otis and cannot be restored.",
     restore_failed: (detail) => `Restoring failed. ${detail}`,
     cancel: "Cancel",
-    otis_1_pick_question:
-      "This backup comes from Proto-Otis and holds several people. Whose data should be restored?",
-    otis_1_notice_heading: "This backup comes from Proto-Otis. Not carried over:",
-    otis_1_notice_username: (username) => `The name “${username}”. Otis keeps no name.`,
-    otis_1_notice_left_behind: (username) => `Everything of “${username}”.`,
-    otis_1_notice_unsent_draft: (draft) => `A prompt typed and never sent: “${draft}”`,
-    otis_1_notice_conversation_turns: (name, never_answered, failed) => {
-      const parts = [
-        ...(never_answered > 0 ? [`${String(never_answered)} ${never_answered === 1 ? "turn" : "turns"} that never received a reply`] : []),
-        ...(failed > 0 ? [`${String(failed)} ${failed === 1 ? "turn" : "turns"} that ended in a failure`] : []),
-      ];
-      return `${name}: ${parts.join(" and ")}.`;
-    },
-    otis_1_notice_conversation_intent: (name, intent_question) =>
-      `${name}: continues from “${intent_question}”, since its own starting question is gone.`,
   },
   what_otis_keeps: {
     page_heading: "What Otis keeps",

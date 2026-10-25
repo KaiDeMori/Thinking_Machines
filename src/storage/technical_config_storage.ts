@@ -47,7 +47,6 @@ export function set_API_key_removal_flag(): void {
  */
 export type Cache_TTL = NonNullable<Cache_control["ttl"]>;
 
-// Exported, with the three model keys below, for the converter of Otis 1 Backups, which writes the entries without reading them.
 export const cache_enabled_storage_key: Prefixed_storage_identifier = "otis_dio_cache_enabled";
 export const cache_TTL_storage_key: Prefixed_storage_identifier = "otis_dio_cache_TTL";
 

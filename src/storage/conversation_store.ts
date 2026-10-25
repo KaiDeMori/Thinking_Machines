@@ -42,9 +42,9 @@ export interface Stored_turn {
   // The verbatim wire transcript this turn contributes — the user's message plus everything exchanged with the model — and the terminal response's own id. Read during replay, the tool-result side table join, and the UI's transcript-derived rendering.
   messages: Message_param[];
   message_id: string;
-  // The size of the request that produced the reply, in tokens, as the server reported it in the terminal response's usage. Read to place the context window marks (crossed_context_window_mark). Absent when the response carried no usage, and on a turn stored without it, such as one converted from an Otis 1 Backup.
+  // The size of the request that produced the reply, in tokens, as the server reported it in the terminal response's usage. Read to place the context window marks (crossed_context_window_mark). Absent when the response carried no usage, and on a turn stored without it.
   request_tokens?: number;
-  // The cache TTL the turn's request was sent with, the length of the cache entry it wrote or refreshed. Read by the cache clock (read_last_send). Absent on a turn sent without caching, and on a turn stored before the field existed, such as one converted from an Otis 1 Backup.
+  // The cache TTL the turn's request was sent with, the length of the cache entry it wrote or refreshed. Read by the cache clock (read_last_send). Absent on a turn sent without caching, and on a turn stored before the field existed.
   cache_TTL?: Cache_TTL;
 }
 

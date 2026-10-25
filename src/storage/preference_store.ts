@@ -23,7 +23,7 @@ import {
   resolve_visual_representation,
 } from "../visual_representation/visual_representation_catalog";
 
-// Each preference is its own entry, so a single entry is readable and editable in the devtools on its own, and one read returns exactly the value it needs. The keys are exported for the converter of Otis 1 Backups, which writes the entries without reading them.
+// Each preference is its own entry, so a single entry is readable and editable in the devtools on its own, and one read returns exactly the value it needs.
 export const language_storage_key: Prefixed_storage_identifier = "otis_dio_language";
 export const theme_storage_key: Prefixed_storage_identifier = "otis_dio_theme";
 export const visual_representation_storage_key: Prefixed_storage_identifier = "otis_dio_visual_representation";

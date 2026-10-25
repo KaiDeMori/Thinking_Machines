@@ -17,6 +17,3 @@ export async function determine_initial_route(): Promise<Route> {
   if (read_active_conversation_id() !== null) return { name: "conversation" };
   return { name: "home" };
 }
-
-// Re-exported from the store for the converter of Otis 1 Backups, which imports it from here.
-export { is_resumable_onboarding_step } from "./storage/onboarding_resume_step_store";

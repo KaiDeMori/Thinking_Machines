@@ -3,7 +3,7 @@ import { read_string_preference, type String_preference } from "./preference_sto
 import { remove_entry, write_string_entry } from "./seam/local_storage_seam";
 import type { Prefixed_storage_identifier } from "./storage_prefix";
 
-// localStorage, not IndexedDB: the router reads the onboarding resume step at boot, before any async work runs, so the read must be synchronous. The key is exported for the converter of Otis 1 Backups, which writes the entry without reading it.
+// localStorage, not IndexedDB: the router reads the onboarding resume step at boot, before any async work runs, so the read must be synchronous.
 export const onboarding_resume_step_storage_key: Prefixed_storage_identifier = "otis_dio_onboarding_resume_step";
 
 const resumable_onboarding_steps: readonly Onboarding_step[] = [
@@ -13,7 +13,6 @@ const resumable_onboarding_steps: readonly Onboarding_step[] = [
   "meet_otis",
 ];
 
-// Exported for the converter of Otis 1 Backups, which carries an Otis 1 resume step only when the onboarding resumes at it.
 export function is_resumable_onboarding_step(step: string | null): step is Onboarding_step {
   return step !== null && (resumable_onboarding_steps as readonly string[]).includes(step);
 }
