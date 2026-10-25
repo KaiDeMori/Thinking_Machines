@@ -2,7 +2,6 @@
 
 The terms of the project, one word for one thing. A new term is given only to a new thing, and it is built from words the files already use. Each entry fixes one term: the term, its identifier where the code carries one, and its definition. Code, documentation, notes, and prompts use a term defined here with exactly this meaning. Common abbreviations like BYOK, DB, JS need no definition.
 
-
 ## Otis 1
 
 The first Otis, marked by the git tag `otis_1`.
