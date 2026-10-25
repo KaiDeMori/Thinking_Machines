@@ -31,8 +31,11 @@ export function create_page_selector(config: {
   const next_button = document.createElement("button");
   next_button.type = "button";
   next_button.textContent = "→";
-  // The arrows as one pair, the number after them: the hand flips pages without crossing the dropdown.
-  element.append(previous_button, next_button, dropdown.element);
+  // The arrows as one pair above, the number below: the hand flips pages without crossing the dropdown.
+  const arrows = document.createElement("div");
+  arrows.className = "page-selector-arrows";
+  arrows.append(previous_button, next_button);
+  element.append(arrows, dropdown.element);
 
   let current_page = 0;
   let page_count = 0;

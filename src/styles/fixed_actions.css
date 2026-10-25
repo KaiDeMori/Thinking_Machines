@@ -31,12 +31,27 @@
 
 .page-selector {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--space-xs);
 }
 
 .page-selector[hidden] {
   display: none;
+}
+
+.page-selector-arrows {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.page-selector-arrows button {
+  flex: 1;
+}
+
+.page-selector .dropdown,
+.page-selector .dropdown-button {
+  width: 100%;
 }
 
 .fixed-actions-top-right {

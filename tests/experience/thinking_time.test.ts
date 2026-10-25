@@ -406,7 +406,7 @@ class Conversation_page_view {
   }
 
   get flip_back_button(): HTMLButtonElement {
-    return this.find(".page-selector > button:first-of-type", this.top_left_slot);
+    return this.find(".page-selector-arrows > button:first-of-type", this.top_left_slot);
   }
 
   get top_left_slot(): HTMLElement {
