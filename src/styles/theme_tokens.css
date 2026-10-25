@@ -106,3 +106,18 @@
   --color-accent-ink: #ffffff;
   --color-danger: #d4707f;
 }
+
+:root[data-theme="high_contrast"] {
+
+  color-scheme: light;
+  --radius: 0.85rem;
+  --color-canvas: #fff;
+  --color-ink: #000;
+  --color-ink-soft: #000;
+  --color-surface: #fff;
+  --color-surface-hover: #aaa;
+  --color-border: #000;
+  --color-accent: #0f0;
+  --color-accent-ink: #00f;
+  --color-danger: #f00;
+}

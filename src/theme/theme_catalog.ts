@@ -3,6 +3,7 @@ export const theme_option_lines = [
   ["light", "dark"],
   ["pastel_rose", "pastel_bleu"],
   ["black_on_white", "white_on_black"],
+  ["high_contrast"]
 ] as const;
 
 export type Theme_id = (typeof theme_option_lines)[number][number];
