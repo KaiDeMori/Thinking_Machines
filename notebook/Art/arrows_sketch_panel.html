@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Otis icons · friendlier arrows</title>
+<link rel="stylesheet" href="the_icons/theme_tokens.css">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-body); }
+  .panel { padding: 18px 22px 22px; display: grid; gap: 14px; width: max-content; }
+  .theme_name { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-soft); }
+  .row { display: grid; grid-template-columns: 80px auto auto; gap: 18px; align-items: center; }
+  .label { font-size: 14px; color: var(--color-ink-soft); }
+  .button { display: grid; place-items: center; box-sizing: border-box; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-ink); width: 64px; height: 64px; }
+  .pair { display: flex; gap: 8px; }
+  .small { display: grid; gap: 10px; }
+  .strip { display: flex; gap: 14px; align-items: center; }
+  .icon { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+  .fill_accent { fill: var(--color-accent); stroke: none; }
+  .icon.arrow { stroke-width: var(--arrow_weight, 1.5); }
+</style>
+</head>
+<body>
+<main class="panel">
+  <h2 class="theme_name" id="theme_name"></h2>
+  <div id="rows" style="display: grid; gap: 14px;"></div>
+</main>
+
+<template id="now_previous"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M10.5 6.5L5 12L10.5 17.5"/></svg></template>
+<template id="now_next"><svg viewBox="0 0 24 24"><path d="M5 12H19"/><path d="M13.5 6.5L19 12L13.5 17.5"/></svg></template>
+
+<template id="soft_previous"><svg viewBox="0 0 24 24"><path d="M18 12H6.3"/><path d="M9.08 8.06L6.55 11.29Q6 12 6.55 12.71L9.08 15.94"/></svg></template>
+<template id="soft_next"><svg viewBox="0 0 24 24"><path d="M6 12H17.7"/><path d="M14.92 8.06L17.45 11.29Q18 12 17.45 12.71L14.92 15.94"/></svg></template>
+
+<template id="triangle_previous"><svg viewBox="0 0 24 24"><path d="M18.5 12H10.5"/><path d="M10.5 7.25L5.25 12L10.5 16.75Z"/></svg></template>
+<template id="triangle_next"><svg viewBox="0 0 24 24"><path d="M5.5 12H13.5"/><path d="M13.5 7.25L18.75 12L13.5 16.75Z"/></svg></template>
+
+<template id="chevron_previous"><svg viewBox="0 0 24 24"><path d="M14.65 6.5L10 11.3Q9.4 12 10 12.7L14.65 17.5"/></svg></template>
+<template id="chevron_next"><svg viewBox="0 0 24 24"><path d="M9.35 6.5L14 11.3Q14.6 12 14 12.7L9.35 17.5"/></svg></template>
+
+<template id="taxonomy_unplaced"><svg viewBox="0 0 24 24">
+  <g transform="rotate(-12 12 11.75)">
+    <path class="fill_accent" d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V16.5H7.75A1.75 1.75 0 0 0 6 18.25Z"/>
+    <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+  </g>
+</svg></template>
+<template id="taxonomy_taxonomized"><svg viewBox="0 0 24 24">
+  <g transform="rotate(12 12 11.75)">
+    <path d="M6 18.25V6A2.5 2.5 0 0 1 8.5 3.5H16.75A1.25 1.25 0 0 1 18 4.75V20H7.75A1.75 1.75 0 0 1 7.75 16.5H18"/>
+    <path d="M9.75 8.5H14.25M10.75 11.5H13.25"/>
+  </g>
+</svg></template>
+<template id="configuration"><svg viewBox="0 0 24 24">
+  <path d="M9.82 5.09Q10.49 4.91 10.53 4.21L10.59 3.24Q10.64 2.34 11.54 2.26A9.75 9.75 0 0 1 12.46 2.26Q13.36 2.34 13.41 3.24L13.47 4.21Q13.51 4.91 14.18 5.09A7.25 7.25 0 0 1 15.34 5.57Q15.95 5.92 16.47 5.45L17.2 4.81Q17.87 4.21 18.56 4.79A9.75 9.75 0 0 1 19.21 5.44Q19.79 6.13 19.19 6.8L18.55 7.53Q18.08 8.05 18.43 8.66A7.25 7.25 0 0 1 18.91 9.82Q19.09 10.49 19.79 10.53L20.76 10.59Q21.66 10.64 21.74 11.54A9.75 9.75 0 0 1 21.74 12.46Q21.66 13.36 20.76 13.41L19.79 13.47Q19.09 13.51 18.91 14.18A7.25 7.25 0 0 1 18.43 15.34Q18.08 15.95 18.55 16.47L19.19 17.2Q19.79 17.87 19.21 18.56A9.75 9.75 0 0 1 18.56 19.21Q17.87 19.79 17.2 19.19L16.47 18.55Q15.95 18.08 15.34 18.43A7.25 7.25 0 0 1 14.18 18.91Q13.51 19.09 13.47 19.79L13.41 20.76Q13.36 21.66 12.46 21.74A9.75 9.75 0 0 1 11.54 21.74Q10.64 21.66 10.59 20.76L10.53 19.79Q10.49 19.09 9.82 18.91A7.25 7.25 0 0 1 8.66 18.43Q8.05 18.08 7.53 18.55L6.8 19.19Q6.13 19.79 5.44 19.21A9.75 9.75 0 0 1 4.79 18.56Q4.21 17.87 4.81 17.2L5.45 16.47Q5.92 15.95 5.57 15.34A7.25 7.25 0 0 1 5.09 14.18Q4.91 13.51 4.21 13.47L3.24 13.41Q2.34 13.36 2.26 12.46A9.75 9.75 0 0 1 2.26 11.54Q2.34 10.64 3.24 10.59L4.21 10.53Q4.91 10.49 5.09 9.82A7.25 7.25 0 0 1 5.57 8.66Q5.92 8.05 5.45 7.53L4.81 6.8Q4.21 6.13 4.79 5.44A9.75 9.75 0 0 1 5.44 4.79Q6.13 4.21 6.8 4.81L7.53 5.45Q8.05 5.92 8.66 5.57A7.25 7.25 0 0 1 9.82 5.09Z"/>
+  <circle cx="12" cy="12" r="3"/>
+</svg></template>
+
+<script>
+  const [theme_part, zoom] = decodeURIComponent(location.hash.slice(1)).split("@");
+  const theme = theme_part || "default";
+  if (theme !== "default") document.documentElement.dataset.theme = theme;
+  if (zoom) document.documentElement.style.zoom = zoom;
+  document.getElementById("theme_name").textContent = theme;
+
+  const place_icon = (container, id, height) => {
+    const svg = document.getElementById(id).content.firstElementChild.cloneNode(true);
+    svg.setAttribute("height", height);
+    svg.setAttribute("width", height);
+    svg.classList.add("icon");
+    if (id.endsWith("_previous") || id.endsWith("_next")) svg.classList.add("arrow");
+    container.append(svg);
+  };
+
+  const rows = document.getElementById("rows");
+  for (const [variant, label, arrow_weight] of [["now", "now · 1.5", 1.5], ["soft", "soft · 1.5", 1.5], ["soft", "soft · 1.75", 1.75], ["soft", "soft · 2", 2], ["soft", "soft · 2.25", 2.25]]) {
+    rows.insertAdjacentHTML("beforeend", `
+      <div class="row" style="--arrow_weight: ${arrow_weight}">
+        <div class="label">${label}</div>
+        <div class="pair"><div class="button" data-icon="${variant}_previous"></div><div class="button" data-icon="${variant}_next"></div></div>
+        <div class="small">
+          <div class="strip" data-size="20" data-icons="${variant}_previous ${variant}_next taxonomy_unplaced taxonomy_taxonomized configuration"></div>
+          <div class="strip" data-size="16" data-icons="${variant}_previous ${variant}_next taxonomy_unplaced taxonomy_taxonomized configuration"></div>
+        </div>
+      </div>`);
+  }
+  document.querySelectorAll("[data-icon]").forEach(element => place_icon(element, element.dataset.icon, 32));
+  document.querySelectorAll("[data-icons]").forEach(strip => {
+    for (const id of strip.dataset.icons.split(" ")) place_icon(strip, id, Number(strip.dataset.size));
+  });
+</script>
+</body>
+</html>
