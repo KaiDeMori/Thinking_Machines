@@ -66,7 +66,7 @@ function corner_button(label: string): HTMLButtonElement {
   return button;
 }
 fixed_action_slot("top_left").append(corner_button(text.common.home));
-const page_count = 12;
+const page_count = 123;
 const page_selector = create_page_selector({
   title: text.conversation.page_selector_title,
   on_select: (page) => page_selector.render(page, page_count),
