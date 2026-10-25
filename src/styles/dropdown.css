@@ -24,7 +24,7 @@
   inset: auto;
   margin: 0;
   padding: var(--space-xs);
-  max-height: 50vh;
+  /* The height is the room the list has where it opens, set by `dropdown.ts` at each opening. */
   overflow: auto;
   scrollbar-color: color-mix(in srgb, var(--color-ink-soft) 40%, transparent) transparent;
   color: var(--color-ink);

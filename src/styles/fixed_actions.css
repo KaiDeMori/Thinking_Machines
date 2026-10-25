@@ -21,12 +21,12 @@
   pointer-events: auto;
 }
 
+/* Home above the page selector, one column at one width: the slot stretches its children. */
 .fixed-actions-top-left {
   top: var(--space-md);
   left: var(--space-md);
-  /* Home and the page selector in one row. */
-  flex-direction: row;
-  gap: var(--space-sm);
+  align-items: stretch;
+  gap: var(--space-xs);
 }
 
 .page-selector {

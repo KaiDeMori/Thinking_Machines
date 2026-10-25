@@ -81,9 +81,11 @@ export function create_dropdown(config: { title: string; on_select: (value: stri
     if (space_below >= anchor.top) {
       list.style.top = `${anchor.bottom + list_gap_pixels}px`;
       list.style.bottom = "auto";
+      list.style.maxHeight = `${space_below - 2 * list_gap_pixels}px`;
     } else {
       list.style.top = "auto";
       list.style.bottom = `${window.innerHeight - anchor.top + list_gap_pixels}px`;
+      list.style.maxHeight = `${anchor.top - 2 * list_gap_pixels}px`;
     }
   }
 
