@@ -1,6 +1,6 @@
 # Conversation history
 
-The taxonomy of the conversations: how the shelf on Home shows it, how taxonomizing grows it, how a conversation is deleted, and how Otis reads the history it organises. The feature lives in `src/conversation_history/`, its stores in `src/storage/`.
+The taxonomy of the conversations: how the library on Home shows it, how shelving grows it, how a conversation is deleted, and how Otis reads the history it organises. The feature lives in `src/conversation_history/`, its stores in `src/storage/`.
 
 ## The data
 
@@ -12,37 +12,37 @@ A conversation category is `category_id`, `name` and `created_at`: one level, no
 
 The ids of the categories the person folded shut on Home are a JSON entry, `otis_dio_folded_categories`: open on a fresh install, so only the exceptions are stored, and the entry goes with the last of them.
 
-## The shelf
+## The library
 
 Source folders: `src/pages/`, `src/conversation_history/`.
 
-The shelf has two regions. The categories region comes first: one header per category, carrying its name and, while the category is folded, its count, followed by the category's conversations, oldest first. Below it the unsorted region: the heading "Unsorted" over the unsorted conversations, newest first, never folded. A region is absent when empty, and a category without conversations is not shown. A row shows the conversation's date and its **shelf title**: the title if the conversation has one, else its first prompt line, else the intent's question, else "Untitled conversation"; the row's tooltip carries the whole title and the summary. While expert is on, a row whose conversation is still warm shows the cache clock after its title (`Terminology.md`, Cache clock), the same clock and face as the conversation page, so the person sees which conversation is cheap to continue before opening one; the keep-warm sign, "⚠️", stands behind the clock while that conversation's keep-warm runs (`Terminology.md`, Cache keep-warm). Positions follow creation order, and nothing reorders by activity. The grouping is the pure `build_shelf_regions`, which treats a conversation whose category is unknown as unsorted, so nothing is hidden.
+The library, under the heading "Library" on Home, has two regions. The categories region comes first: one header per category, a shelf in the person's words, carrying its name and, while the category is folded, its count, followed by the category's conversations, oldest first. Below it the unsorted region: the heading "No shelf yet" over the unsorted conversations, newest first, never folded. A region is absent when empty, and a category without conversations is not shown. A row shows the conversation's date and its **shelf title**: the title if the conversation has one, else its first prompt line, else the intent's question, else "Untitled conversation"; the row's tooltip carries the whole title and the summary. While expert is on, a row whose conversation is still warm shows the cache clock after its title (`Terminology.md`, Cache clock), the same clock and face as the conversation page, so the person sees which conversation is cheap to continue before opening one; the keep-warm sign, "⚠️", stands behind the clock while that conversation's keep-warm runs (`Terminology.md`, Cache keep-warm). Positions follow creation order, and nothing reorders by activity. The grouping is the pure `build_shelf_regions`, which treats a conversation whose category is unknown as unsorted, so nothing is hidden.
 
 Every row ends in a delete control. A native confirm names the shelf title and states that deletion cannot be undone; on confirmation `delete_conversation` runs and Home re-renders in place. Deletion is the person's own act, and Otis has no tool for it.
 
-## Taxonomizing a conversation
+## Shelving a conversation
 
 Source folder: `src/conversation_history/`.
 
-The fixed action Sort conversation on the Conversation page opens the taxonomy dialog: a modal `<dialog>` on the document, in the app theme, with a title field, a summary field, and a category select that lists the existing categories in creation order plus "New category…" as the last entry, which reveals a name field.
+The fixed action Shelve on the Conversation page, the book glyph, opens the taxonomy dialog: a modal `<dialog>` on the document, in the app theme, with a title field, a summary field, and a shelf dropdown (`src/ui/dropdown.ts`) that lists the existing categories in creation order plus "New shelf…" as the last entry, which reveals a name field.
 
 ```
-┌ Sort this conversation ────────────────────────────────────┐
+┌ Shelve this conversation ──────────────────────────────────┐
 │ Title      [ Black holes and what falls in               ] │
 │ Summary    [ What crosses the event horizon, why nothing ] │
 │            [ comes back, and where the information goes. ] │
-│ Category   [ Physics                                   ▾ ] │
-│ Name       [                                             ] │   only with "New category…"
+│ Shelf      [ Physics                                   ▾ ] │
+│ Name       [                                             ] │   only with "New shelf…"
 │                                                            │
-│              [Cancel]   [Propose again]   [Sort conversation] │
+│                       [Cancel]   [Propose again]   [Shelve] │
 └────────────────────────────────────────────────────────────┘
 ```
 
-- On a conversation without a category the dialog opens at once with a quiet waiting line, the fields disabled and Cancel enabled, then fills in when the proposal lands. The select starts on "New category…", so a failed proposal leaves no category chosen.
+- On a conversation without a category the dialog opens at once with a quiet waiting line, the fields disabled and Cancel enabled, then fills in when the proposal lands. The dropdown starts on "New shelf…", so a failed proposal leaves no category chosen.
 - A conversation that already has a category opens prefilled from its stored fields and makes no call. "Propose again" runs one in either case.
 - Taxonomizing requires a title and a category; a missing one shows its validation line. The summary may be empty. A new name that matches an existing category by the matching rule selects that category.
 - A proposal that fails or is refused leaves the fields empty and editable, with one quiet line saying so, so taxonomizing works without the model. A proposal whose request removed the API key closes the dialog, and the page leaves for the technical configuration.
-- Escape and a backdrop click cancel; Enter in a text field and Ctrl+Enter in the summary submit. On "Sort conversation" the flow creates the category if it is new, calls `sort_conversation` and closes the dialog, and the Conversation page shows the new title and category. The dialog reports its outcome; persistence stays with the flow.
+- Escape and a backdrop click cancel; Enter in a text field and Ctrl+Enter in the summary submit. On "Shelve" the flow creates the category if it is new, calls `sort_conversation` and closes the dialog, and the Conversation page shows the new title and category, and the book glyph upright. The dialog reports its outcome; persistence stays with the flow.
 
 The **taxonomy proposal** is one structured-output call on the auxiliary model (`request_sort_proposal`, usage purpose `sort_proposal`): a title, a summary and a category name, all required, every field trimmed. The instruction is authored markdown in the technical register with the interface language as a slot: it asks for the title, the summary and a new category name in that language, while an existing category keeps its listed spelling. The context has two labelled sections: the **conversation history overview** without the conversation being taxonomized, every category with its conversations and their summaries, then the unsorted conversations; and that conversation's **abbreviated transcript**, every prompt whole and every reply cut to its head. The returned category name goes through the matching rule, and an unmatched name means a new category.
 
@@ -66,7 +66,7 @@ Every cut is stated, because a cut a result does not state reads to Otis as data
 
 Source folders: `src/conversation_history/`, `src/otis/`.
 
-The "What have we talked about?" conversation, the intent `talked_about`, is where the shelf is kept. Its intent file is persona prose and carries the discipline: read the overview first, answer like a friend with a good memory, propose before filing, confirm, then act. A write bundle rides that turn alone, added by its own condition in the conversation turn runner. Categories are addressed by name through the matching rule, conversations by id. Each call resolves to a result and an effect, and the effect is staged in the turn's `Turn_write_set`: a new category becomes a record when it is staged, so a later call in the same turn finds it by name, and the read tools see every staged write through the overlay `apply_staged_history_writes`. The staged writes commit together with the turn when it ends in a reply.
+The "What have we talked about?" conversation, the intent `talked_about`, is where the library is kept. Its intent file is persona prose and carries the discipline: read the overview first, answer like a friend with a good memory, propose before filing, confirm, then act. A write bundle rides that turn alone, added by its own condition in the conversation turn runner. Categories are addressed by name through the matching rule, conversations by id. Each call resolves to a result and an effect, and the effect is staged in the turn's `Turn_write_set`: a new category becomes a record when it is staged, so a later call in the same turn finds it by name, and the read tools see every staged write through the overlay `apply_staged_history_writes`. The staged writes commit together with the turn when it ends in a reply.
 
 - `conversation_history_sort(conversation_id, title, summary, category_name)` — the same effect as the dialog; an unmatched category name creates the category.
 - `conversation_history_move(conversation_ids, category_name)` — a deduplicated list, so a merge stays within the tool-round cap; an emptied category vanishes, and an unmatched name creates one.

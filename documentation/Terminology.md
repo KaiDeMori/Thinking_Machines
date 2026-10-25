@@ -92,7 +92,7 @@ Four words the interface uses for what the files call by other names, decided wi
 
 - **Library** — Home's list of every conversation the person has had: the room with the shelves. The files say "Home" for the page and "the list" for the list.
 - **Shelf** — a conversation category. A shelved conversation stands on a shelf under the shelf's name; a conversation without a category has no shelf yet. The files say "category" and "unsorted".
-- **Shelve** — to give a conversation its title, its summary and its shelf in one act, through the button on the Conversation page. The files say "taxonomize", and the button says "Sort conversation" until its words follow.
+- **Shelve** — to give a conversation its title, its summary and its shelf in one act, through the button on the Conversation page. The files say "taxonomize", and the identifiers carry the older word "sort".
 - **Page** — one turn of a conversation as the Conversation page shows it: a prompt and its reply, one at a time, with the page selector paging through them. The files say "turn", a word that misleads a person here.
 
 ## Sort

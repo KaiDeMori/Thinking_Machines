@@ -15,7 +15,7 @@ A new conversation begins with a small choice of intents — one of the few plac
 
 They are `learn_about`, `interests`, `on_your_mind`, and `discuss`. "How about music?" (`soundscape`) is the one deliberate topic among the intents, opening the listening space and letting Otis get to know the person as a listener. "Need help with this place?" (`help_with_this_place`) is the one intent whose topic is the app itself rather than something to think about; on its turn, Otis carries `read_otis_manual`, the tool that returns the whole manual. All these intents are `available_intents`. Clicking one selects it, and its intent file becomes the intent layer of the system prompt, which shapes how Otis runs this kind of conversation.
 
-"What have we talked about?" (`talked_about`) is the intent whose conversation keeps the shelf.
+"What have we talked about?" (`talked_about`) is the intent whose conversation keeps the library.
 
 ## The human initiates
 
@@ -39,6 +39,6 @@ In a ruse round, Otis presents an almost-true statement, and the person hunts fo
 
 ## Looking back — the conversation history
 
-Every conversation turn carries read-only tools over the previous conversations: the overview of the shelf, one previous conversation with its transcript, and a search. Otis reaches for them when their tool descriptions make it fitting, such as when the person refers back to something from before. The tools are silent in chat: their results reach Otis only, and Otis mentions a lookup when it has a reason to.
+Every conversation turn carries read-only tools over the previous conversations: the overview of the library, one previous conversation with its transcript, and a search. Otis reaches for them when their tool descriptions make it fitting, such as when the person refers back to something from before. The tools are silent in chat: their results reach Otis only, and Otis mentions a lookup when it has a reason to.
 
-The "What have we talked about?" conversation is where the shelf is kept. Its intent file carries the discipline: read the overview first, answer like a friend with a good memory, propose before filing, confirm, then act; never delete, never tidy uninvited.
+The "What have we talked about?" conversation is where the library is kept. Its intent file carries the discipline: read the overview first, answer like a friend with a good memory, propose before filing, confirm, then act; never delete, never tidy uninvited.
