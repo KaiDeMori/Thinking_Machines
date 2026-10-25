@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Egg timer</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --accent: #e8a33d;
+    --track: light-dark(#e6e6e6, #333);
+    --line: light-dark(#888, #999);
+  }
+
+  [data-state="done"] { --accent: #e0533d; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 24px;
+    font-family: system-ui, sans-serif;
+  }
+
+  .visuals {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .ring_track, .ring_arc { fill: none; stroke-width: 10; }
+  .ring_track { stroke: var(--track); }
+  .ring_arc { stroke: var(--accent); stroke-linecap: round; transition: stroke 0.6s; }
+
+  .glass { fill: none; stroke: var(--line); stroke-width: 5; stroke-linejoin: round; }
+  .cap { fill: var(--line); }
+  .sand { fill: var(--accent); transition: fill 0.6s; }
+  .sand_stream {
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-dasharray: 6 6;
+    opacity: 0;
+    animation: trickle 0.2s linear infinite paused;
+  }
+  [data-state="running"] .sand_stream { opacity: 1; animation-play-state: running; }
+  [data-state="paused"] .sand_stream { opacity: 1; }
+  @keyframes trickle { to { stroke-dashoffset: -6; } }
+
+  #time_readout { font-size: 2rem; font-variant-numeric: tabular-nums; }
+  .controls { display: flex; align-items: center; gap: 8px; }
+  .controls input { width: 5em; }
+  .controls input, .controls button { font: inherit; padding: 4px 12px; }
+</style>
+</head>
+<body data-state="idle">
+  <div class="visuals">
+    <button style="font: inherit; padding: 6px 18px; border-radius: 999px;">Send</button>
+    <span style="color: #888;">1h</span>
+    <svg width="24" height="24" viewBox="0 0 100 100">
+      <circle class="ring_track" cx="50" cy="50" r="44"/>
+      <circle id="ring_arc" class="ring_arc" cx="50" cy="50" r="44" pathLength="1"
+              stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 50 50)"/>
+    </svg>
+
+    <svg width="15" height="24" viewBox="0 0 100 160">
+      <defs>
+        <path id="glass_shape" d="M18 12 H82 L50 80 L82 148 H18 L50 80 Z"/>
+        <clipPath id="glass_inside"><use href="#glass_shape"/></clipPath>
+      </defs>
+      <g clip-path="url(#glass_inside)">
+        <rect id="top_sand" class="sand" x="0" width="100"/>
+        <rect id="bottom_sand" class="sand" x="0" width="100"/>
+      </g>
+      <line id="sand_stream" class="sand_stream" x1="50" y1="80" x2="50" y2="80"/>
+      <use href="#glass_shape" class="glass"/>
+      <rect class="cap" x="10" y="8" width="80" height="6" rx="3"/>
+      <rect class="cap" x="10" y="146" width="80" height="6" rx="3"/>
+    </svg>
+  </div>
+
+  <div id="time_readout"></div>
+
+  <div class="controls">
+    <input id="duration_input" type="number" min="1" value="10"> s
+    <button id="main_button">Start</button>
+    <button id="reset_button">Reset</button>
+  </div>
+
+<script type="module">
+// Console API: egg_timer.start(seconds), .pause(), .resume(), .reset(), .set_progress(0..1), .state
+
+const ring_arc = document.getElementById("ring_arc");
+const top_sand = document.getElementById("top_sand");
+const bottom_sand = document.getElementById("bottom_sand");
+const sand_stream = document.getElementById("sand_stream");
+const time_readout = document.getElementById("time_readout");
+const duration_input = document.getElementById("duration_input");
+const main_button = document.getElementById("main_button");
+const reset_button = document.getElementById("reset_button");
+
+// Hourglass geometry, as drawn in the SVG.
+const neck_y = 80;
+const bulb_height = 68;
+
+// The visuals are pure functions of progress: 0 = just started, 1 = time is up.
+
+function render_ring(progress) {
+  ring_arc.setAttribute("stroke-dashoffset", 1 - progress);
+  ring_arc.style.opacity = progress > 0 ? 1 : 0;  // a round cap would leave a dot at 0
+}
+
+function render_hourglass(progress) {
+  // Constant flow through triangular bulbs: the level follows a square root, not time.
+  // Mirrored bulbs: both sand surfaces are always the same distance from the neck.
+  const surface_distance = bulb_height * Math.sqrt(1 - progress);
+  top_sand.setAttribute("y", neck_y - surface_distance);
+  top_sand.setAttribute("height", surface_distance);
+  bottom_sand.setAttribute("y", neck_y + surface_distance);
+  bottom_sand.setAttribute("height", bulb_height - surface_distance);
+  sand_stream.setAttribute("y2", neck_y + surface_distance);
+}
+
+// The clock: elapsed time is derived from performance.now(), never counted.
+
+let duration_ms = Number(duration_input.value) * 1000;
+let elapsed_before_run_ms = 0;  // elapsed time collected before the current run (earlier runs, jumps)
+let running_since = null;       // performance.now() when the current run began; null while stopped
+let frame_request = 0;
+
+function elapsed_ms() {
+  const current_run_ms = running_since === null ? 0 : performance.now() - running_since;
+  return Math.min(elapsed_before_run_ms + current_run_ms, duration_ms);
+}
+
+function current_state() {
+  if (elapsed_ms() >= duration_ms) return "done";
+  if (running_since !== null) return "running";
+  return elapsed_before_run_ms > 0 ? "paused" : "idle";
+}
+
+function render() {
+  const elapsed = elapsed_ms();
+  if (running_since !== null && elapsed >= duration_ms) {  // time is up: stop the clock
+    elapsed_before_run_ms = duration_ms;
+    running_since = null;
+  }
+
+  render_ring(elapsed / duration_ms);
+  render_hourglass(elapsed / duration_ms);
+
+  const remaining_seconds = Math.ceil((duration_ms - elapsed) / 1000);
+  const minutes = Math.floor(remaining_seconds / 60);
+  const seconds = String(remaining_seconds % 60).padStart(2, "0");
+  time_readout.textContent = `${minutes}:${seconds}`;
+
+  const state = current_state();
+  document.body.dataset.state = state;
+  main_button.textContent = { idle: "Start", running: "Pause", paused: "Resume", done: "Start" }[state];
+}
+
+function frame() {
+  render();
+  if (running_since !== null) frame_request = requestAnimationFrame(frame);
+}
+
+function run_clock() {
+  running_since = performance.now();
+  cancelAnimationFrame(frame_request);
+  frame_request = requestAnimationFrame(frame);
+}
+
+function stop_clock(new_elapsed_ms) {
+  running_since = null;
+  elapsed_before_run_ms = new_elapsed_ms;
+  render();
+}
+
+function start(duration_seconds = Number(duration_input.value)) {
+  if (!(duration_seconds > 0)) return;
+  duration_input.value = duration_seconds;
+  duration_ms = duration_seconds * 1000;
+  elapsed_before_run_ms = 0;
+  run_clock();
+}
+
+function pause() {
+  if (current_state() === "running") stop_clock(elapsed_ms());
+}
+
+function resume() {
+  if (current_state() === "paused") run_clock();
+}
+
+function reset() {
+  stop_clock(0);
+}
+
+// Jumps to any progress and stops the clock there; resume() continues from it.
+function set_progress(progress) {
+  stop_clock(Math.min(Math.max(progress, 0), 1) * duration_ms);
+}
+
+window.egg_timer = { start, pause, resume, reset, set_progress, get state() { return current_state(); } };
+
+main_button.addEventListener("click", () => {
+  const state = current_state();
+  if (state === "running") pause();
+  else if (state === "paused") resume();
+  else start();
+});
+reset_button.addEventListener("click", reset);
+
+render();
+</script>
+</body>
+</html>

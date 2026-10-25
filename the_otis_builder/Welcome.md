@@ -6,7 +6,7 @@ The doors, in order, as they stand on 2026-10-21. Wally opens the first ones by 
 
 1. `Status.md`, then the milestone it names, `Milestones/language_page.md`. Its step 6 is the manual in Wally's words; the first startup, `Milestones/first_startup.md`, is complete.
 2. `documentation/misc/list_on_the_wall.md`: the wall. One line per thing, three clusters. The expert pack is built, four of four, outside any milestone file, by hand; it is in the documents, not on the wall.
-3. `scratchpad/cache_TTL_findings/`: two documents on the cache's timer and the zero-token keep-warm, tagged stated and derived. The timer is anchored to the request's start.
+3. `notebook/cache_TTL_findings/`: two documents on the cache's timer and the zero-token keep-warm, tagged stated and derived. The timer is anchored to the request's start.
 4. `C:/haven/Smidja/conspiracy_theories/conspiracy_cheat_sheet.md`: a single raven through `Workflow`, model and effort named, effort `'max'`. Permission is granted; the workflow-authoring skill stays out of the window.
 5. `documentation/misc/How_to_use_agent_lsp_tools.md`: a language server for "who calls this" before a signature change. It needs a schema load, which is a skill load: ask first.
 
