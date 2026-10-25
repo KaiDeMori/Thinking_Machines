@@ -54,6 +54,11 @@
   width: 100%;
 }
 
+/* The number and the chevron at the right end of the button, the blank at the left. */
+.page-selector .dropdown-button {
+  justify-content: flex-end;
+}
+
 .fixed-actions-top-right {
   top: var(--space-md);
   right: var(--space-md);
