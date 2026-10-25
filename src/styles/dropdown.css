@@ -1,0 +1,61 @@
+/* The dropdown (`dropdown.ts`): a button with the current entry and a chevron, and its list. The
+   button takes the app's button look; the chevron is inline SVG stroked in currentColor. */
+.dropdown {
+  display: inline-flex;
+}
+
+.dropdown-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+}
+
+.dropdown-chevron svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+
+/* The list is a popover: the browser shows it in the top layer with `inset: 0` and auto margins,
+   which `dropdown.ts` overrides with the button's own place. Closed, the browser hides it. */
+.dropdown-list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: var(--space-xs);
+  max-height: 50vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-ink-soft) 40%, transparent) transparent;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-ink) 18%, transparent);
+}
+
+.dropdown-list:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+/* An entry: a quiet button, the whole row, marked when it is the current one. */
+.dropdown-entry {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  width: 100%;
+  text-align: inherit;
+  border-color: transparent;
+  background: none;
+}
+
+.dropdown-entry:hover:not(:disabled),
+.dropdown-entry:focus-visible {
+  background: var(--color-surface-hover);
+}
+
+.dropdown-entry[data-selected] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+}

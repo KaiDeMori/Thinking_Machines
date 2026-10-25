@@ -402,12 +402,11 @@ class Conversation_page_view {
   }
 
   get position_label(): string {
-    const select = this.find<HTMLSelectElement>(".page-selector select", this.bottom_right_slot);
-    return (select.options[select.selectedIndex]?.textContent ?? "").trim();
+    return (this.find(".page-selector .dropdown-label", this.bottom_right_slot).textContent ?? "").trim();
   }
 
   get flip_back_button(): HTMLButtonElement {
-    return this.find(".page-selector button:first-of-type", this.bottom_right_slot);
+    return this.find(".page-selector > button:first-of-type", this.bottom_right_slot);
   }
 
   get bottom_right_slot(): HTMLElement {

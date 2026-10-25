@@ -1,3 +1,5 @@
+import { create_dropdown, type Dropdown_entry } from "./dropdown";
+
 /**
  * The page selector, a fixed action in the bottom-right corner of the Conversation page: the
  * previous page, a dropdown with every page's number, and the next page. It pages through the
@@ -17,21 +19,23 @@ export function create_page_selector(config: {
 }): Page_selector {
   const element = document.createElement("div");
   element.className = "page-selector";
-  element.title = config.title;
   element.hidden = true;
 
   const previous_button = document.createElement("button");
   previous_button.type = "button";
   previous_button.textContent = "←";
-  const select = document.createElement("select");
-  select.className = "page-selector-select";
+  const dropdown = create_dropdown({
+    title: config.title,
+    on_select: (value) => config.on_select(Number(value)),
+  });
   const next_button = document.createElement("button");
   next_button.type = "button";
   next_button.textContent = "→";
-  element.append(previous_button, select, next_button);
+  element.append(previous_button, dropdown.element, next_button);
 
   let current_page = 0;
   let page_count = 0;
+  let entries: Dropdown_entry[] = [];
 
   previous_button.addEventListener("click", () => {
     if (current_page > 1) config.on_select(current_page - 1);
@@ -39,24 +43,17 @@ export function create_page_selector(config: {
   next_button.addEventListener("click", () => {
     if (current_page < page_count) config.on_select(current_page + 1);
   });
-  select.addEventListener("change", () => {
-    const page = Number(select.value);
-    if (page >= 1 && page <= page_count && page !== current_page) config.on_select(page);
-  });
 
   function render(page: number, next_page_count: number): void {
     if (next_page_count !== page_count) {
-      select.replaceChildren();
-      for (let n = 1; n <= next_page_count; n += 1) {
-        const option = document.createElement("option");
-        option.value = String(n);
-        option.textContent = String(n);
-        select.append(option);
-      }
+      entries = Array.from({ length: next_page_count }, (_, index) => ({
+        value: String(index + 1),
+        label: String(index + 1),
+      }));
     }
     page_count = next_page_count;
     current_page = page_count === 0 ? 0 : page;
-    select.value = String(current_page);
+    dropdown.render(entries, String(current_page));
     previous_button.disabled = current_page <= 1;
     next_button.disabled = current_page >= page_count;
   }

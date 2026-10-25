@@ -6,6 +6,7 @@ import { register_bundled_fonts } from "../fonts/bundled_fonts";
 import { apply_font } from "../fonts/font_application";
 import { create_prompt_box } from "../pages/prompt_box";
 import { default_theme_id, theme_ids } from "../theme/theme_catalog";
+import { create_dropdown } from "../ui/dropdown";
 import { create_page_selector } from "../ui/page_selector";
 
 /**
@@ -48,6 +49,19 @@ function section(title: string): HTMLElement {
   sections?.append(container);
   return row;
 }
+
+// The dropdown on its own, with words for entries, driving itself.
+const dropdown_row = section("Dropdown");
+const word_dropdown = create_dropdown({
+  title: "A dropdown of words",
+  on_select: (value) => word_dropdown.render(word_entries, value),
+});
+const word_entries = ["Opus 5", "Sonnet 5", "Fable 5.1", "a longer entry than the others"].map((label) => ({
+  value: label,
+  label,
+}));
+word_dropdown.render(word_entries, "Opus 5");
+dropdown_row.append(word_dropdown.element);
 
 // The page selector at a few sizes, each driving itself: a pick renders that page.
 const page_selector_row = section("Page selector");
