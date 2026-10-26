@@ -908,28 +908,14 @@ function backup_file(archive_bytes: Uint8Array): File {
 
 interface Restore_session {
   dialogs: Restore_dialogs;
-  offered_rosters: Otis_1_user_record[][];
-  reviewed_notices: Conversion_notice[];
   overwrite_questions: Date[];
 }
 
-function restore_session(picked_user_id: string | null = ada_id): Restore_session {
-  const offered_rosters: Otis_1_user_record[][] = [];
-  const reviewed_notices: Conversion_notice[] = [];
+function restore_session(): Restore_session {
   const overwrite_questions: Date[] = [];
   return {
-    offered_rosters,
-    reviewed_notices,
     overwrite_questions,
     dialogs: {
-      pick_otis_1_user: (roster) => {
-        offered_rosters.push([...roster]);
-        return Promise.resolve(picked_user_id);
-      },
-      review_conversion_notice: (conversion_notice) => {
-        reviewed_notices.push(conversion_notice);
-        return Promise.resolve(true);
-      },
       confirm_overwrite: (created_at) => {
         overwrite_questions.push(created_at);
         return true;
@@ -1309,7 +1295,7 @@ function user_message_of(content: unknown[]): Record<string, unknown> {
   return { role: "user", content };
 }
 
-// A user message whose content is a string, the shape of a prompt in Otis 1 and in Otis 2 before the message timestamp.
+// A user message whose content is a string, the shape of a prompt before the message timestamp.
 function user_message_as_a_string(text: string): Record<string, unknown> {
   return { role: "user", content: text };
 }
@@ -2865,8 +2851,7 @@ describe("The database version", () => {
       return {
         refused: refusal instanceof Archive_validation_error,
         message: message_of(refusal),
-        questions_asked:
-          session.offered_rosters.length + session.reviewed_notices.length + session.overwrite_questions.length,
+        questions_asked: session.overwrite_questions.length,
         nothing_changed: JSON.stringify(await snapshot_storage()) === before,
       };
     };
@@ -3379,8 +3364,7 @@ describe("The database version", () => {
       return {
         refused: refusal instanceof Archive_validation_error,
         message: message_of(refusal),
-        questions_asked:
-          session.offered_rosters.length + session.reviewed_notices.length + session.overwrite_questions.length,
+        questions_asked: session.overwrite_questions.length,
         nothing_changed: JSON.stringify(await snapshot_storage()) === before,
       };
     };
