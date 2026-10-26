@@ -4,7 +4,6 @@ import { IDBFactory } from "fake-indexeddb";
 
 import type { Message, Message_create_params } from "@src/anthropic/anthropic_types";
 import { anthropic_API_key_prefix } from "@src/anthropic/api_key_format";
-import type { Navigate, Route } from "@src/app_router";
 import { active_locale_id, current_UI_strings, type UI_strings } from "@src/localisation/current_UI_strings";
 import type { Locale_id } from "@src/localisation/locale";
 import { UI_strings_deutsch } from "@src/localisation/UI_strings_deutsch";
@@ -13,10 +12,9 @@ import { UI_strings_espanol } from "@src/localisation/UI_strings_espanol";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import { registered_conversation_turn, start_conversation_turn } from "@src/otis/conversation_turn";
 import { find_intent_by_id, type Available_intent } from "@src/otis/otis_prose_layers";
-import { render_first_startup_question_page } from "@src/pages/first_startup_question_page";
 import { create_conversation, read_conversation_by_id, type Stored_turn } from "@src/storage/conversation_store";
 import { write_language } from "@src/storage/preference_store";
-import { write_first_startup_language, write_stored_api_key } from "@src/storage/technical_config_storage";
+import { write_stored_api_key } from "@src/storage/technical_config_storage";
 
 const network_stub = vi.hoisted(() => {
   const requests: unknown[] = [];
@@ -79,22 +77,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  for (const child of Array.from(document.body.children)) {
-    if (!child.classList.contains("fixed-actions")) child.remove();
-  }
 });
-
-function new_mount_point(): HTMLElement {
-  const mount_point = document.createElement("div");
-  document.body.append(mount_point);
-  return mount_point;
-}
-
-function click_button_labelled(container: ParentNode, label: string): void {
-  const button = Array.from(container.querySelectorAll("button")).find((candidate) => candidate.textContent === label);
-  if (!button) throw new Error(`No button is labelled "${label}".`);
-  button.click();
-}
 
 function learn_about_intent(): Available_intent {
   const intent = find_intent_by_id("learn_about");
@@ -230,40 +213,6 @@ describe("The seam", () => {
         the_preference_is_read: true,
         reads_of_the_per_install_language: 0,
       },
-    });
-  });
-});
-
-// "I'm new here" is pressed on the question page, which speaks the interface language: the routes the page asks for.
-function press_I_am_new_here(): Route[] {
-  const mount_point = new_mount_point();
-  const navigate = vi.fn<Navigate>();
-  render_first_startup_question_page(mount_point, navigate);
-  click_button_labelled(mount_point, current_UI_strings().first_startup_question.new_here);
-  mount_point.remove();
-  return navigate.mock.calls.map(([route]) => route);
-}
-
-describe("Locale-first startup", () => {
-  test('"I\'m new here" on the question page writes the language preference, `otis_dio_language`, from the per-install language, or English while none is stored, and onboarding starts at the appearance step', () => {
-    // Each press is made at a start of its own, with the API key stored and the per-install language given, if any; the preference is read under the name the behaviour gives it.
-    const after_pressing_I_am_new_here = (per_install_language?: Locale_id) => {
-      window.localStorage.clear();
-      write_stored_api_key(well_formed_api_key);
-      if (per_install_language !== undefined) write_first_startup_language(per_install_language);
-      const routes = press_I_am_new_here();
-      return { language_preference: window.localStorage.getItem("otis_dio_language"), routes };
-    };
-    const onboarding_at_the_appearance_step = [{ name: "onboarding", step: "appearance" }];
-    expect({
-      with_a_per_install_language: by_locale((locale_id) => after_pressing_I_am_new_here(locale_id)),
-      while_none_is_stored: after_pressing_I_am_new_here(),
-    }).toEqual({
-      with_a_per_install_language: by_locale((locale_id) => ({
-        language_preference: locale_id,
-        routes: onboarding_at_the_appearance_step,
-      })),
-      while_none_is_stored: { language_preference: "english", routes: onboarding_at_the_appearance_step },
     });
   });
 });

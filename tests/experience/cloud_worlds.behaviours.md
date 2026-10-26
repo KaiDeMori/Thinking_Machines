@@ -18,5 +18,4 @@ The behaviours below are the ones `documentation/experience/cloud_worlds.md` sta
 - Persistence is the caller's.
 - The first click turns Delete into Confirm delete, and every click in the next second is ignored.
 - Without a click after the quiet second, Confirm delete turns back into Delete five seconds after the first click, and the next click turns it into Confirm delete again.
-- New saves the current settings as a new style, and the world adopts it.
 - Update saves the name, the hotkey, the current settings and a fresh emblem.

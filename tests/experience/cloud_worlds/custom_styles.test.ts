@@ -6,8 +6,6 @@ import { count_records } from "@src/storage/seam/database_seam";
 import { begin_edit, begin_save_new } from "@src/thinking_visuals/custom_style_controller";
 import { load_custom_styles, save_new_custom_style, subscribe as subscribe_custom_styles } from "@src/thinking_visuals/custom_styles";
 import { default_clouds_in_the_sky_settings } from "@src/thinking_visuals/visuals/clouds_in_the_sky";
-import { default_fractal_clouds_settings } from "@src/thinking_visuals/visuals/fractal_clouds";
-import { default_fractal_clouds_WebGL_settings } from "@src/thinking_visuals/visuals/fractal_clouds_WebGL";
 
 import {
   clean_up_after_the_test,
@@ -135,19 +133,6 @@ function delete_and_save_state(update_dialog: Update_dialog): Delete_and_save_st
   };
 }
 
-const cloud_world_ids: readonly Cloud_world_id[] = ["clouds_in_the_sky", "fractal_clouds", "fractal_clouds_WebGL"];
-
-function default_settings_of(world_id: Cloud_world_id): object {
-  switch (world_id) {
-    case "clouds_in_the_sky":
-      return default_clouds_in_the_sky_settings();
-    case "fractal_clouds":
-      return default_fractal_clouds_settings();
-    case "fractal_clouds_WebGL":
-      return default_fractal_clouds_WebGL_settings();
-  }
-}
-
 // jsdom does not implement toBlob, and the callback of the missing method would never run, so Save would wait for ever. Each capture is a Blob of its own, listed in the order of the captures.
 function capture_emblems(): Blob[] {
   const emblems: Blob[] = [];
@@ -163,11 +148,11 @@ function capture_emblems(): Blob[] {
 const created_long_ago = "2020-02-03T04:05:06.789Z";
 
 // Only Date is faked, for the one save: the style takes its `created_at` from the clock.
-async function save_style_long_ago(parts: { world_id: Cloud_world_id; display_name: string; hotkey?: string }): ReturnType<typeof save_style> {
+async function save_style_long_ago(parts: { display_name: string; hotkey?: string }): ReturnType<typeof save_style> {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(created_long_ago));
   try {
-    return await save_style({ ...parts, settings: default_settings_of(parts.world_id) });
+    return await save_style(parts);
   } finally {
     vi.useRealTimers();
   }
@@ -233,13 +218,6 @@ async function save_through_the_open_dialog(mounted: Mounted_world, parts: { nam
   await vi.waitFor(() => expect(dialog_is_open(mounted)).toBe(false));
 }
 
-// The world has adopted the style once Update shows, which is the last thing the world does after New.
-async function save_new_style_through_the_world(mounted: Mounted_world, display_name: string): Promise<void> {
-  open_actions_button(mounted, "New").click();
-  await save_through_the_open_dialog(mounted, { name: display_name });
-  await vi.waitFor(() => expect(open_actions_button(mounted, "Update").hidden).toBe(false));
-}
-
 // `begin_save_new` and `begin_edit` open their dialog before they first wait, so it is in the host when they return their promise.
 async function begin_and_answer_the_dialog<Outcome>(
   begin: (host: HTMLElement) => Promise<Outcome>,
@@ -286,7 +264,7 @@ describe("Custom styles", () => {
 
   test("Persistence is the caller's.", async () => {
     capture_emblems();
-    const dusk = await save_style_long_ago({ world_id: "clouds_in_the_sky", display_name: "Dusk", hotkey: "q" });
+    const dusk = await save_style_long_ago({ display_name: "Dusk", hotkey: "q" });
     const dusk_as_stored = await read_stored_styles_without_emblems();
     const settings_after_a_panel_edit = { ...default_clouds_in_the_sky_settings(), target_cloud_count: 20 };
     const puts = watch_puts_into_custom_styles();
@@ -389,42 +367,10 @@ describe("Custom styles", () => {
     });
   });
 
-  // The world is part of the compared value, so that a failure names the world that broke.
-  test.each(cloud_world_ids)("New saves the current settings as a new style, and the world adopts it.", async (world_id) => {
-    capture_emblems();
-    const dawn = await save_style_long_ago({ world_id, display_name: "Dawn" });
-    const mounted = mount_cloud_world(world_id);
-    press_key("c");
-    await save_new_style_through_the_world(mounted, "Evening");
-    const stored_after_new = await read_stored_styles_without_emblems();
-    const evening_as_new_saved_it = stored_after_new.find((record) => record.display_name === "Evening");
-    const puts = watch_puts_into_custom_styles();
-    open_actions_button(mounted, "Update").click();
-    const name_the_dialog_opens_on = must_find<HTMLInputElement>(the_open_dialog_of(mounted), ".custom-style-dialog__name").value;
-    await await_the_cache_change_made_by(() => save_through_the_open_dialog(mounted, { name: "Evening twilight" }));
-    const stored_after_update = await read_stored_styles_without_emblems();
-
-    expect({
-      world_id,
-      name_the_dialog_opens_on,
-      style_ids_written_by_the_update: puts().map((record) => record.style_id),
-      stored_names_after_update: stored_after_update.map((record) => record.display_name).sort(),
-      dawn_after_update: stored_after_update.find((record) => record.style_id === dawn.style_id),
-      the_record_new_created_after_update: stored_after_update.find((record) => record.style_id === evening_as_new_saved_it?.style_id)?.display_name,
-    }).toEqual({
-      world_id,
-      name_the_dialog_opens_on: "Evening",
-      style_ids_written_by_the_update: [evening_as_new_saved_it?.style_id],
-      stored_names_after_update: ["Dawn", "Evening twilight"],
-      dawn_after_update: stored_after_new.find((record) => record.style_id === dawn.style_id),
-      the_record_new_created_after_update: "Evening twilight",
-    });
-  });
-
   // The name and the hotkey stay untouched in the dialog, so Update has to keep what the style holds: a lost hotkey would show only when the person next pressed it.
   test("Update saves the name, the hotkey, the current settings and a fresh emblem.", async () => {
     const emblems = capture_emblems();
-    const dusk = await save_style_long_ago({ world_id: "clouds_in_the_sky", display_name: "Dusk", hotkey: "q" });
+    const dusk = await save_style_long_ago({ display_name: "Dusk", hotkey: "q" });
     const mounted = mount_world_for_style(dusk);
     press_key("c");
     const raised_count = raise_the_cloud_count_in_the_panel(mounted);

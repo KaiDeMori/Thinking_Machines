@@ -2,7 +2,6 @@ import "fake-indexeddb/auto";
 
 import { otis_model, otis_reasoning_effort } from "@src/anthropic/anthropic_models";
 import { default_code_font_id, default_reading_font_id, default_size_id } from "@src/fonts/font_catalog";
-import { default_locale_id } from "@src/localisation/locale";
 import { read_all_categories } from "@src/storage/conversation_category_store";
 import { mark_turn_revealed, read_all_conversations, read_conversation_by_id } from "@src/storage/conversation_store";
 import { read_all_custom_styles } from "@src/storage/custom_style_store";
@@ -29,13 +28,11 @@ import {
   code_font_storage_key,
   expert_world_ids_storage_key,
   font_size_storage_key,
-  language_storage_key,
   prompt_box_maximized_storage_key,
   read_blank_screen_color,
   read_code_font,
   read_expert_world_ids,
   read_font_size,
-  read_language,
   read_prompt_box_maximized,
   read_reading_font,
   read_theme,
@@ -250,14 +247,8 @@ interface Unvaulted_case {
   default_value: unknown;
 }
 
+// The language preference is not among the cases: its fallback is guarded where the interface language resolves, in `tests/platform/internationalisation.test.ts`.
 const unvaulted_cases: Unvaulted_case[] = [
-  {
-    name: "language",
-    key: language_storage_key,
-    malformed_value: "no_such_language",
-    read: read_language,
-    default_value: default_locale_id,
-  },
   {
     name: "theme",
     key: theme_storage_key,
