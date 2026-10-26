@@ -97,7 +97,7 @@ export function build_taxonomy_proposal_context(
         exclude_conversation_id: conversation.conversation_id,
       }),
     ),
-    labelled_section("Conversation to sort", render_abbreviated_transcript(conversation, proposal_reply_head_length)),
+    labelled_section("Conversation to shelve", render_abbreviated_transcript(conversation, proposal_reply_head_length)),
   ].join("\n\n");
 }
 

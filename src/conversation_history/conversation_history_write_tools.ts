@@ -279,7 +279,7 @@ function check_previous_conversation(
   if (conversation_id === snapshot.active_conversation_id) {
     return failure(
       "conversation_active",
-      "That id is this very conversation, which is not on the shelf yet. Only previous conversations can be sorted.",
+      "That id is this very conversation. This tool shelves previous conversations; this one is shelved by the person, from the Conversation page.",
     );
   }
   const exists = previous_conversations_of(snapshot).some((conversation) => conversation.conversation_id === conversation_id);
