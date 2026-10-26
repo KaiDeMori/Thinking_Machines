@@ -17,6 +17,17 @@
   height: 1em;
 }
 
+/* The mark cell of an entry, between its label and the chevron: one width whether it holds a mark or not. */
+.dropdown-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dropdown-mark[hidden] {
+  display: none;
+}
+
 /* The list is a popover: the browser shows it in the top layer with `inset: 0` and auto margins,
    which `dropdown.ts` overrides with the button's own place. Closed, the browser hides it. */
 .dropdown-list {

@@ -11,8 +11,9 @@ import chevron_down_icon from "../../assets/icons/chevron_down.svg?raw";
 export interface Dropdown_entry {
   value: string;
   label: string;
-  // An element shown after the label, in the list and on the button; built anew for each place it shows.
-  mark?: () => HTMLElement;
+  // An entry with a mark keeps a cell after its label, in the list and on the button; the mark fills the
+  // cell, built anew for each place it shows, or leaves it empty with null, so the cells line up.
+  mark?: () => HTMLElement | null;
 }
 
 export interface Dropdown {
@@ -36,11 +37,14 @@ export function create_dropdown(config: { title: string; on_select: (value: stri
   button.title = config.title;
   const label = document.createElement("span");
   label.className = "dropdown-label";
+  const mark_cell = document.createElement("span");
+  mark_cell.className = "dropdown-mark";
+  mark_cell.hidden = true;
   const chevron = document.createElement("span");
   chevron.className = "dropdown-chevron";
   // Bundled icon markup, not model output, so it needs no sanitising.
   chevron.innerHTML = chevron_down_icon;
-  button.append(label, chevron);
+  button.append(label, mark_cell, chevron);
 
   const list = document.createElement("div");
   list.className = "dropdown-list";
@@ -66,7 +70,7 @@ export function create_dropdown(config: { title: string; on_select: (value: stri
       entry_button.className = "dropdown-entry";
       entry_button.dataset.value = entry.value;
       entry_button.textContent = entry.label;
-      if (entry.mark) entry_button.append(entry.mark());
+      if (entry.mark) entry_button.append(build_mark_cell(entry.mark()));
       if (entry.value === value) entry_button.dataset.selected = "";
       entry_button.addEventListener("click", () => {
         // The simulated browser of the tests has no popover; the real ones close the list here.
@@ -76,8 +80,16 @@ export function create_dropdown(config: { title: string; on_select: (value: stri
       list.append(entry_button);
     }
     const current = entries.find((entry) => entry.value === value);
-    label.replaceChildren(current?.label ?? "");
-    if (current?.mark) label.append(current.mark());
+    label.textContent = current?.label ?? "";
+    mark_cell.replaceChildren(current?.mark?.() ?? "");
+    mark_cell.hidden = current?.mark === undefined;
+  }
+
+  function build_mark_cell(mark: HTMLElement | null): HTMLSpanElement {
+    const cell = document.createElement("span");
+    cell.className = "dropdown-mark";
+    if (mark) cell.append(mark);
+    return cell;
   }
 
   // The list sits where the button is: below it, or above it when there is more room above. Placed before the popover is shown, so the first paint is the right one; the list has no height to measure yet, so the side with more room decides. The top layer frees it from every ancestor, so the position is the viewport's.

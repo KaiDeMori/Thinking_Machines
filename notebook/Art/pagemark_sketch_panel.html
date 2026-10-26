@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Otis pagemarks · star</title>
+<link rel="stylesheet" href="the_icons/theme_tokens.css">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-body); }
+  .panel { --pagemark: #d9a521; padding: 18px 22px 22px; display: grid; gap: 12px; width: max-content; }
+  .theme_name { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-soft); }
+  .row { display: grid; grid-template-columns: 104px auto auto; gap: 18px; align-items: center; }
+  .label { font-size: 14px; color: var(--color-ink-soft); }
+  .select { display: flex; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box; width: 190px; height: 64px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-ink); font-size: 26px; }
+  .small { display: flex; gap: 14px; align-items: center; }
+  svg { overflow: visible; display: block; }
+</style>
+</head>
+<body>
+<main class="panel">
+  <h2 class="theme_name" id="theme_name"></h2>
+  <div id="rows" style="display: grid; gap: 12px;"></div>
+</main>
+
+<template id="classic"><svg viewBox="0 0 24 24">
+  <path fill="var(--pagemark)" d="M12 2.955L14.245 9.865H21.511L15.633 14.135L17.878 21.045L12 16.775L6.122 21.045L8.367 14.135L2.489 9.865H9.755Z"/>
+</svg></template>
+
+<template id="soft"><svg viewBox="0 0 24 24">
+  <path fill="var(--pagemark)" stroke="var(--pagemark)" stroke-width="2" stroke-linejoin="round" d="M12 3.633L14.077 10.025H20.797L15.36 13.975L17.437 20.366L12 16.416L6.563 20.366L8.64 13.975L3.203 10.025H9.923Z"/>
+</svg></template>
+
+<template id="soft_line"><svg viewBox="0 0 24 24">
+  <path fill="var(--pagemark)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M12 3.633L14.077 10.025H20.797L15.36 13.975L17.437 20.366L12 16.416L6.563 20.366L8.64 13.975L3.203 10.025H9.923Z"/>
+</svg></template>
+
+<template id="round"><svg viewBox="0 0 24 24">
+  <path fill="var(--pagemark)" stroke="var(--pagemark)" stroke-width="2" stroke-linejoin="round" d="M12 3.86L14.645 9.219L20.56 10.079L16.28 14.251L17.29 20.141L12 17.36L6.71 20.141L7.72 14.251L3.44 10.079L9.355 9.219Z"/>
+</svg></template>
+
+<template id="chevron"><svg viewBox="0 0 24 24">
+  <path d="M6.5 9.5L12 15L17.5 9.5" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></template>
+
+<script>
+  const [theme_part, zoom] = decodeURIComponent(location.hash.slice(1)).split("@");
+  const theme = theme_part || "default";
+  if (theme !== "default") document.documentElement.dataset.theme = theme;
+  if (zoom) document.documentElement.style.zoom = zoom;
+  document.getElementById("theme_name").textContent = theme;
+
+  const icon = (id, size) => {
+    const svg = document.getElementById(id).content.firstElementChild.cloneNode(true);
+    svg.setAttribute("width", size);
+    svg.setAttribute("height", size);
+    return svg;
+  };
+
+  const rows = document.getElementById("rows");
+  for (const [id, label] of [["classic", "classic"], ["soft", "soft"], ["soft_line", "soft with line"], ["round", "round"]]) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<div class="label">${label}</div><div class="select"><span>7</span></div><div class="small"></div>`;
+    const select = row.querySelector(".select");
+    select.append(icon(id, 26), icon("chevron", 22));
+    row.querySelector(".small").append(icon(id, 20), icon(id, 16));
+    rows.append(row);
+  }
+</script>
+</body>
+</html>

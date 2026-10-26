@@ -60,12 +60,13 @@ export function create_page_selector(config: {
   });
 
   function render(page: number, next_page_count: number, pagemarks: ReadonlyMap<number, Page_pagemark> = new Map()): void {
+    // Every page keeps its pagemark cell, filled or empty, so the numbers stay in one column.
     const entries: Dropdown_entry[] = Array.from({ length: next_page_count }, (_, index) => {
       const pagemark = pagemarks.get(index + 1);
       return {
         value: String(index + 1),
         label: String(index + 1),
-        ...(pagemark ? { mark: () => render_pagemark(pagemark.look, pagemark.label) } : {}),
+        mark: () => (pagemark ? render_pagemark(pagemark.look, pagemark.label) : null),
       };
     });
     page_count = next_page_count;

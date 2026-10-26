@@ -178,6 +178,17 @@
   min-width: 3ch;
 }
 
+/* The pagemark cell after the number, the same width on the button and in every entry, so the
+   numbers keep one column whether a page is pagemarked or not. An entry has no chevron, so it
+   keeps the chevron's room at its right, and its number stands under the button's. */
+.page-selector .dropdown-mark {
+  width: 1.25em;
+}
+
+.page-selector .dropdown-entry {
+  padding-right: calc(var(--space-sm) + 1em + var(--space-xs));
+}
+
 .fixed-actions .fixed-action-forward-step,
 .fixed-actions .fixed-action-reveal {
   color: var(--color-accent-ink);
