@@ -149,17 +149,6 @@
   }
 }
 
-/* The page selector on the Conversation page (`page_selector.ts`): previous, the pages as a dropdown, next, in one row. */
-.fixed-actions .page-selector {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.fixed-actions .page-selector[hidden] {
-  display: none;
-}
-
 .page-selector .dropdown-label,
 .page-selector .dropdown-entry-label {
   font-family: var(--font-mono);
