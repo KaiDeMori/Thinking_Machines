@@ -874,7 +874,6 @@ function observe_unvaulted_values_that_are_malformed(): { reads: Record<string, 
   return read_every_unvaulted_value_under_the_halt();
 }
 
-const ada_id = "user_ada";
 const conversation_created_at = "2026-02-01T09:00:00.000Z";
 const turn_created_at = "2026-02-01T10:00:00.000Z";
 
