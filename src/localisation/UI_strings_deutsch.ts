@@ -214,6 +214,11 @@ export const UI_strings_deutsch = {
       "Das ist ein OpenAI-API-Key. Dieses Feld braucht einen Anthropic-API-Key. Anthropic-API-Keys beginnen mit sk-ant-.",
     check_message_not_Anthropic_API_key: "Das ist kein Anthropic-API-Key. Anthropic-API-Keys beginnen mit sk-ant-.",
     connection_failed: (detail) => `Verbindung fehlgeschlagen. ${detail}`,
+    models_missing_alert: (missing_model_ids) =>
+      `Der API-Key funktioniert, aber dieses Konto kann die konfigurierten Modelle nicht nutzen: ` +
+      `${missing_model_ids}. Otis läuft mit diesem API-Key erst, wenn die Auswahl auf Modelle zeigt, ` +
+      `die dieses Konto nutzen kann.`,
+    models_missing_detail: (missing_model_ids) => `Konfigurierte Modelle nicht verfügbar: ${missing_model_ids}`,
     caching_heading: "Caching",
     cache_label: "Prompt-Caching",
     cache_option_5m: "5 Minuten",

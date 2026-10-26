@@ -108,12 +108,9 @@ export function create_API_key_field(on_API_key_stored: () => void): API_key_fie
 
     if (outcome.status === "models_missing") {
       const missing = outcome.missing_model_ids.join(", ");
-      alert(
-        `The API key works, but this account cannot use the configured models: ${missing}. ` +
-          `Otis will not run on this key until the selection points at models this account can access.`,
-      );
+      alert(text.technical_config.models_missing_alert(missing));
       outcome_line.textContent = text.technical_config.connection_failed(
-        `configured models unavailable: ${missing}`,
+        text.technical_config.models_missing_detail(missing),
       );
       refresh_test_enabled();
       return;

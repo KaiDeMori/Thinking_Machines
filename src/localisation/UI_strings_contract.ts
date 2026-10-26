@@ -189,6 +189,8 @@ export interface UI_strings {
     check_message_OpenAI_API_key: string;
     check_message_not_Anthropic_API_key: string;
     connection_failed: (detail: string) => string;
+    models_missing_alert: (missing_model_ids: string) => string;
+    models_missing_detail: (missing_model_ids: string) => string;
     caching_heading: string;
     cache_label: string;
     cache_option_5m: string;

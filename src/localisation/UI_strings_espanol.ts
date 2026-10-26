@@ -213,6 +213,11 @@ export const UI_strings_espanol = {
     check_message_not_Anthropic_API_key:
       "Esta no es una clave de API de Anthropic. Las claves de API de Anthropic empiezan por sk-ant-.",
     connection_failed: (detail) => `La conexión ha fallado. ${detail}`,
+    models_missing_alert: (missing_model_ids) =>
+      `La clave de API funciona, pero esta cuenta no puede usar los modelos configurados: ${missing_model_ids}. ` +
+      `Otis no funcionará con esta clave hasta que la selección apunte a modelos a los que esta cuenta tenga ` +
+      `acceso.`,
+    models_missing_detail: (missing_model_ids) => `Modelos configurados no disponibles: ${missing_model_ids}`,
     caching_heading: "Caché",
     cache_label: "Caché de prompts",
     cache_option_5m: "5 minutos",

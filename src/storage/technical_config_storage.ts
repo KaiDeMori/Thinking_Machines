@@ -40,17 +40,13 @@ export function set_API_key_removal_flag(): void {
 
 /**
  * The prompt-cache TTL — derived from the SDK's own cache-control type, so only values the API
- * actually accepts are assignable here, same as Otis_reasoning_effort in anthropic_models.ts.
- *
- * - 5m
- * - 1h
+ * actually accepts are assignable here.
  */
 export type Cache_TTL = NonNullable<Cache_control["ttl"]>;
 
 export const cache_enabled_storage_key: Prefixed_storage_identifier = "otis_dio_cache_enabled";
 export const cache_TTL_storage_key: Prefixed_storage_identifier = "otis_dio_cache_TTL";
 
-// Enabled by default, matching prompt caching's previous always-on behavior.
 const cache_enabled_preference: String_preference<boolean> = {
   key: cache_enabled_storage_key,
   resolve: resolve_boolean_preference,
@@ -66,7 +62,6 @@ export function write_cache_enabled(cache_enabled: boolean): void {
   write_string_entry({ key: cache_enabled_storage_key, value: String(cache_enabled) });
 }
 
-// 1h by default, matching prompt caching's previous hard-coded TTL.
 const cache_TTL_preference: String_preference<Cache_TTL> = {
   key: cache_TTL_storage_key,
   resolve: (stored) => (stored === "5m" || stored === "1h" ? stored : undefined),

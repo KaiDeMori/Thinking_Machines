@@ -210,6 +210,10 @@ export const UI_strings_english = {
       "This is an OpenAI API key. This field needs an Anthropic API key. Anthropic API keys start with sk-ant-.",
     check_message_not_Anthropic_API_key: "This is not an Anthropic API key. Anthropic API keys start with sk-ant-.",
     connection_failed: (detail) => `Connection failed. ${detail}`,
+    models_missing_alert: (missing_model_ids) =>
+      `The API key works, but this account cannot use the configured models: ${missing_model_ids}. ` +
+      `Otis will not run on this key until the selection points at models this account can access.`,
+    models_missing_detail: (missing_model_ids) => `Configured models unavailable: ${missing_model_ids}`,
     caching_heading: "Caching",
     cache_label: "Prompt caching",
     cache_option_5m: "5m",
