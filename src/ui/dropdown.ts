@@ -69,7 +69,10 @@ export function create_dropdown(config: { title: string; on_select: (value: stri
       entry_button.type = "button";
       entry_button.className = "dropdown-entry";
       entry_button.dataset.value = entry.value;
-      entry_button.textContent = entry.label;
+      const entry_label = document.createElement("span");
+      entry_label.className = "dropdown-entry-label";
+      entry_label.textContent = entry.label;
+      entry_button.append(entry_label);
       if (entry.mark) entry_button.append(build_mark_cell(entry.mark()));
       if (entry.value === value) entry_button.dataset.selected = "";
       entry_button.addEventListener("click", () => {

@@ -164,28 +164,33 @@
   display: none;
 }
 
-/* The page numbers in the code font, right-aligned. The label reserves three digits' width, `3ch`
-   of the code font, so the button keeps one width up to page 999. The list stays a descendant, so
-   the font rule reaches its entries too. */
+/* The button and every entry are the same columns, anchored at the right: the number, right-aligned
+   in three digits' width of the code font, then the pagemark cell, then the chevron. An entry has
+   no chevron and keeps its room instead, so its number stands under the button's. The list stays a
+   descendant, so these rules reach its entries, and it drops its own side padding so the entries
+   span the button's width. */
 .page-selector .dropdown-label,
-.page-selector .dropdown-entry {
+.page-selector .dropdown-entry-label {
+  display: inline-block;
+  min-width: 3ch;
   font-family: var(--font-mono);
   text-align: right;
 }
 
-.page-selector .dropdown-label {
-  display: inline-block;
-  min-width: 3ch;
-}
-
-/* The pagemark cell after the number, the same width on the button and in every entry, so the
-   numbers keep one column whether a page is pagemarked or not. An entry has no chevron, so it
-   keeps the chevron's room at its right, and its number stands under the button's. */
 .page-selector .dropdown-mark {
   width: 1.25em;
 }
 
+.page-selector .dropdown-list {
+  padding-left: 0;
+  padding-right: 0;
+}
+
 .page-selector .dropdown-entry {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-xs);
   padding-right: calc(var(--space-sm) + 1em + var(--space-xs));
 }
 
