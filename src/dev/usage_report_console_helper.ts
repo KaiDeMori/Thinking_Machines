@@ -19,8 +19,8 @@ function formatted_for_display(aggregate: Usage_aggregate): Record<string, unkno
   return formatted;
 }
 
-function usage_report(): Usage_report {
-  const report = build_usage_report(read_usage_records());
+async function usage_report(): Promise<Usage_report> {
+  const report = build_usage_report(await read_usage_records());
 
   console.log("Overall:");
   console.table([formatted_for_display(report.overall)]);
@@ -39,12 +39,12 @@ function usage_report(): Usage_report {
   return report;
 }
 
-function usage_export(): string {
-  return JSON.stringify(read_usage_records(), null, 2);
+async function usage_export(): Promise<string> {
+  return JSON.stringify(await read_usage_records(), null, 2);
 }
 
-function usage_reset(): void {
-  clear_usage_records();
+async function usage_reset(): Promise<void> {
+  await clear_usage_records();
   console.log("usage records cleared");
 }
 

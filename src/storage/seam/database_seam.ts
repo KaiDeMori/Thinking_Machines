@@ -54,6 +54,8 @@ export interface Storage_transaction_handle {
 
   delete_record(parts: { store_name: string; key: Storage_key }): void;
 
+  clear_store(parts: { store_name: string }): void;
+
   mutate_record<Record_type>(parts: {
     store_name: string;
     key: Storage_key;
@@ -389,6 +391,10 @@ function create_transaction_handle(
       const location = record_location(parts.store_name, parts.key);
       assert_usable_storage_key(parts.key, location);
       transaction.objectStore(parts.store_name).delete(as_valid_key(parts.key));
+    },
+
+    clear_store(parts) {
+      transaction.objectStore(parts.store_name).clear();
     },
 
     mutate_record(parts) {

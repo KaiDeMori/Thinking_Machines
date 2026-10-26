@@ -160,7 +160,7 @@ export async function request_otis_reply(
   try {
     const message = await anthropic_client.beta.messages.create(request);
     log_model_response({ round: 0, message });
-    record_model_usage(message, { purpose: "single_shot", ...usage_context, round: 0 });
+    await record_model_usage(message, { purpose: "single_shot", ...usage_context, round: 0 });
     log_web_tool_hits(message);
     return interpret_single_shot_reply(message);
   } catch (caught_error) {
@@ -191,7 +191,7 @@ export async function send_cache_keep_warm(
   try {
     const message = await anthropic_client.beta.messages.create(keep_warm_request);
     log_model_response({ round: 0, message });
-    record_model_usage(message, { purpose: "cache_keep_warm", ...usage_context, round: 0 });
+    await record_model_usage(message, { purpose: "cache_keep_warm", ...usage_context, round: 0 });
     if (!message.usage) return { kind: "refused", detail: "The response carried no usage." };
     return { kind: "kept_warm", usage: message.usage };
   } catch (caught_error) {
@@ -341,7 +341,7 @@ export async function run_otis_tool_turn(
           { input_transformations: message.input_transformations },
         );
       }
-      record_model_usage(message, { purpose: "tool_turn", ...usage_context, round });
+      await record_model_usage(message, { purpose: "tool_turn", ...usage_context, round });
       log_web_tool_hits(message);
       observe_response?.(message);
       round += 1;

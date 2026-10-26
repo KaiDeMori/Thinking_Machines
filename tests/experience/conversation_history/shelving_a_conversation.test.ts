@@ -183,6 +183,6 @@ describe("Taxonomizing a conversation", () => {
 
     await request_taxonomy_proposal(test_API_key, conversation, [conversation], [], "English");
 
-    expect(read_usage_records().map((record) => record.purpose)).toEqual(["taxonomy_proposal"]);
+    expect((await read_usage_records()).map((record) => record.purpose)).toEqual(["taxonomy_proposal"]);
   });
 });

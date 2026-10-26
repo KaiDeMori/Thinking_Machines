@@ -8,11 +8,11 @@ export interface Usage_context {
   conversation_id?: string;
 }
 
-// Records a response's usage verbatim and prints the one-line cache verdict. Guarded end to end — including the storage write — so a recording failure (a full localStorage quota, say) never affects the turn it observes.
-export function record_model_usage(message: Message, usage_context: Usage_context & { round: number }): void {
+// Records a response's usage verbatim and prints the one-line cache verdict. Guarded end to end — including the storage write — so a recording failure never affects the turn it observes. The returned promise settles when the record is stored, and never rejects.
+export function record_model_usage(message: Message, usage_context: Usage_context & { round: number }): Promise<void> {
   try {
     const usage = message.usage;
-    if (!usage) return;
+    if (!usage) return Promise.resolve();
 
     const record: Usage_record = {
       recorded_at: new Date().toISOString(),
@@ -23,11 +23,14 @@ export function record_model_usage(message: Message, usage_context: Usage_contex
       message_id: message.id,
       usage,
     };
-    append_usage_record(record);
-
     console.log(format_usage_line(record));
+
+    return append_usage_record(record).catch((caught_error: unknown) => {
+      console.warn("record_model_usage failed", caught_error);
+    });
   } catch (caught_error) {
     console.warn("record_model_usage failed", caught_error);
+    return Promise.resolve();
   }
 }
 

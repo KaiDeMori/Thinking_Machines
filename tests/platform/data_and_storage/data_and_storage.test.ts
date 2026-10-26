@@ -79,11 +79,11 @@ const small_value_writers: Value_writer[] = [
   { name: "cache TTL", write: () => write_cache_TTL("1h") },
   { name: "default model", write: () => write_default_otis_model(otis_model) },
   { name: "default reasoning effort", write: () => write_default_reasoning_effort(otis_reasoning_effort) },
-  { name: "usage ledger", write: () => append_usage_record(sample_usage_record) },
   { name: "logging flag", write: () => set_logging_enabled(false) },
 ];
 
 const other_value_writers: Value_writer[] = [
+  { name: "usage record", write: () => append_usage_record(sample_usage_record) },
   {
     name: "conversation",
     write: () =>

@@ -11,6 +11,7 @@ import {
   notebooks_store_name,
   person_information_store_name,
   tool_results_store_name,
+  usage_records_store_name,
 } from "../storage/indexed_db";
 import { validate_stored_meeting } from "../storage/meeting_store";
 import { move_native_fetch_pairs_of_record } from "../storage/native_fetch_pair_upgrade";
@@ -20,7 +21,7 @@ import { expert_world_ids_storage_key, validate_expert_world_ids } from "../stor
 import { folded_categories_storage_key, validate_folded_categories } from "../storage/folded_categories_store";
 import { Record_validation_error, type Record_validator } from "../storage/seam/record_validation";
 import { validate_stored_tool_result } from "../storage/tool_result_store";
-import { usage_records_storage_key, validate_usage_record_ledger } from "../storage/usage_records_store";
+import { validate_usage_record } from "../storage/usage_records_store";
 import type { Persisted_state } from "./backup_archive";
 
 /**
@@ -54,12 +55,12 @@ const object_store_validators = new Map<string, Record_validator<unknown>>([
   [meetings_store_name, validate_stored_meeting],
   [custom_styles_store_name, validate_stored_custom_style],
   [tool_results_store_name, validate_stored_tool_result],
+  [usage_records_store_name, validate_usage_record],
   [conversations_of_version_1_store_name, validate_stored_conversation],
   [meetings_of_version_1_store_name, validate_stored_meeting],
 ]);
 
 const JSON_entry_validators = new Map<string, Record_validator<unknown>>([
-  [usage_records_storage_key, validate_usage_record_ledger],
   [expert_world_ids_storage_key, validate_expert_world_ids],
   [folded_categories_storage_key, validate_folded_categories],
 ]);

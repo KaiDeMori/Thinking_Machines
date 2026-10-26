@@ -1,7 +1,7 @@
 import type { Usage } from "../anthropic/anthropic_types";
-import { mutate_JSON_entry, read_JSON_entry, remove_entry } from "./seam/local_storage_seam";
+import { usage_records_store_name } from "./indexed_db";
+import { put_record, read_all_records, run_storage_transaction } from "./seam/database_seam";
 import {
-  expect_array,
   expect_non_empty_string,
   expect_number,
   expect_object,
@@ -9,9 +9,6 @@ import {
   join_field_path,
   type Record_validator,
 } from "./seam/record_validation";
-import type { Prefixed_storage_identifier } from "./storage_prefix";
-
-export const usage_records_storage_key: Prefixed_storage_identifier = "otis_dio_usage_records";
 
 export interface Usage_record {
   recorded_at: string;
@@ -32,7 +29,6 @@ export const validate_usage_record: Record_validator<Usage_record> = (value, fie
   return {
     recorded_at: expect_non_empty_string(record.recorded_at, join_field_path(field_path_prefix, "recorded_at")),
     purpose: expect_non_empty_string(record.purpose, join_field_path(field_path_prefix, "purpose")),
-    // An optional field is added only when the stored record carries it, and it is added where the interface declares it: a record already in the ledger is re-read through this function and rewritten in the order it is built here, so that order has to match the order `record_model_usage` builds a record in.
     ...(conversation_id === undefined ? {} : { conversation_id }),
     round: expect_number(record.round, join_field_path(field_path_prefix, "round")),
     model: expect_non_empty_string(record.model, join_field_path(field_path_prefix, "model")),
@@ -41,27 +37,17 @@ export const validate_usage_record: Record_validator<Usage_record> = (value, fie
   };
 };
 
-export const validate_usage_record_ledger: Record_validator<Usage_record[]> = (value, field_path_prefix = "") =>
-  expect_array(value, field_path_prefix === "" ? "record" : field_path_prefix).map((entry, index) =>
-    validate_usage_record(entry, `${field_path_prefix}[${index}]`),
-  );
+export function append_usage_record(record: Usage_record): Promise<void> {
+  return put_record({ store_name: usage_records_store_name, record, validate: validate_usage_record });
+}
 
-export function append_usage_record(record: Usage_record): void {
-  mutate_JSON_entry({
-    key: usage_records_storage_key,
-    validate: validate_usage_record_ledger,
-    create: () => [],
-    change: (records) => {
-      records.push(record);
-      return "changed";
-    },
+export function read_usage_records(): Promise<Usage_record[]> {
+  return read_all_records({ store_name: usage_records_store_name, validate: validate_usage_record });
+}
+
+export async function clear_usage_records(): Promise<void> {
+  await run_storage_transaction({
+    store_names: [usage_records_store_name],
+    operate: (handle) => handle.clear_store({ store_name: usage_records_store_name }),
   });
-}
-
-export function read_usage_records(): Usage_record[] {
-  return read_JSON_entry({ key: usage_records_storage_key, validate: validate_usage_record_ledger }) ?? [];
-}
-
-export function clear_usage_records(): void {
-  remove_entry({ key: usage_records_storage_key });
 }

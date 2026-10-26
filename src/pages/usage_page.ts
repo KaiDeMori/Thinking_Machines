@@ -38,7 +38,7 @@ async function fill_sections(
   conversations_section: HTMLElement,
   text: UI_strings,
 ): Promise<void> {
-  const report = build_usage_report(read_usage_records());
+  const report = build_usage_report(await read_usage_records());
 
   if (report.overall.request_count === 0) {
     overall_section.append(line(text.usage.nothing_recorded));

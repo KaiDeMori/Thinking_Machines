@@ -15,6 +15,7 @@ import {
   open_personal_data_database,
   person_information_store_name,
   tool_results_store_name,
+  usage_records_store_name,
 } from "@src/storage/indexed_db";
 import { read_meeting } from "@src/storage/meeting_store";
 import { read_notebook } from "@src/storage/notebook_store";
@@ -56,7 +57,7 @@ import {
   read_default_conversation_settings,
 } from "@src/storage/technical_config_storage";
 import { read_tool_results_for_turns } from "@src/storage/tool_result_store";
-import { append_usage_record, read_usage_records, usage_records_storage_key } from "@src/storage/usage_records_store";
+import { read_usage_records } from "@src/storage/usage_records_store";
 import { install_storage_failure_halt, storage_failure_notice_was_rendered } from "@src/storage_failure_halt";
 import { default_theme_id } from "@src/theme/theme_catalog";
 import { no_visual_representation_id } from "@src/visual_representation/visual_representation_catalog";
@@ -66,7 +67,6 @@ import {
   reset_storage_around_every_test,
   sample_opening,
   sample_timestamp,
-  sample_usage_record,
   snapshot_storage,
 } from "./helpers";
 
@@ -104,16 +104,10 @@ const corrupt_conversation_record = {
 
 // Every case reads a value that `Tasks/Notes/data_vaulting_map.md` names vaulted.
 const corrupt_cases: Corrupt_case[] = [
-  // The ledger cases plant different corruptions, a wrong shape and text that is no JSON, so the seam's JSON read is tested both ways.
   {
     name: "read_usage_records",
-    plant: () => window.localStorage.setItem(usage_records_storage_key, "[{}]"),
+    plant: () => plant_record(usage_records_store_name, {}),
     run: () => read_usage_records(),
-  },
-  {
-    name: "append_usage_record",
-    plant: () => window.localStorage.setItem(usage_records_storage_key, "{not json"),
-    run: () => append_usage_record(sample_usage_record),
   },
   {
     name: "read_all_conversations",

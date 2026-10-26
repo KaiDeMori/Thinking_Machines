@@ -95,7 +95,7 @@ export async function call_model(
   try {
     const message = await anthropic_client.beta.messages.create(request);
     log_model_response({ round: 0, message });
-    record_model_usage(message, { purpose: "call_model", ...usage_context, round: 0 });
+    await record_model_usage(message, { purpose: "call_model", ...usage_context, round: 0 });
     log_web_tool_hits(message);
     call_model_log.log(
       `call_model — ${options.model}${options.online ? " (online)" : ""} stop_reason=${message.stop_reason}`,

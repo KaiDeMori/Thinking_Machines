@@ -136,7 +136,7 @@ function single_call_options(): Call_model_options {
 }
 
 function fail_every_storage_write(): void {
-  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+  vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
     throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
   });
 }
@@ -153,7 +153,7 @@ function usage_record_of(): Usage_record {
 }
 
 describe("Token usage tracking", () => {
-  test("`record_model_usage` records every response's `usage` block verbatim", () => {
+  test("`record_model_usage` records every response's `usage` block verbatim", async () => {
     const usage = Object.assign(
       usage_of({
         input_tokens: 11,
@@ -165,8 +165,8 @@ describe("Token usage tracking", () => {
       }),
       { a_field_of_a_later_SDK: { nested: true } },
     );
-    record_model_usage(message_of({ usage }), { purpose: "test", round: 0 });
-    expect(read_usage_records().map((record) => record.usage)).toEqual([usage]);
+    await record_model_usage(message_of({ usage }), { purpose: "test", round: 0 });
+    expect((await read_usage_records()).map((record) => record.usage)).toEqual([usage]);
   });
 
   test("A recording failure does not affect the turn it observes", async () => {
@@ -180,12 +180,12 @@ describe("Token usage tracking", () => {
     expect(statuses).toEqual(["reply_ready", "reply_ready", "message_ready"]);
   });
 
-  test("Records are appended without a cap", () => {
+  test("Records are appended without a cap", async () => {
     for (let index = 0; index < 1200; index += 1) {
-      append_usage_record({ ...usage_record_of(), message_id: `msg_${index}` });
+      await append_usage_record({ ...usage_record_of(), message_id: `msg_${index}` });
     }
-    record_model_usage(message_of({ id: "msg_new" }), { purpose: "test", round: 0 });
-    const message_ids = read_usage_records().map((record) => record.message_id);
+    await record_model_usage(message_of({ id: "msg_new" }), { purpose: "test", round: 0 });
+    const message_ids = (await read_usage_records()).map((record) => record.message_id);
     expect({ count: message_ids.length, oldest: message_ids[0], newest: message_ids[message_ids.length - 1] }).toEqual({
       count: 1201,
       oldest: "msg_0",
