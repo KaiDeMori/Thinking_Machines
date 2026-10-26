@@ -1,20 +1,12 @@
 import "fake-indexeddb/auto";
 
-import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import * as typescript from "typescript";
 
 import { otis_model, otis_reasoning_effort } from "@src/anthropic/anthropic_models";
 import type { Message_param, Usage, Web_fetch_tool_result_block } from "@src/anthropic/anthropic_types";
-import { Archive_validation_error, assert_archived_state_valid } from "@src/backup/archive_validation";
+import { Archive_validation_error } from "@src/backup/archive_validation";
 import { build_backup_archive, parse_backup_archive, type Persisted_state } from "@src/backup/backup_archive";
 import { create_backup_download } from "@src/backup/create_backup";
-import {
-  convert_from_otis_1_backup,
-  Otis_1_backup_error,
-  type Conversion_notice,
-  type Conversion_outcome,
-  type Otis_1_user_record,
-} from "@src/backup/otis_1_converter";
 import { assert_store_sets_match, read_all_object_stores } from "@src/backup/persisted_state_transfer";
 import { restore_from_backup_file, type Restore_dialogs, type Restore_outcome } from "@src/backup/restore_backup";
 import { database_upgrade_notice_was_rendered, install_database_upgrade_halt } from "@src/database_upgrade_halt";
@@ -22,7 +14,6 @@ import { act_on_database_versions, pass_database_version_check } from "@src/data
 import { append_log_entry_to_browser_store, read_browser_log_as_markdown } from "@src/diagnostics/browser_log_store";
 import { set_logging_enabled } from "@src/diagnostics/otis_log";
 import { default_code_font_id, default_reading_font_id, default_size_id } from "@src/fonts/font_catalog";
-import { determine_initial_route } from "@src/initial_route";
 import { default_locale_id } from "@src/localisation/locale";
 import { render_context_window_block } from "@src/otis/context_window_mark";
 import { render_meeting_note } from "@src/otis/meeting_note";
@@ -128,7 +119,6 @@ import {
   set_API_key_removal_flag,
   write_cache_enabled,
   write_cache_TTL,
-  write_first_startup_language,
   write_default_otis_model,
   write_default_reasoning_effort,
   write_stored_api_key,
@@ -150,57 +140,6 @@ import { install_storage_failure_halt, storage_failure_notice_was_rendered } fro
 import { default_theme_id } from "@src/theme/theme_catalog";
 import { fixed_action_slot } from "@src/ui/fixed_actions";
 import { no_visual_representation_id } from "@src/visual_representation/visual_representation_catalog";
-
-const restore_path_log = vi.hoisted(() => ({
-  steps: [] as string[],
-  converter_calls: [] as Array<{ converted_state: Persisted_state }>,
-  moves: [] as Array<{ given_state: Persisted_state; moved_state: Persisted_state }>,
-  validated_states: [] as Persisted_state[],
-  checked_store_names: [] as string[][],
-}));
-
-// The three mocks only record the calls the restore makes and the order they come in; every one of them still runs the original.
-vi.mock("@src/backup/otis_1_converter", async (import_original) => {
-  const original = await import_original<typeof import("@src/backup/otis_1_converter")>();
-  return {
-    ...original,
-    convert_from_otis_1_backup: vi.fn((state: Persisted_state, user_id: string) => {
-      const conversion = original.convert_from_otis_1_backup(state, user_id, { model: "claude-opus-5" });
-      restore_path_log.converter_calls.push({ converted_state: conversion.state });
-      return conversion;
-    }),
-  };
-});
-
-vi.mock("@src/backup/archive_validation", async (import_original) => {
-  const original = await import_original<typeof import("@src/backup/archive_validation")>();
-  return {
-    ...original,
-    move_native_fetch_pairs_of_archived_state: vi.fn((state: Persisted_state) => {
-      restore_path_log.steps.push("move");
-      const moved_state = original.move_native_fetch_pairs_of_archived_state(state);
-      restore_path_log.moves.push({ given_state: state, moved_state });
-      return moved_state;
-    }),
-    assert_archived_state_valid: vi.fn((state: Persisted_state) => {
-      restore_path_log.steps.push("validators");
-      restore_path_log.validated_states.push(state);
-      original.assert_archived_state_valid(state);
-    }),
-  };
-});
-
-vi.mock("@src/backup/persisted_state_transfer", async (import_original) => {
-  const original = await import_original<typeof import("@src/backup/persisted_state_transfer")>();
-  return {
-    ...original,
-    assert_store_sets_match: vi.fn((live_store_names: readonly string[], archived_store_names: readonly string[]) => {
-      restore_path_log.steps.push("store_set_check");
-      restore_path_log.checked_store_names.push([...archived_store_names]);
-      original.assert_store_sets_match(live_store_names, archived_store_names);
-    }),
-  };
-});
 
 // The build opens the personal data database at its database_version, 1, so no start meets a raise yet. The open passes through to the original; a test of the order of events at a version raise makes it open at the version of a build above, as that build's open would (simulate_a_build_at).
 vi.mock("@src/storage/indexed_db", async (import_original) => {
@@ -234,11 +173,6 @@ beforeEach(async () => {
   await clear_all_storage();
   clear_storage_failure_handler();
   vi.mocked(open_personal_data_database).mockReset();
-  restore_path_log.steps.length = 0;
-  restore_path_log.converter_calls.length = 0;
-  restore_path_log.moves.length = 0;
-  restore_path_log.validated_states.length = 0;
-  restore_path_log.checked_store_names.length = 0;
 });
 
 afterEach(() => {
@@ -321,14 +255,6 @@ function parsed_source_files(): Parsed_source_file[] {
     parse_source_file(path.slice(1), text),
   );
   return parsed_source_files_cache;
-}
-
-function files_naming_any_of(identifiers: ReadonlySet<string>, path_prefixes: readonly string[]): string[] {
-  return parsed_source_files()
-    .filter((file) => path_prefixes.some((prefix) => file.path.startsWith(prefix)))
-    .filter((file) => [...file.identifiers].some((identifier) => identifiers.has(identifier)))
-    .map((file) => file.path)
-    .sort();
 }
 
 const browser_storage_identifiers = new Set([
@@ -949,16 +875,8 @@ function observe_unvaulted_values_that_are_malformed(): { reads: Record<string, 
 }
 
 const ada_id = "user_ada";
-const bea_id = "user_bea";
-const otis_1_roster_key = "thinking_machines.users";
-const otis_1_usage_records_key = "thinking_machines.usage_records";
-const otis_1_api_key_storage_key = "thinking_machines.anthropic_api_key";
 const conversation_created_at = "2026-02-01T09:00:00.000Z";
 const turn_created_at = "2026-02-01T10:00:00.000Z";
-
-function otis_1_session_state_key(user_id: string): string {
-  return `thinking_machines.session_state.${user_id}`;
-}
 
 function empty_object_stores(): Record<string, unknown[]> {
   return {
@@ -970,34 +888,6 @@ function empty_object_stores(): Record<string, unknown[]> {
     [custom_styles_store_name]: [],
     [tool_results_store_name]: [],
   };
-}
-
-function otis_1_user(
-  user_id: string,
-  username: string,
-  preferences: Record<string, unknown> = {},
-): Record<string, unknown> {
-  return { user_id, username, ...preferences };
-}
-
-function otis_1_state(
-  parts: {
-    users?: Array<Record<string, unknown>>;
-    local_storage?: Record<string, string>;
-    object_stores?: Record<string, unknown[]>;
-  } = {},
-): Persisted_state {
-  const users = parts.users ?? [otis_1_user(ada_id, "Ada"), otis_1_user(bea_id, "Bea")];
-  return {
-    local_storage: { [otis_1_roster_key]: JSON.stringify(users), ...parts.local_storage },
-    object_stores: { ...empty_object_stores(), ...parts.object_stores },
-  };
-}
-
-function otis_1_state_without_roster(): Persisted_state {
-  const state = otis_1_state();
-  delete state.local_storage[otis_1_roster_key];
-  return state;
 }
 
 function kept_turn(turn_id: string, turn_status: Stored_turn["turn_status"] = "complete"): Stored_turn {
@@ -1012,87 +902,8 @@ function kept_turn(turn_id: string, turn_status: Stored_turn["turn_status"] = "c
   };
 }
 
-function turn_awaiting_reply(turn_id: string): Record<string, unknown> {
-  return {
-    turn_id,
-    intent_id: "discuss",
-    user_prompt: `prompt of ${turn_id}`,
-    turn_status: "awaiting_reply",
-    created_at: turn_created_at,
-  };
-}
-
-function turn_without_stored_reply(turn_id: string): Record<string, unknown> {
-  return {
-    turn_id,
-    intent_id: "discuss",
-    user_prompt: `prompt of ${turn_id}`,
-    turn_status: "complete",
-    created_at: turn_created_at,
-  };
-}
-
-function failed_turn(turn_id: string): Record<string, unknown> {
-  return { ...turn_without_stored_reply(turn_id), resolved_status: "failed" };
-}
-
-function otis_1_conversation(parts: {
-  user_id: string;
-  conversation_id: string;
-  turns: unknown[];
-  intent_id?: string;
-  title?: string;
-  created_at?: string;
-  extra?: Record<string, unknown>;
-}): Record<string, unknown> {
-  return {
-    user_id: parts.user_id,
-    conversation_id: parts.conversation_id,
-    intent_id: parts.intent_id ?? "discuss",
-    created_at: parts.created_at ?? conversation_created_at,
-    conversation_opening: sample_opening,
-    turns: parts.turns,
-    ...(parts.title === undefined ? {} : { title: parts.title }),
-    ...parts.extra,
-  };
-}
-
-function convert_and_validate(state: Persisted_state, user_id: string): Conversion_outcome {
-  const conversion = convert_from_otis_1_backup(state, user_id, { model: "claude-opus-5" });
-  assert_archived_state_valid(conversion.state);
-  return conversion;
-}
-
-function converted_records(conversion: Conversion_outcome, store_name: string): unknown[] {
-  return conversion.state.object_stores[store_name] ?? [];
-}
-
-function sorted_by_field(records: readonly unknown[], field: string): unknown[] {
-  const value_of = (record: unknown): string => String((record as Record<string, unknown>)[field]);
-  return [...records].sort((first, second) => value_of(first).localeCompare(value_of(second)));
-}
-
-function converted_turn_ids(conversion: Conversion_outcome): string[] {
-  return (converted_records(conversion, conversations_store_name) as Array<{ turns: Array<{ turn_id: string }> }>).flatMap(
-    (conversation) => conversation.turns.map((turn) => turn.turn_id),
-  );
-}
-
-async function otis_1_backup_bytes(state: Persisted_state): Promise<Uint8Array> {
-  const files = unzipSync(await build_backup_archive(state, backup_created_at));
-  const manifest_bytes = files["manifest.json"];
-  if (manifest_bytes === undefined) throw new Error("The archive has no manifest.");
-  const manifest = JSON.parse(strFromU8(manifest_bytes)) as Record<string, unknown>;
-  files["manifest.json"] = strToU8(JSON.stringify({ ...manifest, format_version: 1 }));
-  return zipSync(files);
-}
-
 function backup_file(archive_bytes: Uint8Array): File {
   return new File([new Uint8Array(archive_bytes)], "backup.zip", { type: "application/zip" });
-}
-
-async function otis_1_backup_file(state: Persisted_state): Promise<File> {
-  return backup_file(await otis_1_backup_bytes(state));
 }
 
 interface Restore_session {
@@ -1126,135 +937,6 @@ function restore_session(picked_user_id: string | null = ada_id): Restore_sessio
     },
   };
 }
-
-async function restore_otis_1_backup(
-  state: Persisted_state,
-  session: Restore_session = restore_session(),
-): Promise<Restore_outcome> {
-  return restore_from_backup_file(await otis_1_backup_file(state), session.dialogs);
-}
-
-function observe_routes_that_know_otis_1(): {
-  files_naming_an_otis_1_storage_key: string[];
-  files_calling_the_conversion: string[];
-} {
-  return {
-    files_naming_an_otis_1_storage_key: parsed_source_files()
-      .filter((file) => file.string_literals.some((literal) => literal.startsWith("thinking_machines.")))
-      .map((file) => file.path)
-      .sort(),
-    files_calling_the_conversion: files_naming_any_of(
-      new Set(["convert_from_otis_1_backup", "read_otis_1_roster"]),
-      ["src/"],
-    ),
-  };
-}
-
-function observe_the_effects_of_a_conversion(): { storage_calls: number } {
-  const state = otis_1_state({
-    local_storage: {
-      [otis_1_usage_records_key]: "[]",
-      [otis_1_session_state_key(ada_id)]: JSON.stringify({ turn_draft: "draft", folded_category_ids: ["category_one"] }),
-    },
-    object_stores: {
-      [conversations_store_name]: [
-        otis_1_conversation({
-          user_id: ada_id,
-          conversation_id: "conversation_ada",
-          turns: [kept_turn("turn_one"), turn_awaiting_reply("turn_two"), failed_turn("turn_three")],
-        }),
-      ],
-      [notebooks_store_name]: [{ user_id: ada_id, pages: { "Page one": "markdown one" } }],
-    },
-  });
-  const storage_spies = [
-    vi.spyOn(Storage.prototype, "getItem"),
-    vi.spyOn(Storage.prototype, "setItem"),
-    vi.spyOn(Storage.prototype, "removeItem"),
-    vi.spyOn(Storage.prototype, "clear"),
-    vi.spyOn(Storage.prototype, "key"),
-    vi.spyOn(indexedDB, "open"),
-    vi.spyOn(indexedDB, "deleteDatabase"),
-    vi.spyOn(indexedDB, "databases"),
-  ];
-  convert_from_otis_1_backup(state, ada_id, { model: "claude-opus-5" });
-  return { storage_calls: storage_spies.reduce((total, spy) => total + spy.mock.calls.length, 0) };
-}
-
-async function observe_the_ordinary_restore_path(): Promise<{
-  steps: string[];
-  moved_state_is_the_converted_state: boolean;
-  validated_state_is_the_moved_state: boolean;
-  checked_store_names_are_the_converted_ones: boolean;
-  the_one_transaction_spans_every_store: boolean;
-  restored_conversation_ids: string[];
-}> {
-  const state = otis_1_state({
-    users: [otis_1_user(ada_id, "Ada")],
-    object_stores: {
-      [conversations_store_name]: [
-        otis_1_conversation({ user_id: ada_id, conversation_id: "conversation_ada", turns: [kept_turn("turn_one")] }),
-      ],
-    },
-  });
-  const file = await otis_1_backup_file(state);
-  const readwrite_transactions: string[][] = [];
-  const original_transaction = IDBDatabase.prototype.transaction;
-  const transaction_spy = vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementation(function (
-    this: IDBDatabase,
-    store_names: string | Iterable<string>,
-    mode?: IDBTransactionMode,
-  ) {
-    if (mode === "readwrite") {
-      restore_path_log.steps.push("one_transaction");
-      readwrite_transactions.push(typeof store_names === "string" ? [store_names] : [...store_names]);
-    }
-    return original_transaction.call(this, store_names, mode);
-  });
-  await restore_from_backup_file(file, {
-    pick_otis_1_user: () => Promise.resolve(ada_id),
-    review_conversion_notice: () => {
-      restore_path_log.steps.push("conversion_notice");
-      return Promise.resolve(true);
-    },
-    confirm_overwrite: () => {
-      restore_path_log.steps.push("overwrite_question");
-      return true;
-    },
-  });
-  transaction_spy.mockRestore();
-  const converted_state = restore_path_log.converter_calls[0]?.converted_state;
-  const move = restore_path_log.moves[0];
-  const object_store_names = Object.keys(await read_all_object_stores()).sort();
-  return {
-    steps: [...restore_path_log.steps],
-    moved_state_is_the_converted_state: converted_state !== undefined && move?.given_state === converted_state,
-    validated_state_is_the_moved_state: move !== undefined && restore_path_log.validated_states[0] === move.moved_state,
-    checked_store_names_are_the_converted_ones:
-      JSON.stringify(restore_path_log.checked_store_names[0]) ===
-      JSON.stringify(converted_state === undefined ? undefined : Object.keys(converted_state.object_stores)),
-    the_one_transaction_spans_every_store:
-      readwrite_transactions.length === 1 &&
-      JSON.stringify([...(readwrite_transactions[0] ?? [])].sort()) === JSON.stringify(object_store_names),
-    restored_conversation_ids: (await read_all_conversations()).map((conversation) => conversation.conversation_id),
-  };
-}
-
-const expected_conversion_effects = { storage_calls: 0 };
-
-const expected_ordinary_restore_path = {
-  steps: ["store_set_check", "move", "validators", "conversion_notice", "overwrite_question", "one_transaction"],
-  moved_state_is_the_converted_state: true,
-  validated_state_is_the_moved_state: true,
-  checked_store_names_are_the_converted_ones: true,
-  the_one_transaction_spans_every_store: true,
-  restored_conversation_ids: ["conversation_ada"],
-};
-
-const expected_routes_that_know_otis_1 = {
-  files_naming_an_otis_1_storage_key: ["src/backup/otis_1_converter.ts"],
-  files_calling_the_conversion: ["src/backup/otis_1_converter.ts", "src/backup/restore_backup.ts"],
-};
 
 const personal_data_database_name = "otis_dio_personal_data";
 // The database version of the upgrade handler that moves the native fetch pairs; a build before it stored its data at the version below.
@@ -3161,42 +2843,6 @@ describe("The database version", () => {
     });
   });
 
-  test("The restore moves archived conversations and the meeting; pre-version-2 and Otis 1 Backups land moved.", async () => {
-    const backup_from_before_version_2 = await restore_archive(
-      archive_of({
-        [conversations_store_name]: [conversation_with_a_native_fetch_pair("conversation_one")],
-        [meetings_store_name]: [meeting_with_a_native_fetch_pair()],
-      }),
-    );
-    await clear_all_storage();
-    const otis_1_outcome = await restore_otis_1_backup(
-      otis_1_state({
-        users: [otis_1_user(ada_id, "Ada")],
-        object_stores: {
-          [conversations_store_name]: [
-            otis_1_conversation({
-              user_id: ada_id,
-              conversation_id: "conversation_ada",
-              turns: [stored_turn("turn_one", messages_with_a_native_fetch_pair)],
-            }),
-          ],
-          [meetings_store_name]: [{ user_id: ada_id, ...meeting_with_a_native_fetch_pair() }],
-        },
-      }),
-    );
-    const moved_turns = { conversations: [messages_with_the_pair_moved], meetings: [messages_with_the_pair_moved] };
-    expect({
-      backup_from_before_version_2: {
-        outcome: backup_from_before_version_2.outcome,
-        messages: messages_of_every_turn(backup_from_before_version_2.stored),
-      },
-      otis_1_backup: { outcome: otis_1_outcome, messages: messages_of_every_turn(await read_stored_database()) },
-    }).toStrictEqual({
-      backup_from_before_version_2: { outcome: "restored", messages: moved_turns },
-      otis_1_backup: { outcome: "restored", messages: moved_turns },
-    });
-  });
-
   test("A record the move cannot read refuses the archive; nothing changes.", async () => {
     write_language("deutsch");
     await write_person_information("information before the restore");
@@ -3714,53 +3360,6 @@ describe("The database version", () => {
     });
   });
 
-  test("The turns of an Otis 1 Backup whose user message is a string land with the block, and the archive file is untouched.", async () => {
-    // As Otis 1 stored them: a kept turn whose prompt is a string, and a meeting turn whose message is one.
-    const file = await otis_1_backup_file(
-      otis_1_state({
-        users: [otis_1_user(ada_id, "Ada")],
-        object_stores: {
-          [conversations_store_name]: [
-            otis_1_conversation({ user_id: ada_id, conversation_id: "conversation_ada", turns: [kept_turn("turn_one")] }),
-          ],
-          [meetings_store_name]: [
-            { user_id: ada_id, ...stored_meeting([stored_meeting_turn("meeting_turn_one", greeting_without_the_block)]) },
-          ],
-        },
-      }),
-    );
-    const bytes_before_the_restore = new Uint8Array(await file.arrayBuffer());
-    const outcome = await restore_from_backup_file(file, restore_session().dialogs);
-    const bytes_after_the_restore = new Uint8Array(await file.arrayBuffer());
-    const archived = parse_backup_archive(bytes_after_the_restore).state.object_stores;
-    const first_user_message_of = (record: unknown): unknown =>
-      (record as { turns: Array<{ messages: unknown[] }> } | undefined)?.turns[0]?.messages[0];
-    expect({
-      outcome,
-      messages: messages_of_every_turn(await read_stored_database()),
-      archive_file_unchanged:
-        bytes_after_the_restore.length === bytes_before_the_restore.length &&
-        bytes_after_the_restore.every((byte, index) => byte === bytes_before_the_restore[index]),
-      archived_user_messages: [
-        first_user_message_of(archived[conversations_store_name]?.[0]),
-        first_user_message_of(archived[meetings_store_name]?.[0]),
-      ],
-    }).toStrictEqual({
-      outcome: "restored",
-      messages: {
-        conversations: [[user_message_of([message_timestamp_block_of(turn_created_at), text_content("prompt of turn_one")])]],
-        meetings: [
-          [
-            user_message_of([message_timestamp_block_of(turn_created_at), text_content("Hello, Otis.")]),
-            assistant_message([text_content("Hello.")]),
-          ],
-        ],
-      },
-      archive_file_unchanged: true,
-      archived_user_messages: [user_message_as_a_string("prompt of turn_one"), user_message_as_a_string("Hello, Otis.")],
-    });
-  });
-
   test("An unreadable `created_at` refuses the archive.", async () => {
     write_language("deutsch");
     await write_person_information("information before the restore");
@@ -3971,452 +3570,6 @@ describe("The database version", () => {
       conversation_turn_with_an_empty_created_at: expect.stringContaining('the conversation "conversation_halting"'),
       meeting_turn_without_created_at: expect.stringContaining("the meeting"),
       meeting_turn_with_an_empty_created_at: expect.stringContaining("the meeting"),
-    });
-  });
-});
-
-describe("Restoring an Otis 1 Backup", () => {
-  test("The Backup is the only route by which data of Otis 1 enters Otis 2.", () => {
-    expect(observe_routes_that_know_otis_1()).toEqual(expected_routes_that_know_otis_1);
-  });
-
-  test("Otis 2 reads the backup format version 2.", async () => {
-    const state: Persisted_state = { local_storage: { example_entry: "value" }, object_stores: empty_object_stores() };
-    const parsed = parse_backup_archive(await build_backup_archive(state, backup_created_at));
-    expect({
-      format_version: parsed.format_version,
-      created_at: parsed.created_at.toISOString(),
-      local_storage: parsed.state.local_storage,
-    }).toEqual({
-      format_version: 2,
-      created_at: backup_created_at.toISOString(),
-      local_storage: state.local_storage,
-    });
-  });
-
-  test("`convert_from_otis_1_backup` is a pure function", () => {
-    expect(observe_the_effects_of_a_conversion()).toEqual(expected_conversion_effects);
-  });
-
-  test("The converted state takes the ordinary restore path", async () => {
-    expect(await observe_the_ordinary_restore_path()).toEqual(expected_ordinary_restore_path);
-  });
-
-  test("When there are several Otis 1 user records with a username, the person picks one.", async () => {
-    const state = otis_1_state({
-      object_stores: {
-        [conversations_store_name]: [
-          otis_1_conversation({ user_id: ada_id, conversation_id: "conversation_ada", turns: [kept_turn("turn_ada")] }),
-          otis_1_conversation({ user_id: bea_id, conversation_id: "conversation_bea", turns: [kept_turn("turn_bea")] }),
-        ],
-      },
-    });
-    const session = restore_session(bea_id);
-    await restore_otis_1_backup(state, session);
-    expect({
-      times_asked: session.offered_rosters.length,
-      restored_conversation_ids: (await read_all_conversations()).map((conversation) => conversation.conversation_id),
-    }).toEqual({ times_asked: 1, restored_conversation_ids: ["conversation_bea"] });
-  });
-
-  test("The records with a username are offered: each with its own `user_id` and `username`, in roster order, and none without a username.", async () => {
-    const state = otis_1_state({
-      users: [otis_1_user(bea_id, "Bea"), otis_1_user("user_without_username", ""), otis_1_user(ada_id, "Ada")],
-    });
-    const session = restore_session(ada_id);
-    await restore_otis_1_backup(state, session);
-    expect(session.offered_rosters).toEqual([
-      [
-        { user_id: bea_id, username: "Bea" },
-        { user_id: ada_id, username: "Ada" },
-      ],
-    ]);
-  });
-
-  test("The picked record's conversations become the records of the personal data database.", () => {
-    const state = otis_1_state({
-      object_stores: {
-        [conversations_store_name]: [
-          otis_1_conversation({
-            user_id: ada_id,
-            conversation_id: "conversation_ada",
-            title: "Ada title",
-            turns: [kept_turn("turn_one"), kept_turn("turn_two", "ready_to_reveal")],
-            extra: { summary: "Ada summary", category_id: "category_ada", sorted_at: turn_created_at },
-          }),
-          otis_1_conversation({ user_id: bea_id, conversation_id: "conversation_bea", turns: [kept_turn("turn_bea")] }),
-        ],
-      },
-    });
-    expect(converted_records(convert_and_validate(state, ada_id), conversations_store_name)).toEqual([
-      {
-        conversation_id: "conversation_ada",
-        intent_id: "discuss",
-        created_at: conversation_created_at,
-        conversation_opening: sample_opening,
-        settings: { model: "claude-opus-5" },
-        title: "Ada title",
-        summary: "Ada summary",
-        category_id: "category_ada",
-        sorted_at: turn_created_at,
-        turns: [kept_turn("turn_one"), kept_turn("turn_two", "ready_to_reveal")],
-      },
-    ]);
-  });
-
-  test("The picked record's categories become the records of the personal data database.", () => {
-    const state = otis_1_state({
-      object_stores: {
-        [conversation_categories_store_name]: [
-          { user_id: ada_id, category_id: "category_one", name: "Name one", created_at: turn_created_at },
-          { user_id: bea_id, category_id: "category_bea", name: "Name of Bea", created_at: turn_created_at },
-          { user_id: ada_id, category_id: "category_two", name: "Name two", created_at: conversation_created_at },
-        ],
-      },
-    });
-    expect(
-      sorted_by_field(
-        converted_records(convert_and_validate(state, ada_id), conversation_categories_store_name),
-        "category_id",
-      ),
-    ).toEqual([
-      { category_id: "category_one", name: "Name one", created_at: turn_created_at },
-      { category_id: "category_two", name: "Name two", created_at: conversation_created_at },
-    ]);
-  });
-
-  test("The picked record's notebook becomes the records of the personal data database.", () => {
-    const state = otis_1_state({
-      object_stores: {
-        [notebooks_store_name]: [
-          { user_id: ada_id, pages: { "Page one": "markdown one", "Page two": "markdown two" } },
-          { user_id: bea_id, pages: { "Page of Bea": "markdown of Bea" } },
-        ],
-      },
-    });
-    expect(converted_records(convert_and_validate(state, ada_id), notebooks_store_name)).toEqual([
-      { notebook_id: "notebook", pages: { "Page one": "markdown one", "Page two": "markdown two" } },
-    ]);
-  });
-
-  test("The picked record's person information becomes the records of the personal data database.", () => {
-    const state = otis_1_state({
-      object_stores: {
-        [person_information_store_name]: [
-          { user_id: ada_id, content: "information of Ada" },
-          { user_id: bea_id, content: "information of Bea" },
-        ],
-      },
-    });
-    expect(converted_records(convert_and_validate(state, ada_id), person_information_store_name)).toEqual([
-      { person_information_id: "person_information", content: "information of Ada" },
-    ]);
-  });
-
-  test("The picked record's meeting and custom styles become the records of the personal data database.", () => {
-    const meeting_turn = (turn_id: string, wraps: boolean): Stored_meeting_turn => ({
-      turn_id,
-      user_message: `message of ${turn_id}`,
-      wraps,
-      created_at: turn_created_at,
-      messages: [{ role: "user", content: `message of ${turn_id}` }],
-      message_id: `message id of ${turn_id}`,
-    });
-    const ada_blob = new Blob(["image of Ada"], { type: "image/png" });
-    const bea_blob = new Blob(["image of Bea"], { type: "image/png" });
-    const state = otis_1_state({
-      object_stores: {
-        [meetings_store_name]: [
-          {
-            user_id: ada_id,
-            meeting_kind: "meet_otis",
-            wrapped: true,
-            created_at: conversation_created_at,
-            turns: [meeting_turn("meeting_turn_one", false), meeting_turn("meeting_turn_two", true)],
-          },
-          { user_id: bea_id, meeting_kind: "meet_otis", wrapped: false, created_at: conversation_created_at, turns: [] },
-        ],
-        [custom_styles_store_name]: [
-          {
-            user_id: ada_id,
-            style_id: "style_ada",
-            world_id: "world_one",
-            display_name: "Style of Ada",
-            created_at: turn_created_at,
-            image_blob: ada_blob,
-            settings: { speed: 1 },
-          },
-          {
-            user_id: bea_id,
-            style_id: "style_bea",
-            world_id: "world_one",
-            display_name: "Style of Bea",
-            created_at: turn_created_at,
-            image_blob: bea_blob,
-            settings: { speed: 2 },
-          },
-        ],
-      },
-    });
-    const conversion = convert_and_validate(state, ada_id);
-    expect({
-      meetings: converted_records(conversion, meetings_store_name),
-      custom_styles: converted_records(conversion, custom_styles_store_name),
-    }).toEqual({
-      meetings: [
-        {
-          meeting_kind: "meet_otis",
-          wrapped: true,
-          created_at: conversation_created_at,
-          turns: [meeting_turn("meeting_turn_one", false), meeting_turn("meeting_turn_two", true)],
-        },
-      ],
-      custom_styles: [
-        {
-          style_id: "style_ada",
-          world_id: "world_one",
-          display_name: "Style of Ada",
-          created_at: turn_created_at,
-          image_blob: ada_blob,
-          settings: { speed: 1 },
-        },
-      ],
-    });
-  });
-
-  test("The tool results of the picked record's kept turns come with the records of the personal data database.", () => {
-    const tool_results = [
-      { turn_id: "turn_one", tool_use_id: "use_one", tool_name: "tool_one", result: { outcome: "ok", record: { value: 1 } } },
-      {
-        turn_id: "turn_one",
-        tool_use_id: "use_two",
-        tool_name: "tool_two",
-        result: { outcome: "error", status: "failed", detail: "reason" },
-      },
-      { turn_id: "turn_bea", tool_use_id: "use_three", tool_name: "tool_one", result: { outcome: "ok", record: {} } },
-    ];
-    const state = otis_1_state({
-      object_stores: {
-        [conversations_store_name]: [
-          otis_1_conversation({ user_id: ada_id, conversation_id: "conversation_ada", turns: [kept_turn("turn_one")] }),
-          otis_1_conversation({ user_id: bea_id, conversation_id: "conversation_bea", turns: [kept_turn("turn_bea")] }),
-        ],
-        [tool_results_store_name]: tool_results,
-      },
-    });
-    const carried = converted_records(convert_and_validate(state, ada_id), tool_results_store_name);
-    expect(sorted_by_field(carried, "tool_use_id")).toEqual(tool_results.slice(0, 2));
-  });
-
-  test("The whole usage ledger comes with the records of the personal data database.", async () => {
-    const ledger_record = (message_id: string, conversation_id?: string): Record<string, unknown> => ({
-      recorded_at: sample_timestamp,
-      purpose: "turn",
-      ...(conversation_id === undefined ? {} : { conversation_id }),
-      round: 1,
-      model: "model_one",
-      message_id,
-      usage: { input_tokens: 1, output_tokens: 2 },
-    });
-    const state = otis_1_state({
-      local_storage: {
-        [otis_1_usage_records_key]: JSON.stringify([
-          ledger_record("message_ada", "conversation_ada"),
-          ledger_record("message_bea", "conversation_bea"),
-          ledger_record("message_without_conversation"),
-        ]),
-      },
-    });
-    await restore_otis_1_backup(state, restore_session(ada_id));
-    expect(read_usage_records().map((record) => record.message_id)).toEqual([
-      "message_ada",
-      "message_bea",
-      "message_without_conversation",
-    ]);
-  });
-
-  test("A turn that never received its reply is deleted.", () => {
-    const state = otis_1_state({
-      object_stores: {
-        [conversations_store_name]: [
-          otis_1_conversation({
-            user_id: ada_id,
-            conversation_id: "conversation_ada",
-            turns: [kept_turn("turn_kept"), turn_awaiting_reply("turn_waiting"), turn_without_stored_reply("turn_unanswered")],
-          }),
-        ],
-      },
-    });
-    expect(converted_turn_ids(convert_and_validate(state, ada_id))).toEqual(["turn_kept"]);
-  });
-
-  test("A turn that ended in a failure is deleted.", () => {
-    const state = otis_1_state({
-      object_stores: {
-        [conversations_store_name]: [
-          otis_1_conversation({
-            user_id: ada_id,
-            conversation_id: "conversation_ada",
-            turns: [kept_turn("turn_kept"), failed_turn("turn_failed")],
-          }),
-        ],
-      },
-    });
-    expect(converted_turn_ids(convert_and_validate(state, ada_id))).toEqual(["turn_kept"]);
-  });
-
-  test("The conversion notice counts the deleted turns per conversation.", () => {
-    const state = otis_1_state({
-      object_stores: {
-        [conversations_store_name]: [
-          otis_1_conversation({
-            user_id: ada_id,
-            conversation_id: "conversation_titled",
-            title: "Titled conversation",
-            created_at: conversation_created_at,
-            turns: [
-              kept_turn("turn_kept"),
-              turn_awaiting_reply("turn_waiting"),
-              turn_without_stored_reply("turn_unanswered"),
-              failed_turn("turn_failed"),
-            ],
-          }),
-          otis_1_conversation({
-            user_id: ada_id,
-            conversation_id: "conversation_untitled",
-            created_at: turn_created_at,
-            turns: [kept_turn("turn_other_kept"), failed_turn("turn_other_failed")],
-          }),
-        ],
-      },
-    });
-    expect(sorted_by_field(convert_and_validate(state, ada_id).conversion_notice.conversations, "created_at")).toEqual([
-      {
-        title: "Titled conversation",
-        created_at: conversation_created_at,
-        never_answered_turn_count: 2,
-        failed_turn_count: 1,
-        replaced_intent_id: null,
-      },
-      {
-        title: null,
-        created_at: turn_created_at,
-        never_answered_turn_count: 0,
-        failed_turn_count: 1,
-        replaced_intent_id: null,
-      },
-    ]);
-  });
-
-  test("A conversation whose intent id Otis 2 does not know continues as `discuss`.", () => {
-    const state = otis_1_state({
-      object_stores: {
-        [conversations_store_name]: [
-          otis_1_conversation({
-            user_id: ada_id,
-            conversation_id: "conversation_known",
-            intent_id: "learn_about",
-            turns: [kept_turn("turn_one")],
-          }),
-          otis_1_conversation({
-            user_id: ada_id,
-            conversation_id: "conversation_unknown",
-            intent_id: "brainstorm",
-            turns: [kept_turn("turn_two")],
-          }),
-        ],
-      },
-    });
-    const intent_ids = (
-      sorted_by_field(converted_records(convert_and_validate(state, ada_id), conversations_store_name), "conversation_id") as Array<{
-        conversation_id: string;
-        intent_id: string;
-      }>
-    ).map((conversation) => [conversation.conversation_id, conversation.intent_id]);
-    expect(intent_ids).toEqual([
-      ["conversation_known", "learn_about"],
-      ["conversation_unknown", "discuss"],
-    ]);
-  });
-
-  test("For a conversation whose intent id Otis 2 does not know, the conversion notice names the conversation and carries the original id in its data.", () => {
-    const state = otis_1_state({
-      object_stores: {
-        [conversations_store_name]: [
-          otis_1_conversation({
-            user_id: ada_id,
-            conversation_id: "conversation_unknown",
-            intent_id: "brainstorm",
-            title: "Brainstorming conversation",
-            turns: [kept_turn("turn_one")],
-          }),
-        ],
-      },
-    });
-    expect(convert_and_validate(state, ada_id).conversion_notice.conversations).toMatchObject([
-      { title: "Brainstorming conversation", created_at: conversation_created_at, replaced_intent_id: "brainstorm" },
-    ]);
-  });
-
-  test("A prompt typed and never sent is not carried; the conversion notice shows its text.", () => {
-    const draft = "a prompt typed and never sent";
-    const state = otis_1_state({
-      local_storage: { [otis_1_session_state_key(ada_id)]: JSON.stringify({ turn_draft: draft }) },
-    });
-    const conversion = convert_and_validate(state, ada_id);
-    expect({
-      carried: JSON.stringify(conversion.state).includes(draft),
-      text_in_the_notice: conversion.conversion_notice.unsent_draft,
-    }).toEqual({ carried: false, text_in_the_notice: draft });
-  });
-
-  test("An onboarding left unfinished resumes at its step.", async () => {
-    const steps_after_the_first = ["appearance", "visual_representation", "welcome", "meet_otis"];
-    const routes: Record<string, unknown> = {};
-    for (const step of steps_after_the_first) {
-      await clear_all_storage();
-      write_stored_api_key("api_key_entered_in_otis_2");
-      const state = otis_1_state({
-        local_storage: { [otis_1_session_state_key(ada_id)]: JSON.stringify({ onboarding_resume_step: step }) },
-      });
-      await restore_otis_1_backup(state, restore_session(ada_id));
-      routes[step] = await determine_initial_route();
-    }
-    expect(routes).toEqual(
-      Object.fromEntries(steps_after_the_first.map((step) => [step, { name: "onboarding", step }])),
-    );
-  });
-
-  test("The API key never crosses; the person enters it in Otis 2.", async () => {
-    const api_key_of_otis_1 = "api_key_entered_in_otis_1";
-    const state = otis_1_state({ local_storage: { [otis_1_api_key_storage_key]: api_key_of_otis_1 } });
-    expect(JSON.stringify(convert_and_validate(state, ada_id).state.local_storage)).not.toContain(api_key_of_otis_1);
-    await restore_otis_1_backup(state, restore_session(ada_id));
-    write_first_startup_language("english"); // the person passed the language page before they restored
-    expect(await determine_initial_route()).toEqual({ name: "API_key" });
-  });
-
-  test("An archive of format version 1 without the roster is refused with a sentence that says so", async () => {
-    write_language("deutsch");
-    await write_person_information("information before the restore");
-    const before = JSON.stringify(await snapshot_storage());
-    const session = restore_session();
-    let refusal: unknown;
-    try {
-      await restore_from_backup_file(await otis_1_backup_file(otis_1_state_without_roster()), session.dialogs);
-    } catch (caught) {
-      refusal = caught;
-    }
-    expect({
-      refused_as_an_otis_1_backup: refusal instanceof Otis_1_backup_error,
-      sentence_names_the_roster: refusal instanceof Error && /roster/.test(refusal.message),
-      nothing_was_asked: session.offered_rosters.length + session.reviewed_notices.length + session.overwrite_questions.length,
-      nothing_changed: JSON.stringify(await snapshot_storage()) === before,
-    }).toEqual({
-      refused_as_an_otis_1_backup: true,
-      sentence_names_the_roster: true,
-      nothing_was_asked: 0,
-      nothing_changed: true,
     });
   });
 });
