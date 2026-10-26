@@ -4,6 +4,10 @@
   display: inline-flex;
 }
 
+.dropdown[hidden] {
+  display: none;
+}
+
 .dropdown-button {
   display: inline-flex;
   align-items: center;

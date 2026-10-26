@@ -85,11 +85,11 @@ const word_dropdown = create_dropdown({
   title: "A dropdown of words",
   on_select: (value) => word_dropdown.render(word_entries, value),
 });
-const word_entries = ["Opus 5", "Sonnet 5", "Fable 5.1", "a longer entry than the others"].map((label) => ({
+const word_entries = ["Alder", "Birch", "Cedar", "a longer entry than the others"].map((label) => ({
   value: label,
   label,
 }));
-word_dropdown.render(word_entries, "Opus 5");
+word_dropdown.render(word_entries, "Alder");
 dropdown_row.append(word_dropdown.element);
 
 // The page selector at a few sizes, each driving itself: a pick renders that page.
