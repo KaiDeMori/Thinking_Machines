@@ -191,7 +191,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-xs);
-  padding-right: calc(var(--space-sm) + 1em + var(--space-xs));
+  padding-right: calc(var(--space-sm) + 1em + var(--space-xs) - var(--dropdown-scrollbar-width, 0px));
 }
 
 .fixed-actions .fixed-action-forward-step,

@@ -1,5 +1,5 @@
-/* The pagemark (`pagemark.ts`): the glyph at the height of the text, in the pagemark's colour.
-   The colour values are provisional: the gallery decides which three hold in every theme. */
+/* The pagemark (`pagemark.ts`): the glyph at the height of the text, in the pagemark's colour, one
+   value per colour and theme. */
 :root {
   --color-pagemark-yellow: #d6a21a;
   --color-pagemark-blue: #3f7fc4;

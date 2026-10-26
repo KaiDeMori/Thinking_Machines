@@ -116,8 +116,19 @@ export function create_dropdown(config: { title: string; on_select: (value: stri
     if ((event as ToggleEvent).newState === "open") place_list();
   });
 
+  // The list's scrollbar takes its width from the entries, and the button has no scrollbar. The
+  // measured width lets the stylesheet keep the entries' columns under the button's. The list is
+  // measured once it is laid out; an overlay scrollbar measures as zero.
+  function measure_scrollbar(): void {
+    const style = getComputedStyle(list);
+    const borders = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+    const scrollbar_width = Math.max(0, list.offsetWidth - list.clientWidth - borders);
+    list.style.setProperty("--dropdown-scrollbar-width", `${scrollbar_width}px`);
+  }
+
   list.addEventListener("toggle", (event) => {
     if ((event as ToggleEvent).newState === "open") {
+      measure_scrollbar();
       const selected = entry_buttons().find((entry_button) => entry_button.dataset.selected !== undefined);
       selected?.scrollIntoView({ block: "nearest" });
       (selected ?? entry_buttons()[0])?.focus();
