@@ -12,7 +12,7 @@ function wide_column_attribute_is_set(): boolean {
 
 describe("Column width and prompt box size", () => {
   test("`otis_dio_wide_column` and `otis_dio_prompt_box_maximized` apply on Conversation start and the Conversation only", async () => {
-    // The preferences are written under the names the behaviours give them.
+    // The preferences are written raw under their stored names, so a renamed key fails here.
     localStorage.setItem("otis_dio_wide_column", "true");
     localStorage.setItem("otis_dio_prompt_box_maximized", "true");
     const { navigate } = await open_conversation_through_router();

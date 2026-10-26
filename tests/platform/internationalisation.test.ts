@@ -49,7 +49,7 @@ vi.mock("@anthropic-ai/sdk", async (import_original) => {
   return { ...original, default: Stub_anthropic };
 });
 
-// The development build waits five seconds after every turn, which no behaviour here depends on.
+// The development build waits after every turn, which no test here depends on.
 vi.mock("@src/dev/artificial_thinking_delay", () => ({ apply_artificial_thinking_delay: async () => {} }));
 
 const fake_API_key_length = 108;
@@ -181,7 +181,7 @@ describe("Internationalisation", () => {
 
 describe("The seam", () => {
   test("A stored preference that names no locale reads as the default, English, and the per-install language is not read while a preference is stored", () => {
-    // The entries are written under the names the behaviours give them, the per-install language naming a locale of its own, and every read of either entry is recorded.
+    // The entries are written raw under their stored names, the per-install language naming a locale of its own, and every read of either entry is recorded.
     const get_item = vi.spyOn(Storage.prototype, "getItem");
     const resolved_with_the_preference = (stored_preference: string) => {
       window.localStorage.clear();

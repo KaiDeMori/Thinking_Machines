@@ -243,7 +243,7 @@ describe("The pages and the router", () => {
   });
 
   test("A choice on the language page writes the per-install language, `otis_dio_first_startup_language`, and opens the API key page", () => {
-    // Each choice is made on a fresh browser, and the per-install language is read under the name the behaviour gives it.
+    // Each choice is made on a fresh browser, and the per-install language is read raw under its stored name, so a renamed key fails here.
     const after_choosing = (label: string): { per_install_language: string | null; routes_asked_for: Route[] } => {
       localStorage.clear();
       const routes_asked_for = choose_on_the_language_page(label);
@@ -278,7 +278,7 @@ describe("The pages and the router", () => {
   });
 
   test('"I\'m new here" writes the language preference, `otis_dio_language`, from the per-install language (English while none is stored) and enters onboarding at the appearance step. "I have a backup" opens the restore page', async () => {
-    // Each button is pressed on the question page of a start of its own: the question page comes after the API key page, so an API key that passed the connection test is stored, and the per-install language given, if any. The page is rendered on its own, without the router, so that every navigation it asks for is recorded and none of them is carried out; the language preference is read under the name the behaviour gives it.
+    // Each button is pressed on the question page of a start of its own: the question page comes after the API key page, so an API key that passed the connection test is stored, and the per-install language given, if any. The page is rendered on its own, without the router, so that every navigation it asks for is recorded and none of them is carried out; the language preference is read raw under its stored name, so a renamed key fails here.
     const after_pressing = async (
       button: "new_here" | "has_backup",
       per_install_language?: Locale_id,
