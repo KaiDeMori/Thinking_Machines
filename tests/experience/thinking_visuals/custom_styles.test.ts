@@ -233,7 +233,6 @@ describe("Custom styles", () => {
     const { world, dialog } = await open_the_update_dialog("Evening");
     const delete_button = dialog_part<HTMLButtonElement>(dialog, "delete");
     fake_the_timeouts();
-    // How the first click arms Delete and what the quiet second ignores is guarded in `tests/experience/cloud_worlds/custom_styles.test.ts`.
     delete_button.click();
     vi.advanceTimersByTime(delete_quiet_milliseconds);
     delete_button.click();

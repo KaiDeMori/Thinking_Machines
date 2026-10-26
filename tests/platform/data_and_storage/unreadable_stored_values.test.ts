@@ -247,7 +247,6 @@ interface Unvaulted_case {
   default_value: unknown;
 }
 
-// The language preference is not among the cases: its fallback is guarded where the interface language resolves, in `tests/platform/internationalisation.test.ts`.
 const unvaulted_cases: Unvaulted_case[] = [
   {
     name: "theme",
