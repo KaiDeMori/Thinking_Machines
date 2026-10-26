@@ -233,19 +233,16 @@ describe("Custom styles", () => {
     const { world, dialog } = await open_the_update_dialog("Evening");
     const delete_button = dialog_part<HTMLButtonElement>(dialog, "delete");
     fake_the_timeouts();
+    // How the first click arms Delete and what the quiet second ignores is guarded in `tests/experience/cloud_worlds/custom_styles.test.ts`.
     delete_button.click();
-    const asks_for_confirmation = delete_button.dataset.confirming === "true";
-    const styles_while_confirming = all_custom_styles().length;
     vi.advanceTimersByTime(delete_quiet_milliseconds);
     delete_button.click();
     await vi.waitFor(() => expect(all_custom_styles()).toHaveLength(0));
     expect({
-      asks_for_confirmation,
-      styles_while_confirming,
       dialog_closed: dialog_of(world) === null,
       records_in_storage: (await read_stored_style_records()).length,
       bottom_band_on_the_shelf: bottom_band_of(shelf_in_the_document()),
-    }).toEqual({ asks_for_confirmation: true, styles_while_confirming: 1, dialog_closed: true, records_in_storage: 0, bottom_band_on_the_shelf: null });
+    }).toEqual({ dialog_closed: true, records_in_storage: 0, bottom_band_on_the_shelf: null });
   });
 
   test("Custom styles are records in the IndexedDB store `custom_styles`.", async () => {

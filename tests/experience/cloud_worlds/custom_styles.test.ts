@@ -49,17 +49,12 @@ function make_emblem_blob(): Blob {
   return new Blob(["emblem"], { type: "image/webp" });
 }
 
-async function save_style(parts: {
-  world_id?: string;
-  display_name: string;
-  hotkey?: string;
-  settings?: object;
-}): ReturnType<typeof save_new_custom_style> {
+async function save_style(parts: { display_name: string; hotkey?: string }): ReturnType<typeof save_new_custom_style> {
   return save_new_custom_style({
-    world_id: parts.world_id ?? "clouds_in_the_sky",
+    world_id: "clouds_in_the_sky",
     display_name: parts.display_name,
     hotkey: parts.hotkey,
-    settings: parts.settings ?? default_clouds_in_the_sky_settings(),
+    settings: default_clouds_in_the_sky_settings(),
     image_blob: make_emblem_blob(),
   });
 }
