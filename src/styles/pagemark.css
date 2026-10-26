@@ -1,5 +1,3 @@
-/* The pagemark (`pagemark.ts`): the glyph at the height of the text, in the pagemark's colour, one
-   value per colour and theme. */
 :root {
   --color-pagemark-yellow: #d6a21a;
   --color-pagemark-blue: #3f7fc4;
@@ -48,8 +46,6 @@
   color: var(--color-pagemark-rose);
 }
 
-/* The pagemark dialog (`pagemark_dialog.ts`) is app chrome and wears the app theme, like the shelve
-   dialog. Two lines: the row of every pagemark, and the label. */
 .pagemark-dialog {
   width: min(32rem, calc(100vw - 2 * var(--space-lg)));
   padding: 0;
@@ -78,7 +74,6 @@
   gap: var(--space-sm);
 }
 
-/* A choice: a quiet button around one pagemark, larger than in the text, marked while it is the selected one. */
 .pagemark-dialog__choice {
   display: inline-flex;
   align-items: center;

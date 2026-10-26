@@ -17,7 +17,6 @@
   height: 1em;
 }
 
-/* The mark cell of an entry, between its label and the chevron: one width whether it holds a mark or not. */
 .dropdown-mark {
   display: inline-flex;
   align-items: center;

@@ -10,8 +10,7 @@ import { pagemark_looks } from "../ui/pagemark";
 
 /**
  * The page selector on its own, a dev page: with pagemarks, at the corner's size and at twice it, in
- * every theme, with two- and three-digit page numbers in one list. Open it on the dev server at
- * `src/dev/page_selector_mockup.html`, open the list, see whether the numbers keep their column.
+ * every theme. Open it on the dev server at `src/dev/page_selector_mockup.html`.
  */
 register_bundled_fonts();
 apply_font();

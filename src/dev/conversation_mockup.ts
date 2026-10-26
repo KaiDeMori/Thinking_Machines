@@ -72,7 +72,6 @@ function corner_button(label: string, icon?: string): HTMLButtonElement {
 }
 fixed_action_slot("top_left").append(corner_button(text.common.home, library_icon));
 const page_count = 123;
-// Two pagemarked pages, the page in view among them, so the corner shows a pagemark behind the number.
 const pagemarks = new Map<number, Page_pagemark>([
   [7, { look: pagemark_looks[0]!, label: "the table" }],
   [42, { look: pagemark_looks[2]! }],

@@ -9,12 +9,14 @@ export interface Page_pagemark {
   label?: string;
 }
 
+const figure_space = " ";
+
 /**
  * The page selector, a fixed action in the bottom-right corner of the Conversation page: the
  * previous page, a dropdown with every page's number, and the next page. It pages through the
  * complete turns from anywhere in the chat. The page drives it: `render` tells it the page in view,
  * the number of pages and the pagemarks by page, `set_visible` follows the waiting state, and
- * `on_select` asks for a page. A pagemarked page shows its pagemark behind its number.
+ * `on_select` asks for a page.
  */
 export interface Page_selector {
   element: HTMLElement;
@@ -60,12 +62,12 @@ export function create_page_selector(config: {
   });
 
   function render(page: number, next_page_count: number, pagemarks: ReadonlyMap<number, Page_pagemark> = new Map()): void {
-    // Every page keeps its pagemark cell, filled or empty, so the numbers stay in one column.
+    const digits = String(next_page_count).length;
     const entries: Dropdown_entry[] = Array.from({ length: next_page_count }, (_, index) => {
       const pagemark = pagemarks.get(index + 1);
       return {
         value: String(index + 1),
-        label: String(index + 1),
+        label: String(index + 1).padStart(digits, figure_space),
         mark: () => (pagemark ? render_pagemark(pagemark.look, pagemark.label) : null),
       };
     });
