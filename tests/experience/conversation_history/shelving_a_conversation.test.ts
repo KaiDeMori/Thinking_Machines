@@ -1,8 +1,8 @@
 import "fake-indexeddb/auto";
 
 import type { Message } from "@src/anthropic/anthropic_types";
-import { run_sort_conversation_flow, type Sort_conversation_flow_result } from "@src/conversation_history/sort_conversation_flow";
-import { request_sort_proposal } from "@src/conversation_history/sort_proposal";
+import { run_taxonomize_conversation_flow, type Taxonomize_conversation_flow_result } from "@src/conversation_history/taxonomize_conversation_flow";
+import { request_taxonomy_proposal } from "@src/conversation_history/taxonomy_proposal";
 import { read_all_categories } from "@src/storage/conversation_category_store";
 import type { Stored_conversation } from "@src/storage/conversation_store";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
@@ -71,15 +71,15 @@ function fail_proposals(): void {
   model_fakes.create_message.mockRejectedValue(new Error("The network is down."));
 }
 
-interface Sort_dialog_view {
+interface Taxonomize_dialog_view {
   title: HTMLInputElement;
   summary: HTMLTextAreaElement;
   category: HTMLElement;
   name: HTMLInputElement;
-  sort: HTMLButtonElement;
+  taxonomize: HTMLButtonElement;
 }
 
-function read_sort_dialog(): Sort_dialog_view {
+function read_taxonomize_dialog(): Taxonomize_dialog_view {
   const dialog = must_find(document.querySelector("dialog"), "the taxonomy dialog");
   const control_labelled = <Control extends HTMLElement>(label_text: string): Control => {
     const label = must_find(
@@ -98,7 +98,7 @@ function read_sort_dialog(): Sort_dialog_view {
     summary: control_labelled<HTMLTextAreaElement>("Summary"),
     category: control_labelled<HTMLElement>("Shelf"),
     name: control_labelled<HTMLInputElement>("Name"),
-    sort: button_labelled("Shelve"),
+    taxonomize: button_labelled("Shelve"),
   };
 }
 
@@ -117,19 +117,19 @@ function enter_text(control: HTMLInputElement | HTMLTextAreaElement, text: strin
   control.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-interface Open_sort_flow {
-  flow: Promise<Sort_conversation_flow_result>;
-  view: Sort_dialog_view;
+interface Open_taxonomize_flow {
+  flow: Promise<Taxonomize_conversation_flow_result>;
+  view: Taxonomize_dialog_view;
 }
 
-async function open_sort_flow(conversation_id: string): Promise<Open_sort_flow> {
-  const flow = run_sort_conversation_flow(conversation_id);
+async function open_taxonomize_flow(conversation_id: string): Promise<Open_taxonomize_flow> {
+  const flow = run_taxonomize_conversation_flow(conversation_id);
   open_flows.push(flow);
   await wait_until(() => document.querySelector("dialog") !== null, "the taxonomy dialog");
-  return { flow, view: read_sort_dialog() };
+  return { flow, view: read_taxonomize_dialog() };
 }
 
-async function wait_for_proposal_to_settle(view: Sort_dialog_view): Promise<void> {
+async function wait_for_proposal_to_settle(view: Taxonomize_dialog_view): Promise<void> {
   await wait_until(() => !view.title.disabled, "the proposal to settle");
 }
 
@@ -148,17 +148,17 @@ async function seed_conversation_without_category(): Promise<Subject_without_cat
 }
 
 describe("Taxonomizing a conversation", () => {
-  test('On "Shelve", the flow creates the category if it is new and calls `sort_conversation` with the title, the summary and the category.', async () => {
+  test('On "Shelve", the flow creates the category if it is new and calls `taxonomize_conversation` with the title, the summary and the category.', async () => {
     const { conversation } = await seed_conversation_without_category();
     fail_proposals();
-    const { view, flow } = await open_sort_flow(conversation.conversation_id);
+    const { view, flow } = await open_taxonomize_flow(conversation.conversation_id);
     await wait_for_proposal_to_settle(view);
     enter_text(view.title, "A title");
     enter_text(view.summary, "A summary");
     choose_option(view.category, new_category_option_text);
     enter_text(view.name, "Fresh Shelf");
 
-    view.sort.click();
+    view.taxonomize.click();
     await flow;
 
     const categories = await read_all_categories();
@@ -177,12 +177,12 @@ describe("Taxonomizing a conversation", () => {
     });
   });
 
-  test("The usage purpose of the taxonomy proposal call is `sort_proposal`.", async () => {
+  test("The usage purpose of the taxonomy proposal call is `taxonomy_proposal`.", async () => {
     const { conversation } = await seed_conversation_without_category();
     answer_proposals_with({ title: "A title", summary: "A summary", category: "Books" });
 
-    await request_sort_proposal(test_API_key, conversation, [conversation], [], "English");
+    await request_taxonomy_proposal(test_API_key, conversation, [conversation], [], "English");
 
-    expect(read_usage_records().map((record) => record.purpose)).toEqual(["sort_proposal"]);
+    expect(read_usage_records().map((record) => record.purpose)).toEqual(["taxonomy_proposal"]);
   });
 });

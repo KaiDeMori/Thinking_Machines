@@ -1,4 +1,4 @@
-import "../styles/sort_conversation_dialog.css";
+import "../styles/taxonomize_conversation_dialog.css";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { create_dropdown } from "../ui/dropdown";
 import {
@@ -6,28 +6,28 @@ import {
   normalise_category_name,
   type Stored_conversation_category,
 } from "../storage/conversation_category_store";
-import type { Sort_proposal, Sort_proposal_outcome } from "./sort_proposal";
+import type { Taxonomy_proposal, Taxonomy_proposal_outcome } from "./taxonomy_proposal";
 
-export interface Sort_dialog_initial_values {
+export interface Taxonomize_dialog_initial_values {
   title: string;
   summary: string;
   category_id: string;
 }
 
-export type Sort_dialog_category = { kind: "existing"; category_id: string } | { kind: "new"; name: string };
+export type Taxonomize_dialog_category = { kind: "existing"; category_id: string } | { kind: "new"; name: string };
 
-export type Sort_conversation_dialog_result =
-  | { action: "sort"; title: string; summary: string; category: Sort_dialog_category }
+export type Taxonomize_conversation_dialog_result =
+  | { action: "taxonomize"; title: string; summary: string; category: Taxonomize_dialog_category }
   | { action: "cancel" };
 
 // A proposal whose request removed the API key closes the dialog, because the page leaves for technical_config next.
-export type Sort_dialog_proposal_outcome = Sort_proposal_outcome | { status: "API_key_removed" };
+export type Taxonomize_dialog_proposal_outcome = Taxonomy_proposal_outcome | { status: "API_key_removed" };
 
-export interface Sort_conversation_dialog_options {
+export interface Taxonomize_conversation_dialog_options {
   categories: readonly Stored_conversation_category[];
   // The stored fields of a conversation that already has a category; null opens with a proposal request instead.
-  initial_values: Sort_dialog_initial_values | null;
-  request_proposal: () => Promise<Sort_dialog_proposal_outcome>;
+  initial_values: Taxonomize_dialog_initial_values | null;
+  request_proposal: () => Promise<Taxonomize_dialog_proposal_outcome>;
 }
 
 // Category ids are UUIDs, so this option value can never collide with one.
@@ -37,16 +37,16 @@ const new_category_option_value = "new_category";
  * Opens the modal and resolves when the person sorts or dismisses. The dialog only reports its outcome; persistence stays with the caller.
  * Escape and a backdrop click cancel through the one teardown path. Without initial values the proposal is requested at once, with the fields disabled until it lands or fails.
  */
-export function open_sort_conversation_dialog(
-  options: Sort_conversation_dialog_options,
-): Promise<Sort_conversation_dialog_result> {
+export function open_taxonomize_conversation_dialog(
+  options: Taxonomize_conversation_dialog_options,
+): Promise<Taxonomize_conversation_dialog_result> {
   return new Promise((resolve) => {
-    const text = current_UI_strings().sort_dialog;
+    const text = current_UI_strings().taxonomize_dialog;
 
     const dialog = document.createElement("dialog");
-    dialog.className = "sort-conversation-dialog";
+    dialog.className = "taxonomize-conversation-dialog";
     const card = document.createElement("div");
-    card.className = "sort-conversation-dialog__card";
+    card.className = "taxonomize-conversation-dialog__card";
 
     const heading = document.createElement("h2");
     heading.textContent = text.heading;
@@ -72,7 +72,7 @@ export function open_sort_conversation_dialog(
     name_input.type = "text";
 
     const fields = document.createElement("div");
-    fields.className = "sort-conversation-dialog__fields";
+    fields.className = "taxonomize-conversation-dialog__fields";
     const name_field = build_field("new_category_name", text.new_category_name_label, name_input);
     fields.append(
       build_field("title", text.title_label, title_input),
@@ -82,22 +82,22 @@ export function open_sort_conversation_dialog(
     );
 
     const state_line = document.createElement("p");
-    state_line.className = "sort-conversation-dialog__state";
+    state_line.className = "taxonomize-conversation-dialog__state";
 
     const actions = document.createElement("div");
-    actions.className = "sort-conversation-dialog__actions";
+    actions.className = "taxonomize-conversation-dialog__actions";
     const cancel_button = build_button(text.cancel);
     const propose_again_button = build_button(text.propose_again);
-    const sort_button = build_button(text.sort);
-    sort_button.className = "sort-conversation-dialog__sort";
+    const taxonomize_button = build_button(text.taxonomize);
+    taxonomize_button.className = "taxonomize-conversation-dialog__taxonomize";
     // Enter in a text field and Ctrl+Enter in the summary submit the dialog, through the app's own shortcut listener.
-    sort_button.dataset.submitShortcut = "";
-    actions.append(cancel_button, propose_again_button, sort_button);
+    taxonomize_button.dataset.submitShortcut = "";
+    actions.append(cancel_button, propose_again_button, taxonomize_button);
 
     let settled = false;
     let proposal_in_flight = false;
 
-    function settle(result: Sort_conversation_dialog_result): void {
+    function settle(result: Taxonomize_conversation_dialog_result): void {
       if (settled) return;
       settled = true;
       if (dialog.open) dialog.close();
@@ -112,13 +112,13 @@ export function open_sort_conversation_dialog(
     }
 
     function set_busy(busy: boolean): void {
-      for (const control of [title_input, summary_input, name_input, propose_again_button, sort_button]) {
+      for (const control of [title_input, summary_input, name_input, propose_again_button, taxonomize_button]) {
         control.disabled = busy;
       }
       category_dropdown.set_disabled(busy);
     }
 
-    function apply_proposal(proposal: Sort_proposal): void {
+    function apply_proposal(proposal: Taxonomy_proposal): void {
       title_input.value = proposal.title;
       summary_input.value = proposal.summary;
       const existing = find_category_by_name(options.categories, proposal.category);
@@ -159,7 +159,7 @@ export function open_sort_conversation_dialog(
     }
 
     // A new name that matches an existing category by the matching rule selects that category instead of creating a duplicate.
-    function chosen_category(): Sort_dialog_category | null {
+    function chosen_category(): Taxonomize_dialog_category | null {
       if (category_value !== new_category_option_value) {
         return category_value ? { kind: "existing", category_id: category_value } : null;
       }
@@ -169,7 +169,7 @@ export function open_sort_conversation_dialog(
       return existing ? { kind: "existing", category_id: existing.category_id } : { kind: "new", name };
     }
 
-    function handle_sort(): void {
+    function handle_taxonomize(): void {
       const title = title_input.value.trim();
       if (!title) {
         state_line.textContent = text.title_required;
@@ -183,14 +183,14 @@ export function open_sort_conversation_dialog(
         else category_dropdown.focus();
         return;
       }
-      settle({ action: "sort", title, summary: summary_input.value.trim(), category });
+      settle({ action: "taxonomize", title, summary: summary_input.value.trim(), category });
     }
 
     cancel_button.addEventListener("click", () => settle({ action: "cancel" }));
     propose_again_button.addEventListener("click", () => {
       void run_proposal();
     });
-    sort_button.addEventListener("click", handle_sort);
+    taxonomize_button.addEventListener("click", handle_taxonomize);
     // ESC fires the dialog's own cancel event; take it over so the single teardown path runs.
     dialog.addEventListener("cancel", (event) => {
       event.preventDefault();
@@ -222,9 +222,9 @@ export function open_sort_conversation_dialog(
 
 function build_field(field_name: string, label_text: string, control: HTMLElement): HTMLDivElement {
   const field = document.createElement("div");
-  field.className = "sort-conversation-dialog__field";
+  field.className = "taxonomize-conversation-dialog__field";
   const label = document.createElement("label");
-  control.id = `sort_conversation_dialog_${field_name}`;
+  control.id = `taxonomize_conversation_dialog_${field_name}`;
   label.htmlFor = control.id;
   label.textContent = label_text;
   field.append(label, control);

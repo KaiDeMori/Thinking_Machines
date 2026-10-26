@@ -77,15 +77,15 @@ export function create_turn_write_set(): Turn_write_set {
 
   function stage_history_effect(effect: Conversation_history_write_effect): void {
     switch (effect.kind) {
-      case "sort": {
+      case "taxonomize": {
         const category_id = stage_category_target(effect.category);
         staged_writes.push({
           kind: "history",
           write: {
-            kind: "sort",
+            kind: "taxonomize",
             conversation_id: effect.conversation_id,
-            sort_fields: { title: effect.title, summary: effect.summary, category_id },
-            sorted_at: new Date().toISOString(),
+            taxonomy_fields: { title: effect.title, summary: effect.summary, category_id },
+            taxonomized_at: new Date().toISOString(),
           },
         });
         return;

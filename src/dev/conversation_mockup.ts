@@ -86,11 +86,11 @@ page_selector.render(7, page_count, pagemarks);
 page_selector.set_visible(true);
 fixed_action_slot("top_left").append(page_selector.element);
 // The mock conversation has no shelf yet, so the shelve button shows the unplaced book; a click swaps it, so both states can be seen.
-const shelve_button = corner_button(text.conversation.sort_conversation, unplaced_icon);
+const shelve_button = corner_button(text.conversation.taxonomize_conversation, unplaced_icon);
 let shelved = false;
 shelve_button.addEventListener("click", () => {
   shelved = !shelved;
-  fill_glyph_button(shelve_button, shelved ? taxonomized_icon : unplaced_icon, text.conversation.sort_conversation);
+  fill_glyph_button(shelve_button, shelved ? taxonomized_icon : unplaced_icon, text.conversation.taxonomize_conversation);
 });
 fixed_action_slot("top_right").append(shelve_button);
 fixed_action_slot("bottom_left").append(corner_button(text.common.wide_column));

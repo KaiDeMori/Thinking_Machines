@@ -165,14 +165,14 @@ export const UI_strings_espanol = {
     thinking_interrupted: "La reflexión de Otis se interrumpió. Recarga la página para retomarla.",
     no_api_key_detail: "No hay clave de API — abre primero la Configuración.",
     intent_not_recognised: "La intención guardada ya no se reconoce.",
-    sort_conversation: "Colocar en estante",
+    taxonomize_conversation: "Colocar en estante",
     page_selector_title: "Página",
     previous_page: "Página anterior",
     next_page: "Página siguiente",
     looking_into_the_distance_alt: "Otis está sentado a tu lado, mirando a lo lejos mientras piensa.",
     turning_to_you_alt: "Otis está sentado a tu lado, vuelto hacia ti mientras habla.",
   },
-  sort_dialog: {
+  taxonomize_dialog: {
     heading: "Colocar esta conversación en un estante",
     title_label: "Título",
     summary_label: "Resumen",
@@ -183,13 +183,13 @@ export const UI_strings_espanol = {
     failure_line: "No llegó ninguna propuesta. Rellena los campos por tu cuenta.",
     cancel: "Cancelar",
     propose_again: "Proponer de nuevo",
-    sort: "Colocar en estante",
+    taxonomize: "Colocar en estante",
     title_required: "Hace falta un título.",
     category_required: "Elige un estante o pon nombre a uno nuevo.",
   },
   conversation_history: {
-    sorted_into: (title, category_name) => `«${title}» colocada en el estante ${category_name}.`,
-    sorted_into_new_category: (title, category_name) => `«${title}» colocada en el nuevo estante ${category_name}.`,
+    taxonomized_into: (title, category_name) => `«${title}» colocada en el estante ${category_name}.`,
+    taxonomized_into_new_category: (title, category_name) => `«${title}» colocada en el nuevo estante ${category_name}.`,
     moved_into: (conversation_count, category_name) =>
       `${conversation_count} ${conversation_count === 1 ? "conversación movida" : "conversaciones movidas"} al estante ${category_name}.`,
     moved_into_new_category: (conversation_count, category_name) =>

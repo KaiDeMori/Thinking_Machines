@@ -7,9 +7,9 @@ import type { Message_param } from "../anthropic/anthropic_types";
 import type { Navigate } from "../app_router";
 import { API_key_entry_needed } from "./API_key_entry";
 import {
-  run_sort_conversation_flow,
-  type Sort_conversation_flow_result,
-} from "../conversation_history/sort_conversation_flow";
+  run_taxonomize_conversation_flow,
+  type Taxonomize_conversation_flow_result,
+} from "../conversation_history/taxonomize_conversation_flow";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { find_intent_by_id } from "../otis/otis_prose_layers";
 import {
@@ -148,16 +148,16 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   fixed_action_slot("bottom_centre").append(waiting_state_line, reveal_button);
 
   // The shelve action takes the free top-right corner. It follows the waiting state, since a turn in flight may change what there is to shelve, and its glyph shows whether the conversation has a shelf yet.
-  const sort_button = document.createElement("button");
-  sort_button.type = "button";
-  sort_button.addEventListener("click", () => {
-    void handle_sort();
+  const taxonomize_button = document.createElement("button");
+  taxonomize_button.type = "button";
+  taxonomize_button.addEventListener("click", () => {
+    void handle_taxonomize();
   });
-  fixed_action_slot("top_right").append(sort_button);
+  fixed_action_slot("top_right").append(taxonomize_button);
 
   function show_shelve_state(conversation: Stored_conversation): void {
     const icon = conversation.category_id === undefined ? unplaced_icon : taxonomized_icon;
-    fill_glyph_button(sort_button, icon, text.conversation.sort_conversation);
+    fill_glyph_button(taxonomize_button, icon, text.conversation.taxonomize_conversation);
   }
 
   const thinking_visual_overlay = create_thinking_visual_overlay({
@@ -248,7 +248,7 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     // One page is no choice: the selector shows from the second complete turn on, and never over the wait.
     page_selector.set_visible(!replace_conversation_view && complete_turns.length > 1);
     prompt_box.container.hidden = !(viewing_latest && (state.kind === "idle" || state.kind === "failed"));
-    sort_button.hidden = !((state.kind === "idle" || state.kind === "failed") && complete_turns.length > 0);
+    taxonomize_button.hidden = !((state.kind === "idle" || state.kind === "failed") && complete_turns.length > 0);
     if (focus_is_on_hidden_element()) apply_focus_target();
   }
 
@@ -341,19 +341,19 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
     }
   }
 
-  async function handle_sort(): Promise<void> {
-    sort_button.disabled = true;
-    let sort_result: Sort_conversation_flow_result;
+  async function handle_taxonomize(): Promise<void> {
+    taxonomize_button.disabled = true;
+    let taxonomize_result: Taxonomize_conversation_flow_result;
     try {
-      sort_result = await run_sort_conversation_flow(active_conversation_id);
+      taxonomize_result = await run_taxonomize_conversation_flow(active_conversation_id);
     } finally {
-      sort_button.disabled = false;
+      taxonomize_button.disabled = false;
     }
-    if (sort_result === "sorted") {
-      const sorted = await read_active_conversation();
-      if (sorted) {
-        await title_and_category.show_title_and_category(sorted);
-        show_shelve_state(sorted);
+    if (taxonomize_result === "taxonomized") {
+      const taxonomized = await read_active_conversation();
+      if (taxonomized) {
+        await title_and_category.show_title_and_category(taxonomized);
+        show_shelve_state(taxonomized);
       }
     }
     if (API_key_entry_needed(page_heading)) navigate({ name: "technical_config" });

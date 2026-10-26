@@ -15,14 +15,14 @@ import {
   type Conversation_history_snapshot,
 } from "./conversation_history_snapshot";
 
-export const conversation_history_sort_tool_name = "conversation_history_sort";
+export const conversation_history_taxonomize_tool_name = "conversation_history_taxonomize";
 export const conversation_history_move_tool_name = "conversation_history_move";
 export const conversation_history_rename_category_tool_name = "conversation_history_rename_category";
 
 // Composed only on the history intent's turn, whose prose carries the discipline: propose, confirm, then act.
 export const conversation_history_write_tools: Tool[] = [
   {
-    name: conversation_history_sort_tool_name,
+    name: conversation_history_taxonomize_tool_name,
     description:
       "File one previous conversation by its conversation_id: give it a title, a summary, and a category. " +
       "category_name names an existing category as the overview spells it, or a new one to create. Only once the " +
@@ -82,7 +82,7 @@ export type Category_target =
 
 export type Conversation_history_write_effect =
   | { kind: "none" }
-  | { kind: "sort"; conversation_id: string; title: string; summary: string; category: Category_target }
+  | { kind: "taxonomize"; conversation_id: string; title: string; summary: string; category: Category_target }
   | { kind: "move"; conversation_ids: string[]; category: Category_target }
   | { kind: "rename_category"; category_id: string; new_name: string };
 
@@ -100,8 +100,8 @@ export function evaluate_conversation_history_write_tool(
 ): Conversation_history_write_evaluation {
   const input = (tool_use.input ?? {}) as Record<string, unknown>;
   switch (tool_use.name) {
-    case conversation_history_sort_tool_name:
-      return evaluate_sort(snapshot, input);
+    case conversation_history_taxonomize_tool_name:
+      return evaluate_taxonomize(snapshot, input);
     case conversation_history_move_tool_name:
       return evaluate_move(snapshot, input);
     case conversation_history_rename_category_tool_name:
@@ -158,11 +158,11 @@ export const conversation_history_write_entry_renderer: Tool_entry_renderer = {
 export function render_write_statement(tool_name: string, record: Record<string, unknown>): string | null {
   const text = current_UI_strings().conversation_history;
   switch (tool_name) {
-    case conversation_history_sort_tool_name: {
+    case conversation_history_taxonomize_tool_name: {
       if (typeof record.title !== "string" || typeof record.category_name !== "string") return null;
       return record.category_created
-        ? text.sorted_into_new_category(record.title, record.category_name)
-        : text.sorted_into(record.title, record.category_name);
+        ? text.taxonomized_into_new_category(record.title, record.category_name)
+        : text.taxonomized_into(record.title, record.category_name);
     }
     case conversation_history_move_tool_name: {
       if (typeof record.conversation_count !== "number" || typeof record.category_name !== "string") return null;
@@ -179,7 +179,7 @@ export function render_write_statement(tool_name: string, record: Record<string,
   }
 }
 
-function evaluate_sort(
+function evaluate_taxonomize(
   snapshot: Conversation_history_snapshot,
   input: Record<string, unknown>,
 ): Conversation_history_write_evaluation {
@@ -196,7 +196,7 @@ function evaluate_sort(
       record: { title, category_name: category.name, category_created: category.kind === "new" },
     },
     effect: {
-      kind: "sort",
+      kind: "taxonomize",
       conversation_id,
       title,
       summary: read_string(input.summary),

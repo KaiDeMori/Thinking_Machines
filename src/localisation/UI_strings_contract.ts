@@ -150,14 +150,14 @@ export interface UI_strings {
     thinking_interrupted: string;
     no_api_key_detail: string;
     intent_not_recognised: string;
-    sort_conversation: string;
+    taxonomize_conversation: string;
     page_selector_title: string;
     previous_page: string;
     next_page: string;
     looking_into_the_distance_alt: string;
     turning_to_you_alt: string;
   };
-  sort_dialog: {
+  taxonomize_dialog: {
     heading: string;
     title_label: string;
     summary_label: string;
@@ -168,13 +168,13 @@ export interface UI_strings {
     failure_line: string;
     cancel: string;
     propose_again: string;
-    sort: string;
+    taxonomize: string;
     title_required: string;
     category_required: string;
   };
   conversation_history: {
-    sorted_into: (title: string, category_name: string) => string;
-    sorted_into_new_category: (title: string, category_name: string) => string;
+    taxonomized_into: (title: string, category_name: string) => string;
+    taxonomized_into_new_category: (title: string, category_name: string) => string;
     moved_into: (conversation_count: number, category_name: string) => string;
     moved_into_new_category: (conversation_count: number, category_name: string) => string;
     renamed_category: (previous_name: string, new_name: string) => string;

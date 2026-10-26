@@ -6,26 +6,26 @@ import type { Stored_conversation_category } from "../storage/conversation_categ
 import type { Stored_conversation } from "../storage/conversation_store";
 import { render_abbreviated_transcript } from "./abbreviated_transcript";
 import { render_conversation_history_overview } from "./conversation_history_overview";
-import sort_proposal_instruction from "./prompts/sort_proposal_instruction.md?raw";
+import taxonomy_proposal_instruction from "./prompts/taxonomy_proposal_instruction.md?raw";
 
-const sort_proposal_log = create_logger("sort-proposal");
-const sort_proposal_max_tokens = 512;
-export const sort_proposal_usage_purpose = "sort_proposal";
+const taxonomy_proposal_log = create_logger("taxonomy-proposal");
+const taxonomy_proposal_max_tokens = 512;
+export const taxonomy_proposal_usage_purpose = "taxonomy_proposal";
 // Decided by testing: how much of each reply the proposal call sees.
 export const proposal_reply_head_length = 400;
 
-export interface Sort_proposal {
+export interface Taxonomy_proposal {
   title: string;
   summary: string;
   category: string;
 }
 
-export type Sort_proposal_outcome =
-  | { status: "proposed"; proposal: Sort_proposal }
+export type Taxonomy_proposal_outcome =
+  | { status: "proposed"; proposal: Taxonomy_proposal }
   | { status: "refused" }
   | { status: "failed"; detail: string };
 
-const sort_proposal_schema = {
+const taxonomy_proposal_schema = {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -38,54 +38,54 @@ const sort_proposal_schema = {
 
 type Call_model_fn = typeof call_model;
 
-export const sort_proposal_instruction_keys = ["language"] as const;
-export type Sort_proposal_instruction_values = Record<(typeof sort_proposal_instruction_keys)[number], string>;
+export const taxonomy_proposal_instruction_keys = ["language"] as const;
+export type Taxonomy_proposal_instruction_values = Record<(typeof taxonomy_proposal_instruction_keys)[number], string>;
 
 // Exported so the test can assert the filled text without a model call.
-export function build_sort_proposal_instruction(language: string): string {
-  const values: Sort_proposal_instruction_values = { language };
-  return fill_template(sort_proposal_instruction, values);
+export function build_taxonomy_proposal_instruction(language: string): string {
+  const values: Taxonomy_proposal_instruction_values = { language };
+  return fill_template(taxonomy_proposal_instruction, values);
 }
 
 // One structured-output request on the auxiliary model. The returned category is a name; matching it against the existing categories is the caller's, through the one matching rule. The instruction names the interface language, the shelf's language.
-export async function request_sort_proposal(
+export async function request_taxonomy_proposal(
   api_key: string,
   conversation: Stored_conversation,
   conversations: readonly Stored_conversation[],
   categories: readonly Stored_conversation_category[],
   language: string,
   call: Call_model_fn = call_model,
-): Promise<Sort_proposal_outcome> {
+): Promise<Taxonomy_proposal_outcome> {
   const outcome = await call(
     api_key,
     {
       model: auxiliary_model,
-      max_tokens: sort_proposal_max_tokens,
-      instruction: build_sort_proposal_instruction(language),
-      context: build_sort_proposal_context(conversation, conversations, categories),
-      output_format: { type: "json_schema", schema: sort_proposal_schema },
+      max_tokens: taxonomy_proposal_max_tokens,
+      instruction: build_taxonomy_proposal_instruction(language),
+      context: build_taxonomy_proposal_context(conversation, conversations, categories),
+      output_format: { type: "json_schema", schema: taxonomy_proposal_schema },
     },
-    { purpose: sort_proposal_usage_purpose, conversation_id: conversation.conversation_id },
+    { purpose: taxonomy_proposal_usage_purpose, conversation_id: conversation.conversation_id },
   );
   if (outcome.status === "request_failed") {
-    sort_proposal_log.warn(`proposal failed — ${outcome.detail}`);
+    taxonomy_proposal_log.warn(`proposal failed — ${outcome.detail}`);
     return { status: "failed", detail: outcome.detail };
   }
   if (outcome.status === "refused") {
-    sort_proposal_log.warn(`proposal refused${outcome.category ? ` (${outcome.category})` : ""}`);
+    taxonomy_proposal_log.warn(`proposal refused${outcome.category ? ` (${outcome.category})` : ""}`);
     return { status: "refused" };
   }
-  const proposal = parse_sort_proposal(extract_structured_output(outcome.message));
+  const proposal = parse_taxonomy_proposal(extract_structured_output(outcome.message));
   if (!proposal) {
-    sort_proposal_log.warn("proposal returned no usable title and category");
+    taxonomy_proposal_log.warn("proposal returned no usable title and category");
     return { status: "failed", detail: "The proposal call returned no usable proposal." };
   }
-  sort_proposal_log.log(`proposal — "${proposal.title}" → ${proposal.category}`);
+  taxonomy_proposal_log.log(`proposal — "${proposal.title}" → ${proposal.category}`);
   return { status: "proposed", proposal };
 }
 
 // Two labelled sections: the shelf without the conversation being sorted, then that conversation abbreviated.
-export function build_sort_proposal_context(
+export function build_taxonomy_proposal_context(
   conversation: Stored_conversation,
   conversations: readonly Stored_conversation[],
   categories: readonly Stored_conversation_category[],
@@ -102,7 +102,7 @@ export function build_sort_proposal_context(
 }
 
 // A proposal is usable with a title and a category; the summary may be empty.
-export function parse_sort_proposal(value: unknown): Sort_proposal | null {
+export function parse_taxonomy_proposal(value: unknown): Taxonomy_proposal | null {
   if (typeof value !== "object" || value === null) return null;
   const record = value as Record<string, unknown>;
   if (

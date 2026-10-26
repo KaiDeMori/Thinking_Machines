@@ -167,14 +167,14 @@ export const UI_strings_deutsch = {
     thinking_interrupted: "Das Nachdenken von Otis wurde unterbrochen. Lade neu, um es wieder aufzunehmen.",
     no_api_key_detail: "Kein API-Key — öffne zuerst die Konfiguration.",
     intent_not_recognised: "Die gespeicherte Intention wird nicht mehr erkannt.",
-    sort_conversation: "Einsortieren",
+    taxonomize_conversation: "Einsortieren",
     page_selector_title: "Seite",
     previous_page: "Vorherige Seite",
     next_page: "Nächste Seite",
     looking_into_the_distance_alt: "Otis sitzt neben dir und blickt beim Nachdenken in die Ferne.",
     turning_to_you_alt: "Otis sitzt neben dir und wendet sich dir beim Sprechen zu.",
   },
-  sort_dialog: {
+  taxonomize_dialog: {
     heading: "Diese Konversation einsortieren",
     title_label: "Titel",
     summary_label: "Zusammenfassung",
@@ -185,13 +185,13 @@ export const UI_strings_deutsch = {
     failure_line: "Es kam kein Vorschlag. Fülle die Felder selbst aus.",
     cancel: "Abbrechen",
     propose_again: "Erneut vorschlagen",
-    sort: "Einsortieren",
+    taxonomize: "Einsortieren",
     title_required: "Ein Titel wird benötigt.",
     category_required: "Wähle ein Regal oder benenne ein neues.",
   },
   conversation_history: {
-    sorted_into: (title, category_name) => `„${title}“ ins Regal ${category_name} einsortiert.`,
-    sorted_into_new_category: (title, category_name) => `„${title}“ ins neue Regal ${category_name} einsortiert.`,
+    taxonomized_into: (title, category_name) => `„${title}“ ins Regal ${category_name} einsortiert.`,
+    taxonomized_into_new_category: (title, category_name) => `„${title}“ ins neue Regal ${category_name} einsortiert.`,
     moved_into: (conversation_count, category_name) =>
       `${conversation_count} ${conversation_count === 1 ? "Konversation" : "Konversationen"} ins Regal ${category_name} verschoben.`,
     moved_into_new_category: (conversation_count, category_name) =>

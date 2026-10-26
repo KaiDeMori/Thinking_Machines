@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 
 import { build_shelf_regions } from "@src/conversation_history/shelf";
 import { read_all_categories, type Stored_conversation_category } from "@src/storage/conversation_category_store";
-import { read_all_conversations, sort_conversation, type Stored_conversation } from "@src/storage/conversation_store";
+import { read_all_conversations, taxonomize_conversation, type Stored_conversation } from "@src/storage/conversation_store";
 
 import {
   clean_up_after_the_test,
@@ -42,7 +42,7 @@ function answer_confirm(answer: boolean) {
   return vi.spyOn(window, "confirm").mockReturnValue(answer);
 }
 
-async function seed_sorted_row(parts: {
+async function seed_taxonomized_row(parts: {
   created_at: string;
   title: string;
   category: Stored_conversation_category;
@@ -50,7 +50,7 @@ async function seed_sorted_row(parts: {
 }): Promise<Stored_conversation> {
   return seed_conversation({
     created_at: parts.created_at,
-    sorted: { title: parts.title, summary: parts.summary ?? "", category: parts.category },
+    taxonomized: { title: parts.title, summary: parts.summary ?? "", category: parts.category },
   });
 }
 
@@ -58,7 +58,7 @@ describe("The shelf", () => {
   test("`build_shelf_regions` treats a conversation whose category is unknown as unsorted, so nothing is hidden.", async () => {
     const conversation = await seed_conversation({ created_at: "2026-03-01T10:00:00.000Z" });
     set_clock("2026-03-01T11:00:00.000Z");
-    await sort_conversation(conversation.conversation_id, {
+    await taxonomize_conversation(conversation.conversation_id, {
       title: "Orphan",
       summary: "",
       category_id: crypto.randomUUID(),
@@ -74,8 +74,8 @@ describe("The shelf", () => {
 
   test("Using a row's delete control shows a native confirm that names the shelf title and states that deletion cannot be undone, and `delete_conversation` runs on confirmation only.", async () => {
     const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
-    await seed_sorted_row({ created_at: "2026-03-01T10:00:00.000Z", title: "Doomed", category: books });
-    await seed_sorted_row({ created_at: "2026-03-01T11:00:00.000Z", title: "Keeper", category: books });
+    await seed_taxonomized_row({ created_at: "2026-03-01T10:00:00.000Z", title: "Doomed", category: books });
+    await seed_taxonomized_row({ created_at: "2026-03-01T11:00:00.000Z", title: "Keeper", category: books });
     await show_home();
     const confirm_spy = answer_confirm(false);
     const stored_titles = async () => (await read_all_conversations()).map((conversation) => conversation.title);

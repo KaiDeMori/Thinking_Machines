@@ -2,7 +2,7 @@ import type { Tool_call_entry } from "../anthropic/anthropic_client_seam";
 import {
   conversation_history_move_tool_name,
   conversation_history_rename_category_tool_name,
-  conversation_history_sort_tool_name,
+  conversation_history_taxonomize_tool_name,
   conversation_history_write_entry_renderer,
 } from "../conversation_history/conversation_history_write_tools";
 import type { Stored_tool_result } from "../storage/tool_result_store";
@@ -22,7 +22,7 @@ export type Tool_entry_registry = Record<string, Tool_entry_renderer>;
 
 export const tool_entry_registry: Tool_entry_registry = {
   [ruse_generator_tool_name]: ruse_generator_entry_renderer,
-  [conversation_history_sort_tool_name]: conversation_history_write_entry_renderer,
+  [conversation_history_taxonomize_tool_name]: conversation_history_write_entry_renderer,
   [conversation_history_move_tool_name]: conversation_history_write_entry_renderer,
   [conversation_history_rename_category_tool_name]: conversation_history_write_entry_renderer,
 };

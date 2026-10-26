@@ -6,8 +6,8 @@ import {
 } from "../storage/conversation_category_store";
 import {
   move_conversations_step,
-  sort_conversation_step,
-  type Sort_fields,
+  taxonomize_conversation_step,
+  type Taxonomy_fields,
   type Stored_conversation,
 } from "../storage/conversation_store";
 import type { Storage_transaction_step } from "../storage/seam/database_seam";
@@ -15,7 +15,7 @@ import type { Conversation_history_snapshot } from "./conversation_history_snaps
 
 export type Staged_history_write =
   | { kind: "create_category"; category: Stored_conversation_category }
-  | { kind: "sort"; conversation_id: string; sort_fields: Sort_fields; sorted_at: string }
+  | { kind: "taxonomize"; conversation_id: string; taxonomy_fields: Taxonomy_fields; taxonomized_at: string }
   | { kind: "move"; conversation_ids: string[]; category_id: string }
   | { kind: "rename_category"; category_id: string; new_name: string };
 
@@ -32,20 +32,20 @@ export function apply_staged_history_writes(
       case "create_category":
         categories = [...categories, write.category];
         break;
-      case "sort": {
+      case "taxonomize": {
         const previous_category_ids = new Set<string>();
         conversations = conversations.map((conversation) => {
           if (conversation.conversation_id !== write.conversation_id) return conversation;
           if (conversation.category_id) previous_category_ids.add(conversation.category_id);
           return {
             ...conversation,
-            title: write.sort_fields.title,
-            summary: write.sort_fields.summary,
-            category_id: write.sort_fields.category_id,
-            sorted_at: write.sorted_at,
+            title: write.taxonomy_fields.title,
+            summary: write.taxonomy_fields.summary,
+            category_id: write.taxonomy_fields.category_id,
+            taxonomized_at: write.taxonomized_at,
           };
         });
-        categories = categories_after_emptied_rule(categories, conversations, previous_category_ids, write.sort_fields.category_id);
+        categories = categories_after_emptied_rule(categories, conversations, previous_category_ids, write.taxonomy_fields.category_id);
         break;
       }
       case "move": {
@@ -95,8 +95,8 @@ export function to_storage_step(write: Staged_history_write): Storage_transactio
   switch (write.kind) {
     case "create_category":
       return put_category_step(write.category);
-    case "sort":
-      return sort_conversation_step(write.conversation_id, write.sort_fields, write.sorted_at);
+    case "taxonomize":
+      return taxonomize_conversation_step(write.conversation_id, write.taxonomy_fields, write.taxonomized_at);
     case "move":
       return move_conversations_step(write.conversation_ids, write.category_id);
     case "rename_category":

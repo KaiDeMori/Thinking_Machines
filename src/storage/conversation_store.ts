@@ -62,14 +62,14 @@ export interface Stored_conversation {
   conversation_opening: Message_param;
   settings: Conversation_settings;
   turns: Stored_turn[];
-  // The sort fields, written together by sort_conversation. category_id is present exactly while the conversation has a category, which is what the by_category index relies on.
+  // The sort fields, written together by taxonomize_conversation. category_id is present exactly while the conversation has a category, which is what the by_category index relies on.
   title?: string;
   summary?: string;
   category_id?: string;
-  sorted_at?: string;
+  taxonomized_at?: string;
 }
 
-export interface Sort_fields {
+export interface Taxonomy_fields {
   title: string;
   summary: string;
   category_id: string;
@@ -118,7 +118,7 @@ export const validate_stored_conversation: Record_validator<Stored_conversation>
     record.category_id,
     join_field_path(field_path_prefix, "category_id"),
   );
-  const sorted_at = expect_optional_string(record.sorted_at, join_field_path(field_path_prefix, "sorted_at"));
+  const taxonomized_at = expect_optional_string(record.taxonomized_at, join_field_path(field_path_prefix, "taxonomized_at"));
   return {
     conversation_id: expect_non_empty_string(
       record.conversation_id,
@@ -136,7 +136,7 @@ export const validate_stored_conversation: Record_validator<Stored_conversation>
     ...(title === undefined ? {} : { title }),
     ...(summary === undefined ? {} : { summary }),
     ...(category_id === undefined ? {} : { category_id }),
-    ...(sorted_at === undefined ? {} : { sorted_at }),
+    ...(taxonomized_at === undefined ? {} : { taxonomized_at }),
   };
 };
 
@@ -285,10 +285,10 @@ export async function mark_turn_revealed(conversation_id: string, turn_id: strin
   });
 }
 
-export function sort_conversation_step(
+export function taxonomize_conversation_step(
   conversation_id: string,
-  sort_fields: Sort_fields,
-  sorted_at: string,
+  taxonomy_fields: Taxonomy_fields,
+  taxonomized_at: string,
 ): Storage_transaction_step {
   return (handle, continue_with) => {
     const previous_category_ids = new Set<string>();
@@ -298,26 +298,26 @@ export function sort_conversation_step(
       validate: validate_stored_conversation,
       change: (conversation) => {
         if (conversation.category_id) previous_category_ids.add(conversation.category_id);
-        conversation.title = sort_fields.title;
-        conversation.summary = sort_fields.summary;
-        conversation.category_id = sort_fields.category_id;
-        conversation.sorted_at = sorted_at;
+        conversation.title = taxonomy_fields.title;
+        conversation.summary = taxonomy_fields.summary;
+        conversation.category_id = taxonomy_fields.category_id;
+        conversation.taxonomized_at = taxonomized_at;
         return "changed";
       },
       receive_outcome: (outcome) => {
         if (outcome === "absent") {
-          throw new Conversation_absent_error({ conversation_id, operation: "sort_conversation" });
+          throw new Conversation_absent_error({ conversation_id, operation: "taxonomize_conversation" });
         }
-        delete_categories_left_empty(handle, previous_category_ids, sort_fields.category_id, continue_with);
+        delete_categories_left_empty(handle, previous_category_ids, taxonomy_fields.category_id, continue_with);
       },
     });
   };
 }
 
-export async function sort_conversation(conversation_id: string, sort_fields: Sort_fields): Promise<void> {
+export async function taxonomize_conversation(conversation_id: string, taxonomy_fields: Taxonomy_fields): Promise<void> {
   await run_storage_transaction_steps({
     store_names: [conversations_store_name, conversation_categories_store_name],
-    steps: [sort_conversation_step(conversation_id, sort_fields, new Date().toISOString())],
+    steps: [taxonomize_conversation_step(conversation_id, taxonomy_fields, new Date().toISOString())],
   });
 }
 

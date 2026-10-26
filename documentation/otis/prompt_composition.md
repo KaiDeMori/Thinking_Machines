@@ -87,7 +87,7 @@ The conversation turn's realm bundle, `online_coupled_realm_tool_bundle`, is bui
 
 Source folder: `src/conversation_history/`.
 
-Every conversation turn carries the read bundle: `conversation_history_overview`, `conversation_history_read`, and `conversation_history_search`. Otis reaches for these tools when their descriptions make it fitting, and their results reach Otis only. The `talked_about` turn alone carries the write bundle: `conversation_history_sort`, `conversation_history_move`, and `conversation_history_rename_category`. Its intent file carries the discipline, and its writes are staged in the turn's write set and commit with the turn.
+Every conversation turn carries the read bundle: `conversation_history_overview`, `conversation_history_read`, and `conversation_history_search`. Otis reaches for these tools when their descriptions make it fitting, and their results reach Otis only. The `talked_about` turn alone carries the write bundle: `conversation_history_taxonomize`, `conversation_history_move`, and `conversation_history_rename_category`. Its intent file carries the discipline, and its writes are staged in the turn's write set and commit with the turn.
 
 ## The manual — a tools concern
 

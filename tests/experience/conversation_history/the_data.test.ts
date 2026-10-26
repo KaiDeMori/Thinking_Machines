@@ -143,7 +143,7 @@ describe("The data", () => {
         conversation_id: conversation.conversation_id,
         turn,
         tool_results: to_stored_tool_results(turn.turn_id, [
-          { tool_use_id: `toolu_${turn.turn_id}`, tool_name: "conversation_history_sort", result: { outcome: "ok", record: {} } },
+          { tool_use_id: `toolu_${turn.turn_id}`, tool_name: "conversation_history_taxonomize", result: { outcome: "ok", record: {} } },
         ]),
         staged_steps: [],
       });
@@ -159,7 +159,7 @@ describe("The data", () => {
     const books = await seed_category("Books", "2026-03-01T09:00:00.000Z");
     await seed_conversation({
       created_at: "2026-03-01T10:00:00.000Z",
-      sorted: { title: "Dune notes", summary: "", category: books },
+      taxonomized: { title: "Dune notes", summary: "", category: books },
     });
     await show_home();
 

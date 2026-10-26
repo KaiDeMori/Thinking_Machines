@@ -164,14 +164,14 @@ export const UI_strings_english = {
     thinking_interrupted: "Otis's thinking was interrupted. Reload to pick it back up.",
     no_api_key_detail: "No API key — open Configuration first.",
     intent_not_recognised: "The saved intent is no longer recognised.",
-    sort_conversation: "Shelve",
+    taxonomize_conversation: "Shelve",
     page_selector_title: "Page",
     previous_page: "Previous page",
     next_page: "Next page",
     looking_into_the_distance_alt: "Otis sits beside you, looking into the distance while it thinks.",
     turning_to_you_alt: "Otis sits beside you, turned to you as it speaks.",
   },
-  sort_dialog: {
+  taxonomize_dialog: {
     heading: "Shelve this conversation",
     title_label: "Title",
     summary_label: "Summary",
@@ -182,13 +182,13 @@ export const UI_strings_english = {
     failure_line: "No proposal came. Fill in the fields yourself.",
     cancel: "Cancel",
     propose_again: "Propose again",
-    sort: "Shelve",
+    taxonomize: "Shelve",
     title_required: "A title is needed.",
     category_required: "Choose a shelf, or name a new one.",
   },
   conversation_history: {
-    sorted_into: (title, category_name) => `Shelved “${title}” on ${category_name}.`,
-    sorted_into_new_category: (title, category_name) => `Shelved “${title}” on the new shelf ${category_name}.`,
+    taxonomized_into: (title, category_name) => `Shelved “${title}” on ${category_name}.`,
+    taxonomized_into_new_category: (title, category_name) => `Shelved “${title}” on the new shelf ${category_name}.`,
     moved_into: (conversation_count, category_name) =>
       `Moved ${conversation_count} ${conversation_count === 1 ? "conversation" : "conversations"} onto ${category_name}.`,
     moved_into_new_category: (conversation_count, category_name) =>

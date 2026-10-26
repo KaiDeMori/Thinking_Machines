@@ -8,7 +8,7 @@ import { create_category, type Stored_conversation_category } from "@src/storage
 import {
   create_conversation,
   read_conversation_by_id,
-  sort_conversation,
+  taxonomize_conversation,
   type Stored_conversation,
   type Stored_turn,
 } from "@src/storage/conversation_store";
@@ -69,7 +69,7 @@ export interface Seeded_turn {
 interface Seed_parts {
   created_at: string;
   turns?: Seeded_turn[];
-  sorted?: { title: string; summary: string; category: Stored_conversation_category };
+  taxonomized?: { title: string; summary: string; category: Stored_conversation_category };
 }
 
 export function stored_turn_of(seeded: Seeded_turn, created_at: string, intent_id: string): Stored_turn {
@@ -118,12 +118,12 @@ export async function seed_conversation(parts: Seed_parts): Promise<Stored_conve
   for (const seeded of parts.turns ?? []) {
     await append_seeded_turn(conversation_id, seeded, parts.created_at);
   }
-  if (parts.sorted) {
+  if (parts.taxonomized) {
     set_clock(parts.created_at);
-    await sort_conversation(conversation_id, {
-      title: parts.sorted.title,
-      summary: parts.sorted.summary,
-      category_id: parts.sorted.category.category_id,
+    await taxonomize_conversation(conversation_id, {
+      title: parts.taxonomized.title,
+      summary: parts.taxonomized.summary,
+      category_id: parts.taxonomized.category.category_id,
     });
   }
   return read_stored(conversation_id);
