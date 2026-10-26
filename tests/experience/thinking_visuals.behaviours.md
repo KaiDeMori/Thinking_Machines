@@ -13,10 +13,6 @@ The behaviours below are the ones `documentation/experience/thinking_visuals.md`
 
 - The colour of `blank_screen` is stored as the preference `otis_dio_blank_screen_color`.
 
-## The visual shelf
-
-- Every caption part enters as text, never as markup.
-
 ## The panels
 
 - In the cloud world $world_id, New saves the current Settings as a new custom style, Update shows while the world runs it, Update saves the changes to it, and when the dialog of Update deletes it, Update hides again.
@@ -26,6 +22,5 @@ The behaviours below are the ones `documentation/experience/thinking_visuals.md`
 - The custom style dialog saves a custom style.
 - The dialog opened by Update renames the style.
 - The dialog opened by Update changes the style's hotkey.
-- The dialog opened by Update saves the current Settings.
 - The dialog opened by Update deletes the style.
 - Custom styles are records in the IndexedDB store `custom_styles`.

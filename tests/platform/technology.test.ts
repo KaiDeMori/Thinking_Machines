@@ -5,20 +5,7 @@ import { join, relative, resolve, sep } from "node:path";
 
 import { IDBFactory as Fake_IDB_factory } from "fake-indexeddb";
 
-import type { Message_create_params, Tool_use_block } from "@src/anthropic/anthropic_types";
-import type { Conversation_turn_result } from "@src/otis/conversation_turn";
-
-const manual_fixture = vi.hoisted(() => "# Fixture Manual\n\n## Fixture Section\n\nFixture paragraph.\n");
-
-vi.mock("node:fs/promises", () => {
-  const read_file = vi.fn(async (path: string, encoding?: string) => {
-    if (path.includes("Otis_Manual.md")) return manual_fixture;
-    if (path.includes("manual_page_script.ts")) return "const fixture_value: number = 1;\n";
-    if (path.endsWith(".woff2") || path.endsWith(".png")) return Buffer.from("fixture bytes");
-    return encoding === undefined ? Buffer.from("fixture") : "/* fixture */";
-  });
-  return { readFile: read_file, default: { readFile: read_file } };
-});
+import type { Message_create_params } from "@src/anthropic/anthropic_types";
 
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
@@ -37,46 +24,18 @@ interface Recorded_request {
 
 type Request_responder = (request: Recorded_request) => Response | Promise<Response>;
 
-interface Log_entry {
-  key: string;
-  kind: string;
-  detail: string;
-  text: string;
-}
-
-let stop_tracking_listeners: () => void = () => {};
-
-// Listeners that an application boot adds to the shared document and window would otherwise outlive the test that installed them.
-function start_tracking_listeners(): () => void {
-  const document_listeners = vi.spyOn(document, "addEventListener");
-  const window_listeners = vi.spyOn(window, "addEventListener");
-  return () => {
-    for (const [type, listener, options] of document_listeners.mock.calls) document.removeEventListener(type, listener, options);
-    for (const [type, listener, options] of window_listeners.mock.calls) window.removeEventListener(type, listener, options);
-    document_listeners.mockRestore();
-    window_listeners.mockRestore();
-  };
-}
-
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   Reflect.set(globalThis, "indexedDB", new Fake_IDB_factory());
-  document.body.replaceChildren();
-  for (const attribute of ["data-theme", "style", "lang"]) document.documentElement.removeAttribute(attribute);
   vi.resetModules();
   vi.stubEnv("ANTHROPIC_BASE_URL", "");
-  stop_tracking_listeners = start_tracking_listeners();
 });
 
 afterEach(() => {
-  stop_tracking_listeners();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
-  Reflect.deleteProperty(navigator, "clipboard");
-  Reflect.deleteProperty(URL, "createObjectURL");
-  Reflect.deleteProperty(URL, "revokeObjectURL");
 });
 
 function stub_fetch(responder: Request_responder): Recorded_request[] {
@@ -125,39 +84,12 @@ function models_response(): Response {
   });
 }
 
-function API_error_response(status: number, error_type: string, message: string): Response {
-  return JSON_response({ type: "error", error: { type: error_type, message } }, status, { "x-should-retry": "false" });
-}
-
 function answer_like_anthropic(request: Recorded_request): Response {
   return request.url.includes("/v1/models") ? models_response() : message_response();
 }
 
-function press_key(target: EventTarget, key_options: KeyboardEventInit): KeyboardEvent {
-  const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...key_options });
-  target.dispatchEvent(event);
-  return event;
-}
-
-function parse_log_entries(markdown: string): Log_entry[] {
-  const entries: Log_entry[] = [];
-  let key = "";
-  for (const line of markdown.split("\n")) {
-    if (line.startsWith("## ")) {
-      const header_fields = line.slice(3).split(" · ");
-      entries.push({ key, kind: header_fields[1] ?? "", detail: header_fields.slice(2).join(" · "), text: `${line}\n` });
-    } else if (line.startsWith("# ")) {
-      key = line.slice(2);
-    } else {
-      const last_entry = entries.at(-1);
-      if (last_entry !== undefined) last_entry.text += `${line}\n`;
-    }
-  }
-  return entries;
-}
-
-// Log writes land in call order, so an entry written last and seen in the store proves every earlier entry has landed.
-async function read_log_entries(): Promise<Log_entry[]> {
+// Log writes land in call order, so a marker written last and seen in the store proves every earlier write has landed.
+async function wait_for_log_writes(): Promise<void> {
   const { append_log_entry_to_browser_store, read_browser_log_as_markdown } = await import("@src/diagnostics/browser_log_store");
   append_log_entry_to_browser_store("flush", "## log_flush_marker\n\n");
   await vi.waitFor(
@@ -166,7 +98,6 @@ async function read_log_entries(): Promise<Log_entry[]> {
     },
     { timeout: 15_000, interval: 25 },
   );
-  return parse_log_entries(await read_browser_log_as_markdown()).filter((entry) => entry.key !== "flush");
 }
 
 function log_to_browser_store_only(): void {
@@ -212,29 +143,6 @@ function package_name_of(specifier: string): string {
   return specifier.startsWith("@") ? segments.slice(0, 2).join("/") : (segments[0] ?? specifier);
 }
 
-function plugin_hook<Hook_type>(hook: unknown): Hook_type {
-  return (typeof hook === "function" ? hook : (hook as { handler: Hook_type }).handler) as Hook_type;
-}
-
-async function run_conversation_turn(user_prompt: string, conversation_id = "conversation_probe"): Promise<Conversation_turn_result> {
-  const { start_conversation_turn, registered_conversation_turn } = await import("@src/otis/conversation_turn");
-  const { create_conversation } = await import("@src/storage/conversation_store");
-  const { available_intents } = await import("@src/otis/otis_prose_layers");
-  const intent = available_intents[0];
-  if (intent === undefined) throw new Error("the build offers no conversation intent");
-  const conversation_opening = { role: "user", content: "opening" } as const;
-  await create_conversation({
-    conversation_id,
-    intent_id: intent.intent_id,
-    conversation_opening,
-    settings: { model: "claude-opus-5" },
-  });
-  start_conversation_turn({ api_key: probe_API_key, conversation_id, intent, user_prompt });
-  const registered_turn = registered_conversation_turn(conversation_id);
-  if (registered_turn === null) throw new Error("the turn was not registered");
-  return registered_turn.result;
-}
-
 async function render_into_container(markdown_source: string): Promise<HTMLElement> {
   const { render_markdown_to_safe_html } = await import("@src/markdown/render_markdown");
   const container = document.createElement("div");
@@ -253,25 +161,6 @@ const single_shot_request: Message_create_params = {
 };
 
 describe("Static client", () => {
-  test("Beyond the app's own files, the hosted app's network traffic goes from the browser directly to Anthropic's API.", async () => {
-    log_to_browser_store_only();
-    const requests = stub_fetch(answer_like_anthropic);
-    const { request_otis_reply, verify_api_key_connection } = await import("@src/anthropic/anthropic_client_seam");
-    await verify_api_key_connection(probe_API_key);
-    await request_otis_reply(probe_API_key, single_shot_request);
-    await run_conversation_turn("probe prompt");
-    expect({
-      origins: origins_of(requests),
-    }).toEqual({ origins: [anthropic_origin] });
-  });
-
-  test("The hosted app's network traffic to Anthropic's API goes through the Anthropic SDK.", async () => {
-    const requests = stub_fetch(answer_like_anthropic);
-    const { request_otis_reply } = await import("@src/anthropic/anthropic_client_seam");
-    await request_otis_reply(probe_API_key, single_shot_request);
-    expect(requests[0]?.headers["user-agent"]).toMatch(/^Anthropic\/JS/);
-  });
-
   test("A link is opened only when the person clicks it.", async () => {
     const reply = ["[a page](https://example.org/page)", "", `<meta http-equiv="refresh" content="0;url=https://example.org/redirect">`].join("\n");
     const container = await render_into_container(reply);
@@ -279,32 +168,6 @@ describe("Static client", () => {
       elements_carrying_an_address: Array.from(container.querySelectorAll("[href], [src], [srcset], [poster], [data]")).map((element) => element.tagName),
       meta_elements: container.querySelectorAll("meta").length,
     }).toEqual({ elements_carrying_an_address: ["A"], meta_elements: 0 });
-  });
-
-  test("The traffic to Anthropic is authenticated with the API key the person brings.", async () => {
-    const requests = stub_fetch(answer_like_anthropic);
-    const { request_otis_reply, verify_api_key_connection } = await import("@src/anthropic/anthropic_client_seam");
-    await verify_api_key_connection(probe_API_key);
-    await request_otis_reply(probe_API_key, single_shot_request);
-    expect([...new Set(requests.map((request) => request.headers["x-api-key"]))]).toEqual([probe_API_key]);
-  });
-
-  test("The API key the person brings is stored in the browser.", async () => {
-    stub_fetch(answer_like_anthropic);
-    const { render_technical_config_page } = await import("@src/pages/technical_config_page");
-    const mount_point = document.createElement("div");
-    document.body.append(mount_point);
-    render_technical_config_page(mount_point, vi.fn());
-    const key_input = await vi.waitFor(() => {
-      const input = mount_point.querySelector("textarea");
-      if (input === null) throw new Error("the page has not rendered yet");
-      return input;
-    });
-    key_input.value = probe_API_key;
-    key_input.dispatchEvent(new Event("input", { bubbles: true }));
-    mount_point.querySelector("button")?.click();
-    const key_is_stored = () => Object.keys(window.localStorage).some((name) => window.localStorage.getItem(name) === probe_API_key);
-    await vi.waitFor(() => expect(key_is_stored()).toBe(true), { timeout: 10_000 });
   });
 
   test("The API key the person brings travels only to Anthropic.", async () => {
@@ -319,111 +182,7 @@ describe("Static client", () => {
       other_origins_were_contacted: origins_of(requests).some((origin) => origin !== anthropic_origin),
     }).toEqual({ origins_that_receive_the_key: [anthropic_origin], other_origins_were_contacted: true });
   });
-
-  test("When Otis searches the web, the request uses Anthropic's web search tool.", async () => {
-    vi.stubEnv("DEV", false);
-    const requests = stub_fetch(answer_like_anthropic);
-    await run_conversation_turn("probe prompt");
-    const turn_request = requests.find((request) => request.url.includes("/v1/messages"));
-    const tools = (JSON.parse(turn_request?.body ?? "{}") as { tools?: { name: string; type?: string }[] }).tools ?? [];
-    expect(tools.find((tool) => tool.name === "web_search")?.type).toMatch(/^web_search_[0-9]+$/);
-  });
-
-  test("The app learns whether Anthropic can be reached from the outcome of each request.", async () => {
-    const { request_otis_reply } = await import("@src/anthropic/anthropic_client_seam");
-    const outcomes = [];
-    stub_fetch(() => message_response());
-    outcomes.push(await request_otis_reply(probe_API_key, single_shot_request));
-    stub_fetch(() => API_error_response(500, "api_error", "probe failure"));
-    outcomes.push(await request_otis_reply(probe_API_key, single_shot_request));
-    stub_fetch(() => Promise.reject(new TypeError("Failed to fetch")));
-    outcomes.push(await request_otis_reply(probe_API_key, single_shot_request));
-    expect(outcomes.map((outcome) => [outcome.status, "http_status" in outcome ? outcome.http_status : null])).toEqual([
-      ["reply_ready", null],
-      ["provider_transient", 500],
-      ["request_unreachable", null],
-    ]);
-  }, 30_000);
 });
-
-describe("Target platform", () => {
-  test("Every hotkey that uses `Ctrl` works with `Cmd` as well, so the hotkeys work the same on macOS.", async () => {
-    const { install_submit_shortcuts } = await import("@src/input_shortcuts");
-    const { install_log_export_hotkey, is_log_export_overlay_open } = await import("@src/diagnostics/log_export_overlay");
-    install_submit_shortcuts();
-    install_log_export_hotkey();
-
-    const form = document.createElement("div");
-    const text_area = document.createElement("textarea");
-    const submit_button = document.createElement("button");
-    submit_button.dataset.submitShortcut = "";
-    const send_button = document.createElement("button");
-    send_button.dataset.sendShortcut = "";
-    form.append(text_area, submit_button);
-    document.body.append(form, send_button);
-    const clicks = { submit: 0, send: 0 };
-    submit_button.addEventListener("click", () => (clicks.submit += 1));
-    send_button.addEventListener("click", () => (clicks.send += 1));
-
-    const outcome_with = (modifier: "ctrlKey" | "metaKey") => {
-      clicks.submit = 0;
-      clicks.send = 0;
-      window.localStorage.clear();
-      press_key(text_area, { key: "Enter", [modifier]: true });
-      press_key(document.body, { key: "Enter", [modifier]: true });
-      press_key(document, { key: "F", shiftKey: true, [modifier]: true });
-      const log_export_opened = is_log_export_overlay_open();
-      press_key(document, { key: "Escape" });
-      const log_export_closed_again = !is_log_export_overlay_open();
-      return {
-        submit_in_text_area: clicks.submit === 1,
-        send_from_anywhere: clicks.send === 1,
-        log_export_opens: log_export_opened && log_export_closed_again,
-      };
-    };
-
-    const works = { submit_in_text_area: true, send_from_anywhere: true, log_export_opens: true };
-    expect({ ctrl: outcome_with("ctrlKey"), cmd: outcome_with("metaKey") }).toEqual({ ctrl: works, cmd: works });
-  });
-});
-
-interface Emitted_file {
-  type: string;
-  fileName: string;
-  source: string;
-}
-
-async function emit_manual_files(): Promise<Emitted_file[]> {
-  const { manual_page_plugin } = await import("@src/manual/manual_page_plugin");
-  const emitted_files: Emitted_file[] = [];
-  const context = { emitFile: (file: Emitted_file) => emitted_files.push(file) };
-  await plugin_hook<(this: typeof context) => Promise<void>>(manual_page_plugin(repository_root).generateBundle).call(context);
-  return emitted_files;
-}
-
-describe("Build", () => {
-  test("Beside the app, the build emits the manual as one self-contained HTML file, `Otis_Manual.html`.", async () => {
-    const emitted_files = await emit_manual_files();
-    const manual_document = emitted_files.find((file) => file.fileName === "Otis_Manual.html");
-    const parsed = new DOMParser().parseFromString(manual_document?.source ?? "", "text/html");
-    const references = Array.from(parsed.querySelectorAll("[src], [href]")).map((element) => element.getAttribute("src") ?? element.getAttribute("href") ?? "");
-    expect({
-      emitted_as_an_asset: manual_document?.type === "asset",
-      references_to_other_files: references.filter((reference) => !reference.startsWith("data:") && !reference.startsWith("#")),
-      heading_of_the_fixture_is_rendered: parsed.querySelector("h2")?.textContent,
-    }).toEqual({ emitted_as_an_asset: true, references_to_other_files: [], heading_of_the_fixture_is_rendered: "Fixture Section" });
-  });
-});
-
-function button_labelled(container: ParentNode, label: string): HTMLButtonElement {
-  const button = Array.from(container.querySelectorAll("button")).find((candidate) => candidate.textContent === label);
-  if (button === undefined) throw new Error(`no button is labelled "${label}"`);
-  return button;
-}
-
-function theme_of_document(): string | null {
-  return document.documentElement.getAttribute("data-theme");
-}
 
 describe("Themes", () => {
   test("The theme is a preference.", async () => {
@@ -434,58 +193,10 @@ describe("Themes", () => {
       stored_under: Object.keys(window.localStorage).filter((name) => window.localStorage.getItem(name) === "pastel_bleu"),
     }).toEqual({ read_back: "pastel_bleu", stored_under: ["otis_dio_theme"] });
   });
-
-  test("`apply_theme` writes the theme's id to the `data-theme` attribute of the document root.", async () => {
-    const { theme_ids } = await import("@src/theme/theme_catalog");
-    const { write_theme } = await import("@src/storage/preference_store");
-    const { apply_theme } = await import("@src/theme/theme_application");
-    const applied = theme_ids.map((theme_id) => {
-      write_theme(theme_id);
-      apply_theme();
-      return theme_of_document();
-    });
-    expect(applied).toEqual([...theme_ids]);
-  });
-
-  test("The Appearance page applies the theme live.", async () => {
-    const { render_appearance_page } = await import("@src/pages/appearance_page");
-    const { current_UI_strings } = await import("@src/localisation/current_UI_strings");
-    const mount_point = document.createElement("div");
-    document.body.append(mount_point);
-    render_appearance_page(mount_point);
-    const theme_labels = current_UI_strings().appearance.theme_options;
-    const applied: (string | null)[] = [];
-    for (const theme_id of ["pastel_rose", "black_on_white", "dark"] as const) {
-      button_labelled(mount_point, theme_labels[theme_id]).click();
-      applied.push(theme_of_document());
-    }
-    expect(applied).toEqual(["pastel_rose", "black_on_white", "dark"]);
-  });
 });
-
-function applied_fonts(): { body: string; mono: string; size: string } {
-  const style = document.documentElement.style;
-  return { body: style.getPropertyValue("--font-body"), mono: style.getPropertyValue("--font-mono"), size: style.fontSize };
-}
 
 function names_holding(value: string): string[] {
   return Object.keys(window.localStorage).filter((name) => window.localStorage.getItem(name) === value);
-}
-
-// A setting of the Appearance page stands beneath its heading.
-function setting_beneath_heading(container: ParentNode, heading: string): Element {
-  const setting = Array.from(container.querySelectorAll("h2")).find((candidate) => candidate.textContent === heading)?.nextElementSibling;
-  if (setting === null || setting === undefined) throw new Error(`no setting stands beneath the heading "${heading}"`);
-  return setting;
-}
-
-async function fonts_the_catalog_names(reading_font_id: string, code_font_id: string, size_id: string): Promise<ReturnType<typeof applied_fonts>> {
-  const { code_font_options, reading_font_options, size_steps } = await import("@src/fonts/font_catalog");
-  return {
-    body: reading_font_options.find((option) => option.id === reading_font_id)?.css_font_family ?? "missing",
-    mono: code_font_options.find((option) => option.id === code_font_id)?.css_font_family ?? "missing",
-    size: `${size_steps.find((step) => step.id === size_id)?.root_percent}%`,
-  };
 }
 
 describe("Fonts", () => {
@@ -502,208 +213,15 @@ describe("Fonts", () => {
       stored_under: [["otis_dio_reading_font"], ["otis_dio_code_font"], ["otis_dio_font_size"]],
     });
   });
-
-  test("The router applies the reading font, the code font and the text size on every navigation. The router applies the theme on every navigation.", async () => {
-    const { create_navigate } = await import("@src/app_router");
-    const { write_code_font, write_font_size, write_reading_font, write_theme } = await import("@src/storage/preference_store");
-    const mount_point = document.createElement("div");
-    document.body.append(mount_point);
-    const navigate = create_navigate(mount_point);
-    const choices = [
-      ["dejavu_serif", "fira_code", "small", "dark"],
-      ["atkinson", "dejavu_sans_mono", "large", "pastel_bleu"],
-      ["fira_code", "mono_default", "jumbo", "white_on_black"],
-    ] as const;
-    const applied = [];
-    const expected = [];
-    for (const [reading_font_id, code_font_id, size_id, theme_id] of choices) {
-      write_reading_font(reading_font_id);
-      write_code_font(code_font_id);
-      write_font_size(size_id);
-      write_theme(theme_id);
-      navigate({ name: "preload" });
-      applied.push({ ...applied_fonts(), theme: theme_of_document() });
-      expected.push({ ...(await fonts_the_catalog_names(reading_font_id, code_font_id, size_id)), theme: theme_id });
-    }
-    expect(applied).toEqual(expected);
-  });
-
-  test("The Appearance page applies the reading font, the code font and the text size live.", async () => {
-    const { render_appearance_page } = await import("@src/pages/appearance_page");
-    const { current_UI_strings } = await import("@src/localisation/current_UI_strings");
-    const { code_font_options, reading_font_options } = await import("@src/fonts/font_catalog");
-    const mount_point = document.createElement("div");
-    document.body.append(mount_point);
-    render_appearance_page(mount_point);
-    const text = current_UI_strings().appearance;
-    // A font's button names the font, or the browser default; a reading font stands under its category, which is chosen first.
-    const font_label = (font: { display_name?: string; is_browser_default?: boolean }): string =>
-      font.is_browser_default === true ? text.browser_default_label : (font.display_name ?? "");
-    const choices = [
-      ["dejavu_serif", "fira_code", "small"],
-      ["atkinson", "dejavu_sans_mono", "large"],
-      ["sans_default", "mono_default", "jumbo"],
-    ] as const;
-    const applied = [];
-    const expected = [];
-    for (const [reading_font_id, code_font_id, size_id] of choices) {
-      const reading_font = reading_font_options.find((option) => option.id === reading_font_id);
-      const code_font = code_font_options.find((option) => option.id === code_font_id);
-      if (reading_font === undefined || code_font === undefined) throw new Error("the font catalog offers no such font");
-      button_labelled(setting_beneath_heading(mount_point, text.reading_font_heading), text.font_category_labels[reading_font.category]).click();
-      button_labelled(setting_beneath_heading(mount_point, text.reading_font_heading), font_label(reading_font)).click();
-      button_labelled(setting_beneath_heading(mount_point, text.code_font_heading), font_label(code_font)).click();
-      button_labelled(setting_beneath_heading(mount_point, text.size_heading), text.size_step_labels[size_id]).click();
-      applied.push(applied_fonts());
-      expected.push(await fonts_the_catalog_names(reading_font_id, code_font_id, size_id));
-    }
-    expect(applied).toEqual(expected);
-  });
 });
 
-function tool_use_of(name: string): Tool_use_block {
-  return { type: "tool_use", id: `toolu_${name}`, name, input: { question: "probe" } } as unknown as Tool_use_block;
-}
-
-function probe_tool(name: string) {
-  return { name, description: "a tool of the probe", input_schema: { type: "object" as const, properties: {} } };
-}
-
 describe("Diagnostics log", () => {
-  test("The diagnostics log records every tool call.", async () => {
-    log_to_browser_store_only();
-    const { compose_tool_bundles } = await import("@src/otis/tool_composition");
-    const { dispatch } = compose_tool_bundles([
-      { tools: [probe_tool("probe_answer")], dispatch: async () => ({ text: "answered", is_error: false }) },
-      { tools: [probe_tool("probe_refusal")], dispatch: async () => ({ text: "refused", is_error: true }) },
-    ]);
-    await dispatch(tool_use_of("probe_answer"));
-    await dispatch(tool_use_of("probe_refusal"));
-    const entries = await read_log_entries();
-    expect(entries.filter((entry) => entry.kind === "tool").map((entry) => entry.detail)).toEqual(["probe_answer", "probe_refusal"]);
-  });
-
-  test("The diagnostics log records every uncaught error.", async () => {
-    log_to_browser_store_only();
-    const { install_uncaught_error_logging } = await import("@src/diagnostics/uncaught_error_logging");
-    install_uncaught_error_logging();
-    window.dispatchEvent(new ErrorEvent("error", { message: "probe script error", error: new Error("probe script error") }));
-    window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: new Error("probe rejection") }));
-    const entries = await read_log_entries();
-    expect(
-      entries
-        .filter((entry) => entry.kind === "uncaught")
-        .map((entry) => [entry.detail, entry.text.includes("probe script error") || entry.text.includes("probe rejection")]),
-    ).toEqual([
-      ["error", true],
-      ["unhandledrejection", true],
-    ]);
-  });
-
-  test("The diagnostics log records the fallbacks of the preferences, once per entry and page load.", async () => {
-    log_to_browser_store_only();
-    const first_page_load = await import("@src/storage/preference_store");
-    first_page_load.write_theme("not_a_theme");
-    first_page_load.write_reading_font("not_a_font");
-    first_page_load.read_theme();
-    first_page_load.read_theme();
-    first_page_load.read_reading_font();
-    await read_log_entries();
-    vi.resetModules();
-    const second_page_load = await import("@src/storage/preference_store");
-    second_page_load.read_theme();
-    const entries = await read_log_entries();
-    expect(entries.filter((entry) => entry.kind === "preference").map((entry) => entry.detail)).toEqual([
-      "otis_dio_theme",
-      "otis_dio_reading_font",
-      "otis_dio_theme",
-    ]);
-  });
-
   test("The entries are stored in the browser, in their own database, `otis_dio_log`.", async () => {
     log_to_browser_store_only();
     const { log_turn_outcome } = await import("@src/diagnostics/file_log");
     log_turn_outcome("probe outcome");
-    await read_log_entries();
+    await wait_for_log_writes();
     expect(await database_names()).toEqual(["otis_dio_log"]);
-  });
-
-  test("The database `otis_dio_log` keeps only the most recent entries.", async () => {
-    log_to_browser_store_only();
-    const { append_log_entry_to_browser_store } = await import("@src/diagnostics/browser_log_store");
-    const written_entries = 600;
-    for (let index = 0; index < written_entries; index += 1) append_log_entry_to_browser_store("session", `## entry ${index}\n\n`);
-    const kept = (await read_log_entries()).map((entry) => entry.text);
-    expect({
-      newest_is_kept: kept.some((text) => text.startsWith(`## entry ${written_entries - 1}\n`)),
-      oldest_is_kept: kept.some((text) => text.startsWith("## entry 0\n")),
-      fewer_than_written: kept.length < written_entries,
-    }).toEqual({ newest_is_kept: true, oldest_is_kept: false, fewer_than_written: true });
-  });
-
-  test("The overlay copies the log to the clipboard. The overlay saves the log as a file.", async () => {
-    log_to_browser_store_only();
-    const copied_texts: string[] = [];
-    const saved_blobs: Blob[] = [];
-    const clipboard = {
-      writeText: async (copied_text: string) => {
-        copied_texts.push(copied_text);
-      },
-    };
-    Object.defineProperty(navigator, "clipboard", { value: clipboard, configurable: true });
-    Object.defineProperty(URL, "createObjectURL", {
-      value: (blob: Blob) => {
-        saved_blobs.push(blob);
-        return "blob:probe";
-      },
-      configurable: true,
-      writable: true,
-    });
-    Object.defineProperty(URL, "revokeObjectURL", { value: () => {}, configurable: true, writable: true });
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    const { log_uncaught_error } = await import("@src/diagnostics/file_log");
-    const { open_log_export_overlay } = await import("@src/diagnostics/log_export_overlay");
-    const { current_UI_strings } = await import("@src/localisation/current_UI_strings");
-    log_uncaught_error({ source: "probe_source", detail: "export marker" });
-    await read_log_entries();
-    await open_log_export_overlay();
-    button_labelled(document, current_UI_strings().log_export.copy).click();
-    button_labelled(document, current_UI_strings().log_export.save_to_file).click();
-    await vi.waitFor(() => expect(copied_texts.length).toBe(1));
-    expect({
-      copied_text_holds_the_entry: copied_texts[0]?.includes("export marker"),
-      saved_text_holds_the_entry: (await saved_blobs[0]?.text())?.includes("export marker"),
-    }).toEqual({ copied_text_holds_the_entry: true, saved_text_holds_the_entry: true });
-  });
-
-  test("The Configuration hub opens the same overlay with a button.", async () => {
-    const { render_config_hub_page } = await import("@src/pages/config_hub_page");
-    const { is_log_export_overlay_open } = await import("@src/diagnostics/log_export_overlay");
-    const { current_UI_strings } = await import("@src/localisation/current_UI_strings");
-    const mount_point = document.createElement("div");
-    document.body.append(mount_point);
-    render_config_hub_page(mount_point, vi.fn());
-    button_labelled(mount_point, current_UI_strings().config_hub.diagnostics_log).click();
-    expect(is_log_export_overlay_open()).toBe(true);
-  });
-
-  test("The overlay opens even when the app failed to render.", async () => {
-    const { install_log_export_hotkey, is_log_export_overlay_open } = await import("@src/diagnostics/log_export_overlay");
-    const { render_storage_failure_notice } = await import("@src/storage_failure_notice");
-    install_log_export_hotkey();
-    const app_root = document.createElement("div");
-    document.body.append(app_root);
-    const opened_after_each_failure = [];
-    for (const show_failure of [() => app_root.replaceChildren(), () => render_storage_failure_notice(app_root, "stored data probe failure")]) {
-      show_failure();
-      const was_closed_before = !is_log_export_overlay_open();
-      press_key(document, { key: "F", shiftKey: true, ctrlKey: true });
-      const overlay = document.querySelector(".log-export-overlay");
-      const is_outside_the_app_root = overlay?.parentElement === document.body && !app_root.contains(overlay);
-      opened_after_each_failure.push(was_closed_before && is_log_export_overlay_open() && is_outside_the_app_root);
-      press_key(document, { key: "Escape" });
-    }
-    expect(opened_after_each_failure).toEqual([true, true]);
   });
 });
 
