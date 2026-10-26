@@ -6,7 +6,7 @@ import type { Named_tool_union, Output_config, Thinking_block_binding, Thinking_
  * The Sonnet/Opus/Fable tier: carries online tools (web_search / web_fetch). Any call that needs
  * online tools takes this type, so a Haiku-plus-online request cannot be expressed.
  */
-export type Online_model_id = "claude-sonnet-5" | "claude-opus-5" | "claude-fable-5-1";
+export type Online_model_id = "claude-sonnet-5-5" | "claude-opus-5-5" | "claude-fable-5-1";
 
 /** Haiku: the thinking-time side-calls and the sort proposal. No online tools. */
 export type Auxiliary_model_id = "claude-haiku-4-5-20251001";
@@ -18,7 +18,7 @@ export type Model_id = Online_model_id | Auxiliary_model_id;
  *
  * A new conversation copies the default settings and runs on its own model from then on, every request inside its turns included (conversation_turn.ts). Meet-Otis and the connection test run on the default. auxiliary_model runs the thinking-time side-calls and the sort proposal: Haiku throughout, never selectable.
  */
-export const otis_model: Online_model_id = "claude-opus-5";
+export const otis_model: Online_model_id = "claude-opus-5-5";
 export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5-20251001";
 
 /**
@@ -36,8 +36,8 @@ export const otis_model_max_tokens = 16_000;
  * the reverse, that every member is listed, is on whoever extends the union.
  */
 export const selectable_otis_model_ids: readonly Online_model_id[] = [
-  "claude-sonnet-5",
-  "claude-opus-5",
+  "claude-sonnet-5-5",
+  "claude-opus-5-5",
   "claude-fable-5-1",
 ];
 
@@ -47,8 +47,8 @@ export const selectable_otis_model_ids: readonly Online_model_id[] = [
  * Keyed by the whole Online_model_id union, so a model added to the union without its window fails the typecheck.
  */
 export const context_window_tokens_by_otis_model: Readonly<Record<Online_model_id, number>> = {
-  "claude-sonnet-5": 1_000_000,
-  "claude-opus-5": 1_000_000,
+  "claude-sonnet-5-5": 1_000_000,
+  "claude-opus-5-5": 1_000_000,
   "claude-fable-5-1": 1_000_000,
 };
 
