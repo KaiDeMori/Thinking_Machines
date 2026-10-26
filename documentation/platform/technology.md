@@ -82,4 +82,3 @@ The tests run on Vitest, configured in the `test` block of `vite.config.ts`, in 
 
 A test file that needs a database imports `fake-indexeddb/auto` at its top, which provides IndexedDB inside jsdom.
 
-Test files: one per subject document of `documentation/`, `tests/<folder>/<document>.test.ts`, beside the behaviours file `tests/<folder>/<document>.behaviours.md` that lists, in the document's words, the behaviours the test file asserts. The files under `tests/platform/` exist.
