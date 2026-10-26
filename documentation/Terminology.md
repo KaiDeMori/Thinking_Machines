@@ -94,7 +94,7 @@ Four words the interface uses for what the files call by other names, decided wi
 - **Shelf** — a conversation category. A shelved conversation stands on a shelf under the shelf's name; a conversation without a category has no shelf yet. The files say "category" and "unsorted".
 - **Shelve** — to give a conversation its title, its summary and its shelf in one act, through the button on the Conversation page. The files say "taxonomize", and the identifiers carry the older word "sort".
 - **Page** — one turn of a conversation as the Conversation page shows it: a prompt and its reply, one at a time, with the page selector paging through them. The files say "turn", a word that misleads a person here.
-- **Star** — the person's bookmark on a page: one star per turn, in one of the star colours, `star` on the stored turn, written by `set_turn_star`. The person's alone; Otis sees nothing of it. The hotkey, the picker and where the star shows are not built yet.
+- **Pagemark** — the person's bookmark on a page: a glyph, one of the pagemark glyphs, a colour, one of the pagemark colours, and an optional label of one line, on one page of one conversation. The person's alone; Otis sees nothing of it. The dialog that sets one and the page selector that shows one are in the controls gallery; the store, the shortcut and the list page are not built.
 
 ## Sort
 

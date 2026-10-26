@@ -46,13 +46,7 @@ export interface Stored_turn {
   request_tokens?: number;
   // The cache TTL the turn's request was sent with, the length of the cache entry it wrote or refreshed. Read by the cache clock (read_last_send). Absent on a turn sent without caching, and on a turn stored before the field existed.
   cache_TTL?: Cache_TTL;
-  // The person's bookmark on this page: one star, in one of the star colours, or none. The person's alone; Otis sees nothing of it. Written by set_turn_star.
-  star?: Star_colour;
 }
-
-// The colours a star can have, yellow first as the default the picker starts on.
-export const star_colours = ["yellow", "red", "green", "blue", "purple", "grey"] as const;
-export type Star_colour = (typeof star_colours)[number];
 
 // The values a conversation runs with, chosen while it has no turns and fixed from the first turn on.
 export interface Conversation_settings {
@@ -94,10 +88,6 @@ export const validate_stored_turn: Record_validator<Stored_turn> = (value, field
     record.cache_TTL === undefined
       ? undefined
       : expect_one_of(record.cache_TTL, cache_TTLs, join_field_path(field_path_prefix, "cache_TTL"));
-  const star =
-    record.star === undefined
-      ? undefined
-      : expect_one_of(record.star, star_colours, join_field_path(field_path_prefix, "star"));
   return {
     turn_id: expect_non_empty_string(record.turn_id, join_field_path(field_path_prefix, "turn_id")),
     intent_id: expect_non_empty_string(record.intent_id, join_field_path(field_path_prefix, "intent_id")),
@@ -109,7 +99,6 @@ export const validate_stored_turn: Record_validator<Stored_turn> = (value, field
     // Added only when the stored turn carries it, for the reason validate_stored_conversation gives for its optional fields.
     ...(request_tokens === undefined ? {} : { request_tokens }),
     ...(cache_TTL === undefined ? {} : { cache_TTL }),
-    ...(star === undefined ? {} : { star }),
   };
 };
 
@@ -252,16 +241,6 @@ export async function read_active_conversation(): Promise<Stored_conversation | 
 export async function update_conversation_intent(conversation_id: string, intent_id: string): Promise<void> {
   await mutate_conversation(conversation_id, "update_conversation_intent", (conversation) => {
     conversation.intent_id = intent_id;
-    return "changed";
-  });
-}
-
-// The person's star on a page: a colour sets it, null takes it away. One star per turn, so setting replaces.
-export async function set_turn_star(conversation_id: string, turn_id: string, star: Star_colour | null): Promise<void> {
-  await mutate_conversation(conversation_id, "set_turn_star", (conversation) => {
-    const turn = find_turn(conversation, turn_id, "set_turn_star");
-    if (star === null) delete turn.star;
-    else turn.star = star;
     return "changed";
   });
 }
