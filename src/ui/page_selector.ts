@@ -1,3 +1,4 @@
+import "../styles/page_selector.css";
 import next_page_icon from "../../assets/icons/next_page.svg?raw";
 import previous_page_icon from "../../assets/icons/previous_page.svg?raw";
 import { create_dropdown, type Dropdown_entry } from "./dropdown";

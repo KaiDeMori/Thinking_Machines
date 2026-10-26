@@ -29,32 +29,6 @@
   gap: var(--space-xs);
 }
 
-.page-selector {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-xs);
-}
-
-.page-selector[hidden] {
-  display: none;
-}
-
-.page-selector-arrows {
-  display: flex;
-  gap: var(--space-xs);
-}
-
-.page-selector-arrows button {
-  flex: 1;
-}
-
-.page-selector .dropdown,
-.page-selector .dropdown-button {
-  width: 100%;
-}
-
-
 .fixed-actions-top-right {
   top: var(--space-md);
   right: var(--space-md);
@@ -122,11 +96,6 @@
   width: auto;
 }
 
-/* The page arrows, the artist's wish: quiet in the soft ink, so the library above them stays the landmark. */
-.page-selector-arrows button {
-  color: var(--color-ink-soft);
-}
-
 /* A toggle stacks both of its labels in one cell, so it keeps the width of the wider one. */
 .fixed-action-toggle {
   display: grid;
@@ -147,27 +116,6 @@
   .fixed-actions-bottom-left .fixed-action-toggle {
     display: none;
   }
-}
-
-.page-selector .dropdown-label,
-.page-selector .dropdown-entry-label {
-  font-family: var(--font-mono);
-}
-
-.page-selector .dropdown-mark {
-  width: 1.25em;
-}
-
-.page-selector .dropdown-list {
-  padding-left: 0;
-  padding-right: 0;
-}
-
-.page-selector .dropdown-entry {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  padding-left: var(--space-md);
 }
 
 .fixed-actions .fixed-action-forward-step,
