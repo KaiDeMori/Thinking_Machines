@@ -15,7 +15,8 @@ import { create_turn_prompt } from "../pages/turn_prompt";
 import type { Stored_conversation } from "../storage/conversation_store";
 import { default_theme_id, theme_ids } from "../theme/theme_catalog";
 import { fill_glyph_button, fixed_action_slot } from "../ui/fixed_actions";
-import { create_page_selector } from "../ui/page_selector";
+import { create_page_selector, type Page_pagemark } from "../ui/page_selector";
+import { pagemark_looks } from "../ui/pagemark";
 import { build_visual_representation_scene_image } from "../visual_representation/visual_representation_scene_image";
 
 /**
@@ -71,13 +72,18 @@ function corner_button(label: string, icon?: string): HTMLButtonElement {
 }
 fixed_action_slot("top_left").append(corner_button(text.common.home, library_icon));
 const page_count = 123;
+// Two pagemarked pages, the page in view among them, so the corner shows a pagemark behind the number.
+const pagemarks = new Map<number, Page_pagemark>([
+  [7, { look: pagemark_looks[0]!, label: "the table" }],
+  [42, { look: pagemark_looks[2]! }],
+]);
 const page_selector = create_page_selector({
   title: text.conversation.page_selector_title,
   previous_title: text.conversation.previous_page,
   next_title: text.conversation.next_page,
-  on_select: (page) => page_selector.render(page, page_count),
+  on_select: (page) => page_selector.render(page, page_count, pagemarks),
 });
-page_selector.render(7, page_count);
+page_selector.render(7, page_count, pagemarks);
 page_selector.set_visible(true);
 fixed_action_slot("top_left").append(page_selector.element);
 // The mock conversation has no shelf yet, so the shelve button shows the unplaced book; a click swaps it, so both states can be seen.

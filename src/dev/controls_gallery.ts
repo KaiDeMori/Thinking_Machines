@@ -14,7 +14,9 @@ import { create_prompt_box } from "../pages/prompt_box";
 import { default_theme_id, theme_ids } from "../theme/theme_catalog";
 import { create_dropdown } from "../ui/dropdown";
 import { fill_glyph_button } from "../ui/fixed_actions";
-import { create_page_selector } from "../ui/page_selector";
+import { create_page_selector, type Page_pagemark } from "../ui/page_selector";
+import { pagemark_looks, render_pagemark } from "../ui/pagemark";
+import { build_pagemark_dialog_card, open_pagemark_dialog, type Pagemark_dialog_text } from "../ui/pagemark_dialog";
 
 /**
  * The controls gallery, a dev page: the small controls of the app, each in every theme, with expert
@@ -106,6 +108,59 @@ for (const page_count of [1, 2, 12, 110]) {
   holder.append(selector.element);
   page_selector_row.append(holder);
 }
+
+// The pagemarks, every look in the row's order: at the text's size, labeled, and at the dialog's size.
+const pagemark_row = section("Pagemarks");
+for (const look of pagemark_looks) pagemark_row.append(render_pagemark(look, `${look.colour}, with a label`));
+const large_pagemarks = document.createElement("div");
+large_pagemarks.style.fontSize = "1.5em";
+large_pagemarks.append(...pagemark_looks.map((look) => render_pagemark(look)));
+pagemark_row.append(large_pagemarks);
+
+// The pagemark dialog: its card in the page flow, settling into the line beside it, and the modal from a button.
+const pagemark_text: Pagemark_dialog_text = {
+  heading: "Pagemark this page",
+  look_title: (look) => `${look.colour} ${look.glyph}`,
+  label_placeholder: "A label, or Enter for none",
+};
+const pagemark_dialog_row = section("Pagemark dialog");
+const dialog_outcome = document.createElement("p");
+dialog_outcome.textContent = "nothing chosen yet";
+const show_choice = (choice: { look: (typeof pagemark_looks)[number]; label?: string } | null) => {
+  if (!choice) {
+    dialog_outcome.textContent = "closed without a pagemark";
+    return;
+  }
+  dialog_outcome.replaceChildren(render_pagemark(choice.look, choice.label), ` ${choice.label ?? "unlabeled"}`);
+};
+const card_holder = document.createElement("div");
+card_holder.className = "pagemark-dialog";
+card_holder.append(build_pagemark_dialog_card(pagemark_text, show_choice).card);
+const open_dialog_button = document.createElement("button");
+open_dialog_button.type = "button";
+open_dialog_button.textContent = "Open as a modal";
+open_dialog_button.addEventListener("click", async () => show_choice(await open_pagemark_dialog(pagemark_text)));
+pagemark_dialog_row.append(card_holder, open_dialog_button, dialog_outcome);
+
+// The page selector with pagemarks on two pages, the page in view among them, driving itself.
+const pagemarked_row = section("Page selector with pagemarks");
+const pagemarked_pages = 12;
+const pagemarks = new Map<number, Page_pagemark>([
+  [3, { look: pagemark_looks[0]! }],
+  [7, { look: pagemark_looks[1]!, label: "the table" }],
+]);
+const pagemarked_holder = document.createElement("div");
+pagemarked_holder.className = "fixed-actions gallery-static";
+const pagemarked_selector = create_page_selector({
+  title: `${pagemarked_pages} pages, two pagemarked`,
+  previous_title: "Previous page",
+  next_title: "Next page",
+  on_select: (page) => pagemarked_selector.render(page, pagemarked_pages, pagemarks),
+});
+pagemarked_selector.render(7, pagemarked_pages, pagemarks);
+pagemarked_selector.set_visible(true);
+pagemarked_holder.append(pagemarked_selector.element);
+pagemarked_row.append(pagemarked_holder);
 
 // The prompt box as the Conversation start page composes it, without a session: the cache switch, the reserved room, the model control.
 const prompt_box_row = section("Prompt box");

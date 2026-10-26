@@ -2,17 +2,24 @@ import next_page_icon from "../../assets/icons/next_page.svg?raw";
 import previous_page_icon from "../../assets/icons/previous_page.svg?raw";
 import { create_dropdown, type Dropdown_entry } from "./dropdown";
 import { fill_glyph_button } from "./fixed_actions";
+import { render_pagemark, type Pagemark_look } from "./pagemark";
+
+export interface Page_pagemark {
+  look: Pagemark_look;
+  label?: string;
+}
 
 /**
  * The page selector, a fixed action in the bottom-right corner of the Conversation page: the
  * previous page, a dropdown with every page's number, and the next page. It pages through the
- * complete turns from anywhere in the chat. The page drives it: `render` tells it the page in view
- * and the number of pages, `set_visible` follows the waiting state, and `on_select` asks for a page.
+ * complete turns from anywhere in the chat. The page drives it: `render` tells it the page in view,
+ * the number of pages and the pagemarks by page, `set_visible` follows the waiting state, and
+ * `on_select` asks for a page. A pagemarked page shows its pagemark behind its number.
  */
 export interface Page_selector {
   element: HTMLElement;
   // The page is counted from 1. A page count of 0 leaves the dropdown empty.
-  render(page: number, page_count: number): void;
+  render(page: number, page_count: number, pagemarks?: ReadonlyMap<number, Page_pagemark>): void;
   set_visible(visible: boolean): void;
 }
 
@@ -44,7 +51,6 @@ export function create_page_selector(config: {
 
   let current_page = 0;
   let page_count = 0;
-  let entries: Dropdown_entry[] = [];
 
   previous_button.addEventListener("click", () => {
     if (current_page > 1) config.on_select(current_page - 1);
@@ -53,13 +59,15 @@ export function create_page_selector(config: {
     if (current_page < page_count) config.on_select(current_page + 1);
   });
 
-  function render(page: number, next_page_count: number): void {
-    if (next_page_count !== page_count) {
-      entries = Array.from({ length: next_page_count }, (_, index) => ({
+  function render(page: number, next_page_count: number, pagemarks: ReadonlyMap<number, Page_pagemark> = new Map()): void {
+    const entries: Dropdown_entry[] = Array.from({ length: next_page_count }, (_, index) => {
+      const pagemark = pagemarks.get(index + 1);
+      return {
         value: String(index + 1),
         label: String(index + 1),
-      }));
-    }
+        ...(pagemark ? { mark: () => render_pagemark(pagemark.look, pagemark.label) } : {}),
+      };
+    });
     page_count = next_page_count;
     current_page = page_count === 0 ? 0 : page;
     dropdown.render(entries, String(current_page));
