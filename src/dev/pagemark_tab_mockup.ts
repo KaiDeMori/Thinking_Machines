@@ -22,8 +22,8 @@ apply_font();
 document.documentElement.dataset.theme = default_theme_id;
 
 const controls = document.getElementById("mockup_controls");
-const app = document.getElementById("app");
-if (!controls || !app) throw new Error("The mock-up page is missing its mount points.");
+const mount = document.getElementById("pagemark_tab_mount");
+if (!controls || !mount) throw new Error("The mock-up page is missing its mount points.");
 
 for (const theme_id of theme_ids) {
   const theme_button = document.createElement("button");
@@ -198,4 +198,4 @@ const first = mock_conversations[0]!;
 show_page(first, first.pagemarks[0]!, entry_buttons[0]!);
 
 tab.append(list, page);
-app.append(tab);
+mount.append(tab);
