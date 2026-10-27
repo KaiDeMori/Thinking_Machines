@@ -4,8 +4,14 @@
   display: grid;
   grid-template-columns: 20rem minmax(0, 1fr);
   gap: var(--space-lg);
+  height: 100vh;
+  box-sizing: border-box;
+}
+
+.pagemark-tab-list,
+.pagemark-tab-page {
+  overflow-y: auto;
   padding: var(--space-lg);
-  min-height: 100vh;
   box-sizing: border-box;
 }
 
@@ -86,7 +92,7 @@
   width: auto;
 }
 
-.pagemark-tab-page {
+.pagemark-tab-page > * {
   max-width: var(--measure);
 }
 
@@ -106,5 +112,10 @@
 @media (max-width: 60rem) {
   .pagemark-tab {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .pagemark-tab-list {
+    max-height: 40vh;
   }
 }
