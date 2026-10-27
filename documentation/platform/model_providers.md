@@ -10,7 +10,7 @@ The constants `otis_model` and `auxiliary_model` are the first defaults, edited 
 
 Which models these are, and which reasoning effort the default starts with, is out of scope of the documentation: it changes quickly, is decided only by real-world testing, and the constants are the only truth.
 
-The default is edited on the Technical Configuration page, in the Model section, an expert element (`Terminology.md`, Expert) — absent from the manual, since the manual's own rule excludes models. A conversation's model is chosen in the prompt box, by the model control (`documentation/experience/application_flow.md`, The prompt box). Every call on the Otis model thinks adaptively, the fetch request of the custom `web_fetch` among them.
+The default is edited on the Technical Configuration page, in the Model section, an expert element (`Terminology.md`, Expert mode) — absent from the manual, since the manual's own rule excludes models. A conversation's model is chosen in the prompt box, by the model control (`documentation/experience/application_flow.md`, The prompt box). Every call on the Otis model thinks adaptively, the fetch request of the custom `web_fetch` among them.
 
 The model ids are a typed union rather than bare strings — `Online_model_id` for the tier that carries online tools, `Auxiliary_model_id` for the tier that does not — so a call that needs online tools cannot be handed a model that does not support them (see Server-side online tools).
 
