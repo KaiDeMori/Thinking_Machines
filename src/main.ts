@@ -26,6 +26,8 @@ import { install_storage_reset_console_helper } from "./dev/storage_reset_consol
 import { install_usage_report_console_helper } from "./dev/usage_report_console_helper";
 import { install_keep_warm_console_helper } from "./dev/keep_warm_console_helper";
 import { become_the_one_tab } from "./one_tab_lock";
+import { install_pagemark_tab_host } from "./pagemark_tab/pagemark_tab_host";
+import { install_pagemark_console_helper } from "./dev/pagemark_console_helper";
 
 const application_root = document.getElementById("app");
 
@@ -59,6 +61,7 @@ try {
     void load_custom_styles();
 
     const navigate = create_navigate(application_root);
+    install_pagemark_tab_host(navigate);
     const initial_route = await determine_initial_route();
     // A halt notice that replaced the mount point while the entry was decided stays on the screen.
     if (!storage_failure_notice_was_rendered() && !database_upgrade_notice_was_rendered()) navigate(initial_route);
@@ -82,4 +85,5 @@ if (import.meta.env.DEV) {
   install_usage_report_console_helper();
   install_keep_warm_console_helper();
   install_conversation_history_console_helper();
+  install_pagemark_console_helper();
 }

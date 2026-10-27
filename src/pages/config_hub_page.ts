@@ -4,6 +4,7 @@ import { open_log_export_overlay } from "../diagnostics/log_export_overlay";
 import { current_UI_strings } from "../localisation/current_UI_strings";
 import { read_expert } from "../storage/preference_store";
 import { toggle_expert } from "../ui/expert";
+import { open_pagemark_tab } from "../pagemark_tab/pagemark_tab_host";
 
 // The expert switch: while expert is off, the button opens a dialog with one sentence and two
 // buttons, and confirming turns expert on; while it is on, the button turns it off. Either way the
@@ -105,6 +106,11 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
   manual_link.rel = "noopener";
   manual_link.textContent = text.config_hub.manual;
 
+  const pagemark_tab_button = document.createElement("button");
+  pagemark_tab_button.type = "button";
+  pagemark_tab_button.textContent = text.config_hub.pagemark_tab;
+  pagemark_tab_button.addEventListener("click", () => open_pagemark_tab());
+
   const diagnostics_log_button = document.createElement("button");
   diagnostics_log_button.type = "button";
   diagnostics_log_button.textContent = text.config_hub.diagnostics_log;
@@ -122,6 +128,7 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
     usage_button,
     reread_intro_button,
     manual_link,
+    pagemark_tab_button,
     diagnostics_log_button,
     ...build_expert_switch(navigate),
   );

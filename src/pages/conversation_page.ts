@@ -47,12 +47,16 @@ type Waiting_state =
   | { kind: "ready" }
   | { kind: "failed"; failure: Conversation_turn_failure };
 
-export function render_conversation_page(mount_point: HTMLElement, navigate: Navigate): void {
+export function render_conversation_page(mount_point: HTMLElement, navigate: Navigate, requested_page?: number): void {
   mount_point.replaceChildren();
-  void initialize_conversation_page(mount_point, navigate);
+  void initialize_conversation_page(mount_point, navigate, requested_page);
 }
 
-async function initialize_conversation_page(mount_point: HTMLElement, navigate: Navigate): Promise<void> {
+async function initialize_conversation_page(
+  mount_point: HTMLElement,
+  navigate: Navigate,
+  requested_page?: number,
+): Promise<void> {
   const active_conversation = await read_active_conversation();
   if (!active_conversation) {
     navigate({ name: "home" });
@@ -191,7 +195,10 @@ async function initialize_conversation_page(mount_point: HTMLElement, navigate: 
   let tool_results_by_turn = await read_tool_results_for_turns(
     complete_turns.map((turn) => turn.turn_id),
   );
-  let viewing_index = complete_turns.length - 1;
+  let viewing_index =
+    requested_page === undefined
+      ? complete_turns.length - 1
+      : Math.min(Math.max(requested_page, 1), complete_turns.length) - 1;
 
   function activate_thinking_visual(visual: Thinking_visual): void {
     thinking_visual_overlay.activate(visual);

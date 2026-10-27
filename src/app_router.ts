@@ -46,7 +46,7 @@ export type Route =
   | { name: "what_otis_keeps" }
   | { name: "usage" }
   | { name: "conversation_start" }
-  | { name: "conversation" };
+  | { name: "conversation"; page?: number };
 
 export type Navigate = (route: Route) => void;
 
@@ -107,6 +107,6 @@ function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate
     case "conversation_start":
       return render_conversation_start_page(mount_point, navigate);
     case "conversation":
-      return render_conversation_page(mount_point, navigate);
+      return render_conversation_page(mount_point, navigate, route.page);
   }
 }

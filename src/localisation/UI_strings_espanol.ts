@@ -31,6 +31,7 @@ export const UI_strings_espanol = {
     what_otis_keeps: "Lo que Otis guarda",
     reread_intro: "Volver a leer la introducción",
     manual: "Manual",
+    pagemark_tab: "Marcapáginas",
     diagnostics_log: "Registro de diagnóstico",
     usage: "Usage",
     expert_on: "I'm an Otis expert",
@@ -244,6 +245,13 @@ export const UI_strings_espanol = {
   },
   one_tab: {
     open_in_another_tab: "Otis está abierto en otra pestaña.",
+  },
+  pagemark_tab: {
+    heading: "Marcapáginas",
+    nothing_yet: "Todavía no hay marcapáginas.",
+    open_in_otis: "Abrir esta página en Otis",
+    open_from_otis: "Cierra esta pestaña y abre los marcapáginas desde Otis.",
+    page: (page) => `página ${page}`,
   },
   update_notice: {
     page_heading: "Una nueva versión de Otis",

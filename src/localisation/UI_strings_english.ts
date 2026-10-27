@@ -31,6 +31,7 @@ export const UI_strings_english = {
     what_otis_keeps: "What Otis keeps",
     reread_intro: "Re-read the intro",
     manual: "Manual",
+    pagemark_tab: "Pagemarks",
     diagnostics_log: "Diagnostics log",
     usage: "Usage",
     expert_on: "I'm an Otis expert",
@@ -240,6 +241,13 @@ export const UI_strings_english = {
   },
   one_tab: {
     open_in_another_tab: "Otis is open in another tab.",
+  },
+  pagemark_tab: {
+    heading: "Pagemarks",
+    nothing_yet: "No pagemarks yet.",
+    open_in_otis: "Open this page in Otis",
+    open_from_otis: "Close this tab and open the pagemarks from Otis.",
+    page: (page) => `page ${page}`,
   },
   update_notice: {
     page_heading: "A new version of Otis",

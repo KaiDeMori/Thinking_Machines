@@ -26,6 +26,7 @@ export interface UI_strings {
     what_otis_keeps: string;
     reread_intro: string;
     manual: string;
+    pagemark_tab: string;
     diagnostics_log: string;
     usage: string;
     expert_on: string;
@@ -217,6 +218,13 @@ export interface UI_strings {
   };
   one_tab: {
     open_in_another_tab: string;
+  };
+  pagemark_tab: {
+    heading: string;
+    nothing_yet: string;
+    open_in_otis: string;
+    open_from_otis: string;
+    page: (page: number) => string;
   };
   update_notice: {
     page_heading: string;

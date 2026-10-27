@@ -15,6 +15,8 @@ export const custom_styles_store_name = "custom_styles";
 export const tool_results_store_name = "tool_results";
 export const tool_results_by_turn_index_name = "by_turn_id";
 export const usage_records_store_name = "usage_records";
+export const pagemarks_store_name = "pagemarks";
+export const pagemarks_by_conversation_index_name = "by_conversation_id";
 
 // The copy stores of the upgrade handler of database version 2, created by that handler and by nothing else: each holds every record of its own store, the conversations or the meetings, that the handler changed, as version 1 stored it, keyed as in its own store. Nothing in the app reads them; they are for a repair by hand. A database created at version 2 has none.
 export const conversations_of_version_1_store_name = "conversations_of_version_1";
@@ -229,6 +231,10 @@ function create_object_stores(database: IDBDatabase): void {
   if (!database.objectStoreNames.contains(usage_records_store_name)) {
     // Keyed by the browser in the order of appending, so a read of all records gives them in that order.
     database.createObjectStore(usage_records_store_name, { autoIncrement: true });
+  }
+  if (!database.objectStoreNames.contains(pagemarks_store_name)) {
+    const pagemarks = database.createObjectStore(pagemarks_store_name, { keyPath: ["conversation_id", "turn_id"] });
+    pagemarks.createIndex(pagemarks_by_conversation_index_name, "conversation_id");
   }
 }
 

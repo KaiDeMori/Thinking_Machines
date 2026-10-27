@@ -38,6 +38,7 @@ import {
 import { put_tool_results_step, to_stored_tool_results } from "@src/storage/tool_result_store";
 import { save_unsent_prompt } from "@src/storage/unsent_prompt_store";
 import { append_usage_record } from "@src/storage/usage_records_store";
+import { set_pagemark } from "@src/storage/pagemark_store";
 
 import {
   local_storage_entries,
@@ -84,6 +85,17 @@ const small_value_writers: Value_writer[] = [
 
 const other_value_writers: Value_writer[] = [
   { name: "usage record", write: () => append_usage_record(sample_usage_record) },
+  {
+    name: "pagemark",
+    write: () =>
+      set_pagemark({
+        conversation_id: "conversation_one",
+        turn_id: "turn_one",
+        glyph: "star",
+        colour: "yellow",
+        created_at: sample_timestamp,
+      }),
+  },
   {
     name: "conversation",
     write: () =>

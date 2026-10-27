@@ -39,6 +39,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, "index.html"),
+        pagemark_tab: resolve(__dirname, "pagemark_tab.html"),
         thinking_visuals_gallery: resolve(__dirname, "src/dev/thinking_visuals_gallery.html"),
         controls_gallery: resolve(__dirname, "src/dev/controls_gallery.html"),
         conversation_mockup: resolve(__dirname, "src/dev/conversation_mockup.html"),

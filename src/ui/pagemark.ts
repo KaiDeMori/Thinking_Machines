@@ -1,11 +1,14 @@
 import "../styles/pagemark.css";
 import pagemark_icon from "../../assets/icons/pagemark.svg?raw";
+import {
+  pagemark_colour_ids,
+  pagemark_glyph_ids,
+  type Pagemark_colour_id,
+  type Pagemark_glyph_id,
+} from "../storage/pagemark_store";
 
-export const pagemark_glyph_ids = ["star"] as const;
-export type Pagemark_glyph_id = (typeof pagemark_glyph_ids)[number];
-
-export const pagemark_colour_ids = ["yellow", "blue", "rose"] as const;
-export type Pagemark_colour_id = (typeof pagemark_colour_ids)[number];
+export { pagemark_colour_ids, pagemark_glyph_ids };
+export type { Pagemark_colour_id, Pagemark_glyph_id };
 
 export interface Pagemark_look {
   glyph: Pagemark_glyph_id;

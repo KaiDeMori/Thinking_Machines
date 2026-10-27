@@ -9,6 +9,7 @@ import {
   meetings_of_version_1_store_name,
   meetings_store_name,
   notebooks_store_name,
+  pagemarks_store_name,
   person_information_store_name,
   tool_results_store_name,
   usage_records_store_name,
@@ -16,6 +17,7 @@ import {
 import { validate_stored_meeting } from "../storage/meeting_store";
 import { move_native_fetch_pairs_of_record } from "../storage/native_fetch_pair_upgrade";
 import { validate_stored_notebook } from "../storage/notebook_store";
+import { validate_stored_pagemark } from "../storage/pagemark_store";
 import { validate_stored_person_information } from "../storage/person_information_store";
 import { expert_world_ids_storage_key, validate_expert_world_ids } from "../storage/preference_store";
 import { folded_categories_storage_key, validate_folded_categories } from "../storage/folded_categories_store";
@@ -51,6 +53,7 @@ const object_store_validators = new Map<string, Record_validator<unknown>>([
   [conversations_store_name, validate_stored_conversation],
   [conversation_categories_store_name, validate_stored_conversation_category],
   [notebooks_store_name, validate_stored_notebook],
+  [pagemarks_store_name, validate_stored_pagemark],
   [person_information_store_name, validate_stored_person_information],
   [meetings_store_name, validate_stored_meeting],
   [custom_styles_store_name, validate_stored_custom_style],

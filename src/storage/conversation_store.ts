@@ -4,9 +4,11 @@ import {
   conversation_categories_store_name,
   conversations_by_category_index_name,
   conversations_store_name,
+  pagemarks_store_name,
   tool_results_by_turn_index_name,
   tool_results_store_name,
 } from "./indexed_db";
+import { delete_pagemarks_of_conversation } from "./pagemark_store";
 import {
   mutate_record,
   put_record,
@@ -361,12 +363,17 @@ export async function move_conversations(conversation_ids: string[], category_id
   });
 }
 
-// The record, its tool_results rows, and the category it leaves empty, in one transaction across the three stores.
+// The record, its tool_results rows, its pagemarks, and the category it leaves empty, in one transaction across the four stores.
 export async function delete_conversation(conversation_id: string): Promise<void> {
   // Set inside the transaction, where the record is still there to read; the unsent prompt is removed only after the transaction has resolved, and only when a record existed to delete.
   let conversation_deleted = false;
   await run_storage_transaction({
-    store_names: [conversations_store_name, conversation_categories_store_name, tool_results_store_name],
+    store_names: [
+      conversations_store_name,
+      conversation_categories_store_name,
+      tool_results_store_name,
+      pagemarks_store_name,
+    ],
     operate: (handle) => {
       handle.get_record({
         store_name: conversations_store_name,
@@ -380,6 +387,7 @@ export async function delete_conversation(conversation_id: string): Promise<void
             handle,
             conversation.turns.map((turn) => turn.turn_id),
           );
+          delete_pagemarks_of_conversation(handle, conversation_id);
           delete_categories_left_empty(
             handle,
             new Set(conversation.category_id ? [conversation.category_id] : []),

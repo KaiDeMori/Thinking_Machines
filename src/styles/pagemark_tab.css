@@ -113,6 +113,11 @@
   color: var(--color-ink-soft);
 }
 
+.pagemark-tab-notice {
+  margin: 0;
+  padding: var(--space-lg);
+}
+
 @media (max-width: 60rem) {
   .pagemark-tab {
     grid-template-columns: minmax(0, 1fr);

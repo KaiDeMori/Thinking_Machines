@@ -42,6 +42,7 @@ If a language is ever split, for example Spanish into Peninsular and Mexican Spa
 - `meetings`
 - `meetings_of_version_1` – a copy store: the meeting as version 1 stored it, when the upgrade handler of database version 2 changed it; read as `conversations_of_version_1` is
 - `notebooks`
+- `pagemarks`
 - `person_information`
 - `tool_results`
 - `unsent_prompts` – one string entry per conversation; any string is a valid unsent prompt, so nothing about it can fail to parse

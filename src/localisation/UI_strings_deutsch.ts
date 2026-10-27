@@ -31,6 +31,7 @@ export const UI_strings_deutsch = {
     what_otis_keeps: "Was Otis aufbewahrt",
     reread_intro: "Einführung erneut lesen",
     manual: "Handbuch",
+    pagemark_tab: "Lesezeichen",
     diagnostics_log: "Diagnose-Log",
     usage: "Usage",
     expert_on: "I'm an Otis expert",
@@ -245,6 +246,13 @@ export const UI_strings_deutsch = {
   },
   one_tab: {
     open_in_another_tab: "Otis ist in einem anderen Tab geöffnet.",
+  },
+  pagemark_tab: {
+    heading: "Lesezeichen",
+    nothing_yet: "Noch keine Lesezeichen.",
+    open_in_otis: "Diese Seite in Otis öffnen",
+    open_from_otis: "Schließe diesen Tab und öffne die Lesezeichen aus Otis heraus.",
+    page: (page) => `Seite ${page}`,
   },
   update_notice: {
     page_heading: "Eine neue Version von Otis",

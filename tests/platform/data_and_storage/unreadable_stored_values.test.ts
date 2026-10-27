@@ -13,6 +13,7 @@ import {
   meetings_store_name,
   notebooks_store_name,
   open_personal_data_database,
+  pagemarks_store_name,
   person_information_store_name,
   tool_results_store_name,
   usage_records_store_name,
@@ -58,6 +59,7 @@ import {
 } from "@src/storage/technical_config_storage";
 import { read_tool_results_for_turns } from "@src/storage/tool_result_store";
 import { read_usage_records } from "@src/storage/usage_records_store";
+import { read_all_pagemarks } from "@src/storage/pagemark_store";
 import { install_storage_failure_halt, storage_failure_notice_was_rendered } from "@src/storage_failure_halt";
 import { default_theme_id } from "@src/theme/theme_catalog";
 import { no_visual_representation_id } from "@src/visual_representation/visual_representation_catalog";
@@ -108,6 +110,18 @@ const corrupt_cases: Corrupt_case[] = [
     name: "read_usage_records",
     plant: () => plant_record(usage_records_store_name, {}),
     run: () => read_usage_records(),
+  },
+  {
+    name: "read_all_pagemarks",
+    plant: () =>
+      plant_record(pagemarks_store_name, {
+        conversation_id: "conversation_one",
+        turn_id: "turn_one",
+        glyph: "moon",
+        colour: "yellow",
+        created_at: sample_timestamp,
+      }),
+    run: () => read_all_pagemarks(),
   },
   {
     name: "read_all_conversations",
