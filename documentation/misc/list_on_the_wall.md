@@ -51,18 +51,6 @@ giving otix .exec() might not be a good idea. too much can go wrong by accident.
 
 -----
 
-# Pagination
-
-## add quick-jump dropdown
-
-just a dropdow, all page numbersz
-
-## maybe another "overview" layer?
-
-for example we could have an overview that only shows the start (first phrase) of each turn.
-
------
-
 # Home screen
 
 ## layout
