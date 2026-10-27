@@ -66,7 +66,6 @@ export const calm_text_tools: Tool[] = [
     name: calm_md_toc_tool_name,
     description:
       "The chapters of a text at a glance: each with its @number, its heading and its weight in words, so you read one chapter instead of the whole text. With titles, the toc of that chapter and what is inside it.",
-    strict: true,
     input_schema: {
       type: "object",
       additionalProperties: false,
@@ -77,7 +76,6 @@ export const calm_text_tools: Tool[] = [
   {
     name: calm_md_read_tool_name,
     description: "Read one chapter of a text, its heading line included, as it stands.",
-    strict: true,
     input_schema: {
       type: "object",
       additionalProperties: false,
@@ -89,7 +87,6 @@ export const calm_text_tools: Tool[] = [
     name: calm_md_find_tool_name,
     description:
       "Where a word comes up in a text: each hit with its chapter and a few words around it. A word that starts with the given word counts, in any case. With titles, one chapter is searched.",
-    strict: true,
     input_schema: {
       type: "object",
       additionalProperties: false,
@@ -136,7 +133,6 @@ export const calm_text_tools: Tool[] = [
     name: calm_grep_tool_name,
     description:
       "Whether, where and what a pattern says, zoomed: count answers how many lines in how many texts, where lists each text with its matching line numbers, what shows the matching lines of one text. The pattern is a JavaScript regular expression. kind names one text as the calm_md tools do, or conversations for every previous conversation, or notebook for every page.",
-    strict: true,
     input_schema: {
       type: "object",
       additionalProperties: false,
