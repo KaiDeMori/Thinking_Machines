@@ -1,5 +1,5 @@
 import "../styles/pagemark.css";
-import { pagemark_looks, render_pagemark, type Pagemark_look } from "./pagemark";
+import { pagemark_colour_ids, pagemark_looks, render_pagemark, type Pagemark_look } from "./pagemark";
 
 export interface Pagemark_choice {
   look: Pagemark_look;
@@ -30,8 +30,10 @@ export function build_pagemark_dialog_card(
   label_input.maxLength = pagemark_label_max_length;
   label_input.placeholder = text.label_placeholder;
 
-  const row = document.createElement("div");
-  row.className = "pagemark-dialog__row";
+  // One row per glyph, the colours along it; the looks are in that order, so a flat index names a row and a column.
+  const rows = document.createElement("div");
+  rows.className = "pagemark-dialog__rows";
+  const colours_per_row = pagemark_colour_ids.length;
   let selected_index = 0;
   const choice_buttons = pagemark_looks.map((look, index) => {
     const button = document.createElement("button");
@@ -45,7 +47,12 @@ export function build_pagemark_dialog_card(
     });
     return button;
   });
-  row.append(...choice_buttons);
+  for (let start = 0; start < choice_buttons.length; start += colours_per_row) {
+    const row = document.createElement("div");
+    row.className = "pagemark-dialog__row";
+    row.append(...choice_buttons.slice(start, start + colours_per_row));
+    rows.append(row);
+  }
 
   function select(index: number): void {
     selected_index = index;
@@ -56,10 +63,12 @@ export function build_pagemark_dialog_card(
     });
   }
 
-  row.addEventListener("keydown", (event) => {
+  rows.addEventListener("keydown", (event) => {
     let next: number | null = null;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = Math.min(choice_buttons.length - 1, selected_index + 1);
-    if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = Math.max(0, selected_index - 1);
+    if (event.key === "ArrowRight") next = Math.min(choice_buttons.length - 1, selected_index + 1);
+    if (event.key === "ArrowLeft") next = Math.max(0, selected_index - 1);
+    if (event.key === "ArrowDown") next = Math.min(choice_buttons.length - 1, selected_index + colours_per_row);
+    if (event.key === "ArrowUp") next = Math.max(0, selected_index - colours_per_row);
     if (event.key === "Home") next = 0;
     if (event.key === "End") next = choice_buttons.length - 1;
     if (next === null) return;
@@ -77,7 +86,7 @@ export function build_pagemark_dialog_card(
     on_settle(label ? { look, label } : { look });
   });
 
-  card.append(heading, row, label_input);
+  card.append(heading, rows, label_input);
   select(0);
   return {
     card,

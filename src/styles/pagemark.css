@@ -69,6 +69,12 @@
   margin: 0 0 var(--space-xs);
 }
 
+.pagemark-dialog__rows {
+  display: grid;
+  gap: var(--space-xs);
+  justify-content: center;
+}
+
 .pagemark-dialog__row {
   display: flex;
   gap: var(--space-sm);

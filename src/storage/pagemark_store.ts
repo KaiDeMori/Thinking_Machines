@@ -14,7 +14,7 @@ import {
   type Record_validator,
 } from "./seam/record_validation";
 
-export const pagemark_glyph_ids = ["star"] as const;
+export const pagemark_glyph_ids = ["star", "heart", "bulb"] as const;
 export type Pagemark_glyph_id = (typeof pagemark_glyph_ids)[number];
 
 export const pagemark_colour_ids = ["yellow", "blue", "rose"] as const;

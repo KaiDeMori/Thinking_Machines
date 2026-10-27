@@ -1,4 +1,6 @@
 import "../styles/pagemark.css";
+import pagemark_bulb_icon from "../../assets/icons/pagemark_bulb.svg?raw";
+import pagemark_heart_icon from "../../assets/icons/pagemark_heart.svg?raw";
 import pagemark_star_icon from "../../assets/icons/pagemark_star.svg?raw";
 import {
   pagemark_colour_ids,
@@ -19,7 +21,11 @@ export const pagemark_looks: readonly Pagemark_look[] = pagemark_glyph_ids.flatM
   pagemark_colour_ids.map((colour) => ({ glyph, colour })),
 );
 
-const glyph_markup: Record<Pagemark_glyph_id, string> = { star: pagemark_star_icon };
+const glyph_markup: Record<Pagemark_glyph_id, string> = {
+  star: pagemark_star_icon,
+  heart: pagemark_heart_icon,
+  bulb: pagemark_bulb_icon,
+};
 
 export function render_pagemark(look: Pagemark_look, label?: string): HTMLElement {
   const element = document.createElement("span");
