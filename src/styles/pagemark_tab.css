@@ -84,6 +84,7 @@
   margin: 0;
   padding: var(--space-xs);
   color: var(--color-ink-soft);
+  font-family: var(--font-body);
   line-height: 1;
   border-color: transparent;
   background: none;

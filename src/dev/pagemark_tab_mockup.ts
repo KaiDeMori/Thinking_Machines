@@ -184,7 +184,7 @@ for (const conversation of mock_conversations) {
     jump.type = "button";
     jump.className = "pagemark-tab-jump";
     jump.title = "Open this page in Otis";
-    jump.textContent = "↩";
+    jump.textContent = "↩︎";
     item.append(jump, entry);
     entries.append(item);
   }
