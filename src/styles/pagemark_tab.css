@@ -1,0 +1,110 @@
+/* The pagemark tab (`pagemark_tab_mockup.ts`): the pagemarks by conversation on the left, the
+   selected page on the right. */
+.pagemark-tab {
+  display: grid;
+  grid-template-columns: 20rem minmax(0, 1fr);
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.pagemark-tab-list h1 {
+  margin: 0 0 var(--space-md);
+}
+
+.pagemark-tab-conversation {
+  margin: 0 0 var(--space-md);
+}
+
+.pagemark-tab-conversation h2 {
+  margin: 0 0 var(--space-xs);
+  font-size: 1em;
+}
+
+.pagemark-tab-conversation ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.pagemark-tab-conversation li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.pagemark-tab-entry {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  text-align: left;
+  border-color: transparent;
+  background: none;
+}
+
+.pagemark-tab-entry:hover:not(:disabled),
+.pagemark-tab-entry:focus-visible {
+  background: var(--color-surface-hover);
+}
+
+.pagemark-tab-entry[data-selected] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+}
+
+.pagemark-tab-entry-page {
+  min-width: 3ch;
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.pagemark-tab-entry-label {
+  overflow: hidden;
+  color: var(--color-ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pagemark-tab-jump {
+  margin: 0;
+  padding: var(--space-xs);
+  color: var(--color-ink-soft);
+  border-color: transparent;
+  background: none;
+}
+
+.pagemark-tab-jump svg {
+  display: block;
+  height: 1em;
+  width: auto;
+}
+
+.pagemark-tab-page {
+  max-width: var(--measure);
+}
+
+.pagemark-tab-page-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-md);
+  color: var(--color-ink-soft);
+}
+
+.pagemark-tab-empty {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+@media (max-width: 60rem) {
+  .pagemark-tab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

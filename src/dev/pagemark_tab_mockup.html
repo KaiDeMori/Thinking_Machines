@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dev — pagemark tab mockup</title>
+    <style>
+      .mockup-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        padding: 8px 12px;
+        background: rgb(20, 30, 38);
+        color: #dfe7ec;
+        font: 13px system-ui, sans-serif;
+      }
+
+      .mockup-controls button {
+        font: inherit;
+        padding: 3px 10px;
+        margin: 0;
+        cursor: pointer;
+      }
+
+      .mockup-controls button[data-selected="true"] {
+        outline: 2px solid #7fd0ff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mockup-controls" id="mockup_controls"></div>
+    <div id="app"></div>
+    <script type="module" src="./pagemark_tab_mockup.ts"></script>
+  </body>
+</html>

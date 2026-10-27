@@ -43,6 +43,7 @@ export default defineConfig({
         controls_gallery: resolve(__dirname, "src/dev/controls_gallery.html"),
         conversation_mockup: resolve(__dirname, "src/dev/conversation_mockup.html"),
         page_selector_mockup: resolve(__dirname, "src/dev/page_selector_mockup.html"),
+        pagemark_tab_mockup: resolve(__dirname, "src/dev/pagemark_tab_mockup.html"),
         fractal_clouds_probe: resolve(__dirname, "src/dev/fractal_clouds_probe.html"),
         ...lab_inputs,
       },
