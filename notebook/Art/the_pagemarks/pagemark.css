@@ -1,0 +1,102 @@
+:root {
+  --color-pagemark-yellow: #d6a21a;
+  --color-pagemark-blue: #3f7fc4;
+  --color-pagemark-rose: #c75b8a;
+}
+
+:root[data-theme="dark"] {
+  --color-pagemark-yellow: #e9c15a;
+  --color-pagemark-blue: #7fb1e8;
+  --color-pagemark-rose: #e58ab4;
+}
+
+:root[data-theme="black_on_white"],
+:root[data-theme="high_contrast"] {
+  --color-pagemark-yellow: #e6a800;
+  --color-pagemark-blue: #0033cc;
+  --color-pagemark-rose: #cc0066;
+}
+
+:root[data-theme="white_on_black"] {
+  --color-pagemark-yellow: #ffd54a;
+  --color-pagemark-blue: #6fa8ff;
+  --color-pagemark-rose: #ff7ab8;
+}
+
+.pagemark {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pagemark svg {
+  display: block;
+  height: 1em;
+  width: auto;
+}
+
+.pagemark[data-colour="yellow"] {
+  color: var(--color-pagemark-yellow);
+}
+
+.pagemark[data-colour="blue"] {
+  color: var(--color-pagemark-blue);
+}
+
+.pagemark[data-colour="rose"] {
+  color: var(--color-pagemark-rose);
+}
+
+.pagemark-dialog {
+  width: min(32rem, calc(100vw - 2 * var(--space-lg)));
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.pagemark-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.pagemark-dialog__card {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+}
+
+.pagemark-dialog__card h2 {
+  margin: 0 0 var(--space-xs);
+}
+
+.pagemark-dialog__row {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.pagemark-dialog__choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: 1.5em;
+  border-color: transparent;
+  background: none;
+}
+
+.pagemark-dialog__choice:hover:not(:disabled),
+.pagemark-dialog__choice:focus-visible {
+  background: var(--color-surface-hover);
+}
+
+.pagemark-dialog__choice[data-selected] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+}
+
+.pagemark-dialog__label {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
