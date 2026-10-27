@@ -3,13 +3,15 @@
 .pagemark-tab {
   display: grid;
   grid-template-columns: 20rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--space-lg);
-  height: 100vh;
+  height: 100%;
   box-sizing: border-box;
 }
 
 .pagemark-tab-list,
 .pagemark-tab-page {
+  min-height: 0;
   overflow-y: auto;
   padding: var(--space-lg);
   box-sizing: border-box;
