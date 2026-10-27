@@ -34,9 +34,15 @@ export interface Turn_write_set extends Otis_tool_storage {
 // One ordered list holds every staged write of a turn, a conversation turn or a meeting turn, across the notebook, person information, and conversation history, so a read inside the turn can see the turn's own writes and staged_steps can replay the whole turn at commit time. A meeting turn stages no history write, because it composes no history bundle.
 export function create_turn_write_set(): Turn_write_set {
   const staged_writes: Staged_turn_write[] = [];
+  // The stores are read once per turn; every read lays the staged writes over that one reading.
+  let notebook_pages_reading: Promise<Record<string, string>> | null = null;
+  let person_information_reading: Promise<string> | null = null;
+  let history_snapshot_reading: { active_conversation_id: string; snapshot: Promise<Conversation_history_snapshot> } | null =
+    null;
 
   async function read_notebook_pages(): Promise<Record<string, string>> {
-    const pages = { ...(await direct_otis_tool_storage.read_notebook_pages()) };
+    notebook_pages_reading ??= direct_otis_tool_storage.read_notebook_pages();
+    const pages = { ...(await notebook_pages_reading) };
     for (const write of staged_writes) {
       if (write.kind === "notebook_write") {
         pages[write.page_title] = write.content;
@@ -55,6 +61,15 @@ export function create_turn_write_set(): Turn_write_set {
     }
   }
 
+  async function read_person_information(): Promise<string> {
+    person_information_reading ??= direct_otis_tool_storage.read_person_information();
+    let content = await person_information_reading;
+    for (const write of staged_writes) {
+      if (write.kind === "person_information") content = write.content;
+    }
+    return content;
+  }
+
   async function write_person_information(content: string): Promise<void> {
     staged_writes.push({ kind: "person_information", content });
   }
@@ -62,7 +77,13 @@ export function create_turn_write_set(): Turn_write_set {
   async function read_history_snapshot(
     active_conversation_id: string,
   ): Promise<Conversation_history_snapshot> {
-    const snapshot = await read_conversation_history_snapshot(active_conversation_id);
+    if (history_snapshot_reading === null || history_snapshot_reading.active_conversation_id !== active_conversation_id) {
+      history_snapshot_reading = {
+        active_conversation_id,
+        snapshot: read_conversation_history_snapshot(active_conversation_id),
+      };
+    }
+    const snapshot = await history_snapshot_reading.snapshot;
     const history_writes = staged_writes.flatMap((write) => (write.kind === "history" ? [write.write] : []));
     return apply_staged_history_writes(snapshot, history_writes);
   }
@@ -127,6 +148,7 @@ export function create_turn_write_set(): Turn_write_set {
   return {
     read_notebook_pages,
     apply_notebook_effect,
+    read_person_information,
     write_person_information,
     read_history_snapshot,
     stage_history_effect,

@@ -122,6 +122,10 @@ The text block `<context_window>noon</context_window>` or `<context_window>dusk<
 
 The function through which a page fetched by the native `web_fetch` reaches Otis, `interpret_web_fetch_tool_result`: a `web_fetch_tool_result` block in, the result of the custom `web_fetch` out.
 
+## Calm tools
+
+Otis's tools that let a text in by parts: the five `calm_md` tools for the chapters of one text, and `calm_grep` for a pattern over one text or many. A text is named by its kind and key, as `flow_stream` names it.
+
 ## Fetch tool
 
 The custom tool with the tool name `web_fetch`, through which Otis reads one web page by its URL. It takes the place of the native `web_fetch` in the conversation turn, and the page reaches Otis through the native tool seam.
