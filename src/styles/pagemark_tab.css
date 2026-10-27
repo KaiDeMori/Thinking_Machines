@@ -12,7 +12,7 @@
 .pagemark-tab-list,
 .pagemark-tab-page {
   min-height: 0;
-  overflow-y: auto;
+  overflow-y: scroll;
   padding: var(--space-lg);
   box-sizing: border-box;
 }
