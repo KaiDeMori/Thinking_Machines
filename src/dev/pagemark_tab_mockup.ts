@@ -3,7 +3,6 @@ import "../styles/app.css";
 import "../styles/otis_reply.css";
 import "../styles/turn_prompt.css";
 import "../styles/pagemark_tab.css";
-import next_page_icon from "../../assets/icons/next_page.svg?raw";
 
 import { register_bundled_fonts } from "../fonts/bundled_fonts";
 import { apply_font } from "../fonts/font_application";
@@ -185,9 +184,8 @@ for (const conversation of mock_conversations) {
     jump.type = "button";
     jump.className = "pagemark-tab-jump";
     jump.title = "Open this page in Otis";
-    // Bundled icon markup, not model output, so it needs no sanitising.
-    jump.innerHTML = next_page_icon;
-    item.append(entry, jump);
+    jump.textContent = "↩";
+    item.append(jump, entry);
     entries.append(item);
   }
   section.append(heading, entries);

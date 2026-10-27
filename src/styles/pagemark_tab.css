@@ -84,14 +84,15 @@
   margin: 0;
   padding: var(--space-xs);
   color: var(--color-ink-soft);
+  line-height: 1;
   border-color: transparent;
   background: none;
 }
 
-.pagemark-tab-jump svg {
-  display: block;
-  height: 1em;
-  width: auto;
+.pagemark-tab-jump:hover:not(:disabled),
+.pagemark-tab-jump:focus-visible {
+  color: var(--color-ink);
+  background: var(--color-surface-hover);
 }
 
 .pagemark-tab-page > * {
