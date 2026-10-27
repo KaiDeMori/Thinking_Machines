@@ -37,7 +37,16 @@ import { build_thinking_visual_context } from "../thinking_visuals/thinking_visu
 import { build_thinking_visual_shelf } from "../thinking_visuals/thinking_visual_shelf";
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 import { fill_glyph_button, fixed_action_slot } from "../ui/fixed_actions";
-import { create_page_selector } from "../ui/page_selector";
+import { create_page_selector, type Page_pagemark } from "../ui/page_selector";
+import { open_pagemark_dialog } from "../ui/pagemark_dialog";
+import { is_pagemark_shortcut } from "../ui/pagemark_shortcut";
+import { notify_pagemarks_changed } from "../pagemark_tab/pagemark_tab_host";
+import {
+  delete_pagemark,
+  read_pagemarks_of_conversation,
+  set_pagemark,
+  type Stored_pagemark,
+} from "../storage/pagemark_store";
 import { scroll_viewport_to_top } from "../ui/viewport";
 import { build_visual_representation_scene_image } from "../visual_representation/visual_representation_scene_image";
 
@@ -199,6 +208,7 @@ async function initialize_conversation_page(
     requested_page === undefined
       ? complete_turns.length - 1
       : Math.min(Math.max(requested_page, 1), complete_turns.length) - 1;
+  let pagemarks_by_turn = pagemarks_by_turn_id(await read_pagemarks_of_conversation(active_conversation_id));
 
   function activate_thinking_visual(visual: Thinking_visual): void {
     thinking_visual_overlay.activate(visual);
@@ -208,7 +218,7 @@ async function initialize_conversation_page(
   function render_current_view(): void {
     const has_replies = complete_turns.length > 0;
 
-    page_selector.render(viewing_index + 1, complete_turns.length);
+    render_page_selector();
 
     const viewing_turn = has_replies ? complete_turns[viewing_index] : undefined;
     show_turn(
@@ -220,6 +230,49 @@ async function initialize_conversation_page(
 
     apply_waiting_visibility();
     scroll_viewport_to_top();
+  }
+
+  function render_page_selector(): void {
+    page_selector.render(viewing_index + 1, complete_turns.length, page_pagemarks_of(complete_turns, pagemarks_by_turn));
+  }
+
+  // The shortcut sets a pagemark on the page in view, or deletes the one it has; it stays on the document while the page is mounted and removes itself once the page is gone.
+  document.addEventListener("keydown", handle_pagemark_shortcut);
+  function handle_pagemark_shortcut(event: KeyboardEvent): void {
+    if (!conversation_view.isConnected) {
+      document.removeEventListener("keydown", handle_pagemark_shortcut);
+      return;
+    }
+    if (!is_pagemark_shortcut(event) || document.querySelector("dialog[open]") !== null) return;
+    if (conversation_view.hidden) return;
+    const turn = complete_turns[viewing_index];
+    if (!turn) return;
+    event.preventDefault();
+    void toggle_pagemark(turn);
+  }
+
+  async function toggle_pagemark(turn: Stored_turn): Promise<void> {
+    if (pagemarks_by_turn.has(turn.turn_id)) {
+      await delete_pagemark(active_conversation_id, turn.turn_id);
+    } else {
+      const choice = await open_pagemark_dialog({
+        heading: text.pagemark_dialog.heading,
+        look_title: (look) => text.pagemark_dialog.look_title(look.glyph, look.colour),
+        label_placeholder: text.pagemark_dialog.label_placeholder,
+      });
+      if (!choice) return;
+      await set_pagemark({
+        conversation_id: active_conversation_id,
+        turn_id: turn.turn_id,
+        glyph: choice.look.glyph,
+        colour: choice.look.colour,
+        ...(choice.label === undefined ? {} : { label: choice.label }),
+        created_at: new Date().toISOString(),
+      });
+    }
+    notify_pagemarks_changed();
+    pagemarks_by_turn = pagemarks_by_turn_id(await read_pagemarks_of_conversation(active_conversation_id));
+    render_page_selector();
   }
 
   /**
@@ -445,6 +498,26 @@ function release_focus_from_hidden_element(): void {
 
 function complete_turns_of(turns: Stored_turn[]): Stored_turn[] {
   return turns.filter((turn) => turn.turn_status === "complete");
+}
+
+function pagemarks_by_turn_id(pagemarks: Stored_pagemark[]): Map<string, Stored_pagemark> {
+  return new Map(pagemarks.map((pagemark) => [pagemark.turn_id, pagemark]));
+}
+
+function page_pagemarks_of(
+  turns: Stored_turn[],
+  pagemarks_by_turn: ReadonlyMap<string, Stored_pagemark>,
+): Map<number, Page_pagemark> {
+  const by_page = new Map<number, Page_pagemark>();
+  turns.forEach((turn, index) => {
+    const pagemark = pagemarks_by_turn.get(turn.turn_id);
+    if (!pagemark) return;
+    by_page.set(index + 1, {
+      look: { glyph: pagemark.glyph, colour: pagemark.colour },
+      ...(pagemark.label === undefined ? {} : { label: pagemark.label }),
+    });
+  });
+  return by_page;
 }
 
 // One canonical projection of a turn to HTML — tool-presented statement blocks ahead of Otis's reply — so the live replay view and the reveal moment render identically. Reply text and tool-statement order are both derived from the turn's own transcript, never stored separately.

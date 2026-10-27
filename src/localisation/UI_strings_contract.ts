@@ -1,3 +1,5 @@
+import type { Pagemark_colour_id, Pagemark_glyph_id } from "../storage/pagemark_store";
+
 export interface UI_strings {
   home: {
     page_heading: string;
@@ -218,6 +220,11 @@ export interface UI_strings {
   };
   one_tab: {
     open_in_another_tab: string;
+  };
+  pagemark_dialog: {
+    heading: string;
+    look_title: (glyph: Pagemark_glyph_id, colour: Pagemark_colour_id) => string;
+    label_placeholder: string;
   };
   pagemark_tab: {
     heading: string;

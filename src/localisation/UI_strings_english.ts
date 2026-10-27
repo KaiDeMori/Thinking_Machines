@@ -242,6 +242,12 @@ export const UI_strings_english = {
   one_tab: {
     open_in_another_tab: "Otis is open in another tab.",
   },
+  pagemark_dialog: {
+    heading: "Pagemark this page",
+    look_title: (glyph, colour) =>
+      `${{ yellow: "yellow", blue: "blue", rose: "rose" }[colour]} ${{ star: "star" }[glyph]}`,
+    label_placeholder: "A label, or Enter for none",
+  },
   pagemark_tab: {
     heading: "Pagemarks",
     nothing_yet: "No pagemarks yet.",

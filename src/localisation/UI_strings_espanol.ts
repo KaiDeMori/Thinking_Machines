@@ -246,6 +246,12 @@ export const UI_strings_espanol = {
   one_tab: {
     open_in_another_tab: "Otis está abierto en otra pestaña.",
   },
+  pagemark_dialog: {
+    heading: "Poner un marcapáginas",
+    look_title: (glyph, colour) =>
+      `${{ star: "estrella" }[glyph]}, ${{ yellow: "amarillo", blue: "azul", rose: "rosa" }[colour]}`,
+    label_placeholder: "Una etiqueta, o Enter para ninguna",
+  },
   pagemark_tab: {
     heading: "Marcapáginas",
     nothing_yet: "Todavía no hay marcapáginas.",

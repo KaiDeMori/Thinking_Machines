@@ -247,6 +247,12 @@ export const UI_strings_deutsch = {
   one_tab: {
     open_in_another_tab: "Otis ist in einem anderen Tab geöffnet.",
   },
+  pagemark_dialog: {
+    heading: "Lesezeichen setzen",
+    look_title: (glyph, colour) =>
+      `${{ star: "Stern" }[glyph]}, ${{ yellow: "gelb", blue: "blau", rose: "rosa" }[colour]}`,
+    label_placeholder: "Eine Bezeichnung, oder Enter für keine",
+  },
   pagemark_tab: {
     heading: "Lesezeichen",
     nothing_yet: "Noch keine Lesezeichen.",
