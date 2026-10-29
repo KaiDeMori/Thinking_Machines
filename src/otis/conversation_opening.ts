@@ -6,7 +6,7 @@ const conversation_opening_template = "<topic_label>\n\n{{topic_label}}\n\n</top
 
 const absent_conversation_label = "(no topic label yet)";
 
-// The conversation's first message, rendered once when the conversation is created and static thereafter: the conversation's home in the transcript, ahead of the recall message and the first prompt.
+// The conversation's first message, rendered once when the conversation is created and static thereafter.
 export function render_conversation_opening(): Message_param {
   return {
     role: "user",

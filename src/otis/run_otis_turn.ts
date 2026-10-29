@@ -15,17 +15,13 @@ import { read_cache_enabled, read_cache_TTL } from "../storage/technical_config_
 import { log_self_flow_witness } from "./self_flow_tools";
 import { assemble_otis_prompt, type Otis_prose_layers } from "./otis_prompt_assembler";
 import { remember_conversation_request } from "./cache_keep_warm";
-import { place_recall_message } from "./recall_message";
 import { compose_tool_bundles, type Tool_bundle } from "./tool_composition";
 
 export interface Run_otis_turn_options {
   api_key: string;
   prose_layers: Otis_prose_layers;
   language_hint: string | null;
-  // Kept separate so place_recall_message alone positions the recall message in the conversation; callers just hand over the raw pieces.
   conversation_opening: Message_param[];
-  // The recall message to append after the replayed turns, or null when the stored transcript already carries the current one — decided by the caller through recall_message_to_append, since the caller also stores it.
-  recall_message: Message_param | null;
   replayed_turns: Message_param[];
   // Kept separate so the caller can pass the same value straight through to the stored transcript.
   new_user_message: Message_param;
@@ -51,10 +47,7 @@ export async function run_otis_turn(
   const request = assemble_otis_prompt({
     prose_layers: options.prose_layers,
     language_hint: options.language_hint,
-    conversation: [
-      ...place_recall_message(options.conversation_opening, options.replayed_turns, options.recall_message),
-      options.new_user_message,
-    ],
+    conversation: [...options.conversation_opening, ...options.replayed_turns, options.new_user_message],
     model: options.model,
     max_tokens: options.max_tokens,
     reasoning_effort: options.reasoning_effort,

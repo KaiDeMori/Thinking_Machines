@@ -67,7 +67,6 @@ function run_otis_turn_options_of(overrides: Partial<Run_otis_turn_options> = {}
     prose_layers: { character: "A test persona.", intent: "A test intent.", notebook_stance: "A test stance." },
     language_hint: null,
     conversation_opening: [render_conversation_opening()],
-    recall_message: null,
     replayed_turns: [],
     new_user_message: user_message("Hello."),
     tool_bundles: [],

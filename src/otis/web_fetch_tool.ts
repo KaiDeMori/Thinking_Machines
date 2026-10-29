@@ -72,7 +72,7 @@ function strings_within(value: unknown): string[] {
   return [];
 }
 
-// The texts of a message that the URL guard reads: a user message's text, and every tool result, a custom tool's tool_result block or a native tool's result block such as web_search_tool_result, whose type ends in _tool_result. An assistant message's own text, the recall message among them, is not read.
+// The texts of a message that the URL guard reads: a user message's text, and every tool result, a custom tool's tool_result block or a native tool's result block such as web_search_tool_result, whose type ends in _tool_result. An assistant message's own text is not read.
 function texts_the_URL_guard_reads(message: Message_param): string[] {
   if (typeof message.content === "string") return message.role === "user" ? [message.content] : [];
   return message.content.flatMap((block) => {

@@ -50,7 +50,7 @@ The **taxonomy proposal** is one structured-output call on the auxiliary model (
 
 Source folder: `src/conversation_history/`.
 
-A read-only tool bundle rides every conversation turn, beside the notebook, person-information, manual, ruse_generator and realm bundles, and not the meeting, since a new person has no history. The tools evaluate over a snapshot of every stored conversation and category, read once per call, with the active conversation left out of everything. Their results reach Otis only: Otis mentions a lookup when it has a reason to, no standing prose layer asks for the tools, nothing of them rides in the recall message, and every call lands in the diagnostics log.
+A read-only tool bundle rides every conversation turn, beside the notebook, person-information, manual, ruse_generator and realm bundles, and not the meeting, since a new person has no history. The tools evaluate over a snapshot of every stored conversation and category, read once per call, with the active conversation left out of everything. Their results reach Otis only: Otis mentions a lookup when it has a reason to, no standing prose layer asks for the tools, and every call lands in the diagnostics log.
 
 Every tool takes `uncapped`, a required boolean: how much of the history Otis sees is its explicit choice on every call.
 

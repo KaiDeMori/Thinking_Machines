@@ -7,10 +7,8 @@ import { API_key_entry_needed } from "../API_key_entry";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
 import { render_meeting_opening } from "../../otis/meeting_opening";
-import { build_recall_context } from "../../otis/recall_context";
 import { realm_tool_bundle } from "../../otis/realm_tools";
 import { run_otis_turn } from "../../otis/run_otis_turn";
-import { recall_message_to_append, render_recall_message } from "../../otis/recall_message";
 import { language_hint_for_locale } from "../../localisation/language_hint";
 import { otis_tool_bundles, type Tool_bundle } from "../../otis/tool_composition";
 import {
@@ -219,8 +217,6 @@ async function initialize_meet_otis_step(
         },
       };
       const replayed_turns = replayed_prefix_from_turns(turns);
-      const recall_context = await build_recall_context();
-      const recall_message = recall_message_to_append(render_recall_message(recall_context), replayed_turns);
       // Only the rather-not-say turn wraps, so `wraps` selects the message that holds the label and the meeting note; a typed turn sends the message a conversation turn sends.
       const new_user_message = wraps
         ? compose_rather_not_say_user_message(user_message, sent_at)
@@ -236,7 +232,6 @@ async function initialize_meet_otis_step(
         },
         language_hint: language_hint_for_locale(read_language()),
         conversation_opening: render_meeting_opening(text.onboarding.meet_otis),
-        recall_message,
         replayed_turns,
         new_user_message,
         tool_bundles: [...otis_tool_bundles(write_set), realm_tool_bundle, end_meeting_bundle],
@@ -256,7 +251,7 @@ async function initialize_meet_otis_step(
         user_message,
         wraps,
         created_at,
-        messages: compose_turn_transcript(recall_message, new_user_message, outcome),
+        messages: compose_turn_transcript(new_user_message, outcome),
         message_id: outcome.message_id,
       };
       await commit_meeting_turn({

@@ -1,12 +1,12 @@
 # Notebook and person information
 
-The notebook and the person information are what Otis keeps about the person across conversations; both travel in the recall message. The discipline for what Otis keeps is the `notebook_stance` layer, `otis/notebook_stance.md`.
+The notebook and the person information are what Otis keeps about the person across conversations; Otis reads both through its tools. The discipline for what Otis keeps is the `notebook_stance` layer, `otis/notebook_stance.md`.
 
 ## The notebook
 
 Source folders: `src/otis/`, `src/storage/`.
 
-There is one notebook: a set of named pages. A page is a title with markdown content. It is one record in the `notebooks` store of `otis_dio_personal_data`: a map of page title to content. The page titles travel in the recall message every turn, and Otis reads a page's content through a tool.
+There is one notebook: a set of named pages. A page is a title with markdown content. It is one record in the `notebooks` store of `otis_dio_personal_data`: a map of page title to content. Otis lists the page titles and reads a page's content through its tools.
 
 The notebook tools, each `strict`:
 
@@ -24,10 +24,10 @@ Source folders: `src/otis/`, `src/storage/`.
 
 The person information is one markdown text, Otis's description of the person. It is one record in the `person_information` store of `otis_dio_personal_data`.
 
-Its whole content travels in the recall message, so its one tool is a write:
+Otis reads it through the calm tools, as the text `person`, so its one tool of its own is a write:
 
 - `person_information_write(full_content)` — replaces the whole content. A missing `full_content` is its one error.
 
-The write goes through the same `Otis_tool_storage` as the notebook tools. The recall message is built once at the start of a turn, so a write staged during the turn reaches Otis from the next turn on.
+The write goes through the same `Otis_tool_storage` as the notebook tools, and a read later in the same turn sees it.
 
 It is created empty when the meeting opens, and Otis writes it through this tool, in the meeting and in every conversation after it.

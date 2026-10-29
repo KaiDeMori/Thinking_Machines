@@ -5,10 +5,9 @@ import { type Mock } from "vitest";
 import type { Navigate } from "@src/app_router";
 import { drive_tool_loop, type Message_creator, type Tool_dispatch } from "@src/anthropic/anthropic_client_seam";
 import type { Message, Message_param, Tool_use_block } from "@src/anthropic/anthropic_types";
-import { is_recall_message } from "@src/otis/recall_message";
 import { render_meet_otis_step } from "@src/pages/onboarding/meet_otis_step";
 import { read_conversation_by_id, type Stored_turn } from "@src/storage/conversation_store";
-import { read_person_information, write_person_information } from "@src/storage/person_information_store";
+import { read_person_information } from "@src/storage/person_information_store";
 import { write_stored_api_key } from "@src/storage/technical_config_storage";
 import { fixed_action_slot } from "@src/ui/fixed_actions";
 
@@ -215,22 +214,6 @@ describe("The conversation check", () => {
     const [first_turn] = await stored_turns_of(conversation_id);
     const first_turn_messages = first_turn?.messages ?? [];
     expect(sent_message_body(1).messages.slice(1, 1 + first_turn_messages.length)).toEqual(first_turn_messages);
-  });
-
-  test("The recall message is appended", async () => {
-    const conversation_id = next_conversation_id();
-    await write_person_information("The first notes about the person.");
-    await converse({ conversation_id, user_prompt: "The first prompt." });
-    await write_person_information("The revised notes about the person.");
-    await converse({ conversation_id, user_prompt: "The second prompt." });
-    expect(sent_message_body(1).messages.map((message) => is_recall_message(message))).toEqual([
-      false,
-      true,
-      false,
-      false,
-      true,
-      false,
-    ]);
   });
 
   test("A later write of the person information replaces the stored text whole", async () => {

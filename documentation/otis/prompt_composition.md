@@ -13,8 +13,7 @@ One conversation turn is:
 - The messages:
   1. the opening
   2. the prior turns
-  3. the recall message, when it travels with this turn
-  4. the new user message
+  3. the new user message
 - The tool bundles:
   - notebook
   - person information
@@ -41,7 +40,7 @@ Source folder: `src/otis/`.
 
 A trailing `<language_hint>` section is appended when the interface language hint is non-empty — a soft, mixed-mode-welcome preference of the moment, never something Otis records.
 
-`Otis_prose_layers` holds `character`, `intent`, `notebook_stance` and, on the conversation turn, `calm_tools`. The person information and the notebook's page titles travel in the recall message, a message in the conversation.
+`Otis_prose_layers` holds `character`, `intent`, `notebook_stance` and, on the conversation turn, `calm_tools`. Otis reads the person information and the notebook through its tools.
 
 The prose files enter the build as strings through Vite `?raw` imports, and the composer takes every layer as a plain string.
 
@@ -49,14 +48,13 @@ The prose files enter the build as strings through Vite `?raw` imports, and the 
 
 Source folder: `src/otis/`.
 
-Each request builds `Recall_context`, the person information and the notebook's page titles, fresh from the stores, and the turn runners read the language hint from the resolved locale (`language_hint_for_locale`). The language hint goes into the system prompt. The recall context becomes the **recall message**: a single message written by the app on the person's side, as the message timestamp is, carrying `<my_notes_on_this_person>` and `<my_notebook_pages>`. `recall_message_to_append` compares it with the last recall message in the stored transcript, and it is appended after the replayed turns only when it differs. It then travels in that turn's stored `messages`, ahead of the new user message, and earlier copies keep their positions, so the conversation is append-only and the prefix of every replayed thinking block is identical on every request.
+The turn runners read the language hint from the resolved locale (`language_hint_for_locale`); it goes into the system prompt. A turn's stored `messages` are appended to the conversation and never rebuilt, so the prefix of every replayed thinking block is identical on every request.
 
 The `messages` a request carries are built from these pieces, in order:
 
 1. The **opening**: the conversation's `conversation_opening`, rendered once when the conversation is created and stored with it. For meet-Otis it is the meeting opening.
 2. The prior turns' stored transcripts, concatenated exactly as stored. Each turn's stored transcript is the literal list of messages exchanged with the model, captured once when the turn commits.
-3. The recall message, when it travels with this turn.
-4. The new user message: the message timestamp and the person's text, two text blocks, with a context window mark ahead of them on the two turns that carry one (`compose_new_user_message`). The context window mark, `<context_window>noon</context_window>` or `<context_window>dusk</context_window>`, is given once when a turn's request size crosses half of the model's context window and once at eighty percent (`crossed_context_window_mark`); the request size is the one the server reported for the previous turn, stored on it as `request_tokens`, and the windows are `context_window_tokens_by_otis_model`. The message timestamp, `<message_timestamp>2026-10-15T00:19+02:00 Thursday</message_timestamp>`, is the browser's local time when the person sent the message, to the minute, with the UTC offset, followed by the local weekday in English (`render_message_timestamp_block`); `otis/chat_legend.md` tells Otis what it is. The one exception is meet-Otis's rather-not-say turn, which carries the message timestamp ahead of its own two blocks.
+3. The new user message: the message timestamp and the person's text, two text blocks, with a context window mark ahead of them on the two turns that carry one (`compose_new_user_message`). The context window mark, `<context_window>noon</context_window>` or `<context_window>dusk</context_window>`, is given once when a turn's request size crosses half of the model's context window and once at eighty percent (`crossed_context_window_mark`); the request size is the one the server reported for the previous turn, stored on it as `request_tokens`, and the windows are `context_window_tokens_by_otis_model`. The message timestamp, `<message_timestamp>2026-10-15T00:19+02:00 Thursday</message_timestamp>`, is the browser's local time when the person sent the message, to the minute, with the UTC offset, followed by the local weekday in English (`render_message_timestamp_block`); `otis/chat_legend.md` tells Otis what it is. The one exception is meet-Otis's rather-not-say turn, which carries the message timestamp ahead of its own two blocks.
 
 ## The request
 
@@ -136,8 +134,7 @@ Each comes from a world in `parked_thinking_visuals`.
 
 Source folders: `src/otis/`, `src/pages/onboarding/`.
 
-Meet-Otis uses the same composer with its own system-prompt layers — `character`, `chat_legend`, the meet_otis script, `notebook_stance` — with the script in the intent slot (`otis/onboarding/meet_otis.script.md`). Its conversation opens with the **meeting opening** (`render_meeting_opening`): a fixed exchange from the interface strings, the person sitting down and Otis's self-introduction, rendered fresh on every request, where a conversation stores its opening once. The recall message applies from the first request onward and renders the empty state.
-
+Meet-Otis uses the same composer with its own system-prompt layers — `character`, `chat_legend`, the meet_otis script, `notebook_stance` — with the script in the intent slot (`otis/onboarding/meet_otis.script.md`). Its conversation opens with the **meeting opening** (`render_meeting_opening`): a fixed exchange from the interface strings, the person sitting down and Otis's self-introduction, rendered fresh on every request, where a conversation stores its opening once.
 The `end_meeting` tool asks Otis to call it once it has set down its first sense of the person with `person_information_write`, the same write it uses ever after. The meeting closes with that call or with the rather-not-say turn.
 
 On the rather-not-say turn, the new user message holds the message timestamp, the button's label and the meeting note as separate text blocks: the text of `otis/onboarding/meet_otis.meeting_note.md` wrapped in `<meeting_note>` by `compose_rather_not_say_user_message`, which tells Otis that its reply closes the meeting.

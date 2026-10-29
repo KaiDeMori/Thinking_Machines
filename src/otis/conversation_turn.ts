@@ -17,7 +17,6 @@ import { calm_text_tool_bundle } from "./calm_text_tools";
 import { self_flow_tool_bundle } from "./self_flow_tools";
 import type { Otis_prose_layers } from "./otis_prompt_assembler";
 import { otis_manual_tool_bundle } from "./otis_manual_tool";
-import { build_recall_context } from "./recall_context";
 import { online_coupled_realm_tool_bundle } from "./realm_tools";
 import { run_otis_turn } from "./run_otis_turn";
 import {
@@ -45,7 +44,6 @@ import {
 } from "../storage/technical_config_storage";
 import { read_language } from "../storage/preference_store";
 import { language_hint_for_locale } from "../localisation/language_hint";
-import { recall_message_to_append, render_recall_message } from "./recall_message";
 import { read_conversation_by_id, type Stored_turn } from "../storage/conversation_store";
 import { commit_conversation_turn } from "../storage/conversation_turn_commit";
 import { to_stored_tool_results } from "../storage/tool_result_store";
@@ -169,19 +167,15 @@ async function run_conversation_turn(parts: {
     const new_user_message = compose_new_user_message(parts.user_prompt, sent_at, context_window_mark);
 
     let outcome: Otis_reply_outcome;
-    let recall_message: Message_param | null = null;
     if (thinking_visuals_debug_mode_active()) {
       outcome = await resolve_thinking_visuals_debug_outcome();
     } else {
       const replayed_turns = replayed_prefix_from_turns(conversation.turns);
-      const recall_context = await build_recall_context();
-      recall_message = recall_message_to_append(render_recall_message(recall_context), replayed_turns);
       outcome = await run_otis_turn({
         api_key: parts.api_key,
         prose_layers: build_prose_layers(parts.intent),
         language_hint: language_hint_for_locale(read_language()),
         conversation_opening,
-        recall_message,
         replayed_turns,
         new_user_message,
         tool_bundles: [
@@ -225,7 +219,7 @@ async function run_conversation_turn(parts: {
       user_prompt: parts.user_prompt,
       turn_status: "ready_to_reveal",
       created_at,
-      messages: compose_turn_transcript(recall_message, new_user_message, outcome),
+      messages: compose_turn_transcript(new_user_message, outcome),
       message_id: outcome.message_id,
       ...(outcome.request_tokens === undefined ? {} : { request_tokens: outcome.request_tokens }),
       ...(outcome.first_round_request_tokens === undefined
@@ -267,18 +261,13 @@ export function replayed_prefix_from_turns(prior_turns: { messages: Message_para
 }
 
 export function compose_turn_transcript(
-  recall_message_to_append: Message_param | null,
   new_user_message: Message_param,
   outcome: Extract<Otis_reply_outcome, { status: "reply_ready" }>,
 ): Message_param[] {
-  return [
-    ...(recall_message_to_append ? [recall_message_to_append] : []),
-    new_user_message,
-    ...outcome.messages,
-  ];
+  return [new_user_message, ...outcome.messages];
 }
 
-// Escaped so no stray <on_screen> marker survives. Person and notebook state ride the recall message, the language hint the system prompt — this carries the prompt, behind the block that stamps the time it was sent, and that block behind the context window block when the newest turn crossed a mark. Meet-Otis passes no mark.
+// The prompt, escaped so no stray <on_screen> marker survives, behind its message timestamp block, behind the context window block when the newest turn crossed a mark.
 export function compose_new_user_message(
   new_user_prompt: string,
   sent_at: Date,
