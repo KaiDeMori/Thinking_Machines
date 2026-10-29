@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Otis context bar · round 1</title>
+<link rel="stylesheet" href="../theme_tokens.css">
+<style>
+  html, body { margin: 0; }
+  body { background: #9a9a9a; font-family: var(--font-body); }
+  .panel { padding: 12px; display: grid; gap: 12px; width: max-content; }
+  .theme_name { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; }
+  figure { margin: 0; display: grid; gap: 4px; }
+  figcaption { font-size: 12px; color: #fff; }
+
+  .page { --page_width: 1280px; --page_height: 108px; --tab_width: var(--measure); position: relative; width: var(--page_width); height: var(--page_height); overflow: hidden; background: var(--color-canvas); color: var(--color-ink); }
+  body.narrow .page { --page_width: 560px; --page_height: 56px; --tab_width: 60%; }
+  .corner { position: absolute; left: 20px; top: 26px; }
+  .button { display: grid; place-items: center; box-sizing: border-box; width: 144px; height: 64px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-ink); }
+  .icon { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .column { position: absolute; top: 30px; left: 50%; width: var(--measure); transform: translateX(-50%); font-size: var(--font-size-base); line-height: var(--line-height-base); }
+  .column p { margin: 0; }
+
+  .bar { position: absolute; top: 0; box-sizing: border-box; --ring_a: color-mix(in srgb, var(--color-ink-soft) 58%, var(--ring_ground)); --ring_b: color-mix(in srgb, var(--color-ink-soft) 48%, var(--ring_ground)); }
+  .fill { display: flex; height: 100%; overflow: hidden; }
+  .fill > span:nth-child(odd) { background: var(--ring_a); }
+  .fill > span:nth-child(even) { background: var(--ring_b); }
+
+  .line { left: 0; right: 0; height: 4px; --ring_ground: var(--color-canvas); }
+  .line .fill { border-bottom-right-radius: 2px; }
+
+  .tray, .tab { height: 14px; padding: 3px 4px 4px; background: var(--color-surface); border: 1px solid var(--color-border); border-top: 0; border-radius: 0 0 7px 7px; --ring_ground: var(--color-surface); }
+  .tray .fill, .tab .fill { border-radius: 3px; }
+  .tray { left: 20px; right: 20px; }
+  .tab { left: 50%; width: var(--tab_width); transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<main class="panel">
+  <h2 class="theme_name" id="theme_name"></h2>
+  <div id="figures" style="display: grid; gap: 12px;"></div>
+</main>
+
+<template id="library"><svg class="icon" width="58.67" height="32" viewBox="0 0 44 24">
+  <path d="M2.5 20.5H41.5"/>
+  <rect x="5.5" y="6" width="5" height="14.5" rx="1.25"/>
+  <path d="M5.5 9H10.5"/>
+  <rect x="14" y="3.5" width="5.5" height="17" rx="1.25"/>
+  <path d="M14 6.5H19.5M14 17.5H19.5"/>
+  <rect x="23" y="7" width="4.5" height="13.5" rx="1.25"/>
+  <path d="M23 17.5H27.5"/>
+  <g transform="rotate(-20 33.1 20.5)">
+    <rect x="33.1" y="8.5" width="5" height="12" rx="1.25"/>
+    <path d="M33.1 11.25H38.1"/>
+  </g>
+</svg></template>
+
+<script>
+  const [theme_part, zoom] = decodeURIComponent(location.hash.slice(1)).split("@");
+  const theme = theme_part || "default";
+  if (theme !== "default") document.documentElement.dataset.theme = theme;
+  if (zoom) document.documentElement.style.zoom = zoom;
+  document.getElementById("theme_name").textContent = theme;
+  const narrow = new URLSearchParams(location.search).has("narrow");
+  document.body.classList.toggle("narrow", narrow);
+
+  const window_size = 200000;
+  const turns = [9200, 1400, 2600, 900, 5200, 1800, 3100, 22000, 2400, 1200, 4600, 1900, 3800, 7400, 2100, 1600, 6200, 2600, 1900];
+  const used = turns.reduce((sum, turn) => sum + turn, 0);
+
+  const figures = document.getElementById("figures");
+  for (const [variant, label] of [["line", "A · line"], ["tray", "B · tray"], ["tab", "C · tab"]]) {
+    const figure = document.createElement("figure");
+    figure.innerHTML = `<div class="page"><div class="bar ${variant}"><div class="fill"></div></div></div><figcaption>${label}</figcaption>`;
+    const page = figure.querySelector(".page");
+    if (!narrow) {
+      page.insertAdjacentHTML("beforeend", `<div class="corner"><div class="button"></div></div>
+        <div class="column"><p>My dear Phaedrus, whence come you, and whither are you going?</p><p>I come from Lysias the son of Cephalus, and I am going to take a walk outside the wall.</p></div>`);
+      page.querySelector(".button").append(document.getElementById("library").content.firstElementChild.cloneNode(true));
+    }
+    const fill = figure.querySelector(".fill");
+    fill.style.width = `${used / window_size * 100}%`;
+    for (const turn of turns) {
+      const ring = document.createElement("span");
+      ring.style.flex = `0 0 ${turn / used * 100}%`;
+      fill.append(ring);
+    }
+    figures.append(figure);
+  }
+</script>
+</body>
+</html>
