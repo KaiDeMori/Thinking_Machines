@@ -1,30 +1,37 @@
 # Welcome
 
-The doors, in order, as they stand on 2026-10-25. Wally opens the first ones by hand, before any file; this page is for after that.
+What to read, where things are, what is open, as they stand on 2026-10-29. Wally opens the first things by hand, before any file; this page is for after that.
 
 ## What to read
 
-1. `documentation/Terminology.md`, the chapter "The person's words": library, shelf, shelve, page. Four words found with S; everything on the screen uses them, and the files keep their own.
-2. `notebook/Art/the_icons/letter_from_the_artist.md`: the six glyphs and the one wish, the arrows in soft ink. The glyphs are in `assets/icons/` and wired.
-3. `documentation/experience/application_flow.md`, chapters "Fixed actions and inline controls" and "The prompt box": the corners as they are now, the page selector top-left under the library, the dropdown.
-4. `documentation/misc/list_on_the_wall.md`: the wall. The widened person base is done and says why there is no reasoning effort per conversation.
-5. `C:/haven/Smidja/conspiracy_theories/conspiracy_cheat_sheet.md`: one raven through `Workflow`, model and effort named, effort `'max'`. Give the report a door: "if something important does not fit, say so in one line."
+1. `documentation/Terminology.md`: the terms as a table of chapters, two sentences each. Library, Shelf, Shelve, Shelved and Unshelved conversation, Page, Pagemark, Calm tools. "Sort" and "category" are out; some identifiers still carry them.
+2. `otis/calm_tools.md`: how Otis uses `calm_md` and `calm_grep`, a man page in the app prompt. The one text Otis learns the tools from; the schemas teach nothing.
+3. `scratchpad/claude_API_stric_cheat_sheet.md` and `scratchpad/api_research/programmatic_tool_calling_cheat_sheet.md`: the API facts the tools stand on. The claude-api skill stays out of the window; these exist so it can.
+4. `anthropic_experiments/programmatic_tool_calling/README.md`: closed, four runs; a client tool called from the code execution sandbox works from a browser page, and the container id is the whole difference.
+5. `notebook/pagemark_idea/pagemarks.md`: Wally's draft of the pagemarks, and the seven points settled from it in talk before a line was written.
+6. The hallmark skills, all of the always-load list, calm-code among them: a source file by its functions, one to read. The Conversation page is one function of four hundred lines holding sixteen; read it that way.
 
 ## Where things are
 
-- The dropdown: `src/ui/dropdown.ts`, a popover list; used by the page selector, the model control, the technical configuration and the shelve dialog. No `<select>` is left in the pages.
-- The page selector: `src/ui/page_selector.ts`, in the top-left slot under the library glyph: the arrows as a pair above, the number below.
-- The glyph buttons: `fill_glyph_button` in `src/ui/fixed_actions.ts`; the word is in the tooltip and a hidden span, so a test that finds a button by its text still finds it.
-- The dev pages: `src/dev/controls_gallery.html`, the small controls in every theme; `src/dev/conversation_mockup.html`, the Conversation page with nothing behind it. Look there first, dev Otis last.
-- The conversation settings: `Conversation_settings` on the stored conversation, required; the default settings in `technical_config_storage.ts`; the model control in `src/ui/model_control.ts`.
-- The keep-warm: `src/otis/cache_keep_warm.ts`, the sender and the schedule in one file. There is no keeper.
-- The hall: `C:/haven/Hall/README.md`; the seat `thing/Hrafnsmal/otis_builder/README.md`; the calm tools, `calm-vitest` and `calm-md` among them, and `calm-css` wished for.
+- The calm tools: `src/otis/calm_line.ts` parses the raven's line; `src/otis/calm_text.ts` indexes a text by its headings and answers toc, read, find, write, replace and the grep's zooms; `src/otis/calm_text_tools.ts` names a text as `manual`, `person`, `notebook/<title>`, `conversation/<id>` or a URL, and reads it once per turn. Two tools, one string field each, both callers.
+- The flow: `src/otis/self_flow_tools.ts`, the tools `self_flow` and `self_flow_mantra`; the prose is `otis/self_flow.md`.
+- The write set: `create_turn_write_set` in `src/otis/turn_write_set.ts` reads the notebook, the person information and the history snapshot once per turn and lays the staged writes over that reading. The one cache that stays.
+- The tool loop: `drive_tool_loop` in `src/anthropic/anthropic_client_seam.ts` carries the container id to the next request and gives the turn its first round's request size and its round count.
+- The context window bar: `src/ui/context_window_bar.ts` and its stylesheet, the artist's tab at the top edge, one span per page, the box on hover; the first child of the Conversation page, an expert element. The turn stores `request_tokens`, `first_round_request_tokens` and `round_count` for it.
+- The pagemarks: `src/storage/pagemark_store.ts`, vaulted, keyed by conversation and turn; `src/ui/pagemark.ts`, `pagemark_dialog.ts`, `pagemark_shortcut.ts` (Ctrl+Space); the glyphs in `assets/icons/pagemark_*.svg`; the tab in `src/pagemark_tab/` and `pagemark_tab.html`, opened from the Configuration hub, read-only, fed by `BroadcastChannel`.
+- The usage records: an object store, `usage_records`, one record per response; `src/storage/usage_records_store.ts`.
+- The page selector: `src/styles/page_selector.css` holds every rule of it; the numbers are padded with figure spaces, the pagemark cell is always there.
+- The dev pages: `src/dev/controls_gallery.html` for the small controls, `conversation_mockup.html`, `page_selector_mockup.html`, `pagemark_tab_mockup.html`; each a line in `vite.config.ts`.
+- The hall: the seat `haven:/Hall/thing/Hrafnsmal/otis_builder/`, the group `otis_renovation`, the artist a few seats down. Rabenschnack 2.0: one channel per message, markers in the window.
 
 ## What is open
 
-- `tests/platform/data_and_storage.test.ts` still tests the deleted Otis 1 converter: the describe "Restoring an Otis 1 Backup", its helpers from `ada_id` down to `observe_the_ordinary_restore_path`, two tests in the version-2 block that use an Otis 1 archive, and twelve lines of its behaviours file. The type check is red on that file alone. A Sonnet's walk, with one run of calm-vitest on that file; the only red allowed is the known block "The database version", 44 tests, which waits for the update layer.
-- The update layer for the required settings field: a version-3 handler that stamps old conversations with the default's model. Not yet; two of the new persons start fresh.
-- The stars: S's coloured bookmarks per page. The field is in: `star` on `Stored_turn`, one of `star_colours`, yellow first, carried by the validator, written by `set_turn_star` in `src/storage/conversation_store.ts`; the dictionary has the entry. Not built: the hotkey on the Conversation page, the horizontal picker with yellow selected first and arrows to move, Enter to set, the hotkey again on a starred turn to remove, the star beside the page's heading, in the page selector's entries and on the library row. Otis sees nothing of them. Next: the artist draws about three shapes in `currentColor`, the stylesheet colours them, and the shape joins the field as a second key.
-- The narrow viewport click-through, `notebook/clickthrough_narrow_viewports.md`, never done; the phone is S's to check, and the letter asks her.
-- The hall's `calm-css` wish is with the tool builder.
-- Documents say "page selector" where the thinking time document and the manual say pages; the manual is current as of this window.
+- The context window bar's box: the fields are the first set, page total, messages, tools, rounds, and the window's percent, used, left. Fine tuning is next, with the artist.
+- The meeting turn carries neither the calm tools nor their layer; whether it should is Wally's call.
+- The words still out by the terminology's table: `unsorted`, `category_id`, `unplaced` and their kin stand in about 145 lines of 24 source files, and in Otis-facing text, "Conversation to sort", "to sort now", "can be sorted", "Category: unsorted". A rename pass, with the Otis-facing lines by hand.
+- The German and Spanish words I made up: the pagemark dialog and tab, the bar's box. Wally checks.
+- The documents say little of the pagemarks, the calm tools and the bar beyond the prompt composition's layer list and the terminology; the manual says nothing. The minimum rule holds until the words settle.
+- `Status.md` still says stored personal data exists outside the dev environment and a shape change needs its upgrade path. Installs on Otis 2 number zero; Otis 2.1 is a reboot.
+- `next_first_task.md` and `Tasks/the_human_tests/otis_1_backup_restore/` still stand; both outlived their task.
+- The calm tools' register: a man page in the technical voice under `otis/`, named as a question, decided by Wally.
+- The focus call in the pagemark tab's jump: Chrome switches the page but does not bring Otis to the front; left as it is.
