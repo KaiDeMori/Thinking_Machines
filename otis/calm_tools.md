@@ -30,7 +30,7 @@ conversation/<id>      a previous conversation
 
 - A chapter runs from its heading to the next heading of the same or a higher level, subchapters included.
 - `<chapter>` is an `@number` from the toc, or a title path: own title last, before it as many ancestors as it takes, in order: `read manual Settings Display`.
-- Titles are written as the toc shows them, case-sensitive. An ambiguous path is refused with the candidates.
+- A title is the heading's plain text, without its `#` marks, case-sensitive. An ambiguous path is refused with the candidates.
 - Text before the first heading is `(before the first heading)`; a text without headings is `(no headings)`.
 - `write` and `replace` may shift the numbers.
 
