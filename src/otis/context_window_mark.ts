@@ -6,7 +6,7 @@ export type Context_window_mark = "noon" | "dusk";
 const context_window_tag = "context_window";
 
 // Each mark with the share of the context window at which it lies, in rising order, so the furthest crossed mark is the one kept.
-export const context_window_mark_shares: readonly { mark: Context_window_mark; share_of_window: number }[] = [
+const context_window_mark_shares: readonly { mark: Context_window_mark; share_of_window: number }[] = [
   { mark: "noon", share_of_window: 0.5 },
   { mark: "dusk", share_of_window: 0.8 },
 ];

@@ -141,9 +141,10 @@ conversation_view.append(turn_prompt.element, reply_container);
 
 const prompt_box = create_prompt_box({ get_session: () => null, on_turn_started: () => undefined });
 
-const context_window_bar = create_context_window_bar(create_context_window_bar_face(), (state) =>
-  text.conversation.context_window_bar_title(state.used_tokens, state.window_tokens),
+const context_window_bar = create_context_window_bar(
+  create_context_window_bar_face(),
+  text.conversation.context_window_bar_title,
 );
-context_window_bar.render({ used_tokens: 124_000, window_tokens: 200_000 });
+context_window_bar.render({ request_tokens_of_turns: [9_200, 31_000, 58_000, 94_000, 124_000], window_tokens: 200_000 });
 
 app.append(context_window_bar.element, otis_presence, page_heading, title_and_category.element, conversation_view, prompt_box.container);

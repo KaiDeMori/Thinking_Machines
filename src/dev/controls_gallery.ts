@@ -163,15 +163,18 @@ pagemarked_selector.set_visible(true);
 pagemarked_holder.append(pagemarked_selector.element);
 pagemarked_row.append(pagemarked_holder);
 
-// The context window bar at four shares of the window, the two marks among them.
+// The context window bar after one turn, after five, and near the window's end; each frame holds the fixed bar as the viewport's top edge would.
 const context_window_bar_row = section("Context window bar");
-for (const used_tokens of [24_000, 100_000, 160_000, 200_000]) {
-  const holder = document.createElement("div");
-  holder.style.width = "20rem";
-  const bar = create_context_window_bar(create_context_window_bar_face(), (state) => `${state.used_tokens} of ${state.window_tokens} tokens`);
-  bar.render({ used_tokens, window_tokens: 200_000 });
-  holder.append(bar.element);
-  context_window_bar_row.append(holder);
+for (const request_tokens_of_turns of [[9_200], [9_200, 31_000, 58_000, 94_000, 124_000], [9_200, 70_000, 130_000, 176_000, 190_000, 198_000]]) {
+  const frame = document.createElement("div");
+  frame.className = "gallery-fixed-frame";
+  const bar = create_context_window_bar(
+    create_context_window_bar_face(),
+    (percent, used_tokens, window_tokens) => `${percent}%, ${used_tokens} of ${window_tokens} tokens`,
+  );
+  bar.render({ request_tokens_of_turns, window_tokens: 200_000 });
+  frame.append(bar.element);
+  context_window_bar_row.append(frame);
 }
 
 // The prompt box as the Conversation start page composes it, without a session: the cache switch, the reserved room, the model control.

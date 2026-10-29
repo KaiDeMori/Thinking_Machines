@@ -1,5 +1,19 @@
+/* The context window bar (`context_window_bar.ts`), as Wally and the artist drew it: a tab hanging
+   from the top edge of the viewport, one span per turn in alternating shades. */
 .context-window-bar {
-  margin: 0 0 var(--space-md);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  width: 68%;
+  height: 14px;
+  margin: 0 auto;
+  padding: 3px 4px 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 0;
+  border-radius: 0 0 7px 7px;
 }
 
 .context-window-bar[hidden] {
@@ -7,44 +21,24 @@
 }
 
 .context-window-bar-face {
-  --context-window-bar-ink: var(--color-ink-soft);
-  --context-window-bar-track: color-mix(in srgb, var(--color-ink-soft) 25%, transparent);
   display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  color: var(--context-window-bar-ink);
-}
-
-.context-window-bar-face[data-mark="dusk"] {
-  --context-window-bar-ink: var(--color-ink);
-}
-
-.context-window-bar-track {
-  position: relative;
-  flex: 1;
-  height: 0.5em;
-  background: var(--context-window-bar-track);
-  border-radius: 999px;
-}
-
-.context-window-bar-fill {
   height: 100%;
-  background: var(--context-window-bar-ink);
-  border-radius: 999px;
-  transition: width 0.6s;
 }
 
-.context-window-bar-tick {
-  position: absolute;
-  top: -0.25em;
-  bottom: -0.25em;
-  width: 1px;
-  background: var(--context-window-bar-ink);
+.context-window-bar-face > span:nth-child(odd) {
+  background: color-mix(in srgb, var(--color-ink-soft) 73.5%, var(--color-surface));
 }
 
-.context-window-bar-label {
-  min-width: 3ch;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.context-window-bar-face > span:nth-child(even) {
+  background: color-mix(in srgb, var(--color-ink-soft) 33.5%, var(--color-surface));
+}
+
+.context-window-bar-face > span:first-child {
+  border-top-left-radius: 3px;
+  border-bottom-left-radius: 3px;
+}
+
+.context-window-bar-face > span:last-child {
+  border-top-right-radius: 3px;
+  border-bottom-right-radius: 3px;
 }

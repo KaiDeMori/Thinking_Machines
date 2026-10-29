@@ -49,6 +49,14 @@
         align-items: center;
       }
 
+      /* A frame for a fixed element: a transformed ancestor becomes what the element is fixed to, so the bar hangs from the frame's top edge as it hangs from the viewport's. */
+      .gallery-fixed-frame {
+        position: relative;
+        width: 30rem;
+        height: 14px;
+        transform: translateZ(0);
+      }
+
       /* A fixed-actions layer in the page flow: the same rules as in the corners, without the corner. */
       .fixed-actions.gallery-static {
         position: static;

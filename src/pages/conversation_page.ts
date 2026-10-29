@@ -94,8 +94,9 @@ async function initialize_conversation_page(
   page_heading.textContent = text.conversation.page_heading;
 
   // The newest turn's request size against the window of the model the conversation runs on, at the top of the page.
-  const context_window_bar = create_context_window_bar(create_context_window_bar_face(), (state) =>
-    text.conversation.context_window_bar_title(state.used_tokens, state.window_tokens),
+  const context_window_bar = create_context_window_bar(
+    create_context_window_bar_face(),
+    text.conversation.context_window_bar_title,
   );
   function render_context_window_bar(conversation: Stored_conversation): void {
     const window_tokens = context_window_tokens_by_otis_model[resolve_stored_otis_model(conversation.settings.model)];
