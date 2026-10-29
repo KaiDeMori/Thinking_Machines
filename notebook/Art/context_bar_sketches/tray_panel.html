@@ -185,15 +185,26 @@
     hovered_ring?.classList.add("hovered");
   };
 
+  // What the box says. One row per line: [label, number, unit]; the first row is the title.
+  const page_rows = (number, [messages, tools]) => [
+    [`Page ${number}`, kilo(messages + tools), "KT"],
+    ["messages", kilo(messages), ""],
+    ["tools", kilo(tools), ""],
+  ];
+  const window_rows = () => [
+    ["Window", String(Math.round(used / window_size * 100)), "%"],
+    ["used", kilo(used), "KT"],
+    ["left", kilo(window_size - used), ""],
+  ];
+
   const point_at = x => {
     const index = rings.findIndex(ring => x < ring.getBoundingClientRect().right);
     if (index === -1) {
       hover_ring(null);
-      show_rows([["Window", String(Math.round(used / window_size * 100)), "%"], ["used", kilo(used), "KT"], ["left", kilo(window_size - used), ""]]);
+      show_rows(window_rows());
     } else {
       hover_ring(rings[index]);
-      const [messages, tools] = turns[index];
-      show_rows([[`Page ${index + 1}`, kilo(messages + tools), "KT"], ["messages", kilo(messages), ""], ["tools", kilo(tools), ""]]);
+      show_rows(page_rows(index + 1, turns[index]));
     }
     const box_width = info_box.offsetWidth;
     info_box.style.left = `${Math.min(Math.max(x - box_width / 2, 8), innerWidth - box_width - 8)}px`;
