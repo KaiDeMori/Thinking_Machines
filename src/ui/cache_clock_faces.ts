@@ -4,7 +4,7 @@ import type { Cache_clock_face, Cache_clock_state } from "./cache_clock";
 
 /**
  * The faces of the cache clock, each a pure function of the fraction run out: the minutes as
- * text, and two drawn as inline SVG from Wally's egg timer prototype. The ring draws the fraction
+ * text, and two drawn as inline SVG. The ring draws the fraction
  * as an arc; the hourglass drains its sand by a square root, the level a constant flow through
  * triangular bulbs gives. Past the end, every face turns the done colour, which the stylesheet sets.
  */
