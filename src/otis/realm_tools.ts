@@ -163,7 +163,7 @@ export function build_online_coupled_bundle(
 
 const { prose_realms, online_realm } = split_online_realm(realm_registry);
 
-// Whether the conversation turn couples the online realm with its tools: enable_online_mode is on and the online realm is registered. The conversation turn's realm bundle carries the online realm while it holds, and the web_page kind of flow_stream fetches only while it holds (flow_streaming_tools.ts).
+// Whether the conversation turn couples the online realm with its tools: enable_online_mode is on and the online realm is registered. The conversation turn's realm bundle carries the online realm while it holds, and the web_page kind of self_flow fetches only while it holds (self_flow_tools.ts).
 export function online_realm_is_coupled(): boolean {
   return enable_online_mode && online_realm !== undefined;
 }

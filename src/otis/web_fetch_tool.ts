@@ -42,9 +42,9 @@ function web_fetch_error_sentence(error_code: string): string {
 }
 
 /**
- * The native tool seam: a web_fetch_tool_result block in, the result of the custom web_fetch out. The fetch tool and the web_page kind of flow_stream both reach it through fetch_web_page.
+ * The native tool seam: a web_fetch_tool_result block in, the result of the custom web_fetch out. The fetch tool and the web_page kind of self_flow both reach it through fetch_web_page.
  * A text source gives the page's labelled header, the title when the page has one and the URL, as conversation_history_read heads its transcript, then a blank line and the page text, whole. Nothing is capped, so the result has no frame line.
- * A text source whose text is empty, or whitespace alone, gives one sentence as an error, in the shape of the sentence flow_stream gives for an empty manual or notebook page.
+ * A text source whose text is empty, or whitespace alone, gives one sentence as an error, in the shape of the sentence self_flow gives for an empty manual or notebook page.
  * Only a text source crosses: the other source the API declares is a PDF, base64-encoded, and it gives one sentence as an error.
  * A fetch error gives the sentence of its error code.
  */

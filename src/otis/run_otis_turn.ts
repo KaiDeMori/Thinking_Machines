@@ -12,7 +12,7 @@ import type {
 import type { Message_param } from "../anthropic/anthropic_types";
 import type { Usage_context } from "../anthropic/record_model_usage";
 import { read_cache_enabled, read_cache_TTL } from "../storage/technical_config_storage";
-import { log_flow_streaming_witness } from "./flow_streaming_tools";
+import { log_self_flow_witness } from "./self_flow_tools";
 import { assemble_otis_prompt, type Otis_prose_layers } from "./otis_prompt_assembler";
 import { remember_conversation_request } from "./cache_keep_warm";
 import { place_recall_message } from "./recall_message";
@@ -35,7 +35,7 @@ export interface Run_otis_turn_options {
   reasoning_effort: Otis_reasoning_effort;
   thinking_type: Otis_thinking_type;
   usage_context?: Usage_context;
-  // Called with each response of the tool loop, beside the flow-streaming witness: a caller's own console line, such as the cache check.
+  // Called with each response of the tool loop, beside the self_flow witness: a caller's own console line, such as the cache check.
   observe_response?: Response_observer;
 }
 
@@ -72,10 +72,10 @@ export async function run_otis_turn(
     if (conversation_id) remember_conversation_request(conversation_id, round_request, cache_TTL);
   };
 
-  // Every round's response passes the flow-streaming witness, which writes its console line only for a round that holds a flow_mantra call, and the caller's observer, if any.
+  // Every round's response passes the self_flow witness, which writes its console line only for a round that holds a self_flow_mantra call, and the caller's observer, if any.
   const observe_response: Response_observer = (message) => {
     options.observe_response?.(message);
-    log_flow_streaming_witness(message);
+    log_self_flow_witness(message);
   };
   return run_tool_turn(options.api_key, request, dispatch, options.usage_context, observe_response, observe_request);
 }

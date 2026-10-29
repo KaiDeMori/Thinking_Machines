@@ -12,25 +12,25 @@ import type { Tool_bundle } from "./tool_composition";
 import type { Turn_write_set } from "./turn_write_set";
 import { fetch_web_page } from "./web_fetch_tool";
 
-export const flow_stream_tool_name = "flow_stream";
-export const flow_mantra_tool_name = "flow_mantra";
+export const self_flow_tool_name = "self_flow";
+export const self_flow_mantra_tool_name = "self_flow_mantra";
 
-// The kinds of text flow_stream lets in whole. The manual has no key, a notebook_page is keyed by its title, a conversation by its conversation_id, a web_page by its URL. A kind is added to this list and to evaluate_flow_stream, and the call keeps its shape.
-export const flow_stream_kinds = ["manual", "notebook_page", "conversation", "web_page"] as const;
+// The kinds of text self_flow lets in whole. The manual has no key, a notebook_page is keyed by its title, a conversation by its conversation_id, a web_page by its URL. A kind is added to this list and to evaluate_self_flow, and the call keeps its shape.
+export const self_flow_kinds = ["manual", "notebook_page", "conversation", "web_page"] as const;
 
-// The koan closes a flow_stream result, three lines below a blank line.
+// The koan closes a self_flow result, three lines below a blank line.
 export const self_flow_koan = "no question\nno task\n.";
 
-export const flow_mantra_result_text = "so";
+export const self_flow_mantra_result_text = "so";
 
 /**
- * The witness of flow streaming: the sampling that answered the koan is the one that produced the flow_mantra call, and its output tokens are at or below this threshold when the flow happened.
+ * The witness of flow streaming: the sampling that answered the koan is the one that produced the self_flow_mantra call, and its output tokens are at or below this threshold when the flow happened.
  * The bare cost of that sampling is the tool call's own tokens with a one-token mantra; anything above it is thinking or text.
- * Estimated from the diagnostics log of 2026-10-08 and 2026-10-14 on claude-opus-5, whose usage reports the thinking tokens apart: a call of read_realm, one short string parameter, cost 52 output tokens besides thinking, and a call of conversation_history_overview, one boolean parameter, 56. The name and the parameter of flow_mantra are about as long as those of read_realm.
+ * Estimated from the diagnostics log of 2026-10-08 and 2026-10-14 on claude-opus-5, whose usage reports the thinking tokens apart: a call of read_realm, one short string parameter, cost 52 output tokens besides thinking, and a call of conversation_history_overview, one boolean parameter, 56. The name and the parameter of self_flow_mantra are about as long as those of read_realm.
  * The margin of 12 covers the mantra: the one in otis/self_flow.md is an emoji, a few tokens as it is and up to about 10 when the tool input escapes it as a surrogate pair.
  * Tuned in the browser from the console line of log_self_flow_witness.
  */
-export const flow_mantra_output_tokens_threshold = 64;
+export const self_flow_mantra_output_tokens_threshold = 64;
 
 // otis/self_flow.md is Otis's own prose and opens with a markdown heading that titles the file. A tool description carries no heading, so that first line is dropped at import, and the prose below it is kept as written.
 function without_heading_line(source: string): string {
@@ -39,15 +39,15 @@ function without_heading_line(source: string): string {
   return prose_lines.join("\n").trim();
 }
 
-export const flow_stream_tool: Tool = {
-  name: flow_stream_tool_name,
+export const self_flow_tool: Tool = {
+  name: self_flow_tool_name,
   description: without_heading_line(self_flow_source),
   strict: true,
   input_schema: {
     type: "object",
     additionalProperties: false,
     properties: {
-      kind: { type: "string", enum: flow_stream_kinds },
+      kind: { type: "string", enum: self_flow_kinds },
       key: {
         anyOf: [{ type: "string" }, { type: "null" }],
         description:
@@ -58,8 +58,8 @@ export const flow_stream_tool: Tool = {
   },
 };
 
-export const flow_mantra_tool: Tool = {
-  name: flow_mantra_tool_name,
+export const self_flow_mantra_tool: Tool = {
+  name: self_flow_mantra_tool_name,
   description:
     "The second half of the flow, answered with the mantra after the koan; the result is the word that goes on with the turn.",
   strict: true,
@@ -72,7 +72,7 @@ export const flow_mantra_tool: Tool = {
 };
 
 // The result is the whole text, a blank line, and the koan, and nothing else; a text that cannot be read makes a result that says so instead. A notebook page and a conversation are read through the turn's write set, as the notebook tools and the history tools read them, so a write staged earlier in the same turn is seen. A web page is fetched with the turn's API key, on the conversation's model, and with the conversation so far, as the custom web_fetch fetches it.
-export async function evaluate_flow_stream(
+export async function evaluate_self_flow(
   tool_use: Tool_use_block,
   active_conversation_id: string,
   write_set: Turn_write_set,
@@ -84,16 +84,16 @@ export async function evaluate_flow_stream(
   const key = typeof input.key === "string" ? input.key : "";
   switch (input.kind) {
     case "manual":
-      return flow_stream_manual(key.trim());
+      return self_flow_manual(key.trim());
     case "notebook_page":
-      return flow_stream_notebook_page(key, write_set);
+      return self_flow_notebook_page(key, write_set);
     case "conversation":
-      return flow_stream_conversation(key.trim(), tool_use, active_conversation_id, write_set);
+      return self_flow_conversation(key.trim(), tool_use, active_conversation_id, write_set);
     case "web_page":
-      return flow_stream_web_page(key.trim(), api_key, model, conversation_so_far);
+      return self_flow_web_page(key.trim(), api_key, model, conversation_so_far);
     default:
       return {
-        text: `There is no kind '${String(input.kind)}'. The kinds are: ${flow_stream_kinds.join(", ")}.`,
+        text: `There is no kind '${String(input.kind)}'. The kinds are: ${self_flow_kinds.join(", ")}.`,
         is_error: true,
       };
   }
@@ -103,9 +103,9 @@ function followed_by_koan(text: string): string {
   return `${text.trimEnd()}\n\n${self_flow_koan}`;
 }
 
-function flow_stream_manual(key: string): Text_tool_result {
+function self_flow_manual(key: string): Text_tool_result {
   if (key !== "") {
-    return { text: "The manual has no key. Call flow_stream with kind manual and key null.", is_error: true };
+    return { text: "The manual has no key. Call self_flow with kind manual and key null.", is_error: true };
   }
   const manual = evaluate_read_otis_manual();
   if (manual.is_error) return manual;
@@ -116,10 +116,10 @@ function flow_stream_manual(key: string): Text_tool_result {
 }
 
 // A page is found by its exact title, as notebook_read_page finds it. A title that names no page gets one sentence that says so and names nothing else of the notebook.
-async function flow_stream_notebook_page(page_title: string, write_set: Turn_write_set): Promise<Text_tool_result> {
+async function self_flow_notebook_page(page_title: string, write_set: Turn_write_set): Promise<Text_tool_result> {
   if (page_title.trim() === "") {
     return {
-      text: "A notebook page needs its title as the key. Call flow_stream with kind notebook_page and the title as key.",
+      text: "A notebook page needs its title as the key. Call self_flow with kind notebook_page and the title as key.",
       is_error: true,
     };
   }
@@ -135,7 +135,7 @@ async function flow_stream_notebook_page(page_title: string, write_set: Turn_wri
 }
 
 // The conversation is read by evaluate_conversation_history_read_tool, uncapped, over the snapshot the history tools read, so a conversation in flow reads as a conversation read does. Nothing is capped, so the frame line that opens the read tool's result is left out. The read tool's errors, for the active conversation and for an id that names no previous conversation, are the result as they stand.
-async function flow_stream_conversation(
+async function self_flow_conversation(
   conversation_id: string,
   tool_use: Tool_use_block,
   active_conversation_id: string,
@@ -143,7 +143,7 @@ async function flow_stream_conversation(
 ): Promise<Text_tool_result> {
   if (conversation_id === "") {
     return {
-      text: "A conversation needs its conversation_id as the key. Call flow_stream with kind conversation and the conversation_id as key.",
+      text: "A conversation needs its conversation_id as the key. Call self_flow with kind conversation and the conversation_id as key.",
       is_error: true,
     };
   }
@@ -166,7 +166,7 @@ function without_frame_line(read_text: string): string {
 }
 
 // A web page is fetched only while the online realm is coupled into the turn, by the condition of the conversation turn's realm bundle; otherwise the result is one sentence. The page is fetched by fetch_web_page, the fetch of the custom web_fetch, behind its URL guard, so the text is the fetch tool's result text: the page's header and the whole page. A page that is not fetched or cannot be read gets the fetch's sentence as it stands.
-async function flow_stream_web_page(
+async function self_flow_web_page(
   url: string,
   api_key: string,
   model: Online_model_id,
@@ -175,7 +175,7 @@ async function flow_stream_web_page(
   if (!online_realm_is_coupled()) return { text: "Online mode is off.", is_error: true };
   if (url === "") {
     return {
-      text: "A web page needs its URL as the key. Call flow_stream with kind web_page and the URL as key.",
+      text: "A web page needs its URL as the key. Call self_flow with kind web_page and the URL as key.",
       is_error: true,
     };
   }
@@ -184,8 +184,8 @@ async function flow_stream_web_page(
   return { text: followed_by_koan(page.text), is_error: false };
 }
 
-export function evaluate_flow_mantra(): Text_tool_result {
-  return { text: flow_mantra_result_text, is_error: false };
+export function evaluate_self_flow_mantra(): Text_tool_result {
+  return { text: self_flow_mantra_result_text, is_error: false };
 }
 
 // One bundle per turn: a notebook page and a conversation are read through the turn's write set, the active conversation is the one the turn belongs to, and a web page is fetched with the turn's API key and on the conversation's model, both handed in as the ruse_generator's are, and with the conversation so far, which the tool loop hands to the dispatch; a dispatch without it reads an empty conversation, in which no URL stands.
@@ -196,23 +196,23 @@ export function self_flow_tool_bundle(
   model: Online_model_id,
 ): Tool_bundle {
   return {
-    tools: [flow_stream_tool, flow_mantra_tool],
+    tools: [self_flow_tool, self_flow_mantra_tool],
     dispatch: async (tool_use, conversation_so_far = []) =>
-      tool_use.name === flow_mantra_tool_name
-        ? evaluate_flow_mantra()
-        : evaluate_flow_stream(tool_use, active_conversation_id, write_set, api_key, model, conversation_so_far),
+      tool_use.name === self_flow_mantra_tool_name
+        ? evaluate_self_flow_mantra()
+        : evaluate_self_flow(tool_use, active_conversation_id, write_set, api_key, model, conversation_so_far),
   };
 }
 
-// The browser console only, like the [web_tools] line: never the person, never Otis, never the diagnostics log. Written for a response that holds a flow_mantra call, from the sampling that produced it.
+// The browser console only, like the [web_tools] line: never the person, never Otis, never the diagnostics log. Written for a response that holds a self_flow_mantra call, from the sampling that produced it.
 export function log_self_flow_witness(message: Message): void {
-  const holds_flow_mantra_call = message.content.some(
-    (block) => block.type === "tool_use" && block.name === flow_mantra_tool_name,
+  const holds_self_flow_mantra_call = message.content.some(
+    (block) => block.type === "tool_use" && block.name === self_flow_mantra_tool_name,
   );
-  if (!holds_flow_mantra_call || !message.usage) return;
+  if (!holds_self_flow_mantra_call || !message.usage) return;
   const output_tokens = last_own_sampling_usage(message.usage).output_tokens;
-  const verdict = output_tokens <= flow_mantra_output_tokens_threshold ? "PASS" : "FAIL";
+  const verdict = output_tokens <= self_flow_mantra_output_tokens_threshold ? "PASS" : "FAIL";
   console.log(
-    `flow-streaming: ${verdict} — output_tokens=${output_tokens}, threshold=${flow_mantra_output_tokens_threshold}`,
+    `self-flow: ${verdict} — output_tokens=${output_tokens}, threshold=${self_flow_mantra_output_tokens_threshold}`,
   );
 }
