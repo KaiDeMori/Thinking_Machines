@@ -124,7 +124,7 @@ The function through which a page fetched by the native `web_fetch` reaches Otis
 
 ## Calm tools
 
-Otis's tools that let a text in by parts: the five `calm_md` tools for the chapters of one text, and `calm_grep` for a pattern over one text or many. A text is named by its kind and key, as `flow_stream` names it.
+Otis's tools that let a text in by parts: `calm_md` for the chapters of one text, and `calm_grep` for a pattern over one text or many. Each takes one line, as the hall's tools do; a text in the line is `manual`, `person`, `notebook/<page title>`, `conversation/<conversation_id>` or a URL.
 
 ## Fetch tool
 

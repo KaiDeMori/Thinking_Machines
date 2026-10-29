@@ -23,7 +23,7 @@ import {
   start_conversation_turn,
   type Conversation_turn_result,
 } from "@src/otis/conversation_turn";
-import { evaluate_flow_stream } from "@src/otis/flow_streaming_tools";
+import { evaluate_self_flow } from "@src/otis/self_flow_tools";
 import { find_intent_by_id } from "@src/otis/otis_prose_layers";
 import { create_turn_write_set } from "@src/otis/turn_write_set";
 import { fetch_web_page_max_tokens, web_fetch_tool_bundle } from "@src/otis/web_fetch_tool";
@@ -186,14 +186,14 @@ function call_web_fetch(
   return dispatch(tool_use_of("toolu_fetch", "web_fetch", { url }), conversation_so_far);
 }
 
-// flow_stream, called as the tool loop calls it: its web_page kind is the other way into fetch_web_page.
-function flow_stream(
+// self_flow, called as the tool loop calls it: its web_page kind is the other way into fetch_web_page.
+function self_flow(
   kind: string,
   key: string | null,
   parts: { conversation_so_far: readonly Message_param[] },
 ): Promise<Text_tool_result> {
-  return evaluate_flow_stream(
-    tool_use_of("toolu_flow", "flow_stream", { kind, key }),
+  return evaluate_self_flow(
+    tool_use_of("toolu_flow", "self_flow", { kind, key }),
     "conversation_active",
     create_turn_write_set(),
     turn_API_key,
@@ -294,8 +294,8 @@ describe("Flow streaming — a tools concern", () => {
       tool_with_the_URL_in_Otis_own_text: await call_web_fetch(page_URL, in_Otis_own_text),
       tool_with_the_URL_without_its_scheme: await call_web_fetch(page_URL, without_the_scheme),
       tool_with_the_URL_nowhere: await call_web_fetch(page_URL, []),
-      web_page_with_the_URL_in_Otis_own_text: await flow_stream("web_page", page_URL, { conversation_so_far: in_Otis_own_text }),
-      web_page_with_the_URL_nowhere: await flow_stream("web_page", page_URL, { conversation_so_far: [] }),
+      web_page_with_the_URL_in_Otis_own_text: await self_flow("web_page", page_URL, { conversation_so_far: in_Otis_own_text }),
+      web_page_with_the_URL_nowhere: await self_flow("web_page", page_URL, { conversation_so_far: [] }),
     };
     const fetch_requests_before_the_turn = message_requests().length;
     const turn = await run_conversation_turn([
