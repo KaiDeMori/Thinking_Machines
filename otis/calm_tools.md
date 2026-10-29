@@ -15,7 +15,20 @@ conversation/<id>      a previous conversation
 
 - The rest is read only.
 - Only previous conversations can be read; the overview lists their ids.
-- A conversation is `# <title>`, `Date:`, `Category:`, `Summary:`, then per turn `## Turn <n>` with `Person:` and `Otis:`.
+- A conversation reads as:
+
+  ```text
+  # <title>
+
+  Date: <date>
+  Category: <shelf>
+  Summary: <summary, when it has one>
+
+  ## Turn 1
+  Person: <prompt>
+  Otis: <reply>
+  ```
+
 - `calm_md` cannot create a notebook page.
 - A web page is fetched once per turn.
 
