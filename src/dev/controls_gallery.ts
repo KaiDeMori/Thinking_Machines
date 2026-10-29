@@ -14,6 +14,7 @@ import { create_prompt_box } from "../pages/prompt_box";
 import { default_theme_id, theme_ids } from "../theme/theme_catalog";
 import { create_dropdown } from "../ui/dropdown";
 import { fill_glyph_button } from "../ui/fixed_actions";
+import { create_context_window_bar, create_context_window_bar_face } from "../ui/context_window_bar";
 import { create_page_selector, type Page_pagemark } from "../ui/page_selector";
 import { pagemark_looks, render_pagemark } from "../ui/pagemark";
 import { build_pagemark_dialog_card, open_pagemark_dialog, type Pagemark_dialog_text } from "../ui/pagemark_dialog";
@@ -161,6 +162,17 @@ pagemarked_selector.render(7, pagemarked_pages, pagemarks);
 pagemarked_selector.set_visible(true);
 pagemarked_holder.append(pagemarked_selector.element);
 pagemarked_row.append(pagemarked_holder);
+
+// The context window bar at four shares of the window, the two marks among them.
+const context_window_bar_row = section("Context window bar");
+for (const used_tokens of [24_000, 100_000, 160_000, 200_000]) {
+  const holder = document.createElement("div");
+  holder.style.width = "20rem";
+  const bar = create_context_window_bar(create_context_window_bar_face(), (state) => `${state.used_tokens} of ${state.window_tokens} tokens`);
+  bar.render({ used_tokens, window_tokens: 200_000 });
+  holder.append(bar.element);
+  context_window_bar_row.append(holder);
+}
 
 // The prompt box as the Conversation start page composes it, without a session: the cache switch, the reserved room, the model control.
 const prompt_box_row = section("Prompt box");

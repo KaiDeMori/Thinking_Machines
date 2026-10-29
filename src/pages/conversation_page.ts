@@ -38,6 +38,13 @@ import { build_thinking_visual_shelf } from "../thinking_visuals/thinking_visual
 import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 import { fill_glyph_button, fixed_action_slot } from "../ui/fixed_actions";
 import { create_page_selector, type Page_pagemark } from "../ui/page_selector";
+import {
+  context_window_bar_state_of,
+  create_context_window_bar,
+  create_context_window_bar_face,
+} from "../ui/context_window_bar";
+import { context_window_tokens_by_otis_model } from "../anthropic/anthropic_models";
+import { resolve_stored_otis_model } from "../storage/technical_config_storage";
 import { open_pagemark_dialog } from "../ui/pagemark_dialog";
 import { is_pagemark_shortcut } from "../ui/pagemark_shortcut";
 import { notify_pagemarks_changed } from "../pagemark_tab/pagemark_tab_host";
@@ -85,6 +92,21 @@ async function initialize_conversation_page(
 
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.conversation.page_heading;
+
+  // The newest turn's request size against the window of the model the conversation runs on, at the top of the page.
+  const context_window_bar = create_context_window_bar(create_context_window_bar_face(), (state) =>
+    text.conversation.context_window_bar_title(state.used_tokens, state.window_tokens),
+  );
+  function render_context_window_bar(conversation: Stored_conversation): void {
+    const window_tokens = context_window_tokens_by_otis_model[resolve_stored_otis_model(conversation.settings.model)];
+    context_window_bar.render(
+      context_window_bar_state_of(
+        conversation.turns.map((turn) => turn.request_tokens),
+        window_tokens,
+      ),
+    );
+  }
+  render_context_window_bar(active_conversation);
 
   // The prompt and the reply are one view, so the waiting states replace both together and a turn's prompt never outlives the reply it belongs to.
   const conversation_view = document.createElement("div");
@@ -424,6 +446,7 @@ async function initialize_conversation_page(
     if (refreshed) {
       await title_and_category.show_title_and_category(refreshed);
       show_shelve_state(refreshed);
+      render_context_window_bar(refreshed);
     }
     complete_turns = complete_turns_of(refreshed?.turns ?? []);
     tool_results_by_turn = await read_tool_results_for_turns(
@@ -458,6 +481,7 @@ async function initialize_conversation_page(
   show_shelve_state(active_conversation);
 
   mount_point.append(
+    context_window_bar.element,
     otis_presence,
     page_heading,
     title_and_category.element,

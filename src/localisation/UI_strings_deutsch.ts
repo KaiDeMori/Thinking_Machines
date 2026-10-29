@@ -170,6 +170,8 @@ export const UI_strings_deutsch = {
     intent_not_recognised: "Die gespeicherte Intention wird nicht mehr erkannt.",
     taxonomize_conversation: "Einsortieren",
     page_selector_title: "Seite",
+    context_window_bar_title: (used_tokens, window_tokens) =>
+      `Kontextfenster: ${used_tokens.toLocaleString("de")} von ${window_tokens.toLocaleString("de")} Tokens`,
     previous_page: "Vorherige Seite",
     next_page: "Nächste Seite",
     looking_into_the_distance_alt: "Otis sitzt neben dir und blickt beim Nachdenken in die Ferne.",

@@ -1,0 +1,50 @@
+.context-window-bar {
+  margin: 0 0 var(--space-md);
+}
+
+.context-window-bar[hidden] {
+  display: none;
+}
+
+.context-window-bar-face {
+  --context-window-bar-ink: var(--color-ink-soft);
+  --context-window-bar-track: color-mix(in srgb, var(--color-ink-soft) 25%, transparent);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--context-window-bar-ink);
+}
+
+.context-window-bar-face[data-mark="dusk"] {
+  --context-window-bar-ink: var(--color-ink);
+}
+
+.context-window-bar-track {
+  position: relative;
+  flex: 1;
+  height: 0.5em;
+  background: var(--context-window-bar-track);
+  border-radius: 999px;
+}
+
+.context-window-bar-fill {
+  height: 100%;
+  background: var(--context-window-bar-ink);
+  border-radius: 999px;
+  transition: width 0.6s;
+}
+
+.context-window-bar-tick {
+  position: absolute;
+  top: -0.25em;
+  bottom: -0.25em;
+  width: 1px;
+  background: var(--context-window-bar-ink);
+}
+
+.context-window-bar-label {
+  min-width: 3ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

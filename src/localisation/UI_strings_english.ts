@@ -167,6 +167,8 @@ export const UI_strings_english = {
     intent_not_recognised: "The saved intent is no longer recognised.",
     taxonomize_conversation: "Shelve",
     page_selector_title: "Page",
+    context_window_bar_title: (used_tokens, window_tokens) =>
+      `Context window: ${used_tokens.toLocaleString("en")} of ${window_tokens.toLocaleString("en")} tokens`,
     previous_page: "Previous page",
     next_page: "Next page",
     looking_into_the_distance_alt: "Otis sits beside you, looking into the distance while it thinks.",
