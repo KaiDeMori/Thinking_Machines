@@ -9,6 +9,7 @@ One conversation turn is:
   2. `chat_legend`
   3. `intent`
   4. `notebook_stance`
+  5. `calm_tools`
 - The messages:
   1. the opening
   2. the prior turns
@@ -21,6 +22,7 @@ One conversation turn is:
   - conversation history write, on the `talked_about` turn
   - manual
   - flow streaming
+  - calm tools
   - ruse_generator
   - realm, with the online realm and its tools
   - code execution
@@ -35,10 +37,11 @@ Source folder: `src/otis/`.
 2. **chat_legend** — `otis/chat_legend.md`, always on: the chat's visibility rules, stated once for every tool — what the person sees, the `<on_screen>` marker, the order invariant, the message timestamp, and the context window mark. It is a parameter of `assemble_otis_system_prompt` that carries `otis/chat_legend.md` unless a caller passes another text, and it stands outside `Otis_prose_layers`, so every composition carries it and no caller has to remember it.
 3. **intent** — exactly one, chosen by the clicked intent button. One file per intent in `otis/intents/`: `learn_about`, `interests`, `on_your_mind`, `discuss`, `soundscape`, `help_with_this_place`, and `talked_about`.
 4. **notebook_stance** — `otis/notebook_stance.md`, always on: the discipline for what Otis keeps.
+5. **calm_tools** — `otis/calm_tools.md`, on every conversation turn: how `calm_md` and `calm_grep` are used, the texts they name and the lines they take. The meeting turn carries neither the tools nor the layer.
 
 A trailing `<language_hint>` section is appended when the interface language hint is non-empty — a soft, mixed-mode-welcome preference of the moment, never something Otis records.
 
-`Otis_prose_layers` holds `character`, `intent`, and `notebook_stance`. The person information and the notebook's page titles travel in the recall message, a message in the conversation.
+`Otis_prose_layers` holds `character`, `intent`, `notebook_stance` and, on the conversation turn, `calm_tools`. The person information and the notebook's page titles travel in the recall message, a message in the conversation.
 
 The prose files enter the build as strings through Vite `?raw` imports, and the composer takes every layer as a plain string.
 

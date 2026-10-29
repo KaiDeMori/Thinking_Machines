@@ -20,7 +20,12 @@ import { otis_manual_tool_bundle } from "./otis_manual_tool";
 import { build_recall_context } from "./recall_context";
 import { online_coupled_realm_tool_bundle } from "./realm_tools";
 import { run_otis_turn } from "./run_otis_turn";
-import { otis_character_layer, otis_notebook_stance_layer, type Available_intent } from "./otis_prose_layers";
+import {
+  otis_calm_tools_layer,
+  otis_character_layer,
+  otis_notebook_stance_layer,
+  type Available_intent,
+} from "./otis_prose_layers";
 import { ruse_generator_tool_bundle } from "./ruse_generator_tool";
 import { escape_on_screen_markers } from "./on_screen";
 import { render_message_timestamp_block } from "./message_timestamp";
@@ -248,6 +253,7 @@ export function build_prose_layers(selected_intent: Available_intent): Otis_pros
     character: otis_character_layer,
     intent: selected_intent.intent_layer,
     notebook_stance: otis_notebook_stance_layer,
+    calm_tools: otis_calm_tools_layer,
   };
 }
 

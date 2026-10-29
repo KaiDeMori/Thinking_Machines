@@ -18,6 +18,8 @@ export interface Otis_prose_layers {
   character: string;
   intent: string;
   notebook_stance: string;
+  // How the calm tools are used; carried by the turns that carry the tools.
+  calm_tools?: string;
 }
 
 export interface Otis_prompt_input {
@@ -45,6 +47,7 @@ export function assemble_otis_system_prompt(
     chat_legend,
     prose_layers.intent,
     prose_layers.notebook_stance,
+    prose_layers.calm_tools,
   ];
   const prose = sections
     .map((section) => section?.trim())
