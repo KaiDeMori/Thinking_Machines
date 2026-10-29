@@ -6,9 +6,9 @@
 <link rel="stylesheet" href="../theme_tokens.css">
 <style>
   html, body { margin: 0; }
-  body { --tray_width: 68; --tray_slant: 8px; --ring_a_share: 73.5%; --ring_b_share: 33.5%; min-height: 100vh; background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-body); }
+  body { --tray_width: 68; --tray_slant: 8px; --tray_space: 8px; --ring_a_share: 73.5%; --ring_b_share: 33.5%; min-height: 100vh; background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-body); }
 
-  .tray { position: fixed; top: 0; left: 0; right: 0; width: calc(var(--tray_width) * 1%); height: 14px; margin: 0 auto; box-sizing: border-box; padding: 3px calc(4px + var(--tray_slant) * 0.65) 5px; --ring_a: color-mix(in srgb, var(--color-ink-soft) var(--ring_a_share), var(--color-surface)); --ring_b: color-mix(in srgb, var(--color-ink-soft) var(--ring_b_share), var(--color-surface)); }
+  .tray { position: fixed; top: 0; left: 0; right: 0; width: calc(var(--tray_width) * 1%); height: 14px; margin: 0 auto; box-sizing: border-box; padding: 3px calc(var(--tray_space) + 1px + var(--tray_slant) * 0.65) 5px; --ring_a: color-mix(in srgb, var(--color-ink-soft) var(--ring_a_share), var(--color-surface)); --ring_b: color-mix(in srgb, var(--color-ink-soft) var(--ring_b_share), var(--color-surface)); }
   .tray::before, .tray::after { content: ""; position: absolute; top: 0; bottom: 0; z-index: -1; width: 55%; box-sizing: border-box; background: var(--color-surface); border: 1px solid var(--color-border); border-top: 0; transform-origin: top; }
   .tray::before { left: 0; border-right: 0; border-bottom-left-radius: 7px; transform: skewX(atan2(var(--tray_slant), 14px)); }
   .tray::after { right: 0; border-left: 0; border-bottom-right-radius: 7px; transform: skewX(calc(-1 * atan2(var(--tray_slant), 14px))); }
@@ -70,6 +70,7 @@
   <label>width <input type="range" id="width_input" min="30" max="100" step="1"> <span id="width_value"></span></label>
   <label>contrast <input type="range" id="contrast_input" min="0" max="50" step="1"> <span id="contrast_value"></span></label>
   <label>slant <input type="range" id="slant_input" min="0" max="24" step="1"> <span id="slant_value"></span></label>
+  <label>space <input type="range" id="space_input" min="0" max="24" step="1"> <span id="space_value"></span></label>
 </div>
 <div class="theme_label" id="theme_label"></div>
 
@@ -113,14 +114,24 @@
     slant_value.textContent = `${slant} px`;
   };
 
+  const space_input = document.getElementById("space_input");
+  const space_value = document.getElementById("space_value");
+  const set_space = space => {
+    document.body.style.setProperty("--tray_space", `${space}px`);
+    space_input.value = space;
+    space_value.textContent = `${space} px`;
+  };
+
   theme_select.addEventListener("change", () => set_theme(theme_select.value));
   width_input.addEventListener("input", () => set_width(Number(width_input.value)));
   contrast_input.addEventListener("input", () => set_contrast(Number(contrast_input.value)));
   slant_input.addEventListener("input", () => set_slant(Number(slant_input.value)));
+  space_input.addEventListener("input", () => set_space(Number(space_input.value)));
   window.addEventListener("message", event => {
     if (typeof event.data?.width === "number") set_width(event.data.width);
     if (typeof event.data?.contrast === "number") set_contrast(event.data.contrast);
     if (typeof event.data?.slant === "number") set_slant(event.data.slant);
+    if (typeof event.data?.space === "number") set_space(event.data.space);
   });
 
   const [theme_part, zoom] = decodeURIComponent(location.hash.slice(1)).split("@");
@@ -129,6 +140,7 @@
   set_width(Number(params.get("width")) || 68);
   set_contrast(params.has("contrast") ? Number(params.get("contrast")) : 40);
   set_slant(params.has("slant") ? Number(params.get("slant")) : 8);
+  set_space(params.has("space") ? Number(params.get("space")) : 8);
 
   const window_size = 200000;
   const turns = [9200, 1400, 2600, 900, 5200, 1800, 3100, 22000, 2400, 1200, 4600, 1900, 3800, 7400, 2100, 1600, 6200, 2600, 1900];
