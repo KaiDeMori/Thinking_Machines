@@ -6,15 +6,23 @@
 <link rel="stylesheet" href="../theme_tokens.css">
 <style>
   html, body { margin: 0; }
-  body { --tray_width: 68; --tray_slant: 8px; --tray_space: 8px; --ring_a_share: 73.5%; --ring_b_share: 33.5%; min-height: 100vh; background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-body); }
+  body { --tray_width: 68; --tray_slant: 8px; --tray_space: 8px; --ring_hover_share: 73.5%; --ring_rest_share: 33.5%; min-height: 100vh; background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-body); }
 
-  .tray { position: fixed; top: 0; left: 0; right: 0; width: calc(var(--tray_width) * 1%); height: 14px; margin: 0 auto; box-sizing: border-box; padding: 3px calc(var(--tray_space) + 1px + var(--tray_slant) * 0.65) 5px; --ring_a: color-mix(in srgb, var(--color-ink-soft) var(--ring_a_share), var(--color-surface)); --ring_b: color-mix(in srgb, var(--color-ink-soft) var(--ring_b_share), var(--color-surface)); }
+  .tray { position: fixed; top: 0; left: 0; right: 0; width: calc(var(--tray_width) * 1%); height: 14px; margin: 0 auto; box-sizing: border-box; padding: 3px calc(var(--tray_space) + 1px + var(--tray_slant) * 0.65) 5px; --ring_hover: color-mix(in srgb, var(--color-ink-soft) var(--ring_hover_share), var(--color-surface)); --ring_rest: color-mix(in srgb, var(--color-ink-soft) var(--ring_rest_share), var(--color-surface)); }
   .tray::before, .tray::after { content: ""; position: absolute; top: 0; bottom: 0; z-index: -1; width: 55%; box-sizing: border-box; background: var(--color-surface); border: 1px solid var(--color-border); border-top: 0; transform-origin: top; }
   .tray::before { left: 0; border-right: 0; border-bottom-left-radius: 7px; transform: skewX(atan2(var(--tray_slant), 14px)); }
   .tray::after { right: 0; border-left: 0; border-bottom-right-radius: 7px; transform: skewX(calc(-1 * atan2(var(--tray_slant), 14px))); }
   .fill { display: flex; height: 100%; overflow: hidden; border-radius: 3px; }
-  .fill > span:nth-child(odd) { background: var(--ring_a); }
-  .fill > span:nth-child(even) { background: var(--ring_b); }
+  .fill > span { background: var(--ring_rest); }
+  .fill > span.with_hairline { box-shadow: inset 1px 0 var(--color-surface); }
+  .fill > span.hovered { background: var(--ring_hover); }
+
+  .info_box { position: fixed; top: 20px; left: 0; z-index: 2; display: none; grid-template-columns: auto auto auto; padding: 6px 10px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; font-size: 14px; line-height: 1.5; color: var(--color-ink-soft); white-space: nowrap; pointer-events: none; }
+  .info_box.shown { display: grid; }
+  .info_box > :nth-child(-n + 3) { color: var(--color-ink); }
+  .info_box .label { padding-right: 18px; }
+  .info_box .number { text-align: right; font-variant-numeric: tabular-nums; }
+  .info_box .unit { padding-left: 4px; }
 
   .corner { position: fixed; left: 20px; top: 26px; display: grid; gap: 8px; width: 144px; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -36,6 +44,7 @@
 </head>
 <body>
 <div class="tray"><div class="fill" id="fill"></div></div>
+<div class="info_box" id="info_box"></div>
 
 <div class="corner">
   <div class="button"><svg class="icon" width="58.67" height="32" viewBox="0 0 44 24" stroke-width="1.5">
@@ -100,8 +109,8 @@
   const contrast_value = document.getElementById("contrast_value");
   const ring_middle = 53.5;
   const set_contrast = contrast => {
-    document.body.style.setProperty("--ring_a_share", `${ring_middle + contrast / 2}%`);
-    document.body.style.setProperty("--ring_b_share", `${ring_middle - contrast / 2}%`);
+    document.body.style.setProperty("--ring_hover_share", `${ring_middle + contrast / 2}%`);
+    document.body.style.setProperty("--ring_rest_share", `${ring_middle - contrast / 2}%`);
     contrast_input.value = contrast;
     contrast_value.textContent = contrast;
   };
@@ -143,14 +152,66 @@
   set_space(params.has("space") ? Number(params.get("space")) : 8);
 
   const window_size = 200000;
-  const turns = [9200, 1400, 2600, 900, 5200, 1800, 3100, 22000, 2400, 1200, 4600, 1900, 3800, 7400, 2100, 1600, 6200, 2600, 1900];
-  const used = turns.reduce((sum, turn) => sum + turn, 0);
+  const turns = [[9200, 0], [1400, 0], [1100, 1500], [900, 0], [1600, 3600], [1800, 0], [900, 2200], [1600, 20400], [2400, 0], [1200, 0], [1300, 3300], [1900, 0], [1200, 2600], [2100, 5300], [2100, 0], [1600, 0], [1500, 4700], [2600, 0], [1900, 0]];
+  const totals = turns.map(([messages, tools]) => messages + tools);
+  const used = totals.reduce((sum, total) => sum + total, 0);
+  const tray = document.querySelector(".tray");
   const fill = document.getElementById("fill");
   fill.style.width = `${used / window_size * 100}%`;
-  for (const turn of turns) {
+  const rings = totals.map((total, index) => {
     const ring = document.createElement("span");
-    ring.style.flex = `0 0 ${turn / used * 100}%`;
+    ring.style.flex = `0 0 ${total / used * 100}%`;
+    ring.classList.toggle("with_hairline", index > 0 && total / window_size >= 0.005);
     fill.append(ring);
+    return ring;
+  });
+
+  const kilo = tokens => (tokens / 1000).toFixed(1);
+  const info_box = document.getElementById("info_box");
+  const show_rows = rows => {
+    info_box.replaceChildren(...rows.flatMap(row => row.map((text, column) => {
+      const cell = document.createElement("span");
+      cell.className = ["label", "number", "unit"][column];
+      cell.textContent = text;
+      return cell;
+    })));
+    info_box.classList.add("shown");
+  };
+
+  let hovered_ring = null;
+  const hover_ring = ring => {
+    hovered_ring?.classList.remove("hovered");
+    hovered_ring = ring;
+    hovered_ring?.classList.add("hovered");
+  };
+
+  const point_at = x => {
+    const index = rings.findIndex(ring => x < ring.getBoundingClientRect().right);
+    if (index === -1) {
+      hover_ring(null);
+      show_rows([["Window", String(Math.round(used / window_size * 100)), "%"], ["used", kilo(used), "KT"], ["left", kilo(window_size - used), ""]]);
+    } else {
+      hover_ring(rings[index]);
+      const [messages, tools] = turns[index];
+      show_rows([[`Page ${index + 1}`, kilo(messages + tools), "KT"], ["messages", kilo(messages), ""], ["tools", kilo(tools), ""]]);
+    }
+    const box_width = info_box.offsetWidth;
+    info_box.style.left = `${Math.min(Math.max(x - box_width / 2, 8), innerWidth - box_width - 8)}px`;
+  };
+
+  tray.addEventListener("mousemove", event => point_at(event.clientX));
+  tray.addEventListener("mouseleave", () => {
+    hover_ring(null);
+    info_box.classList.remove("shown");
+  });
+
+  const hover_param = params.get("hover");
+  if (hover_param === "window") {
+    const content_right = tray.getBoundingClientRect().right - parseFloat(getComputedStyle(tray).paddingRight);
+    point_at((fill.getBoundingClientRect().right + content_right) / 2);
+  } else if (hover_param) {
+    const rect = rings[Number(hover_param) - 1].getBoundingClientRect();
+    point_at((rect.left + rect.right) / 2);
   }
 </script>
 </body>
