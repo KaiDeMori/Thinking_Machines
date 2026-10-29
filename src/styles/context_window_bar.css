@@ -1,5 +1,7 @@
 /* The context window bar (`context_window_bar.ts`), as Wally and the artist drew it: a tab hanging
-   from the top edge of the viewport, one span per turn in alternating shades. */
+   from the top edge of the viewport, its sides leaning outward toward the edge, one span per turn in
+   alternating shades. Two halves draw the tab behind the spans, each leaning outward; they overlap
+   in the middle, so the seam stays hidden. */
 .context-window-bar {
   position: fixed;
   top: 0;
@@ -9,15 +11,40 @@
   width: 68%;
   height: 14px;
   margin: 0 auto;
-  padding: 3px 4px 4px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-top: 0;
-  border-radius: 0 0 7px 7px;
+  padding: 3px 14px 5px;
 }
 
 .context-window-bar[hidden] {
   display: none;
+}
+
+.context-window-bar::before,
+.context-window-bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 55%;
+  box-sizing: border-box;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 0;
+  transform-origin: top;
+}
+
+.context-window-bar::before {
+  left: 0;
+  border-right: 0;
+  border-bottom-left-radius: 7px;
+  transform: skewX(29.74deg);
+}
+
+.context-window-bar::after {
+  right: 0;
+  border-left: 0;
+  border-bottom-right-radius: 7px;
+  transform: skewX(-29.74deg);
 }
 
 .context-window-bar-face {
