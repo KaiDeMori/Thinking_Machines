@@ -23,7 +23,7 @@ export interface Context_window_bar {
  */
 export function create_context_window_bar(
   face: Context_window_bar_face,
-  title: (percent: number, used_tokens: number, window_tokens: number) => string,
+  title: (percent: number, used_tokens: number) => string,
 ): Context_window_bar {
   const element = document.createElement("div");
   element.className = "expert context-window-bar";
@@ -36,8 +36,7 @@ export function create_context_window_bar(
         element.hidden = true;
         return;
       }
-      const used_tokens = used_tokens_of(state);
-      element.title = title(Math.round(fraction_of_window(state) * 100), used_tokens, state.window_tokens);
+      element.title = title(Math.round(fraction_of_window(state) * 100), used_tokens_of(state));
       face.render(state);
       element.hidden = false;
     },

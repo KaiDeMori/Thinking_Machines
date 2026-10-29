@@ -170,7 +170,7 @@ for (const request_tokens_of_turns of [[9_200], [9_200, 31_000, 58_000, 94_000, 
   frame.className = "gallery-fixed-frame";
   const bar = create_context_window_bar(
     create_context_window_bar_face(),
-    (percent, used_tokens, window_tokens) => `${percent}%, ${used_tokens} of ${window_tokens} tokens`,
+    (percent, used_tokens) => `${percent}%\n${Math.round(used_tokens / 1000)} KT`,
   );
   bar.render({ request_tokens_of_turns, window_tokens: 200_000 });
   frame.append(bar.element);

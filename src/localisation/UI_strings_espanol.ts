@@ -168,8 +168,7 @@ export const UI_strings_espanol = {
     intent_not_recognised: "La intención guardada ya no se reconoce.",
     taxonomize_conversation: "Colocar en estante",
     page_selector_title: "Página",
-    context_window_bar_title: (percent, used_tokens, window_tokens) =>
-      `Ventana de contexto: ${percent} %, ${used_tokens.toLocaleString("es")} de ${window_tokens.toLocaleString("es")} tokens`,
+    context_window_bar_title: (percent, used_tokens) => `${percent}%\n${Math.round(used_tokens / 1000)} KT`,
     previous_page: "Página anterior",
     next_page: "Página siguiente",
     looking_into_the_distance_alt: "Otis está sentado a tu lado, mirando a lo lejos mientras piensa.",
