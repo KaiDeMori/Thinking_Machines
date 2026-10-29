@@ -19,25 +19,6 @@ This means Otis needs dedicated UI for:
 
 Decided: no reasoning effort per conversation. The effort stays the install's default. Effort isn't the knob, it's a symptom: the hall runs on max and stays cheap because its tools keep the window calm. An expensive turn is answered with a calmer tool for Otis, not with a lower effort. See "calm tools".
 
-## Expert mode
-
-Toggled in config page.
--> warning dialog.
-
-
-## calm tools
-
-a pack of calm tools for otis.
-foremost: calm web useage if we can do anything about it.
-at least give otis a fighting chance.
-ideally otis could just spawn haikus to get clean md from websearches.
-Project Pina has advanced details and prompts.
-
-maybe tool builder can help
-
-## Otis conversation search tool
-
-A calm tool for otis to easily search through conversation.
 
 # hosting server for Otis
 
