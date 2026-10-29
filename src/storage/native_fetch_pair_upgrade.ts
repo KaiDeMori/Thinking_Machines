@@ -6,6 +6,7 @@ import type {
   Web_fetch_tool_result_block,
 } from "../anthropic/anthropic_types";
 import { render_message_timestamp_block } from "../otis/message_timestamp";
+import { is_recall_message } from "../otis/recall_message";
 import { interpret_web_fetch_tool_result, web_fetch_tool_name } from "../otis/web_fetch_tool";
 import { validate_stored_conversation, type Stored_conversation } from "./conversation_store";
 import {
@@ -478,11 +479,11 @@ function content_with_message_timestamp_block(
   ];
 }
 
-// The user message of a turn, with its index and its content: the first message from the user in the turn, whatever its content, a string, the shape compose_new_user_message built before the message timestamp block, or an array of blocks, a document block among them. The recall message ahead of it is assistant-voiced. A message whose content holds a tool_result block, as the tool loop and the move store a tool's result later in the turn, is never it, and a turn whose first message from the user holds one has no user message.
+// The first message from the user that is not the recall message; one holding a tool_result block is a tool's answer, never the person's.
 function find_user_message_of_turn(
   messages: readonly Message_param[],
 ): { index: number; content: Message_param["content"] } | null {
-  const index = messages.findIndex((message) => message.role === "user");
+  const index = messages.findIndex((message) => message.role === "user" && !is_recall_message(message));
   if (index === -1) return null;
   const { content } = messages[index];
   if (typeof content !== "string" && content.some(is_tool_result_block)) return null;

@@ -71,7 +71,6 @@ export const calm_text_tools: Tool[] = [
   },
 ];
 
-// How a text is spelled in a line: one word, the kind as its first path segment and the key as the rest, a URL standing alone.
 type Text_address =
   | { kind: "manual" }
   | { kind: "person" }

@@ -7,7 +7,6 @@ const empty_state_placeholder = "(empty — nothing written here yet)";
 
 const person_notes_tag = "my_notes_on_this_person";
 
-// Rendered fresh from the stores at request-composition time, appended only when it changed, and then stored inside that turn's transcript, so the conversation stays append-only.
 export function render_recall_message(recall_context: Recall_context): Message_param | null {
   const page_titles = recall_context.notebook_page_titles ?? [];
   if (recall_context.person_information === null && page_titles.length === 0) return null;
@@ -17,7 +16,7 @@ export function render_recall_message(recall_context: Recall_context): Message_p
     render_tag_section("my_notebook_pages", render_pages_section(page_titles)),
   ].join("\n\n");
 
-  return { role: "assistant", content };
+  return { role: "user", content };
 }
 
 function render_person_section(person_information: string | null): string {
@@ -34,10 +33,9 @@ function render_tag_section(tag: string, content: string): string {
   return `<${tag}>\n\n${content}\n\n</${tag}>`;
 }
 
-// A recall message is assistant-voiced with string content that opens with the person-notes tag. A user message can never match (role), and an Otis reply can never match (its content is a block array), so nothing the person or the model writes is mistaken for one.
 export function is_recall_message(message: Message_param): boolean {
   return (
-    message.role === "assistant" &&
+    message.role === "user" &&
     typeof message.content === "string" &&
     message.content.startsWith(`<${person_notes_tag}>`)
   );
