@@ -9,6 +9,7 @@ import {
 import { format_history_date } from "../conversation_history/history_date";
 import { full_first_prompt_line_of } from "../conversation_history/shelf";
 import type { Stored_conversation } from "../storage/conversation_store";
+import { parse_calm_line } from "./calm_line";
 import {
   calm_find,
   calm_read,
@@ -32,121 +33,94 @@ import { reply_text_of_transcript } from "./transcript_text";
 import type { Turn_write_set } from "./turn_write_set";
 import { fetch_web_page } from "./web_fetch_tool";
 
-export const calm_text_kinds = ["manual", "notebook_page", "person_information", "conversation", "web_page"] as const;
-export type Calm_text_kind = (typeof calm_text_kinds)[number];
-
-export const calm_grep_scopes = [...calm_text_kinds, "conversations", "notebook"] as const;
-export type Calm_grep_scope = (typeof calm_grep_scopes)[number];
-
-export const calm_grep_zooms = ["count", "where", "what"] as const;
-
-export const calm_md_toc_tool_name = "calm_md_toc";
-export const calm_md_read_tool_name = "calm_md_read";
-export const calm_md_find_tool_name = "calm_md_find";
-export const calm_md_write_tool_name = "calm_md_write";
-export const calm_md_replace_tool_name = "calm_md_replace";
+export const calm_md_tool_name = "calm_md";
 export const calm_grep_tool_name = "calm_grep";
 
-const text_naming =
-  "The text is named by kind and key as flow_stream names it: for notebook_page the page's exact title, for conversation the conversation_id of a previous conversation, for web_page the full URL, for manual and person_information null.";
+export const calm_md_verbs = ["toc", "read", "find", "write", "replace"] as const;
+export const calm_grep_zooms = ["count", "where", "what"] as const;
 
-const titles_description =
-  "A title path names a chapter: its own title last, with as many parent titles before it as it takes to be the only one, or the one entry '@3' with the number the toc shows.";
+// The caller name follows the version of the code execution tool the app declares (anthropic_models.ts).
+export const calm_tool_callers = ["direct", "code_execution_20260521"] as const;
 
-const kind_property = { type: "string", enum: calm_text_kinds } as const;
-const key_property = { anyOf: [{ type: "string" }, { type: "null" }], description: text_naming } as const;
-const titles_property = { type: "array", items: { type: "string" }, description: titles_description } as const;
-const optional_titles_property = {
-  anyOf: [{ type: "array", items: { type: "string" } }, { type: "null" }],
-  description: `${titles_description} Null for the whole text.`,
-} as const;
+const calm_md_description =
+  "Read and change a text by its chapters. One line: `toc <text> [title ...]`, `read <text> <title> ...`, `find <text> <word> [title ...]`, `write <text> <title> ...` with the chapter after a line break, `replace <text> <title> ... <old_text> <new_text>`. A text is `manual`, `person`, `notebook/<page title>`, `conversation/<conversation_id>` or a URL; a word with a space is in double quotes.";
+
+const calm_grep_description =
+  "Whether, where and what a pattern says in a text or in many. One line: `count <pattern> <scope>`, `where <pattern> <scope>`, `what <pattern> <text>`. The pattern is a JavaScript regular expression in double quotes when it has a space; a scope is a text, or `conversations` for every previous conversation, or `notebook` for every page.";
 
 export const calm_text_tools: Tool[] = [
   {
-    name: calm_md_toc_tool_name,
-    description:
-      "The chapters of a text at a glance: each with its @number, its heading and its weight in words, so you read one chapter instead of the whole text. With titles, the toc of that chapter and what is inside it.",
+    name: calm_md_tool_name,
+    description: calm_md_description,
+    allowed_callers: [...calm_tool_callers],
     input_schema: {
       type: "object",
-      additionalProperties: false,
-      properties: { kind: kind_property, key: key_property, titles: optional_titles_property },
-      required: ["kind", "key", "titles"],
-    },
-  },
-  {
-    name: calm_md_read_tool_name,
-    description: "Read one chapter of a text, its heading line included, as it stands.",
-    input_schema: {
-      type: "object",
-      additionalProperties: false,
-      properties: { kind: kind_property, key: key_property, titles: titles_property },
-      required: ["kind", "key", "titles"],
-    },
-  },
-  {
-    name: calm_md_find_tool_name,
-    description:
-      "Where a word comes up in a text: each hit with its chapter and a few words around it. A word that starts with the given word counts, in any case. With titles, one chapter is searched.",
-    input_schema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        kind: kind_property,
-        key: key_property,
-        word: { type: "string" },
-        titles: optional_titles_property,
-      },
-      required: ["kind", "key", "word", "titles"],
-    },
-  },
-  {
-    name: calm_md_write_tool_name,
-    description:
-      "Replace one chapter of a notebook page, or of your read of the person, with chapter: the whole chapter in the shape calm_md_read gives it, heading line first. Nothing outside the chapter changes.",
-    strict: true,
-    input_schema: {
-      type: "object",
-      additionalProperties: false,
-      properties: { kind: kind_property, key: key_property, titles: titles_property, chapter: { type: "string" } },
-      required: ["kind", "key", "titles", "chapter"],
-    },
-  },
-  {
-    name: calm_md_replace_tool_name,
-    description:
-      "Fix one piece of a chapter of a notebook page, or of your read of the person: old_text has to occur exactly once in the chapter and becomes new_text. An empty new_text deletes it, and its line when it was the whole line. Nothing else changes.",
-    strict: true,
-    input_schema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        kind: kind_property,
-        key: key_property,
-        titles: titles_property,
-        old_text: { type: "string" },
-        new_text: { type: "string" },
-      },
-      required: ["kind", "key", "titles", "old_text", "new_text"],
+      properties: { [calm_md_tool_name]: { type: "string" } },
+      required: [calm_md_tool_name],
     },
   },
   {
     name: calm_grep_tool_name,
-    description:
-      "Whether, where and what a pattern says, zoomed: count answers how many lines in how many texts, where lists each text with its matching line numbers, what shows the matching lines of one text. The pattern is a JavaScript regular expression. kind names one text as the calm_md tools do, or conversations for every previous conversation, or notebook for every page.",
+    description: calm_grep_description,
+    allowed_callers: [...calm_tool_callers],
     input_schema: {
       type: "object",
-      additionalProperties: false,
-      properties: {
-        zoom: { type: "string", enum: calm_grep_zooms },
-        pattern: { type: "string" },
-        case_sensitive: { type: "boolean" },
-        kind: { type: "string", enum: calm_grep_scopes },
-        key: key_property,
-      },
-      required: ["zoom", "pattern", "case_sensitive", "kind", "key"],
+      properties: { [calm_grep_tool_name]: { type: "string" } },
+      required: [calm_grep_tool_name],
     },
   },
 ];
+
+// How a text is spelled in a line: one word, the kind as its first path segment and the key as the rest, a URL standing alone.
+type Text_address =
+  | { kind: "manual" }
+  | { kind: "person" }
+  | { kind: "notebook"; page_title: string }
+  | { kind: "conversation"; conversation_id: string }
+  | { kind: "web"; url: string };
+
+type Scope_address = Text_address | { kind: "conversations" } | { kind: "notebook_all" };
+
+function parse_text_address(word: string): Text_address | { refused: string } {
+  if (word === "manual") return { kind: "manual" };
+  if (word === "person") return { kind: "person" };
+  if (/^https?:\/\//.test(word)) return { kind: "web", url: word };
+  const slash = word.indexOf("/");
+  const kind = slash === -1 ? word : word.slice(0, slash);
+  const key = slash === -1 ? "" : word.slice(slash + 1);
+  if (kind === "notebook") {
+    if (key === "") return { refused: "A notebook page is named notebook/<page title>." };
+    return { kind: "notebook", page_title: key };
+  }
+  if (kind === "conversation") {
+    if (key === "") return { refused: "A conversation is named conversation/<conversation_id>." };
+    return { kind: "conversation", conversation_id: key };
+  }
+  return {
+    refused: `'${word}' names no text. A text is manual, person, notebook/<page title>, conversation/<conversation_id> or a URL.`,
+  };
+}
+
+function parse_scope_address(word: string): Scope_address | { refused: string } {
+  if (word === "conversations") return { kind: "conversations" };
+  if (word === "notebook") return { kind: "notebook_all" };
+  return parse_text_address(word);
+}
+
+function text_name(address: Text_address): string {
+  switch (address.kind) {
+    case "manual":
+      return "manual";
+    case "person":
+      return "person";
+    case "notebook":
+      return `notebook/${address.page_title}`;
+    case "conversation":
+      return `conversation/${address.conversation_id}`;
+    case "web":
+      return address.url;
+  }
+}
 
 interface Named_text {
   name: string;
@@ -156,12 +130,8 @@ interface Named_text {
 type Text_lookup = { kind: "text"; text: string } | { kind: "refused"; text: string };
 
 interface Calm_text_reader {
-  read_text(kind: Calm_text_kind, key: string, conversation_so_far: readonly Message_param[]): Promise<Text_lookup>;
-  read_scope(scope: Calm_grep_scope, key: string, conversation_so_far: readonly Message_param[]): Promise<Named_text[] | { refused: string }>;
-}
-
-function text_name(kind: Calm_text_kind, key: string): string {
-  return key === "" ? kind : `${kind} ${key}`;
+  read_text(address: Text_address, conversation_so_far: readonly Message_param[]): Promise<Text_lookup>;
+  read_scope(address: Scope_address, conversation_so_far: readonly Message_param[]): Promise<Named_text[] | { refused: string }>;
 }
 
 function render_conversation_text(snapshot: Conversation_history_snapshot, conversation: Stored_conversation): string {
@@ -193,6 +163,7 @@ function create_calm_text_reader(
   api_key: string,
   model: Online_model_id,
 ): Calm_text_reader {
+  // A web page is fetched once per turn, and a conversation is rendered once per turn.
   const web_pages = new Map<string, Text_lookup>();
   const conversation_texts = new Map<string, string>();
 
@@ -231,80 +202,55 @@ function create_calm_text_reader(
     return lookup;
   }
 
-  async function read_text(
-    kind: Calm_text_kind,
-    key: string,
-    conversation_so_far: readonly Message_param[],
-  ): Promise<Text_lookup> {
-    switch (kind) {
+  async function read_text(address: Text_address, conversation_so_far: readonly Message_param[]): Promise<Text_lookup> {
+    switch (address.kind) {
       case "manual":
         return { kind: "text", text: evaluate_read_otis_manual().text };
-      case "person_information":
+      case "person":
         return { kind: "text", text: await write_set.read_person_information() };
-      case "notebook_page": {
-        if (key === "") return { kind: "refused", text: "A notebook page needs its title as the key." };
+      case "notebook": {
         const pages = await write_set.read_notebook_pages();
-        if (!Object.hasOwn(pages, key)) return { kind: "refused", text: `There is no notebook page titled '${key}'.` };
-        return { kind: "text", text: pages[key]! };
+        if (!Object.hasOwn(pages, address.page_title)) {
+          return { kind: "refused", text: `There is no notebook page titled '${address.page_title}'.` };
+        }
+        return { kind: "text", text: pages[address.page_title]! };
       }
       case "conversation":
-        if (key === "") return { kind: "refused", text: "A conversation needs its conversation_id as the key." };
-        return read_conversation(key);
-      case "web_page":
-        if (key === "") return { kind: "refused", text: "A web page needs its URL as the key." };
-        return read_web_page(key, conversation_so_far);
+        return read_conversation(address.conversation_id);
+      case "web":
+        return read_web_page(address.url, conversation_so_far);
     }
   }
 
   async function read_scope(
-    scope: Calm_grep_scope,
-    key: string,
+    address: Scope_address,
     conversation_so_far: readonly Message_param[],
   ): Promise<Named_text[] | { refused: string }> {
-    if (scope === "conversations") {
+    if (address.kind === "conversations") {
       const snapshot = await write_set.read_history_snapshot(active_conversation_id);
       return previous_conversations_of(snapshot).map((conversation) => ({
-        name: text_name("conversation", conversation.conversation_id),
+        name: `conversation/${conversation.conversation_id}`,
         text: conversation_text(snapshot, conversation),
       }));
     }
-    if (scope === "notebook") {
+    if (address.kind === "notebook_all") {
       const pages = await write_set.read_notebook_pages();
-      return Object.entries(pages).map(([title, text]) => ({ name: text_name("notebook_page", title), text }));
+      return Object.entries(pages).map(([title, text]) => ({ name: `notebook/${title}`, text }));
     }
-    const lookup = await read_text(scope, key, conversation_so_far);
+    const lookup = await read_text(address, conversation_so_far);
     if (lookup.kind === "refused") return { refused: lookup.text };
-    return [{ name: text_name(scope, key), text: lookup.text }];
+    return [{ name: text_name(address), text: lookup.text }];
   }
 
   return { read_text, read_scope };
-}
-
-function input_string(input: Record<string, unknown>, name: string): string {
-  const value = input[name];
-  return typeof value === "string" ? value : "";
-}
-
-function input_titles(input: Record<string, unknown>): string[] | null {
-  const value = input.titles;
-  if (!Array.isArray(value)) return null;
-  return value.filter((entry): entry is string => typeof entry === "string").map((entry) => entry.trim());
-}
-
-function is_text_kind(value: unknown): value is Calm_text_kind {
-  return typeof value === "string" && (calm_text_kinds as readonly string[]).includes(value);
-}
-
-function is_grep_scope(value: unknown): value is Calm_grep_scope {
-  return typeof value === "string" && (calm_grep_scopes as readonly string[]).includes(value);
 }
 
 function refused(text: string): Text_tool_result {
   return { text, is_error: true };
 }
 
-function scoped_chapter(index: Calm_text_index, titles: string[] | null): Calm_chapter | null | Text_tool_result {
-  if (titles === null || titles.length === 0) return null;
+function scoped_chapter(index: Calm_text_index, titles: string[]): Calm_chapter | null | Text_tool_result {
+  if (titles.length === 0) return null;
   const lookup = find_calm_chapter(index, titles);
   return lookup.kind === "found" ? lookup.chapter : refused(lookup.text);
 }
@@ -313,100 +259,117 @@ function is_tool_result(value: unknown): value is Text_tool_result {
   return typeof value === "object" && value !== null && "is_error" in value;
 }
 
-async function write_text_back(
-  kind: Calm_text_kind,
-  key: string,
-  text: string,
-  write_set: Turn_write_set,
-): Promise<Text_tool_result | null> {
-  switch (kind) {
-    case "notebook_page":
-      await write_set.apply_notebook_effect({ kind: "write", page_title: key, content: text });
+async function write_text_back(address: Text_address, text: string, write_set: Turn_write_set): Promise<Text_tool_result | null> {
+  switch (address.kind) {
+    case "notebook":
+      await write_set.apply_notebook_effect({ kind: "write", page_title: address.page_title, content: text });
       return null;
-    case "person_information":
+    case "person":
       await write_set.write_person_information(text);
       return null;
     case "manual":
-      return refused("The manual is read-only.");
+      return refused("The manual is read only.");
     case "conversation":
-      return refused("A previous conversation is read-only.");
-    case "web_page":
-      return refused("A web page is read-only.");
+      return refused("A previous conversation is read only.");
+    case "web":
+      return refused("A web page is read only.");
   }
 }
 
-export async function evaluate_calm_text_tool(
-  tool_use: Tool_use_block,
+function line_of(tool_use: Tool_use_block, tool_name: string): string {
+  const input = (tool_use.input ?? {}) as Record<string, unknown>;
+  const value = input[tool_name];
+  return typeof value === "string" ? value : "";
+}
+
+export async function evaluate_calm_md(
+  line: string,
   reader: Calm_text_reader,
   write_set: Turn_write_set,
   conversation_so_far: readonly Message_param[],
 ): Promise<Text_tool_result> {
-  const input = (tool_use.input ?? {}) as Record<string, unknown>;
-  if (tool_use.name === calm_grep_tool_name) return evaluate_calm_grep(input, reader, conversation_so_far);
-
-  if (!is_text_kind(input.kind)) {
-    return refused(`There is no kind '${String(input.kind)}'. The kinds are: ${calm_text_kinds.join(", ")}.`);
+  const { words, rest } = parse_calm_line(line);
+  const [verb, text_word, ...arguments_after_text] = words;
+  if (verb === undefined || !(calm_md_verbs as readonly string[]).includes(verb)) {
+    return refused(`The line starts with a verb: ${calm_md_verbs.join(", ")}.`);
   }
-  const kind = input.kind;
-  const key = input_string(input, "key").trim();
-  const lookup = await reader.read_text(kind, key, conversation_so_far);
+  if (text_word === undefined) return refused("The verb is followed by the text it works on.");
+  const address = parse_text_address(text_word);
+  if ("refused" in address) return refused(address.refused);
+  const lookup = await reader.read_text(address, conversation_so_far);
   if (lookup.kind === "refused") return refused(lookup.text);
   const index = index_calm_text(lookup.text);
-  const titles = input_titles(input);
 
-  switch (tool_use.name) {
-    case calm_md_toc_tool_name: {
-      const scope = scoped_chapter(index, titles);
+  switch (verb) {
+    case "toc": {
+      const scope = scoped_chapter(index, arguments_after_text);
       if (is_tool_result(scope)) return scope;
       return { text: calm_toc(index, scope), is_error: false };
     }
-    case calm_md_read_tool_name: {
-      const found = find_calm_chapter(index, titles ?? []);
+    case "read": {
+      const found = find_calm_chapter(index, arguments_after_text);
       if (found.kind === "refused") return refused(found.text);
       return { text: calm_read(index, found.chapter), is_error: false };
     }
-    case calm_md_find_tool_name: {
+    case "find": {
+      const [word, ...titles] = arguments_after_text;
+      if (word === undefined) return refused("find takes the word to find after the text.");
       const scope = scoped_chapter(index, titles);
       if (is_tool_result(scope)) return scope;
-      return { text: calm_find(index, input_string(input, "word"), scope), is_error: false };
+      return { text: calm_find(index, word, scope), is_error: false };
     }
-    case calm_md_write_tool_name:
-    case calm_md_replace_tool_name: {
-      const found = find_calm_chapter(index, titles ?? []);
+    case "write": {
+      const found = find_calm_chapter(index, arguments_after_text);
       if (found.kind === "refused") return refused(found.text);
-      const change =
-        tool_use.name === calm_md_write_tool_name
-          ? calm_write(index, found.chapter, input_string(input, "chapter"))
-          : calm_replace(index, found.chapter, input_string(input, "old_text"), input_string(input, "new_text"));
+      if (rest.trim() === "") return refused("write takes the chapter after a line break, heading line first.");
+      const change = calm_write(index, found.chapter, rest);
       if (change.kind === "refused") return refused(change.text);
-      const not_writable = await write_text_back(kind, key, change.text, write_set);
-      if (not_writable) return not_writable;
-      return { text: change.result, is_error: false };
+      const not_writable = await write_text_back(address, change.text, write_set);
+      return not_writable ?? { text: change.result, is_error: false };
+    }
+    case "replace": {
+      if (arguments_after_text.length < 3) {
+        return refused("replace takes the title path, then old_text, then new_text; an empty new_text is \"\".");
+      }
+      const new_text = arguments_after_text[arguments_after_text.length - 1]!;
+      const old_text = arguments_after_text[arguments_after_text.length - 2]!;
+      const titles = arguments_after_text.slice(0, -2);
+      const found = find_calm_chapter(index, titles);
+      if (found.kind === "refused") return refused(found.text);
+      const change = calm_replace(index, found.chapter, old_text, new_text);
+      if (change.kind === "refused") return refused(change.text);
+      const not_writable = await write_text_back(address, change.text, write_set);
+      return not_writable ?? { text: change.result, is_error: false };
     }
     default:
-      return refused(`Unknown tool '${tool_use.name}'.`);
+      return refused(`The line starts with a verb: ${calm_md_verbs.join(", ")}.`);
   }
 }
 
-async function evaluate_calm_grep(
-  input: Record<string, unknown>,
+export async function evaluate_calm_grep(
+  line: string,
   reader: Calm_text_reader,
   conversation_so_far: readonly Message_param[],
 ): Promise<Text_tool_result> {
-  if (!is_grep_scope(input.kind)) {
-    return refused(`There is no kind '${String(input.kind)}'. The kinds are: ${calm_grep_scopes.join(", ")}.`);
+  const { words } = parse_calm_line(line);
+  const [zoom, pattern_word, scope_word] = words;
+  if (zoom === undefined || !(calm_grep_zooms as readonly string[]).includes(zoom)) {
+    return refused(`The line starts with a zoom: ${calm_grep_zooms.join(", ")}.`);
   }
-  if (typeof input.case_sensitive !== "boolean") return refused("`case_sensitive` must be true or false.");
-  const pattern = compile_calm_pattern(input_string(input, "pattern"), input.case_sensitive);
+  if (pattern_word === undefined) return refused("The zoom is followed by the pattern.");
+  if (scope_word === undefined) return refused("The pattern is followed by the text or the scope.");
+  const pattern = compile_calm_pattern(pattern_word, false);
   if ("error" in pattern) return refused(pattern.error);
-  const texts = await reader.read_scope(input.kind, input_string(input, "key").trim(), conversation_so_far);
+  const address = parse_scope_address(scope_word);
+  if ("refused" in address) return refused(address.refused);
+  const texts = await reader.read_scope(address, conversation_so_far);
   if ("refused" in texts) return refused(texts.refused);
 
   const hits = texts
     .map((named) => ({ named, lines: grep_matching_lines(index_calm_text(named.text).lines, pattern) }))
     .filter((hit) => hit.lines.length > 0);
 
-  switch (input.zoom) {
+  switch (zoom) {
     case "count": {
       if (hits.length === 0) return { text: "nowhere", is_error: false };
       const line_count = hits.reduce((sum, hit) => sum + hit.lines.length, 0);
@@ -423,12 +386,12 @@ async function evaluate_calm_grep(
       return { text: listed.join("\n"), is_error: false };
     }
     case "what": {
-      if (texts.length !== 1) return refused("what reads one text: name it by kind and key.");
+      if (texts.length !== 1) return refused("what reads one text; name it, not a scope.");
       const shown = grep_what(index_calm_text(texts[0]!.text).lines, pattern);
       return { text: shown.length === 0 ? "nowhere" : shown.join("\n"), is_error: false };
     }
     default:
-      return refused(`There is no zoom '${String(input.zoom)}'. The zooms are: ${calm_grep_zooms.join(", ")}.`);
+      return refused(`The line starts with a zoom: ${calm_grep_zooms.join(", ")}.`);
   }
 }
 
@@ -442,6 +405,8 @@ export function calm_text_tool_bundle(
   return {
     tools: calm_text_tools,
     dispatch: async (tool_use, conversation_so_far = []) =>
-      evaluate_calm_text_tool(tool_use, reader, write_set, conversation_so_far),
+      tool_use.name === calm_grep_tool_name
+        ? evaluate_calm_grep(line_of(tool_use, calm_grep_tool_name), reader, conversation_so_far)
+        : evaluate_calm_md(line_of(tool_use, calm_md_tool_name), reader, write_set, conversation_so_far),
   };
 }

@@ -215,7 +215,8 @@ export type Tool_dispatch = (
   conversation_so_far?: readonly Message_param[],
 ) => Promise<Tool_result_payload>;
 
-export type Message_creator = (messages: Message_param[]) => Promise<Message>;
+// The container id of the last response rides on the next request while a tool called from the code execution sandbox waits for its result; without it the continuation is refused.
+export type Message_creator = (messages: Message_param[], container_id?: string) => Promise<Message>;
 
 // Called with each response of the tool loop, after it is logged and its usage recorded: a caller writes the console lines of its own tools here, so the loop itself stays tool-agnostic.
 export type Response_observer = (message: Message) => void;
@@ -235,13 +236,15 @@ export async function drive_tool_loop(
   const messages: Message_param[] = [...initial_messages];
   const entries: Tool_call_entry[] = [];
   const own_contribution = (): Message_param[] => messages.slice(initial_messages.length);
+  let container_id: string | undefined;
   for (let round = 0; round < max_tool_rounds; round += 1) {
     let message: Message;
     try {
-      message = await create_message(messages);
+      message = await create_message(messages, container_id);
     } catch (caught_error) {
       return classify_request_failure(caught_error);
     }
+    container_id = message.container?.id ?? undefined;
     const classified = classify_model_response(message);
     // A native tool (e.g. web_search) can run long enough that Anthropic pauses the turn server-side. Resuming is a re-call with the assistant content re-appended and no new user message — the same shape the model already used to carry on.
     if (classified.status === "pause") {
@@ -324,7 +327,7 @@ export async function run_otis_tool_turn(
   const anthropic_client = create_anthropic_client(api_key);
   // The request throw is caught inside drive_tool_loop, so no outer catch is needed here.
   let round = 0;
-  const create_and_log_message: Message_creator = async (messages) => {
+  const create_and_log_message: Message_creator = async (messages, container_id) => {
     // A snapshot, not the loop's live array, which grows with every round and ends with the reply once the loop is done.
     observe_request?.({ ...request, messages: [...messages] });
     // The conversation is logged as events (prompt at turn start, replies as responses, tool results as tool calls), so the request only contributes its envelope — logged once at the opening round, and only when it changed. Later rounds add no new envelope.
@@ -332,7 +335,11 @@ export async function run_otis_tool_turn(
       log_model_request({ round, request, incremental: true });
     }
     try {
-      const message: Message = await anthropic_client.beta.messages.create({ ...request, messages });
+      const message: Message = await anthropic_client.beta.messages.create({
+        ...request,
+        messages,
+        ...(container_id === undefined ? {} : { container: container_id }),
+      });
       log_model_response({ round, message });
       // The diagnostics log holds only the shape of the response; this line is for the browser console, where sessions are verified.
       if (Array.isArray(message.input_transformations) && message.input_transformations.length > 0) {
