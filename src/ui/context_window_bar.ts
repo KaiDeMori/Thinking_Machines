@@ -1,7 +1,6 @@
 import "../styles/context_window_bar.css";
 
 export interface Context_window_bar_state {
-  // The request size of every sized turn, oldest first, as the server reported it; the newest is what the conversation takes of the window.
   request_tokens_of_turns: readonly number[];
   window_tokens: number;
 }
@@ -16,11 +15,6 @@ export interface Context_window_bar {
   render(state: Context_window_bar_state | null): void;
 }
 
-/**
- * The context window bar, an expert element hanging from the top edge of the Conversation page:
- * how much of the model's context window the conversation takes, turn by turn. A conversation
- * without a sized turn shows no bar. The face is replaceable, as the cache clock's is.
- */
 export function create_context_window_bar(
   face: Context_window_bar_face,
   title: (percent: number, used_tokens: number) => string,
@@ -61,7 +55,6 @@ export function fraction_of_window(state: Context_window_bar_state): number {
   return Math.min(1, Math.max(0, used_tokens_of(state) / state.window_tokens));
 }
 
-/** The face Wally and the artist drew: one span per turn, as wide as the turn's share of the window. */
 export function create_context_window_bar_face(): Context_window_bar_face {
   const element = document.createElement("div");
   element.className = "context-window-bar-face";

@@ -93,7 +93,6 @@ async function initialize_conversation_page(
   const page_heading = document.createElement("h1");
   page_heading.textContent = text.conversation.page_heading;
 
-  // The newest turn's request size against the window of the model the conversation runs on, at the top of the page.
   const context_window_bar = create_context_window_bar(
     create_context_window_bar_face(),
     text.conversation.context_window_bar_title,
