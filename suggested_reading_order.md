@@ -10,11 +10,8 @@ documentation/otis/resolve_and_assemble.md
 documentation/otis/string_templating.md
 documentation/otis/notebook.md
 documentation/otis/realms/realms.md
-documentation/platform/model_providers.md
 documentation/platform/technology.md
 documentation/platform/data_and_storage.md
-documentation/platform/internationalisation.md
+documentation/experience/conversation_history.md
 documentation/experience/application_flow.md
 documentation/experience/interaction_loop.md
-documentation/experience/conversation_history.md
-documentation/experience/thinking_time.md
