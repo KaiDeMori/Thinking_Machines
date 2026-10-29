@@ -48,6 +48,9 @@ export interface Stored_turn {
   request_tokens?: number;
   // The cache TTL the turn's request was sent with, the length of the cache entry it wrote or refreshed. Read by the cache clock (read_last_send). Absent on a turn sent without caching, and on a turn stored before the field existed.
   cache_TTL?: Cache_TTL;
+  // The size of the turn's first request; its growth to request_tokens is the turn's tool traffic.
+  first_round_request_tokens?: number;
+  round_count?: number;
 }
 
 // The values a conversation runs with, chosen while it has no turns and fixed from the first turn on.
@@ -90,6 +93,11 @@ export const validate_stored_turn: Record_validator<Stored_turn> = (value, field
     record.cache_TTL === undefined
       ? undefined
       : expect_one_of(record.cache_TTL, cache_TTLs, join_field_path(field_path_prefix, "cache_TTL"));
+  const first_round_request_tokens = expect_optional_number(
+    record.first_round_request_tokens,
+    join_field_path(field_path_prefix, "first_round_request_tokens"),
+  );
+  const round_count = expect_optional_number(record.round_count, join_field_path(field_path_prefix, "round_count"));
   return {
     turn_id: expect_non_empty_string(record.turn_id, join_field_path(field_path_prefix, "turn_id")),
     intent_id: expect_non_empty_string(record.intent_id, join_field_path(field_path_prefix, "intent_id")),
@@ -101,6 +109,8 @@ export const validate_stored_turn: Record_validator<Stored_turn> = (value, field
     // Added only when the stored turn carries it, for the reason validate_stored_conversation gives for its optional fields.
     ...(request_tokens === undefined ? {} : { request_tokens }),
     ...(cache_TTL === undefined ? {} : { cache_TTL }),
+    ...(first_round_request_tokens === undefined ? {} : { first_round_request_tokens }),
+    ...(round_count === undefined ? {} : { round_count }),
   };
 };
 

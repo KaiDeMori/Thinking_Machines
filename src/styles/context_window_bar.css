@@ -49,12 +49,16 @@
   height: 100%;
 }
 
-.context-window-bar-face > span:nth-child(odd) {
-  background: color-mix(in srgb, var(--color-ink-soft) 73.5%, var(--color-surface));
+.context-window-bar-face > span {
+  background: color-mix(in srgb, var(--color-ink-soft) 33.5%, var(--color-surface));
 }
 
-.context-window-bar-face > span:nth-child(even) {
-  background: color-mix(in srgb, var(--color-ink-soft) 33.5%, var(--color-surface));
+.context-window-bar-face > span.with-hairline {
+  box-shadow: inset 1px 0 var(--color-surface);
+}
+
+.context-window-bar-face > span.hovered {
+  background: color-mix(in srgb, var(--color-ink-soft) 73.5%, var(--color-surface));
 }
 
 .context-window-bar-face > span:first-child {
@@ -65,4 +69,42 @@
 .context-window-bar-face > span:last-child {
   border-top-right-radius: 3px;
   border-bottom-right-radius: 3px;
+}
+
+.context-window-bar-box {
+  position: fixed;
+  top: 20px;
+  z-index: 2;
+  display: none;
+  grid-template-columns: auto auto auto;
+  padding: 6px 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.context-window-bar-box.shown {
+  display: grid;
+}
+
+.context-window-bar-box > :nth-child(-n + 3) {
+  color: var(--color-ink);
+}
+
+.context-window-bar-box .label {
+  padding-right: 18px;
+}
+
+.context-window-bar-box .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.context-window-bar-box .unit {
+  padding-left: 4px;
 }

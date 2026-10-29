@@ -155,7 +155,13 @@ export interface UI_strings {
     intent_not_recognised: string;
     taxonomize_conversation: string;
     page_selector_title: string;
-    context_window_bar_title: (percent: number, used_tokens: number) => string;
+    context_window_bar_page: (page: number) => string;
+    context_window_bar_messages: string;
+    context_window_bar_tools: string;
+    context_window_bar_rounds: string;
+    context_window_bar_window: string;
+    context_window_bar_used: string;
+    context_window_bar_left: string;
     previous_page: string;
     next_page: string;
     looking_into_the_distance_alt: string;

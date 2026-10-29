@@ -14,7 +14,7 @@ import { create_prompt_box } from "../pages/prompt_box";
 import { default_theme_id, theme_ids } from "../theme/theme_catalog";
 import { create_dropdown } from "../ui/dropdown";
 import { fill_glyph_button } from "../ui/fixed_actions";
-import { create_context_window_bar, create_context_window_bar_face } from "../ui/context_window_bar";
+import { context_window_bar_state_of, create_context_window_bar } from "../ui/context_window_bar";
 import { create_page_selector, type Page_pagemark } from "../ui/page_selector";
 import { pagemark_looks, render_pagemark } from "../ui/pagemark";
 import { build_pagemark_dialog_card, open_pagemark_dialog, type Pagemark_dialog_text } from "../ui/pagemark_dialog";
@@ -165,14 +165,29 @@ pagemarked_row.append(pagemarked_holder);
 
 // The context window bar after one turn, after five, and near the window's end; each frame holds the fixed bar as the viewport's top edge would.
 const context_window_bar_row = section("Context window bar");
-for (const request_tokens_of_turns of [[9_200], [9_200, 31_000, 58_000, 94_000, 124_000], [9_200, 70_000, 130_000, 176_000, 190_000, 198_000]]) {
+const gallery_bar_text = {
+  context_window_bar_page: (page: number) => `Page ${page}`,
+  context_window_bar_messages: "messages",
+  context_window_bar_tools: "tools",
+  context_window_bar_rounds: "rounds",
+  context_window_bar_window: "Window",
+  context_window_bar_used: "used",
+  context_window_bar_left: "left",
+};
+const gallery_turns = [
+  { request_tokens: 9_200, first_round_request_tokens: 9_200, round_count: 1 },
+  { request_tokens: 31_000, first_round_request_tokens: 12_400, round_count: 4 },
+  { request_tokens: 58_000, first_round_request_tokens: 33_100, round_count: 3 },
+  { request_tokens: 94_000, first_round_request_tokens: 60_200, round_count: 5 },
+  { request_tokens: 124_000, first_round_request_tokens: 96_500, round_count: 2 },
+  { request_tokens: 176_000, first_round_request_tokens: 126_900, round_count: 6 },
+  { request_tokens: 198_000, first_round_request_tokens: 179_000, round_count: 3 },
+];
+for (const turn_count of [1, 5, 7]) {
   const frame = document.createElement("div");
   frame.className = "gallery-fixed-frame";
-  const bar = create_context_window_bar(
-    create_context_window_bar_face(),
-    (percent, used_tokens) => `${percent}%\n${Math.round(used_tokens / 1000)} KT`,
-  );
-  bar.render({ request_tokens_of_turns, window_tokens: 200_000 });
+  const bar = create_context_window_bar(gallery_bar_text);
+  bar.render(context_window_bar_state_of(gallery_turns.slice(0, turn_count), 200_000));
   frame.append(bar.element);
   context_window_bar_row.append(frame);
 }

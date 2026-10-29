@@ -228,6 +228,10 @@ async function run_conversation_turn(parts: {
       messages: compose_turn_transcript(recall_message, new_user_message, outcome),
       message_id: outcome.message_id,
       ...(outcome.request_tokens === undefined ? {} : { request_tokens: outcome.request_tokens }),
+      ...(outcome.first_round_request_tokens === undefined
+        ? {}
+        : { first_round_request_tokens: outcome.first_round_request_tokens }),
+      ...(outcome.round_count === undefined ? {} : { round_count: outcome.round_count }),
       ...(cache_TTL === undefined ? {} : { cache_TTL }),
     };
     await commit_conversation_turn({

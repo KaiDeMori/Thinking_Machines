@@ -82,6 +82,8 @@ export type Otis_reply_outcome =
       messages: Message_param[];
       message_id: string;
       request_tokens?: number;
+      first_round_request_tokens?: number;
+      round_count?: number;
     }
   | {
       status: "reply_truncated";
@@ -237,6 +239,7 @@ export async function drive_tool_loop(
   const entries: Tool_call_entry[] = [];
   const own_contribution = (): Message_param[] => messages.slice(initial_messages.length);
   let container_id: string | undefined;
+  let first_round_request_tokens: number | undefined;
   for (let round = 0; round < max_tool_rounds; round += 1) {
     let message: Message;
     try {
@@ -245,6 +248,7 @@ export async function drive_tool_loop(
       return classify_request_failure(caught_error);
     }
     container_id = message.container?.id ?? undefined;
+    if (round === 0 && message.usage) first_round_request_tokens = request_tokens_of(message.usage);
     const classified = classify_model_response(message);
     // A native tool (e.g. web_search) can run long enough that Anthropic pauses the turn server-side. Resuming is a re-call with the assistant content re-appended and no new user message — the same shape the model already used to carry on.
     if (classified.status === "pause") {
@@ -264,6 +268,8 @@ export async function drive_tool_loop(
         messages: own_contribution(),
         message_id: message.id,
         ...(message.usage ? { request_tokens: request_tokens_of(message.usage) } : {}),
+        ...(first_round_request_tokens === undefined ? {} : { first_round_request_tokens }),
+        round_count: round + 1,
       };
     }
     if (classified.status === "refused") {

@@ -14,7 +14,7 @@ import { create_prompt_box } from "../pages/prompt_box";
 import { create_turn_prompt } from "../pages/turn_prompt";
 import type { Stored_conversation } from "../storage/conversation_store";
 import { default_theme_id, theme_ids } from "../theme/theme_catalog";
-import { create_context_window_bar, create_context_window_bar_face } from "../ui/context_window_bar";
+import { context_window_bar_state_of, create_context_window_bar } from "../ui/context_window_bar";
 import { fill_glyph_button, fixed_action_slot } from "../ui/fixed_actions";
 import { create_page_selector, type Page_pagemark } from "../ui/page_selector";
 import { pagemark_looks } from "../ui/pagemark";
@@ -141,10 +141,18 @@ conversation_view.append(turn_prompt.element, reply_container);
 
 const prompt_box = create_prompt_box({ get_session: () => null, on_turn_started: () => undefined });
 
-const context_window_bar = create_context_window_bar(
-  create_context_window_bar_face(),
-  text.conversation.context_window_bar_title,
+const context_window_bar = create_context_window_bar(text.conversation);
+context_window_bar.render(
+  context_window_bar_state_of(
+    [
+      { request_tokens: 9_200, first_round_request_tokens: 9_200, round_count: 1 },
+      { request_tokens: 31_000, first_round_request_tokens: 12_400, round_count: 4 },
+      { request_tokens: 58_000, first_round_request_tokens: 33_100, round_count: 3 },
+      { request_tokens: 94_000, first_round_request_tokens: 60_200, round_count: 5 },
+      { request_tokens: 124_000, first_round_request_tokens: 96_500, round_count: 2 },
+    ],
+    200_000,
+  ),
 );
-context_window_bar.render({ request_tokens_of_turns: [9_200, 31_000, 58_000, 94_000, 124_000], window_tokens: 200_000 });
 
 app.append(context_window_bar.element, otis_presence, page_heading, title_and_category.element, conversation_view, prompt_box.container);
