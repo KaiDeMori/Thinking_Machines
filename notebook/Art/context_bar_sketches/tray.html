@@ -14,7 +14,8 @@
 <body>
 <div class="controls">
   <label>width <input type="range" id="width_input" min="30" max="100" step="1" value="68"> <span id="width_value">68%</span></label>
-  <label>contrast <input type="range" id="contrast_input" min="0" max="50" step="1" value="30"> <span id="contrast_value">30</span></label>
+  <label>contrast <input type="range" id="contrast_input" min="0" max="50" step="1" value="40"> <span id="contrast_value">40</span></label>
+  <label>slant <input type="range" id="slant_input" min="0" max="24" step="1" value="8"> <span id="slant_value">8 px</span></label>
 </div>
 <div class="sheet">
   <iframe src="tray_panel.html?bare&amp;width=68#default"></iframe>
@@ -40,6 +41,12 @@
   contrast_input.addEventListener("input", () => {
     contrast_value.textContent = contrast_input.value;
     send({ contrast: Number(contrast_input.value) });
+  });
+  const slant_input = document.getElementById("slant_input");
+  const slant_value = document.getElementById("slant_value");
+  slant_input.addEventListener("input", () => {
+    slant_value.textContent = `${slant_input.value} px`;
+    send({ slant: Number(slant_input.value) });
   });
 </script>
 </body>
