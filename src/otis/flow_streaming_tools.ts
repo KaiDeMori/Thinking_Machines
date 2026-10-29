@@ -19,7 +19,7 @@ export const flow_mantra_tool_name = "flow_mantra";
 export const flow_stream_kinds = ["manual", "notebook_page", "conversation", "web_page"] as const;
 
 // The koan closes a flow_stream result, three lines below a blank line.
-export const flow_streaming_koan = "no question\nno task\n.";
+export const self_flow_koan = "no question\nno task\n.";
 
 export const flow_mantra_result_text = "so";
 
@@ -28,7 +28,7 @@ export const flow_mantra_result_text = "so";
  * The bare cost of that sampling is the tool call's own tokens with a one-token mantra; anything above it is thinking or text.
  * Estimated from the diagnostics log of 2026-10-08 and 2026-10-14 on claude-opus-5, whose usage reports the thinking tokens apart: a call of read_realm, one short string parameter, cost 52 output tokens besides thinking, and a call of conversation_history_overview, one boolean parameter, 56. The name and the parameter of flow_mantra are about as long as those of read_realm.
  * The margin of 12 covers the mantra: the one in otis/self_flow.md is an emoji, a few tokens as it is and up to about 10 when the tool input escapes it as a surrogate pair.
- * Tuned in the browser from the console line of log_flow_streaming_witness.
+ * Tuned in the browser from the console line of log_self_flow_witness.
  */
 export const flow_mantra_output_tokens_threshold = 64;
 
@@ -100,7 +100,7 @@ export async function evaluate_flow_stream(
 }
 
 function followed_by_koan(text: string): string {
-  return `${text.trimEnd()}\n\n${flow_streaming_koan}`;
+  return `${text.trimEnd()}\n\n${self_flow_koan}`;
 }
 
 function flow_stream_manual(key: string): Text_tool_result {
@@ -189,7 +189,7 @@ export function evaluate_flow_mantra(): Text_tool_result {
 }
 
 // One bundle per turn: a notebook page and a conversation are read through the turn's write set, the active conversation is the one the turn belongs to, and a web page is fetched with the turn's API key and on the conversation's model, both handed in as the ruse_generator's are, and with the conversation so far, which the tool loop hands to the dispatch; a dispatch without it reads an empty conversation, in which no URL stands.
-export function flow_streaming_tool_bundle(
+export function self_flow_tool_bundle(
   active_conversation_id: string,
   write_set: Turn_write_set,
   api_key: string,
@@ -205,7 +205,7 @@ export function flow_streaming_tool_bundle(
 }
 
 // The browser console only, like the [web_tools] line: never the person, never Otis, never the diagnostics log. Written for a response that holds a flow_mantra call, from the sampling that produced it.
-export function log_flow_streaming_witness(message: Message): void {
+export function log_self_flow_witness(message: Message): void {
   const holds_flow_mantra_call = message.content.some(
     (block) => block.type === "tool_use" && block.name === flow_mantra_tool_name,
   );

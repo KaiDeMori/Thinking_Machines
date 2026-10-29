@@ -14,7 +14,7 @@ import { apply_artificial_thinking_delay } from "../dev/artificial_thinking_dela
 import { cache_check_observer, expect_cache } from "../dev/cache_check";
 import { resolve_thinking_visuals_debug_outcome, thinking_visuals_debug_mode_active } from "../dev/thinking_visuals_debug_mode";
 import { calm_text_tool_bundle } from "./calm_text_tools";
-import { flow_streaming_tool_bundle } from "./flow_streaming_tools";
+import { self_flow_tool_bundle } from "./self_flow_tools";
 import type { Otis_prose_layers } from "./otis_prompt_assembler";
 import { otis_manual_tool_bundle } from "./otis_manual_tool";
 import { build_recall_context } from "./recall_context";
@@ -183,7 +183,7 @@ async function run_conversation_turn(parts: {
           ...otis_tool_bundles(write_set),
           conversation_history_read_tool_bundle(parts.conversation_id, write_set),
           otis_manual_tool_bundle,
-          flow_streaming_tool_bundle(parts.conversation_id, write_set, parts.api_key, conversation_model),
+          self_flow_tool_bundle(parts.conversation_id, write_set, parts.api_key, conversation_model),
           calm_text_tool_bundle(parts.conversation_id, write_set, parts.api_key, conversation_model),
           ...history_write_bundles,
           ruse_generator_tool_bundle(parts.api_key, conversation_model),

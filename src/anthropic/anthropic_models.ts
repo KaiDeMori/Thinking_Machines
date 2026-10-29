@@ -55,7 +55,7 @@ export const context_window_tokens_by_otis_model: Readonly<Record<Online_model_i
 /**
  * Toggle switch for the online-tools capability — edited by hand, not exposed in the UI. Gates
  * whether the online realm and its tools, the native web_search and the custom web_fetch, are ever
- * composed into the main turn, and whether the web_page kind of flow_stream ever fetches a page.
+ * composed into the main turn, and whether the web_page kind of self_flow ever fetches a page.
  */
 export const enable_online_mode = true;
 
