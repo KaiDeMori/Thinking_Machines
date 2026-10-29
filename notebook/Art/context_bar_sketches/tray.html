@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Otis context bar · tray · all themes</title>
+<style>
+  body { margin: 0; padding: 12px; background: #9a9a9a; font-family: system-ui, sans-serif; color: #fff; }
+  .controls { margin-bottom: 12px; font-size: 14px; }
+  .controls label { display: inline-flex; gap: 10px; align-items: center; margin-right: 28px; }
+  .sheet { display: grid; grid-template-columns: repeat(3, max-content); gap: 12px; }
+  iframe { display: block; border: 0; width: 600px; height: 250px; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <label>width <input type="range" id="width_input" min="30" max="100" step="1" value="68"> <span id="width_value">68%</span></label>
+  <label>contrast <input type="range" id="contrast_input" min="0" max="50" step="1" value="30"> <span id="contrast_value">30</span></label>
+</div>
+<div class="sheet">
+  <iframe src="tray_panel.html?bare&amp;width=68#default"></iframe>
+  <iframe src="tray_panel.html?bare&amp;width=68#dark"></iframe>
+  <iframe src="tray_panel.html?bare&amp;width=68#pastel_bleu"></iframe>
+  <iframe src="tray_panel.html?bare&amp;width=68#black_on_white"></iframe>
+  <iframe src="tray_panel.html?bare&amp;width=68#white_on_black"></iframe>
+  <iframe src="tray_panel.html?bare&amp;width=68#pastel_rose"></iframe>
+  <iframe src="tray_panel.html?bare&amp;width=68#high_contrast"></iframe>
+</div>
+<script>
+  const width_input = document.getElementById("width_input");
+  const width_value = document.getElementById("width_value");
+  const contrast_input = document.getElementById("contrast_input");
+  const contrast_value = document.getElementById("contrast_value");
+  const send = message => {
+    for (const frame of document.querySelectorAll("iframe")) frame.contentWindow.postMessage(message, "*");
+  };
+  width_input.addEventListener("input", () => {
+    width_value.textContent = `${width_input.value}%`;
+    send({ width: Number(width_input.value) });
+  });
+  contrast_input.addEventListener("input", () => {
+    contrast_value.textContent = contrast_input.value;
+    send({ contrast: Number(contrast_input.value) });
+  });
+</script>
+</body>
+</html>

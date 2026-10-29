@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Otis context bar · tray</title>
+<link rel="stylesheet" href="../theme_tokens.css">
+<style>
+  html, body { margin: 0; }
+  body { --tray_width: 68; --ring_a_share: 68.5%; --ring_b_share: 38.5%; min-height: 100vh; background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-body); }
+
+  .tray { position: fixed; top: 0; left: 50%; width: calc(var(--tray_width) * 1%); height: 14px; transform: translateX(-50%); box-sizing: border-box; padding: 3px 4px 4px; background: var(--color-surface); border: 1px solid var(--color-border); border-top: 0; border-radius: 0 0 7px 7px; --ring_a: color-mix(in srgb, var(--color-ink-soft) var(--ring_a_share), var(--color-surface)); --ring_b: color-mix(in srgb, var(--color-ink-soft) var(--ring_b_share), var(--color-surface)); }
+  .fill { display: flex; height: 100%; overflow: hidden; border-radius: 3px; }
+  .fill > span:nth-child(odd) { background: var(--ring_a); }
+  .fill > span:nth-child(even) { background: var(--ring_b); }
+
+  .corner { position: fixed; left: 20px; top: 26px; display: grid; gap: 8px; width: 144px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .button { display: grid; place-items: center; box-sizing: border-box; height: 64px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-ink); }
+  .soft_ink { color: var(--color-ink-soft); }
+  .select { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 26px; }
+  .icon { display: block; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+
+  .column { width: min(var(--measure), calc(100vw - 400px)); margin: 0 auto; padding-top: 44px; font-size: var(--font-size-base); line-height: var(--line-height-base); }
+  .column p { margin: 0 0 var(--space-md); }
+  @media (max-width: 899px) { .column { display: none; } }
+
+  .controls { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; padding: 12px 14px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); font-size: 14px; color: var(--color-ink-soft); }
+  .controls label { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .theme_label { display: none; position: fixed; right: 12px; bottom: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-soft); }
+  body.bare .controls { display: none; }
+  body.bare .theme_label { display: block; }
+</style>
+</head>
+<body>
+<div class="tray"><div class="fill" id="fill"></div></div>
+
+<div class="corner">
+  <div class="button"><svg class="icon" width="58.67" height="32" viewBox="0 0 44 24" stroke-width="1.5">
+    <path d="M2.5 20.5H41.5"/>
+    <rect x="5.5" y="6" width="5" height="14.5" rx="1.25"/>
+    <path d="M5.5 9H10.5"/>
+    <rect x="14" y="3.5" width="5.5" height="17" rx="1.25"/>
+    <path d="M14 6.5H19.5M14 17.5H19.5"/>
+    <rect x="23" y="7" width="4.5" height="13.5" rx="1.25"/>
+    <path d="M23 17.5H27.5"/>
+    <g transform="rotate(-20 33.1 20.5)">
+      <rect x="33.1" y="8.5" width="5" height="12" rx="1.25"/>
+      <path d="M33.1 11.25H38.1"/>
+    </g>
+  </svg></div>
+  <div class="pair">
+    <div class="button soft_ink"><svg class="icon" width="32" height="32" viewBox="0 0 24 24" stroke-width="2.25"><path d="M19.5 12H4.85"/><path d="M8.19 7.27L5.12 11.21Q4.5 12 5.12 12.79L8.19 16.73"/></svg></div>
+    <div class="button soft_ink"><svg class="icon" width="32" height="32" viewBox="0 0 24 24" stroke-width="2.25"><path d="M4.5 12H19.15"/><path d="M15.81 7.27L18.88 11.21Q19.5 12 18.88 12.79L15.81 16.73"/></svg></div>
+  </div>
+  <div class="button select"><span>7</span><svg class="icon" width="22" height="22" viewBox="0 0 24 24" stroke-width="2.25"><path d="M6.5 9.5L12 15L17.5 9.5"/></svg></div>
+</div>
+
+<main class="column">
+  <p>My dear Phaedrus, whence come you, and whither are you going?</p>
+  <p>I come from Lysias the son of Cephalus, and I am going to take a walk outside the wall, for I have been sitting with him the whole morning; and our common friend Acumenus tells me that it is much more refreshing to walk in the open air than to be shut up in a cloister.</p>
+  <p>There he is right. Lysias then, I suppose, was in the town?</p>
+  <p>Yes, he was staying with Epicrates, here at the house of Morychus; that house which is near the temple of Olympian Zeus.</p>
+</main>
+
+<div class="controls">
+  <label>theme <select id="theme_select"></select></label>
+  <label>width <input type="range" id="width_input" min="30" max="100" step="1"> <span id="width_value"></span></label>
+  <label>contrast <input type="range" id="contrast_input" min="0" max="50" step="1"> <span id="contrast_value"></span></label>
+</div>
+<div class="theme_label" id="theme_label"></div>
+
+<script>
+  const themes = ["default", "dark", "pastel_bleu", "black_on_white", "white_on_black", "pastel_rose", "high_contrast"];
+  const params = new URLSearchParams(location.search);
+  const theme_select = document.getElementById("theme_select");
+  const width_input = document.getElementById("width_input");
+  const width_value = document.getElementById("width_value");
+  document.body.classList.toggle("bare", params.has("bare"));
+
+  for (const theme of themes) theme_select.append(new Option(theme, theme));
+
+  const set_theme = theme => {
+    if (theme === "default") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
+    theme_select.value = theme;
+    document.getElementById("theme_label").textContent = theme;
+  };
+  const set_width = width => {
+    document.body.style.setProperty("--tray_width", width);
+    width_input.value = width;
+    width_value.textContent = `${width}%`;
+  };
+
+  const contrast_input = document.getElementById("contrast_input");
+  const contrast_value = document.getElementById("contrast_value");
+  const ring_middle = 53.5;
+  const set_contrast = contrast => {
+    document.body.style.setProperty("--ring_a_share", `${ring_middle + contrast / 2}%`);
+    document.body.style.setProperty("--ring_b_share", `${ring_middle - contrast / 2}%`);
+    contrast_input.value = contrast;
+    contrast_value.textContent = contrast;
+  };
+
+  theme_select.addEventListener("change", () => set_theme(theme_select.value));
+  width_input.addEventListener("input", () => set_width(Number(width_input.value)));
+  contrast_input.addEventListener("input", () => set_contrast(Number(contrast_input.value)));
+  window.addEventListener("message", event => {
+    if (typeof event.data?.width === "number") set_width(event.data.width);
+    if (typeof event.data?.contrast === "number") set_contrast(event.data.contrast);
+  });
+
+  set_theme(decodeURIComponent(location.hash.slice(1)) || "default");
+  set_width(Number(params.get("width")) || 68);
+  set_contrast(params.has("contrast") ? Number(params.get("contrast")) : 30);
+
+  const window_size = 200000;
+  const turns = [9200, 1400, 2600, 900, 5200, 1800, 3100, 22000, 2400, 1200, 4600, 1900, 3800, 7400, 2100, 1600, 6200, 2600, 1900];
+  const used = turns.reduce((sum, turn) => sum + turn, 0);
+  const fill = document.getElementById("fill");
+  fill.style.width = `${used / window_size * 100}%`;
+  for (const turn of turns) {
+    const ring = document.createElement("span");
+    ring.style.flex = `0 0 ${turn / used * 100}%`;
+    fill.append(ring);
+  }
+</script>
+</body>
+</html>
