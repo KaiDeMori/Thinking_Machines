@@ -15,6 +15,7 @@ What to read, where things are, what is open, as they stand on 2026-10-29. Wally
 
 - The calm tools: `src/otis/calm_line.ts` parses the raven's line; `src/otis/calm_text.ts` indexes a text by its headings and answers toc, read, find, write, replace and the grep's zooms; `src/otis/calm_text_tools.ts` names a text as `manual`, `person`, `notebook/<title>`, `conversation/<id>` or a URL, and reads it once per turn. Two tools, one string field each, both callers.
 - The flow: `src/otis/self_flow_tools.ts`, the tools `self_flow` and `self_flow_mantra`; the prose is `otis/self_flow.md`.
+- There is no recall message. Otis reads its read of the person and its notebook through the calm tools; `otis/notebook_stance.md` says so in Otis's voice. A turn's transcript is the prompt and Otis's rounds.
 - The write set: `create_turn_write_set` in `src/otis/turn_write_set.ts` reads the notebook, the person information and the history snapshot once per turn and lays the staged writes over that reading. The one cache that stays.
 - The tool loop: `drive_tool_loop` in `src/anthropic/anthropic_client_seam.ts` carries the container id to the next request and gives the turn its first round's request size and its round count.
 - The context window bar: `src/ui/context_window_bar.ts` and its stylesheet, the artist's tab at the top edge, one span per page, the box on hover; the first child of the Conversation page, an expert element. The turn stores `request_tokens`, `first_round_request_tokens` and `round_count` for it.
@@ -26,7 +27,9 @@ What to read, where things are, what is open, as they stand on 2026-10-29. Wally
 
 ## What is open
 
-- The context window bar's box: the fields are the first set, page total, messages, tools, rounds, and the window's percent, used, left. Fine tuning is next, with the artist.
+- The calm tools and the end of the recall message want real conversations in dev: whether Otis reads the person when a conversation opens, reads a page by its chapters, and writes a chapter instead of a page. The dev database is cleared first; old turns carry old recall messages.
+- The library gets a sorting; postponed to the next window, Wally's words first.
+- The context window bar's box is done: page total, messages, tools, rounds; the window's percent, used, left.
 - The meeting turn carries neither the calm tools nor their layer; whether it should is Wally's call.
 - The words still out by the terminology's table: `unsorted`, `category_id`, `unplaced` and their kin stand in about 145 lines of 24 source files, and in Otis-facing text, "Conversation to sort", "to sort now", "can be sorted", "Category: unsorted". A rename pass, with the Otis-facing lines by hand.
 - The German and Spanish words I made up: the pagemark dialog and tab, the bar's box. Wally checks.

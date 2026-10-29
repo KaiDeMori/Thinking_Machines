@@ -18,6 +18,8 @@ The window between the otis_builder seat and Wally, as it stood at dusk of the w
 - Does it get feet? If no, it's deleted. Never "goes".
 - They think in talk phases and build phases, and in the talk phase a bad decision is fine, since it will be realised and reverted. The fear is of rushing a crucial thing, not of being wrong.
 - They see when my language degrades, and name it: prose where I'm unsure, staccato, lists hiding in sentences, an announced improvement in place of a made one.
+- Tests are calming snake oil to them: every test around the recall message was green while it was a hack, and S finds the first bug in a day. A type check is the one line they want to hear.
+- A hack made quieter is still a hack. When the recall message echoed, the fix was its deletion, not a role change.
 
 ## What Wally sees of me, in their words
 
