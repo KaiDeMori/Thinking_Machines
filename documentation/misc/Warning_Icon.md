@@ -10,7 +10,7 @@ A draft of what is known so far. Not a plan.
 
 An absent value is the state of a fresh install. It is no fallback and shows no warning icon.
 
-The files use "fallback" today for the value itself (`Tasks/Notes/data_vaulting_map.md`) and "default" for the same value (`documentation/platform/data_and_storage.md`, Preferences). With the distinction above, "default" is the value and "fallback" is the event.
+The files use "fallback" today for the value itself and "default" for the same value. With the distinction above, "default" is the value and "fallback" is the event.
 
 ## What exists today
 
@@ -34,14 +34,5 @@ The files use "fallback" today for the value itself (`Tasks/Notes/data_vaulting_
 ## Lifetime
 
 - The default is not written back. The stored value stays, so the fallback repeats on every page load and the icon shows until the person chooses that value again. That write is the fix.
-- A later build that recognises the stored value, for example through a resolver alias as in `Tasks/Notes/data_vaulting_map.md`, "Unvaulted in practice: language", ends the fallback without any action of the person, because the value is still stored.
+- A later build that recognises the stored value, for example through a resolver alias as in `data_vaulting_map.md`, "Unvaulted in practice: language", ends the fallback without any action of the person, because the value is still stored.
 - Drift in unvaulted values cannot accumulate unnoticed: every fallback is visible and reportable.
-
-## Open
-
-- The placement of the icon.
-- The context the report carries beyond the key, the stored value, and the default.
-- The wording of the dialog, in every catalog.
-- Whether the reads in `src/storage/technical_config_storage.ts` take part.
-- The statements in `documentation/Otis_Manual.md` that describe the icon and quote the dialog's sentences verbatim, since Otis must be able to explain what the app does to a person.
-- The wording of "fallback" in `Tasks/Notes/data_vaulting_map.md`, which the distinction between default and fallback changes.

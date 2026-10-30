@@ -15,11 +15,11 @@ The storage seam, in `src/storage/seam/`, is the one layer through which persona
 - When an unvaulted value is missing, the read answers its default.
 - When an unvaulted value is malformed, the result is a fallback: the read answers its default.
 
-Which stored values are vaulted is defined in `Tasks/Notes/data_vaulting_map.md`.
+Which stored values are vaulted is defined in `data_vaulting_map.md`.
 
 ## The database version
 
-The personal data database opens at `database_version`, a whole number in `src/storage/indexed_db.ts` that rises only when a stored shape changes. The version-change step of the open, `run_version_change`, gives a database that has never existed its object stores. Stored data of an earlier version receives the upgrade handler of every version above it, one after the other, in the version-change transaction, so the move lands whole together with the new version or not at all. `src/main.ts` registers the upgrade handlers, through `register_upgrade_handler`, before the first open.
+The personal data database opens at `database_version`, a whole number in `indexed_db.ts` that rises only when a stored shape changes. The version-change step of the open, `run_version_change`, gives a database that has never existed its object stores. Stored data of an earlier version receives the upgrade handler of every version above it, one after the other, in the version-change transaction, so the move lands whole together with the new version or not at all. `src/main.ts` registers the upgrade handlers, through `register_upgrade_handler`, before the first open.
 
 - Stored data is refused when a version above its own, up to the opened version, has no upgrade handler: nothing is changed, and the application shows the database upgrade notice.
 - An upgrade handler receives the version-change transaction, `upgrade_transaction`. The handler of version 2 creates its copy stores on it and reads and writes every record through the storage seam, `run_upgrade_step`, so every record it reads and every record it puts passes its validator.

@@ -40,7 +40,7 @@ The event of reading a malformed unvaulted value, resolved to its default value.
 
 ## Personal data
 
-Every localStorage entry the Backup takes and every record in any object store of the personal data database, `otis_dio_personal_data`. Which of them are vaulted is defined in `Tasks/Notes/data_vaulting_map.md`.
+Every localStorage entry the Backup takes and every record in any object store of the personal data database, `otis_dio_personal_data`. Which of them are vaulted is defined in `data_vaulting_map.md`.
 
 ## Technical configuration entry
 
@@ -48,7 +48,7 @@ A localStorage entry under the storage prefix that belongs to the install, not t
 
 ## Vault halt
 
-A stored value that holds valuable personal data is vaulted, as `Tasks/Notes/data_vaulting_map.md` defines. When a vaulted value is present and cannot be read, the application halts, writes nothing, and shows the storage failure notice.
+A stored value that holds valuable personal data is vaulted, as `data_vaulting_map.md` defines. When a vaulted value is present and cannot be read, the application halts, writes nothing, and shows the storage failure notice.
 
 ## Conversation settings
 

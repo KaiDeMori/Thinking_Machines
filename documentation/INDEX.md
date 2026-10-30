@@ -39,6 +39,7 @@ Files under this folder that this map does not list are handed to a session by t
 - `documentation/platform/technology.md` — the technical ground: static client, build, diagnostics log, markdown rendering, console helpers, testing.
 - `documentation/platform/model_providers.md` — the Anthropic seam: models, thinking, caching, native tools, the API key.
 - `documentation/platform/data_and_storage.md` — the storage seam and unreadable stored values.
+- `documentation/platform/data_vaulting_map.md` — the vault map: which stored values are vaulted, which are not, and the rules.
 - `documentation/platform/internationalisation.md` — the interface languages.
 
 ## Conventions

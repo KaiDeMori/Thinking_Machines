@@ -104,7 +104,7 @@ const corrupt_conversation_record = {
   turns: "not_an_array",
 };
 
-// Every case reads a value that `Tasks/Notes/data_vaulting_map.md` names vaulted.
+// Every case reads a value that `data_vaulting_map.md` names vaulted.
 const corrupt_cases: Corrupt_case[] = [
   {
     name: "read_usage_records",
