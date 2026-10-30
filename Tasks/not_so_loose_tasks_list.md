@@ -48,10 +48,6 @@ Example: lilly types words howver she wants, but learns the correct ones by read
 Threshold.
 
 
-## "Sort conversation"
-hard semantic crash 💥
-
-
 ## button safe zone (margin)
 
 a margin around the fixed buttons like home. prevents accidentally clicking a button that is behidn it.
