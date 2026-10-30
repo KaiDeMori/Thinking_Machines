@@ -1,4 +1,5 @@
 import "./styles/storage_failure_notice.css";
+import { build_delete_all_data_button } from "./delete_all_data_button";
 
 /**
  * Replaces the application when the stored data is at a schema version this build does not open.
@@ -33,4 +34,6 @@ export function render_database_upgrade_notice(
       "If time travel was not involved, this is a defect, and it is one nobody has seen before. Both numbers above are the whole story — please report them.";
     mount_point.append(remark);
   }
+
+  mount_point.append(build_delete_all_data_button());
 }

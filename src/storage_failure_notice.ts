@@ -1,4 +1,5 @@
 import "./styles/storage_failure_notice.css";
+import { build_delete_all_data_button } from "./delete_all_data_button";
 
 export type Storage_failure_phase = "boot" | "mid_session";
 
@@ -26,5 +27,5 @@ export function render_storage_failure_notice(
   detail_block.className = "storage-failure-detail";
   detail_block.textContent = detail;
 
-  mount_point.append(heading, explanation, detail_block);
+  mount_point.append(heading, explanation, detail_block, build_delete_all_data_button());
 }
