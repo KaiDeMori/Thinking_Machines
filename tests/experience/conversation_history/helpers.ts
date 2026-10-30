@@ -91,7 +91,7 @@ export async function read_stored(conversation_id: string): Promise<Stored_conve
   return must_find(await read_conversation_by_id(conversation_id), `the stored conversation ${conversation_id}`);
 }
 
-async function append_seeded_turn(conversation_id: string, seeded: Seeded_turn, created_at: string): Promise<void> {
+export async function append_seeded_turn(conversation_id: string, seeded: Seeded_turn, created_at: string): Promise<void> {
   const conversation = await read_stored(conversation_id);
   await commit_conversation_turn({
     conversation_id,

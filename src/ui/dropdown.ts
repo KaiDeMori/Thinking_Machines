@@ -1,5 +1,6 @@
 import "../styles/dropdown.css";
 import chevron_down_icon from "../../assets/icons/chevron_down.svg?raw";
+import { create_steady_label } from "./steady_label";
 
 /**
  * The app's own dropdown, in place of the browser's select: a button that shows the current entry
@@ -25,7 +26,12 @@ export interface Dropdown {
 const list_gap_pixels = 4;
 let next_list_id = 0;
 
-export function create_dropdown(config: { title: string; on_select: (value: string) => void }): Dropdown {
+export function create_dropdown(config: {
+  title: string;
+  on_select: (value: string) => void;
+  // The button keeps the width of its widest entry, so a sentence built around the dropdown holds still when the entry changes.
+  steady_width?: boolean;
+}): Dropdown {
   const element = document.createElement("span");
   element.className = "dropdown";
 
@@ -81,7 +87,13 @@ export function create_dropdown(config: { title: string; on_select: (value: stri
       list.append(entry_button);
     }
     const current = entries.find((entry) => entry.value === value);
-    label.textContent = current?.label ?? "";
+    if (config.steady_width) {
+      const steady_label = create_steady_label(entries.map((entry) => entry.label));
+      steady_label.show(current?.label ?? "");
+      label.replaceChildren(steady_label.element);
+    } else {
+      label.textContent = current?.label ?? "";
+    }
     mark_cell.replaceChildren(current?.mark?.() ?? "");
     mark_cell.hidden = current?.mark === undefined;
   }

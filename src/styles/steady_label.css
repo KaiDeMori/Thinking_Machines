@@ -1,0 +1,15 @@
+/* The steady label (`steady_label.ts`): every text in the same cell, the current one visible, so the
+   label is as wide as its widest text whichever one shows. */
+.steady-label {
+  display: inline-grid;
+}
+
+.steady-label > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.steady-label > span[data-current] {
+  visibility: visible;
+}

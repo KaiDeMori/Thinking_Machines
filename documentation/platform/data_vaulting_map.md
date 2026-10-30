@@ -61,6 +61,8 @@ If a language is ever split, for example Spanish into Peninsular and Mexican Spa
 - `folded_categories`
 - `font_size`
 - `language` – see "Unvaulted in practice: language"
+- `library_sort_direction` – newest first or oldest first; a lost value reads as newest first
+- `library_sort_key` – last turn or start; a lost value reads as last turn
 - `onboarding_completion_flag` – a lost value runs onboarding again; Meet Otis finds its wrapped meeting and shows `Continue`, so nothing is discarded
 - `onboarding_resume_step` – a lost value restarts an unfinished onboarding at Language
 - `otis_model`
@@ -68,5 +70,6 @@ If a language is ever split, for example Spanish into Peninsular and Mexican Spa
 - `prompt_box_maximized`
 - `reading_font`
 - `theme`
+- `unshelved_folded` – whether the shelf of the conversations with no shelf yet is folded; a lost value opens it
 - `visual_representation`
 - `wide_column`

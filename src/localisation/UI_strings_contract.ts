@@ -7,6 +7,15 @@ export interface UI_strings {
     start_new_conversation: string;
     previous_conversations_heading: string;
     unshelved_heading: string;
+    sorted_by: string;
+    sort_key_title: string;
+    sort_key_last_turn: string;
+    sort_key_start: string;
+    sort_direction_title: string;
+    sort_newest_first: string;
+    sort_oldest_first: string;
+    fold_all: string;
+    unfold_all: string;
     untitled_conversation: string;
     shelf_date: (created_at: Date) => string;
     delete_conversation: string;

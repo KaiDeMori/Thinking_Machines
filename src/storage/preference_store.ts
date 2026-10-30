@@ -7,6 +7,14 @@ import {
 } from "./seam/local_storage_seam";
 import { expect_array, expect_non_empty_string, type Record_validator } from "./seam/record_validation";
 import type { Prefixed_storage_identifier } from "./storage_prefix";
+import {
+  default_library_sort,
+  resolve_library_sort_direction,
+  resolve_library_sort_key,
+  type Library_sort,
+  type Library_sort_direction,
+  type Library_sort_key,
+} from "../conversation_history/library_sort";
 import { log_unrecognised_preference } from "../diagnostics/file_log";
 import {
   default_code_font_id,
@@ -36,6 +44,9 @@ export const prompt_box_maximized_storage_key: Prefixed_storage_identifier = "ot
 export const expert_storage_key: Prefixed_storage_identifier = "otis_dio_expert";
 export const cache_clock_face_storage_key: Prefixed_storage_identifier = "otis_dio_cache_clock_face";
 export const expert_world_ids_storage_key: Prefixed_storage_identifier = "otis_dio_expert_world_ids";
+export const library_sort_key_storage_key: Prefixed_storage_identifier = "otis_dio_library_sort_key";
+export const library_sort_direction_storage_key: Prefixed_storage_identifier = "otis_dio_library_sort_direction";
+export const unshelved_folded_storage_key: Prefixed_storage_identifier = "otis_dio_unshelved_folded";
 
 export interface String_preference<Value extends string | boolean> {
   key: Prefixed_storage_identifier;
@@ -246,6 +257,46 @@ export function read_cache_clock_face(): Cache_clock_face_id {
 
 export function write_cache_clock_face(face: Cache_clock_face_id): void {
   write_string_preference(cache_clock_face_storage_key, face);
+}
+
+const library_sort_key_preference: String_preference<Library_sort_key> = {
+  key: library_sort_key_storage_key,
+  resolve: resolve_library_sort_key,
+  default_value: default_library_sort.key,
+};
+
+const library_sort_direction_preference: String_preference<Library_sort_direction> = {
+  key: library_sort_direction_storage_key,
+  resolve: resolve_library_sort_direction,
+  default_value: default_library_sort.direction,
+};
+
+// The key and the direction are two entries, so each one falls back on its own when it is lost or unrecognised.
+export function read_library_sort(): Library_sort {
+  return {
+    key: read_string_preference(library_sort_key_preference),
+    direction: read_string_preference(library_sort_direction_preference),
+  };
+}
+
+export function write_library_sort(sort: Library_sort): void {
+  write_string_preference(library_sort_key_storage_key, sort.key);
+  write_string_preference(library_sort_direction_storage_key, sort.direction);
+}
+
+// The shelf of the conversations with no shelf yet has no category, so its folded state is an entry of its own beside the folded categories.
+const unshelved_folded_preference: String_preference<boolean> = {
+  key: unshelved_folded_storage_key,
+  resolve: resolve_boolean_preference,
+  default_value: false,
+};
+
+export function read_unshelved_folded(): boolean {
+  return read_string_preference(unshelved_folded_preference);
+}
+
+export function write_unshelved_folded(folded: boolean): void {
+  write_string_preference(unshelved_folded_storage_key, folded);
 }
 
 export const validate_expert_world_ids: Record_validator<string[]> = (value, field_path_prefix = "") =>

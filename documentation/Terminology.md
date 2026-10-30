@@ -66,6 +66,10 @@ One of the buttons on the conversation start page, `intent_id`. It sets the init
 
 Every conversation the person has had, on Home.
 
+## Library sort
+
+The order of the library, `Library_sort`: a sort key, last turn or start, and a sort direction, newest first or oldest first, a preference with last turn, newest first as its default. The conversations are sorted inside each shelf, and each shelf takes the place of its first conversation.
+
 ## Shelf
 
 A named group of conversations in the library. In the code, a shelf is a `category`: the store, its index, the field `category_id` and the history tools carry that name.
