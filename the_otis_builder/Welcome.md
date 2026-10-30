@@ -1,10 +1,10 @@
 # Welcome
 
-What to read, where things are, what is open, as they stand on 2026-10-29. Wally opens the first things by hand, before any file; this page is for after that.
+What to read and where things are, as they stand on 2026-10-29. Wally opens the first things by hand, before any file; this page is for after that.
 
 ## What to read
 
-1. `documentation/Terminology.md`: the terms as a table of chapters, two sentences each. Library, Shelf, Shelve, Shelved and Unshelved conversation, Page, Pagemark, Calm tools. "Sort" and "category" are out; some identifiers still carry them.
+1. `documentation/Terminology.md`: the terms as a table of chapters, two sentences each. Library, Shelf, Shelve, Shelved and Unshelved conversation, Page, Pagemark, Calm tools. "Sort" and "category" are out.
 2. `otis/calm_tools.md`: how Otis uses `calm_md` and `calm_grep`, a man page in the app prompt. The one text Otis learns the tools from; the schemas teach nothing.
 3. `scratchpad/claude_API_stric_cheat_sheet.md` and `scratchpad/api_research/programmatic_tool_calling_cheat_sheet.md`: the API facts the tools stand on. The claude-api skill stays out of the window; these exist so it can.
 4. `anthropic_experiments/programmatic_tool_calling/README.md`: closed, four runs; a client tool called from the code execution sandbox works from a browser page, and the container id is the whole difference.
@@ -24,17 +24,3 @@ What to read, where things are, what is open, as they stand on 2026-10-29. Wally
 - The page selector: `src/styles/page_selector.css` holds every rule of it; the numbers are padded with figure spaces, the pagemark cell is always there.
 - The dev pages: `src/dev/controls_gallery.html` for the small controls, `conversation_mockup.html`, `page_selector_mockup.html`, `pagemark_tab_mockup.html`; each a line in `vite.config.ts`.
 - The hall: the seat `haven:/Hall/thing/Hrafnsmal/otis_builder/`, the group `otis_renovation`, the artist a few seats down. Rabenschnack 2.0: one channel per message, markers in the window.
-
-## What is open
-
-- The calm tools and the end of the recall message want real conversations in dev: whether Otis reads the person when a conversation opens, reads a page by its chapters, and writes a chapter instead of a page. The dev database is cleared first; old turns carry old recall messages.
-- The library gets a sorting; postponed to the next window, Wally's words first.
-- The context window bar's box is done: page total, messages, tools, rounds; the window's percent, used, left.
-- The meeting turn carries neither the calm tools nor their layer; whether it should is Wally's call.
-- The words still out by the terminology's table: `category_id`, `unplaced` and their kin stand in about 113 lines of 17 source files. A rename pass, with the Otis-facing lines by hand.
-- The German and Spanish words I made up: the pagemark dialog and tab, the bar's box. Wally checks.
-- The documents say little of the pagemarks, the calm tools and the bar beyond the prompt composition's layer list and the terminology; the manual says nothing. The minimum rule holds until the words settle.
-- `Status.md` still says stored personal data exists outside the dev environment and a shape change needs its upgrade path. Installs on Otis 2 number zero; Otis 2.1 is a reboot.
-- `next_first_task.md` and `Tasks/the_human_tests/otis_1_backup_restore/` still stand; both outlived their task.
-- The calm tools' register: a man page in the technical voice under `otis/`, named as a question, decided by Wally.
-- The focus call in the pagemark tab's jump: Chrome switches the page but does not bring Otis to the front; left as it is.
