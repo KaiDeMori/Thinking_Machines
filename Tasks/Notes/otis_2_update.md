@@ -4,13 +4,12 @@ Working notes for the update of Otis 2. Nothing here is a plan, and the work fol
 
 ## The concept
 
-Otis 2 updates in place. A new build arrives at the same path, `https://peopleoftheprompt.org/Otis_Dio/`, under the same storage prefix, `otis_dio_`, and when a release changes a stored shape or a localStorage key, its upgrade handler moves the stored data with it. Otis 1 data is outside this concept: it enters Otis 2 only through the restore of an Otis 1 Backup (`Tasks/Notes/Otis_2_journeymap.md`, The Backup as the only route from Otis 1).
+Otis 2 updates in place. A new build arrives at the same path, `https://peopleoftheprompt.org/Otis_Dio/`, under the same storage prefix, `otis_dio_`, and when a release changes a stored shape or a localStorage key, its upgrade handler moves the stored data with it. Otis 1 data is outside this concept: No update path for otis 1 -> otis 2 backups.
 
 ## Decisions
 
-Closed in discussion on 2026-09-25.
 
-- Otis 2 has one version number. An Otis 1 Backup carries three, `database_version`, `log_database_version`, and `backup_format_version`; the restore of an Otis 1 Backup reads `backup_format_version` to recognise the Backup and ignores the values of all three.
+- Otis 2 has one version number.
 - The version number lives in one constant in its own module under `src/`, `otis_client_version_VQXZKJ`. The random suffix makes the name exist nowhere else, so any place the name appears is certainly this constant. The database opener, the log database opener, the backup manifest, the boot gate, and the update check import it, and since 2026-10-15 the technical configuration page, which shows it, and the build plugin, which writes the server version file from it. `package.json` does not carry it, since its `version` field is a semver string.
 - A text check in the style of the seam boundary check enforces that the constant is defined exactly once, in its own module, and that only an allowlist of files imports it. That is all it guards against.
 - The build writes `otis_server_version.json` from the constant, together with the commit hash it was built from and whether the working tree held uncommitted changes, so the file states which commit the server runs.
