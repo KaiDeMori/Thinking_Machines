@@ -157,7 +157,7 @@ function render_conversation_text(snapshot: Conversation_history_snapshot, conve
 }
 
 function create_calm_text_reader(
-  active_conversation_id: string,
+  active_conversation_id: string | null,
   write_set: Turn_write_set,
   api_key: string,
   model: Online_model_id,
@@ -395,7 +395,7 @@ export async function evaluate_calm_grep(
 }
 
 export function calm_text_tool_bundle(
-  active_conversation_id: string,
+  active_conversation_id: string | null,
   write_set: Turn_write_set,
   api_key: string,
   model: Online_model_id,

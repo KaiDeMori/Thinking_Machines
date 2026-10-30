@@ -36,11 +36,11 @@ Source folder: `src/otis/`.
 2. **chat_legend** — `otis/chat_legend.md`, always on: the chat's visibility rules, stated once for every tool — what the person sees, the `<on_screen>` marker, the order invariant, the message timestamp, and the context window mark. It is a parameter of `assemble_otis_system_prompt` that carries `otis/chat_legend.md` unless a caller passes another text, and it stands outside `Otis_prose_layers`, so every composition carries it and no caller has to remember it.
 3. **intent** — exactly one, chosen by the clicked intent button. One file per intent in `otis/intents/`: `learn_about`, `interests`, `on_your_mind`, `discuss`, `soundscape`, `help_with_this_place`, and `talked_about`.
 4. **notebook_stance** — `otis/notebook_stance.md`, always on: the discipline for what Otis keeps.
-5. **calm_tools** — `otis/calm_tools.md`, on every conversation turn: how `calm_md` and `calm_grep` are used, the texts they name and the lines they take. The meeting turn carries neither the tools nor the layer.
+5. **calm_tools** — `otis/calm_tools.md`, on every conversation turn and on the meeting turn: how `calm_md` and `calm_grep` are used, the texts they name and the lines they take.
 
 A trailing `<language_hint>` section is appended when the interface language hint is non-empty — a soft, mixed-mode-welcome preference of the moment, never something Otis records.
 
-`Otis_prose_layers` holds `character`, `intent`, `notebook_stance` and, on the conversation turn, `calm_tools`. Otis reads the person information and the notebook through its tools.
+`Otis_prose_layers` holds `character`, `intent`, `notebook_stance` and `calm_tools`. Otis reads the person information and the notebook through its tools.
 
 The prose files enter the build as strings through Vite `?raw` imports, and the composer takes every layer as a plain string.
 
@@ -70,7 +70,7 @@ Source folder: `src/otis/`.
 
 The conversation turn carries the notebook bundle, the person-information bundle, the conversation-history read bundle, the manual bundle, the flow streaming bundle, the ruse_generator bundle, the realm bundle with the online realm, and the native code execution tool. The `talked_about` turn adds the conversation-history write bundle. The flow streaming bundle and the realm bundle receive the turn's API key and the conversation's model (`Terminology.md`, Conversation settings) from `run_conversation_turn`, as the ruse_generator bundle does: their tools make requests of their own, on that model.
 
-Meet-Otis carries the notebook bundle, the person-information bundle, the realm bundle without the online realm, and its own `end_meeting` bundle. The other bundles belong to the conversation turn: a new person has no history yet, and the meeting is about the person.
+Meet-Otis carries the notebook bundle, the person-information bundle, the calm tools bundle, the realm bundle without the online realm, and its own `end_meeting` bundle. The calm tools bundle receives the meeting's API key and the model of the default conversation settings. The other bundles belong to the conversation turn: a new person has no history yet, and the meeting is about the person.
 
 The app's own tools are custom tools, dispatched in the browser. The native tools run on Anthropic's servers: `code_execution` on every conversation turn, and `web_search` with the online realm. `code_execution` travels in a bundle without a dispatch function, `web_search` in the realm bundle. A native tool that brings in a page runs inside a request of the app's own, and Otis receives its result as a custom tool's answer: the conversation turn carries `web_fetch` as a custom tool, and the native `web_fetch` is not in it.
 
@@ -134,7 +134,7 @@ Each comes from a world in `parked_thinking_visuals`.
 
 Source folders: `src/otis/`, `src/pages/onboarding/`.
 
-Meet-Otis uses the same composer with its own system-prompt layers — `character`, `chat_legend`, the meet_otis script, `notebook_stance` — with the script in the intent slot (`otis/onboarding/meet_otis.script.md`). Its conversation opens with the **meeting opening** (`render_meeting_opening`): a fixed exchange from the interface strings, the person sitting down and Otis's self-introduction, rendered fresh on every request, where a conversation stores its opening once.
+Meet-Otis uses the same composer with its own system-prompt layers — `character`, `chat_legend`, the meet_otis script, `notebook_stance`, `calm_tools` — with the script in the intent slot (`otis/onboarding/meet_otis.script.md`). Its conversation opens with the **meeting opening** (`render_meeting_opening`): a fixed exchange from the interface strings, the person sitting down and Otis's self-introduction, rendered fresh on every request, where a conversation stores its opening once.
 The `end_meeting` tool asks Otis to call it once it has set down its first sense of the person with `person_information_write`, the same write it uses ever after. The meeting closes with that call or with the rather-not-say turn.
 
 On the rather-not-say turn, the new user message holds the message timestamp, the button's label and the meeting note as separate text blocks: the text of `otis/onboarding/meet_otis.meeting_note.md` wrapped in `<meeting_note>` by `compose_rather_not_say_user_message`, which tells Otis that its reply closes the meeting.

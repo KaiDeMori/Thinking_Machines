@@ -6,6 +6,7 @@ import { set_log_key } from "../../diagnostics/file_log";
 import { API_key_entry_needed } from "../API_key_entry";
 import { current_UI_strings } from "../../localisation/current_UI_strings";
 import { render_markdown_to_safe_html } from "../../markdown/render_markdown";
+import { calm_text_tool_bundle } from "../../otis/calm_text_tools";
 import { render_meeting_opening } from "../../otis/meeting_opening";
 import { realm_tool_bundle } from "../../otis/realm_tools";
 import { run_otis_turn } from "../../otis/run_otis_turn";
@@ -19,6 +20,7 @@ import {
 import { compose_rather_not_say_user_message } from "../../otis/meeting_note";
 import { reply_text_of_transcript } from "../../otis/transcript_text";
 import {
+  otis_calm_tools_layer,
   otis_character_layer,
   otis_meet_otis_script_layer,
   otis_notebook_stance_layer,
@@ -229,12 +231,18 @@ async function initialize_meet_otis_step(
           character: otis_character_layer,
           intent: otis_meet_otis_script_layer,
           notebook_stance: otis_notebook_stance_layer,
+          calm_tools: otis_calm_tools_layer,
         },
         language_hint: language_hint_for_locale(read_language()),
         conversation_opening: render_meeting_opening(text.onboarding.meet_otis),
         replayed_turns,
         new_user_message,
-        tool_bundles: [...otis_tool_bundles(write_set), realm_tool_bundle, end_meeting_bundle],
+        tool_bundles: [
+          ...otis_tool_bundles(write_set),
+          calm_text_tool_bundle(null, write_set, api_key, selected_model),
+          realm_tool_bundle,
+          end_meeting_bundle,
+        ],
         model: selected_model,
         max_tokens: otis_model_max_tokens,
         reasoning_effort: selected_effort,

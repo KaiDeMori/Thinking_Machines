@@ -26,7 +26,7 @@ type Staged_turn_write =
   | { kind: "history"; write: Staged_history_write };
 
 export interface Turn_write_set extends Otis_tool_storage {
-  read_history_snapshot(active_conversation_id: string): Promise<Conversation_history_snapshot>;
+  read_history_snapshot(active_conversation_id: string | null): Promise<Conversation_history_snapshot>;
   stage_history_effect(effect: Conversation_history_write_effect): void;
   staged_steps(): Storage_transaction_step[];
 }
@@ -37,8 +37,10 @@ export function create_turn_write_set(): Turn_write_set {
   // The stores are read once per turn; every read lays the staged writes over that one reading.
   let notebook_pages_reading: Promise<Record<string, string>> | null = null;
   let person_information_reading: Promise<string> | null = null;
-  let history_snapshot_reading: { active_conversation_id: string; snapshot: Promise<Conversation_history_snapshot> } | null =
-    null;
+  let history_snapshot_reading: {
+    active_conversation_id: string | null;
+    snapshot: Promise<Conversation_history_snapshot>;
+  } | null = null;
 
   async function read_notebook_pages(): Promise<Record<string, string>> {
     notebook_pages_reading ??= direct_otis_tool_storage.read_notebook_pages();
@@ -75,7 +77,7 @@ export function create_turn_write_set(): Turn_write_set {
   }
 
   async function read_history_snapshot(
-    active_conversation_id: string,
+    active_conversation_id: string | null,
   ): Promise<Conversation_history_snapshot> {
     if (history_snapshot_reading === null || history_snapshot_reading.active_conversation_id !== active_conversation_id) {
       history_snapshot_reading = {
