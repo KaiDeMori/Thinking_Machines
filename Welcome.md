@@ -2,12 +2,6 @@
 
 ## Orientation (read first)
 
-All project knowledge lives in the workspace, not in agent memory — state, decisions, plans, and hand-overs are markdown files in this repo.
-
-Do not create memories.
-
-Please either self flow these or together with wally.
-
 * `Status.md`
 * `suggested_reading_order.md`
 
@@ -16,11 +10,10 @@ Please either self flow these or together with wally.
 Agents do not respect reasoning level.
 All birds fly with MAX.
 This means we need to use `Worfklow`.
-See `Tasks/Notes/conspiracy_cheat_sheet.md`
 
 ## Please ask wally
 
-Before doing these, talk with wally abou it.
+Before doing these, talk with wally about it.
 
 - Servers
 - Global config
@@ -86,5 +79,5 @@ Ignore these folders:
 
 ## local scratchpad
 
-The scratchpad for this repository is `scratchpad/`.
+The scratchpad for this repository is `ws:/scratchpad/`.
 Use it.
