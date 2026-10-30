@@ -1,0 +1,32 @@
+/* The pre-alpha banner lives in this file alone, so removing it touches nothing else but its two
+   imports and the two elements that carry the class. A fixed red rather than a theme token: the
+   banner marks the build, not the theme, and some themes turn their danger colour black or white. */
+
+/* A ribbon across the top-right corner, behind everything: the page and its actions draw over it,
+   and clicks pass through. Equal top and right put the band's centre on the corner's diagonal: they
+   place its top-right corner there, the half-size translation moves its centre onto that point, and
+   the rotation turns it about that centre. The band is long enough for both ends to leave the
+   viewport. */
+.pre-alpha-banner {
+  position: fixed;
+  top: 5rem;
+  right: 5rem;
+  z-index: -1;
+  width: 24rem;
+  padding: 0.5rem 0;
+  transform: translate(50%, -50%) rotate(45deg);
+  background: #c62828;
+  color: #ffffff;
+  font-size: 1.75rem;
+  font-weight: bold;
+  letter-spacing: 0.1em;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* A thinking visual owns the whole viewport. */
+:root[data-thinking-visual-active] .pre-alpha-banner {
+  visibility: hidden;
+}
