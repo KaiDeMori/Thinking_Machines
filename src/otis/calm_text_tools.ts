@@ -140,7 +140,7 @@ function render_conversation_text(snapshot: Conversation_history_snapshot, conve
     `# ${escape_on_screen_markers(title)}`,
     "",
     `Date: ${format_history_date(conversation.created_at)}`,
-    `Category: ${escape_on_screen_markers(category_name_of(snapshot.categories, conversation) ?? "unsorted")}`,
+    `Category: ${escape_on_screen_markers(category_name_of(snapshot.categories, conversation) ?? "unshelved")}`,
     summary ? `Summary: ${escape_on_screen_markers(summary)}` : null,
   ].filter((line): line is string => line !== null);
   const turns = conversation.turns

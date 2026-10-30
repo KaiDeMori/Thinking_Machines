@@ -3,7 +3,7 @@ import { compare_by_created_at, type Stored_conversation } from "../storage/conv
 
 export interface Shelf_category_group {
   category: Stored_conversation_category;
-  // Oldest first, so a category reads as a timeline and a newly sorted conversation lands at its chronological place.
+  // Oldest first, so a category reads as a timeline and a newly taxonomized conversation lands at its chronological place.
   conversations: Stored_conversation[];
 }
 
@@ -11,12 +11,12 @@ export interface Shelf_regions {
   // Category creation order. A category with no conversation in it is left out.
   categories: Shelf_category_group[];
   // Newest first: new things on top, old things sink to the end of the page.
-  unsorted: Stored_conversation[];
+  unshelved: Stored_conversation[];
 }
 
 /**
  * Groups the shelf into its two regions, whatever order the inputs arrive in.
- * A conversation whose category_id names none of the given categories counts as unsorted, so nothing is ever hidden.
+ * A conversation whose category_id names none of the given categories counts as unshelved, so nothing is ever hidden.
  */
 export function build_shelf_regions(
   conversations: readonly Stored_conversation[],
@@ -26,22 +26,22 @@ export function build_shelf_regions(
   for (const category of [...categories].sort(compare_by_created_at)) {
     groups.set(category.category_id, { category, conversations: [] });
   }
-  const unsorted: Stored_conversation[] = [];
+  const unshelved: Stored_conversation[] = [];
   for (const conversation of [...conversations].sort(compare_by_created_at)) {
     const group = conversation.category_id === undefined ? undefined : groups.get(conversation.category_id);
     if (group) {
       group.conversations.push(conversation);
     } else {
-      unsorted.push(conversation);
+      unshelved.push(conversation);
     }
   }
   return {
     categories: [...groups.values()].filter((group) => group.conversations.length > 0),
-    unsorted: unsorted.reverse(),
+    unshelved: unshelved.reverse(),
   };
 }
 
-// The title once the conversation is sorted, else its first prompt line; empty when neither is set.
+// The title once the conversation is taxonomized, else its first prompt line; empty when neither is set.
 export function shelf_title_of(conversation: Stored_conversation): string {
   return (conversation.title ?? "").trim() || first_prompt_line_of(conversation);
 }

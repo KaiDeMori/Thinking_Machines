@@ -7,7 +7,7 @@ Verifies the step "The restore path" of `Milestones/otis_1_backup_restore.milest
 ## Preconditions
 
 - The dev server (`npm run dev`) in Firefox or Chrome, with an API key stored.
-- One Backup made in Otis 1, at its own address, through its Backup and restore page. The person knows, for the Otis 1 user they will pick: the username, roughly how many conversations it has, the title of one sorted conversation, and the theme and language it used.
+- One Backup made in Otis 1, at its own address, through its Backup and restore page. The person knows, for the Otis 1 user they will pick: the username, roughly how many conversations it has, the title of one taxonomized conversation, and the theme and language it used.
 - The state is any state: the restore replaces everything, and the clean-up restores nothing.
 
 ## Steps

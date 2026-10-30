@@ -8,7 +8,7 @@ import type { Named_tool_union, Output_config, Thinking_block_binding, Thinking_
  */
 export type Online_model_id = "claude-sonnet-5-5" | "claude-opus-5-5" | "claude-fable-5-1";
 
-/** Haiku: the thinking-time side-calls and the sort proposal. No online tools. */
+/** Haiku: the thinking-time side-calls and the taxonomy proposal. No online tools. */
 export type Auxiliary_model_id = "claude-haiku-4-5-20251001";
 
 export type Model_id = Online_model_id | Auxiliary_model_id;
@@ -16,7 +16,7 @@ export type Model_id = Online_model_id | Auxiliary_model_id;
 /**
  * otis_model and otis_reasoning_effort are the first default of the default conversation settings in technical_config_storage.ts (read_default_conversation_settings): what a fresh install starts with, edited by hand here. The Model section of the technical configuration changes the stored default from there.
  *
- * A new conversation copies the default settings and runs on its own model from then on, every request inside its turns included (conversation_turn.ts). Meet-Otis and the connection test run on the default. auxiliary_model runs the thinking-time side-calls and the sort proposal: Haiku throughout, never selectable.
+ * A new conversation copies the default settings and runs on its own model from then on, every request inside its turns included (conversation_turn.ts). Meet-Otis and the connection test run on the default. auxiliary_model runs the thinking-time side-calls and the taxonomy proposal: Haiku throughout, never selectable.
  */
 export const otis_model: Online_model_id = "claude-opus-5-5";
 export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5-20251001";

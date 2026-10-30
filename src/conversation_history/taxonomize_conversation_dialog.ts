@@ -34,7 +34,7 @@ export interface Taxonomize_conversation_dialog_options {
 const new_category_option_value = "new_category";
 
 /**
- * Opens the modal and resolves when the person sorts or dismisses. The dialog only reports its outcome; persistence stays with the caller.
+ * Opens the modal and resolves when the person taxonomizes or dismisses. The dialog only reports its outcome; persistence stays with the caller.
  * Escape and a backdrop click cancel through the one teardown path. Without initial values the proposal is requested at once, with the fields disabled until it lands or fails.
  */
 export function open_taxonomize_conversation_dialog(

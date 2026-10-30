@@ -10,14 +10,14 @@ import {
   shelf_title_of,
 } from "./shelf";
 
-export const unsorted_heading = "Unsorted";
+export const unshelved_heading = "Unshelved";
 export const no_previous_conversations_line = "No previous conversations.";
 export const no_categories_line = "No categories yet.";
 const untitled_placeholder = "(untitled)";
 
 /**
- * The one text rendering of the shelf: every category with its conversations, then the unsorted conversations.
- * The same text serves as the sort proposal's context and as a tool result, so the conversation being sorted or held can be left out.
+ * The one text rendering of the shelf: every category with its conversations, then the unshelved conversations.
+ * The same text serves as the taxonomy proposal's context and as a tool result, so the conversation being taxonomized or held can be left out.
  * render_title returns the title segment of an entry, already escaped; the default is the plain shelf title.
  */
 export function render_conversation_history_overview(
@@ -32,7 +32,7 @@ export function render_conversation_history_overview(
     (conversation) => conversation.conversation_id !== options.exclude_conversation_id,
   );
   const regions = build_shelf_regions(listed, categories);
-  if (regions.categories.length === 0 && regions.unsorted.length === 0) return no_previous_conversations_line;
+  if (regions.categories.length === 0 && regions.unshelved.length === 0) return no_previous_conversations_line;
 
   const render_title = options.render_title ?? render_plain_title;
   const render_entry = (conversation: Stored_conversation) => render_overview_entry(conversation, render_title);
@@ -43,8 +43,8 @@ export function render_conversation_history_overview(
       [`## ${escape_on_screen_markers(group.category.name)}`, ...group.conversations.map(render_entry)].join("\n"),
     );
   }
-  if (regions.unsorted.length > 0) {
-    sections.push([`## ${unsorted_heading}`, ...regions.unsorted.map(render_entry)].join("\n"));
+  if (regions.unshelved.length > 0) {
+    sections.push([`## ${unshelved_heading}`, ...regions.unshelved.map(render_entry)].join("\n"));
   }
   return sections.join("\n\n");
 }
@@ -54,7 +54,7 @@ export function history_title_of(conversation: Stored_conversation): string {
   return shelf_title_of(conversation) || untitled_placeholder;
 }
 
-// The history title as Otis's read tools see it: a sorted title is always whole, and the first prompt line that stands in for a missing title is capped unless uncapped is set.
+// The history title as Otis's read tools see it: a taxonomized conversation's title is always whole, and the first prompt line that stands in for a missing title is capped unless uncapped is set.
 export function resolve_history_title(conversation: Stored_conversation, uncapped: boolean): Capped_text {
   const stored_title = (conversation.title ?? "").trim();
   if (stored_title) return { kind: "whole", text: stored_title };

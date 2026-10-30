@@ -56,12 +56,12 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
     const folded = folded_category_ids.includes(group.category.category_id);
     shelf_container.append(...build_category_group(group, folded, row_context));
   }
-  if (regions.unsorted.length > 0) {
-    const unsorted_heading = document.createElement("h3");
-    unsorted_heading.className = "home-shelf__unsorted-heading";
-    unsorted_heading.textContent = text.home.unsorted_heading;
-    shelf_container.append(unsorted_heading);
-    for (const conversation of regions.unsorted) {
+  if (regions.unshelved.length > 0) {
+    const unshelved_heading = document.createElement("h3");
+    unshelved_heading.className = "home-shelf__unshelved-heading";
+    unshelved_heading.textContent = text.home.unshelved_heading;
+    shelf_container.append(unshelved_heading);
+    for (const conversation of regions.unshelved) {
       shelf_container.append(build_shelf_row(conversation, row_context));
     }
   }

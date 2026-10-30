@@ -55,7 +55,7 @@ async function seed_taxonomized_row(parts: {
 }
 
 describe("The shelf", () => {
-  test("`build_shelf_regions` treats a conversation whose category is unknown as unsorted, so nothing is hidden.", async () => {
+  test("`build_shelf_regions` treats a conversation whose category is unknown as unshelved, so nothing is hidden.", async () => {
     const conversation = await seed_conversation({ created_at: "2026-03-01T10:00:00.000Z" });
     set_clock("2026-03-01T11:00:00.000Z");
     await taxonomize_conversation(conversation.conversation_id, {
@@ -68,8 +68,8 @@ describe("The shelf", () => {
 
     expect({
       categories: regions.categories.length,
-      unsorted: regions.unsorted.map((unsorted) => unsorted.conversation_id),
-    }).toEqual({ categories: 0, unsorted: [conversation.conversation_id] });
+      unshelved: regions.unshelved.map((unshelved) => unshelved.conversation_id),
+    }).toEqual({ categories: 0, unshelved: [conversation.conversation_id] });
   });
 
   test("Using a row's delete control shows a native confirm that names the shelf title and states that deletion cannot be undone, and `delete_conversation` runs on confirmation only.", async () => {

@@ -6,7 +6,7 @@ export interface UI_strings {
     configuration: string;
     start_new_conversation: string;
     previous_conversations_heading: string;
-    unsorted_heading: string;
+    unshelved_heading: string;
     untitled_conversation: string;
     shelf_date: (created_at: Date) => string;
     delete_conversation: string;

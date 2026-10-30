@@ -12,7 +12,7 @@ async function list_conversations(): Promise<void> {
   }
   const category_name_by_id = new Map(categories.map((category) => [category.category_id, category.name]));
   const lines = conversations.map((conversation) => {
-    const category = conversation.category_id ? category_name_by_id.get(conversation.category_id) ?? "?" : "unsorted";
+    const category = conversation.category_id ? category_name_by_id.get(conversation.category_id) ?? "?" : "unshelved";
     return `${conversation.conversation_id}  ${conversation.created_at}  [${category}]  ${shelf_title_of(conversation)}`;
   });
   console.log(lines.join("\n"));

@@ -1,4 +1,4 @@
-/* The sort dialog is app chrome, so it wears the app theme — unlike the custom style dialog, which lives
+/* The taxonomy dialog is app chrome, so it wears the app theme — unlike the custom style dialog, which lives
    inside a cloud world and wears the world look. */
 .taxonomize-conversation-dialog {
   width: min(38rem, calc(100vw - 2 * var(--space-lg)));

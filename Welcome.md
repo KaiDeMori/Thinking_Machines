@@ -46,8 +46,8 @@ The more things a word can mean on its own, the more words it needs beside it. J
 
 Example: "key" varies by what kind of key it is, by provider, and by the kind of key at that provider. "OpenAI admin API key" fixes all three. "Admin API key" leaves the provider open, and a reader lands on Anthropic.
 
-- Wrong: "An admin key is sorted into `OpenAI_API_key`."
-- Correct: "An OpenAI admin API key is sorted into `OpenAI_API_key`."
+- Wrong: "An admin key is classified as `OpenAI_API_key`."
+- Correct: "An OpenAI admin API key is classified as `OpenAI_API_key`."
 
 ### Delete
 

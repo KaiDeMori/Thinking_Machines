@@ -67,7 +67,7 @@ export interface Stored_conversation {
   conversation_opening: Message_param;
   settings: Conversation_settings;
   turns: Stored_turn[];
-  // The sort fields, written together by taxonomize_conversation. category_id is present exactly while the conversation has a category, which is what the by_category index relies on.
+  // The taxonomy fields, written together by taxonomize_conversation. category_id is present exactly while the conversation has a category, which is what the by_category index relies on.
   title?: string;
   summary?: string;
   category_id?: string;
@@ -413,7 +413,7 @@ export async function delete_conversation(conversation_id: string): Promise<void
   }
 }
 
-// The emptied-category rule. Issued after the conversations' own writes, so each count on the by_category index sees the new state; a category with no conversation left is deleted in the same transaction. The kept category is the one the conversations moved into and is never counted. Re-sorting a conversation into its current category leaves only the kept category in the set, which continues at once.
+// The emptied-category rule. Issued after the conversations' own writes, so each count on the by_category index sees the new state; a category with no conversation left is deleted in the same transaction. The kept category is the one the conversations moved into and is never counted. Re-taxonomizing a conversation into its current category leaves only the kept category in the set, which continues at once.
 function delete_categories_left_empty(
   handle: Storage_transaction_handle,
   previous_category_ids: ReadonlySet<string>,

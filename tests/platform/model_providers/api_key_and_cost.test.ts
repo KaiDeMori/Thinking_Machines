@@ -88,7 +88,7 @@ describe("API key and cost", () => {
     }).toEqual({ backup_holds_the_API_key: false, backup_holds_a_preference: true });
   });
 
-  test("On every change, `check_API_key_input` sorts the trimmed content", () => {
+  test("On every change, `check_API_key_input` classifies the trimmed content", () => {
     expect({
       ...Object.fromEntries(Object.entries(input_samples).map(([check, input]) => [check, check_API_key_input(input)])),
       padded_well_formed: check_API_key_input(`\n  ${input_samples.well_formed}\t `),

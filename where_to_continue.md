@@ -21,7 +21,7 @@ The artist's words:
 ## Where things are
 
 - The library is built by `render_home` in `src/pages/home_page.ts`: groups through `build_category_group`, rows through `build_shelf_row`, folding through the `folded_categories` preference.
-- The order comes from `build_shelf_regions` in `src/conversation_history/shelf.ts`: shelves in their creation order, conversations oldest first inside a shelf, the unsorted ones newest first as their own region. This is the function the rule replaces.
+- The order comes from `build_shelf_regions` in `src/conversation_history/shelf.ts`: shelves in their creation order, conversations oldest first inside a shelf, the unshelved ones newest first as their own region. This is the function the rule replaces.
 - A preference is a `String_preference` with a resolver in `src/storage/preference_store.ts`; `read_wide_column` and `write_wide_column` are the pattern, `otis_dio_` on the key.
 - The dropdown is `create_dropdown` in `src/ui/dropdown.ts`; its look on Home belongs in `src/styles/home.css`, the way the page selector's belongs in its own stylesheet.
 - The strings live in the `home` block of `src/localisation/UI_strings_contract.ts` and the three catalogs: the sentence's "Sorted by", the two keys and the two directions, five strings.

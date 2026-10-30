@@ -84,7 +84,7 @@ export async function request_taxonomy_proposal(
   return { status: "proposed", proposal };
 }
 
-// Two labelled sections: the shelf without the conversation being sorted, then that conversation abbreviated.
+// Two labelled sections: the shelf without the conversation being taxonomized, then that conversation abbreviated.
 export function build_taxonomy_proposal_context(
   conversation: Stored_conversation,
   conversations: readonly Stored_conversation[],

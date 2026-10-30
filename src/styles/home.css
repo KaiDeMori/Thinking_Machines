@@ -13,7 +13,7 @@
 
 /* The whole shelf is one grid, so the date column sizes itself to the widest date on the page and every
    title starts at the same x, whatever the locale's date format and the reading font produce. Category
-   headers and the unsorted heading span all three columns; the rows between them generate no box, so
+   headers and the unshelved heading span all three columns; the rows between them generate no box, so
    their cells are grid items here. The third column holds the cache clock, an expert element, and
    collapses while no row shows one. */
 .home-shelf {
@@ -56,7 +56,7 @@
   display: none;
 }
 
-.home-shelf__unsorted-heading {
+.home-shelf__unshelved-heading {
   grid-column: 1 / -1;
   margin: var(--space-sm) 0 0;
   padding: var(--space-xs) var(--space-sm);

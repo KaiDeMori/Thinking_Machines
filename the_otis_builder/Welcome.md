@@ -31,7 +31,7 @@ What to read, where things are, what is open, as they stand on 2026-10-29. Wally
 - The library gets a sorting; postponed to the next window, Wally's words first.
 - The context window bar's box is done: page total, messages, tools, rounds; the window's percent, used, left.
 - The meeting turn carries neither the calm tools nor their layer; whether it should is Wally's call.
-- The words still out by the terminology's table: `unsorted`, `category_id`, `unplaced` and their kin stand in about 145 lines of 24 source files, and in Otis-facing text, "Conversation to sort", "to sort now", "can be sorted", "Category: unsorted". A rename pass, with the Otis-facing lines by hand.
+- The words still out by the terminology's table: `category_id`, `unplaced` and their kin stand in about 113 lines of 17 source files. A rename pass, with the Otis-facing lines by hand.
 - The German and Spanish words I made up: the pagemark dialog and tab, the bar's box. Wally checks.
 - The documents say little of the pagemarks, the calm tools and the bar beyond the prompt composition's layer list and the terminology; the manual says nothing. The minimum rule holds until the words settle.
 - `Status.md` still says stored personal data exists outside the dev environment and a shape change needs its upgrade path. Installs on Otis 2 number zero; Otis 2.1 is a reboot.

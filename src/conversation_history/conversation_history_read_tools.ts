@@ -25,7 +25,7 @@ export const search_result_cap = 20;
 
 export const excerpts_per_conversation = 3;
 export const excerpt_radius = 60;
-const unsorted_category_label = "unsorted";
+const unshelved_category_label = "unshelved";
 const person_label = "Person";
 const otis_label = "Otis";
 const no_turns_placeholder = "(no turns yet)";
@@ -43,10 +43,10 @@ export const conversation_history_read_tools: Tool[] = [
     name: conversation_history_overview_tool_name,
     description:
       "See the shelf of the person's previous conversations with you: every category with its conversations — " +
-      "date, title, summary, and conversation_id — then the unsorted ones by date and first line. The conversation " +
+      "date, title, summary, and conversation_id — then the unshelved ones by date and first line. The conversation " +
       "you are in is not on it. Reach for this when they refer back to something you talked about before, or when " +
       "what you have already covered together would change your reply. It is quick, and the person sees nothing of it. " +
-      `With \`uncapped: false\`, the first line that stands in for an unsorted conversation's title is capped at ${max_first_prompt_line_length} characters. ` +
+      `With \`uncapped: false\`, the first line that stands in for an unshelved conversation's title is capped at ${max_first_prompt_line_length} characters. ` +
       "With `uncapped: true`, nothing is capped. The result begins with one line that says whether a cap cut anything. " +
       "A cap only shortens what you see here; the stored conversations are always complete.",
     strict: true,
@@ -267,7 +267,7 @@ function read_conversation(
   const header = [
     `Date: ${format_history_date(conversation.created_at)}`,
     render_labelled_line("Title", title),
-    `Category: ${escape_on_screen_markers(category_name_of(snapshot.categories, conversation) ?? unsorted_category_label)}`,
+    `Category: ${escape_on_screen_markers(category_name_of(snapshot.categories, conversation) ?? unshelved_category_label)}`,
     summary ? `Summary: ${escape_on_screen_markers(summary)}` : null,
   ]
     .filter((line): line is string => line !== null)
@@ -376,7 +376,7 @@ function search_frame_line(frame: Search_frame): string {
 
 function render_search_hit(categories: readonly Stored_conversation_category[], hit: Search_hit): string {
   const { conversation, match } = hit;
-  const category = category_name_of(categories, conversation) ?? unsorted_category_label;
+  const category = category_name_of(categories, conversation) ?? unshelved_category_label;
   const head = `- [${format_history_date(conversation.created_at)}] ${render_labelled_title(hit.title)} · ${escape_on_screen_markers(category)} · conversation_id: ${conversation.conversation_id} · ${match_count_segment(match)}`;
   return [head, ...match.excerpts.map(render_search_excerpt)].join("\n");
 }

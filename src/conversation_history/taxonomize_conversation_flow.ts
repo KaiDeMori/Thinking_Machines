@@ -18,7 +18,7 @@ import { request_taxonomy_proposal } from "./taxonomy_proposal";
 export type Taxonomize_conversation_flow_result = "taxonomized" | "cancelled";
 
 /**
- * The whole sort action: the dialog, the proposal it asks for, and the writes it ends in.
+ * The whole taxonomize action: the dialog, the proposal it asks for, and the writes it ends in.
  * A conversation that already has a category opens prefilled from its stored fields and makes no model call until "Propose again".
  */
 export async function run_taxonomize_conversation_flow(conversation_id: string): Promise<Taxonomize_conversation_flow_result> {

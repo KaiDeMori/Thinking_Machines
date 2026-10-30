@@ -9,7 +9,7 @@ export const UI_strings_deutsch = {
     configuration: "Konfiguration",
     start_new_conversation: "Neue Konversation beginnen",
     previous_conversations_heading: "Bibliothek",
-    unsorted_heading: "Noch kein Regal",
+    unshelved_heading: "Noch kein Regal",
     untitled_conversation: "Unbenannte Konversation",
     shelf_date: (created_at) => shelf_date_format.format(created_at),
     delete_conversation: "Konversation löschen",

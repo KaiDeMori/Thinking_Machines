@@ -30,8 +30,8 @@ export function create_conversation_title_and_category(): Conversation_title_and
           );
 
     const text = current_UI_strings();
-    // A category_id that names no stored category counts as unsorted, the rule the shelf applies, so the line never stays empty.
-    const category_name = category ? category.name : text.home.unsorted_heading;
+    // A category_id that names no stored category counts as unshelved, the rule the shelf applies, so the line never stays empty.
+    const category_name = category ? category.name : text.home.unshelved_heading;
 
     // Each line cuts a long text with an ellipsis; the tooltip names the line and carries the whole of its text beneath.
     category_element.textContent = category_name;
