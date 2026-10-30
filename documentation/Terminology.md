@@ -68,7 +68,7 @@ Every conversation the person has had, on Home.
 
 ## Shelf
 
-A named group of conversations in the library.
+A named group of conversations in the library. In the code, a shelf is a `category`: the store, its index, the field `category_id` and the history tools carry that name.
 
 ## Shelve
 
