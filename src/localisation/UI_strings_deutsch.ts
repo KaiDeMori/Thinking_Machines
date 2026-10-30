@@ -31,7 +31,7 @@ export const UI_strings_deutsch = {
     what_otis_keeps: "Was Otis aufbewahrt",
     reread_intro: "Einführung erneut lesen",
     manual: "Handbuch",
-    pagemark_tab: "Lesezeichen",
+    pagemark_tab: "Pagemarks",
     diagnostics_log: "Diagnose-Log",
     usage: "Usage",
     expert_on: "I'm an Otis expert",
@@ -255,16 +255,16 @@ export const UI_strings_deutsch = {
     open_in_another_tab: "Otis ist in einem anderen Tab geöffnet.",
   },
   pagemark_dialog: {
-    heading: "Lesezeichen setzen",
+    heading: "Pagemark setzen",
     look_title: (glyph, colour) =>
       `${{ star: "Stern", heart: "Herz", bulb: "Glühbirne" }[glyph]}, ${{ yellow: "gelb", blue: "blau", rose: "rosa" }[colour]}`,
     label_placeholder: "Eine Bezeichnung, oder Enter für keine",
   },
   pagemark_tab: {
-    heading: "Lesezeichen",
-    nothing_yet: "Noch keine Lesezeichen.",
+    heading: "Pagemarks",
+    nothing_yet: "Noch keine Pagemarks.",
     open_in_otis: "Diese Seite in Otis öffnen",
-    open_from_otis: "Schließe diesen Tab und öffne die Lesezeichen aus Otis heraus.",
+    open_from_otis: "Schließe diesen Tab und öffne die Pagemarks aus Otis heraus.",
     page: (page) => `Seite ${page}`,
   },
   update_notice: {

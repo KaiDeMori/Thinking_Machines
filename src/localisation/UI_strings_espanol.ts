@@ -31,7 +31,7 @@ export const UI_strings_espanol = {
     what_otis_keeps: "Lo que Otis guarda",
     reread_intro: "Volver a leer la introducción",
     manual: "Manual",
-    pagemark_tab: "Marcapáginas",
+    pagemark_tab: "Pagemarks",
     diagnostics_log: "Registro de diagnóstico",
     usage: "Usage",
     expert_on: "I'm an Otis expert",
@@ -254,16 +254,16 @@ export const UI_strings_espanol = {
     open_in_another_tab: "Otis está abierto en otra pestaña.",
   },
   pagemark_dialog: {
-    heading: "Poner un marcapáginas",
+    heading: "Poner un pagemark",
     look_title: (glyph, colour) =>
       `${{ star: "estrella", heart: "corazón", bulb: "bombilla" }[glyph]}, ${{ yellow: "amarillo", blue: "azul", rose: "rosa" }[colour]}`,
     label_placeholder: "Una etiqueta, o Enter para ninguna",
   },
   pagemark_tab: {
-    heading: "Marcapáginas",
-    nothing_yet: "Todavía no hay marcapáginas.",
+    heading: "Pagemarks",
+    nothing_yet: "Todavía no hay pagemarks.",
     open_in_otis: "Abrir esta página en Otis",
-    open_from_otis: "Cierra esta pestaña y abre los marcapáginas desde Otis.",
+    open_from_otis: "Cierra esta pestaña y abre los pagemarks desde Otis.",
     page: (page) => `página ${page}`,
   },
   update_notice: {

@@ -39,6 +39,8 @@ The language is the first choice of a fresh browser, since every page after it i
 
 The English catalog is the reference the other two are written from. Authoring and translation are continuous craft.
 
+"Pagemark" is the app's own word and stays untranslated in every catalog: "Pagemark" in German, a noun like "Backup", and "pagemark" in Spanish.
+
 The German catalog uses the internationally common technical term, not a German coinage: "Backup", "API-Key", "Diagnose-Log", "Sans-serif". Readers with even a little technical background find the coinages confusing, and Otis explains any term at the level a person needs. Compounds follow German spelling: "API-Key", "Backup-Datei". The exceptions are "wiederherstellen" and "Wiederherstellung" for restore, since "Restore" does not work in a German sentence; "Farbschema" for the theme; and "Startseite" for Home.
 
 The German vocabulary of the conversation history: the library is the "Bibliothek", a conversation a "Konversation", an intent an "Intention", a title a "Titel", a category a "Regal", an unshelved conversation has "noch kein Regal", and the shelving action is "einsortieren" — the same words in the library, the dialog, and the statement sentences. The topic ("Thema") appears in no UI string, in German as in English.
