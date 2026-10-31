@@ -1,6 +1,7 @@
 import "../styles/theme_tokens.css";
 import "../styles/app.css";
 import "../styles/conversation_page.css";
+import configuration_icon from "../../assets/icons/configuration.svg?raw";
 import library_icon from "../../assets/icons/library.svg?raw";
 import taxonomized_icon from "../../assets/icons/taxonomy_taxonomized.svg?raw";
 import unplaced_icon from "../../assets/icons/taxonomy_unplaced.svg?raw";
@@ -93,6 +94,7 @@ shelve_button.addEventListener("click", () => {
   shelved = !shelved;
   fill_glyph_button(shelve_button, shelved ? taxonomized_icon : unplaced_icon, text.conversation.taxonomize_conversation);
 });
+fixed_action_slot("top_right").append(corner_button(text.home.configuration, configuration_icon));
 fixed_action_slot("bottom_left").append(shelve_button, corner_button(text.common.wide_column));
 
 // The page, top to bottom: Otis's presence, the heading, the title and category, the prompt and the reply, the prompt box.
