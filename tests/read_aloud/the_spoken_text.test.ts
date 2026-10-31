@@ -80,7 +80,7 @@ describe("The speech pieces", () => {
     }).toEqual({
       paragraphs: ["First paragraph.", "Second paragraph that is longer.\n\nThird."],
       sentences: ["One sentence here. A second one follows!", "Is there a third? Yes."],
-      words: ["alpha beta", "gamma delta epsilon"],
+      words: ["alpha beta gamma", "delta epsilon"],
     });
   });
 

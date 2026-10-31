@@ -1,5 +1,5 @@
-// A paragraph boundary, then a sentence end with its closing quote or bracket, then any whitespace: the order the cuts are tried in.
-const boundaries: readonly RegExp[] = [/\n[ \t]*\n/g, /[.!?…]["»”)]?[ \t\n]+/g, /\s+/g];
+// A paragraph boundary, then the whitespace after a sentence end with its closing quote or bracket, then any whitespace: the order the cuts are tried in. Each match is whitespace alone, so the halves keep every character that is spoken.
+const boundaries: readonly RegExp[] = [/\n[ \t]*\n/g, /(?<=[.!?…]["»”)]?)[ \t\n]+/g, /\s+/g];
 
 /**
  * Halves one speech piece the endpoint refused for its length: at the paragraph boundary nearest its middle,
