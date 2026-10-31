@@ -26,6 +26,7 @@ export interface Prompt_box_config {
 }
 
 export interface Prompt_box {
+  /** Pages hide the box as a whole and leave its textarea enabled: re-enabling a disabled textarea can leave it non-editable in Chromium until a reflow. */
   container: HTMLElement;
   focus_input: () => void;
   focus_input_without_scrolling: () => void;
