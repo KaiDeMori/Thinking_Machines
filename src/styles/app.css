@@ -56,14 +56,22 @@ body {
 }
 
 /* The wide column, a preference on the reading pages (`column_width.ts`): the column
-   and the text caps inside it widen together, so the reply and the prompt box move as one. A
-   percentage of the body, not of the viewport, so the reserved gutter keeps it centred. */
+   and the text caps inside it widen together, so the reply and the prompt box move as one. */
 :root[data-wide-column] {
   --text-measure: none;
 }
 
 :root[data-wide-column] #app {
-  max-width: var(--wide-column-width);
+  max-width: none;
+}
+
+/* A narrower window has no width to spare for the margins, so it keeps its room at the top and the
+   bottom instead. */
+@media (min-width: 60rem) {
+  :root[data-wide-column] #app {
+    margin-left: var(--conversation-left-margin);
+    margin-right: var(--conversation-right-margin);
+  }
 }
 
 /* Expert, a preference (`expert.ts`): the elements of the class `expert` stand on their pages
