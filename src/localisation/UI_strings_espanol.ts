@@ -183,7 +183,7 @@ export const UI_strings_espanol = {
     context_window_bar_rounds: "rondas",
     context_window_bar_window: "Ventana",
     context_window_bar_used: "usado",
-    context_window_bar_left: "libre",
+    context_window_bar_left: "quedan",
     previous_page: "Página anterior",
     next_page: "Página siguiente",
     looking_into_the_distance_alt: "Otis está sentado a tu lado, mirando a lo lejos mientras piensa.",

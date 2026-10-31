@@ -172,7 +172,7 @@ const gallery_bar_text = {
   context_window_bar_rounds: "rounds",
   context_window_bar_window: "Window",
   context_window_bar_used: "used",
-  context_window_bar_left: "left",
+  context_window_bar_left: "remaining",
 };
 const gallery_turns = [
   { request_tokens: 9_200, first_round_request_tokens: 9_200, round_count: 1 },

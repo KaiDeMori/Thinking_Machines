@@ -59,7 +59,7 @@ export const UI_strings_english = {
     deleted_conversation: "A deleted conversation",
   },
   expert: {
-    sentence: "From now on, the conversation page shows the cache switch and the clock. Nothing else changes.",
+    sentence: "Are you really sure?",
     confirm: "I'm an Otis expert",
     cancel: "Not now",
   },
@@ -182,7 +182,7 @@ export const UI_strings_english = {
     context_window_bar_rounds: "rounds",
     context_window_bar_window: "Window",
     context_window_bar_used: "used",
-    context_window_bar_left: "left",
+    context_window_bar_left: "remaining",
     previous_page: "Previous page",
     next_page: "Next page",
     looking_into_the_distance_alt: "Otis sits beside you, looking into the distance while it thinks.",

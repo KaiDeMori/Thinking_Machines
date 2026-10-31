@@ -185,7 +185,7 @@ export const UI_strings_deutsch = {
     context_window_bar_rounds: "Runden",
     context_window_bar_window: "Fenster",
     context_window_bar_used: "belegt",
-    context_window_bar_left: "frei",
+    context_window_bar_left: "übrig",
     previous_page: "Vorherige Seite",
     next_page: "Nächste Seite",
     looking_into_the_distance_alt: "Otis sitzt neben dir und blickt beim Nachdenken in die Ferne.",
