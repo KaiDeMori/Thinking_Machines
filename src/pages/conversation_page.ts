@@ -30,12 +30,9 @@ import {
 } from "../otis/conversation_turn";
 import { reply_text_of_transcript, tool_use_ids_in_transcript_order } from "../otis/transcript_text";
 import { is_feature_available } from "../feature_availability";
-import { request_speech } from "../openai/openai_client_seam";
-import { default_speech_voice } from "../openai/openai_models";
 import { create_read_aloud_slot } from "../read_aloud/read_aloud_slot";
-import { request_reading_audio } from "../read_aloud/reading_audio";
+import { request_reading } from "../read_aloud/reading_audio";
 import { spoken_text_of } from "../read_aloud/spoken_text";
-import { read_stored_OpenAI_API_key } from "../storage/technical_config_storage";
 import { chat_notice_for } from "../otis/system_notices";
 import { render_entries_to_person } from "../otis/tool_entry_registry";
 import { resume_conversation_session } from "./conversation_session";
@@ -113,15 +110,7 @@ async function initialize_conversation_page(
 
   // Reading aloud exists while its key is stored, and nowhere on the page otherwise. The slot sits beneath the reply and follows every change of the shown turn through show_turn.
   const read_aloud_slot = is_feature_available("read_aloud")
-    ? create_read_aloud_slot({
-        text: text.read_aloud,
-        request_audio: (spoken_text) =>
-          request_reading_audio({
-            spoken_text,
-            voice: default_speech_voice,
-            request_speech: (request) => request_speech(read_stored_OpenAI_API_key() ?? "", request),
-          }),
-      })
+    ? create_read_aloud_slot({ text: text.read_aloud, request_audio: request_reading })
     : null;
   if (read_aloud_slot) conversation_view.append(read_aloud_slot.element);
 

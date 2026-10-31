@@ -132,6 +132,9 @@ export interface UI_strings {
     browser_default_label: string;
     size_step_labels: { small: string; medium: string; large: string; jumbo: string };
     cache_clock_heading: string;
+    voice_heading: string;
+    voice_sample_button: string;
+    voice_sample_sentence: string;
   };
   language: {
     page_heading: string;

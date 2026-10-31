@@ -145,6 +145,9 @@ export const UI_strings_espanol = {
     browser_default_label: "Predeterminada del navegador",
     size_step_labels: { small: "Pequeño", medium: "Mediano", large: "Grande", jumbo: "Gigante" },
     cache_clock_heading: "Reloj de caché",
+    voice_heading: "Voz",
+    voice_sample_button: "Escuchar una muestra",
+    voice_sample_sentence: "Hola, soy Otis. Así suena esta voz cuando te leo algo en voz alta.",
   },
   language: {
     page_heading: "Idioma",

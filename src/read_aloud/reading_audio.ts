@@ -1,10 +1,21 @@
 import voice_tone_prompt from "../../otis/read_aloud/voice_tone_prompt.md?raw";
-import type { Speech_outcome, Speech_request } from "../openai/openai_client_seam";
+import { request_speech, type Speech_outcome, type Speech_request } from "../openai/openai_client_seam";
 import { speech_audio_type } from "../openai/openai_models";
 import type { Speech_voice } from "../openai/openai_models";
+import { read_voice } from "../storage/preference_store";
+import { read_stored_OpenAI_API_key } from "../storage/technical_config_storage";
 import { halve_piece } from "./speech_pieces";
 
 export type Reading_audio_outcome = { status: "ready"; audio: Blob } | { status: "failed"; detail: string };
+
+// A reading as the pages request it: the stored key and the chosen voice are read at the press, so a change on the Technical configuration or the Appearance page takes effect with the next reading.
+export function request_reading(spoken_text: string): Promise<Reading_audio_outcome> {
+  return request_reading_audio({
+    spoken_text,
+    voice: read_voice(),
+    request_speech: (request) => request_speech(read_stored_OpenAI_API_key() ?? "", request),
+  });
+}
 
 type Pieces_outcome = { pieces: Blob[] } | { failed: string };
 

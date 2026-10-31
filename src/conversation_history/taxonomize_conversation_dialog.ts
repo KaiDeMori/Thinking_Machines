@@ -60,6 +60,7 @@ export function open_taxonomize_conversation_dialog(
       ...options.categories.map((category) => ({ value: category.category_id, label: category.name })),
       { value: new_category_option_value, label: text.new_category_option },
     ];
+    // Starts on "New shelf…", so a failed proposal leaves no shelf chosen.
     let category_value = new_category_option_value;
     const category_dropdown = create_dropdown({
       title: text.category_label,

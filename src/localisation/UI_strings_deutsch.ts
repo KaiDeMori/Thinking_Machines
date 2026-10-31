@@ -147,6 +147,9 @@ export const UI_strings_deutsch = {
     browser_default_label: "Browser-Standard",
     size_step_labels: { small: "Klein", medium: "Mittel", large: "Groß", jumbo: "Riesig" },
     cache_clock_heading: "Cache-Uhr",
+    voice_heading: "Stimme",
+    voice_sample_button: "Hörprobe abspielen",
+    voice_sample_sentence: "Hallo, ich bin Otis. So klingt diese Stimme, wenn ich dir etwas vorlese.",
   },
   language: {
     page_heading: "Sprache",

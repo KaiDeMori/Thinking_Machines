@@ -144,6 +144,9 @@ export const UI_strings_english = {
     browser_default_label: "Browser default",
     size_step_labels: { small: "Small", medium: "Medium", large: "Large", jumbo: "Jumbo" },
     cache_clock_heading: "Cache clock",
+    voice_heading: "Voice",
+    voice_sample_button: "Play a sample",
+    voice_sample_sentence: "Hello, I'm Otis. This is how this voice sounds when I read something to you.",
   },
   language: {
     page_heading: "Language",

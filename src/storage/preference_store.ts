@@ -16,6 +16,7 @@ import {
   type Library_sort_key,
 } from "../conversation_history/library_sort";
 import { log_unrecognised_preference } from "../diagnostics/file_log";
+import { default_speech_voice, resolve_speech_voice, type Speech_voice } from "../openai/openai_models";
 import {
   default_code_font_id,
   default_reading_font_id,
@@ -47,6 +48,7 @@ export const expert_world_ids_storage_key: Prefixed_storage_identifier = "otis_d
 export const library_sort_key_storage_key: Prefixed_storage_identifier = "otis_dio_library_sort_key";
 export const library_sort_direction_storage_key: Prefixed_storage_identifier = "otis_dio_library_sort_direction";
 export const unshelved_folded_storage_key: Prefixed_storage_identifier = "otis_dio_unshelved_folded";
+export const voice_storage_key: Prefixed_storage_identifier = "otis_dio_voice";
 
 export interface String_preference<Value extends string | boolean> {
   key: Prefixed_storage_identifier;
@@ -297,6 +299,21 @@ export function read_unshelved_folded(): boolean {
 
 export function write_unshelved_folded(folded: boolean): void {
   write_string_preference(unshelved_folded_storage_key, folded);
+}
+
+// The voice a reading is spoken in, one of the speech model's voices; a stored name the build does not offer reads as the default.
+const voice_preference: String_preference<Speech_voice> = {
+  key: voice_storage_key,
+  resolve: resolve_speech_voice,
+  default_value: default_speech_voice,
+};
+
+export function read_voice(): Speech_voice {
+  return read_string_preference(voice_preference);
+}
+
+export function write_voice(voice: Speech_voice): void {
+  write_string_preference(voice_storage_key, voice);
 }
 
 export const validate_expert_world_ids: Record_validator<string[]> = (value, field_path_prefix = "") =>

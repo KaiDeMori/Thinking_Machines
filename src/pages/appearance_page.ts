@@ -1,12 +1,19 @@
-import { current_UI_strings } from "../localisation/current_UI_strings";
+import { is_feature_available } from "../feature_availability";
+import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
+import { resolve_speech_voice, speech_voices } from "../openai/openai_models";
+import { create_read_aloud_slot } from "../read_aloud/read_aloud_slot";
+import { request_reading } from "../read_aloud/reading_audio";
 import {
   cache_clock_face_ids,
   read_cache_clock_face,
   read_visual_representation,
+  read_voice,
   write_cache_clock_face,
   write_visual_representation,
+  write_voice,
 } from "../storage/preference_store";
 import { create_cache_clock_face } from "../ui/cache_clock_faces";
+import { create_dropdown } from "../ui/dropdown";
 import { build_appearance_controls, build_appearance_layout } from "./appearance_controls";
 import { build_visual_representation_choices } from "./visual_representation_choice";
 
@@ -40,6 +47,41 @@ function build_cache_clock_face_group(heading_text: string, face_title: string, 
   return group;
 }
 
+// The voice of a reading: every voice of the speech model to choose from, and a sample in the chosen voice through the same slot, the same seam and the same tone prompt as a reading. A change of the choice ends the sample that was made for the voice before.
+function build_voice_group(text: UI_strings): HTMLElement {
+  const group = document.createElement("div");
+  group.className = "appearance-voice";
+  const heading = document.createElement("h2");
+  heading.textContent = text.appearance.voice_heading;
+
+  const sample_slot = create_read_aloud_slot({
+    text: {
+      button: text.appearance.voice_sample_button,
+      generating: text.read_aloud.generating,
+      failed: text.read_aloud.failed,
+    },
+    request_audio: request_reading,
+  });
+  sample_slot.show_reply(text.appearance.voice_sample_sentence);
+
+  const voice_entries = speech_voices.map((voice) => ({ value: voice, label: voice }));
+  const voice_dropdown = create_dropdown({
+    title: text.appearance.voice_heading,
+    on_select: (value) => {
+      const voice = resolve_speech_voice(value);
+      if (!voice) return;
+      write_voice(voice);
+      voice_dropdown.render(voice_entries, voice);
+      sample_slot.show_reply(text.appearance.voice_sample_sentence);
+    },
+  });
+  voice_dropdown.element.id = "voice_select";
+  voice_dropdown.render(voice_entries, read_voice());
+
+  group.append(heading, voice_dropdown.element, sample_slot.element);
+  return group;
+}
+
 export function render_appearance_page(mount_point: HTMLElement): void {
   mount_point.replaceChildren();
 
@@ -65,6 +107,7 @@ export function render_appearance_page(mount_point: HTMLElement): void {
       build_appearance_controls(),
       visual_heading,
       visual_group,
+      ...(is_feature_available("read_aloud") ? [build_voice_group(text)] : []),
       build_cache_clock_face_group(
         text.appearance.cache_clock_heading,
         text.prompt_box.cache_clock_title,

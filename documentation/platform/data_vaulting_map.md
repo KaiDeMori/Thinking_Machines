@@ -71,5 +71,6 @@ If a language is ever split, for example Spanish into Peninsular and Mexican Spa
 - `reading_font`
 - `theme`
 - `unshelved_folded` – whether the shelf of the conversations with no shelf yet is folded; a lost value opens it
+- `voice` – the voice a reading is spoken in; a lost value reads as the default voice
 - `visual_representation`
 - `wide_column`
