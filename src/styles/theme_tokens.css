@@ -17,9 +17,7 @@
   --space-md: 1.25rem;
   --space-lg: 2rem;
   --space-xl: 3rem;
-  /* The room a page keeps at its top and bottom on a narrow viewport, so its first and last lines clear the fixed actions in the corners: an action's height and its offset from the edge, with air. */
-  --fixed-action-room: 6rem;
-  /* The column's own padding adds to both. The left one clears the fixed actions in the left corners, and the right corners hold none on the reading pages. */
+  /* The column's own padding adds to both. The left one clears the fixed actions in the left corners at every width, and the right corners hold none on the reading pages. */
   --conversation-left-margin: 7rem;
   --conversation-right-margin: 0rem;
 

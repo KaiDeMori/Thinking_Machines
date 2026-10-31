@@ -31,27 +31,24 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* The column clears the fixed actions in the left corners (`fixed_actions.css`) at every width: its
+   left margin is centring's share of the room while there is room, and the clearance as a floor when
+   there is not, so the text never runs under the buttons however narrow the window gets. The
+   percentage is of the body, not the viewport, so the scrollbar does not shift the centre. */
 #app {
   max-width: var(--measure);
-  margin: 0 auto;
+  margin-left: max(var(--conversation-left-margin), calc((100% - var(--measure)) / 2));
+  margin-right: auto;
   padding: var(--space-xl) var(--space-lg);
   min-height: 100vh;
 }
 
+/* A page that widens has no centring share to take, so it keeps the clearance alone. */
 @media (min-width: 56rem) {
   #app.app-wide {
     max-width: none;
-  }
-}
-
-/* A narrow viewport: the column meets the corners, so the page keeps room at its top and bottom for
-   the fixed actions (`fixed_actions.css`), and the first line and the last element clear them. The
-   actions themselves change not at all. A desktop is wider than this; a desktop window made this
-   narrow gets the room too, since its corners would land on the text as well. */
-@media (max-width: 60rem) {
-  #app {
-    padding-top: var(--fixed-action-room);
-    padding-bottom: var(--fixed-action-room);
+    margin-left: var(--conversation-left-margin);
+    margin-right: var(--conversation-right-margin);
   }
 }
 
@@ -63,15 +60,8 @@ body {
 
 :root[data-wide-column] #app {
   max-width: none;
-}
-
-/* A narrower window has no width to spare for the margins, so it keeps its room at the top and the
-   bottom instead. */
-@media (min-width: 60rem) {
-  :root[data-wide-column] #app {
-    margin-left: var(--conversation-left-margin);
-    margin-right: var(--conversation-right-margin);
-  }
+  margin-left: var(--conversation-left-margin);
+  margin-right: var(--conversation-right-margin);
 }
 
 /* Expert, a preference (`expert.ts`): the elements of the class `expert` stand on their pages

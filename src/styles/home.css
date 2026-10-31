@@ -3,6 +3,8 @@
 @media (min-width: 56rem) {
   #app.app-home {
     max-width: var(--wide-column-width);
+    margin-left: var(--conversation-left-margin);
+    margin-right: auto;
   }
 
   #app.app-home > .home-header {
