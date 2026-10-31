@@ -229,6 +229,15 @@ export const UI_strings_espanol = {
       "Anthropic empiezan por sk-ant-.",
     check_message_not_Anthropic_API_key:
       "Esta no es una clave de API de Anthropic. Las claves de API de Anthropic empiezan por sk-ant-.",
+    OpenAI_API_key_heading: "Clave de API de OpenAI",
+    OpenAI_testing_connection: "Probando la conexión con OpenAI…",
+    OpenAI_invalid_key: "OpenAI ha rechazado esa clave (HTTP 401). Comprueba la clave e inténtalo de nuevo.",
+    OpenAI_API_key_stored: "OpenAI ha aceptado la clave. Queda guardada.",
+    OpenAI_API_key_removed: "La clave de API de OpenAI se ha eliminado.",
+    check_message_Anthropic_API_key:
+      "Esta es una clave de API de Anthropic. Este campo necesita una clave de API de OpenAI. Las claves de API de " +
+      "OpenAI empiezan por sk-.",
+    check_message_not_OpenAI_API_key: "Esta no es una clave de API de OpenAI. Las claves de API de OpenAI empiezan por sk-.",
     connection_failed: (detail) => `La conexión ha fallado. ${detail}`,
     models_missing_alert: (missing_model_ids) =>
       `La clave de API funciona, pero esta cuenta no puede usar los modelos configurados: ${missing_model_ids}. ` +

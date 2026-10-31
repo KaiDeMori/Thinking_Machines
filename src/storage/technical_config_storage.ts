@@ -27,6 +27,21 @@ export function clear_stored_api_key(): void {
   remove_entry({ key: anthropic_api_key_storage_key });
 }
 
+// The speech provider's key, optional and per install like the Anthropic key; the features that need it read the availability map, never this entry.
+export const OpenAI_API_key_storage_key: Prefixed_storage_identifier = "otis_dio_openai_api_key";
+
+export function read_stored_OpenAI_API_key(): string | null {
+  return read_string_entry({ key: OpenAI_API_key_storage_key });
+}
+
+export function write_stored_OpenAI_API_key(api_key: string): void {
+  write_string_entry({ key: OpenAI_API_key_storage_key, value: api_key });
+}
+
+export function clear_stored_OpenAI_API_key(): void {
+  remove_entry({ key: OpenAI_API_key_storage_key });
+}
+
 export const API_key_removal_flag_storage_key: Prefixed_storage_identifier = "otis_dio_API_key_removal_flag";
 
 // Absent reads as false: only the removal of a confirmed-invalid API key sets the flag, and storing an API key removes it.

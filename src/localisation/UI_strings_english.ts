@@ -226,6 +226,14 @@ export const UI_strings_english = {
     check_message_OpenAI_API_key:
       "This is an OpenAI API key. This field needs an Anthropic API key. Anthropic API keys start with sk-ant-.",
     check_message_not_Anthropic_API_key: "This is not an Anthropic API key. Anthropic API keys start with sk-ant-.",
+    OpenAI_API_key_heading: "OpenAI API key",
+    OpenAI_testing_connection: "Testing connection to OpenAI…",
+    OpenAI_invalid_key: "OpenAI rejected that API key (HTTP 401). Check the API key and try again.",
+    OpenAI_API_key_stored: "OpenAI accepted the API key. It is stored.",
+    OpenAI_API_key_removed: "The OpenAI API key is removed.",
+    check_message_Anthropic_API_key:
+      "This is an Anthropic API key. This field needs an OpenAI API key. OpenAI API keys start with sk-.",
+    check_message_not_OpenAI_API_key: "This is not an OpenAI API key. OpenAI API keys start with sk-.",
     connection_failed: (detail) => `Connection failed. ${detail}`,
     models_missing_alert: (missing_model_ids) =>
       `The API key works, but this account cannot use the configured models: ${missing_model_ids}. ` +

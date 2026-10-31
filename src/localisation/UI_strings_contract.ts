@@ -207,6 +207,13 @@ export interface UI_strings {
     API_key_removal_notice: string;
     check_message_OpenAI_API_key: string;
     check_message_not_Anthropic_API_key: string;
+    OpenAI_API_key_heading: string;
+    OpenAI_testing_connection: string;
+    OpenAI_invalid_key: string;
+    OpenAI_API_key_stored: string;
+    OpenAI_API_key_removed: string;
+    check_message_Anthropic_API_key: string;
+    check_message_not_OpenAI_API_key: string;
     connection_failed: (detail: string) => string;
     models_missing_alert: (missing_model_ids: string) => string;
     models_missing_detail: (missing_model_ids: string) => string;

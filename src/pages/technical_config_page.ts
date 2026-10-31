@@ -24,6 +24,7 @@ import {
 } from "../storage/technical_config_storage";
 import { create_dropdown } from "../ui/dropdown";
 import { create_API_key_field } from "./API_key_field";
+import { create_OpenAI_API_key_field } from "./OpenAI_API_key_field";
 
 export function render_technical_config_page(mount_point: HTMLElement, navigate: Navigate): void {
   mount_point.replaceChildren();
@@ -45,6 +46,14 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
     if (is_first_startup) void enter_at_initial_route(navigate, page_heading);
     else navigate({ name: "config_hub" });
   });
+
+  // The optional OpenAI key, for reading aloud. Its section is its own element, so Enter in its field reaches its own Test button and not the Anthropic one above.
+  const OpenAI_section = document.createElement("section");
+  OpenAI_section.id = "openai_api_key_section";
+  const OpenAI_heading = document.createElement("h2");
+  OpenAI_heading.textContent = text.technical_config.OpenAI_API_key_heading;
+  const OpenAI_field = create_OpenAI_API_key_field();
+  OpenAI_section.append(OpenAI_heading, OpenAI_field.input, OpenAI_field.test_button, OpenAI_field.outcome_line);
 
   // The caching setting, an expert element: its third option, no caching, makes every send cost more.
   const caching_heading = document.createElement("h2");
@@ -138,6 +147,7 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
     api_key_input,
     test_button,
     outcome_line,
+    OpenAI_section,
     caching_heading,
     cache_label,
     model_section,
