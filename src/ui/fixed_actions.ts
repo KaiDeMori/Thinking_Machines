@@ -166,15 +166,6 @@ function configuration_action_for(route: Route, navigate: Navigate, text: UI_str
       return configuration;
     case "technical_config":
       return read_onboarding_completion_flag() ? configuration : null;
-    // Leaving the conversation for the hub forgets it as Home does, so a reload after the way back to Home lands on Home and not in the conversation.
-    case "conversation":
-      return {
-        ...configuration,
-        act: () => {
-          clear_active_conversation_id();
-          navigate({ name: "config_hub" });
-        },
-      };
     default:
       return null;
   }
