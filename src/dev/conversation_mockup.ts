@@ -93,8 +93,7 @@ shelve_button.addEventListener("click", () => {
   shelved = !shelved;
   fill_glyph_button(shelve_button, shelved ? taxonomized_icon : unplaced_icon, text.conversation.taxonomize_conversation);
 });
-fixed_action_slot("top_right").append(shelve_button);
-fixed_action_slot("bottom_left").append(corner_button(text.common.wide_column));
+fixed_action_slot("bottom_left").append(shelve_button, corner_button(text.common.wide_column));
 
 // The page, top to bottom: Otis's presence, the heading, the title and category, the prompt and the reply, the prompt box.
 const page_heading = document.createElement("h1");

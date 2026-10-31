@@ -222,7 +222,7 @@ When something fails describes a turn that fails.
 
 ### Shelving a conversation
 
-`Shelve` in the top-right corner, the book, opens a dialog for the conversation's title, summary, and shelf. The book is tilted and coloured while the conversation has no shelf, and upright once it has one.
+`Shelve` in the bottom-left corner, the book above `Wide` and `Narrow`, opens a dialog for the conversation's title, summary, and shelf. The book is tilted and coloured while the conversation has no shelf, and upright once it has one.
 
 It is offered while:
 

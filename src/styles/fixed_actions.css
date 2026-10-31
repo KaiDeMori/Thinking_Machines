@@ -34,9 +34,11 @@
   right: var(--space-md);
 }
 
+/* Shelve above Wide / Narrow: both keep the corner's left edge, like the buttons at the top left. */
 .fixed-actions-bottom-left {
   bottom: var(--space-md);
   left: var(--space-md);
+  align-items: flex-start;
 }
 
 .fixed-actions-bottom-right {

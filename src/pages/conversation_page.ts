@@ -170,13 +170,13 @@ async function initialize_conversation_page(
   });
   fixed_action_slot("bottom_centre").append(waiting_state_line, reveal_button);
 
-  // The shelve action takes the free top-right corner. It follows the waiting state, since a turn in flight may change what there is to shelve, and its glyph shows whether the conversation has a shelf yet.
+  // The shelve action sits in the bottom-left corner, above the column-width toggle that the router mounted before the page. It follows the waiting state, since a turn in flight may change what there is to shelve, and its glyph shows whether the conversation has a shelf yet.
   const taxonomize_button = document.createElement("button");
   taxonomize_button.type = "button";
   taxonomize_button.addEventListener("click", () => {
     void handle_taxonomize();
   });
-  fixed_action_slot("top_right").append(taxonomize_button);
+  fixed_action_slot("bottom_left").prepend(taxonomize_button);
 
   function show_shelve_state(conversation: Stored_conversation): void {
     const icon = conversation.category_id === undefined ? unplaced_icon : taxonomized_icon;
