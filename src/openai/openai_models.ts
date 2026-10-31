@@ -20,6 +20,10 @@ export type Speech_voice = (typeof speech_voices)[number];
 
 export const default_speech_voice: Speech_voice = "marin";
 
+// Pinned by decision: constant-bitrate mp3 pieces concatenate into one file whose duration every player reads from its size.
+export const speech_response_format = "mp3";
+export const speech_audio_type = "audio/mpeg";
+
 export function resolve_speech_voice(stored: string): Speech_voice | undefined {
   return speech_voices.find((voice) => voice === stored);
 }

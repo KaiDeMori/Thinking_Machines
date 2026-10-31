@@ -271,6 +271,11 @@ export const UI_strings_deutsch = {
   one_tab: {
     open_in_another_tab: "Otis ist in einem anderen Tab geöffnet.",
   },
+  read_aloud: {
+    button: "Vorlesen",
+    generating: "Das Vorlesen wird vorbereitet…",
+    failed: "Das Vorlesen konnte nicht vorbereitet werden.",
+  },
   pagemark_dialog: {
     heading: "Pagemark setzen",
     look_title: (glyph, colour) =>

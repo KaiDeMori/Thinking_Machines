@@ -271,6 +271,11 @@ export const UI_strings_espanol = {
   one_tab: {
     open_in_another_tab: "Otis está abierto en otra pestaña.",
   },
+  read_aloud: {
+    button: "Leer en voz alta",
+    generating: "Preparando la lectura…",
+    failed: "No se ha podido preparar la lectura.",
+  },
   pagemark_dialog: {
     heading: "Poner un pagemark",
     look_title: (glyph, colour) =>

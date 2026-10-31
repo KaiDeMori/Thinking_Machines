@@ -135,6 +135,24 @@ export function log_tool_call(parts: { tool_name: string; input: unknown; result
   ]);
 }
 
+// The text and the parameters of a speech request; the audio that comes back is never logged.
+export function log_speech_request(parts: { model: string; voice: string; input: string; instructions: string }): void {
+  append_log_entry("speech request", [
+    {
+      title: "parameters",
+      body: { model: parts.model, voice: parts.voice, input_characters: parts.input.length, instructions: parts.instructions },
+      holds_no_personal_data: true,
+    },
+    { title: "input", body: parts.input },
+  ]);
+}
+
+export function log_speech_failure(parts: { http_status: number | null; detail: string }): void {
+  append_log_entry("speech request failed", [
+    { title: "failure", body: { http_status: parts.http_status, detail: parts.detail }, holds_no_personal_data: true },
+  ]);
+}
+
 export function log_onboarding_step(step: string): void {
   append_log_entry(`onboarding · reached step: ${step}`, []);
 }

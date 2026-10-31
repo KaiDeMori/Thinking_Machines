@@ -9,6 +9,8 @@ import { open_pagemark_tab } from "../pagemark_tab/pagemark_tab_host";
 // The expert switch: while expert is off, the button opens a dialog with one sentence and two
 // buttons, and confirming turns expert on; while it is on, the button turns it off. Either way the
 // hub renders again, so the button's label follows the preference.
+// The dialog box keeps the browser's default look: for that one question, the person is asked by
+// the machine, not by Otis.
 function build_expert_switch(navigate: Navigate): HTMLElement[] {
   const text = current_UI_strings();
 

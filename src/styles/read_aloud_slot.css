@@ -1,0 +1,28 @@
+/* The read-aloud slot (`read_aloud_slot.ts`) beneath the reply: the button, or the browser's own player in
+   its place, and one quiet line when a reading failed. */
+.read-aloud-slot {
+  margin-top: var(--space-md);
+}
+
+.read-aloud-slot[hidden] {
+  display: none;
+}
+
+.read-aloud-button {
+  margin: 0;
+}
+
+.read-aloud-player {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+}
+
+.read-aloud-failure {
+  margin: var(--space-xs) 0 0;
+  color: var(--color-ink-soft);
+}
+
+.read-aloud-failure[hidden] {
+  display: none;
+}

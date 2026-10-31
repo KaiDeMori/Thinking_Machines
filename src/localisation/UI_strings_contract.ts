@@ -244,6 +244,11 @@ export interface UI_strings {
   one_tab: {
     open_in_another_tab: string;
   };
+  read_aloud: {
+    button: string;
+    generating: string;
+    failed: string;
+  };
   pagemark_dialog: {
     heading: string;
     look_title: (glyph: Pagemark_glyph_id, colour: Pagemark_colour_id) => string;

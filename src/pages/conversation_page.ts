@@ -29,6 +29,13 @@ import {
   type Registered_conversation_turn,
 } from "../otis/conversation_turn";
 import { reply_text_of_transcript, tool_use_ids_in_transcript_order } from "../otis/transcript_text";
+import { is_feature_available } from "../feature_availability";
+import { request_speech } from "../openai/openai_client_seam";
+import { default_speech_voice } from "../openai/openai_models";
+import { create_read_aloud_slot } from "../read_aloud/read_aloud_slot";
+import { request_reading_audio } from "../read_aloud/reading_audio";
+import { spoken_text_of } from "../read_aloud/spoken_text";
+import { read_stored_OpenAI_API_key } from "../storage/technical_config_storage";
 import { chat_notice_for } from "../otis/system_notices";
 import { render_entries_to_person } from "../otis/tool_entry_registry";
 import { resume_conversation_session } from "./conversation_session";
@@ -103,6 +110,20 @@ async function initialize_conversation_page(
   const reply_container = document.createElement("div");
   reply_container.className = "otis-reply";
   conversation_view.append(turn_prompt.element, reply_container);
+
+  // Reading aloud exists while its key is stored, and nowhere on the page otherwise. The slot sits beneath the reply and follows every change of the shown turn through show_turn.
+  const read_aloud_slot = is_feature_available("read_aloud")
+    ? create_read_aloud_slot({
+        text: text.read_aloud,
+        request_audio: (spoken_text) =>
+          request_reading_audio({
+            spoken_text,
+            voice: default_speech_voice,
+            request_speech: (request) => request_speech(read_stored_OpenAI_API_key() ?? "", request),
+          }),
+      })
+    : null;
+  if (read_aloud_slot) conversation_view.append(read_aloud_slot.element);
 
   // The page selector stands beside Home in the top-left corner: paging and Home are the same errand, finding the page, and when it is not in this conversation the next click is Home. The view it shows is rendered through the one function every view goes through.
   const page_selector = create_page_selector({
@@ -292,6 +313,7 @@ async function initialize_conversation_page(
   function show_turn(turn: Stored_turn | undefined, reply_html: string): void {
     turn_prompt.show_prompt(turn?.user_prompt.trim() ?? "");
     reply_container.innerHTML = reply_html;
+    read_aloud_slot?.show_reply(turn ? spoken_text_of(reply_text_of_transcript(turn.messages)) : "");
   }
 
   function apply_waiting_visibility(): void {
