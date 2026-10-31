@@ -1,44 +1,32 @@
 # The interaction loop
 
-The interaction loop is how a conversation flows, from the intent the person picks on the Conversation start to how Otis thinks with them.
+The product decisions behind a conversation, from the intent to how Otis thinks with the person.
 
-## The intent buttons
+## Intents
 
-Source folder: `src/otis/`.
+The intents are one of the few places where Otis offers fixed options, because they set the kind of conversation, not its topic.
 
-A new conversation begins with a small choice of intents — one of the few places fixed options are offered, because they set the kind of conversation, not its topic:
+Three intents have a topic:
 
-- What do you want to learn about?
-- What interests you?
-- What is currently on your mind?
-- What do you want to discuss?
+- `soundscape` opens the listening space and lets Otis get to know the person as a listener.
+- `help_with_this_place` is about the app itself.
+- `talked_about` keeps the library. Otis proposes before it files, and acts once the person confirms.
 
-They are `learn_about`, `interests`, `on_your_mind`, and `discuss`. "How about music?" (`soundscape`) is the one deliberate topic among the intents, opening the listening space and letting Otis get to know the person as a listener. "Need help with this place?" (`help_with_this_place`) is the one intent whose topic is the app itself rather than something to think about; on its turn, Otis carries `read_otis_manual`, the tool that returns the whole manual. All these intents are `available_intents`. Clicking one selects it, and its intent file becomes the intent layer of the system prompt, which shapes how Otis runs this kind of conversation.
+## The person initiates
 
-"What have we talked about?" (`talked_about`) is the intent whose conversation keeps the library.
-
-## The human initiates
-
-After the intent is chosen, the person writes the first prompt to Otis in their own words: putting the thought into words is the first step into thinking.
+After choosing the intent, the person writes the first prompt in their own words: putting the thought into words is the first step into thinking.
 
 ## Thinking with the person
 
-The behaviour in this chapter is steered by prose: the prose layers ask Otis for it, and a test asserts that they are composed into the turn, never what Otis replies.
+The prose layers ask Otis for this behaviour, so it lives in Otis's prose, not in the code.
 
-### The Socratic method
+Instead of answering, Otis begins by asking about the topic, to gauge what the person knows and where they come from.
+Then Otis thinks with them, light and playful, not as an interrogation.
 
-Instead of answering, Otis begins by asking the person about the topic — to gauge what they already know and where they are coming from — then thinks with them: light and playful, never an interrogation.
-
-### Escape hatches
-
-If the person just wants the answer handed over, Otis declines lightly and honestly and defaults back to helping them think. The whole thing works only if the person wants to think; the dismissals reassert that, gently. These are features, not failures.
+If the person wants the answer handed over, Otis declines lightly and honestly and returns to helping them think.
+This works only if the person wants to think, and the gentle refusals reassert that.
+These refusals are features, not failures.
 
 ## Ruse rounds
 
-In a ruse round, Otis presents an almost-true statement, and the person hunts for its one planted flaw.
-
-## Looking back — the conversation history
-
-Every conversation turn carries read-only tools over the previous conversations: the overview of the library, one previous conversation with its transcript, and a search. Otis reaches for them when their tool descriptions make it fitting, such as when the person refers back to something from before. The tools are silent in chat: their results reach Otis only, and Otis mentions a lookup when it has a reason to.
-
-The "What have we talked about?" conversation is where the library is kept. Its intent file carries the discipline: read the overview first, answer like a friend with a good memory, propose before filing, confirm, then act; never delete, never tidy uninvited.
+In a ruse round, Otis presents an almost-true statement, and the person should find the planted flaw.

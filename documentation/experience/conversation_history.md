@@ -18,5 +18,6 @@ How much of the history Otis sees is Otis's explicit choice on every call.
 A result that shows conversation content states whether a cap cut anything, and how to see everything whole.
 A cut that a result doesn't state reads to Otis as data that was never stored.
 
+The read tools are silent in the conversation: their results reach Otis only, and Otis mentions a lookup when it has a reason to.
 Each write Otis makes to the history shows in the conversation as one statement ahead of Otis's reply.
 The write tools share this with the ruse_generator, through the tool entry registry (`src/otis/tool_entry_registry.ts`).
