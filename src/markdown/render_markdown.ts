@@ -31,3 +31,10 @@ DOMPurify.addHook("afterSanitizeAttributes", (node) => {
 export function render_markdown_to_safe_html(markdown_source: string): string {
   return DOMPurify.sanitize(markdown_renderer.render(markdown_source));
 }
+
+export type Markdown_token = ReturnType<InstanceType<typeof MarkdownIt>["parse"]>[number];
+
+// The token stream of the one renderer configuration, for the spoken text: the screen and the speech read the same parse, and the sanitiser above stays the security boundary for HTML alone.
+export function parse_markdown_tokens(markdown_source: string): Markdown_token[] {
+  return markdown_renderer.parse(markdown_source, {});
+}
