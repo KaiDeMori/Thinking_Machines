@@ -24,13 +24,6 @@ and access to current theme (ro)
 might make sense to cache images.
 
 
-## <>insert correct grammar word thing<>
-> from Otis
-
-waiting_for_otis_line: "Otis is gathering its thoughts…",
-i dont like the "its".
-
-
 # Check framing in german
 (and possibly en and es too)
 > from Otis
