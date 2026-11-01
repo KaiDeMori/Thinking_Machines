@@ -25,20 +25,23 @@ export function create_read_aloud_slot(config: {
   const element = document.createElement("div");
   element.className = "read-aloud-slot";
 
-  // The stage has the player's height in every state, and the failure line keeps its line while empty, so the page below the slot holds still when the player comes and goes.
+  // The button and the player share one cell of the stage, and the player is there from the start, without a source and invisible: the cell has the native player's height in every state and every browser, so the page below the slot holds still when the player shows and goes. The failure line keeps its line while empty for the same reason.
   const stage = document.createElement("div");
   stage.className = "read-aloud-stage";
   const button = document.createElement("button");
   button.type = "button";
   button.className = "read-aloud-button";
-  stage.append(button);
+  const audio_element = document.createElement("audio");
+  audio_element.controls = true;
+  audio_element.className = "read-aloud-player";
+  audio_element.toggleAttribute("data-empty", true);
+  stage.append(button, audio_element);
   const failure_line = document.createElement("p");
   failure_line.className = "read-aloud-failure";
   element.append(stage, failure_line);
 
   let spoken_text = "";
   let state: Read_aloud_state = "idle";
-  let audio_element: HTMLAudioElement | null = null;
   let object_URL: string | null = null;
   // A reading that ends while its request is still out is told apart by its number, so a late answer finds no slot to fill.
   let reading_number = 0;
@@ -55,11 +58,10 @@ export function create_read_aloud_slot(config: {
   }
 
   function release_audio(): void {
-    if (audio_element) {
+    if (object_URL !== null) {
       audio_element.pause();
       audio_element.removeAttribute("src");
-      audio_element.remove();
-      audio_element = null;
+      audio_element.toggleAttribute("data-empty", true);
     }
     if (object_URL !== null) {
       URL.revokeObjectURL(object_URL);
@@ -85,11 +87,8 @@ export function create_read_aloud_slot(config: {
 
   function show_audio(audio: Blob): void {
     object_URL = URL.createObjectURL(audio);
-    audio_element = document.createElement("audio");
-    audio_element.controls = true;
-    audio_element.className = "read-aloud-player";
     audio_element.src = object_URL;
-    stage.append(audio_element);
+    audio_element.toggleAttribute("data-empty", false);
     apply_state("ready");
     release_when_removed();
   }

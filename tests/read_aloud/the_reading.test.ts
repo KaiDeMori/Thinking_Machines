@@ -82,9 +82,11 @@ describe("The read-aloud slot", () => {
     const slot = create_read_aloud_slot({ text, request_audio });
     document.body.append(slot.element);
     const button = (): HTMLButtonElement => slot.element.querySelector("button") as HTMLButtonElement;
-    const player = (): HTMLAudioElement | null => slot.element.querySelector("audio");
+    const player = (): HTMLAudioElement => slot.element.querySelector("audio") as HTMLAudioElement;
+    // The player with a source and shown, or null while it stands empty and invisible in its cell.
+    const shown_player = (): HTMLAudioElement | null => (player().hasAttribute("data-empty") ? null : player());
     const line = (): HTMLParagraphElement => slot.element.querySelector("p") as HTMLParagraphElement;
-    return { slot, button, player, line };
+    return { slot, button, player: shown_player, line };
   }
 
   test("Idle shows the Read aloud button; a press shows the disabled generating button; the audio that arrives takes the button's place as the native player with controls and the stitched audio as its source; dispose releases the audio and returns to idle", async () => {

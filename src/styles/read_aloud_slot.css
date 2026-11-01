@@ -1,8 +1,9 @@
 /* The read-aloud slot (`read_aloud_slot.ts`) beneath the reply: the button, or the browser's own player in
-   its place, and one quiet line when a reading failed. The stage keeps the player's height in every state
-   and the line keeps its room while empty, so nothing below the slot moves when the player comes or goes. */
+   its place, and one quiet line when a reading failed. The button and the player share one grid cell, and
+   the player is present from the start without a source, so the cell has the native player's height in
+   every state and the page below holds still; the player keeps the browser's own look. The failure line
+   keeps its room while empty. */
 .read-aloud-slot {
-  --read-aloud-player-height: 2.5rem;
   margin-top: var(--space-md);
 }
 
@@ -11,20 +12,31 @@
 }
 
 .read-aloud-stage {
-  display: flex;
+  display: grid;
   align-items: center;
-  min-height: var(--read-aloud-player-height);
+}
+
+.read-aloud-stage > * {
+  grid-area: 1 / 1;
 }
 
 .read-aloud-button {
+  justify-self: start;
   margin: 0;
+}
+
+.read-aloud-button[hidden] {
+  display: none;
 }
 
 .read-aloud-player {
   display: block;
   width: 100%;
   max-width: 32rem;
-  height: var(--read-aloud-player-height);
+}
+
+.read-aloud-player[data-empty] {
+  visibility: hidden;
 }
 
 .read-aloud-failure {
