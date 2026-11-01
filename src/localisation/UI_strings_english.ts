@@ -336,7 +336,7 @@ export const UI_strings_english = {
         "And you — who are you?",
       ],
       sit_down_message: "(I sit down on the rock beside you.)",
-      waiting_for_otis_line: "Otis is thinking about it…",
+      waiting_for_otis_line: "Otis is thinking…",
       rather_not_say_button: "I'd rather not say at the moment.",
       scene_alt: "Otis sits beside you, taking in who you are as you first meet.",
     },
