@@ -1,33 +1,21 @@
 # Notebook and person information
 
-The notebook and the person information are what Otis keeps about the person across conversations; Otis reads both through its tools. The discipline for what Otis keeps is the `notebook_stance` layer, `otis/notebook_stance.md`.
+What Otis keeps about the person across conversations, and how it reaches it: the decisions that span several files.
+The discipline for what Otis keeps is the `notebook_stance` layer of the prompt, in Otis's own words.
 
 ## The notebook
 
-Source folders: `src/otis/`, `src/storage/`.
-
-There is one notebook: a set of named pages. A page is a title with markdown content. It is one record in the `notebooks` store of `otis_dio_personal_data`: a map of page title to content. Otis lists the page titles and reads a page's content through its tools.
-
-The notebook tools, each `strict`:
-
-- `notebook_page_titles()` — lists all page titles.
-- `notebook_read_page(page_title)` — returns a page's content. Error: the page does not exist.
-- `notebook_create_page(page_title)` — creates an empty page. Error: the title already exists.
-- `notebook_write_page(page_title, full_page_content)` — replaces the whole content of a page. Error: the page does not exist.
-- `notebook_delete_page(page_title)` — deletes a page. Error: the page does not exist.
-
-A result is text with the `is_error` flag, and an error names its cause: a blank `page_title`, a page that does not exist, or a title already in use. The tools write through the turn's `Otis_tool_storage`.
+One notebook of named pages; a page is a title with markdown content, one record of the `notebooks` store.
+Otis works on it through five strict tools: the titles, one page's content, a new empty page, a page's whole content replaced, a page deleted.
+A tool answers with text and the error flag, and an error names its cause, a blank title, a page that does not exist or a title in use, so Otis can correct the call.
+A page is read whole through its tool, or by chapter through the calm tools as `notebook/<page title>`, so a long page need not enter the window whole.
 
 ## Person information
 
-Source folders: `src/otis/`, `src/storage/`.
+One markdown text, Otis's description of the person, one record of the `person_information` store.
+Otis reads it through the calm tools as the text `person`, so its one tool of its own is the write that replaces the whole content.
+It is created empty when the meeting opens, and Otis writes it in the meeting and in each conversation after it, through the same write.
 
-The person information is one markdown text, Otis's description of the person. It is one record in the `person_information` store of `otis_dio_personal_data`.
+## Writes within a turn
 
-Otis reads it through the calm tools, as the text `person`, so its one tool of its own is a write:
-
-- `person_information_write(full_content)` — replaces the whole content. A missing `full_content` is its one error.
-
-The write goes through the same `Otis_tool_storage` as the notebook tools, and a read later in the same turn sees it.
-
-It is created empty when the meeting opens, and Otis writes it through this tool, in the meeting and in every conversation after it.
+The tools write through the turn's write set: a write is staged, a read later in the same turn sees it, and the staged writes commit with the turn when it ends in a reply, so a failed turn leaves nothing behind.

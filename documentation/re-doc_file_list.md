@@ -20,12 +20,12 @@
 
 ## `documentation/otis/`
 
-- [ ] `documentation/otis/notebook.md`
+- [x] `documentation/otis/notebook.md`
 - [ ] `documentation/otis/prompt_composition.md`
 - [ ] `documentation/otis/realms/realms.md`
 - [ ] `documentation/otis/resolve_and_assemble.md`
 - [ ] `documentation/otis/ruse_generator.md`
-- [ ] `documentation/otis/string_templating.md`
+- [x] `documentation/otis/string_templating.md`
 
 ## `documentation/platform/`
 
