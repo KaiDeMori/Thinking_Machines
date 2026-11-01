@@ -390,11 +390,10 @@ While the field holds only the first characters of `sk-ant-`, nothing is shown.
 
 #### Cache TTL
 
-`Prompt caching` holds three values:
+Two values:
 
 - `5m`
 - `1h`
-- `No caching`
 
 `Send` uses the current setting.
 
