@@ -18,6 +18,8 @@ dist/
 logs
 external_libs
 
+.~lock*
+
 .claude
 
 documentation/misc/the_first_sunday.md
