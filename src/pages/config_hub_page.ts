@@ -120,7 +120,8 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
     void open_log_export_overlay();
   });
 
-  // The entries in four groups by what they are about, in a grid, so the hub reads as a map of the place rather than a row of buttons.
+  // The entries in four groups by what they are about, in a grid, so the hub reads as a map of the place rather than a row of buttons. The expert switch's dialog stays outside the grid, where the browser centres it.
+  const [expert_button, expert_dialog] = build_expert_switch(navigate);
   const groups = document.createElement("div");
   groups.id = "config_hub_groups";
   groups.append(
@@ -132,14 +133,10 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
       pagemark_tab_button,
       usage_button,
     ]),
-    build_group(text.config_hub.group_under_the_hood, [
-      technical_config_button,
-      diagnostics_log_button,
-      ...build_expert_switch(navigate),
-    ]),
+    build_group(text.config_hub.group_under_the_hood, [technical_config_button, diagnostics_log_button, expert_button]),
   );
 
-  mount_point.append(page_heading, groups);
+  mount_point.append(page_heading, groups, expert_dialog);
 }
 
 function build_group(heading_text: string, entries: readonly HTMLElement[]): HTMLElement {
