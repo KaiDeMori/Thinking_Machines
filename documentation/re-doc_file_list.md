@@ -7,7 +7,7 @@
 ## `documentation/experience/`
 
 - [x] `documentation/experience/application_flow.md`
-- [ ] `documentation/experience/cloud_worlds.md`
+- [D] `documentation/experience/cloud_worlds.md`
 - [x] `documentation/experience/conversation_history.md`
 - [x] `documentation/experience/interaction_loop.md`
 - [x] `documentation/experience/thinking_time.md`
@@ -16,7 +16,7 @@
 ## `documentation/onboarding/`
 
 - [ ] `documentation/onboarding/meet_otis.md`
-- [ ] `documentation/onboarding/onboarding.md`
+- [D] `documentation/onboarding/onboarding.md`
 
 ## `documentation/otis/`
 
