@@ -125,13 +125,13 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
   groups.className = "config-hub-groups";
   groups.append(
     build_group(text.config_hub.group_interface, [appearance_button, language_button]),
+    build_group(text.config_hub.group_help, [manual_link, reread_intro_button]),
     build_group(text.config_hub.group_your_data, [
       backup_restore_button,
       what_otis_keeps_button,
       pagemark_tab_button,
       usage_button,
     ]),
-    build_group(text.config_hub.group_help, [manual_link, reread_intro_button]),
     build_group(text.config_hub.group_under_the_hood, [
       technical_config_button,
       diagnostics_log_button,
