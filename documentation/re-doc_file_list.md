@@ -7,7 +7,7 @@
 ## `documentation/experience/`
 
 - [x] `documentation/experience/application_flow.md`
-- [D] `documentation/experience/cloud_worlds.md`
+- [x] `documentation/experience/cloud_worlds.md`
 - [x] `documentation/experience/conversation_history.md`
 - [x] `documentation/experience/interaction_loop.md`
 - [x] `documentation/experience/thinking_time.md`
@@ -16,14 +16,14 @@
 ## `documentation/onboarding/`
 
 - [ ] `documentation/onboarding/meet_otis.md`
-- [D] `documentation/onboarding/onboarding.md`
+- [x] `documentation/onboarding/onboarding.md`
 
 ## `documentation/otis/`
 
 - [x] `documentation/otis/notebook.md`
 - [ ] `documentation/otis/prompt_composition.md`
-- [ ] `documentation/otis/realms/realms.md`
-- [ ] `documentation/otis/resolve_and_assemble.md`
+- [x] `documentation/otis/realms/realms.md`
+- [x] `documentation/otis/resolve_and_assemble.md`
 - [ ] `documentation/otis/ruse_generator.md`
 - [x] `documentation/otis/string_templating.md`
 
