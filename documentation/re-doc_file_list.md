@@ -15,13 +15,13 @@
 
 ## `documentation/onboarding/`
 
-- [ ] `documentation/onboarding/meet_otis.md`
+- [x] `documentation/onboarding/meet_otis.md`
 - [x] `documentation/onboarding/onboarding.md`
 
 ## `documentation/otis/`
 
 - [x] `documentation/otis/notebook.md`
-- [ ] `documentation/otis/prompt_composition.md`
+- [D] `documentation/otis/prompt_composition.md`
 - [x] `documentation/otis/realms/realms.md`
 - [x] `documentation/otis/resolve_and_assemble.md`
 - [ ] `documentation/otis/ruse_generator.md`
