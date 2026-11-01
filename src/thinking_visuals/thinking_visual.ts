@@ -1,7 +1,10 @@
 export interface Active_thinking_visual {
   readonly element: HTMLElement;
+  /** Begins the visual's opening transition and returns at once. A request through the context starts here, and its result arrives later. */
   start(): void;
+  /** Begins clearing the visual away, once the reply is ready. */
   finish(): void;
+  /** Ends the visual. Until then it runs on, its animation frames and pending requests included. */
   dispose(): void;
 }
 
