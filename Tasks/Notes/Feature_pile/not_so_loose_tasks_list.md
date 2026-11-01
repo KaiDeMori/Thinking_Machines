@@ -41,12 +41,6 @@ Example: lilly types words howver she wants, but learns the correct ones by read
 Threshold.
 
 
-## button safe zone (margin)
-
-a margin around the fixed buttons like home. prevents accidentally clicking a button that is behidn it.
-makes it also more clear visually.
-
-
 ## add **proper** aria support
 
 I suspect this also involves some additional authoring (image descriptions, etc.) and some work on the navigation.
