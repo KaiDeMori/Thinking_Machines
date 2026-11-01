@@ -120,18 +120,36 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
     void open_log_export_overlay();
   });
 
-  mount_point.append(
-    page_heading,
-    appearance_button,
-    language_button,
-    technical_config_button,
-    backup_restore_button,
-    what_otis_keeps_button,
-    usage_button,
-    reread_intro_button,
-    manual_link,
-    pagemark_tab_button,
-    diagnostics_log_button,
-    ...build_expert_switch(navigate),
+  // The entries in four groups by what they are about, in a grid, so the hub reads as a map of the place rather than a row of buttons.
+  const groups = document.createElement("div");
+  groups.className = "config-hub-groups";
+  groups.append(
+    build_group(text.config_hub.group_interface, [appearance_button, language_button]),
+    build_group(text.config_hub.group_your_data, [
+      backup_restore_button,
+      what_otis_keeps_button,
+      pagemark_tab_button,
+      usage_button,
+    ]),
+    build_group(text.config_hub.group_help, [manual_link, reread_intro_button]),
+    build_group(text.config_hub.group_under_the_hood, [
+      technical_config_button,
+      diagnostics_log_button,
+      ...build_expert_switch(navigate),
+    ]),
   );
+
+  mount_point.append(page_heading, groups);
+}
+
+function build_group(heading_text: string, entries: readonly HTMLElement[]): HTMLElement {
+  const group = document.createElement("section");
+  group.className = "config-hub-group";
+  const heading = document.createElement("h2");
+  heading.textContent = heading_text;
+  const entry_list = document.createElement("div");
+  entry_list.className = "config-hub-entries";
+  entry_list.append(...entries);
+  group.append(heading, entry_list);
+  return group;
 }

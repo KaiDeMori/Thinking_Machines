@@ -45,6 +45,10 @@ export const UI_strings_deutsch = {
     usage: "Usage",
     expert_on: "I'm an Otis expert",
     expert_off: "Just talking",
+    group_interface: "Oberfläche",
+    group_your_data: "Deine Daten",
+    group_help: "Hilfe",
+    group_under_the_hood: "Unter der Haube",
   },
   usage: {
     page_heading: "Usage",

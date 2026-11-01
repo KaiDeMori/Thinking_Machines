@@ -18,8 +18,8 @@
 }
 
 @media (min-width: 56rem) {
-  /* Only the layout goes wide; everything above it keeps the standard column's width and position, so the page heading sits where it does on every other page. */
-  #app.app-wide > :not(.appearance-layout) {
+  /* Only the layout goes wide; everything above it keeps the standard column's width and position, so the page heading sits where it does on every other page. The hub's groups go wide the same way. */
+  #app.app-wide > :not(.appearance-layout):not(.config-hub-groups) {
     max-width: calc(var(--measure) - 2 * var(--space-lg));
     margin-inline: auto;
   }

@@ -63,7 +63,9 @@ export function create_navigate(mount_point: HTMLElement): Navigate {
 
 function render_route(route: Route, mount_point: HTMLElement, navigate: Navigate): void {
   const wants_wide_layout =
-    route.name === "appearance" || (route.name === "onboarding" && route.step === "appearance");
+    route.name === "appearance" ||
+    route.name === "config_hub" ||
+    (route.name === "onboarding" && route.step === "appearance");
   mount_point.classList.toggle("app-wide", wants_wide_layout);
   mount_point.classList.toggle("app-home", route.name === "home");
   apply_column_width(route);

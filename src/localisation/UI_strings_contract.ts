@@ -42,6 +42,10 @@ export interface UI_strings {
     usage: string;
     expert_on: string;
     expert_off: string;
+    group_interface: string;
+    group_your_data: string;
+    group_help: string;
+    group_under_the_hood: string;
   };
   expert: {
     sentence: string;
