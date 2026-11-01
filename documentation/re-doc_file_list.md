@@ -33,7 +33,7 @@
 - [x] `documentation/platform/data_vaulting_map.md`
 - [x] `documentation/platform/internationalisation.md`
 - [ ] `documentation/platform/model_providers.md`
-- [O] `documentation/platform/technology.md`
+- [x] `documentation/platform/technology.md`
 
 ## `documentation/soundscapes/`
 
