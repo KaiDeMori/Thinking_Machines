@@ -82,12 +82,12 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
   };
   const fold_all_button = document.createElement("button");
   fold_all_button.type = "button";
-  fold_all_button.className = "home-library__fold-all";
+  fold_all_button.id = "fold_all";
   fold_all_button.append(fold_all_label.element);
   fold_all_button.addEventListener("click", () => set_all_folded(!all_folded()));
 
   const shelf_container = document.createElement("div");
-  shelf_container.className = "home-shelf";
+  shelf_container.id = "shelf";
   for (const shelf of shelves) {
     const category = shelf.category;
     const group = build_shelf_group({
@@ -106,7 +106,7 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
   show_fold_all_label();
 
   const library_head = document.createElement("div");
-  library_head.className = "home-library-head";
+  library_head.id = "library_head";
   library_head.append(library_heading, fold_all_button);
 
   const sort_sentence = build_sort_sentence(text, sort, (next_sort) => {
@@ -120,7 +120,7 @@ async function render_home(mount_point: HTMLElement, navigate: Navigate): Promis
 
   // The header keeps the reading column while the shelf below it goes wide; the library head and the sentence belong to the shelf and share its left edge.
   const header = document.createElement("div");
-  header.className = "home-header";
+  header.id = "home_header";
   header.append(page_heading, start_new_conversation_button);
 
   mount_point.append(header, library_head, sort_sentence, shelf_container);
@@ -133,7 +133,7 @@ function build_sort_sentence(
   on_change: (sort: Library_sort) => void,
 ): HTMLDivElement {
   const sentence = document.createElement("div");
-  sentence.className = "home-library-sort";
+  sentence.id = "library_sort";
   const lead = document.createElement("span");
   lead.textContent = text.home.sorted_by;
 

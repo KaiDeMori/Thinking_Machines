@@ -102,7 +102,7 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
   reread_intro_button.addEventListener("click", () => navigate({ name: "reread_intro" }));
 
   const manual_link = document.createElement("a");
-  manual_link.className = "config-hub-link";
+  manual_link.id = "manual_link";
   manual_link.href = "Otis_Manual.html";
   manual_link.target = "_blank";
   manual_link.rel = "noopener";
@@ -122,7 +122,7 @@ export function render_config_hub_page(mount_point: HTMLElement, navigate: Navig
 
   // The entries in four groups by what they are about, in a grid, so the hub reads as a map of the place rather than a row of buttons.
   const groups = document.createElement("div");
-  groups.className = "config-hub-groups";
+  groups.id = "config_hub_groups";
   groups.append(
     build_group(text.config_hub.group_interface, [appearance_button, language_button]),
     build_group(text.config_hub.group_help, [manual_link, reread_intro_button]),

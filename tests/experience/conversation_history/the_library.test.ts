@@ -39,7 +39,7 @@ function shelf_titles(): string[] {
 }
 
 function shelf_shows_title(title: string): boolean {
-  return mount_point.querySelector(".home-shelf") !== null && shelf_titles().includes(title);
+  return mount_point.querySelector("#shelf") !== null && shelf_titles().includes(title);
 }
 
 function delete_button_of(title: string): HTMLButtonElement | undefined {
@@ -71,14 +71,14 @@ function shelf_date(iso: string): string {
 
 // The dropdown lists its entries as buttons; choosing one is clicking it. Home renders again after a choice.
 async function choose_sort_entry(value: string): Promise<void> {
-  const entry = mount_point.querySelector<HTMLButtonElement>(`.home-library-sort .dropdown-entry[data-value="${value}"]`);
+  const entry = mount_point.querySelector<HTMLButtonElement>(`#library_sort .dropdown-entry[data-value="${value}"]`);
   if (!entry) throw new Error(`No sort entry '${value}'.`);
   entry.click();
-  await wait_until(() => mount_point.querySelector(".home-shelf") !== null, "Home after the choice");
+  await wait_until(() => mount_point.querySelector("#shelf") !== null, "Home after the choice");
 }
 
 function fold_all_button(): HTMLButtonElement {
-  const button = mount_point.querySelector<HTMLButtonElement>(".home-library__fold-all");
+  const button = mount_point.querySelector<HTMLButtonElement>("#fold_all");
   if (!button) throw new Error("No fold-all control.");
   return button;
 }
@@ -266,7 +266,7 @@ describe("The shelf", () => {
     const titles_after_declining = await stored_titles();
     confirm_spy.mockReturnValue(true);
     delete_button_of("Doomed")?.click();
-    await wait_until(() => mount_point.querySelector(".home-shelf") !== null && !shelf_shows_title("Doomed"), "Home");
+    await wait_until(() => mount_point.querySelector("#shelf") !== null && !shelf_shows_title("Doomed"), "Home");
 
     expect({
       confirms_asked,

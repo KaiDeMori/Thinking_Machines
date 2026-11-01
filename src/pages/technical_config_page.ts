@@ -125,7 +125,7 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
   model_section.append(model_heading, model_label, effort_label);
 
   const client_version_line = document.createElement("p");
-  client_version_line.className = "client-version-line";
+  client_version_line.id = "client_version_line";
   client_version_line.textContent = text.technical_config.client_version_line(otis_client_version_VQXZKJ);
 
   // Nothing is appended before the personal data check answers, so the page appears at once. A navigation or a halt notice that replaces the mount point in the meantime removes the marker, and the page then appends nothing.

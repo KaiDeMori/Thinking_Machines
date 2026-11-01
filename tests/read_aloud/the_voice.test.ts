@@ -57,8 +57,8 @@ describe("The voice", () => {
     });
     const mount_point = create_mount_point();
     render_appearance_page(mount_point);
-    const group = mount_point.querySelector<HTMLElement>(".appearance-voice") as HTMLElement;
-    const prompt_group = mount_point.querySelector<HTMLElement>(".appearance-voice-tone-prompt") as HTMLElement;
+    const group = mount_point.querySelector<HTMLElement>("#voice_group") as HTMLElement;
+    const prompt_group = mount_point.querySelector<HTMLElement>("#voice_tone_prompt_group") as HTMLElement;
     const field = prompt_group.querySelector<HTMLTextAreaElement>("#voice_tone_prompt_input") as HTMLTextAreaElement;
     const sample_button = (): HTMLButtonElement => group.querySelector<HTMLButtonElement>(".read-aloud-button") as HTMLButtonElement;
     const reset_button = Array.from(prompt_group.querySelectorAll("button")).find(
@@ -94,13 +94,13 @@ describe("The voice", () => {
   test("The Appearance page shows the voice choice only while an OpenAI key is stored: every voice of the model to choose from, the current one marked, and the sample slot with its own button", () => {
     const without_key = create_mount_point();
     render_appearance_page(without_key);
-    const group_without_key = without_key.querySelector(".appearance-voice");
+    const group_without_key = without_key.querySelector("#voice_group");
 
     write_stored_OpenAI_API_key("sk-proj-" + "x".repeat(40));
     write_voice("sage");
     const with_key = create_mount_point();
     render_appearance_page(with_key);
-    const group = with_key.querySelector<HTMLElement>(".appearance-voice");
+    const group = with_key.querySelector<HTMLElement>("#voice_group");
     const entries = Array.from(group?.querySelectorAll<HTMLButtonElement>(".dropdown-entry") ?? []);
 
     expect({
@@ -127,7 +127,7 @@ describe("The voice", () => {
     });
     const mount_point = create_mount_point();
     render_appearance_page(mount_point);
-    const group = mount_point.querySelector<HTMLElement>(".appearance-voice") as HTMLElement;
+    const group = mount_point.querySelector<HTMLElement>("#voice_group") as HTMLElement;
 
     group.querySelector<HTMLButtonElement>('.dropdown-entry[data-value="ballad"]')?.click();
     const stored = read_voice();

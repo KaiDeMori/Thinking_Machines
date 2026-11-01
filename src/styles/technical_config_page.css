@@ -11,7 +11,7 @@
   border-color: var(--color-danger);
 }
 
-.client-version-line {
+#client_version_line {
   margin-top: var(--space-lg);
   color: var(--color-ink-soft);
   font-size: 0.9em;

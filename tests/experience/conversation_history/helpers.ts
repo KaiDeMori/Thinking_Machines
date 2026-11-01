@@ -148,11 +148,11 @@ export type Shelf_entry =
 
 export async function show_home(): Promise<void> {
   render_home_page(mount_point, vi.fn<Navigate>());
-  await wait_until(() => mount_point.querySelector(".home-shelf") !== null, "the shelf on Home");
+  await wait_until(() => mount_point.querySelector("#shelf") !== null, "the shelf on Home");
 }
 
 export function read_shelf(): Shelf_entry[] {
-  const shelf = must_find(mount_point.querySelector<HTMLElement>(".home-shelf"), "the shelf");
+  const shelf = must_find(mount_point.querySelector<HTMLElement>("#shelf"), "the shelf");
   return Array.from(shelf.children, (child): Shelf_entry => {
     if (child instanceof HTMLButtonElement && child.classList.contains("home-shelf__category-name")) {
       return { kind: "category_header", element: child };

@@ -53,7 +53,7 @@ function build_cache_clock_face_group(heading_text: string, face_title: string, 
 // The voice of a reading: every voice of the speech model to choose from, and a sample in the chosen voice through the same slot, the same seam and the same tone prompt as a reading. A change of the choice ends the sample that was made for the voice before.
 function build_voice_group(text: UI_strings): { element: HTMLElement; sample_slot: Read_aloud_slot } {
   const group = document.createElement("div");
-  group.className = "appearance-voice";
+  group.id = "voice_group";
   const heading = document.createElement("h2");
   heading.textContent = text.appearance.voice_heading;
 
@@ -88,7 +88,8 @@ function build_voice_group(text: UI_strings): { element: HTMLElement; sample_slo
 // The tone prompt, an expert group under the cache clock: the person's own instructions to the voice, committed when the field is left, and the sample made for the prompt before ends with the change. Reset brings the authored tuning back; an emptied field sends no instructions at all.
 function build_voice_tone_prompt_group(text: UI_strings, sample_slot: Read_aloud_slot): HTMLElement {
   const group = document.createElement("div");
-  group.className = "expert appearance-voice-tone-prompt";
+  group.className = "expert";
+  group.id = "voice_tone_prompt_group";
   const tone_prompt_heading = document.createElement("h2");
   tone_prompt_heading.textContent = text.appearance.voice_tone_prompt_heading;
   const tone_prompt_field = document.createElement("textarea");
