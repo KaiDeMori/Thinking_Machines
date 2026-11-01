@@ -1,5 +1,3 @@
-/* The hub is a map of the place: four groups in a grid, two by two where the window has the width,
-   one column where it has not. Each group is a small heading with its entries stacked beneath it. */
 .config-hub-groups {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -19,8 +17,6 @@
   margin: 0 0 var(--space-sm);
 }
 
-/* The entries keep the app's button look and stand in one column, each on its own line, so a group
-   reads top to bottom. The hidden expert entry leaves no gap: its row collapses with it. */
 .config-hub-entries {
   display: grid;
   justify-items: start;
@@ -31,8 +27,7 @@
   margin: 0;
 }
 
-/* The Manual entry leaves the app, so it is a link and not a button, with the button look from
-   app.css's element design system so the group stays one column of identical entries. */
+/* The Manual entry leaves the app, so it is a link and not a button, with the button look. */
 .config-hub-link {
   display: inline-block;
   font: inherit;

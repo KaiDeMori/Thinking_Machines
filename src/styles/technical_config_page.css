@@ -11,14 +11,6 @@
   border-color: var(--color-danger);
 }
 
-/* The second provider's key stands apart from the Anthropic settings above it: one quiet line in the border colour, with air on both sides. */
-.provider-divider {
-  margin: var(--space-xl) 0;
-  border: 0;
-  border-top: 1px solid var(--color-border);
-}
-
-/* The client version is a fact, not a setting, so its line stands apart from the settings above it, in the soft ink. */
 .client-version-line {
   margin-top: var(--space-lg);
   color: var(--color-ink-soft);

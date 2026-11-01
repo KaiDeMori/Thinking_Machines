@@ -1,8 +1,3 @@
-/* The read-aloud slot (`read_aloud_slot.ts`) beneath the reply: the button, or the browser's own player in
-   its place, and one quiet line when a reading failed. The button and the player share one grid cell, and
-   the player is present from the start without a source, so the cell has the native player's height in
-   every state and the page below holds still; the player keeps the browser's own look. The failure line
-   keeps its room while empty. */
 .read-aloud-slot {
   margin-top: var(--space-md);
 }
@@ -11,6 +6,8 @@
   display: none;
 }
 
+/* The button and the player share one cell, and the player is present from the start without a source,
+   so the cell has the native player's height in every state and the page below holds still. */
 .read-aloud-stage {
   display: grid;
   align-items: center;

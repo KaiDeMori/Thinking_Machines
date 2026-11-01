@@ -13,8 +13,6 @@
   }
 }
 
-/* The library's head: the heading and the fold control on one line, baseline to baseline. The values
-   are the artist's. */
 .home-library-head {
   display: flex;
   align-items: baseline;
@@ -27,7 +25,6 @@
   margin: 0;
 }
 
-/* The sort sentence beneath the heading: "Sorted by", then the two dropdowns as its words. */
 .home-library-sort {
   display: flex;
   align-items: baseline;
@@ -40,7 +37,6 @@
   display: none;
 }
 
-/* The two choices and the fold control share one quiet pill look, the artist's `.choice`. */
 .home-library-sort .dropdown-button,
 .home-library__fold-all {
   margin: 0;

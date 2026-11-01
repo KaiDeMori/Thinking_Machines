@@ -49,7 +49,6 @@ async function render_technical_config(mount_point: HTMLElement, navigate: Navig
 
   // The optional OpenAI key, for reading aloud, last on the page behind a divider. Its section is its own element, so Enter in its field reaches its own Test button and not the Anthropic one above.
   const provider_divider = document.createElement("hr");
-  provider_divider.className = "provider-divider";
   const OpenAI_section = document.createElement("section");
   OpenAI_section.id = "openai_api_key_section";
   const OpenAI_heading = document.createElement("h2");

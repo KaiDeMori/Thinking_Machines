@@ -132,7 +132,9 @@ export function render_appearance_page(mount_point: HTMLElement): void {
     },
   );
 
+  // The speech provider's settings close the page behind a divider, as its key closes the technical configuration.
   const voice = is_feature_available("read_aloud") ? build_voice_group(text) : null;
+  const provider_divider = document.createElement("hr");
 
   mount_point.append(
     page_heading,
@@ -140,13 +142,12 @@ export function render_appearance_page(mount_point: HTMLElement): void {
       build_appearance_controls(),
       visual_heading,
       visual_group,
-      ...(voice ? [voice.element] : []),
       build_cache_clock_face_group(
         text.appearance.cache_clock_heading,
         text.prompt_box.cache_clock_title,
         text.prompt_box.cache_remaining,
       ),
-      ...(voice ? [build_voice_tone_prompt_group(text, voice.sample_slot)] : []),
+      ...(voice ? [provider_divider, voice.element, build_voice_tone_prompt_group(text, voice.sample_slot)] : []),
     ]),
   );
 }

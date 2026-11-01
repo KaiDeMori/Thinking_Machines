@@ -1,5 +1,3 @@
-/* The steady label (`steady_label.ts`): every text in the same cell, the current one visible, so the
-   label is as wide as its widest text whichever one shows. */
 .steady-label {
   display: inline-grid;
 }
