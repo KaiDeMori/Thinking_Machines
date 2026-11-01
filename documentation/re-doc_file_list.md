@@ -24,7 +24,7 @@
 - [D] `documentation/otis/prompt_composition.md`
 - [x] `documentation/otis/realms/realms.md`
 - [x] `documentation/otis/resolve_and_assemble.md`
-- [ ] `documentation/otis/ruse_generator.md`
+- [O] `documentation/otis/ruse_generator.md`
 - [x] `documentation/otis/string_templating.md`
 
 ## `documentation/platform/`
@@ -32,7 +32,7 @@
 - [x] `documentation/platform/data_and_storage.md`
 - [x] `documentation/platform/data_vaulting_map.md`
 - [x] `documentation/platform/internationalisation.md`
-- [ ] `documentation/platform/model_providers.md`
+- [O] `documentation/platform/model_providers.md`
 - [x] `documentation/platform/technology.md`
 
 ## `documentation/soundscapes/`

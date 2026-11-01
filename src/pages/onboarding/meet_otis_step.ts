@@ -48,6 +48,7 @@ import { build_visual_representation_scene_image_when_ready } from "../../visual
 
 const meet_otis_meeting_kind = "meet_otis";
 
+// Otis's way out of the meeting: a model without it drifts into an ordinary conversation.
 const end_meeting_tool: Tool = {
   name: "end_meeting",
   description:
