@@ -1,6 +1,6 @@
 import "./styles/theme_tokens.css";
 import "./styles/app.css";
-import "./styles/pre_alpha_banner.css";
+import "./pre_alpha_banner";
 import "./styles/visual_representation.css";
 
 import { create_navigate } from "./app_router";

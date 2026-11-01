@@ -1,20 +1,21 @@
-/* The pre-alpha banner lives in this file alone, so removing it touches nothing else but its two
-   imports and the two elements that carry the class. A fixed red rather than a theme token: the
+/* The pre-alpha banner lives in this file and `pre_alpha_banner.ts` alone, so removing it touches
+   nothing else but the module's two imports and the two elements that carry the class. A fixed red rather than a theme token: the
    banner marks the build, not the theme, and some themes turn their danger colour black or white. */
 
-/* A ribbon across the top-right corner, behind everything: the page and its actions draw over it,
-   and clicks pass through. Equal top and right put the band's centre on the corner's diagonal: they
-   place its top-right corner there, the half-size translation moves its centre onto that point, and
-   the rotation turns it about that centre. The band is long enough for both ends to leave the
-   viewport. */
+/* Behind everything, so the page and its actions draw over it, and clicks pass through. The band
+   hangs from the midpoint of its outer edge: equal top and right put the box's top-right corner on
+   the corner's diagonal, the half-width translation moves that midpoint onto it, and the rotation
+   turns the band about it. So the outer edge stays put, and a band with more lines grows toward the
+   page only. The band is long enough for both ends to leave the viewport. */
 .pre-alpha-banner {
   position: fixed;
-  top: 5rem;
-  right: 5rem;
+  top: 3.625rem;
+  right: 3.625rem;
   z-index: -1;
-  width: 24rem;
+  width: 26rem;
   padding: 0.5rem 0;
-  transform: translate(50%, -50%) rotate(45deg);
+  transform-origin: 50% 0;
+  transform: translateX(50%) rotate(45deg);
   background: #c62828;
   color: #ffffff;
   font-size: 1.75rem;
@@ -24,6 +25,11 @@
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
+}
+
+.pre-alpha-banner-version {
+  display: block;
+  font-size: 0.5em;
 }
 
 /* A thinking visual owns the whole viewport. */

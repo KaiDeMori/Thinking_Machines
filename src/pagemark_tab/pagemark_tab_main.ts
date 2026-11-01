@@ -1,6 +1,6 @@
 import "../styles/theme_tokens.css";
 import "../styles/app.css";
-import "../styles/pre_alpha_banner.css";
+import "../pre_alpha_banner";
 
 import { shelf_title_of } from "../conversation_history/shelf";
 import { register_bundled_fonts } from "../fonts/bundled_fonts";
