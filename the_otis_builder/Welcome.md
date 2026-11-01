@@ -19,6 +19,6 @@ The doors, in order, as they stand on 2026-11-01. Wally opens the first things b
 
 ## What is open
 
-- The manual, `documentation/Otis_Manual.md`: the library's order, Read aloud with the sentence that the voice is generated, the OpenAI key, the voice and the tone prompt on Appearance, the hub's groups. Wally's words.
+- The manual's chapters this window touched are updated; the rest of it still wants calming, absolutes and lists in prose, chapter by chapter with Wally reading.
 - The German and Spanish strings of this window, Wally checks.
 - L may have answered the message about OctOpus; the message and who she is are in `message_to_L.md`, beside this page.
