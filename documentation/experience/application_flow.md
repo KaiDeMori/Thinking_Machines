@@ -45,4 +45,3 @@ So the Conversation page takes over the turn that Conversation start began.
 
 A turn in flight is not stored, and a reload in flight is a failed turn, not a resend.
 The writes that tools stage during a turn are committed with the turn record as one transaction (`src/storage/conversation_turn_commit.ts`).
-A ready reply is stored as `ready_to_reveal`, so it waits behind Show me across a reload.

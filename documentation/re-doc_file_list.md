@@ -31,7 +31,7 @@
 
 - [x] `documentation/platform/data_and_storage.md`
 - [x] `documentation/platform/data_vaulting_map.md`
-- [O] `documentation/platform/internationalisation.md`
+- [x] `documentation/platform/internationalisation.md`
 - [ ] `documentation/platform/model_providers.md`
 - [O] `documentation/platform/technology.md`
 
