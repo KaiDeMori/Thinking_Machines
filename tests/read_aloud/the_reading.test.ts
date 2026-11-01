@@ -107,7 +107,7 @@ describe("The read-aloud slot", () => {
       button_hidden: button().hidden,
       player_has_controls: player()?.controls ?? null,
       player_source: player()?.getAttribute("src") ?? null,
-      line_hidden: line().hidden,
+      line_shown: line().hasAttribute("data-shown"),
     };
 
     slot.dispose();
@@ -116,7 +116,7 @@ describe("The read-aloud slot", () => {
     expect({ idle, generating, ready, disposed }).toEqual({
       idle: { state: "idle", label: text.button, disabled: false, player: null },
       generating: { state: "generating", label: text.generating, disabled: true },
-      ready: { state: "ready", button_hidden: true, player_has_controls: true, player_source: "blob:test-1", line_hidden: true },
+      ready: { state: "ready", button_hidden: true, player_has_controls: true, player_source: "blob:test-1", line_shown: false },
       disposed: { state: "idle", player: null, button_hidden: false, revoked: ["blob:test-1"] },
     });
   });

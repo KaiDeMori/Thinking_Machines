@@ -25,12 +25,16 @@ export function create_read_aloud_slot(config: {
   const element = document.createElement("div");
   element.className = "read-aloud-slot";
 
+  // The stage has the player's height in every state, and the failure line keeps its line while empty, so the page below the slot holds still when the player comes and goes.
+  const stage = document.createElement("div");
+  stage.className = "read-aloud-stage";
   const button = document.createElement("button");
   button.type = "button";
   button.className = "read-aloud-button";
+  stage.append(button);
   const failure_line = document.createElement("p");
   failure_line.className = "read-aloud-failure";
-  element.append(button, failure_line);
+  element.append(stage, failure_line);
 
   let spoken_text = "";
   let state: Read_aloud_state = "idle";
@@ -47,7 +51,7 @@ export function create_read_aloud_slot(config: {
     button.disabled = state === "generating";
     button.textContent = state === "generating" ? config.text.generating : config.text.button;
     failure_line.textContent = failure;
-    failure_line.hidden = failure === "";
+    failure_line.toggleAttribute("data-shown", failure !== "");
   }
 
   function release_audio(): void {
@@ -85,7 +89,7 @@ export function create_read_aloud_slot(config: {
     audio_element.controls = true;
     audio_element.className = "read-aloud-player";
     audio_element.src = object_URL;
-    element.append(audio_element);
+    stage.append(audio_element);
     apply_state("ready");
     release_when_removed();
   }
