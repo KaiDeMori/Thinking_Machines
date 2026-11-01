@@ -294,12 +294,11 @@ export const UI_strings_english = {
     page: (page) => `page ${page}`,
   },
   update_notice: {
-    page_heading: "A new version of Otis",
-    storage_change: "This version of Otis changes how it stores what it keeps in this browser.",
-    release_words: "[What this release changes, in its own words.]",
+    page_heading: "Otis v2.3",
+    storage_change: "Legacy fixes.",
+    release_words: "Update v1 DBs with missing stores.",
     backup_first:
-      "Before anything changes, Otis makes a backup of everything it stores here and hands it to your " +
-      "browser as a download.",
+      "Before anything changes, Otis makes a backup of everything it stores here and hands it to your browser as a download.",
     now: "Now",
   },
   onboarding: {

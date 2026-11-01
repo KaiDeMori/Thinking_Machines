@@ -15,13 +15,17 @@ import {
   usage_records_store_name,
 } from "../storage/indexed_db";
 import { validate_stored_meeting } from "../storage/meeting_store";
-import { move_native_fetch_pairs_of_record } from "../storage/native_fetch_pair_upgrade";
+import {
+  backfill_conversation_settings_of_record,
+  move_native_fetch_pairs_of_record,
+} from "../storage/native_fetch_pair_upgrade";
 import { validate_stored_notebook } from "../storage/notebook_store";
 import { validate_stored_pagemark } from "../storage/pagemark_store";
 import { validate_stored_person_information } from "../storage/person_information_store";
 import { expert_world_ids_storage_key, validate_expert_world_ids } from "../storage/preference_store";
 import { folded_categories_storage_key, validate_folded_categories } from "../storage/folded_categories_store";
 import { Record_validation_error, type Record_validator } from "../storage/seam/record_validation";
+import { otis_model_storage_key, resolve_default_otis_model_entry } from "../storage/technical_config_storage";
 import { validate_stored_tool_result } from "../storage/tool_result_store";
 import { validate_usage_record } from "../storage/usage_records_store";
 import type { Persisted_state } from "./backup_archive";
@@ -48,7 +52,7 @@ export class Archive_validation_error extends Error {
 }
 
 // Both lookup keys come out of the archive, so a Map rather than an object literal: a store named "constructor" would find a function on Object.prototype and the check would call it as a validator.
-// A copy store holds records of its own store as version 1 stored them, so it reads through the validator of its own store.
+// A copy store holds records of its own store as version 1 stored them, a conversation with the settings the conversation settings backfill gave it, so it reads through the validator of its own store.
 const object_store_validators = new Map<string, Record_validator<unknown>>([
   [conversations_store_name, validate_stored_conversation],
   [conversation_categories_store_name, validate_stored_conversation_category],
@@ -71,6 +75,18 @@ const JSON_entry_validators = new Map<string, Record_validator<unknown>>([
 export function assert_archived_state_valid(state: Persisted_state): void {
   assert_archived_records_valid(state.object_stores);
   assert_archived_entries_valid(state.local_storage);
+}
+
+/**
+ * The archived state with every archived conversation without settings given them, by the conversation settings backfill the upgrade handler of database version 2 runs on the stores (backfill_conversation_settings_of_record), so a Backup from before the settings existed lands with them. The model is the one the archived entry of the model key gives, which is the default conversation settings the restore leaves behind.
+ */
+export function backfill_conversation_settings_of_archived_state(state: Persisted_state): Persisted_state {
+  const model = resolve_default_otis_model_entry(state.local_storage[otis_model_storage_key]);
+  const object_stores: Record<string, unknown[]> = {};
+  for (const [store_name, records] of Object.entries(state.object_stores)) {
+    object_stores[store_name] = records.map((record) => backfill_conversation_settings_of_record(store_name, record, model));
+  }
+  return { local_storage: state.local_storage, object_stores };
 }
 
 /**

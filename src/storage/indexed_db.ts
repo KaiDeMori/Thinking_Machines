@@ -3,7 +3,7 @@ import type { Prefixed_storage_identifier } from "./storage_prefix";
 
 const personal_data_database_name: Prefixed_storage_identifier = "otis_dio_personal_data";
 
-const database_version = 1; //MUST NEVER BE CHANGED BY AND AGENT!!
+const database_version = 2; //MUST NEVER BE CHANGED BY AND AGENT!!
 
 export const conversations_store_name = "conversations";
 export const conversations_by_category_index_name = "by_category";
@@ -18,7 +18,7 @@ export const usage_records_store_name = "usage_records";
 export const pagemarks_store_name = "pagemarks";
 export const pagemarks_by_conversation_index_name = "by_conversation_id";
 
-// The copy stores of the upgrade handler of database version 2, created by that handler and by nothing else: each holds every record of its own store, the conversations or the meetings, that the handler changed, as version 1 stored it, keyed as in its own store. Nothing in the app reads them; they are for a repair by hand. A database created at version 2 has none.
+// The copy stores of the upgrade handler of database version 2, created by that handler and by nothing else: each holds every record of its own store, the conversations or the meetings, that the move or its backfill changed, as version 1 stored it, a conversation with the settings the conversation settings backfill gave it, keyed as in its own store. Nothing in the app reads them; they are for a repair by hand. A database created at version 2 has none.
 export const conversations_of_version_1_store_name = "conversations_of_version_1";
 export const meetings_of_version_1_store_name = "meetings_of_version_1";
 export const copy_store_names: readonly string[] = [conversations_of_version_1_store_name, meetings_of_version_1_store_name];
@@ -200,8 +200,8 @@ function upgrade_handlers_between(stored_version: number, opened_version: number
   return handlers;
 }
 
-// Reached only on a database that does not exist, so every store is absent; the guards keep the function correct on its own terms rather than on its caller's.
-function create_object_stores(database: IDBDatabase): void {
+// Creates every object store the database lacks, with its indexes. Reached on a database that does not exist, where every store is absent, and from the upgrade handler of database version 2, on a database created before some of its stores were added, where the guards leave every existing store as it is.
+export function create_object_stores(database: IDBDatabase): void {
   if (!database.objectStoreNames.contains(conversations_store_name)) {
     const conversations = database.createObjectStore(conversations_store_name, { keyPath: "conversation_id" });
     // A conversation without a category carries no category_id and is absent from this index, so it holds exactly the conversations with a category and a count on it tells whether a category is empty.

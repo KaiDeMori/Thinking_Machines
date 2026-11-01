@@ -149,6 +149,12 @@ export function read_default_conversation_settings(): Default_conversation_setti
   };
 }
 
+// The model of the default conversation settings that an entry of the model key gives, read as read_default_conversation_settings reads it from localStorage: for the restore of a Backup, which finds the entry in the archive, absent when the person never chose a model.
+export function resolve_default_otis_model_entry(stored_entry: string | undefined): Online_model_id {
+  if (stored_entry === undefined) return otis_model_preference.default_value;
+  return otis_model_preference.resolve(stored_entry) ?? otis_model_preference.default_value;
+}
+
 export function write_default_otis_model(model: Online_model_id): void {
   write_string_entry({ key: otis_model_storage_key, value: model });
 }

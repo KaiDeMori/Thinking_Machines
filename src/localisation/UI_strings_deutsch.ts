@@ -299,9 +299,9 @@ export const UI_strings_deutsch = {
     page: (page) => `Seite ${page}`,
   },
   update_notice: {
-    page_heading: "Eine neue Version von Otis",
-    storage_change: "Diese Version von Otis speichert anders, was Otis in diesem Browser aufbewahrt.",
-    release_words: "[Was diese Version ändert, in ihren eigenen Worten.]",
+    page_heading: "Otis v2.3",
+    storage_change: "Korrekturen für Altdaten.",
+    release_words: "Ergänzt fehlende Speicherbereiche in v1-Datenbanken.",
     backup_first:
       "Bevor sich etwas ändert, erstellt Otis ein Backup von allem, was hier gespeichert ist, und übergibt " +
       "es deinem Browser als Download.",
