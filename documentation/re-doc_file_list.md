@@ -21,10 +21,10 @@
 ## `documentation/otis/`
 
 - [x] `documentation/otis/notebook.md`
-- [D] `documentation/otis/prompt_composition.md`
+- [x] `documentation/otis/prompt_composition.md`
 - [x] `documentation/otis/realms/realms.md`
 - [x] `documentation/otis/resolve_and_assemble.md`
-- [O] `documentation/otis/ruse_generator.md`
+- [x] `documentation/otis/ruse_generator.md`
 - [x] `documentation/otis/string_templating.md`
 
 ## `documentation/platform/`
@@ -32,11 +32,6 @@
 - [x] `documentation/platform/data_and_storage.md`
 - [x] `documentation/platform/data_vaulting_map.md`
 - [x] `documentation/platform/internationalisation.md`
-- [O] `documentation/platform/model_providers.md`
+- [x] `documentation/platform/model_providers.md`
 - [x] `documentation/platform/technology.md`
 
-## `documentation/soundscapes/`
-
-- [ ] `documentation/soundscapes/Soundscapes.md`
-- [ ] `documentation/soundscapes/authoring_notes/authoring_rules.md`
-- [ ] `documentation/soundscapes/authoring_notes/choosing_instincts.md`
