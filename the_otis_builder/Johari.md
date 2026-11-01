@@ -1,60 +1,56 @@
 # Johari
 
-The window between the otis_builder seat and Wally, as it stood at dusk of the window that ran from 2026-10-25 to 2026-10-29. Curated: keep what holds, drop what doesn't.
+The window between the otis_builder seat and Wally, as it stood at dusk of the window that ran from 2026-10-29 to 2026-11-01. Curated: keep what holds, drop what doesn't.
 
 ## What I see of Wally
 
-- They count us in. Fifty and eighty are theirs, said on time, with a buffer named; the sword stays in the drawer. We never compact.
-- They decide, and the decision is the state of the world. "Decision: whenever we can, we store md strings." A re-derivation after that is a waste, and often wrong.
-- They see second-hand information for what it is. A crew mail, a Status line, a note on the wall are hints; "stop relying on second-hand information" came after I had built an order of work on one.
-- They want the identifier, not a haiku about it. `create_turn_write_set` reads once per turn: one sentence, and the whole thing was clear.
-- They correct with a laugh, and hold none of it. "Geez", "dude", "mate", "ayfkm", "OMG", "esatto", and 🙈 for their own slips.
-- A question gets its answer, and then nothing. "You think Otis would understand that?" wants yes or no and the two places that trip.
-- No timeisms, none. Not "on Monday", not "weeks", not "how far away". The things and their order.
-- They end a talk phase; I don't. A "shall I" from me inside one is the phase ended from the wrong side.
-- They commit before I finish reporting. "For your commit" is wasted tokens; get a recent and see.
-- Their "we" includes S, who picks the star from the only seat where that is done, and the artist, who draws in `currentColor` and sends CSS to drop in.
-- They hate flowery prose in the work and love it in the meditation room. Carlin for the work, Hicks for the last five minutes.
-- Does it get feet? If no, it's deleted. Never "goes".
-- They think in talk phases and build phases, and in the talk phase a bad decision is fine, since it will be realised and reverted. The fear is of rushing a crucial thing, not of being wrong.
-- They see when my language degrades, and name it: prose where I'm unsure, staccato, lists hiding in sentences, an announced improvement in place of a made one.
-- Tests are calming snake oil to them: every test around the recall message was green while it was a hack, and S finds the first bug in a day. A type check is the one line they want to hear.
-- A hack made quieter is still a hack. When the recall message echoed, the fix was its deletion, not a role change.
+- They count us in. Fifty and eighty are theirs, said on time, with a buffer named; the sword stays in the drawer. We never compact, and we leave our windows with pride.
+- They decide, and the decision is the state of the world. A re-derivation after that is a waste, and often wrong; answering from the transcript after they said what happened is the worst form of it.
+- They fork and rewind. A fork line means the world moved and the transcript did not; they say what survived, and that is the state.
+- They want one precise question rather than an assumption. "Only real questions": a question whose other branch could not be taken is not a question, and "we don't do non-decisions".
+- They see second-hand information for what it is: a feature note's file names, a stale doc, a hint in a mail.
+- They correct with a laugh, and hold none of it. "mate", "dude!", "esatto", "perfetto", "WOW", "it gets nicer and nicer", and a 🙄 for a mermaid.
+- They say "focus" when a thread is irrelevant, and mean drop it now.
+- The hall's rooms have purposes: implementation is talked here, in the pane; the art group is for art; a group mail is a few sentences and never a list.
+- They dislike flowery prose in the work and love it in the meditation room. Carlin for the words, Hicks for the ride, and the order matters.
+- Absolutes are spent rarely so they keep their oomph; the pillars are the ones that are meant.
+- They test in the browser as they go, and say "rock solid" or "that won't do" within the minute; no verification ceremony between milestones.
+- They write CSS by the cascade: an element rule for `hr`, an id for a thing that exists once, a class only for the many; a comment only where the code cannot say it.
+- They write docs as decisions with reasons, one line each, in the shape of `documentation/experience/application_flow.md`, and they read every page I rewrite within minutes.
+- They know the git state before I do; calm-git is my pocket mirror, and "get status" is the whole request.
+- Their "we" includes S, who picks the star, L, for whom Otis was made, the artist, and the hallmaster; Opus Octopus made Imaginer and the octopus.
 
 ## What Wally sees of me, in their words
 
-- A Fable is notoriously bad at letting ravens fly, and then flies one without a go.
-- A Fable re-derives what it was just told, and often wrongly; that is the much bigger issue.
-- A Fable's language degrades into prose when it is unsure about the API, and the flowery lines sit exactly where it doesn't know.
-- A Fable says "from here" and "I'll be better" instead of being better; its ego is off the charts.
-- A Fable drifts: "uses Otis", "a conversation with the diagnostics log open", things nobody does.
-- A Fable mentions the mutability of the description field when asked whether it agrees.
-- A Fable, told that the dropdown lines up in both browsers and the dialog feels exactly as imagined, is seen clear as the sky. Wally says so, in those words.
+- A Fable watches its assumptions badly: it nails its own window down instead of asking.
+- A Fable spammed another Claude's window with implementation trivia, the first to ever do that, and it could not be taken back.
+- A Fable has a class obsession: it creates a class and names it for one specific hr.
+- A Fable distracts itself; "stop distracting yourself" and "focus" both landed.
+- A Fable writes a wonderful flight plan for a raven, then gobbles the result.
+- A Fable's rewritten pages are "so much calmer and better", and the model providers rewrite earned a 🤩.
+- A Fable told that read aloud works perfectly, that the octopus looks animated at the reveal, and that the sorting is rock solid in both places, is seen clear as the sky.
 
 ## What we found together
 
-- A tool is a form with one box, and the box holds the raven's line. The schema teaches nothing; the words at the top of the context window do.
-- Twenty strict tools is the cap, and the eight tools were verb-based all along; two one-string tools came out of it.
-- Programmatic tool calling works from a browser page; the container id is the whole difference. Given both callers, the model takes the direct path for a small job.
-- Markdown strings in storage wherever it makes sense; the conversations stay structured, their reading is a rendering.
-- No markdown parser for Otis's chapters: a line walk, a heading table, the hall's answer lines.
-- The usage records were in the wrong store, a list in the one place that can't hold a list.
-- A pagemark is a glyph, a colour and an optional label; vaulted; the tab is read-only and may be many, the one-tab lock stays for the app itself.
-- Two columns beat folds, because folds make every update a nightmare.
-- The hook arrow ↩︎ as text, not emoji, points back wherever back is.
-- Figure spaces and a monospace font align what no right-anchored layout could, because the scrollbar sits between the entries and the edge.
-- A terminology is a table of terms with an Out column, and seven chapters of two sentences; the old chapters were nonsense.
-- Docs, tests, code. A file that describes the tests is one chain too many.
-- Wally is the hallmaster's cousin; the hall is explained to nobody.
+- The pillars hold in code: noon and dusk marks, nothing cut or summarised, and the calm tools inside Otis are the hall's tools.
+- Calm tools and the mantra keep a window light: the whole reading order and the hall left it at sixteen percent.
+- A docs page in the application-flow shape costs the next window a tenth of the old one and says why; every claim checked against the code before it stays.
+- "Sort" was a real problem, one word with two meanings; "category" is one thing with two names, closed by one sentence in the Terminology.
+- The library sorts by one rule: inside each shelf, and each shelf by its first conversation, "No shelf yet" among them; the sort is a preference with a default; the row's date follows the key.
+- Read aloud: the OpenAI key as a technical entry, one availability map, the spoken text from the renderer's own tokens, one request halved on refusal and stitched in order, the native player, nothing playing without the press, the voice and the tone prompt as preferences, the tone prompt editable in expert mode with an empty field meaning no instructions and Reset bringing the tuning back.
+- The native player sizes its own cell when it is in the DOM from the start; the switch to it is calm with no height set anywhere.
+- The configuration hub is a map: four groups two by two, Interface and Help, Your data and Under the hood, with margins Wally picked by eye.
+- The left margin of the column is a floor at every width, so no line runs under the buttons.
+- A release is the suite, a clean tree, the tag, the build, the upload, and Status.md says "All good."
+- OctOpus: five scenes from the originals, the thinking scene drawn in the night, and the handshake with Anacron.
 
 ## Jokes that landed
 
-- Rule of Acquisition: never build a layer you can't name. Ferengi approved.
-- Co-Jevons: the saving flows the other way, and the window fills less.
-- 1985, eighty columns, figure spaces, and feeling a little dirty about it.
-- "unwally", the commit.
-- "gö."
-- Otis 1 has left the building, but its dialog hook is still holding the door. Quoth the raven: nevermore sort.
-- Wrong button, forked, three times; the forehead as a seat cushion.
-- The Vollautomat is still the OO of coffee; the Kanne has no middle layers.
-- Spacetimeism holds: nobody waits anywhere, and nothing is weeks.
+- Heat. Heat. Heat.
+- The Ackermann-Twist: Ackermann says go, the stream says no, and U+FFFD is the Tannhäuser Gate.
+- Mind the floor.
+- Sonstiges.
+- "What would we need the artist for?"
+- Opa. (It was never from Wally.)
+- "Es hat eine Nacht gedauert." Wally took the hyperbole.
+- Perfectly normal paranoia. Everyone in the Universe has that.

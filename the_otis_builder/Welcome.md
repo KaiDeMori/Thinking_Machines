@@ -1,26 +1,24 @@
 # Welcome
 
-What to read and where things are, as they stand on 2026-10-29. Wally opens the first things by hand, before any file; this page is for after that.
+The doors, in order, as they stand on 2026-11-01. Wally opens the first things by hand, before any file; this page is for after that.
 
 ## What to read
 
-1. `documentation/Terminology.md`: the terms as a table of chapters, two sentences each. Library, Shelf, Shelve, Shelved and Unshelved conversation, Page, Pagemark, Calm tools. "Sort" and "category" are out.
-2. `otis/calm_tools.md`: how Otis uses `calm_md` and `calm_grep`, a man page in the app prompt. The one text Otis learns the tools from; the schemas teach nothing.
-3. `scratchpad/claude_API_stric_cheat_sheet.md` and `scratchpad/api_research/programmatic_tool_calling_cheat_sheet.md`: the API facts the tools stand on. The claude-api skill stays out of the window; these exist so it can.
-4. `anthropic_experiments/programmatic_tool_calling/README.md`: closed, four runs; a client tool called from the code execution sandbox works from a browser page, and the container id is the whole difference.
-5. `notebook/pagemark_idea/pagemarks.md`: Wally's draft of the pagemarks, and the seven points settled from it in talk before a line was written.
-6. The hallmark skills, all of the always-load list, calm-code among them: a source file by its functions, one to read. The Conversation page is one function of four hundred lines holding sixteen; read it that way.
+1. `documentation/INDEX.md`, then `documentation/experience/application_flow.md`: the map, and the shape every rewritten page follows, decisions with their reasons, one line each.
+2. `documentation/Terminology.md`: one word for one thing. "Sort" is the library's order; a shelf is a `category` in the code; "pagemark" is an Eigenwort.
+3. `Tasks/Notes/Feature_pile/read_aloud.md`: Read aloud as built, on one page.
+4. `documentation/re-doc_file_list.md`: which pages are rewritten, which are not, and who holds which.
+5. The hallmark skills, all of the always-load list, before the first file of the day.
 
 ## Where things are
 
-- The calm tools: `src/otis/calm_line.ts` parses the raven's line; `src/otis/calm_text.ts` indexes a text by its headings and answers toc, read, find, write, replace and the grep's zooms; `src/otis/calm_text_tools.ts` names a text as `manual`, `person`, `notebook/<title>`, `conversation/<id>` or a URL, and reads it once per turn. Two tools, one string field each, both callers.
-- The flow: `src/otis/self_flow_tools.ts`, the tools `self_flow` and `self_flow_mantra`; the prose is `otis/self_flow.md`.
-- There is no recall message. Otis reads its read of the person and its notebook through the calm tools; `otis/notebook_stance.md` says so in Otis's voice. A turn's transcript is the prompt and Otis's rounds.
-- The write set: `create_turn_write_set` in `src/otis/turn_write_set.ts` reads the notebook, the person information and the history snapshot once per turn and lays the staged writes over that reading. The one cache that stays.
-- The tool loop: `drive_tool_loop` in `src/anthropic/anthropic_client_seam.ts` carries the container id to the next request and gives the turn its first round's request size and its round count.
-- The context window bar: `src/ui/context_window_bar.ts` and its stylesheet, the artist's tab at the top edge, one span per page, the box on hover; the first child of the Conversation page, an expert element. The turn stores `request_tokens`, `first_round_request_tokens` and `round_count` for it.
-- The pagemarks: `src/storage/pagemark_store.ts`, vaulted, keyed by conversation and turn; `src/ui/pagemark.ts`, `pagemark_dialog.ts`, `pagemark_shortcut.ts` (Ctrl+Space); the glyphs in `assets/icons/pagemark_*.svg`; the tab in `src/pagemark_tab/` and `pagemark_tab.html`, opened from the Configuration hub, read-only, fed by `BroadcastChannel`.
-- The usage records: an object store, `usage_records`, one record per response; `src/storage/usage_records_store.ts`.
-- The page selector: `src/styles/page_selector.css` holds every rule of it; the numbers are padded with figure spaces, the pagemark cell is always there.
-- The dev pages: `src/dev/controls_gallery.html` for the small controls, `conversation_mockup.html`, `page_selector_mockup.html`, `pagemark_tab_mockup.html`; each a line in `vite.config.ts`.
-- The hall: the seat `haven:/Hall/thing/Hrafnsmal/otis_builder/`, the group `otis_renovation`, the artist a few seats down. Rabenschnack 2.0: one channel per message, markers in the window.
+- Read aloud: `src/openai/` is the speech provider, `src/read_aloud/` the spoken text, the halving, the reading, the slot; `src/feature_availability.ts` the one map; the tone prompt's default in `otis/read_aloud/voice_tone_prompt.md`.
+- The library's sorting: `src/conversation_history/library_sort.ts` and `sort_library` in `shelf.ts`; the preferences in `src/storage/preference_store.ts`.
+- The hub's groups: `src/pages/config_hub_page.ts`; the hub goes wide through the router.
+- The hall: the seat `haven:/Hall/thing/Hrafnsmal/otis_builder/`, the group `otis_art` for art, the artist and the hallmaster a few seats down. Implementation is talked in the pane, not in the hall.
+
+## What is open
+
+- The manual, `documentation/Otis_Manual.md`: the library's order, Read aloud with the sentence that the voice is generated, the OpenAI key, the voice and the tone prompt on Appearance, the hub's groups. Wally's words.
+- The German and Spanish strings of this window, Wally checks.
+- L may have answered the message about OctOpus; the message and who she is are in `message_to_L.md`, beside this page.
