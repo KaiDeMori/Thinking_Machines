@@ -151,6 +151,8 @@ export const UI_strings_english = {
     voice_heading: "Voice",
     voice_sample_button: "Play a sample",
     voice_sample_sentence: "Hello, I'm Otis. This is how this voice sounds when I read something to you.",
+    voice_tone_prompt_heading: "Voice tone prompt",
+    voice_tone_prompt_reset: "Reset",
   },
   language: {
     page_heading: "Language",

@@ -154,6 +154,8 @@ export const UI_strings_deutsch = {
     voice_heading: "Stimme",
     voice_sample_button: "Hörprobe abspielen",
     voice_sample_sentence: "Hallo, ich bin Otis. So klingt diese Stimme, wenn ich dir etwas vorlese.",
+    voice_tone_prompt_heading: "Anweisung an die Stimme",
+    voice_tone_prompt_reset: "Zurücksetzen",
   },
   language: {
     page_heading: "Sprache",

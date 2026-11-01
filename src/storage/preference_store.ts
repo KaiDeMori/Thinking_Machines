@@ -17,6 +17,7 @@ import {
 } from "../conversation_history/library_sort";
 import { log_unrecognised_preference } from "../diagnostics/file_log";
 import { default_speech_voice, resolve_speech_voice, type Speech_voice } from "../openai/openai_models";
+import { authored_voice_tone_prompt } from "../read_aloud/voice_tone_prompt";
 import {
   default_code_font_id,
   default_reading_font_id,
@@ -49,6 +50,7 @@ export const library_sort_key_storage_key: Prefixed_storage_identifier = "otis_d
 export const library_sort_direction_storage_key: Prefixed_storage_identifier = "otis_dio_library_sort_direction";
 export const unshelved_folded_storage_key: Prefixed_storage_identifier = "otis_dio_unshelved_folded";
 export const voice_storage_key: Prefixed_storage_identifier = "otis_dio_voice";
+export const voice_tone_prompt_storage_key: Prefixed_storage_identifier = "otis_dio_voice_tone_prompt";
 
 export interface String_preference<Value extends string | boolean> {
   key: Prefixed_storage_identifier;
@@ -314,6 +316,19 @@ export function read_voice(): Speech_voice {
 
 export function write_voice(voice: Speech_voice): void {
   write_string_preference(voice_storage_key, voice);
+}
+
+// The person's own tone prompt for the voice, any text including none: a stored text wins, a missing one reads the authored tuning, and a reset removes the entry so the tuning is back.
+export function read_voice_tone_prompt(): string {
+  return read_string_entry({ key: voice_tone_prompt_storage_key }) ?? authored_voice_tone_prompt;
+}
+
+export function write_voice_tone_prompt(prompt: string): void {
+  write_string_entry({ key: voice_tone_prompt_storage_key, value: prompt });
+}
+
+export function reset_voice_tone_prompt(): void {
+  remove_entry({ key: voice_tone_prompt_storage_key });
 }
 
 export const validate_expert_world_ids: Record_validator<string[]> = (value, field_path_prefix = "") =>

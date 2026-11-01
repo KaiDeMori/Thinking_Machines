@@ -139,6 +139,8 @@ export interface UI_strings {
     voice_heading: string;
     voice_sample_button: string;
     voice_sample_sentence: string;
+    voice_tone_prompt_heading: string;
+    voice_tone_prompt_reset: string;
   };
   language: {
     page_heading: string;

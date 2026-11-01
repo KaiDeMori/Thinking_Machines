@@ -66,4 +66,5 @@ It stays unvaulted: each language appears in its own name, so a person finds Lan
 - `unshelved_folded`: a lost value opens the shelf of the conversations with no shelf yet
 - `visual_representation`
 - `voice`: a lost value reads as the default voice
+- `voice_tone_prompt`: the person's own tone prompt, any text or none; a missing value reads as the authored tuning
 - `wide_column`

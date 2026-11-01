@@ -43,6 +43,7 @@ No audio is kept.
 The voice is a preference, chosen on the Appearance page from the voices of the model, with `marin` as the default; onboarding does not ask for it.
 A sample sentence in the interface language plays through the same slot, seam and tone prompt as a reading.
 One voice tone prompt, `otis/read_aloud/voice_tone_prompt.md`, goes as `instructions` with each request; it describes tone and pace and is judged by listening.
+In expert mode the person edits the prompt on the Appearance page and hears the sample with it; an emptied field sends no instructions, and Reset brings the authored tuning back.
 
 ## Left
 

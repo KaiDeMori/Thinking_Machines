@@ -1,8 +1,7 @@
-import voice_tone_prompt from "../../otis/read_aloud/voice_tone_prompt.md?raw";
 import { request_speech, type Speech_outcome, type Speech_request } from "../openai/openai_client_seam";
 import { speech_audio_type } from "../openai/openai_models";
 import type { Speech_voice } from "../openai/openai_models";
-import { read_voice } from "../storage/preference_store";
+import { read_voice, read_voice_tone_prompt } from "../storage/preference_store";
 import { read_stored_OpenAI_API_key } from "../storage/technical_config_storage";
 import { halve_piece } from "./speech_pieces";
 
@@ -39,7 +38,7 @@ async function pieces_of(
   piece: string,
   parts: { voice: Speech_voice; request_speech: (request: Speech_request) => Promise<Speech_outcome> },
 ): Promise<Pieces_outcome> {
-  const outcome = await parts.request_speech({ input: piece, voice: parts.voice, instructions: voice_tone_prompt.trim() });
+  const outcome = await parts.request_speech({ input: piece, voice: parts.voice, instructions: read_voice_tone_prompt().trim() });
   if (outcome.status === "audio") return { pieces: [outcome.audio] };
   if (outcome.status === "invalid_api_key") return { failed: "OpenAI rejected the API key." };
   if (outcome.status === "request_failed") return { failed: outcome.detail };
