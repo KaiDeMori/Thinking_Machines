@@ -25,7 +25,6 @@ Wally puts each release on the server by hand. When they say they are about to r
 
 - The working tree is clean before the build, so the build is exactly that commit.
 - The tag is annotated, named `otis_<version>` after the Otis version of the build, and pushed to `origin`.
-- At the release of Otis 2, `Status.md`, Release of Otis 2, receives the date and the commit.
 
 ## Writing and output
 
