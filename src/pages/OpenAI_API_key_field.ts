@@ -29,7 +29,7 @@ export function create_OpenAI_API_key_field(): OpenAI_API_key_field {
   const input = document.createElement("textarea");
   input.id = "openai_api_key_input";
   input.className = "api-key-input";
-  input.rows = 3;
+  input.rows = 5;
   input.cols = 38;
   input.maxLength = 200;
   input.wrap = "soft";
