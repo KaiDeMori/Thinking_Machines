@@ -10,8 +10,8 @@
 - [ ] `documentation/experience/cloud_worlds.md`
 - [x] `documentation/experience/conversation_history.md`
 - [x] `documentation/experience/interaction_loop.md`
-- [ ] `documentation/experience/thinking_time.md`
-- [ ] `documentation/experience/thinking_visuals.md`
+- [D] `documentation/experience/thinking_time.md`
+- [D] `documentation/experience/thinking_visuals.md`
 
 ## `documentation/onboarding/`
 
@@ -29,11 +29,11 @@
 
 ## `documentation/platform/`
 
-- [ ] `documentation/platform/data_and_storage.md`
-- [ ] `documentation/platform/data_vaulting_map.md`
-- [ ] `documentation/platform/internationalisation.md`
+- [x] `documentation/platform/data_and_storage.md`
+- [x] `documentation/platform/data_vaulting_map.md`
+- [O] `documentation/platform/internationalisation.md`
 - [ ] `documentation/platform/model_providers.md`
-- [ ] `documentation/platform/technology.md`
+- [O] `documentation/platform/technology.md`
 
 ## `documentation/soundscapes/`
 
