@@ -11,7 +11,7 @@
 - [x] `documentation/experience/conversation_history.md`
 - [x] `documentation/experience/interaction_loop.md`
 - [x] `documentation/experience/thinking_time.md`
-- [D] `documentation/experience/thinking_visuals.md`
+- [x] `documentation/experience/thinking_visuals.md`
 
 ## `documentation/onboarding/`
 
