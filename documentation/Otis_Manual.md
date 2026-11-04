@@ -466,7 +466,7 @@ While expert mode is on, the button reads `Just talking`, and a press turns expe
 
 ### The library
 
-A conversation's row shows the cache clock while its cache is warm, and while its `keep-warm` is ticked.
+A conversation's row shows the cache clock while its cache is warm, and a yellow `⚠` while its `keep-warm` is ticked.
 
 ### The conversation
 
@@ -586,5 +586,4 @@ Report the problem with that technical detail and the diagnostics log, and leave
 | diagnostics log | Otis's record of its own activity, available for copying and saving. |
 | backup | One archive of everything Otis stores in this browser, except the API keys and the diagnostics log. |
 | expert mode | A switch under `Configuration` that shows the controls and readings a person who pays for their own API key wants in view. Off by default. |
-| `KT` |  `Kilotokens` |
-
+| `KT` | `Kilotokens` |
