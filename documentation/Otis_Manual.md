@@ -7,7 +7,7 @@ This manual describes the pages, controls, and behaviour of Otis.
 Conventions used in this manual:
 
 - Labels of buttons, headings, and fields appear as `Label`, spelled exactly as the English interface shows them. The interface is available in several languages. This manual quotes the English labels.
-- A path through the pages appears as `Configuration → Interface → Appearance`.
+- A path through the pages (including groups) appears as `Configuration → Interface → Appearance`.
 - Keys appear as `Key`, key combinations as `Ctrl+Shift+F`. Where `Ctrl` is named, `Cmd` applies on macOS.
 - Sentences that appear on screen are quoted verbatim in double quotation marks.
 
