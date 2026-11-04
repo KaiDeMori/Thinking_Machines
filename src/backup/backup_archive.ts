@@ -3,7 +3,7 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
 /**
  * The archive layout:
  *
- * - `manifest.json` — format name, format version, creation time.
+ * - `manifest.json` — format name, format version, the database version the records were read at, creation time.
  * - `local_storage.json` — the backed-up localStorage entries, key to raw string.
  * - `indexed_db/<store>.json` — every record of that object store, as JSON.
  * - `blobs/<index>.<extension>` — each Blob found inside a record, stored raw; the record holds a typed reference in its place.
@@ -12,11 +12,14 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
  */
 
 export const backup_format_name = "OTIS_backup";
-// The format version names the shapes of the records as much as the layout.
-export const backup_format_version = 2;
+// The format version names the layout and the manifest; the database version the manifest names gives the shapes of the records.
+export const backup_format_version = 3;
 
-// The versions this build reads: its own, restored as it is.
-const readable_backup_format_versions: readonly number[] = [backup_format_version];
+// The format version written before the manifest named the database version. Its archives hold records of database version 1 or 2, and they count as version 1, which is safe for version 2 as well, since the archive step of version 2 leaves records of that version as they are.
+const unversioned_backup_format_version = 2;
+
+// The versions this build reads: its own, and the one written before the manifest named the database version.
+const readable_backup_format_versions: readonly number[] = [unversioned_backup_format_version, backup_format_version];
 
 const manifest_path = "manifest.json";
 const local_storage_path = "local_storage.json";
@@ -30,6 +33,7 @@ const json_indentation = 2;
 export interface Backup_manifest {
   format: string;
   format_version: number;
+  database_version: number;
   created_at: string;
 }
 
@@ -42,6 +46,8 @@ export interface Parsed_backup {
   created_at: Date;
   /** The version the manifest names, one of the readable ones. */
   format_version: number;
+  /** The database version the records were read at, which gives their shapes. */
+  database_version: number;
   state: Persisted_state;
 }
 
@@ -77,10 +83,15 @@ export class Backup_format_version_error extends Error {
   }
 }
 
-export async function build_backup_archive(state: Persisted_state, created_at: Date): Promise<Uint8Array> {
+export async function build_backup_archive(
+  state: Persisted_state,
+  created_at: Date,
+  database_version: number,
+): Promise<Uint8Array> {
   const manifest: Backup_manifest = {
     format: backup_format_name,
     format_version: backup_format_version,
+    database_version,
     created_at: created_at.toISOString(),
   };
   const blob_sink = create_blob_sink();
@@ -116,7 +127,12 @@ export function parse_backup_archive(bytes: Uint8Array): Parsed_backup {
     if (!Array.isArray(records)) throw unreadable(`${path} does not hold a list of records.`);
     object_stores[store_name] = records.map((record) => rehydrate_blobs(record, files));
   }
-  return { created_at, format_version: manifest.format_version, state: { local_storage, object_stores } };
+  return {
+    created_at,
+    format_version: manifest.format_version,
+    database_version: manifest.database_version,
+    state: { local_storage, object_stores },
+  };
 }
 
 interface Blob_sink {
@@ -193,8 +209,18 @@ function read_manifest(files: Record<string, Uint8Array>): Backup_manifest {
       supported_version: backup_format_version,
     });
   }
+  const database_version =
+    archive_format_version === unversioned_backup_format_version ? 1 : manifest.database_version;
+  if (typeof database_version !== "number" || !Number.isInteger(database_version) || database_version < 1) {
+    throw unreadable("The manifest carries no database version.");
+  }
   if (typeof manifest.created_at !== "string") throw unreadable("The manifest carries no creation time.");
-  return { format: manifest.format, format_version: archive_format_version, created_at: manifest.created_at };
+  return {
+    format: manifest.format,
+    format_version: archive_format_version,
+    database_version,
+    created_at: manifest.created_at,
+  };
 }
 
 function read_local_storage_entries(files: Record<string, Uint8Array>): Record<string, string> {

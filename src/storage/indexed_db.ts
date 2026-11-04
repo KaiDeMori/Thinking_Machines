@@ -41,6 +41,11 @@ export function register_upgrade_handler(parts: { version: number; handler: Upgr
   upgrade_handlers[parts.version] = parts.handler;
 }
 
+// The version this build opens the personal data database at, which the restore of a Backup moves an archive of an earlier version up to.
+export function database_version_of_this_build(): number {
+  return database_version;
+}
+
 export function open_personal_data_database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const open_request = indexedDB.open(personal_data_database_name, database_version);

@@ -50,6 +50,10 @@ A localStorage entry under the storage prefix that belongs to the install, not t
 
 A stored value that holds valuable personal data is vaulted, as `data_vaulting_map.md` defines. When a vaulted value is present and cannot be read, the application halts, writes nothing, and shows the storage failure notice.
 
+## Archive step
+
+What the upgrade handler of one database version does to the stores and to localStorage, done to the archive of a Backup instead, `Archive_step`. The restore runs the archive step of every version above the one the archive's records were read at.
+
 ## Conversation settings
 
 The values a conversation runs with, `Conversation_settings`, a required field of the stored conversation: the model id. They are chosen while the conversation has no turns and fixed from the first turn on.

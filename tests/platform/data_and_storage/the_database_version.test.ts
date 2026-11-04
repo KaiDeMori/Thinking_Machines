@@ -1,7 +1,14 @@
 import "fake-indexeddb/auto";
 
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+
 import { otis_model } from "@src/anthropic/anthropic_models";
-import { build_backup_archive, type Persisted_state } from "@src/backup/backup_archive";
+import { Archive_validation_error } from "@src/backup/archive_validation";
+import { build_backup_archive, parse_backup_archive, type Persisted_state } from "@src/backup/backup_archive";
+import {
+  Persistence_schema_error,
+  read_all_object_stores_with_database_version,
+} from "@src/backup/persisted_state_transfer";
 import { restore_from_backup_file } from "@src/backup/restore_backup";
 import { read_conversation_by_id } from "@src/storage/conversation_store";
 import {
@@ -10,6 +17,7 @@ import {
   conversations_store_name,
   create_object_stores,
   custom_styles_store_name,
+  database_version_of_this_build,
   meetings_store_name,
   notebooks_store_name,
   open_personal_data_database,
@@ -298,11 +306,96 @@ function archived_state(parts: { conversations: unknown[]; local_storage: Record
   };
 }
 
-async function restore(state: Persisted_state): Promise<string> {
-  const archive_bytes = await build_backup_archive(state, new Date(sample_timestamp));
+function restore_archive(archive_bytes: Uint8Array): Promise<string> {
   return restore_from_backup_file(new File([new Uint8Array(archive_bytes)], "backup.zip"), {
     confirm_overwrite: () => true,
   });
+}
+
+async function restore(state: Persisted_state, database_version = 1): Promise<string> {
+  return restore_archive(await build_backup_archive(state, new Date(sample_timestamp), database_version));
+}
+
+// An archive as a build wrote it before the manifest named the database version.
+async function build_unversioned_archive(state: Persisted_state): Promise<Uint8Array> {
+  const files = unzipSync(await build_backup_archive(state, new Date(sample_timestamp), 1));
+  const manifest = JSON.parse(strFromU8(files["manifest.json"]!)) as Record<string, unknown>;
+  delete manifest.database_version;
+  manifest.format_version = 2;
+  files["manifest.json"] = strToU8(JSON.stringify(manifest));
+  return zipSync(files);
+}
+
+function failure_of(promise: Promise<unknown>): Promise<unknown> {
+  return promise.then(
+    () => null,
+    (error: unknown) => error,
+  );
+}
+
+const archived_local_storage_with_the_ledger = {
+  [usage_record_ledger_storage_key]: JSON.stringify([sample_usage_record]),
+  otis_dio_theme: "dark",
+};
+
+async function observe_restore_of_a_version_1_archive_with_the_ledger(): Promise<unknown> {
+  await create_current_database();
+  const outcome = await restore(
+    archived_state({ conversations: [], local_storage: archived_local_storage_with_the_ledger }),
+  );
+  return { outcome, local_storage: local_storage_entries() };
+}
+
+async function observe_restore_of_an_unversioned_archive(): Promise<unknown> {
+  await create_current_database();
+  const outcome = await restore_archive(
+    await build_unversioned_archive(
+      archived_state({
+        conversations: [conversation_without_settings],
+        local_storage: archived_local_storage_with_the_ledger,
+      }),
+    ),
+  );
+  const conversation = await read_conversation_by_id(conversation_without_settings.conversation_id);
+  return { outcome, settings: conversation?.settings, local_storage: local_storage_entries() };
+}
+
+async function observe_restore_of_an_archive_of_this_build_without_settings(): Promise<unknown> {
+  await create_current_database();
+  const failure = await failure_of(
+    restore(
+      archived_state({ conversations: [conversation_without_settings], local_storage: {} }),
+      database_version_of_this_build(),
+    ),
+  );
+  return {
+    refused_by_a_validator: failure instanceof Archive_validation_error,
+    conversation: await read_conversation_by_id(conversation_without_settings.conversation_id),
+  };
+}
+
+async function observe_restore_of_an_archive_of_a_later_version(): Promise<unknown> {
+  await create_current_database();
+  window.localStorage.setItem("otis_dio_theme", "light");
+  const failure = await failure_of(
+    restore(
+      archived_state({ conversations: [conversation_with_settings], local_storage: { otis_dio_theme: "dark" } }),
+      database_version_of_this_build() + 1,
+    ),
+  );
+  return {
+    refused_as_a_schema_mismatch: failure instanceof Persistence_schema_error,
+    conversation: await read_conversation_by_id(conversation_with_settings.conversation_id),
+    local_storage: local_storage_entries(),
+  };
+}
+
+// The read the update makes for its Backup, before the first open at a raised version.
+async function observe_database_version_the_update_backup_names(): Promise<unknown> {
+  await create_version_1_database();
+  const { object_stores, database_version } = await read_all_object_stores_with_database_version("stored_version");
+  const archive_bytes = await build_backup_archive({ local_storage: {}, object_stores }, new Date(sample_timestamp), database_version);
+  return parse_backup_archive(archive_bytes).database_version;
 }
 
 async function observe_restore_of_an_archive_without_the_later_stores(): Promise<unknown> {
@@ -411,4 +504,38 @@ describe("The database version", () => {
       expect(await observe_restored_settings(entry)).toEqual({ outcome: "restored", settings: { model } });
     },
   );
+
+  test("A Backup names the database version its records were read at", async () => {
+    expect(await observe_database_version_the_update_backup_names()).toBe(1);
+  });
+
+  test("A restore drops the usage record ledger from an archive of database version 1", async () => {
+    expect(await observe_restore_of_a_version_1_archive_with_the_ledger()).toEqual({
+      outcome: "restored",
+      local_storage: { otis_dio_theme: "dark" },
+    });
+  });
+
+  test("An archive of backup format version 2 counts as database version 1", async () => {
+    expect(await observe_restore_of_an_unversioned_archive()).toEqual({
+      outcome: "restored",
+      settings: { model: otis_model },
+      local_storage: { otis_dio_theme: "dark" },
+    });
+  });
+
+  test("An archive of the database version of this build runs no archive step", async () => {
+    expect(await observe_restore_of_an_archive_of_this_build_without_settings()).toEqual({
+      refused_by_a_validator: true,
+      conversation: null,
+    });
+  });
+
+  test("An archive of a later database version is refused, and nothing changes", async () => {
+    expect(await observe_restore_of_an_archive_of_a_later_version()).toEqual({
+      refused_as_a_schema_mismatch: true,
+      conversation: null,
+      local_storage: { otis_dio_theme: "light" },
+    });
+  });
 });

@@ -38,7 +38,7 @@ const local_storage_keys_left_alone: readonly string[] = [
 // Per install as well; the dev gallery writes one key per world and style, so its keys are matched by their prefix.
 const local_storage_key_prefixes_left_alone: readonly string[] = [gallery_settings_storage_prefix];
 
-/** The archive names a set of object stores the live database does not have, or lacks one it has. */
+/** The archive does not fit the live schema: it names a set of object stores the live database does not have, lacks one it has, or holds records of a database version this build cannot move up from. */
 export class Persistence_schema_error extends Error {
   constructor(detail: string) {
     super(detail);
@@ -71,6 +71,13 @@ export type Version_read_at = "database_version" | "stored_version";
 export async function read_all_object_stores(
   read_at: Version_read_at = "database_version",
 ): Promise<Record<string, unknown[]>> {
+  return (await read_all_object_stores_with_database_version(read_at)).object_stores;
+}
+
+/** Every record of every object store, with the version of the database they were read at, which gives their shapes: what a Backup names in its manifest. */
+export async function read_all_object_stores_with_database_version(
+  read_at: Version_read_at = "database_version",
+): Promise<{ object_stores: Record<string, unknown[]>; database_version: number }> {
   try {
     const database = await (read_at === "stored_version"
       ? open_personal_data_database_at_stored_version()
@@ -85,7 +92,7 @@ export async function read_all_object_stores(
       }));
       const object_stores: Record<string, unknown[]> = {};
       for (const { store_name, request } of requests) object_stores[store_name] = await await_request(request);
-      return object_stores;
+      return { object_stores, database_version: database.version };
     } finally {
       database.close();
     }

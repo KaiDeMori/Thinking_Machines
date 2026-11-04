@@ -40,8 +40,8 @@ import { read_default_conversation_settings } from "./technical_config_storage";
 // Before the move, the conversation settings backfill gives every stored conversation without settings the model of the default conversation settings (backfill_conversation_settings), and the restore runs it over the archive first as well (backfill_conversation_settings_of_record). The handler also creates every object store the database lacks, and removes the usage record ledger.
 const native_fetch_pair_upgrade_version = 2;
 
-// The localStorage entry that held the usage records before the usage records store did. Nothing reads it.
-const usage_record_ledger_storage_key: Prefixed_storage_identifier = "otis_dio_usage_records";
+// The localStorage entry that held the usage records before the usage records store did. Nothing reads it; the archive step of version 2 drops it from an archive as this handler removes it from the browser.
+export const usage_record_ledger_storage_key: Prefixed_storage_identifier = "otis_dio_usage_records";
 
 type Message_role = Message_param["role"];
 type Content_block = Exclude<Message_param["content"], string>[number];

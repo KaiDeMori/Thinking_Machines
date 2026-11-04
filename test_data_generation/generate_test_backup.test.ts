@@ -5,7 +5,10 @@ import { otis_model } from "@src/anthropic/anthropic_models";
 import type { Message, Message_param } from "@src/anthropic/anthropic_types";
 import { record_model_usage } from "@src/anthropic/record_model_usage";
 import { build_backup_archive, parse_backup_archive } from "@src/backup/backup_archive";
-import { read_all_object_stores, read_backed_up_local_storage } from "@src/backup/persisted_state_transfer";
+import {
+  read_all_object_stores_with_database_version,
+  read_backed_up_local_storage,
+} from "@src/backup/persisted_state_transfer";
 import { restore_from_backup_file } from "@src/backup/restore_backup";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import { compose_new_user_message } from "@src/otis/conversation_turn";
@@ -63,10 +66,9 @@ test("generates the test backup", async () => {
   await write_notebook_page(dummy_notebook_page.title, dummy_notebook_page.markdown);
   vi.useRealTimers();
 
-  const archive_bytes = await build_backup_archive(
-    { local_storage: read_backed_up_local_storage(), object_stores: await read_all_object_stores() },
-    new Date(),
-  );
+  const local_storage = read_backed_up_local_storage();
+  const { object_stores, database_version } = await read_all_object_stores_with_database_version();
+  const archive_bytes = await build_backup_archive({ local_storage, object_stores }, new Date(), database_version);
   await restore_archive(archive_bytes);
   await mkdir(dirname(generated_backup_path), { recursive: true });
   await writeFile(generated_backup_path, archive_bytes);
