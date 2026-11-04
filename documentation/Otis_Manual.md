@@ -505,7 +505,11 @@ From the first `Send` on, the model is fixed and shows as a plain label.
 
 #### Cache clock
 
-`Configuration → Appearance → Cache clock` picks the face of the cache clock: an hourglass, a ring, or text.
+`Configuration → Appearance → Cache clock` picks the face of the cache clock:
+
+- the hourglass, whose sand drains as the TTL runs out
+- the ring, whose arc grows clockwise as the TTL runs out
+- the text, which shows the minutes left
 
 ### Technical Configuration
 
