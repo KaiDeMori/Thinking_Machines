@@ -299,7 +299,7 @@ export const UI_strings_deutsch = {
     page: (page) => `Seite ${page}`,
   },
   update_notice: {
-    page_heading: "Otis v2.3",
+    page_heading: "Otis Update",
     storage_change: "Korrekturen für Altdaten.",
     release_words: "Ergänzt fehlende Speicherbereiche in v1-Datenbanken.",
     backup_first:

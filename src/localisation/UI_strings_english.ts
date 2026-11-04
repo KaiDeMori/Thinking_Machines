@@ -294,9 +294,9 @@ export const UI_strings_english = {
     page: (page) => `page ${page}`,
   },
   update_notice: {
-    page_heading: "Otis v2.3",
-    storage_change: "Legacy fixes.",
-    release_words: "Update v1 DBs with missing stores.",
+    page_heading: "Otis Update",
+    storage_change: "Minor changes.",
+    release_words: "Just making Otis better.",
     backup_first:
       "Before anything changes, Otis makes a backup of everything it stores here and hands it to your browser as a download.",
     now: "Now",
