@@ -169,7 +169,7 @@ const gallery_bar_text = {
   context_window_bar_page: (page: number) => `Page ${page}`,
   context_window_bar_messages: "messages",
   context_window_bar_tools: "tools",
-  context_window_bar_rounds: "rounds",
+  context_window_bar_rounds: "requests",
   context_window_bar_window: "Window",
   context_window_bar_used: "used",
   context_window_bar_left: "remaining",

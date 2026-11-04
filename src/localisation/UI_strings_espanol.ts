@@ -189,7 +189,7 @@ export const UI_strings_espanol = {
     context_window_bar_page: (page) => `Página ${page}`,
     context_window_bar_messages: "mensajes",
     context_window_bar_tools: "herramientas",
-    context_window_bar_rounds: "rondas",
+    context_window_bar_rounds: "solicitudes",
     context_window_bar_window: "Ventana",
     context_window_bar_used: "usado",
     context_window_bar_left: "quedan",
