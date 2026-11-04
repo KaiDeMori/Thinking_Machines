@@ -100,6 +100,8 @@ A successful `Test` shows "Loading…" again. It then returns to where the perso
 
 A browser that had Otis before the language page existed and loses its API key sees the language page once, before the API key page.
 
+When the prompt box appears and Anthropic no longer accepts the stored API key, but Otis cannot confirm that the key is invalid, Otis keeps the API key. It shows "Anthropic no longer accepts the API key stored in Otis. Otis now opens the Technical Configuration page, where you can enter a new API key." in a dialog, once per page load, and opens `Configuration → Under the hood → Technical Configuration`. A successful `Test` there returns to `Configuration`.
+
 ## Onboarding
 
 Onboarding runs once, at first startup, after `I'm new here`. The steps run in this order:
