@@ -86,8 +86,8 @@ export function create_context_window_bar(text: Context_window_bar_text): Contex
   function page_rows(page_number: number, page: Context_window_page): Box_row[] {
     const rows: Box_row[] = [
       [text.context_window_bar_page(page_number), kilo_tokens(page.total_tokens), "KT"],
-      [text.context_window_bar_messages, kilo_tokens(page.message_tokens), ""],
-      [text.context_window_bar_tools, kilo_tokens(page.tool_tokens), ""],
+      [text.context_window_bar_messages, kilo_tokens(page.message_tokens), "KT"],
+      [text.context_window_bar_tools, kilo_tokens(page.tool_tokens), "KT"],
     ];
     if (page.round_count !== undefined) rows.push([text.context_window_bar_rounds, String(page.round_count), ""]);
     return rows;
@@ -97,7 +97,7 @@ export function create_context_window_bar(text: Context_window_bar_text): Contex
     return [
       [text.context_window_bar_window, String(Math.round(fraction_of_window(current) * 100)), "%"],
       [text.context_window_bar_used, kilo_tokens(current.used_tokens), "KT"],
-      [text.context_window_bar_left, kilo_tokens(Math.max(0, current.window_tokens - current.used_tokens)), ""],
+      [text.context_window_bar_left, kilo_tokens(Math.max(0, current.window_tokens - current.used_tokens)), "KT"],
     ];
   }
 
