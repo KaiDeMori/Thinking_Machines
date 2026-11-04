@@ -7,7 +7,7 @@ import {
   remember_anthropic_models,
 } from "./anthropic_models";
 import { anthropic_is_reachable } from "./anthropic_reachability";
-import { report_model_catalog_failure } from "./API_key_refusal";
+import { report_hidden_API_key_refusal, report_model_catalog_failure } from "./API_key_refusal";
 import { remove_confirmed_invalid_API_key } from "./confirmed_invalid_API_key";
 import type {
   Message,
@@ -50,8 +50,8 @@ export async function verify_api_key_connection(
     models = await fetch_available_models(api_key);
   } catch (caught_error) {
     const failure = describe_caught_error(caught_error);
-    if (failure.http_status === null && (await anthropic_is_reachable())) return { status: "API_key_refused" };
-    return interpret_connection_failure(failure);
+    const anthropic_answered = failure.http_status === null ? await anthropic_is_reachable() : undefined;
+    return interpret_connection_failure(failure, anthropic_answered);
   }
   remember_anthropic_models(models);
   const missing_model_ids = missing_configured_model_ids(
@@ -366,6 +366,7 @@ export async function run_otis_tool_turn(
     } catch (caught_error) {
       log_model_error({ round, error: caught_error });
       remove_confirmed_invalid_API_key(api_key, caught_error);
+      await report_hidden_API_key_refusal(api_key, caught_error);
       round += 1;
       throw caught_error;
     }
@@ -432,10 +433,8 @@ export function last_own_sampling_usage(usage: Usage) {
 
 export function describe_request_failure(caught_error: unknown): string {
   const interpreted = interpret_connection_failure(describe_caught_error(caught_error));
-  if (interpreted.status === "invalid_api_key") {
-    return "Anthropic rejected the stored API key (HTTP 401). Re-check it on the configuration page.";
-  }
-  return interpreted.detail;
+  if (interpreted.status === "request_failed") return interpreted.detail;
+  return "Anthropic rejected the stored API key (HTTP 401). Re-check it on the configuration page.";
 }
 
 function describe_caught_error(caught_error: unknown): Connection_failure {

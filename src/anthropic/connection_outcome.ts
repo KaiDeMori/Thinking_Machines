@@ -11,16 +11,22 @@ export interface Connection_failure {
   detail: string;
 }
 
+/** Without an HTTP status, only the probe's verdict says whether Anthropic answered; a caller that does not probe leaves both open. */
 export function interpret_connection_failure(
   failure: Connection_failure,
-): { status: "invalid_api_key" } | { status: "request_failed"; detail: string } {
+  anthropic_answered?: boolean,
+): { status: "invalid_api_key" } | { status: "API_key_refused" } | { status: "request_failed"; detail: string } {
   if (failure.http_status === 401) {
     return { status: "invalid_api_key" };
   }
-  return { status: "request_failed", detail: describe_failure(failure) };
+  if (failure.http_status === null && anthropic_answered === true) return { status: "API_key_refused" };
+  return { status: "request_failed", detail: describe_failure(failure, anthropic_answered) };
 }
 
-function describe_failure(failure: Connection_failure): string {
+function describe_failure(failure: Connection_failure, anthropic_answered: boolean | undefined): string {
+  if (failure.http_status === null && anthropic_answered === false) {
+    return "Anthropic could not be reached. " + failure.detail;
+  }
   if (failure.http_status === null) {
     return (
       "No answer from Anthropic reached Otis — no HTTP status came back. " +

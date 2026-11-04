@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 import { ensure_remembered_anthropic_models, verify_api_key_connection } from "@src/anthropic/anthropic_client_seam";
 import { auxiliary_model, remember_anthropic_models } from "@src/anthropic/anthropic_models";
-import { register_API_key_refusal_handler } from "@src/anthropic/API_key_refusal";
+import { register_API_key_refusal_handler, stored_API_key_refused } from "@src/anthropic/API_key_refusal";
 import { anthropic_API_key_prefix, check_API_key_input, type API_key_check } from "@src/anthropic/api_key_format";
 import { remove_confirmed_invalid_API_key } from "@src/anthropic/confirmed_invalid_API_key";
 import { read_backed_up_local_storage } from "@src/backup/persisted_state_transfer";
@@ -19,7 +19,9 @@ import {
 
 import {
   alternative_model,
+  converse,
   JSON_response,
+  next_conversation_id,
   person_API_key,
   prepare_each_test,
   queue_answers,
@@ -171,14 +173,42 @@ describe("API key and cost", () => {
     },
   );
 
-  test("The connection test resolves into `API_key_refused` when the request fails without any HTTP status and Anthropic answers the probe", async () => {
+  test.each([
+    ["Anthropic answers the probe", true, { status: "API_key_refused" }],
+    ["no answer comes", false, { status: "request_failed", detail: expect.stringMatching(/^Anthropic could not be reached\./) }],
+  ])(
+    "The connection test of a request that fails without any HTTP status resolves by the probe: %s",
+    async (_case, anthropic_answers, outcome) => {
+      vi.stubGlobal("fetch", answer_the_probe(anthropic_answers));
+      queue_answers(fail_without_any_HTTP_status);
+      try {
+        expect(await verify_api_key_connection(person_API_key)).toEqual(outcome);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
+  test("A turn whose request fails without any HTTP status while Anthropic answers the probe alerts `technical_config.API_key_refused_alert`, keeps the stored API key, and marks it refused", async () => {
+    const API_key = well_formed_API_key("turn");
+    write_language("english");
+    write_stored_api_key(API_key);
+    const alert_spy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
     vi.stubGlobal("fetch", answer_the_probe(true));
-    queue_answers(fail_without_any_HTTP_status);
     try {
-      expect(await verify_api_key_connection(person_API_key)).toEqual({ status: "API_key_refused" });
+      await converse({ conversation_id: next_conversation_id(), API_key, answers: [fail_without_any_HTTP_status] });
     } finally {
       vi.unstubAllGlobals();
     }
+    expect({
+      entry: read_stored_api_key(),
+      alerts: alert_spy.mock.calls.map((call) => call[0]),
+      refused: stored_API_key_refused(),
+    }).toEqual({
+      entry: API_key,
+      alerts: [UI_strings_for_locale("english").technical_config.API_key_refused_alert],
+      refused: true,
+    });
   });
 });
 

@@ -61,7 +61,8 @@ The Anthropic key is per install and travels to Anthropic alone.
 The field checks name only what copying the key again can fix, the other provider's key or a value that is no key at all, since Anthropic changes the shape of its keys and its answer to the test decides the rest.
 A key the provider rejects with 401 is removed once and announced once, whichever request met the rejection first; a 403 removes nothing, since a denied resource is not a wrong key.
 A request that fails without any HTTP status removes nothing either: the browser may hide Anthropic's answer, which the page cannot tell from a missing connection.
-When the model catalog fails so, a request without the key tells the two apart: an answer announces the stored key as not accepted, once per key and page load, and opens the technical configuration with the key kept.
+When the model catalog or a turn fails so, a request without the key tells the two apart: an answer announces the stored key as not accepted, once per key and page load, and the key stays.
+The catalog then opens the technical configuration once; after a turn, the page opens it after every request while that key is stored.
 `Test` reports such a key as not accepted.
 After a removal the field shows the notice until a key is stored again.
 
