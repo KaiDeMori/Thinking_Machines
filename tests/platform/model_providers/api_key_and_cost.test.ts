@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import Anthropic from "@anthropic-ai/sdk";
 
 import { ensure_remembered_anthropic_models, verify_api_key_connection } from "@src/anthropic/anthropic_client_seam";
-import { auxiliary_model } from "@src/anthropic/anthropic_models";
+import { auxiliary_model, remember_anthropic_models } from "@src/anthropic/anthropic_models";
 import { register_API_key_refusal_handler } from "@src/anthropic/API_key_refusal";
 import { anthropic_API_key_prefix, check_API_key_input, type API_key_check } from "@src/anthropic/api_key_format";
 import { remove_confirmed_invalid_API_key } from "@src/anthropic/confirmed_invalid_API_key";
@@ -146,6 +146,7 @@ describe("API key and cost", () => {
     "A model catalog fetch that fails without any HTTP status keeps the stored API key, and alerts `technical_config.API_key_refused_alert` and runs the refusal handler only when Anthropic answers the probe: %s",
     async (_case, anthropic_answers) => {
       const API_key = well_formed_API_key(anthropic_answers ? "answered" : "unanswered");
+      remember_anthropic_models([]);
       write_language("english");
       write_stored_api_key(API_key);
       const alert_spy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
