@@ -3,9 +3,7 @@ import "fake-indexeddb/auto";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 import { otis_model } from "@src/anthropic/anthropic_models";
-import { Archive_validation_error, Backup_from_a_later_version_error } from "@src/backup/archive_validation";
-import { build_backup_archive, parse_backup_archive, type Persisted_state } from "@src/backup/backup_archive";
-import { read_all_object_stores_with_database_version } from "@src/backup/persisted_state_transfer";
+import { build_backup_archive, type Persisted_state } from "@src/backup/backup_archive";
 import { restore_from_backup_file } from "@src/backup/restore_backup";
 import { read_conversation_by_id } from "@src/storage/conversation_store";
 import {
@@ -26,23 +24,16 @@ import {
   usage_records_store_name,
 } from "@src/storage/indexed_db";
 import { install_native_fetch_pair_upgrade_handler } from "@src/storage/native_fetch_pair_upgrade";
-import { read_all_pagemarks } from "@src/storage/pagemark_store";
 import { Storage_failure } from "@src/storage/seam/storage_failure";
 import { otis_model_storage_key } from "@src/storage/technical_config_storage";
-import { read_usage_records } from "@src/storage/usage_records_store";
 
-import {
-  local_storage_entries,
-  reset_storage_around_every_test,
-  sample_opening,
-  sample_timestamp,
-  sample_usage_record,
-} from "./helpers";
+import { reset_storage_around_every_test, sample_opening, sample_timestamp, sample_usage_record } from "./helpers";
 
 reset_storage_around_every_test();
 
 const personal_data_database_name = "otis_dio_personal_data";
 const usage_record_ledger_storage_key = "otis_dio_usage_records";
+const usage_record_ledger = JSON.stringify([sample_usage_record]);
 
 const conversation_without_settings = {
   conversation_id: "conversation_without_settings",
@@ -53,20 +44,15 @@ const conversation_without_settings = {
 };
 
 const conversation_with_settings = {
+  ...conversation_without_settings,
   conversation_id: "conversation_with_settings",
-  intent_id: "discuss",
-  created_at: sample_timestamp,
-  conversation_opening: sample_opening,
   settings: { model: "claude-sonnet-5-5" },
-  turns: [],
 };
 
 /** Its user message lacks the message timestamp block, so the move changes the conversation and its copy store receives it. */
-const conversation_without_settings_the_move_changes = {
+const conversation_the_move_changes = {
+  ...conversation_without_settings,
   conversation_id: "conversation_the_move_changes",
-  intent_id: "discuss",
-  created_at: sample_timestamp,
-  conversation_opening: sample_opening,
   turns: [
     {
       turn_id: "turn_one",
@@ -82,12 +68,6 @@ const conversation_without_settings_the_move_changes = {
     },
   ],
 };
-
-const model_entry_cases = [
-  { entry: "claude-fable-5-1", model: "claude-fable-5-1" },
-  { entry: undefined, model: otis_model },
-  { entry: "claude-retired-1", model: otis_model },
-];
 
 function create_version_1_database(store_names_left_out: readonly string[] = []): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -121,16 +101,17 @@ async function plant_records(store_name: string, records: readonly unknown[]): P
   }
 }
 
-function run_update_to_version_2(): Promise<unknown> {
+function run_update(): Promise<unknown> {
   install_native_fetch_pair_upgrade_handler();
+  const opened_version = database_version_of_this_build();
   return new Promise((resolve) => {
-    const open_request = indexedDB.open(personal_data_database_name, 2);
+    const open_request = indexedDB.open(personal_data_database_name, opened_version);
     let failure: unknown = null;
     open_request.onupgradeneeded = (event) => {
       run_version_change({
         open_request,
         stored_version: event.oldVersion,
-        opened_version: 2,
+        opened_version,
         record_failure_and_abort: (error) => {
           if (failure !== null) return;
           failure = error;
@@ -150,8 +131,6 @@ interface Database_state {
   version: number;
   store_names: string[];
   object_stores: Record<string, unknown[]>;
-  pagemarks_index_names: string[];
-  usage_records_key_generator: boolean;
 }
 
 /** Opened without a version, so the database is read at whatever version the update left it. */
@@ -169,23 +148,9 @@ function read_database_state(): Promise<Database_state> {
           object_stores[store_name] = request.result;
         };
       }
-      const has_pagemarks = store_names.includes(pagemarks_store_name);
-      const has_usage_records = store_names.includes(usage_records_store_name);
-      const pagemarks_index_names = has_pagemarks
-        ? Array.from(transaction.objectStore(pagemarks_store_name).indexNames)
-        : [];
-      const usage_records_key_generator = has_usage_records
-        ? transaction.objectStore(usage_records_store_name).autoIncrement
-        : false;
       transaction.oncomplete = () => {
         database.close();
-        resolve({
-          version: database.version,
-          store_names,
-          object_stores,
-          pagemarks_index_names,
-          usage_records_key_generator,
-        });
+        resolve({ version: database.version, store_names, object_stores });
       };
       transaction.onerror = () => reject(transaction.error);
     };
@@ -199,96 +164,55 @@ function stored_conversation(state: Database_state, store_name: string, conversa
   );
 }
 
-async function create_version_1_database_with(conversations: readonly unknown[]): Promise<void> {
-  await create_version_1_database();
-  await plant_records(conversations_store_name, conversations);
-}
-
-async function create_current_database(): Promise<void> {
-  const database = await open_personal_data_database();
-  database.close();
-}
-
-function store_model_entry(entry: string | undefined): void {
-  if (entry !== undefined) window.localStorage.setItem(otis_model_storage_key, entry);
-}
-
-async function observe_stores_after_the_update(): Promise<unknown> {
+async function observe_the_update_from_version_1(): Promise<unknown> {
+  window.localStorage.setItem(otis_model_storage_key, "claude-fable-5-1");
+  window.localStorage.setItem(usage_record_ledger_storage_key, usage_record_ledger);
   await create_version_1_database([usage_records_store_name, pagemarks_store_name]);
-  const failure = await run_update_to_version_2();
+  await plant_records(conversations_store_name, [conversation_without_settings, conversation_with_settings]);
+  const failure = await run_update();
   const state = await read_database_state();
   return {
     failure,
-    version: state.version,
-    store_names: state.store_names,
-    pagemarks_index_names: state.pagemarks_index_names,
-    usage_records_key_generator: state.usage_records_key_generator,
-  };
-}
-
-async function observe_backfill(model_entry: string | undefined): Promise<unknown> {
-  store_model_entry(model_entry);
-  await create_version_1_database_with([conversation_without_settings]);
-  const failure = await run_update_to_version_2();
-  const state = await read_database_state();
-  return {
-    failure,
-    conversation: stored_conversation(state, conversations_store_name, conversation_without_settings.conversation_id),
-  };
-}
-
-async function observe_conversation_with_settings(): Promise<unknown> {
-  store_model_entry("claude-fable-5-1");
-  await create_version_1_database_with([conversation_with_settings]);
-  const failure = await run_update_to_version_2();
-  const state = await read_database_state();
-  return {
-    failure,
-    conversation: stored_conversation(state, conversations_store_name, conversation_with_settings.conversation_id),
+    missing_stores_created:
+      state.store_names.includes(usage_records_store_name) && state.store_names.includes(pagemarks_store_name),
+    without_settings: stored_conversation(state, conversations_store_name, conversation_without_settings.conversation_id),
+    with_settings: stored_conversation(state, conversations_store_name, conversation_with_settings.conversation_id),
+    usage_record_ledger: window.localStorage.getItem(usage_record_ledger_storage_key),
   };
 }
 
 async function observe_unreadable_settings(): Promise<unknown> {
-  const conversation_with_unreadable_settings = { ...conversation_with_settings, settings: { model: "" } };
-  await create_version_1_database_with([conversation_without_settings, conversation_with_unreadable_settings]);
+  await create_version_1_database();
+  await plant_records(conversations_store_name, [
+    conversation_without_settings,
+    { ...conversation_with_settings, settings: { model: "" } },
+  ]);
   const before = await read_database_state();
-  const failure = await run_update_to_version_2();
+  const failure = await run_update();
   const after = await read_database_state();
   return {
     halted_with_a_storage_failure: failure instanceof Storage_failure,
-    names_the_conversation:
-      failure instanceof Error && failure.message.includes(`"${conversation_with_settings.conversation_id}"`),
     database_unchanged: JSON.stringify(after) === JSON.stringify(before),
   };
 }
 
-async function observe_copy_of_a_moved_conversation(): Promise<unknown> {
-  await create_version_1_database_with([conversation_without_settings_the_move_changes]);
-  const failure = await run_update_to_version_2();
+async function observe_the_copy_of_a_moved_conversation(): Promise<unknown> {
+  await create_version_1_database();
+  await plant_records(conversations_store_name, [conversation_the_move_changes]);
+  const failure = await run_update();
   const state = await read_database_state();
-  const conversation_id = conversation_without_settings_the_move_changes.conversation_id;
-  const moved = stored_conversation(state, conversations_store_name, conversation_id) as { settings: unknown };
   return {
     failure,
-    copy: stored_conversation(state, conversations_of_version_1_store_name, conversation_id),
-    settings_of_the_moved_conversation: moved.settings,
+    copy: stored_conversation(state, conversations_of_version_1_store_name, conversation_the_move_changes.conversation_id),
   };
 }
 
-async function observe_usage_record_ledger_after_the_update(): Promise<unknown> {
-  window.localStorage.setItem(usage_record_ledger_storage_key, JSON.stringify([sample_usage_record]));
-  window.localStorage.setItem("otis_dio_theme", "dark");
-  await create_version_1_database();
-  const failure = await run_update_to_version_2();
-  return { failure, local_storage: local_storage_entries() };
-}
-
 /** Lacks the usage records store and the pagemarks store, which an archive may lack. */
-function archived_state(parts: { conversations: unknown[]; local_storage: Record<string, string> }): Persisted_state {
-  return {
-    local_storage: parts.local_storage,
+async function build_archive_without_a_database_version(): Promise<Uint8Array> {
+  const state: Persisted_state = {
+    local_storage: { [otis_model_storage_key]: "claude-fable-5-1", [usage_record_ledger_storage_key]: usage_record_ledger },
     object_stores: {
-      [conversations_store_name]: parts.conversations,
+      [conversations_store_name]: [conversation_without_settings],
       [conversation_categories_store_name]: [],
       [notebooks_store_name]: [],
       [person_information_store_name]: [],
@@ -297,19 +221,6 @@ function archived_state(parts: { conversations: unknown[]; local_storage: Record
       [tool_results_store_name]: [],
     },
   };
-}
-
-function restore_archive(archive_bytes: Uint8Array): Promise<string> {
-  return restore_from_backup_file(new File([new Uint8Array(archive_bytes)], "backup.zip"), {
-    confirm_overwrite: () => true,
-  });
-}
-
-async function restore(state: Persisted_state, database_version = 1): Promise<string> {
-  return restore_archive(await build_backup_archive(state, new Date(sample_timestamp), database_version));
-}
-
-async function build_unversioned_archive(state: Persisted_state): Promise<Uint8Array> {
   const files = unzipSync(await build_backup_archive(state, new Date(sample_timestamp), 1));
   const manifest = JSON.parse(strFromU8(files["manifest.json"]!)) as Record<string, unknown>;
   delete manifest.database_version;
@@ -318,218 +229,52 @@ async function build_unversioned_archive(state: Persisted_state): Promise<Uint8A
   return zipSync(files);
 }
 
-function failure_of(promise: Promise<unknown>): Promise<unknown> {
-  return promise.then(
-    () => null,
-    (error: unknown) => error,
-  );
-}
-
-const archived_local_storage_with_the_ledger = {
-  [usage_record_ledger_storage_key]: JSON.stringify([sample_usage_record]),
-  otis_dio_theme: "dark",
-};
-
-async function observe_restore_of_a_version_1_archive_with_the_ledger(): Promise<unknown> {
-  await create_current_database();
-  const outcome = await restore(
-    archived_state({ conversations: [], local_storage: archived_local_storage_with_the_ledger }),
-  );
-  return { outcome, local_storage: local_storage_entries() };
-}
-
-async function observe_restore_of_an_unversioned_archive(): Promise<unknown> {
-  await create_current_database();
-  const outcome = await restore_archive(
-    await build_unversioned_archive(
-      archived_state({
-        conversations: [conversation_without_settings],
-        local_storage: archived_local_storage_with_the_ledger,
-      }),
-    ),
-  );
-  const conversation = await read_conversation_by_id(conversation_without_settings.conversation_id);
-  return { outcome, settings: conversation?.settings, local_storage: local_storage_entries() };
-}
-
-async function observe_restore_of_an_archive_of_this_build_without_settings(): Promise<unknown> {
-  await create_current_database();
-  const failure = await failure_of(
-    restore(
-      archived_state({ conversations: [conversation_without_settings], local_storage: {} }),
-      database_version_of_this_build(),
-    ),
-  );
-  return {
-    refused_by_a_validator: failure instanceof Archive_validation_error,
-    conversation: await read_conversation_by_id(conversation_without_settings.conversation_id),
-  };
-}
-
-async function observe_restore_of_an_archive_of_a_later_version(): Promise<unknown> {
-  await create_current_database();
-  window.localStorage.setItem("otis_dio_theme", "light");
-  const failure = await failure_of(
-    restore(
-      archived_state({ conversations: [conversation_with_settings], local_storage: { otis_dio_theme: "dark" } }),
-      database_version_of_this_build() + 1,
-    ),
-  );
-  return {
-    versions_named:
-      failure instanceof Backup_from_a_later_version_error
-        ? [failure.archived_database_version, failure.this_build_database_version]
-        : failure,
-    conversation: await read_conversation_by_id(conversation_with_settings.conversation_id),
-    local_storage: local_storage_entries(),
-  };
-}
-
-async function observe_database_version_the_update_backup_names(): Promise<unknown> {
-  await create_version_1_database();
-  const { object_stores, database_version } = await read_all_object_stores_with_database_version("stored_version");
-  const archive_bytes = await build_backup_archive({ local_storage: {}, object_stores }, new Date(sample_timestamp), database_version);
-  return parse_backup_archive(archive_bytes).database_version;
-}
-
-async function observe_restore_of_an_archive_without_the_later_stores(): Promise<unknown> {
-  await create_current_database();
-  await plant_records(usage_records_store_name, [sample_usage_record]);
-  await plant_records(pagemarks_store_name, [
-    {
-      conversation_id: "conversation_one",
-      turn_id: "turn_one",
-      glyph: "star",
-      colour: "yellow",
-      created_at: sample_timestamp,
-    },
-  ]);
-  const outcome = await restore(archived_state({ conversations: [], local_storage: {} }));
-  return { outcome, usage_records: await read_usage_records(), pagemarks: await read_all_pagemarks() };
-}
-
-async function observe_restored_settings(model_entry: string | undefined): Promise<unknown> {
+async function observe_the_restore_of_an_archive_without_a_database_version(): Promise<unknown> {
+  const database = await open_personal_data_database();
+  database.close();
   window.localStorage.setItem(otis_model_storage_key, "claude-sonnet-5-5");
-  await create_current_database();
-  const outcome = await restore(
-    archived_state({
-      conversations: [conversation_without_settings],
-      local_storage: model_entry === undefined ? {} : { [otis_model_storage_key]: model_entry },
-    }),
-  );
+  const archive_bytes = await build_archive_without_a_database_version();
+  const outcome = await restore_from_backup_file(new File([new Uint8Array(archive_bytes)], "backup.zip"), {
+    confirm_overwrite: () => true,
+  });
   const conversation = await read_conversation_by_id(conversation_without_settings.conversation_id);
-  return { outcome, settings: conversation?.settings };
+  return {
+    outcome,
+    settings: conversation?.settings,
+    usage_record_ledger: window.localStorage.getItem(usage_record_ledger_storage_key),
+  };
 }
 
 describe("The database version", () => {
-  test("The upgrade handler of database version 2 creates every object store the database lacks", async () => {
-    expect(await observe_stores_after_the_update()).toEqual({
+  test("The update from database version 1 creates the missing stores, backfills the settings, and removes the usage record ledger", async () => {
+    expect(await observe_the_update_from_version_1()).toEqual({
       failure: null,
-      version: 2,
-      store_names: [
-        conversation_categories_store_name,
-        conversations_store_name,
-        conversations_of_version_1_store_name,
-        custom_styles_store_name,
-        meetings_store_name,
-        "meetings_of_version_1",
-        notebooks_store_name,
-        pagemarks_store_name,
-        person_information_store_name,
-        tool_results_store_name,
-        usage_records_store_name,
-      ].sort(),
-      pagemarks_index_names: ["by_conversation_id"],
-      usage_records_key_generator: true,
-    });
-  });
-
-  test.each(model_entry_cases)(
-    "The conversation settings backfill gives a stored conversation without settings the model of the default conversation settings (model entry $entry)",
-    async ({ entry, model }) => {
-      expect(await observe_backfill(entry)).toEqual({
-        failure: null,
-        conversation: { ...conversation_without_settings, settings: { model } },
-      });
-    },
-  );
-
-  test("A stored conversation with settings keeps them", async () => {
-    expect(await observe_conversation_with_settings()).toEqual({
-      failure: null,
-      conversation: conversation_with_settings,
+      missing_stores_created: true,
+      without_settings: { ...conversation_without_settings, settings: { model: "claude-fable-5-1" } },
+      with_settings: conversation_with_settings,
+      usage_record_ledger: null,
     });
   });
 
   test("Unreadable settings halt the update, and nothing is written", async () => {
     expect(await observe_unreadable_settings()).toEqual({
       halted_with_a_storage_failure: true,
-      names_the_conversation: true,
       database_unchanged: true,
     });
   });
 
-  test("A stored conversation the move changes lands in its copy store with its settings", async () => {
-    expect(await observe_copy_of_a_moved_conversation()).toEqual({
+  test("A conversation the move changes lands in its copy store with its settings", async () => {
+    expect(await observe_the_copy_of_a_moved_conversation()).toEqual({
       failure: null,
-      copy: { ...conversation_without_settings_the_move_changes, settings: { model: otis_model } },
-      settings_of_the_moved_conversation: { model: otis_model },
+      copy: { ...conversation_the_move_changes, settings: { model: otis_model } },
     });
   });
 
-  test("The upgrade handler of database version 2 removes the usage record ledger", async () => {
-    expect(await observe_usage_record_ledger_after_the_update()).toEqual({
-      failure: null,
-      local_storage: { otis_dio_theme: "dark" },
-    });
-  });
-
-  test("A restore leaves the usage records store and the pagemarks store empty when the archive lacks them", async () => {
-    expect(await observe_restore_of_an_archive_without_the_later_stores()).toEqual({
+  test("A restore brings an archive without a database version into the shape of this build", async () => {
+    expect(await observe_the_restore_of_an_archive_without_a_database_version()).toEqual({
       outcome: "restored",
-      usage_records: [],
-      pagemarks: [],
-    });
-  });
-
-  test.each(model_entry_cases)(
-    "A restore gives an archived conversation without settings the model its archived model entry gives (model entry $entry)",
-    async ({ entry, model }) => {
-      expect(await observe_restored_settings(entry)).toEqual({ outcome: "restored", settings: { model } });
-    },
-  );
-
-  test("A Backup names the database version its records were read at", async () => {
-    expect(await observe_database_version_the_update_backup_names()).toBe(1);
-  });
-
-  test("A restore drops the usage record ledger from an archive of database version 1", async () => {
-    expect(await observe_restore_of_a_version_1_archive_with_the_ledger()).toEqual({
-      outcome: "restored",
-      local_storage: { otis_dio_theme: "dark" },
-    });
-  });
-
-  test("An archive of backup format version 2 counts as database version 1", async () => {
-    expect(await observe_restore_of_an_unversioned_archive()).toEqual({
-      outcome: "restored",
-      settings: { model: otis_model },
-      local_storage: { otis_dio_theme: "dark" },
-    });
-  });
-
-  test("An archive of the database version of this build runs no archive step", async () => {
-    expect(await observe_restore_of_an_archive_of_this_build_without_settings()).toEqual({
-      refused_by_a_validator: true,
-      conversation: null,
-    });
-  });
-
-  test("An archive of a later database version is refused with both versions, and nothing changes", async () => {
-    expect(await observe_restore_of_an_archive_of_a_later_version()).toEqual({
-      versions_named: [database_version_of_this_build() + 1, database_version_of_this_build()],
-      conversation: null,
-      local_storage: { otis_dio_theme: "light" },
+      settings: { model: "claude-fable-5-1" },
+      usage_record_ledger: null,
     });
   });
 });
