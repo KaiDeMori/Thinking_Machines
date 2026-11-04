@@ -384,7 +384,7 @@ A choice applies at once. The page, `Library`, and `Configuration` show in the c
 
 ### Technical Configuration
 
-`Configuration → Technical Configuration` holds the Anthropic API key, the prompt caching setting and, behind a line at the end, the optional OpenAI API key. Its last line names the version of Otis: "Otis version" followed by the number. The version belongs in a problem report.
+`Configuration → Technical Configuration` holds the Anthropic API key and, behind a line at the end, the optional OpenAI API key. Its last line names the version of Otis: "Otis version" followed by the number. The version belongs in a problem report.
 
 #### Anthropic API Key
 
@@ -398,15 +398,6 @@ While the field holds something else, a sentence under it names the problem:
 - "This is not an Anthropic API key. Anthropic API keys start with sk-ant-."
 
 While the field holds only the first characters of `sk-ant-`, nothing is shown.
-
-#### Cache TTL
-
-Two values:
-
-- `5m`
-- `1h`
-
-`Send` uses the current setting.
 
 #### OpenAI API key
 
@@ -473,6 +464,10 @@ These require pre-existing knowledge about general AI terms and a deeper underst
 Expert mode is enabled by clicking on `Configuration → Under the hood → I'm an Otis expert` and clicking `I'm an Otis expert` in the following confirmation dialog.
 While expert mode is on, the button reads `Just talking`, and a press turns expert mode off without asking.
 
+### The library
+
+A conversation's row shows the cache clock while its cache is warm, and ⚠️ while its `keep-warm` is ticked.
+
 ### The conversation
 
 #### Context window bar
@@ -483,6 +478,44 @@ It holds one segment per page.
 Hovering over a segment highlights it and shows the info box of its page, with the page's number and size, `messages`, `tools` and `requests`.
 
 Hovering over an empty space in the bar shows the info box of the context window, with `Window`, `used` and `remaining`.
+
+#### Cache TTL
+
+Beneath the prompt box, beside `Send`, the cache TTL shows as `5m` or `1h`.
+A click switches between the two, and `Send` uses the value shown.
+It is the same setting as `Configuration → Technical Configuration → Prompt caching`, for every conversation.
+
+#### Cache clock
+
+While the conversation's cache is warm, the cache clock beside the cache TTL shows how much of the TTL is left.
+
+#### Cache keep-warm
+
+The checkbox `keep-warm` beneath the prompt box is set per conversation.
+While it is ticked, Otis sends a 0-token request before the cache would go cold.
+A yellow `⚠` appears next to the keep-warm while active.
+
+#### Model
+
+Beneath the prompt box, the conversation's model shows by its name.
+Before the first `Send`, it is a dropdown, preset to `Configuration → Technical Configuration → Otis model`.
+From the first `Send` on, the model is fixed and shows as a plain label.
+
+### Appearance
+
+#### Cache clock
+
+`Configuration → Appearance → Cache clock` picks the face of the cache clock: an hourglass, a ring, or text.
+
+### Technical Configuration
+
+#### Caching
+
+`Prompt caching` holds the cache TTL: `5m` or `1h`.
+
+#### Model
+
+`Otis model` holds the model a new conversation starts with, and `Effort` the reasoning effort.
 
 ## When something fails
 
