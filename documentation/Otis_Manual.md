@@ -473,6 +473,17 @@ These require pre-existing knowledge about general AI terms and a deeper underst
 Expert mode is enabled by clicking on `Configuration → Under the hood → I'm an Otis expert` and clicking `I'm an Otis expert` in the following confirmation dialog.
 While expert mode is on, the button reads `Just talking`, and a press turns expert mode off without asking.
 
+### The conversation
+
+#### Context window bar
+
+The context window bar touches the upper edge of the conversation page, centered.
+It holds one segment per page.
+
+Hovering over a segment highlights it and shows the info box of its page, with the page's number and size, `messages`, `tools` and `requests`.
+
+Hovering over an empty space in the bar shows the info box of the context window, with `Window`, `used` and `remaining`.
+
 ## When something fails
 
 ### A turn that fails
