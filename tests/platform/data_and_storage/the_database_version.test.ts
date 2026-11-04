@@ -13,6 +13,7 @@ import {
   meetings_store_name,
   notebooks_store_name,
   open_personal_data_database,
+  open_personal_data_database_at_stored_version,
   pagemarks_store_name,
   person_information_store_name,
   run_version_change,
@@ -84,15 +85,14 @@ const model_entry_cases = [
   { entry: "claude-retired-1", model: otis_model },
 ];
 
-// A database as a build created it before the usage records store and the pagemarks store were added: every other store of the schema, at version 1.
-function create_database_without_the_later_stores(): Promise<void> {
+// A database as a build at database version 1 created it, the only version the upgrade handler of database version 2 receives: every store of the schema but the ones left out, which a build from before those stores were added never created.
+function create_version_1_database(store_names_left_out: readonly string[] = []): Promise<void> {
   return new Promise((resolve, reject) => {
     const open_request = indexedDB.open(personal_data_database_name, 1);
     open_request.onupgradeneeded = () => {
       const database = open_request.result;
       create_object_stores(database);
-      database.deleteObjectStore(usage_records_store_name);
-      database.deleteObjectStore(pagemarks_store_name);
+      for (const store_name of store_names_left_out) database.deleteObjectStore(store_name);
     };
     open_request.onsuccess = () => {
       open_request.result.close();
@@ -102,9 +102,9 @@ function create_database_without_the_later_stores(): Promise<void> {
   });
 }
 
-// A record is validated before it is put, so a record of an earlier shape can only be planted underneath the seam.
+// A record is validated before it is put, so a record of an earlier shape can only be planted underneath the seam, at the version the database holds, so planting runs no upgrade handler.
 async function plant_records(store_name: string, records: readonly unknown[]): Promise<void> {
-  const database = await open_personal_data_database();
+  const database = await open_personal_data_database_at_stored_version();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(store_name, "readwrite");
@@ -197,10 +197,15 @@ function stored_conversation(state: Database_state, store_name: string, conversa
   );
 }
 
-async function create_database_with(conversations: readonly unknown[]): Promise<void> {
+async function create_version_1_database_with(conversations: readonly unknown[]): Promise<void> {
+  await create_version_1_database();
+  await plant_records(conversations_store_name, conversations);
+}
+
+// The database at the version of this build, as the app creates it: what a restore replaces.
+async function create_current_database(): Promise<void> {
   const database = await open_personal_data_database();
   database.close();
-  await plant_records(conversations_store_name, conversations);
 }
 
 function store_model_entry(entry: string | undefined): void {
@@ -208,7 +213,7 @@ function store_model_entry(entry: string | undefined): void {
 }
 
 async function observe_stores_after_the_update(): Promise<unknown> {
-  await create_database_without_the_later_stores();
+  await create_version_1_database([usage_records_store_name, pagemarks_store_name]);
   const failure = await run_update_to_version_2();
   const state = await read_database_state();
   return {
@@ -222,7 +227,7 @@ async function observe_stores_after_the_update(): Promise<unknown> {
 
 async function observe_backfill(model_entry: string | undefined): Promise<unknown> {
   store_model_entry(model_entry);
-  await create_database_with([conversation_without_settings]);
+  await create_version_1_database_with([conversation_without_settings]);
   const failure = await run_update_to_version_2();
   const state = await read_database_state();
   return {
@@ -233,7 +238,7 @@ async function observe_backfill(model_entry: string | undefined): Promise<unknow
 
 async function observe_conversation_with_settings(): Promise<unknown> {
   store_model_entry("claude-fable-5-1");
-  await create_database_with([conversation_with_settings]);
+  await create_version_1_database_with([conversation_with_settings]);
   const failure = await run_update_to_version_2();
   const state = await read_database_state();
   return {
@@ -244,7 +249,7 @@ async function observe_conversation_with_settings(): Promise<unknown> {
 
 async function observe_unreadable_settings(): Promise<unknown> {
   const conversation_with_unreadable_settings = { ...conversation_with_settings, settings: { model: "" } };
-  await create_database_with([conversation_without_settings, conversation_with_unreadable_settings]);
+  await create_version_1_database_with([conversation_without_settings, conversation_with_unreadable_settings]);
   const before = await read_database_state();
   const failure = await run_update_to_version_2();
   const after = await read_database_state();
@@ -257,7 +262,7 @@ async function observe_unreadable_settings(): Promise<unknown> {
 }
 
 async function observe_copy_of_a_moved_conversation(): Promise<unknown> {
-  await create_database_with([conversation_without_settings_the_move_changes]);
+  await create_version_1_database_with([conversation_without_settings_the_move_changes]);
   const failure = await run_update_to_version_2();
   const state = await read_database_state();
   const conversation_id = conversation_without_settings_the_move_changes.conversation_id;
@@ -272,7 +277,7 @@ async function observe_copy_of_a_moved_conversation(): Promise<unknown> {
 async function observe_usage_record_ledger_after_the_update(): Promise<unknown> {
   window.localStorage.setItem(usage_record_ledger_storage_key, JSON.stringify([sample_usage_record]));
   window.localStorage.setItem("otis_dio_theme", "dark");
-  await create_database_with([]);
+  await create_version_1_database();
   const failure = await run_update_to_version_2();
   return { failure, local_storage: local_storage_entries() };
 }
@@ -301,7 +306,7 @@ async function restore(state: Persisted_state): Promise<string> {
 }
 
 async function observe_restore_of_an_archive_without_the_later_stores(): Promise<unknown> {
-  await create_database_with([]);
+  await create_current_database();
   await plant_records(usage_records_store_name, [sample_usage_record]);
   await plant_records(pagemarks_store_name, [
     {
@@ -318,7 +323,7 @@ async function observe_restore_of_an_archive_without_the_later_stores(): Promise
 
 async function observe_restored_settings(model_entry: string | undefined): Promise<unknown> {
   window.localStorage.setItem(otis_model_storage_key, "claude-sonnet-5-5");
-  await create_database_with([]);
+  await create_current_database();
   const outcome = await restore(
     archived_state({
       conversations: [conversation_without_settings],
