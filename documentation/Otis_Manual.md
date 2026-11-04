@@ -351,7 +351,7 @@ The button's image is painted from the settings. `Reroll 🎲` paints it anew.
 
 - `Interface`: Appearance, Language
 - `Help`: Manual, Re-read the intro
-- `Your data`: Backup and restore, What Otis keeps, Pagemarks, Usage
+- `Your data`: Backup and restore, What Otis keeps, Pagemarks
 - `Under the hood`: Technical Configuration, Diagnostics log, and the expert switch
 
 ### Appearance
@@ -520,6 +520,17 @@ From the first `Send` on, the model is fixed and shows as a plain label.
 #### Model
 
 `Otis model` holds the model a new conversation starts with, and `Effort` the reasoning effort.
+
+### Usage
+
+`Configuration → Usage`, under `Your data`, appears in expert mode alone.
+Its page shows the estimated cost of Otis's token usage, in $: `Total spent`, `Cache savings`, `Relative` and `Requests sent`.
+`Without pricing information` counts the requests Otis has no price for, and shows only when there are any.
+
+Beneath, `By conversation` lists the cost of each conversation, the costliest first.
+A conversation deleted since shows as `A deleted conversation`.
+
+Until a request is recorded, the page shows "No data yet." instead of the numbers.
 
 ## When something fails
 
