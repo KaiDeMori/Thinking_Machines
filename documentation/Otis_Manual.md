@@ -493,7 +493,7 @@ While the conversation's cache is warm, the cache clock beside the cache TTL sho
 
 The checkbox `keep-warm` beneath the prompt box is set per conversation.
 While it is ticked, Otis sends a 0-token request before the cache would go cold.
-A yellow `⚠` appears next to the keep-warm while active.
+A yellow `⚠` appears next to `keep-warm` while active.
 
 #### Model
 
@@ -586,4 +586,4 @@ Report the problem with that technical detail and the diagnostics log, and leave
 | diagnostics log | Otis's record of its own activity, available for copying and saving. |
 | backup | One archive of everything Otis stores in this browser, except the API keys and the diagnostics log. |
 | expert mode | A switch under `Configuration` that shows the controls and readings a person who pays for their own API key wants in view. Off by default. |
-| `KT` | `Kilotokens` |
+| `KT` | Kilotokens |
