@@ -90,16 +90,29 @@ const archive_steps: Partial<Record<number, Archive_step>> = {
     ),
 };
 
+/** The archive holds records of a later database version than this build opens, which cannot arise on a machine that only moves forward through time, as stored data of a later version cannot (database_upgrade_notice.ts). */
+export class Backup_from_a_later_version_error extends Error {
+  readonly archived_database_version: number;
+  readonly this_build_database_version: number;
+
+  constructor(parts: { archived_database_version: number; this_build_database_version: number }) {
+    super(
+      `The archive holds records of database version ${String(parts.archived_database_version)}, and this build opens database version ${String(parts.this_build_database_version)}.`,
+    );
+    this.name = "Backup_from_a_later_version_error";
+    this.archived_database_version = parts.archived_database_version;
+    this.this_build_database_version = parts.this_build_database_version;
+  }
+}
+
 /**
  * The archived state in the shape of the database version of this build: the archive step of every version above the one the archive's records were read at runs on it, in order, as the upgrade handler of every version above the stored one runs on the stores.
- * An archive of a later version, and one that needs a version without an archive step, is refused, and nothing is restored.
+ * An archive of a later version is refused as a Backup_from_a_later_version_error, and one that needs a version without an archive step as a Persistence_schema_error; nothing is restored.
  */
 export function upgrade_archived_state(state: Persisted_state, archived_database_version: number): Persisted_state {
   const this_build_database_version = database_version_of_this_build();
   if (archived_database_version > this_build_database_version) {
-    throw new Persistence_schema_error(
-      `The archive holds records of database version ${String(archived_database_version)}, and this build opens database version ${String(this_build_database_version)}.`,
-    );
+    throw new Backup_from_a_later_version_error({ archived_database_version, this_build_database_version });
   }
   let upgraded_state = state;
   for (let version = archived_database_version + 1; version <= this_build_database_version; version += 1) {

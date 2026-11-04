@@ -422,7 +422,6 @@ The archive is a zip of JSON files, one per kind of record. The images of the cu
 The archive is checked completely before anything is replaced. An archive is refused if it:
 
 - is not a backup
-- was made by a later version of Otis
 - holds a record this version cannot read
 
 On a refusal, everything stored stays exactly as it is.

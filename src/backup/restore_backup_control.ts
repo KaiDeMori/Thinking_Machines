@@ -1,4 +1,5 @@
 import { current_UI_strings, type UI_strings } from "../localisation/current_UI_strings";
+import { Backup_from_a_later_version_error } from "./archive_validation";
 import { Backup_archive_error, Backup_format_version_error } from "./backup_archive";
 import { Persistence_schema_error } from "./persisted_state_transfer";
 import { restore_from_backup_file } from "./restore_backup";
@@ -57,6 +58,7 @@ export function build_restore_backup_control(): HTMLElement {
 }
 
 function describe_restore_failure(error: unknown, text: UI_strings): string {
+  if (error instanceof Backup_from_a_later_version_error) return describe_backup_from_a_later_version(error);
   if (error instanceof Backup_format_version_error) {
     return text.backup_restore.backup_format_mismatch(error.archive_version, error.supported_version);
   }
@@ -65,4 +67,14 @@ function describe_restore_failure(error: unknown, text: UI_strings): string {
   }
   if (error instanceof Persistence_schema_error) return text.backup_restore.schema_mismatch;
   return text.backup_restore.restore_failed(error instanceof Error ? error.message : String(error));
+}
+
+// In the words of the database upgrade notice for stored data of a later version, and in English like it, since the one person who ever sees this is the one who can explain how it happened.
+function describe_backup_from_a_later_version(error: Backup_from_a_later_version_error): string {
+  return (
+    "Welcome back, time traveller. This backup was written by a later version of this application than the one running here: " +
+    `database schema version ${String(error.archived_database_version)}, and this build opens version ${String(error.this_build_database_version)}. ` +
+    "Nothing has been changed or deleted. If time travel was not involved, this is a defect, and it is one nobody has seen before. " +
+    "Both numbers are the whole story — please report them."
+  );
 }

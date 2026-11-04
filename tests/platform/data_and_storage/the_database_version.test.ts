@@ -3,12 +3,9 @@ import "fake-indexeddb/auto";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 import { otis_model } from "@src/anthropic/anthropic_models";
-import { Archive_validation_error } from "@src/backup/archive_validation";
+import { Archive_validation_error, Backup_from_a_later_version_error } from "@src/backup/archive_validation";
 import { build_backup_archive, parse_backup_archive, type Persisted_state } from "@src/backup/backup_archive";
-import {
-  Persistence_schema_error,
-  read_all_object_stores_with_database_version,
-} from "@src/backup/persisted_state_transfer";
+import { read_all_object_stores_with_database_version } from "@src/backup/persisted_state_transfer";
 import { restore_from_backup_file } from "@src/backup/restore_backup";
 import { read_conversation_by_id } from "@src/storage/conversation_store";
 import {
@@ -384,7 +381,10 @@ async function observe_restore_of_an_archive_of_a_later_version(): Promise<unkno
     ),
   );
   return {
-    refused_as_a_schema_mismatch: failure instanceof Persistence_schema_error,
+    versions_named:
+      failure instanceof Backup_from_a_later_version_error
+        ? [failure.archived_database_version, failure.this_build_database_version]
+        : failure,
     conversation: await read_conversation_by_id(conversation_with_settings.conversation_id),
     local_storage: local_storage_entries(),
   };
@@ -531,9 +531,9 @@ describe("The database version", () => {
     });
   });
 
-  test("An archive of a later database version is refused, and nothing changes", async () => {
+  test("An archive of a later database version is refused with both versions, and nothing changes", async () => {
     expect(await observe_restore_of_an_archive_of_a_later_version()).toEqual({
-      refused_as_a_schema_mismatch: true,
+      versions_named: [database_version_of_this_build() + 1, database_version_of_this_build()],
       conversation: null,
       local_storage: { otis_dio_theme: "light" },
     });

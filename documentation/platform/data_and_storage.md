@@ -41,4 +41,4 @@ Each step is one entry of the diagnostics log, headed `version check`.
 A Backup names the database version its records were read at.
 The restore moves an archive of an earlier version into the shape of the build's version: the archive step of each version above it runs on the archive, as the upgrade handler of that version runs on the stores (`upgrade_archived_state`).
 An archive written before the Backup named its version counts as version 1.
-An archive of a later version, or one that needs a version without an archive step, is refused, and nothing changes.
+An archive that needs a version without an archive step is refused, and nothing changes.
