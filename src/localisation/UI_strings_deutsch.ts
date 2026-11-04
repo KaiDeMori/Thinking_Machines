@@ -191,7 +191,7 @@ export const UI_strings_deutsch = {
     context_window_bar_page: (page) => `Seite ${page}`,
     context_window_bar_messages: "Nachrichten",
     context_window_bar_tools: "Tools",
-    context_window_bar_rounds: "Runden",
+    context_window_bar_rounds: "Anfragen",
     context_window_bar_window: "Fenster",
     context_window_bar_used: "belegt",
     context_window_bar_left: "übrig",
