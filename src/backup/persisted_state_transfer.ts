@@ -23,7 +23,7 @@ import { Database_upgrade_refused, report_database_upgrade_refusal } from "../st
  * Moves the whole of the persisted state in one direction or the other: out of the browser to build an archive, or back in to replace everything the browser holds.
  * Both directions enumerate storage at runtime rather than naming each entry — every localStorage key the app owns carries one prefix, and every object store of the database is taken whole — so a store or key added later is carried without this module knowing about it.
  * The copy stores (`copy_store_names`) are one of the two sets of stores it names: they are taken whole like every store, and they exist only in a database the upgrade handler of database version 2 ran in, so an archive may carry them or lack them.
- * The other is `store_names_an_archive_may_lack`: stores added after databases without them already existed, so an archive taken from such a database before the upgrade handler of database version 2 created them lacks them.
+ * The other is `store_names_an_archive_may_lack`: the database an archive was read from may have lacked them, and the restore leaves them empty.
  */
 
 // Per install, never part of an archive, and untouched by a restore.
@@ -38,7 +38,6 @@ const local_storage_keys_left_alone: readonly string[] = [
 // Per install as well; the dev gallery writes one key per world and style, so its keys are matched by their prefix.
 const local_storage_key_prefixes_left_alone: readonly string[] = [gallery_settings_storage_prefix];
 
-/** The archive does not fit the live schema: it names a set of object stores the live database does not have, lacks one it has, or holds records of a database version this build cannot move up from. */
 export class Persistence_schema_error extends Error {
   constructor(detail: string) {
     super(detail);
@@ -74,7 +73,6 @@ export async function read_all_object_stores(
   return (await read_all_object_stores_with_database_version(read_at)).object_stores;
 }
 
-/** Every record of every object store, with the version of the database they were read at, which gives their shapes: what a Backup names in its manifest. */
 export async function read_all_object_stores_with_database_version(
   read_at: Version_read_at = "database_version",
 ): Promise<{ object_stores: Record<string, unknown[]>; database_version: number }> {
@@ -130,7 +128,7 @@ function halt_on_database_upgrade_refusal(error: unknown): void {
 
 const store_names_an_archive_may_lack: readonly string[] = [usage_records_store_name, pagemarks_store_name];
 
-// A copy store counts on neither side: a Backup from before database version 2, or from a database created at version 2, lacks it, and a Backup from a database the upgrade handler ran in carries it. A store an archive may lack counts only where the archive holds it, and the restore leaves it empty where the archive lacks it.
+// A copy store counts on neither side: a Backup from before database version 2, or from a database created at version 2, lacks it, and a Backup from a database the upgrade handler ran in carries it.
 export function assert_store_sets_match(live_store_names: readonly string[], archived_store_names: readonly string[]): void {
   const live = new Set(live_store_names);
   const archived = new Set(archived_store_names);
@@ -144,7 +142,7 @@ export function assert_store_sets_match(live_store_names: readonly string[], arc
   );
 }
 
-// One transaction across every store: each is cleared and refilled, and the whole replacement lands or none of it does. A copy store or a store of `store_names_an_archive_may_lack` the archive lacks is left empty; an archived copy store the database lacks is not written, and its records stay in the archive file.
+// One transaction across every store: each is cleared and refilled, and the whole replacement lands or none of it does. A copy store the archive lacks is left empty; an archived copy store the database lacks is not written, and its records stay in the archive file.
 export async function replace_all_object_stores(object_stores: Record<string, unknown[]>): Promise<void> {
   const database = await open_personal_data_database();
   try {

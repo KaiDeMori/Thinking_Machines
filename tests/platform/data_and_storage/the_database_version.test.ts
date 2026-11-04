@@ -61,7 +61,7 @@ const conversation_with_settings = {
   turns: [],
 };
 
-// Its user message lacks the message timestamp block, so the move changes the conversation and its copy store receives it.
+/** Its user message lacks the message timestamp block, so the move changes the conversation and its copy store receives it. */
 const conversation_without_settings_the_move_changes = {
   conversation_id: "conversation_the_move_changes",
   intent_id: "discuss",
@@ -83,14 +83,12 @@ const conversation_without_settings_the_move_changes = {
   ],
 };
 
-// The model entries a person can have stored, each with the model of the default conversation settings it gives.
 const model_entry_cases = [
   { entry: "claude-fable-5-1", model: "claude-fable-5-1" },
   { entry: undefined, model: otis_model },
   { entry: "claude-retired-1", model: otis_model },
 ];
 
-// A database as a build at database version 1 created it, the only version the upgrade handler of database version 2 receives: every store of the schema but the ones left out, which a build from before those stores were added never created.
 function create_version_1_database(store_names_left_out: readonly string[] = []): Promise<void> {
   return new Promise((resolve, reject) => {
     const open_request = indexedDB.open(personal_data_database_name, 1);
@@ -107,7 +105,7 @@ function create_version_1_database(store_names_left_out: readonly string[] = [])
   });
 }
 
-// A record is validated before it is put, so a record of an earlier shape can only be planted underneath the seam, at the version the database holds, so planting runs no upgrade handler.
+/** Underneath the seam, which refuses an earlier shape, and at the stored version, so planting runs no upgrade handler. */
 async function plant_records(store_name: string, records: readonly unknown[]): Promise<void> {
   const database = await open_personal_data_database_at_stored_version();
   try {
@@ -123,7 +121,6 @@ async function plant_records(store_name: string, records: readonly unknown[]): P
   }
 }
 
-// The open at version 2 the update makes once the database version is raised, with the upgrade handlers registered as src/main.ts registers them. Resolves with the failure that halted the update, or null.
 function run_update_to_version_2(): Promise<unknown> {
   install_native_fetch_pair_upgrade_handler();
   return new Promise((resolve) => {
@@ -157,7 +154,7 @@ interface Database_state {
   usage_records_key_generator: boolean;
 }
 
-// Opened without a version, so the database is read at whatever version the update left it.
+/** Opened without a version, so the database is read at whatever version the update left it. */
 function read_database_state(): Promise<Database_state> {
   return new Promise((resolve, reject) => {
     const open_request = indexedDB.open(personal_data_database_name);
@@ -207,7 +204,6 @@ async function create_version_1_database_with(conversations: readonly unknown[])
   await plant_records(conversations_store_name, conversations);
 }
 
-// The database at the version of this build, as the app creates it: what a restore replaces.
 async function create_current_database(): Promise<void> {
   const database = await open_personal_data_database();
   database.close();
@@ -287,7 +283,7 @@ async function observe_usage_record_ledger_after_the_update(): Promise<unknown> 
   return { failure, local_storage: local_storage_entries() };
 }
 
-// An archive as a Backup from a database without the usage records store and the pagemarks store holds it.
+/** Lacks the usage records store and the pagemarks store, which an archive may lack. */
 function archived_state(parts: { conversations: unknown[]; local_storage: Record<string, string> }): Persisted_state {
   return {
     local_storage: parts.local_storage,
@@ -313,7 +309,6 @@ async function restore(state: Persisted_state, database_version = 1): Promise<st
   return restore_archive(await build_backup_archive(state, new Date(sample_timestamp), database_version));
 }
 
-// An archive as a build wrote it before the manifest named the database version.
 async function build_unversioned_archive(state: Persisted_state): Promise<Uint8Array> {
   const files = unzipSync(await build_backup_archive(state, new Date(sample_timestamp), 1));
   const manifest = JSON.parse(strFromU8(files["manifest.json"]!)) as Record<string, unknown>;
@@ -390,7 +385,6 @@ async function observe_restore_of_an_archive_of_a_later_version(): Promise<unkno
   };
 }
 
-// The read the update makes for its Backup, before the first open at a raised version.
 async function observe_database_version_the_update_backup_names(): Promise<unknown> {
   await create_version_1_database();
   const { object_stores, database_version } = await read_all_object_stores_with_database_version("stored_version");

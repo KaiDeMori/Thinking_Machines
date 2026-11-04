@@ -55,7 +55,7 @@ export class Archive_validation_error extends Error {
 }
 
 // Both lookup keys come out of the archive, so a Map rather than an object literal: a store named "constructor" would find a function on Object.prototype and the check would call it as a validator.
-// A copy store holds records of its own store as version 1 stored them, a conversation with the settings the conversation settings backfill gave it, so it reads through the validator of its own store.
+// A copy store holds records in the shape of its own store, so it reads through the validator of its own store.
 const object_store_validators = new Map<string, Record_validator<unknown>>([
   [conversations_store_name, validate_stored_conversation],
   [conversation_categories_store_name, validate_stored_conversation_category],
@@ -82,7 +82,7 @@ export function assert_archived_state_valid(state: Persisted_state): void {
 
 type Archive_step = (state: Persisted_state) => Persisted_state;
 
-// Keyed by the database version each step moves an archive into, as the upgrade handlers are keyed. A step runs on an archive what the upgrade handler of its version runs on the stores and in localStorage, through the same functions per record, in the same order.
+/** Each step mirrors the upgrade handler of its version, with the same functions per record in the same order, so an archive lands in the shape a database does. */
 const archive_steps: Partial<Record<number, Archive_step>> = {
   2: (state) =>
     without_usage_record_ledger(
@@ -90,7 +90,6 @@ const archive_steps: Partial<Record<number, Archive_step>> = {
     ),
 };
 
-/** The archive holds records of a later database version than this build opens, which cannot arise on a machine that only moves forward through time, as stored data of a later version cannot (database_upgrade_notice.ts). */
 export class Backup_from_a_later_version_error extends Error {
   readonly archived_database_version: number;
   readonly this_build_database_version: number;
@@ -105,10 +104,6 @@ export class Backup_from_a_later_version_error extends Error {
   }
 }
 
-/**
- * The archived state in the shape of the database version of this build: the archive step of every version above the one the archive's records were read at runs on it, in order, as the upgrade handler of every version above the stored one runs on the stores.
- * An archive of a later version is refused as a Backup_from_a_later_version_error, and one that needs a version without an archive step as a Persistence_schema_error; nothing is restored.
- */
 export function upgrade_archived_state(state: Persisted_state, archived_database_version: number): Persisted_state {
   const this_build_database_version = database_version_of_this_build();
   if (archived_database_version > this_build_database_version) {
@@ -125,7 +120,6 @@ export function upgrade_archived_state(state: Persisted_state, archived_database
   return upgraded_state;
 }
 
-// The usage record ledger the upgrade handler of database version 2 removes from localStorage, dropped from the archived entries, so a restore does not write it back.
 function without_usage_record_ledger(state: Persisted_state): Persisted_state {
   const local_storage = Object.fromEntries(
     Object.entries(state.local_storage).filter(([key]) => key !== usage_record_ledger_storage_key),
@@ -133,9 +127,7 @@ function without_usage_record_ledger(state: Persisted_state): Persisted_state {
   return { local_storage, object_stores: state.object_stores };
 }
 
-/**
- * The archived state with every archived conversation without settings given them, by the conversation settings backfill the upgrade handler of database version 2 runs on the stores (backfill_conversation_settings_of_record), so a Backup from before the settings existed lands with them. The model is the one the archived entry of the model key gives, which is the default conversation settings the restore leaves behind.
- */
+/** The model comes from the archive, since the restore replaces the default conversation settings with the archived ones. */
 function backfill_conversation_settings_of_archived_state(state: Persisted_state): Persisted_state {
   const model = resolve_default_otis_model_entry(state.local_storage[otis_model_storage_key]);
   const object_stores: Record<string, unknown[]> = {};

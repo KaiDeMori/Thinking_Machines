@@ -69,7 +69,7 @@ function describe_restore_failure(error: unknown, text: UI_strings): string {
   return text.backup_restore.restore_failed(error instanceof Error ? error.message : String(error));
 }
 
-// In the words of the database upgrade notice for stored data of a later version, and in English like it, since the one person who ever sees this is the one who can explain how it happened.
+/** Untranslated, like the database upgrade notice whose words it follows. */
 function describe_backup_from_a_later_version(error: Backup_from_a_later_version_error): string {
   return (
     "Welcome back, time traveller. This backup was written by a later version of this application than the one running here: " +

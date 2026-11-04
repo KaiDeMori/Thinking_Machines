@@ -12,13 +12,12 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
  */
 
 export const backup_format_name = "OTIS_backup";
-// The format version names the layout and the manifest; the database version the manifest names gives the shapes of the records.
+/** Names the layout and the manifest; the database version in the manifest gives the shapes of the records. */
 export const backup_format_version = 3;
 
-// The format version written before the manifest named the database version. Its archives hold records of database version 1 or 2, and they count as version 1, which is safe for version 2 as well, since the archive step of version 2 leaves records of that version as they are.
+/** Its archives name no database version and count as the first one, which is safe, since an archive step leaves records already in its shape as they are. */
 const unversioned_backup_format_version = 2;
 
-// The versions this build reads: its own, and the one written before the manifest named the database version.
 const readable_backup_format_versions: readonly number[] = [unversioned_backup_format_version, backup_format_version];
 
 const manifest_path = "manifest.json";
@@ -46,7 +45,6 @@ export interface Parsed_backup {
   created_at: Date;
   /** The version the manifest names, one of the readable ones. */
   format_version: number;
-  /** The database version the records were read at, which gives their shapes. */
   database_version: number;
   state: Persisted_state;
 }

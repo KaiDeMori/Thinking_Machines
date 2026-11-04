@@ -12,7 +12,7 @@ const backup_media_type = "application/zip";
 
 /**
  * Gathers everything the app stores, builds the archive, and hands it to the browser; returns the filename the download was given.
- * The Backup page reads the personal data database at the version of this build. The update reads it at the version the browser holds, before the first open at a raised version, so its Backup holds the records as the earlier build stored them. The manifest names the version the records were read at.
+ * The Backup page reads the personal data database at the version of this build. The update reads it at the version the browser holds, before the first open at a raised version, so its Backup holds the records as the earlier build stored them.
  */
 export async function create_backup_download(parts: { read_at?: Version_read_at } = {}): Promise<string> {
   const now = new Date();

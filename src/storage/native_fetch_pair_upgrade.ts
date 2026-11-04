@@ -37,10 +37,9 @@ import type { Prefixed_storage_identifier } from "./storage_prefix";
 import { read_default_conversation_settings } from "./technical_config_storage";
 
 // The upgrade handler of database version 2. Stored turns from before the custom web_fetch hold native fetch pairs, a server_tool_use block with the tool name web_fetch and its web_fetch_tool_result block, and the API rejects their replay beside the custom tool of that tool name (anthropic_experiments/old_transcript_beside_custom_web_fetch/). The handler moves every stored turn of every conversation and of the meeting once, and each native fetch pair becomes a custom fetch pair. In the same pass over each turn, the backfill adds the message timestamp block to the user message of every turn stored without it (add_missing_message_timestamp_block). The restore of a Backup runs the same move and the same backfill over the archive (move_native_fetch_pairs_of_record).
-// Before the move, the conversation settings backfill gives every stored conversation without settings the model of the default conversation settings (backfill_conversation_settings), and the restore runs it over the archive first as well (backfill_conversation_settings_of_record). The handler also creates every object store the database lacks, and removes the usage record ledger.
 const native_fetch_pair_upgrade_version = 2;
 
-// The localStorage entry that held the usage records before the usage records store did. Nothing reads it; the archive step of version 2 drops it from an archive as this handler removes it from the browser.
+/** Nothing reads this entry, so removing it loses nothing. */
 export const usage_record_ledger_storage_key: Prefixed_storage_identifier = "otis_dio_usage_records";
 
 type Message_role = Message_param["role"];
@@ -135,7 +134,7 @@ function read_with_moved_turns_of_store(
   return null;
 }
 
-// The stores are created first, on the version-change transaction the handler receives: every store the database lacks, then the copy stores. Every record is then read and put through the storage seam, the conversation settings backfill before the move, so the move reads every conversation with its settings and its copy store receives it so.
+/** The settings backfill runs before the move, since the move and its copy store read every conversation through a validator that requires settings. */
 const native_fetch_pair_upgrade_handler: Upgrade_handler = (parts) => {
   create_object_stores(parts.upgrade_transaction.db);
   for (const store of [conversations_with_turns, meetings_with_turns]) {
@@ -160,7 +159,7 @@ const native_fetch_pair_upgrade_handler: Upgrade_handler = (parts) => {
   });
 };
 
-// Puts every stored conversation without settings back with them, every other field exactly as the store holds it; a conversation with settings is not written. The conversation settings backfill changes nothing the copy store guards, since it only adds a field, and the Backup the update made holds the conversation as it was stored.
+/** Writes no copy: it only adds a field, and the Backup the update makes holds every conversation as it was stored. */
 function backfill_conversation_settings(parts: {
   handle: Storage_transaction_handle;
   model: Online_model_id;
@@ -170,16 +169,16 @@ function backfill_conversation_settings(parts: {
   handle.get_all_records<Conversation_with_backfilled_settings>({
     store_name: conversations_store_name,
     validate: (value, field_path_prefix = "") => {
-      const stored_record = with_backfilled_settings(value, model);
-      validate_naming_the_record(conversations_with_turns, stored_record, field_path_prefix);
-      return { stored_record, backfilled: stored_record !== value };
+      const record_with_settings = with_backfilled_settings(value, model);
+      validate_naming_the_record(conversations_with_turns, record_with_settings, field_path_prefix);
+      return { record_with_settings, settings_were_added: record_with_settings !== value };
     },
     receive_records: (readings) => {
       for (const reading of readings) {
-        if (!reading.backfilled) continue;
+        if (!reading.settings_were_added) continue;
         handle.put_record<unknown>({
           store_name: conversations_store_name,
-          record: reading.stored_record,
+          record: reading.record_with_settings,
           validate: validate_stored_conversation,
         });
       }
@@ -189,21 +188,17 @@ function backfill_conversation_settings(parts: {
 }
 
 interface Conversation_with_backfilled_settings {
-  // The record as the store holds it, with the settings it lacked: what the conversation settings backfill puts back.
-  stored_record: unknown;
-  backfilled: boolean;
+  record_with_settings: unknown;
+  settings_were_added: boolean;
 }
 
-// A stored conversation without settings comes back with the model given, every other value exactly as it was given: a conversation with settings, and a value its validator refuses, which then halts as it would without the backfill.
+/** Fills only an absent `settings`: anything else, unreadable settings included, is left for the validator to halt on. */
 function with_backfilled_settings(value: unknown, model: Online_model_id): unknown {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return value;
   if ((value as { settings?: unknown }).settings !== undefined) return value;
   return { ...value, settings: { model } };
 }
 
-/**
- * The conversation settings backfill of one archived record, for the restore of a Backup (backfill_conversation_settings_of_archived_state): a record of the conversations store without settings comes back with the model given, and every other record comes back exactly as it was given.
- */
 export function backfill_conversation_settings_of_record(store_name: string, value: unknown, model: Online_model_id): unknown {
   return store_name === conversations_store_name ? with_backfilled_settings(value, model) : value;
 }
@@ -217,7 +212,7 @@ const move_native_fetch_pairs_step: Storage_transaction_step = (handle, continue
   });
 };
 
-// Reads every record of one store through its validator with every turn moved and backfilled. Each record one of whose turns changed goes, exactly as the store holds it once the conversation settings backfill ran, into the copy store, and then, changed, back into its own store, both through the same validator: once, whether the move, the backfill or both changed it. A record neither changed is not written.
+// Reads every record of one store through its validator with every turn moved and backfilled. Each record one of whose turns changed goes, exactly as the move read it, into the copy store, and then, changed, back into its own store, both through the same validator: once, whether the move, the backfill or both changed it. A record neither changed is not written.
 function move_turns_of_store<Record_type extends Record_with_turns>(parts: {
   handle: Storage_transaction_handle;
   store: Store_with_turns<Record_type>;
@@ -277,7 +272,7 @@ function read_with_moved_turns<Record_type extends Record_with_turns>(
   };
 }
 
-// A field the validator cannot read names the record as a failure of the move or the backfill does: the conversation by the id it is stored with, or the meeting. A stored conversation without an id the validator reads cannot be named, and its failure goes on as the validator raised it.
+/** A stored conversation without a readable id cannot be named, so its failure goes on as the validator raised it. */
 function validate_naming_the_record<Record_type extends Record_with_turns>(
   store: Store_with_turns<Record_type>,
   value: unknown,

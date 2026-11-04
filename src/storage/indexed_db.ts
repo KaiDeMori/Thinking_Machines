@@ -18,7 +18,7 @@ export const usage_records_store_name = "usage_records";
 export const pagemarks_store_name = "pagemarks";
 export const pagemarks_by_conversation_index_name = "by_conversation_id";
 
-// The copy stores of the upgrade handler of database version 2, created by that handler and by nothing else: each holds every record of its own store, the conversations or the meetings, that the move or its backfill changed, as version 1 stored it, a conversation with the settings the conversation settings backfill gave it, keyed as in its own store. Nothing in the app reads them; they are for a repair by hand. A database created at version 2 has none.
+/** Nothing in the app reads the copy stores: each keeps the records of its own store that the move changed, as they were before the move, for a repair by hand. */
 export const conversations_of_version_1_store_name = "conversations_of_version_1";
 export const meetings_of_version_1_store_name = "meetings_of_version_1";
 export const copy_store_names: readonly string[] = [conversations_of_version_1_store_name, meetings_of_version_1_store_name];
@@ -41,7 +41,6 @@ export function register_upgrade_handler(parts: { version: number; handler: Upgr
   upgrade_handlers[parts.version] = parts.handler;
 }
 
-// The version this build opens the personal data database at, which the restore of a Backup moves an archive of an earlier version up to.
 export function database_version_of_this_build(): number {
   return database_version;
 }
@@ -205,7 +204,7 @@ function upgrade_handlers_between(stored_version: number, opened_version: number
   return handlers;
 }
 
-// Creates every object store the database lacks, with its indexes. Reached on a database that does not exist, where every store is absent, and from the upgrade handler of database version 2, on a database created before some of its stores were added, where the guards leave every existing store as it is.
+/** The guards leave every existing store as it is, so this also adds the stores an existing database lacks. */
 export function create_object_stores(database: IDBDatabase): void {
   if (!database.objectStoreNames.contains(conversations_store_name)) {
     const conversations = database.createObjectStore(conversations_store_name, { keyPath: "conversation_id" });

@@ -15,8 +15,7 @@ export interface Restore_dialogs {
 }
 
 /**
- * The archive is parsed, checked against the live schema, moved into the shape of this build's database version, and run through the store validators before the overwrite question, so neither a broken file nor an archive holding a record the app could not read afterwards ever reaches it.
- * The move runs the archive step of every database version above the one the archive's records were read at (upgrade_archived_state), as the upgrade handlers run on the stores. A record a step cannot read refuses the archive as a record its validator cannot read does, and nothing is written.
+ * The archive is parsed, checked against the live schema, upgraded, and run through the store validators before the overwrite question, so neither a broken file nor an archive holding a record the app could not read afterwards ever reaches it.
  * Storage is untouched until the confirmation; the object stores are replaced first, in one transaction, and localStorage only once that has landed.
  */
 export async function restore_from_backup_file(file: File, dialogs: Restore_dialogs): Promise<Restore_outcome> {
