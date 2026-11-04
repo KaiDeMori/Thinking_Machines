@@ -1,4 +1,4 @@
-/* The pagemark tab (`pagemark_tab_mockup.ts`): the pagemarks by conversation on the left, the
+/* The pagemarks tab (`pagemark_tab_mockup.ts`): the pagemarks by conversation on the left, the
    selected page on the right. */
 .pagemark-tab {
   display: grid;

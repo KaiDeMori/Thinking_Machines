@@ -94,7 +94,7 @@ One turn of a conversation as the Conversation page shows it: a prompt and its r
 
 The person's bookmark on a page: a glyph, a colour and an optional label.
 
-## Pagemark tab
+## Pagemarks tab
 
 A second browser tab, opened from Otis, with the pagemarks by conversation and the page of the selected one. It reads and never writes.
 

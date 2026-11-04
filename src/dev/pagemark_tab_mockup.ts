@@ -9,7 +9,7 @@ import { default_theme_id, theme_ids } from "../theme/theme_catalog";
 import { pagemark_looks } from "../ui/pagemark";
 
 /**
- * The pagemark tab mock-up, a dev page: the pagemark tab with made-up content and nothing behind it.
+ * The pagemarks tab mock-up, a dev page: the pagemarks tab with made-up content and nothing behind it.
  * Open it on the dev server at `src/dev/pagemark_tab_mockup.html`.
  */
 register_bundled_fonts();
