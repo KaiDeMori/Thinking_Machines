@@ -16,11 +16,8 @@ export function stored_API_key_refused(): boolean {
   return refused_API_key !== null && refused_API_key === read_stored_api_key();
 }
 
-/**
- * A failure without any HTTP status hides Anthropic's answer, so the probe tells a refusal from a missing connection. A refusal keeps the API key, since nothing confirms it invalid, and is announced once per API key and page session.
- * Resolves true when this call announced the refusal.
- */
-export async function report_hidden_API_key_refusal(API_key: string, caught_error: unknown): Promise<boolean> {
+/** Keeps the API key, since an answer Otis cannot read confirms nothing. */
+export async function announce_hidden_API_key_refusal(API_key: string, caught_error: unknown): Promise<boolean> {
   if (caught_error instanceof Anthropic.APIError && caught_error.status !== undefined) return false;
   if (refused_API_key === API_key || !(await anthropic_is_reachable())) return false;
   refused_API_key = API_key;
@@ -28,9 +25,9 @@ export async function report_hidden_API_key_refusal(API_key: string, caught_erro
   return true;
 }
 
-/** No page waits on the catalog, so the handler opens the technical configuration itself, and only once per refusal, so every conversation stays readable afterwards. */
+/** Navigates itself, since no page waits on the catalog, and only once per refusal, so conversations stay readable. */
 export async function report_model_catalog_failure(API_key: string, caught_error: unknown): Promise<void> {
   remove_confirmed_invalid_API_key(API_key, caught_error);
   const API_key_removed = read_stored_api_key() === null;
-  if (API_key_removed || (await report_hidden_API_key_refusal(API_key, caught_error))) API_key_refusal_handler?.();
+  if (API_key_removed || (await announce_hidden_API_key_refusal(API_key, caught_error))) API_key_refusal_handler?.();
 }

@@ -11,7 +11,6 @@ export interface Connection_failure {
   detail: string;
 }
 
-/** Without an HTTP status, only the probe's verdict says whether Anthropic answered; a caller that does not probe leaves both open. */
 export function interpret_connection_failure(
   failure: Connection_failure,
   anthropic_answered?: boolean,

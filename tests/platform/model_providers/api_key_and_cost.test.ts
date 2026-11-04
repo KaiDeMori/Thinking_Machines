@@ -212,7 +212,6 @@ describe("API key and cost", () => {
   });
 });
 
-// What the SDK meets when the browser hides Anthropic's answer, or when no answer comes at all.
 function fail_without_any_HTTP_status(): never {
   throw new TypeError("NetworkError when attempting to fetch resource.");
 }

@@ -7,7 +7,7 @@ import {
   remember_anthropic_models,
 } from "./anthropic_models";
 import { anthropic_is_reachable } from "./anthropic_reachability";
-import { report_hidden_API_key_refusal, report_model_catalog_failure } from "./API_key_refusal";
+import { announce_hidden_API_key_refusal, report_model_catalog_failure } from "./API_key_refusal";
 import { remove_confirmed_invalid_API_key } from "./confirmed_invalid_API_key";
 import type {
   Message,
@@ -366,7 +366,7 @@ export async function run_otis_tool_turn(
     } catch (caught_error) {
       log_model_error({ round, error: caught_error });
       remove_confirmed_invalid_API_key(api_key, caught_error);
-      await report_hidden_API_key_refusal(api_key, caught_error);
+      await announce_hidden_API_key_refusal(api_key, caught_error);
       round += 1;
       throw caught_error;
     }
