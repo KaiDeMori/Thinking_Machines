@@ -91,9 +91,9 @@ That request is sent in `no-cors` mode, which resolves on any answer:
 ### Not accepted
 
 A key that counts as not accepted stays, since nothing confirms it invalid.
-It is announced once per key and page load.
+A stored key is announced once per key and page load.
 
-- The model catalog opens the technical configuration.
+- The model catalog opens the technical configuration once.
 - A page opens the technical configuration after every request it waits on, while the key is stored.
 - `Test` reports the key as not accepted.
 
