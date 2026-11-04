@@ -7,7 +7,7 @@ This manual describes the pages, controls, and behaviour of Otis.
 Conventions used in this manual:
 
 - Labels of buttons, headings, and fields appear as `Label`, spelled exactly as the English interface shows them. The interface is available in several languages. This manual quotes the English labels.
-- A path through the pages appears as `Configuration → Appearance`.
+- A path through the pages appears as `Configuration → Interface → Appearance`.
 - Keys appear as `Key`, key combinations as `Ctrl+Shift+F`. Where `Ctrl` is named, `Cmd` applies on macOS.
 - Sentences that appear on screen are quoted verbatim in double quotation marks.
 
@@ -19,9 +19,9 @@ Otis is a web page. It is made for a desktop or laptop computer with a keyboard 
 
 Otis runs in one tab at a time. A second tab opened in the same browser shows "Otis is open in another tab." and nothing else, until the first tab is closed and the second one reloaded. The pagemarks tab is an exception.
 
-Everything Otis keeps, from conversations to settings, is stored in the browser it runs in. Clearing the browser's site data removes everything; a backup, made under `Configuration → Backup and restore`, preserves it.
+Everything Otis keeps, from conversations to settings, is stored in the browser it runs in. Clearing the browser's site data removes everything; a backup, made under `Configuration → Your data → Backup and restore`, preserves it.
 
-Otis needs an Anthropic API key. It asks for the API key the first time it opens. The API key is stored in the browser. It can be changed later under `Configuration → Technical Configuration`. Usage is billed to the Anthropic account behind the API key. Costs and spending limits are managed in that account.
+Otis needs an Anthropic API key. It asks for the API key the first time it opens. The API key is stored in the browser. It can be changed later under `Configuration → Under the hood → Technical Configuration`. Usage is billed to the Anthropic account behind the API key. Costs and spending limits are managed in that account.
 
 Beyond the app's own files, the browser talks to Anthropic alone: every request of a conversation goes from the browser directly to Anthropic, and the API key travels only there. Each prompt carries the time it was sent, in the computer's time zone, so Otis knows when it was written. A web search Otis makes runs on Anthropic's servers. Images a reply names are loaded by the browser from their addresses. A document or any other link opens only when the person clicks it.
 
@@ -87,7 +87,7 @@ Otis asks for the API key again when Anthropic rejects the stored API key as inv
 
 1. removes the stored API key
 2. shows "The API key is invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one on the Technical Configuration page." in a dialog
-3. opens `Configuration → Technical Configuration`
+3. opens `Configuration → Under the hood → Technical Configuration`
 
 Until a new API key is stored, that page shows "The previous API key was invalid. This means that this key is no longer accepted by Anthropic. You can re-try your key or enter a new one." under the empty `Anthropic API Key` field, also after a reload or a browser restart.
 
@@ -260,7 +260,7 @@ Otis keeps two things about the person:
 
 Otis writes both itself. Meet Otis describes when Otis first writes the person information. Both are before Otis in every conversation. They are stored in the browser with everything else. Backup and restore describes what a backup includes.
 
-`Configuration → What Otis keeps` shows both, to read and not to change:
+`Configuration → Your data → What Otis keeps` shows both, to read and not to change:
 
 - The notebook's pages stand folded, one per title. A click on a title opens the page.
 - The person information stands folded under `What Otis thinks of you`. A click opens it on "This is how Otis describes you to itself. Are you sure you want to read it?" `Show me` then shows the text.
@@ -356,7 +356,7 @@ The button's image is painted from the settings. `Reroll 🎲` paints it anew.
 
 ### Appearance
 
-`Configuration → Appearance` holds, with a live preview, the following settings:
+`Configuration → Interface → Appearance` holds, with a live preview, the following settings:
 
 - theme
 - reading font
@@ -368,7 +368,7 @@ While an OpenAI API key is stored, the page ends with `Voice`: the voice Otis re
 
 ### Language
 
-`Configuration → Language` holds the interface language:
+`Configuration → Interface → Language` holds the interface language:
 
 - `English`
 - `Deutsch`
@@ -380,11 +380,11 @@ A choice applies at once. The page, `Library`, and `Configuration` show in the c
 
 ### Re-read the intro
 
-`Configuration → Re-read the intro` shows the welcome text of onboarding again.
+`Configuration → Help → Re-read the intro` shows the welcome text of onboarding again.
 
 ### Technical Configuration
 
-`Configuration → Technical Configuration` holds the Anthropic API key and, behind a line at the end, the optional OpenAI API key. Its last line names the version of Otis: "Otis version" followed by the number. The version belongs in a problem report.
+`Configuration → Under the hood → Technical Configuration` holds the Anthropic API key and, behind a line at the end, the optional OpenAI API key. Its last line names the version of Otis: "Otis version" followed by the number. The version belongs in a problem report.
 
 #### Anthropic API Key
 
@@ -405,7 +405,7 @@ While the field holds only the first characters of `sk-ant-`, nothing is shown.
 
 ### Backup and restore
 
-`Configuration → Backup and restore` holds both operations.
+`Configuration → Your data → Backup and restore` holds both operations.
 
 #### Backup
 
@@ -437,7 +437,7 @@ At first startup, the same operation has a page of its own, `Restore a backup`. 
 
 ### Pagemarks tab
 
-The pagemarks tab is a second browser tab, opened from `Configuration → Pagemarks`. On the left, it lists every pagemark under the title of its conversation, with its page number and its label. On the right, it shows the page of the selected pagemark.
+The pagemarks tab is a second browser tab, opened from `Configuration → Your data → Pagemarks`. On the left, it lists every pagemark under the title of its conversation, with its page number and its label. On the right, it shows the page of the selected pagemark.
 
 `↩` beside a pagemark loads its page in the main Otis tab.
 
@@ -445,7 +445,7 @@ The pagemarks tab changes no pagemark. Setting and removing one is possible on t
 
 ### Manual
 
-`Configuration → Manual` opens this manual in a new browser tab.
+`Configuration → Help → Manual` opens this manual in a new browser tab.
 
 ### Diagnostics log
 
@@ -453,7 +453,7 @@ The diagnostics log records what Otis did around every turn, without the person'
 
 It opens for copying or saving to a file:
 
-- through `Configuration → Diagnostics log`
+- through `Configuration → Under the hood → Diagnostics log`
 - with `Ctrl+Shift+F`, on any page and on a halt notice
 
 ## Expert mode
@@ -483,7 +483,7 @@ Hovering over an empty space in the bar shows the info box of the context window
 
 Beneath the prompt box, beside `Send`, the cache TTL shows as `5m` or `1h`.
 A click switches between the two, and `Send` uses the value shown.
-It is the same setting as `Configuration → Technical Configuration → Prompt caching`, for every conversation.
+It is the same setting as `Configuration → Under the hood → Technical Configuration → Prompt caching`, for every conversation.
 
 #### Cache clock
 
@@ -498,14 +498,14 @@ A yellow `⚠` appears next to the keep-warm while active.
 #### Model
 
 Beneath the prompt box, the conversation's model shows by its name.
-Before the first `Send`, it is a dropdown, preset to `Configuration → Technical Configuration → Otis model`.
+Before the first `Send`, it is a dropdown, preset to `Configuration → Under the hood → Technical Configuration → Otis model`.
 From the first `Send` on, the model is fixed and shows as a plain label.
 
 ### Appearance
 
 #### Cache clock
 
-`Configuration → Appearance → Cache clock` picks the face of the cache clock:
+`Configuration → Interface → Appearance → Cache clock` picks the face of the cache clock:
 
 - the hourglass, whose sand drains as the TTL runs out
 - the ring, whose arc grows clockwise as the TTL runs out
@@ -523,7 +523,7 @@ From the first `Send` on, the model is fixed and shows as a plain label.
 
 ### Usage
 
-`Configuration → Usage`, under `Your data`, appears in expert mode alone.
+`Configuration → Your data → Usage` appears in expert mode alone.
 Its page shows the estimated cost of Otis's token usage, in $: `Total spent`, `Cache savings`, `Relative` and `Requests sent`.
 `Without pricing information` counts the requests Otis has no price for, and shows only when there are any.
 
