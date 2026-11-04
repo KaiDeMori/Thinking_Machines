@@ -300,8 +300,8 @@ export const UI_strings_deutsch = {
   },
   update_notice: {
     page_heading: "Otis Update",
-    storage_change: "Korrekturen für Altdaten.",
-    release_words: "Ergänzt fehlende Speicherbereiche in v1-Datenbanken.",
+    storage_change: "Kleinere Änderungen.",
+    release_words: "Wir machen Otis einfach besser.",
     backup_first:
       "Bevor sich etwas ändert, erstellt Otis ein Backup von allem, was hier gespeichert ist, und übergibt " +
       "es deinem Browser als Download.",
