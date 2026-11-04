@@ -181,6 +181,16 @@ export function write_first_startup_language(language: Locale_id): void {
   write_string_entry({ key: first_startup_language_storage_key, value: language });
 }
 
+export const seen_otis_version_storage_key: Prefixed_storage_identifier = "otis_dio_seen_otis_version";
+
+export function read_seen_otis_version(): string | null {
+  return read_string_entry({ key: seen_otis_version_storage_key });
+}
+
+export function write_seen_otis_version(otis_version: string): void {
+  write_string_entry({ key: seen_otis_version_storage_key, value: otis_version });
+}
+
 // Every key this module owns. None of them is personal data (`is_any_personal_data_stored`), because the person sets each of them again in a few clicks.
 export const technical_config_storage_keys: readonly string[] = [
   anthropic_api_key_storage_key,
@@ -190,4 +200,5 @@ export const technical_config_storage_keys: readonly string[] = [
   otis_model_storage_key,
   otis_reasoning_effort_storage_key,
   first_startup_language_storage_key,
+  seen_otis_version_storage_key,
 ];

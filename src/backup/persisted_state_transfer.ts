@@ -11,6 +11,7 @@ import {
   API_key_removal_flag_storage_key,
   first_startup_language_storage_key,
   OpenAI_API_key_storage_key,
+  seen_otis_version_storage_key,
 } from "../storage/technical_config_storage";
 import { logging_enabled_storage_key } from "../diagnostics/otis_log";
 import { gallery_settings_storage_prefix } from "../dev/gallery_settings_storage_prefix";
@@ -33,6 +34,7 @@ const local_storage_keys_left_alone: readonly string[] = [
   API_key_removal_flag_storage_key,
   first_startup_language_storage_key,
   logging_enabled_storage_key,
+  seen_otis_version_storage_key,
 ];
 
 // Per install as well; the dev gallery writes one key per world and style, so its keys are matched by their prefix.

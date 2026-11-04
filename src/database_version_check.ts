@@ -8,6 +8,7 @@ import { read_database_versions, type Database_versions } from "./storage/indexe
 import { open_and_close_storage_database } from "./storage/seam/database_seam";
 import { apply_theme } from "./theme/theme_application";
 import { place_forward_step } from "./ui/fixed_actions";
+import { mark_this_release_shown } from "./release_dialog";
 
 /**
  * The version check before the first open of the personal data database, run on every page load before anything opens it (src/main.ts): it reads the version the browser holds and acts on it.
@@ -39,6 +40,7 @@ export async function act_on_database_versions(mount_point: HTMLElement, version
     // Gone once the press has done its work: before the start goes on, and from beside a halt's notice, which offers no way forward.
     now_button.remove();
   }
+  mark_this_release_shown();
 }
 
 // Renders the update notice and places its one button as the forward step; resolves with the button once it is pressed, disabled from then on. The notice offers nothing else: no cancel, no close.

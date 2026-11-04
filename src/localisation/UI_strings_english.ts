@@ -304,6 +304,7 @@ export const UI_strings_english = {
     backup_first:
       "Before anything changes, Otis makes a backup of everything it stores here and hands it to your browser as a download.",
     now: "Now",
+    release_dialog_close: "Continue",
   },
   onboarding: {
     changeable_later: "This can still be changed later.",

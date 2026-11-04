@@ -5,6 +5,7 @@ import "./styles/visual_representation.css";
 
 import { register_API_key_refusal_handler } from "./anthropic/API_key_refusal";
 import { create_navigate } from "./app_router";
+import { show_release_dialog_once } from "./release_dialog";
 import { determine_initial_route } from "./initial_route";
 import { install_log_export_hotkey } from "./diagnostics/log_export_overlay";
 import { install_otis_log_console_control } from "./diagnostics/otis_log";
@@ -67,7 +68,10 @@ try {
     install_pagemark_tab_host(navigate);
     const initial_route = await determine_initial_route();
     // A halt notice that replaced the mount point while the entry was decided stays on the screen.
-    if (!storage_failure_notice_was_rendered() && !database_upgrade_notice_was_rendered()) navigate(initial_route);
+    if (!storage_failure_notice_was_rendered() && !database_upgrade_notice_was_rendered()) {
+      navigate(initial_route);
+      show_release_dialog_once();
+    }
   }
 } catch (caught_error) {
   console.error(caught_error);

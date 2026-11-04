@@ -275,10 +275,11 @@ export interface UI_strings {
   update_notice: {
     page_heading: string;
     storage_change: string;
-    // The release's own words, written anew for each release that raises the database version.
+    // The release's own words, written anew for each release.
     release_words: string;
     backup_first: string;
     now: string;
+    release_dialog_close: string;
   };
   onboarding: {
     changeable_later: string;

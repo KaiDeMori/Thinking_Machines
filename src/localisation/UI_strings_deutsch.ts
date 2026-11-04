@@ -310,6 +310,7 @@ export const UI_strings_deutsch = {
       "Bevor sich etwas ändert, erstellt Otis ein Backup von allem, was hier gespeichert ist, und übergibt " +
       "es deinem Browser als Download.",
     now: "Jetzt",
+    release_dialog_close: "Weiter",
   },
   onboarding: {
     changeable_later: "Das lässt sich später noch ändern.",

@@ -1,7 +1,7 @@
 # Data vaulting map
 
 Which stored values the storage seam guards with a halt, and which fall back: the decisions, and the map itself.
-The technical configuration entries, the two API keys, the API key removal flag, the logging flag and the per-install language, are per install and outside the map.
+The technical configuration entries, the two API keys, the API key removal flag, the logging flag, the per-install language and the seen Otis version, are per install and outside the map.
 
 ## Terms
 
