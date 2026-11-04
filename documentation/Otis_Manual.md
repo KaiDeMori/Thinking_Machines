@@ -446,6 +446,14 @@ It opens for copying or saving to a file:
 - through `Configuration → Diagnostics log`
 - with `Ctrl+Shift+F`, on any page and on a halt notice
 
+## Expert mode
+
+Expert mode shows additional controls and readings.
+These require pre-existing knowledge about general AI terms and a deeper understanding of how the technology works.
+
+Expert mode is enabled by clicking on `Configuration → I'm an Otis expert → Under the hood` and clicking `I'm an Otis expert` in the following confirmation dialog.
+While expert mode is on, the button reads `Just talking`, and a press turns expert mode off without asking.
+
 ## When something fails
 
 ### A turn that fails
@@ -497,4 +505,6 @@ Report the problem with that technical detail and the diagnostics log, and leave
 | visual representation | The set of images that stands for Otis on the pages. One of several, or none. |
 | diagnostics log | Otis's record of its own activity, available for copying and saving. |
 | backup | One archive of everything Otis stores in this browser, except the API keys and the diagnostics log. |
+| expert mode | A switch under `Configuration` that shows the controls and readings a person who pays for their own API key wants in view. Off by default. |
+| `KT` |  `Kilotokens` |
 
