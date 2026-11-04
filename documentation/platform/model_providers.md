@@ -58,15 +58,44 @@ Code execution runs in a sandbox on Anthropic's side, so Otis computes exactly; 
 ## The API key
 
 The Anthropic key is per install and travels to Anthropic alone.
-The field checks name only what copying the key again can fix, the other provider's key or a value that is no key at all, since Anthropic changes the shape of its keys and its answer to the test decides the rest.
-A key the provider rejects with 401 is removed once and announced once, whichever request met the rejection first; a 403 removes nothing, since a denied resource is not a wrong key.
-A request that fails without any HTTP status removes nothing either: the browser may have hidden Anthropic's answer, and the page cannot tell that from a missing connection.
-The model catalog, a turn and `Test` then send a request without the key, in no-cors mode, which resolves on any answer.
-Without an answer, Anthropic cannot be reached, and nothing changes.
-With an answer, the stored key counts as not accepted: it stays, since nothing confirms it invalid, and is announced once per key and page load.
-The catalog then opens the technical configuration once, and a page opens it after every request it waits on while that key is stored.
-`Test` reports such a key as not accepted.
-After a removal the field shows the notice until a key is stored again.
+Only a 401 removes the key.
+
+### Field checks
+
+The field's checks name only what copying the key again can fix:
+
+- the other provider's key
+- a value that is no key at all
+
+Anthropic changes the shape of its keys.
+Anthropic's answer to `Test` decides the rest.
+
+### 401 and 403
+
+A key the provider rejects with 401 is removed once and announced once, whichever request met the rejection first.
+After the removal, the field shows the notice until a key is stored again.
+
+A 403 removes nothing, since a denied resource is not a wrong key.
+
+### No HTTP status
+
+A request that fails without any HTTP status removes nothing.
+The browser may have hidden Anthropic's answer, and the page cannot tell that from a missing connection.
+
+After such a failure, the model catalog, a turn and `Test` send a request without the key.
+That request is sent in `no-cors` mode, which resolves on any answer:
+
+- Without an answer, Anthropic cannot be reached, and nothing changes.
+- With an answer, the stored key counts as not accepted.
+
+### Not accepted
+
+A key that counts as not accepted stays, since nothing confirms it invalid.
+It is announced once per key and page load.
+
+- The model catalog opens the technical configuration.
+- A page opens the technical configuration after every request it waits on, while the key is stored.
+- `Test` reports the key as not accepted.
 
 ## Context window
 
