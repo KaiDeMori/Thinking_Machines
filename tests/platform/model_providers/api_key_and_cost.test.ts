@@ -2,8 +2,9 @@ import "fake-indexeddb/auto";
 
 import Anthropic from "@anthropic-ai/sdk";
 
-import { verify_api_key_connection } from "@src/anthropic/anthropic_client_seam";
+import { ensure_remembered_anthropic_models, verify_api_key_connection } from "@src/anthropic/anthropic_client_seam";
 import { auxiliary_model } from "@src/anthropic/anthropic_models";
+import { register_API_key_refusal_handler } from "@src/anthropic/API_key_refusal";
 import { anthropic_API_key_prefix, check_API_key_input, type API_key_check } from "@src/anthropic/api_key_format";
 import { remove_confirmed_invalid_API_key } from "@src/anthropic/confirmed_invalid_API_key";
 import { read_backed_up_local_storage } from "@src/backup/persisted_state_transfer";
@@ -137,4 +138,54 @@ describe("API key and cost", () => {
       });
     },
   );
+
+  test.each([
+    ["Anthropic answers the probe", true],
+    ["no answer comes", false],
+  ])(
+    "A model catalog fetch that fails without any HTTP status keeps the stored API key, and alerts `technical_config.API_key_refused_alert` and runs the refusal handler only when Anthropic answers the probe: %s",
+    async (_case, anthropic_answers) => {
+      const API_key = well_formed_API_key(anthropic_answers ? "answered" : "unanswered");
+      write_language("english");
+      write_stored_api_key(API_key);
+      const alert_spy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+      const refusal_handler = vi.fn();
+      register_API_key_refusal_handler(refusal_handler);
+      vi.stubGlobal("fetch", answer_the_probe(anthropic_answers));
+      queue_answers(fail_without_any_HTTP_status);
+      try {
+        await ensure_remembered_anthropic_models(API_key);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      expect({
+        entry: read_stored_api_key(),
+        alerts: alert_spy.mock.calls.map((call) => call[0]),
+        refusal_handler_runs: refusal_handler.mock.calls.length,
+      }).toEqual({
+        entry: API_key,
+        alerts: anthropic_answers ? [UI_strings_for_locale("english").technical_config.API_key_refused_alert] : [],
+        refusal_handler_runs: anthropic_answers ? 1 : 0,
+      });
+    },
+  );
+
+  test("The connection test resolves into `API_key_refused` when the request fails without any HTTP status and Anthropic answers the probe", async () => {
+    vi.stubGlobal("fetch", answer_the_probe(true));
+    queue_answers(fail_without_any_HTTP_status);
+    try {
+      expect(await verify_api_key_connection(person_API_key)).toEqual({ status: "API_key_refused" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
+
+// What the SDK meets when the browser hides Anthropic's answer, or when no answer comes at all.
+function fail_without_any_HTTP_status(): never {
+  throw new TypeError("NetworkError when attempting to fetch resource.");
+}
+
+function answer_the_probe(anthropic_answers: boolean): () => Promise<Response> {
+  return () => (anthropic_answers ? Promise.resolve(new Response(null)) : Promise.reject(new TypeError("NetworkError")));
+}

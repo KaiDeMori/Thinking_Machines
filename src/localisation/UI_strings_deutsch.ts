@@ -229,6 +229,11 @@ export const UI_strings_deutsch = {
     test: "Testen",
     testing_connection: "Verbindung zu Anthropic wird getestet…",
     invalid_key: "Anthropic hat diesen API-Key abgelehnt (HTTP 401). Prüfe den API-Key und versuche es erneut.",
+    API_key_refused:
+      "Anthropic hat die Anfrage mit diesem API-Key abgelehnt. Prüfe in deinem Anthropic-Konto, ob der API-Key noch gültig ist.",
+    API_key_refused_alert:
+      "Anthropic hat eine Anfrage mit dem gespeicherten API-Key abgelehnt. Auf der Seite Technische Konfiguration " +
+      "kannst du den API-Key testen oder einen neuen eingeben.",
     API_key_removed_alert:
       "Der API-Key ist ungültig. Das bedeutet, dass Anthropic diesen API-Key nicht mehr akzeptiert. Du " +
       "kannst es auf der Seite Technische Konfiguration erneut mit deinem API-Key versuchen oder einen " +

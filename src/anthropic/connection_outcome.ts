@@ -3,6 +3,7 @@ export type Connection_test_outcome =
   | { status: "connection_ok" }
   | { status: "models_missing"; missing_model_ids: string[] }
   | { status: "invalid_api_key" }
+  | { status: "API_key_refused" }
   | { status: "request_failed"; detail: string };
 
 export interface Connection_failure {
@@ -22,8 +23,8 @@ export function interpret_connection_failure(
 function describe_failure(failure: Connection_failure): string {
   if (failure.http_status === null) {
     return (
-      "The request did not reach Anthropic — no HTTP status came back. " +
-      "This is the network / CORS-block signature, or you may be offline. " +
+      "No answer from Anthropic reached Otis — no HTTP status came back. " +
+      "You may be offline, or the browser blocked Anthropic's answer. " +
       failure.detail
     );
   }

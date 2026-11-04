@@ -212,6 +212,8 @@ export interface UI_strings {
     test: string;
     testing_connection: string;
     invalid_key: string;
+    API_key_refused: string;
+    API_key_refused_alert: string;
     API_key_removed_alert: string;
     API_key_removal_notice: string;
     check_message_OpenAI_API_key: string;

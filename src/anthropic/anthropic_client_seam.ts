@@ -6,6 +6,8 @@ import {
   missing_configured_model_ids,
   remember_anthropic_models,
 } from "./anthropic_models";
+import { anthropic_is_reachable } from "./anthropic_reachability";
+import { report_model_catalog_failure } from "./API_key_refusal";
 import { remove_confirmed_invalid_API_key } from "./confirmed_invalid_API_key";
 import type {
   Message,
@@ -47,7 +49,9 @@ export async function verify_api_key_connection(
   try {
     models = await fetch_available_models(api_key);
   } catch (caught_error) {
-    return interpret_connection_failure(describe_caught_error(caught_error));
+    const failure = describe_caught_error(caught_error);
+    if (failure.http_status === null && (await anthropic_is_reachable())) return { status: "API_key_refused" };
+    return interpret_connection_failure(failure);
   }
   remember_anthropic_models(models);
   const missing_model_ids = missing_configured_model_ids(
@@ -392,8 +396,9 @@ export function ensure_remembered_anthropic_models(api_key: string): Promise<Ant
         remember_anthropic_models(models);
         return models;
       })
-      .catch((caught_error: unknown) => {
+      .catch(async (caught_error: unknown) => {
         console.warn("[model control] the model catalog was not fetched; the ids stand in", caught_error);
+        await report_model_catalog_failure(api_key, caught_error);
         return [];
       })
       .finally(() => {

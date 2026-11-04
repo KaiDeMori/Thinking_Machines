@@ -116,10 +116,9 @@ export function create_API_key_field(on_API_key_stored: () => void): API_key_fie
       return;
     }
 
-    outcome_line.textContent =
-      outcome.status === "invalid_api_key"
-        ? text.technical_config.invalid_key
-        : text.technical_config.connection_failed(outcome.detail);
+    if (outcome.status === "invalid_api_key") outcome_line.textContent = text.technical_config.invalid_key;
+    else if (outcome.status === "API_key_refused") outcome_line.textContent = text.technical_config.API_key_refused;
+    else outcome_line.textContent = text.technical_config.connection_failed(outcome.detail);
     refresh_test_enabled();
   }
 

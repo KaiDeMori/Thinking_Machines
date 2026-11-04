@@ -3,6 +3,7 @@ import "./styles/app.css";
 import "./pre_alpha_banner";
 import "./styles/visual_representation.css";
 
+import { register_API_key_refusal_handler } from "./anthropic/API_key_refusal";
 import { create_navigate } from "./app_router";
 import { determine_initial_route } from "./initial_route";
 import { install_log_export_hotkey } from "./diagnostics/log_export_overlay";
@@ -62,6 +63,7 @@ try {
     void load_custom_styles();
 
     const navigate = create_navigate(application_root);
+    register_API_key_refusal_handler(() => navigate({ name: "technical_config" }));
     install_pagemark_tab_host(navigate);
     const initial_route = await determine_initial_route();
     // A halt notice that replaced the mount point while the entry was decided stays on the screen.
