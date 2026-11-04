@@ -466,7 +466,7 @@ While expert mode is on, the button reads `Just talking`, and a press turns expe
 
 ### The library
 
-A conversation's row shows the cache clock while its cache is warm, and ⚠️ while its `keep-warm` is ticked.
+A conversation's row shows the cache clock while its cache is warm, and while its `keep-warm` is ticked.
 
 ### The conversation
 
