@@ -451,7 +451,7 @@ It opens for copying or saving to a file:
 Expert mode shows additional controls and readings.
 These require pre-existing knowledge about general AI terms and a deeper understanding of how the technology works.
 
-Expert mode is enabled by clicking on `Configuration → I'm an Otis expert → Under the hood` and clicking `I'm an Otis expert` in the following confirmation dialog.
+Expert mode is enabled by clicking on `Configuration → Under the hood → I'm an Otis expert` and clicking `I'm an Otis expert` in the following confirmation dialog.
 While expert mode is on, the button reads `Just talking`, and a press turns expert mode off without asking.
 
 ## When something fails
