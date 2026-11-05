@@ -1,1 +1,1 @@
-export const otis_client_version_VQXZKJ = "2.6";
+export const otis_client_version_VQXZKJ = "2.7";
