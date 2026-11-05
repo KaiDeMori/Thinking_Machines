@@ -10,10 +10,6 @@
   padding: 3px 14px 5px;
 }
 
-.context-window-bar[hidden] {
-  display: none;
-}
-
 /* The two halves overlap in the middle, so the seam between them stays hidden. */
 .context-window-bar::before,
 .context-window-bar::after {

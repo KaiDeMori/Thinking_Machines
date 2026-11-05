@@ -1,7 +1,7 @@
 .log-export-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: var(--layer-log-export);
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);

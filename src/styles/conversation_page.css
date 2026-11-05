@@ -49,18 +49,10 @@
   margin: 0 0 var(--space-md) var(--space-md);
 }
 
-.otis-presence[hidden] {
-  display: none;
-}
-
 .otis-presence .visual-representation-scene {
   width: 100%;
   height: 100%;
   margin: 0;
-}
-
-.otis-presence .visual-representation-scene[hidden] {
-  display: none;
 }
 
 .conversation-view,

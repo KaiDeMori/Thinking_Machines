@@ -6,10 +6,6 @@
   margin: 0 0 var(--space-sm);
 }
 
-.thinking-visual-shelf[hidden] {
-  display: none;
-}
-
 /* The shipped band groups its buttons into per-world clusters (the wide gap between worlds); the
    custom style band is one flat run of buttons (the tight gap). */
 .thinking-visual-shelf__band {

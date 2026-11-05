@@ -1,12 +1,6 @@
 /* Home widens for the shelf of previous conversations; the header keeps the standard column's width and
    position, so the heading and the start button sit where they do on every other page. */
 @media (min-width: 56rem) {
-  #app.app-home {
-    max-width: var(--wide-column-width);
-    margin-left: var(--conversation-left-margin);
-    margin-right: auto;
-  }
-
   #app.app-home > #home_header {
     max-width: calc(var(--measure) - 2 * var(--space-lg));
     margin-inline: auto;
@@ -31,10 +25,6 @@
   gap: 8px;
   margin-top: 8px;
   color: var(--color-ink-soft);
-}
-
-#library_sort[hidden] {
-  display: none;
 }
 
 #library_sort .dropdown-button,
@@ -100,14 +90,9 @@
   display: none;
 }
 
-/* The row hands its cells to the shelf grid rather than laying them out itself, so a folded row has to
-   be taken out of the grid explicitly — an author display value defeats the `hidden` attribute. */
+/* The row hands its cells to the shelf grid rather than laying them out itself. */
 .home-shelf__row {
   display: contents;
-}
-
-.home-shelf__row[hidden] {
-  display: none;
 }
 
 /* Quiet rows: no surface and no visible border, the hover surface alone marks the row, delete control

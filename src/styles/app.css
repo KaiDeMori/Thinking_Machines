@@ -50,6 +50,12 @@ body {
     margin-left: var(--conversation-left-margin);
     margin-right: var(--conversation-right-margin);
   }
+
+  #app.app-home {
+    max-width: var(--wide-column-width);
+    margin-left: var(--conversation-left-margin);
+    margin-right: auto;
+  }
 }
 
 /* The wide column, a preference on the reading pages (`column_width.ts`): the column
@@ -64,10 +70,15 @@ body {
   margin-right: var(--conversation-right-margin);
 }
 
+/* State outranks styling, so no id and no component's display brings back what is hidden. */
+[hidden] {
+  display: none !important;
+}
+
 /* Expert, a preference (`expert.ts`): the elements of the class `expert` stand on their pages
    either way, and are shown only while the root carries `data-expert`. */
 :root:not([data-expert]) .expert {
-  display: none;
+  display: none !important;
 }
 
 h1 {
@@ -140,9 +151,21 @@ button.selected {
   background: var(--color-surface-hover);
 }
 
-/* The bottom margin keeps the focus ring clear of whatever follows the field. */
+/* A control of its row rather than an action of its own: no frame, the soft ink until hovered. */
+.quiet-button {
+  border-color: transparent;
+  background: none;
+  color: var(--color-ink-soft);
+}
+
+.quiet-button:hover:not(:disabled) {
+  color: var(--color-ink);
+}
+
+/* Text fields only; checkboxes and radios keep the browser's own box. The bottom margin keeps the
+   focus ring clear of whatever follows the field. */
 textarea,
-input {
+input:where(:not([type="checkbox"], [type="radio"])) {
   font: inherit;
   color: var(--color-ink);
   background: var(--color-surface);
@@ -183,4 +206,35 @@ label {
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+.card-dialog {
+  width: min(32rem, calc(100vw - 2 * var(--space-lg)));
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.card-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.card-dialog__card {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+}
+
+.card-dialog__card > h2 {
+  margin: 0 0 var(--space-xs);
+}
+
+.card-dialog__card > p {
+  margin: 0;
+}
+
+.card-dialog__card > button {
+  justify-self: end;
 }

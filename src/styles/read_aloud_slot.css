@@ -2,10 +2,6 @@
   margin-top: var(--space-md);
 }
 
-.read-aloud-slot[hidden] {
-  display: none;
-}
-
 /* The button and the player share one cell, and the player is present from the start without a source,
    so the cell has the native player's height in every state and the page below holds still. */
 .read-aloud-stage {
@@ -20,10 +16,6 @@
 .read-aloud-button {
   justify-self: start;
   margin: 0;
-}
-
-.read-aloud-button[hidden] {
-  display: none;
 }
 
 .read-aloud-player {

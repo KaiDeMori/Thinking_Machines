@@ -4,10 +4,6 @@
   display: inline-flex;
 }
 
-.dropdown[hidden] {
-  display: none;
-}
-
 .dropdown-button {
   display: inline-flex;
   align-items: center;
@@ -25,10 +21,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-.dropdown-mark[hidden] {
-  display: none;
 }
 
 /* The list is a popover: the browser shows it in the top layer with `inset: 0` and auto margins,

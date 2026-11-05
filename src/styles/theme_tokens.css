@@ -17,6 +17,11 @@
   --space-md: 1.25rem;
   --space-lg: 2rem;
   --space-xl: 3rem;
+
+  --layer-fixed-actions: 40;
+  --layer-thinking-visual: 50;
+  --layer-log-export: 100;
+
   /* The column's own padding adds to both. The left one clears the fixed actions in the left corners at every width, and the right corners hold none on the reading pages. */
   --conversation-left-margin: 7rem;
   --conversation-right-margin: 0rem;

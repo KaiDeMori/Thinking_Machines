@@ -31,13 +31,14 @@ export function create_dropdown(config: {
   on_select: (value: string) => void;
   // The button keeps the width of its widest entry, so a sentence built around the dropdown holds still when the entry changes.
   steady_width?: boolean;
+  quiet_button?: boolean;
 }): Dropdown {
   const element = document.createElement("span");
   element.className = "dropdown";
 
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "dropdown-button";
+  button.className = config.quiet_button ? "quiet-button dropdown-button" : "dropdown-button";
   button.title = config.title;
   const label = document.createElement("span");
   label.className = "dropdown-label";

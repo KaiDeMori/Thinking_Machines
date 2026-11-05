@@ -38,6 +38,7 @@ export function create_model_control(config: {
       shown_model = model;
       apply_labels();
     },
+    quiet_button: true,
   });
 
   const label = document.createElement("span");

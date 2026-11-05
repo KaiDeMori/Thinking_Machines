@@ -16,9 +16,6 @@
   min-width: 3em;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  border-color: transparent;
-  background: none;
-  color: var(--color-ink-soft);
 }
 
 /* The cache clock behind the switch and a hairline: the control, then the reading. */
@@ -36,11 +33,6 @@
   white-space: nowrap;
 }
 
-#keep-warm-checkbox {
-  margin: 0;
-  padding: 0;
-}
-
 /* The keep-warm sign beside the switch: the glyph alone, with a little air. */
 .prompt-box-actions > .keep-warm-sign {
   margin: 0 0 var(--space-sm) 0;
@@ -53,7 +45,7 @@
 :root[data-expert] .prompt-box-actions > .cache-clock[hidden],
 :root[data-expert] .prompt-box-actions > .cache-keep-warm[hidden],
 :root[data-expert] .prompt-box-actions > .keep-warm-sign[hidden] {
-  display: inline-block;
+  display: inline-block !important;
   visibility: hidden;
 }
 
@@ -73,17 +65,8 @@
   border-left: 1px solid color-mix(in srgb, var(--color-ink-soft) 25%, transparent);
 }
 
-/* The dropdown's button, quiet like the row's other controls: no border, no surface, the soft ink. */
 .model-control .dropdown-button {
   padding: 0;
-  border-color: transparent;
-  background: none;
-  color: var(--color-ink-soft);
-}
-
-.model-control .dropdown-button:hover:not(:disabled) {
-  color: var(--color-ink);
-  background: none;
 }
 
 /* The size toggle is a small glyph at the box's bottom-right corner, kept visually apart from
@@ -91,9 +74,6 @@
 .prompt-box-size-toggle {
   margin: 0 0 var(--space-sm) auto;
   padding: var(--space-xs);
-  border-color: transparent;
-  background: none;
-  color: var(--color-ink-soft);
 }
 
 /* The icon is inline SVG stroked in currentColor, so it takes the button's ink and hover colour. */
@@ -101,9 +81,4 @@
   display: block;
   width: 1.25em;
   height: 1.25em;
-}
-
-.prompt-box-size-toggle:hover:not(:disabled) {
-  color: var(--color-ink);
-  background: var(--color-surface-hover);
 }

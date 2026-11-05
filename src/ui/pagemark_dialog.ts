@@ -19,7 +19,7 @@ export function build_pagemark_dialog_card(
   on_settle: (choice: Pagemark_choice) => void,
 ): { card: HTMLElement; focus(): void } {
   const card = document.createElement("div");
-  card.className = "pagemark-dialog__card";
+  card.className = "card-dialog__card";
 
   const heading = document.createElement("h2");
   heading.textContent = text.heading;
@@ -97,7 +97,7 @@ export function build_pagemark_dialog_card(
 export function open_pagemark_dialog(text: Pagemark_dialog_text): Promise<Pagemark_choice | null> {
   return new Promise((resolve) => {
     const dialog = document.createElement("dialog");
-    dialog.className = "pagemark-dialog";
+    dialog.className = "card-dialog";
     let settled = false;
     function settle(result: Pagemark_choice | null): void {
       if (settled) return;

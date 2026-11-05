@@ -10,10 +10,6 @@
   color: var(--color-ink-soft);
 }
 
-.turn-prompt[hidden] {
-  display: none;
-}
-
 /* Collapsed, the whole prompt runs as one line, and the ellipsis appears exactly where text is hidden.
    The text is the verbatim prompt in both states; only the rendering of its line breaks changes. */
 .turn-prompt-text {

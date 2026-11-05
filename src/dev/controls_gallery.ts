@@ -135,7 +135,7 @@ const show_choice = (choice: { look: (typeof pagemark_looks)[number]; label?: st
   dialog_outcome.replaceChildren(render_pagemark(choice.look, choice.label), ` ${choice.label ?? "unlabeled"}`);
 };
 const card_holder = document.createElement("div");
-card_holder.className = "pagemark-dialog";
+card_holder.className = "card-dialog";
 card_holder.append(build_pagemark_dialog_card(pagemark_text, show_choice).card);
 const open_dialog_button = document.createElement("button");
 open_dialog_button.type = "button";

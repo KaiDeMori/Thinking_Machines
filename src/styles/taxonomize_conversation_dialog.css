@@ -40,10 +40,6 @@
   align-items: baseline;
 }
 
-.taxonomize-conversation-dialog__field[hidden] {
-  display: none;
-}
-
 .taxonomize-conversation-dialog__field label {
   margin: 0;
 }

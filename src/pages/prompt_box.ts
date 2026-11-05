@@ -72,14 +72,14 @@ export function create_prompt_box(config: Prompt_box_config): Prompt_box {
 
   const size_toggle_button = document.createElement("button");
   size_toggle_button.type = "button";
-  size_toggle_button.className = "prompt-box-size-toggle";
+  size_toggle_button.className = "quiet-button prompt-box-size-toggle";
 
   // The cache switch, an expert element: the cache TTL the next send uses, as the technical
   // configuration holds it, one for the whole app. A click sets the other TTL, and switches caching
   // on should an older state have it off; the switch itself knows only the two TTLs.
   const cache_switch = document.createElement("button");
   cache_switch.type = "button";
-  cache_switch.className = "expert prompt-box-cache-switch";
+  cache_switch.className = "expert quiet-button prompt-box-cache-switch";
   cache_switch.title = text.prompt_box.cache_switch_title;
 
   function apply_cache_switch_label(): void {

@@ -46,29 +46,6 @@
   color: var(--color-pagemark-rose);
 }
 
-.pagemark-dialog {
-  width: min(32rem, calc(100vw - 2 * var(--space-lg)));
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-ink);
-}
-
-.pagemark-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.4);
-}
-
-.pagemark-dialog__card {
-  display: grid;
-  gap: var(--space-sm);
-  padding: var(--space-lg);
-}
-
-.pagemark-dialog__card h2 {
-  margin: 0 0 var(--space-xs);
-}
-
 .pagemark-dialog__rows {
   display: grid;
   gap: var(--space-xs);

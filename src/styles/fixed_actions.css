@@ -3,7 +3,7 @@
 .fixed-actions {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: var(--layer-fixed-actions);
   pointer-events: none;
 }
 

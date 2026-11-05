@@ -1,4 +1,3 @@
-import "./styles/release_dialog.css";
 import { current_UI_strings } from "./localisation/current_UI_strings";
 import { otis_client_version_VQXZKJ } from "./otis_version/otis_client_version";
 import { read_onboarding_completion_flag } from "./storage/onboarding_completion_flag_store";
@@ -16,10 +15,10 @@ export function show_release_dialog_once(): void {
 
   const text = current_UI_strings().update_notice;
   const dialog = document.createElement("dialog");
-  dialog.className = "release-dialog";
+  dialog.className = "card-dialog";
   const card = document.createElement("form");
   card.method = "dialog";
-  card.className = "release-dialog__card";
+  card.className = "card-dialog__card";
   const heading = document.createElement("h2");
   heading.textContent = text.page_heading;
   const release_words = document.createElement("p");

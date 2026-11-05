@@ -29,7 +29,7 @@ export function create_keep_warm_switch(config: {
 
   const keep_warm_checkbox = document.createElement("input");
   keep_warm_checkbox.type = "checkbox";
-  keep_warm_checkbox.id = "keep-warm-checkbox";
+  keep_warm_checkbox.id = "keep_warm_checkbox";
   keep_warm_label.append(keep_warm_checkbox, ` ${config.label}`);
 
   keep_warm_checkbox.addEventListener("change", () => {

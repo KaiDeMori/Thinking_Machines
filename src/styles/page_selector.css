@@ -7,10 +7,6 @@
   gap: var(--space-xs);
 }
 
-.page-selector[hidden] {
-  display: none;
-}
-
 .page-selector-arrows {
   display: flex;
   gap: var(--space-xs);
