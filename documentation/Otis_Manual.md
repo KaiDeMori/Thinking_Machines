@@ -482,6 +482,10 @@ Hovering over a segment highlights it and shows the info box of its page, with t
 
 Hovering over an empty space in the bar shows the info box of the context window, with `Window`, `used` and `remaining`.
 
+#### Configuration
+
+`Configuration` stands in the top-right corner, on the conversation page and on `Start new conversation`.
+
 #### Cache TTL
 
 Beneath the prompt box, beside `Send`, the cache TTL shows as `5m` or `1h`.

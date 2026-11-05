@@ -24,6 +24,7 @@ interface Fixed_action {
   act: () => void;
   // Bundled SVG markup; the button shows it, and the label moves into the tooltip and a hidden span, so the word stays readable and findable.
   icon?: string;
+  expert_only?: boolean;
 }
 
 let slots: Map<Fixed_action_position, HTMLElement> | null = null;
@@ -73,6 +74,7 @@ function ensure_slots(): Map<Fixed_action_position, HTMLElement> {
 function build_action_button(action: Fixed_action): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
+  if (action.expert_only) button.classList.add("expert");
   if (action.icon === undefined) button.textContent = action.label;
   else fill_glyph_button(button, action.icon, action.label);
   button.addEventListener("click", action.act);
@@ -156,6 +158,9 @@ function configuration_action_for(route: Route, navigate: Navigate, text: UI_str
     act: () => navigate({ name: "config_hub" }),
   };
   switch (route.name) {
+    case "conversation_start":
+    case "conversation":
+      return { ...configuration, expert_only: true };
     case "home":
     case "appearance":
     case "language":
