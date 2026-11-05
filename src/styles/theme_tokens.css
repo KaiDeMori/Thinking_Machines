@@ -22,7 +22,7 @@
   --layer-thinking-visual: 50;
   --layer-log-export: 100;
 
-  /* The column's own padding adds to both. The left one clears the fixed actions in the left corners at every width, and the right corners hold none on the reading pages. */
+  /* The column's own padding adds to both. The left one clears the fixed actions in the left corners at every width, and the right corners hold none on the reading pages outside expert mode. */
   --conversation-left-margin: 7rem;
   --conversation-right-margin: 0rem;
 
