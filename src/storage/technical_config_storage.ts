@@ -3,6 +3,7 @@ import {
   otis_reasoning_effort,
   selectable_otis_model_ids,
   selectable_reasoning_efforts,
+  stored_only_otis_model_ids,
   type Online_model_id,
   type Otis_reasoning_effort,
 } from "../anthropic/anthropic_models";
@@ -149,10 +150,14 @@ export function read_default_conversation_settings(): Default_conversation_setti
   };
 }
 
-/** For an entry outside localStorage, such as the one an archive holds. */
+function find_conversation_model(stored_model: string): Online_model_id | undefined {
+  return [...selectable_otis_model_ids, ...stored_only_otis_model_ids].find((model_id) => model_id === stored_model);
+}
+
+/** The model the settings backfill gives a conversation without settings, read from a stored default entry of localStorage or of an archive: a conversation keeps the model it ran on, a stored-only model included. */
 export function resolve_default_otis_model_entry(stored_entry: string | undefined): Online_model_id {
   if (stored_entry === undefined) return otis_model_preference.default_value;
-  return otis_model_preference.resolve(stored_entry) ?? otis_model_preference.default_value;
+  return find_conversation_model(stored_entry) ?? otis_model_preference.default_value;
 }
 
 export function write_default_otis_model(model: Online_model_id): void {
@@ -163,9 +168,9 @@ export function write_default_reasoning_effort(effort: Otis_reasoning_effort): v
   write_string_entry({ key: otis_reasoning_effort_storage_key, value: effort });
 }
 
-// The model id a conversation stores, read as a model: a selectable id as it is, any other string — a model since retired, a hand-edited value — as the default's model, so a stored id this build does not offer never stops a conversation.
+// The model id a conversation stores, read as a model: a selectable or stored-only id as it is, any other string — a model since retired, a hand-edited value — as the default's model, so a stored id this build does not know never stops a conversation.
 export function resolve_stored_otis_model(stored_model: string): Online_model_id {
-  return otis_model_preference.resolve(stored_model) ?? read_default_conversation_settings().model;
+  return find_conversation_model(stored_model) ?? read_default_conversation_settings().model;
 }
 
 // The per-install language, written by the language page of the first startup before the API key page. The interface language turns to it while no language preference is stored (`active_locale_id`), and the initial route reads it while no API key is stored.

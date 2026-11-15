@@ -20,7 +20,7 @@ import {
 } from "./indexed_db";
 import { validate_stored_meeting, type Stored_meeting } from "./meeting_store";
 import { run_upgrade_step, type Storage_transaction_handle, type Storage_transaction_step } from "./seam/database_seam";
-import { remove_entry } from "./seam/local_storage_seam";
+import { read_string_entry, remove_entry } from "./seam/local_storage_seam";
 import {
   expect_array,
   expect_non_empty_string,
@@ -34,7 +34,7 @@ import {
   type Record_validator,
 } from "./seam/record_validation";
 import type { Prefixed_storage_identifier } from "./storage_prefix";
-import { read_default_conversation_settings } from "./technical_config_storage";
+import { otis_model_storage_key, resolve_default_otis_model_entry } from "./technical_config_storage";
 
 // The upgrade handler of database version 2. Stored turns from before the custom web_fetch hold native fetch pairs, a server_tool_use block with the tool name web_fetch and its web_fetch_tool_result block, and the API rejects their replay beside the custom tool of that tool name (anthropic_experiments/old_transcript_beside_custom_web_fetch/). The handler moves every stored turn of every conversation and of the meeting once, and each native fetch pair becomes a custom fetch pair. In the same pass over each turn, the backfill adds the message timestamp block to the user message of every turn stored without it (add_missing_message_timestamp_block). The restore of a Backup runs the same move and the same backfill over the archive (move_native_fetch_pairs_of_record).
 const native_fetch_pair_upgrade_version = 2;
@@ -149,7 +149,7 @@ const native_fetch_pair_upgrade_handler: Upgrade_handler = (parts) => {
     step: (handle, continue_with) =>
       backfill_conversation_settings({
         handle,
-        model: read_default_conversation_settings().model,
+        model: resolve_default_otis_model_entry(read_string_entry({ key: otis_model_storage_key }) ?? undefined),
         continue_with: () =>
           move_native_fetch_pairs_step(handle, () => {
             remove_entry({ key: usage_record_ledger_storage_key });

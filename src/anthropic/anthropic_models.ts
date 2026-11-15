@@ -6,7 +6,7 @@ import type { Named_tool_union, Output_config, Thinking_block_binding, Thinking_
  * The Sonnet/Opus/Fable tier: carries online tools (web_search / web_fetch). Any call that needs
  * online tools takes this type, so a Haiku-plus-online request cannot be expressed.
  */
-export type Online_model_id = "claude-sonnet-5-5" | "claude-opus-5-5" | "claude-fable-5-1";
+export type Online_model_id = "claude-sonnet-5-5" | "claude-opus-5-5" | "claude-fable-5-1" | "claude-fable-5-2";
 
 /** Haiku: the thinking-time side-calls and the taxonomy proposal. No online tools. */
 export type Auxiliary_model_id = "claude-haiku-4-5-20251001";
@@ -31,25 +31,30 @@ export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5-20251001";
 export const otis_model_max_tokens = 16_000;
 
 /**
- * Every model the Otis-model dropdown offers — every member of Online_model_id, written out by
- * hand since a union has no runtime form. The type annotation guarantees each entry is a member;
- * the reverse, that every member is listed, is on whoever extends the union.
+ * Every model the Otis-model dropdowns offer, the model control of a conversation without turns and the Model section, written out by hand since a union has no runtime form.
+ * The type annotation guarantees each entry is a member; the reverse, that every member is listed here or in stored_only_otis_model_ids, is on whoever extends the union.
  */
 export const selectable_otis_model_ids: readonly Online_model_id[] = [
   "claude-sonnet-5-5",
   "claude-opus-5-5",
-  "claude-fable-5-1",
+  "claude-fable-5-2",
 ];
 
 /**
- * The context window of each selectable Otis model, in tokens, edited by hand.
- * Each value is the "Context window: 1M tokens" of the model's page, read on 2026-10-15: https://platform.claude.com/docs/en/models/sonnet-5/overview, https://platform.claude.com/docs/en/models/opus-5/overview, https://platform.claude.com/docs/en/models/fable-5-1/overview.
+ * Models that the conversations stored with them keep running on and that new conversations no longer offer.
+ * Together with selectable_otis_model_ids, every member of Online_model_id.
+ */
+export const stored_only_otis_model_ids: readonly Online_model_id[] = ["claude-fable-5-1"];
+
+/**
+ * The context window of each Otis model, in tokens, edited by hand.
  * Keyed by the whole Online_model_id union, so a model added to the union without its window fails the typecheck.
  */
 export const context_window_tokens_by_otis_model: Readonly<Record<Online_model_id, number>> = {
   "claude-sonnet-5-5": 1_000_000,
   "claude-opus-5-5": 1_000_000,
   "claude-fable-5-1": 1_000_000,
+  "claude-fable-5-2": 1_000_000,
 };
 
 /**

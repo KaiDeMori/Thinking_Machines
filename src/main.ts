@@ -17,6 +17,7 @@ import { render_storage_failure_notice } from "./storage_failure_notice";
 import { install_storage_failure_halt, storage_failure_notice_was_rendered } from "./storage_failure_halt";
 import { install_database_upgrade_halt, database_upgrade_notice_was_rendered } from "./database_upgrade_halt";
 import { install_native_fetch_pair_upgrade_handler } from "./storage/native_fetch_pair_upgrade";
+import { install_stored_default_model_upgrade_handler } from "./storage/stored_default_model_upgrade";
 import { pass_database_version_check } from "./database_version_check";
 import { load_custom_styles } from "./thinking_visuals/custom_styles";
 import { install_conversation_history_console_helper } from "./dev/conversation_history_console_helper";
@@ -55,6 +56,7 @@ if (application_root) {
 
 // Before the first open of the personal data database, whose version-change step runs the upgrade handlers registered by then.
 install_native_fetch_pair_upgrade_handler();
+install_stored_default_model_upgrade_handler();
 
 try {
   if (application_root) {

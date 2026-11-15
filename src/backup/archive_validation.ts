@@ -27,6 +27,7 @@ import { validate_stored_person_information } from "../storage/person_informatio
 import { expert_world_ids_storage_key, validate_expert_world_ids } from "../storage/preference_store";
 import { folded_categories_storage_key, validate_folded_categories } from "../storage/folded_categories_store";
 import { Record_validation_error, type Record_validator } from "../storage/seam/record_validation";
+import { upgraded_stored_default_model } from "../storage/stored_default_model_upgrade";
 import { otis_model_storage_key, resolve_default_otis_model_entry } from "../storage/technical_config_storage";
 import { validate_stored_tool_result } from "../storage/tool_result_store";
 import { validate_usage_record } from "../storage/usage_records_store";
@@ -88,6 +89,7 @@ const archive_steps: Partial<Record<number, Archive_step>> = {
     without_usage_record_ledger(
       move_native_fetch_pairs_of_archived_state(backfill_conversation_settings_of_archived_state(state)),
     ),
+  3: (state) => with_upgraded_stored_default_model(state),
 };
 
 export class Backup_from_a_later_version_error extends Error {
@@ -125,6 +127,15 @@ function without_usage_record_ledger(state: Persisted_state): Persisted_state {
     Object.entries(state.local_storage).filter(([key]) => key !== usage_record_ledger_storage_key),
   );
   return { local_storage, object_stores: state.object_stores };
+}
+
+function with_upgraded_stored_default_model(state: Persisted_state): Persisted_state {
+  const stored_model = state.local_storage[otis_model_storage_key];
+  if (stored_model === undefined) return state;
+  return {
+    local_storage: { ...state.local_storage, [otis_model_storage_key]: upgraded_stored_default_model(stored_model) },
+    object_stores: state.object_stores,
+  };
 }
 
 /** The model comes from the archive, since the restore replaces the default conversation settings with the archived ones. */
