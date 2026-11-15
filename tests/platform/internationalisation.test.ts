@@ -9,6 +9,7 @@ import type { Locale_id } from "@src/localisation/locale";
 import { UI_strings_deutsch } from "@src/localisation/UI_strings_deutsch";
 import { UI_strings_english } from "@src/localisation/UI_strings_english";
 import { UI_strings_espanol } from "@src/localisation/UI_strings_espanol";
+import { UI_strings_italiano } from "@src/localisation/UI_strings_italiano";
 import { render_conversation_opening } from "@src/otis/conversation_opening";
 import { registered_conversation_turn, start_conversation_turn } from "@src/otis/conversation_turn";
 import { find_intent_by_id, type Available_intent } from "@src/otis/otis_prose_layers";
@@ -60,6 +61,7 @@ const catalog_of: Record<Locale_id, UI_strings> = {
   english: UI_strings_english,
   deutsch: UI_strings_deutsch,
   espanol: UI_strings_espanol,
+  italiano: UI_strings_italiano,
 };
 
 const all_locale_ids = Object.keys(catalog_of) as Locale_id[];
@@ -90,7 +92,12 @@ function locale_id_of_catalog(catalog: UI_strings): Locale_id | undefined {
 }
 
 function by_locale<Value>(make_value: (locale_id: Locale_id) => Value): Record<Locale_id, Value> {
-  return { english: make_value("english"), deutsch: make_value("deutsch"), espanol: make_value("espanol") };
+  return {
+    english: make_value("english"),
+    deutsch: make_value("deutsch"),
+    espanol: make_value("espanol"),
+    italiano: make_value("italiano"),
+  };
 }
 
 function reply_message(reply_text: string): Message {

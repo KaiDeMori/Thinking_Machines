@@ -6,6 +6,7 @@ const language_tags: Record<Locale_id, string> = {
   english: "en",
   deutsch: "de",
   espanol: "es",
+  italiano: "it",
 };
 
 export function language_tag_for_locale(locale_id: Locale_id): string {
