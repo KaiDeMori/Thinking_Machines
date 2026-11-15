@@ -32,20 +32,20 @@ The language is the first choice of a fresh browser, since each page after it is
 
 ## Grammatical gender
 
-Otis has no gender, which the English catalog states with "it", and the interface does not know the person's.
+A catalog holds each text once, and that one text serves each visual representation of Otis and each person.
+The English catalog calls Otis "it".
 Spanish and Italian mark gender on participles and adjectives, German on pronouns and on nouns for a person.
-The German, Spanish and Italian catalogs keep Otis and the person out of those forms:
+The German, Spanish and Italian catalogs speak of Otis and to the person in forms that each gender shares:
 
-- a verb in the present tense in place of a participle: "Otis ti siede accanto"
-- a noun in place of an adjective: "mi curiosidad es sincera", "la mia curiosità è sincera"
-- the name in place of a possessive pronoun: "Otis' Beschreibung von dir"
-- an idiom without a gendered form: "para sus adentros", "tra sé e sé"
-- a sentence that needs no adjective for the person: "Es mi primera vez aquí", "Vuoi davvero leggerlo?"
-- agreement with a thing in place of Otis: "Hay otra pestaña abierta con Otis"
-- a description that leaves out the word that would need agreement: "Otis, a tu lado, mira a lo lejos mientras piensa."
+- a verb in the present tense: "Otis ti siede accanto"
+- a quality as a noun: "mi curiosidad es sincera", "la mia curiosità è sincera"
+- the name as the possessor: "Otis' Beschreibung von dir"
+- an idiom with one form: "para sus adentros", "tra sé e sé"
+- a sentence about the occasion or the wish: "Es mi primera vez aquí", "Vuoi davvero leggerlo?"
+- agreement with a thing: "Hay otra pestaña abierta con Otis"
+- an adverbial of place: "Otis, a tu lado, mira a lo lejos mientras piensa."
 
-A wording that sounds slightly unusual is accepted where it avoids a gendered form.
-A paired form such as "Programmierer/-in" is not used, since it is hard to read.
+A form that each gender shares ranks above the most usual wording.
 
 ## Locale notes
 
