@@ -4,6 +4,7 @@ import {
   otis_model,
   otis_model_max_tokens,
   otis_thinking_display,
+  stored_only_otis_model_ids,
   type Online_model_id,
 } from "@src/anthropic/anthropic_models";
 import { build_call_model_request, call_model, type Call_model_options } from "@src/anthropic/call_model";
@@ -84,4 +85,15 @@ describe("Models", () => {
       });
     },
   );
+
+  test("A conversation with a stored-only model runs on that model, not on the stored default", async () => {
+    const [stored_only_model] = stored_only_otis_model_ids;
+    if (stored_only_model === undefined) throw new Error("no stored-only model to test with");
+    // The stored default differs from the conversation's model.
+    write_default_otis_model(otis_model);
+    const conversation_id = next_conversation_id();
+    await store_conversation(conversation_id, "discuss", stored_only_model);
+    await converse({ conversation_id });
+    expect(sent_message_body().model).toBe(stored_only_model);
+  });
 });

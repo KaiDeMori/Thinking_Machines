@@ -25,6 +25,7 @@ import {
 } from "@src/storage/indexed_db";
 import { install_native_fetch_pair_upgrade_handler } from "@src/storage/native_fetch_pair_upgrade";
 import { Storage_failure } from "@src/storage/seam/storage_failure";
+import { install_stored_default_model_upgrade_handler } from "@src/storage/stored_default_model_upgrade";
 import { otis_model_storage_key } from "@src/storage/technical_config_storage";
 
 import { reset_storage_around_every_test, sample_opening, sample_timestamp, sample_usage_record } from "./helpers";
@@ -103,6 +104,7 @@ async function plant_records(store_name: string, records: readonly unknown[]): P
 
 function run_update(): Promise<unknown> {
   install_native_fetch_pair_upgrade_handler();
+  install_stored_default_model_upgrade_handler();
   const opened_version = database_version_of_this_build();
   return new Promise((resolve) => {
     const open_request = indexedDB.open(personal_data_database_name, opened_version);
@@ -178,6 +180,7 @@ async function observe_the_update_from_version_1(): Promise<unknown> {
     without_settings: stored_conversation(state, conversations_store_name, conversation_without_settings.conversation_id),
     with_settings: stored_conversation(state, conversations_store_name, conversation_with_settings.conversation_id),
     usage_record_ledger: window.localStorage.getItem(usage_record_ledger_storage_key),
+    stored_default: window.localStorage.getItem(otis_model_storage_key),
   };
 }
 
@@ -242,17 +245,19 @@ async function observe_the_restore_of_an_archive_without_a_database_version(): P
     outcome,
     settings: conversation?.settings,
     usage_record_ledger: window.localStorage.getItem(usage_record_ledger_storage_key),
+    stored_default: window.localStorage.getItem(otis_model_storage_key),
   };
 }
 
 describe("The database version", () => {
-  test("The update from database version 1 creates the missing stores, backfills the settings, and removes the usage record ledger", async () => {
+  test("The update from database version 1 creates the missing stores, backfills the settings, deletes the usage record ledger, and changes a stored default of claude-fable-5-1 to claude-fable-5-2", async () => {
     expect(await observe_the_update_from_version_1()).toEqual({
       failure: null,
       missing_stores_created: true,
       without_settings: { ...conversation_without_settings, settings: { model: "claude-fable-5-1" } },
       with_settings: conversation_with_settings,
       usage_record_ledger: null,
+      stored_default: "claude-fable-5-2",
     });
   });
 
@@ -270,11 +275,12 @@ describe("The database version", () => {
     });
   });
 
-  test("A restore brings an archive without a database version into the shape of this build", async () => {
+  test("A restore brings an archive without a database version into the shape of this build and changes its stored default of claude-fable-5-1 to claude-fable-5-2", async () => {
     expect(await observe_the_restore_of_an_archive_without_a_database_version()).toEqual({
       outcome: "restored",
       settings: { model: "claude-fable-5-1" },
       usage_record_ledger: null,
+      stored_default: "claude-fable-5-2",
     });
   });
 });
