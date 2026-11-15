@@ -343,32 +343,41 @@ describe("Flow streaming — a tools concern", () => {
 });
 
 describe("The manual", () => {
-  test("The text Otis reads has one chapter more, after the file's own: the names of the pagemark glyphs, written from `pagemark_glyph_ids`, and the number of their colours. The calm tools and the flow stream take the manual with that chapter as well", async () => {
-    const file_text = otis_manual_file.trimEnd();
-    const text_Otis_reads = evaluate_read_otis_manual().text;
-    const text_of_the_tool_in_German = evaluate_read_otis_manual_for_locale("deutsch").text;
-    const flow = await self_flow("manual", null, { conversation_so_far: [] });
+  test("The text Otis reads has two chapters more, after the file's own. The first holds the names of the pagemark glyphs, written from `pagemark_glyph_ids`, and the number of their colours. The second holds the address the app was loaded from, read from the browser when Otis reads the manual. The calm tools and the flow stream take the manual with both chapters as well", async () => {
+    window.history.replaceState(null, "", "/Otis_Dio/?page=3#top");
+    try {
+      const file_text = otis_manual_file.trimEnd();
+      const text_Otis_reads = evaluate_read_otis_manual().text;
+      const text_of_the_tool_in_German = evaluate_read_otis_manual_for_locale("deutsch").text;
+      const flow = await self_flow("manual", null, { conversation_so_far: [] });
 
-    expect({
-      the_file_comes_first: text_Otis_reads.startsWith(`${file_text}\n\n`),
-      lines_after_the_file: text_Otis_reads.slice(file_text.length).trim().split("\n"),
-      the_tool_in_English_returns_that_text: evaluate_read_otis_manual_for_locale("english").text === text_Otis_reads,
-      the_label_table_follows_the_chapter: text_of_the_tool_in_German.startsWith(`${text_Otis_reads.trimEnd()}\n\n`),
-      the_flow_stream_takes_that_text: flow.text.startsWith(`${text_Otis_reads.trimEnd()}\n\n`),
-    }).toEqual({
-      the_file_comes_first: true,
-      lines_after_the_file: [
-        "## Pagemark glyphs",
-        "",
-        "The interface shows each glyph as a picture only. The names below are for talking about the glyphs:",
-        "",
-        ...pagemark_glyph_ids.map((glyph_id) => `- ${glyph_id}`),
-        "",
-        `Each glyph comes in ${pagemark_colour_ids.length} colours.`,
-      ],
-      the_tool_in_English_returns_that_text: true,
-      the_label_table_follows_the_chapter: true,
-      the_flow_stream_takes_that_text: true,
-    });
+      expect({
+        the_file_comes_first: text_Otis_reads.startsWith(`${file_text}\n\n`),
+        lines_after_the_file: text_Otis_reads.slice(file_text.length).trim().split("\n"),
+        the_tool_in_English_returns_that_text: evaluate_read_otis_manual_for_locale("english").text === text_Otis_reads,
+        the_label_table_follows_the_chapters: text_of_the_tool_in_German.startsWith(`${text_Otis_reads.trimEnd()}\n\n`),
+        the_flow_stream_takes_that_text: flow.text.startsWith(`${text_Otis_reads.trimEnd()}\n\n`),
+      }).toEqual({
+        the_file_comes_first: true,
+        lines_after_the_file: [
+          "## Pagemark glyphs",
+          "",
+          "The interface shows each glyph as a picture only. The names below are for talking about the glyphs:",
+          "",
+          ...pagemark_glyph_ids.map((glyph_id) => `- ${glyph_id}`),
+          "",
+          `Each glyph comes in ${pagemark_colour_ids.length} colours.`,
+          "",
+          "## This installation",
+          "",
+          `This Otis was loaded from ${window.location.origin}/Otis_Dio/.`,
+        ],
+        the_tool_in_English_returns_that_text: true,
+        the_label_table_follows_the_chapters: true,
+        the_flow_stream_takes_that_text: true,
+      });
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
   });
 });

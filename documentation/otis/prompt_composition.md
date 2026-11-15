@@ -24,6 +24,7 @@ The meeting carries fewer tool bundles than a conversation turn: a new person ha
 
 `documentation/Otis_Manual.md` is both the page the person opens, rendered at build into `Otis_Manual.html`, and the text Otis reads through `read_otis_manual`.
 So the person and Otis read one file.
-The text Otis reads has one chapter more, after the file's own: the names of the pagemark glyphs, written from `pagemark_glyph_ids`, and the number of their colours.
-The interface shows a glyph as a picture only, so the names are for Otis.
-The calm tools and the flow stream take the manual with that chapter as well.
+The text Otis reads has two chapters more, after the file's own.
+The first holds the names of the pagemark glyphs, written from `pagemark_glyph_ids`, and the number of their colours; the interface shows a glyph as a picture only, so the names are for Otis.
+The second holds the address the app was loaded from, read from the browser when Otis reads the manual, so each installation states its own.
+The calm tools and the flow stream take the manual with both chapters as well.

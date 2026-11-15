@@ -35,10 +35,21 @@ function pagemark_glyphs_chapter(): string {
   ].join("\n");
 }
 
+function address_this_app_was_loaded_from(): string {
+  return `${location.origin}${location.pathname}`;
+}
+
+function this_installation_chapter(): string {
+  return ["## This installation", "", `This Otis was loaded from ${address_this_app_was_loaded_from()}.`].join("\n");
+}
+
 export function evaluate_read_otis_manual(): Text_tool_result {
   const file_text = otis_manual_markdown.trimEnd();
   if (file_text === "") return { text: "", is_error: false };
-  return { text: `${file_text}\n\n${pagemark_glyphs_chapter()}\n`, is_error: false };
+  return {
+    text: `${file_text}\n\n${pagemark_glyphs_chapter()}\n\n${this_installation_chapter()}\n`,
+    is_error: false,
+  };
 }
 
 function on_one_line(text: string): string {
