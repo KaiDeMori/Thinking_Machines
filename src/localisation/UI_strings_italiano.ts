@@ -306,7 +306,7 @@ export const UI_strings_italiano = {
     storage_change: "Modifiche minori.",
     release_words: "Stiamo solo migliorando Otis.",
     backup_first:
-      "Prima che cambi qualcosa, Otis crea un backup di tutto ciò che salva qui e lo consegna al tuo " +
+      "Prima che cambi qualcosa, l'app crea un backup di tutto ciò che è salvato qui e lo consegna al tuo " +
       "browser come download.",
     now: "Ora",
     release_dialog_close: "Continua",
