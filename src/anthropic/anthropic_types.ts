@@ -31,7 +31,7 @@ export type Thinking_block_binding = {
 export type Thinking_config_param = Anthropic.Beta.BetaThinkingConfigParam & {
   block_binding?: Thinking_block_binding;
 };
-// The non-streaming variant — this app never streams.
+// The parameters without `stream`: the seam streams through messages.stream, which sets it itself.
 export type Message_create_params = Omit<Anthropic.Beta.MessageCreateParamsNonStreaming, "thinking"> & {
   thinking?: Thinking_config_param;
 };

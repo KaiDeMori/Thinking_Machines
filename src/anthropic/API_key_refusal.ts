@@ -4,6 +4,7 @@ import { current_UI_strings } from "../localisation/current_UI_strings";
 import { read_stored_api_key } from "../storage/technical_config_storage";
 import { anthropic_is_reachable } from "./anthropic_reachability";
 import { remove_confirmed_invalid_API_key } from "./confirmed_invalid_API_key";
+import { is_stream_error_event } from "./model_response_outcome";
 
 let API_key_refusal_handler: (() => void) | null = null;
 let refused_API_key: string | null = null;
@@ -19,6 +20,7 @@ export function stored_API_key_refused(): boolean {
 /** Keeps the API key, since an answer Otis cannot read confirms nothing. */
 export async function announce_hidden_API_key_refusal(API_key: string, caught_error: unknown): Promise<boolean> {
   if (caught_error instanceof Anthropic.APIError && caught_error.status !== undefined) return false;
+  if (is_stream_error_event(caught_error)) return false;
   if (refused_API_key === API_key || !(await anthropic_is_reachable())) return false;
   refused_API_key = API_key;
   window.alert(current_UI_strings().technical_config.API_key_refused_alert);

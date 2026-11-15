@@ -43,7 +43,12 @@ vi.mock("@anthropic-ai/sdk", async (import_original) => {
     constructor(options: ConstructorParameters<typeof original.default>[0]) {
       super(options);
       Object.assign(this, {
-        beta: { messages: { create: network_stub.create_message } },
+        beta: {
+          messages: {
+            create: network_stub.create_message,
+            stream: (request: unknown) => ({ finalMessage: () => network_stub.create_message(request) }),
+          },
+        },
       });
     }
   }

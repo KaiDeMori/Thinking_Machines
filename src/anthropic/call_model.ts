@@ -1,6 +1,7 @@
 import {
   create_anthropic_client,
   describe_request_failure,
+  stream_final_message,
 } from "./anthropic_client_seam";
 import { remove_confirmed_invalid_API_key } from "./confirmed_invalid_API_key";
 import {
@@ -93,7 +94,7 @@ export async function call_model(
   const request = build_call_model_request(options);
   log_model_request({ round: 0, request });
   try {
-    const message = await anthropic_client.beta.messages.create(request);
+    const message = await stream_final_message(anthropic_client, request);
     log_model_response({ round: 0, message });
     await record_model_usage(message, { purpose: "call_model", ...usage_context, round: 0 });
     log_web_tool_hits(message);

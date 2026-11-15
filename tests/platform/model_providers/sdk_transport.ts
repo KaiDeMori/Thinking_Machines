@@ -17,6 +17,50 @@ export const sdk_transport = {
 
 type Sdk_module = typeof import("@anthropic-ai/sdk");
 
+interface Scripted_message {
+  content: unknown[];
+  stop_reason: unknown;
+  stop_sequence: unknown;
+  stop_details?: unknown;
+  container?: unknown;
+  context_management?: unknown;
+  usage?: unknown;
+}
+
+function is_streamed(body: unknown): boolean {
+  return typeof body === "object" && body !== null && (body as { stream?: unknown }).stream === true;
+}
+
+/** A streamed request reads server-sent events: a scripted JSON message becomes the events that build it, each block whole. Any other answer passes unchanged. */
+export async function as_streamed_answer(response: Response): Promise<Response> {
+  if (!response.ok || !(response.headers.get("content-type") ?? "").startsWith("application/json")) return response;
+  const message = (await response.json()) as Scripted_message;
+  const events: [string, unknown][] = [
+    ["message_start", { type: "message_start", message: { ...message, content: [], stop_reason: null, stop_sequence: null } }],
+    ...message.content.flatMap((content_block, index): [string, unknown][] => [
+      ["content_block_start", { type: "content_block_start", index, content_block }],
+      ["content_block_stop", { type: "content_block_stop", index }],
+    ]),
+    [
+      "message_delta",
+      {
+        type: "message_delta",
+        delta: {
+          stop_reason: message.stop_reason,
+          stop_sequence: message.stop_sequence,
+          stop_details: message.stop_details ?? null,
+          container: message.container ?? null,
+        },
+        usage: message.usage,
+        context_management: message.context_management ?? null,
+      },
+    ],
+    ["message_stop", { type: "message_stop" }],
+  ];
+  const body = events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join("");
+  return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
+}
+
 // The real SDK stays in place, so URLs, headers, bodies and error classes are the SDK's own. Only the transport is replaced, and retries are off so a scripted failure resolves at once.
 export function with_test_transport(original: Sdk_module): Sdk_module {
   const Original_client = original.default;
@@ -34,7 +78,8 @@ export function with_test_transport(original: Sdk_module): Sdk_module {
       sdk_transport.unscripted_urls.push(url);
       throw new Error(`no scripted answer for ${url}`);
     }
-    return answer(request);
+    const response = await answer(request);
+    return is_streamed(request.body) ? as_streamed_answer(response) : response;
   }
   class Client_with_test_transport extends Original_client {
     constructor(options?: ConstructorParameters<typeof Original_client>[0]) {

@@ -27,6 +27,7 @@ import {
 import {
   classify_model_response,
   classify_request_failure,
+  is_stream_error_event,
   type Request_failure_outcome,
 } from "./model_response_outcome";
 import { log_model_error, log_model_request, log_model_response } from "../diagnostics/file_log";
@@ -40,6 +41,11 @@ export function create_anthropic_client(api_key: string): Anthropic {
     apiKey: api_key,
     dangerouslyAllowBrowser: true,
   });
+}
+
+/** A request's complete message, as a create call answers it. The request streams underneath, since the SDK refuses a request without streaming whose max_tokens could outlast its timeout. */
+export function stream_final_message(anthropic_client: Anthropic, request: Message_create_params): Promise<Message> {
+  return anthropic_client.beta.messages.stream(request).finalMessage();
 }
 
 export async function verify_api_key_connection(
@@ -164,7 +170,7 @@ export async function request_otis_reply(
   const anthropic_client = create_anthropic_client(api_key);
   log_model_request({ round: 0, request });
   try {
-    const message = await anthropic_client.beta.messages.create(request);
+    const message = await stream_final_message(anthropic_client, request);
     log_model_response({ round: 0, message });
     await record_model_usage(message, { purpose: "single_shot", ...usage_context, round: 0 });
     log_web_tool_hits(message);
@@ -345,7 +351,7 @@ export async function run_otis_tool_turn(
       log_model_request({ round, request, incremental: true });
     }
     try {
-      const message: Message = await anthropic_client.beta.messages.create({
+      const message: Message = await stream_final_message(anthropic_client, {
         ...request,
         messages,
         ...(container_id === undefined ? {} : { container: container_id }),
@@ -432,6 +438,9 @@ export function last_own_sampling_usage(usage: Usage) {
 }
 
 export function describe_request_failure(caught_error: unknown): string {
+  if (is_stream_error_event(caught_error)) {
+    return `The response stream ended with ${caught_error.type}: ${caught_error.message}`;
+  }
   const interpreted = interpret_connection_failure(describe_caught_error(caught_error));
   if (interpreted.status === "request_failed") return interpreted.detail;
   return "Anthropic rejected the stored API key (HTTP 401). Re-check it on the configuration page.";

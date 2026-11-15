@@ -52,20 +52,18 @@ const sdk_transport = vi.hoisted(() => ({
 // The real SDK stays in place, so URLs, headers, bodies and error classes are the SDK's own. Only the transport is replaced, and retries are off, so every request the code makes shows once.
 vi.mock("@anthropic-ai/sdk", async (import_original) => {
   const original = await import_original<typeof import("@anthropic-ai/sdk")>();
+  const { as_streamed_answer } = await import("../platform/model_providers/sdk_transport");
   const Original_client = original.default;
   async function test_fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    sdk_transport.requests.push({
-      url,
-      headers: new Headers(init?.headers),
-      body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
-    });
+    const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+    sdk_transport.requests.push({ url, headers: new Headers(init?.headers), body });
     const answer = sdk_transport.answers.shift();
     if (!answer) {
       sdk_transport.unscripted_urls.push(url);
       throw new Error(`no scripted answer for ${url}`);
     }
-    return answer();
+    return body?.stream === true ? as_streamed_answer(answer()) : answer();
   }
   class Client_with_test_transport extends Original_client {
     constructor(options?: ConstructorParameters<typeof Original_client>[0]) {

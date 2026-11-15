@@ -37,7 +37,14 @@ vi.mock("@src/anthropic/anthropic_client_seam", async (import_original) => {
   const original = await import_original<typeof import("@src/anthropic/anthropic_client_seam")>();
   return {
     ...original,
-    create_anthropic_client: () => ({ beta: { messages: { create: model_fakes.create_message } } }),
+    create_anthropic_client: () => ({
+      beta: {
+        messages: {
+          create: model_fakes.create_message,
+          stream: (request: unknown) => ({ finalMessage: () => model_fakes.create_message(request) }),
+        },
+      },
+    }),
     run_otis_tool_turn: model_fakes.run_tool_turn,
   };
 });

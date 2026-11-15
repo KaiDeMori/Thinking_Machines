@@ -22,13 +22,12 @@ export const otis_model: Online_model_id = "claude-opus-5-5";
 export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5-20251001";
 
 /**
- * The output cap for every call on otis_model. Under adaptive thinking, max_tokens bounds the
- * thinking and the reply text together, so the cap is sized for the highest selectable effort
- * rather than for the text alone — a cap is a ceiling, never a spend, so the headroom costs
- * nothing, while a cap hit discards a paid reply. Kept under the SDK's non-streaming ceiling,
- * above which a create call throws before it is sent.
+ * The output cap for every call on otis_model: the most every Otis model generates in one request.
+ * Under adaptive thinking, max_tokens bounds the thinking and the reply together, and a cap hit discards a paid reply.
+ * The cap costs nothing: max_tokens does not count toward the output rate limit, and a reply that reaches the context window ends with model_context_window_exceeded.
+ * The seam streams every request (stream_final_message), so the SDK's ceiling for requests without streaming does not apply.
  */
-export const otis_model_max_tokens = 16_000;
+export const otis_model_max_tokens = 128_000;
 
 /**
  * Every model the Otis-model dropdowns offer, the model control of a conversation without turns and the Model section, written out by hand since a union has no runtime form.

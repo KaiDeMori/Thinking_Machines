@@ -55,9 +55,25 @@ export type Request_failure_outcome =
 // The outcome classify_model_response answers for the stop reason model_context_window_exceeded. A request the server refuses for its length resolves to the same outcome, so it carries no payload here either.
 type Context_exhausted_outcome = Extract<Model_response_outcome, { status: "context_exhausted" }>;
 
+// An error event of a stream arrives after the stream's HTTP 200, so its APIError carries the event's error type and no status. A CORS-hidden refusal carries neither.
+export function is_stream_error_event(
+  caught_error: unknown,
+): caught_error is InstanceType<typeof Anthropic.APIError> & { type: Anthropic.ErrorType } {
+  return caught_error instanceof Anthropic.APIError && caught_error.status === undefined && caught_error.type != null;
+}
+
 export function classify_request_failure(
   caught_error: unknown,
 ): Request_failure_outcome | Context_exhausted_outcome {
+  if (is_stream_error_event(caught_error)) {
+    const { message, type: error_type, requestID: request_id } = caught_error;
+    return {
+      status: classify_error_type(error_type),
+      message,
+      error_type,
+      ...(request_id ? { request_id } : {}),
+    };
+  }
   if (!(caught_error instanceof Anthropic.APIError) || caught_error.status == null) {
     return {
       status: "request_unreachable",
@@ -95,4 +111,25 @@ function classify_http_status(
   if (http_status === 429 || http_status === 500 || http_status === 529) return "provider_transient";
   if (http_status === 400 || http_status === 404 || http_status === 413) return "request_invalid";
   return http_status >= 500 ? "provider_transient" : "request_invalid";
+}
+
+// Classified as classify_http_status classifies the HTTP status each error type answers with outside a stream. An error type this build does not know arrives after the request was accepted, so it counts as the provider's.
+function classify_error_type(
+  error_type: Anthropic.ErrorType,
+): "access_rejected" | "provider_transient" | "request_invalid" {
+  switch (error_type) {
+    case "authentication_error":
+    case "permission_error":
+      return "access_rejected";
+    case "invalid_request_error":
+    case "not_found_error":
+    case "billing_error":
+      return "request_invalid";
+    case "rate_limit_error":
+    case "timeout_error":
+    case "overloaded_error":
+    case "api_error":
+    default:
+      return "provider_transient";
+  }
 }

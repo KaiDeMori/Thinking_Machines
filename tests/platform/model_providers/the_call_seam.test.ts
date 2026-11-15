@@ -3,7 +3,13 @@ import "fake-indexeddb/auto";
 import { type Mock } from "vitest";
 
 import type { Navigate } from "@src/app_router";
-import { drive_tool_loop, type Message_creator, type Tool_dispatch } from "@src/anthropic/anthropic_client_seam";
+import {
+  drive_tool_loop,
+  run_otis_tool_turn,
+  type Message_creator,
+  type Tool_dispatch,
+} from "@src/anthropic/anthropic_client_seam";
+import { otis_model, otis_model_max_tokens } from "@src/anthropic/anthropic_models";
 import type { Message, Message_param, Tool_use_block } from "@src/anthropic/anthropic_types";
 import { render_meet_otis_step } from "@src/pages/onboarding/meet_otis_step";
 import { read_conversation_by_id, type Stored_turn } from "@src/storage/conversation_store";
@@ -152,6 +158,16 @@ async function send_meet_otis_message(
 
 const web_search_use_block = { type: "server_tool_use", id: "srvtoolu_1", name: "web_search", input: { query: "something" } };
 
+function answer_error_event(error_type: string): Scripted_answer {
+  const message_start = { type: "message_start", message: { ...message_of(), content: [], stop_reason: null } };
+  const error = { type: "error", error: { type: error_type, message: "An error during the stream." } };
+  return () =>
+    new Response(
+      `event: message_start\ndata: ${JSON.stringify(message_start)}\n\nevent: error\ndata: ${JSON.stringify(error)}\n\n`,
+      { status: 200, headers: { "content-type": "text/event-stream" } },
+    );
+}
+
 describe("The call seam", () => {
   test("The tool loop runs the `tool_use` blocks one at a time", async () => {
     const events: string[] = [];
@@ -187,6 +203,26 @@ describe("The call seam", () => {
       creator_calls: 10,
       outcome: { status: "tool_rounds_exhausted", round_limit: 10 },
     });
+  });
+
+  test("An error event during the stream resolves by its error type and raises no API key alert", async () => {
+    const alert_spy = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    // The reachability probe succeeds, so only the error type prevents the alert.
+    vi.stubGlobal("fetch", async () => new Response(null));
+    queue_answers(answer_error_event("overloaded_error"));
+    try {
+      const outcome = await run_otis_tool_turn(
+        person_API_key,
+        { model: otis_model, max_tokens: otis_model_max_tokens, messages: [{ role: "user", content: "A question." }] },
+        unexpected_dispatch,
+      );
+      expect({ outcome, alerts: alert_spy.mock.calls.length }).toMatchObject({
+        outcome: { status: "provider_transient", error_type: "overloaded_error" },
+        alerts: 0,
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
