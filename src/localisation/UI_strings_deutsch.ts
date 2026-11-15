@@ -98,7 +98,7 @@ export const UI_strings_deutsch = {
   },
   what_otis_keeps: {
     page_heading: "Was Otis aufbewahrt",
-    explanation: "Otis bewahrt zwei Dinge über dich auf: das Notizbuch, eine Sammlung benannter Seiten, und die Personeninformation, seine Beschreibung von dir.",
+    explanation: "Otis bewahrt zwei Dinge über dich auf: das Notizbuch, eine Sammlung benannter Seiten, und die Personeninformation, Otis' Beschreibung von dir.",
     notebook_empty: "Das Notizbuch ist leer.",
     notebook_page_empty: "Diese Seite ist leer.",
     person_information_header: "Was Otis von dir hält",
@@ -347,7 +347,7 @@ export const UI_strings_deutsch = {
         "Und du — wer bist du?",
       ],
       sit_down_message: "(Ich setze mich auf den Stein neben dich.)",
-      waiting_for_otis_line: "Otis sammelt seine Gedanken…",
+      waiting_for_otis_line: "Otis denkt nach…",
       rather_not_say_button: "Das möchte ich im Moment lieber nicht sagen.",
       scene_alt: "Otis sitzt neben dir und nimmt beim ersten Kennenlernen wahr, wer du bist.",
     },
