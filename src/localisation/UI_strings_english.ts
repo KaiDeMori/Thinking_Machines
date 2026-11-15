@@ -296,9 +296,9 @@ export const UI_strings_english = {
     page: (page) => `page ${page}`,
   },
   update_notice: {
-    page_heading: "Otis Update",
+    page_heading: "Fable 5.2 support!",
     storage_change: "Minor changes.",
-    release_words: "Just making Otis better.",
+    release_words: "Fable 5.2 replaces Fable 5.1 for new conversations.",
     backup_first:
       "Before anything changes, the app makes a backup of everything stored here and hands it to your browser as a download.",
     now: "Now",

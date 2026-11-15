@@ -301,9 +301,10 @@ export const UI_strings_espanol = {
     page: (page) => `página ${page}`,
   },
   update_notice: {
-    page_heading: "Actualización de Otis",
+    page_heading: "¡Compatibilidad con Fable 5.2!",
     storage_change: "Cambios menores.",
-    release_words: "Solo estamos mejorando Otis.",
+    release_words:
+      "Fable 5.2 sustituye a Fable 5.1 en las conversaciones nuevas. ",
     backup_first:
       "Antes de que cambie nada, la aplicación crea una copia de seguridad de todo lo que se guarda aquí y " +
       "se la entrega a tu navegador como descarga.",
