@@ -33,7 +33,6 @@ The language is the first choice of a fresh browser, since each page after it is
 ## Grammatical gender
 
 A catalog holds each text once, and that one text serves each visual representation of Otis and each person.
-The English catalog calls Otis "it".
 A text speaks of Otis and to the person in a form that each gender shares.
 Such a form ranks above the most usual wording.
 
