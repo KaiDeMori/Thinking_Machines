@@ -34,26 +34,13 @@ The language is the first choice of a fresh browser, since each page after it is
 
 A catalog holds each text once, and that one text serves each visual representation of Otis and each person.
 The English catalog calls Otis "it".
-Spanish and Italian mark gender on participles and adjectives, German on pronouns and on nouns for a person.
-The German, Spanish and Italian catalogs speak of Otis and to the person in forms that each gender shares:
-
-- a verb in the present tense: "Otis ti siede accanto"
-- a quality as a noun: "mi curiosidad es sincera", "la mia curiosità è sincera"
-- the name as the possessor: "Otis' Beschreibung von dir"
-- an idiom with one form: "para sus adentros", "tra sé e sé"
-- a sentence about the occasion or the wish: "Es mi primera vez aquí", "Vuoi davvero leggerlo?"
-- agreement with a thing: "Hay otra pestaña abierta con Otis"
-- an adverbial of place: "Otis, a tu lado, mira a lo lejos mientras piensa."
-
-A form that each gender shares ranks above the most usual wording.
+A text speaks of Otis and to the person in a form that each gender shares.
+Such a form ranks above the most usual wording.
 
 ## Locale notes
 
 The English catalog is the reference the other catalogs are written from.
 The German catalog uses the internationally common technical term, "Backup", "API-Key", "Diagnose-Log", rather than a coinage, since readers with any technical background find the coinages confusing; "wiederherstellen", "Farbschema" and "Startseite" are the exceptions where the English word does not work in a German sentence.
-The Italian catalog has "backup" and "log" as Italian itself does, and "chiave API" for the API key.
-"Pagemark" is the app's own word in each catalog, a noun like "Backup" in German; Italian leaves a loanword unchanged in the plural, so the Italian catalog has "Pagemark" where the English has "Pagemarks".
-The vocabulary of the conversation history is one set of words per language, in the library, the dialog and the statement sentences alike: "Bibliothek", "Konversation", "Regal", "noch kein Regal", "einsortieren"; "biblioteca", "conversación", "estante", "sin estante todavía", "colocar en estante"; "biblioteca", "conversazione", "scaffale", "ancora senza scaffale", "collocare sullo scaffale".
+"Pagemark" is the app's own word in each catalog, a noun like "Backup" in German.
+The vocabulary of the conversation history is one set of words per language, in the library, the dialog and the statement sentences alike: "Bibliothek", "Konversation", "Regal", "noch kein Regal", "einsortieren"; "biblioteca", "conversación", "estante", "sin estante todavía", "colocar en estante".
 The Spanish catalog is peninsular, with the informal "tú" as the German has "du"; quoted titles take guillemets.
-The Italian catalog has the informal "tu" and the guillemets as well; its buttons are in the imperative, "Chiudi", "Invia", as Italian software has them.
-The Italian restore question has "del giorno" before the date, since the article before a bare day number changes with the number, "dell'8" beside "del 9".
