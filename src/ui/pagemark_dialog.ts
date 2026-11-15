@@ -8,7 +8,6 @@ export interface Pagemark_choice {
 
 export interface Pagemark_dialog_text {
   heading: string;
-  look_title: (look: Pagemark_look) => string;
   label_placeholder: string;
 }
 
@@ -39,7 +38,6 @@ export function build_pagemark_dialog_card(
     const button = document.createElement("button");
     button.type = "button";
     button.className = "pagemark-dialog__choice";
-    button.title = text.look_title(look);
     button.append(render_pagemark(look));
     button.addEventListener("click", () => {
       select(index);

@@ -121,7 +121,6 @@ pagemark_row.append(large_pagemarks);
 // The pagemark dialog: its card in the page flow, settling into the line beside it, and the modal from a button.
 const pagemark_text: Pagemark_dialog_text = {
   heading: "Pagemark this page",
-  look_title: (look) => `${look.colour} ${look.glyph}`,
   label_placeholder: "A label, or Enter for none",
 };
 const pagemark_dialog_row = section("Pagemark dialog");

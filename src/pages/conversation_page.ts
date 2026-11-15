@@ -277,7 +277,6 @@ async function initialize_conversation_page(
     } else {
       const choice = await open_pagemark_dialog({
         heading: text.pagemark_dialog.heading,
-        look_title: (look) => text.pagemark_dialog.look_title(look.glyph, look.colour),
         label_placeholder: text.pagemark_dialog.label_placeholder,
       });
       if (!choice) return;

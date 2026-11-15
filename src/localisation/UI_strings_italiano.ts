@@ -292,8 +292,6 @@ export const UI_strings_italiano = {
   },
   pagemark_dialog: {
     heading: "Metti un pagemark",
-    look_title: (glyph, colour) =>
-      `${{ star: "stella", heart: "cuore", bulb: "lampadina" }[glyph]}, ${{ yellow: "giallo", blue: "blu", rose: "rosa" }[colour]}`,
     label_placeholder: "Un'etichetta, o Invio per nessuna",
   },
   pagemark_tab: {
