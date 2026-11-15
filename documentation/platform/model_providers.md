@@ -8,6 +8,7 @@ The decisions that span several files.
 The first defaults are hand-edited constants, the same in every build; which models they are is decided by real-world testing and is out of scope here.
 The default conversation settings, the model and the reasoning effort, are per install, validated on read and falling back to the constants, so a stale or hand-edited value never reaches a request.
 A conversation runs on its own model from its first turn on, and every request made inside it, the ruse generator's steps and the fetch request among them, runs on that model.
+A model that new conversations no longer offer can stay stored-only, so the conversations started on it keep running on it.
 The auxiliary model serves the side-calls and the taxonomy proposal and is never selectable.
 The model ids are typed as two tiers, the one that carries online tools and the one that does not, so a call that needs online tools cannot be handed a model without them.
 The connection test lists the account's models, fails when the default's or the auxiliary model is missing, and keeps the catalog for the session, so the model control shows names rather than ids.
@@ -16,7 +17,7 @@ The connection test lists the account's models, fails when the default's or the 
 
 One shared builder makes the thinking configuration for every call on the Otis model, and the display is stamped explicitly, so a change of the provider's default alters nothing here.
 The calls on the auxiliary model carry no thinking parameter.
-One output cap serves every call on the Otis model, sized for the highest selectable effort, since the cap bounds the thinking and the reply together: a cap is a ceiling and never a spend, while a cap hit discards a paid reply as truncated.
+One output cap serves every call on the Otis model, the most every Otis model generates in one request, since the cap bounds the thinking and the reply together: a cap is a ceiling and never a spend, while a cap hit discards a paid reply as truncated.
 Thinking blocks round-trip byte-identical because a transcript is replayed as one opaque array and never rebuilt block by block; a redacted block rides along the same way.
 On Fable a thinking block's signature is bound to the request prefix that produced it, so the app never rebuilds a message, and every replaying request asks the server to drop a stale block rather than fail, which the diagnostics log reports.
 
@@ -24,7 +25,7 @@ On Fable a thinking block's signature is bound to the request prefix that produc
 
 Every request goes through the SDK's beta namespace, and one module holds the SDK's surface, so a promotion out of beta is a one-file change.
 The tool loop runs the dispatches of a round one at a time, so tools that write the same store cannot race, and stops after a bounded number of rounds; a paused turn is re-called with no new message.
-The conversation turn does not stream: the reply waits behind the thinking time and Show me, so the rounds run inside the wait and only the final text is stored.
+Every request is sent as a stream, and the SDK accumulates its events into the complete message, since the SDK refuses a request without streaming whose output cap could outlast its timeout; the reply still waits behind the thinking time and Show me, so the rounds run inside the wait and only the final text is stored.
 A deterministic step, the ruse generator's audits, the taxonomy proposal, the fetch request, is one request and one response, and a non-final answer is that caller's own transient failure.
 
 ## Caching
@@ -37,7 +38,7 @@ Every response's usage is recorded verbatim, guarded so a failed record never to
 
 ## Response classification
 
-A reply is classified once by its stop reason and a thrown request once by its status, and each caller interprets the state for its own situation.
+A reply is classified once by its stop reason and a thrown request once by its status, or by its error type when the error arrives during the stream, and each caller interprets the state for its own situation.
 A refusal is deterministic, so it is never retried; a 400 that says the prompt is too long reads as the context exhausted, so the person reads the one notice for both.
 A refusal on Fable is decided by a classifier that reads the request before any output, tool descriptions included and weighed above the system text, so a new or changed tool description is probed before it goes into the code.
 
@@ -81,6 +82,7 @@ A 403 removes nothing, since a denied resource is not a wrong key.
 
 A request that fails without any HTTP status removes nothing.
 The browser may have hidden Anthropic's answer, and the page cannot tell that from a missing connection.
+An error event during a stream is the exception: it names its error type, so it counts as Anthropic's answer and sends no probe.
 
 After such a failure, the model catalog, a turn and `Test` send a request without the key.
 That request is sent in `no-cors` mode, which resolves on any answer:
@@ -100,7 +102,7 @@ A stored key is announced once per key and page load.
 ## Context window
 
 The whole conversation is replayed on every request, and nothing is ever summarised or cut: an overflow tells the person that the conversation has outgrown its window and a new one is the way forward.
-Each selectable model's window is a constant, and a turn stores the size of the request that produced its reply, so the next user message can carry the context window mark at half the window and at eighty percent, once each.
+Each Claude model's window is a constant, and a turn stores the size of the request that produced its reply, so the next user message can carry the context window mark at half the window and at eighty percent, once each.
 
 ## The speech provider
 

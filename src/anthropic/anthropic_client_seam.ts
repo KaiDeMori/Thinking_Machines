@@ -43,7 +43,7 @@ export function create_anthropic_client(api_key: string): Anthropic {
   });
 }
 
-/** A request's complete message, as a create call answers it. The request streams underneath, since the SDK refuses a request without streaming whose max_tokens could outlast its timeout. */
+/** A request's complete message, as a create call answers it. The request is sent as a stream, and the SDK accumulates its events into that message, since the SDK refuses a request without streaming whose max_tokens could outlast its timeout. */
 export function stream_final_message(anthropic_client: Anthropic, request: Message_create_params): Promise<Message> {
   return anthropic_client.beta.messages.stream(request).finalMessage();
 }

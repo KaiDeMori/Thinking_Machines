@@ -62,6 +62,10 @@ The values a conversation runs with, `Conversation_settings`, a required field o
 
 What a new conversation starts with, per install: the model and the reasoning effort, `Default_conversation_settings`. A new conversation copies the default's model into its own settings.
 
+## Stored-only model
+
+A model that new conversations no longer offer and that the conversations stored with it keep running on, `stored_only_otis_model_ids`.
+
 ## Intent
 
 One of the buttons on the conversation start page, `intent_id`. It sets the initial direction of a conversation; the topic drifts freely.

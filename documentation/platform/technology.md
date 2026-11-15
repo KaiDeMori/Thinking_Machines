@@ -7,7 +7,7 @@ The ground the app stands on: where it runs, how it is built and tested, and the
 The app runs in the browser alone; its server delivers the app's own files and nothing else.
 The hosted app's traffic goes from the browser to Anthropic through the SDK, and to OpenAI for the speech by plain fetch, each with the key the person brings; a key is stored in the browser and travels to its provider alone.
 What a reply embeds, an image, a sound, a video, is loaded by the browser from the address the reply names, and a link opens on the person's click.
-Whether a provider can be reached is learnt from the outcome of each request: no HTTP status means no connection, a 401 means the key is rejected.
+Whether a provider can be reached is learnt from the outcome of each request: neither an HTTP status nor an error type means no connection, a 401 means the key is rejected.
 
 ## Target platform
 
