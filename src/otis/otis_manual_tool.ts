@@ -40,7 +40,15 @@ function address_this_app_was_loaded_from(): string {
 }
 
 function this_installation_chapter(): string {
-  return ["## This installation", "", `This Otis was loaded from ${address_this_app_was_loaded_from()}.`].join("\n");
+  return [
+    "## This installation",
+    "",
+    "This Otis was loaded from:",
+    "",
+    address_this_app_was_loaded_from(),
+    "",
+    "The app reads this address from the browser at the moment the manual is read. The rest of the manual is the text the app was built with.",
+  ].join("\n");
 }
 
 export function evaluate_read_otis_manual(): Text_tool_result {
