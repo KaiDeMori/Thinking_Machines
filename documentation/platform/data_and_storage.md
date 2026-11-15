@@ -22,7 +22,7 @@ Which values are vaulted is the vault map's to say, `data_vaulting_map.md`.
 
 ## The database version
 
-The personal data database opens at `database_version`, which rises only when a stored shape changes.
+The personal data database opens at `database_version`, which rises when needed.
 Stored data of an earlier version receives the upgrade handler of each version above it, in the version-change transaction, so a move lands whole with the new version or not at all.
 A version without a handler refuses the stored data: nothing changes, and the application shows the database upgrade notice.
 A record a handler cannot read or move halts the update like a vault halt, the new version and the handler's stores included.

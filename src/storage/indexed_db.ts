@@ -3,7 +3,7 @@ import type { Prefixed_storage_identifier } from "./storage_prefix";
 
 const personal_data_database_name: Prefixed_storage_identifier = "otis_dio_personal_data";
 
-const database_version = 2; //MUST NEVER BE CHANGED BY AND AGENT!!
+const database_version = 3; //MUST NEVER BE CHANGED BY AND AGENT!!
 
 export const conversations_store_name = "conversations";
 export const conversations_by_category_index_name = "by_category";
