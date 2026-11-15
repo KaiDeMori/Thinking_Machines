@@ -254,10 +254,12 @@ describe("The pages and the router", () => {
       English: after_choosing("English"),
       Deutsch: after_choosing("Deutsch"),
       Español: after_choosing("Español"),
+      Italiano: after_choosing("Italiano"),
     }).toEqual({
       English: { per_install_language: "english", routes_asked_for: [{ name: "API_key" }] },
       Deutsch: { per_install_language: "deutsch", routes_asked_for: [{ name: "API_key" }] },
       Español: { per_install_language: "espanol", routes_asked_for: [{ name: "API_key" }] },
+      Italiano: { per_install_language: "italiano", routes_asked_for: [{ name: "API_key" }] },
     });
   });
 
@@ -304,6 +306,7 @@ describe("The pages and the router", () => {
       I_am_new_here_with_the_per_install_language_english: await after_pressing("new_here", "english"),
       I_am_new_here_with_the_per_install_language_deutsch: await after_pressing("new_here", "deutsch"),
       I_am_new_here_with_the_per_install_language_espanol: await after_pressing("new_here", "espanol"),
+      I_am_new_here_with_the_per_install_language_italiano: await after_pressing("new_here", "italiano"),
       I_am_new_here_while_no_per_install_language_is_stored: await after_pressing("new_here"),
       I_have_a_backup: (await after_pressing("has_backup")).routes_asked_for,
     }).toEqual({
@@ -317,6 +320,10 @@ describe("The pages and the router", () => {
       },
       I_am_new_here_with_the_per_install_language_espanol: {
         language_preference: "espanol",
+        routes_asked_for: at_the_appearance_step,
+      },
+      I_am_new_here_with_the_per_install_language_italiano: {
+        language_preference: "italiano",
         routes_asked_for: at_the_appearance_step,
       },
       I_am_new_here_while_no_per_install_language_is_stored: {
