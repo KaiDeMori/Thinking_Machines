@@ -53,7 +53,7 @@ async function run_ruse_flow_recording(model: Online_model_id): Promise<Call_mod
 }
 
 describe("Models", () => {
-  // The call site is part of the compared value, so that a failure names the site that broke.
+  // The call site is part of the compared value, so a failure names it.
   test.each([
     [
       "the conversation turn",
@@ -71,7 +71,6 @@ describe("Models", () => {
   ])(
     "Every call on the model of the conversation (the conversation turn, each `ruse_generator` step) runs on the model the conversation holds, not on the default's model, thinks adaptively with `display` stamped explicitly via `otis_thinking_display`, and has `otis_model_max_tokens` as its one output cap",
     async (call_site, send_requests) => {
-      // The selection stands on the default and the conversation holds another model, so a call that reads the selection shows.
       write_default_otis_model(otis_model);
       const requests = await send_requests();
       expect({ call_site, requests_seen: requests.length > 0 }).toEqual({ call_site, requests_seen: true });
@@ -89,7 +88,6 @@ describe("Models", () => {
   test("A conversation with a stored-only model runs on that model, not on the stored default", async () => {
     const [stored_only_model] = stored_only_otis_model_ids;
     if (stored_only_model === undefined) throw new Error("no stored-only model to test with");
-    // The stored default differs from the conversation's model.
     write_default_otis_model(otis_model);
     const conversation_id = next_conversation_id();
     await store_conversation(conversation_id, "discuss", stored_only_model);

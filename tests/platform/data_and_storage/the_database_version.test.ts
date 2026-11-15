@@ -50,7 +50,7 @@ const conversation_with_settings = {
   settings: { model: "claude-sonnet-5-5" },
 };
 
-/** Its user message lacks the message timestamp block, so the move changes the conversation and its copy store receives it. */
+/** Its user message lacks the message timestamp block, which the update adds. */
 const conversation_the_move_changes = {
   ...conversation_without_settings,
   conversation_id: "conversation_the_move_changes",
@@ -86,7 +86,7 @@ function create_version_1_database(store_names_left_out: readonly string[] = [])
   });
 }
 
-/** Underneath the seam, which refuses an earlier shape, and at the stored version, so planting runs no upgrade handler. */
+/** Bypasses the seam, whose validators refuse records of an earlier version. */
 async function plant_records(store_name: string, records: readonly unknown[]): Promise<void> {
   const database = await open_personal_data_database_at_stored_version();
   try {
@@ -135,7 +135,7 @@ interface Database_state {
   object_stores: Record<string, unknown[]>;
 }
 
-/** Opened without a version, so the database is read at whatever version the update left it. */
+/** An open without a version runs no upgrade. */
 function read_database_state(): Promise<Database_state> {
   return new Promise((resolve, reject) => {
     const open_request = indexedDB.open(personal_data_database_name);
@@ -210,7 +210,7 @@ async function observe_the_copy_of_a_moved_conversation(): Promise<unknown> {
   };
 }
 
-/** Lacks the usage records store and the pagemarks store, which an archive may lack. */
+/** An archive may lack the usage records store and the pagemarks store. */
 async function build_archive_without_a_database_version(): Promise<Uint8Array> {
   const state: Persisted_state = {
     local_storage: { [otis_model_storage_key]: "claude-fable-5-1", [usage_record_ledger_storage_key]: usage_record_ledger },
