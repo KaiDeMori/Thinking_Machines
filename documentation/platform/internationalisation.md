@@ -33,15 +33,16 @@ The language is the first choice of a fresh browser, since each page after it is
 ## Grammatical gender
 
 Otis has no gender, which the English catalog states with "it", and the interface does not know the person's.
-Italian marks gender on participles and adjectives, German on pronouns and on nouns for a person.
-The German and Italian catalogs keep Otis and the person out of those forms:
+Spanish and Italian mark gender on participles and adjectives, German on pronouns and on nouns for a person.
+The German, Spanish and Italian catalogs keep Otis and the person out of those forms:
 
 - a verb in the present tense in place of a participle: "Otis ti siede accanto"
-- a noun in place of an adjective: "la mia curiosità è sincera"
+- a noun in place of an adjective: "mi curiosidad es sincera", "la mia curiosità è sincera"
 - the name in place of a possessive pronoun: "Otis' Beschreibung von dir"
-- an idiom without a gendered form: "tra sé e sé", "in solitudine"
-- a sentence that needs no adjective for the person: "Vuoi davvero leggerlo?", "È la mia prima volta qui"
-- agreement with a thing in place of Otis: "C'è già un'altra scheda aperta con Otis"
+- an idiom without a gendered form: "para sus adentros", "tra sé e sé"
+- a sentence that needs no adjective for the person: "Es mi primera vez aquí", "Vuoi davvero leggerlo?"
+- agreement with a thing in place of Otis: "Hay otra pestaña abierta con Otis"
+- a description that leaves out the word that would need agreement: "Otis, a tu lado, mira a lo lejos mientras piensa."
 
 A wording that sounds slightly unusual is accepted where it avoids a gendered form.
 A paired form such as "Programmierer/-in" is not used, since it is hard to read.

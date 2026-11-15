@@ -100,7 +100,7 @@ export const UI_strings_espanol = {
     notebook_empty: "El cuaderno está vacío.",
     notebook_page_empty: "Esta página está vacía.",
     person_information_header: "Lo que Otis piensa de ti",
-    person_information_warning: "Así es como Otis te describe para sí mismo. ¿Seguro que quieres leerlo?",
+    person_information_warning: "Así es como Otis te describe para sus adentros. ¿Seguro que quieres leerlo?",
     reveal_button: "Muéstramelo",
     person_information_empty: "La información de la persona está vacía.",
   },
@@ -180,7 +180,7 @@ export const UI_strings_espanol = {
     thinking_state_line: "Déjame pensarlo…",
     ready_state_line: "Tu pensamiento está listo cuando tú lo estés.",
     reveal_button: "Muéstramelo",
-    turn_failed: "Otis no ha podido responder esta vez. Tu prompt sigue en el cuadro de abajo — envíalo de nuevo cuando estés listo.",
+    turn_failed: "Otis no ha podido responder esta vez. Tu prompt sigue en el cuadro de abajo — envíalo de nuevo cuando quieras.",
     thinking_interrupted: "La reflexión de Otis se interrumpió. Recarga la página para retomarla.",
     no_api_key_detail: "No hay clave de API — abre primero la Configuración.",
     intent_not_recognised: "La intención guardada ya no se reconoce.",
@@ -195,8 +195,8 @@ export const UI_strings_espanol = {
     context_window_bar_left: "quedan",
     previous_page: "Página anterior",
     next_page: "Página siguiente",
-    looking_into_the_distance_alt: "Otis está sentado a tu lado, mirando a lo lejos mientras piensa.",
-    turning_to_you_alt: "Otis está sentado a tu lado, vuelto hacia ti mientras habla.",
+    looking_into_the_distance_alt: "Otis, a tu lado, mira a lo lejos mientras piensa.",
+    turning_to_you_alt: "Otis, a tu lado, se vuelve hacia ti mientras habla.",
   },
   taxonomize_dialog: {
     heading: "Colocar esta conversación en un estante",
@@ -282,7 +282,7 @@ export const UI_strings_espanol = {
     back: "Volver",
   },
   one_tab: {
-    open_in_another_tab: "Otis está abierto en otra pestaña.",
+    open_in_another_tab: "Hay otra pestaña abierta con Otis.",
   },
   read_aloud: {
     button: "Leer en voz alta",
@@ -325,29 +325,29 @@ export const UI_strings_espanol = {
       page_heading: "Todo el tiempo del mundo.",
       paragraphs: [
         "Hay un asiento libre a mi lado, y ningún reloj a la vista. Ven y siéntate — pensaremos " +
-          "juntos, tan despacio como quieras. Aquí nada tiene prisa, y nada tiene que terminarse.",
+          "tú y yo, tan despacio como quieras. Aquí nada tiene prisa, y nada tiene que terminarse.",
         "Una cosa que debes saber de mí: no reparto respuestas. Cuando estás resolviendo algo, el " +
           "momento en que todo encaja es la mejor parte — y esa parte es tuya. Pensaré a tu lado, me " +
           "fijaré en las cosas, haré la pregunta honesta y te dejaré a ti el último paso.",
       ],
       take_a_seat: "Siéntate",
       scene_alt:
-        "Otis está sentado descalzo en un paisaje abierto y sin prisas, señalando el asiento libre a su lado.",
+        "Otis, con los pies descalzos en un paisaje abierto y sin prisas, señala el asiento libre a su lado.",
     },
     meet_otis: {
       page_heading: "Conoce a Otis",
       otis_opening_paragraphs: [
         "Hola — me alegro de que te hayas sentado.",
         "¿Que quién soy? Soy Otis. Soy una máquina pensante — no una persona, y no voy a fingir que " +
-          "lo soy. Pero soy sinceramente curioso, y donde más a gusto estoy es en medio de un buen " +
+          "lo soy. Pero mi curiosidad es sincera, y donde más a gusto estoy es en medio de un buen " +
           "pensamiento: dándole vueltas, siguiendo adonde lleva, dejándome sorprender de verdad. " +
-          "Pensar con alguien es mejor que pensar solo — por eso estoy aquí.",
+          "Pensar con alguien es mejor que pensar a solas — por eso estoy aquí.",
         "Y tú — ¿quién eres?",
       ],
       sit_down_message: "(Me siento en la roca, a tu lado.)",
-      waiting_for_otis_line: "Otis está ordenando sus ideas…",
+      waiting_for_otis_line: "Otis está pensando…",
       rather_not_say_button: "Prefiero no decirlo por ahora.",
-      scene_alt: "Otis está sentado a tu lado, descubriendo quién eres en este primer encuentro.",
+      scene_alt: "Otis, a tu lado, descubre quién eres en este primer encuentro.",
     },
   },
 } satisfies UI_strings;
