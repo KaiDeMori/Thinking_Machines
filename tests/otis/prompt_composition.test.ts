@@ -344,7 +344,6 @@ describe("Flow streaming — a tools concern", () => {
 
 describe("The manual", () => {
   test("The text Otis reads has one chapter more, after the file's own: the names of the pagemark glyphs, written from `pagemark_glyph_ids`, and the number of their colours. The calm tools and the flow stream take the manual with that chapter as well", async () => {
-    // The expected names come from the store's own list, so a glyph added there needs no line changed here.
     const file_text = otis_manual_file.trimEnd();
     const text_Otis_reads = evaluate_read_otis_manual().text;
     const text_of_the_tool_in_German = evaluate_read_otis_manual_for_locale("deutsch").text;

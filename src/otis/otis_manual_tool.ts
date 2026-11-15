@@ -24,9 +24,8 @@ export const read_otis_manual_tool: Tool = {
 };
 
 /**
- * The chapter that follows the manual's own text: the names of the pagemark glyphs and the number of their colours.
- * The interface shows a glyph as a picture only, so the manual file, which the person reads too, names none; the names are for Otis alone.
- * The chapter is written from what the pagemark store knows, so a glyph added there is named here without another change.
+ * The interface shows a glyph as a picture only, and the manual file is the person's manual as well, so the names live in this chapter.
+ * They are taken from the pagemark store, so the chapter keeps up with the glyphs that exist.
  */
 function pagemark_glyphs_chapter(): string {
   return [
@@ -40,10 +39,7 @@ function pagemark_glyphs_chapter(): string {
   ].join("\n");
 }
 
-/**
- * The manual as Otis reads it, through the tool, the calm tools and the flow stream alike: the file's text, English whatever the interface language is, and after it the chapter of the pagemark glyphs.
- * An empty file stays empty, so a caller that checks for a manual without text finds it.
- */
+/** An empty manual file is returned as it is, so that a caller's check for an empty manual holds. */
 export function evaluate_read_otis_manual(): Text_tool_result {
   const file_text = otis_manual_markdown.trimEnd();
   if (file_text === "") return { text: "", is_error: false };
