@@ -375,6 +375,7 @@ While an OpenAI API key is stored, the page ends with `Voice`: the voice Otis re
 - `English`
 - `Deutsch`
 - `Español`
+- `Italiano`
 
 Each button is in its own language. The current one is marked.
 
