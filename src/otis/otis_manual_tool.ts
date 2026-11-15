@@ -23,10 +23,6 @@ export const read_otis_manual_tool: Tool = {
   input_schema: { ...no_tool_input },
 };
 
-/**
- * The interface shows a glyph as a picture only, and the manual file is the person's manual as well, so the names live in this chapter.
- * They are taken from the pagemark store, so the chapter keeps up with the glyphs that exist.
- */
 function pagemark_glyphs_chapter(): string {
   return [
     "## Pagemark glyphs",
@@ -39,24 +35,20 @@ function pagemark_glyphs_chapter(): string {
   ].join("\n");
 }
 
-/** An empty manual file is returned as it is, so that a caller's check for an empty manual holds. */
 export function evaluate_read_otis_manual(): Text_tool_result {
   const file_text = otis_manual_markdown.trimEnd();
   if (file_text === "") return { text: "", is_error: false };
   return { text: `${file_text}\n\n${pagemark_glyphs_chapter()}\n`, is_error: false };
 }
 
-// A line break inside a text is written \n, so a text takes one line of the table.
 function on_one_line(text: string): string {
   return text.replaceAll("\n", "\\n");
 }
 
-// One line per text: the English text, a separator, the text in the interface language.
 function label_table_line(pair: Label_pair): string {
   return `${on_one_line(pair.english)} | ${on_one_line(pair.translation)}`;
 }
 
-// What follows the manual when the interface language is not English: a heading that says what the table is, and the table. When the table cannot be made, a line that says so stands in its place.
 function label_table_section(locale_id: Locale_id): string {
   const language = language_hint_for_locale(locale_id);
   try {
@@ -70,7 +62,6 @@ function label_table_section(locale_id: Locale_id): string {
   }
 }
 
-// The result of the read_otis_manual tool for the interface language: the manual, and after it, in a language other than English, the labels of that language beside their English labels.
 export function evaluate_read_otis_manual_for_locale(locale_id: Locale_id): Text_tool_result {
   const manual = evaluate_read_otis_manual();
   if (locale_id === "english") return manual;
