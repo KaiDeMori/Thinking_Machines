@@ -6,6 +6,7 @@ import { active_locale_id } from "../localisation/current_UI_strings";
 import { label_pairs_for_locale, type Label_pair } from "../localisation/label_table";
 import { language_hint_for_locale } from "../localisation/language_hint";
 import type { Locale_id } from "../localisation/locale";
+import { pagemark_colour_ids, pagemark_glyph_ids } from "../storage/pagemark_store";
 import type { Tool_bundle } from "./tool_composition";
 
 export const read_otis_manual_tool_name = "read_otis_manual";
@@ -22,9 +23,31 @@ export const read_otis_manual_tool: Tool = {
   input_schema: { ...no_tool_input },
 };
 
-// The manual alone, as the file holds it: English, whatever the interface language is. The flow stream takes the manual in this form.
+/**
+ * The chapter that follows the manual's own text: the names of the pagemark glyphs and the number of their colours.
+ * The interface shows a glyph as a picture only, so the manual file, which the person reads too, names none; the names are for Otis alone.
+ * The chapter is written from what the pagemark store knows, so a glyph added there is named here without another change.
+ */
+function pagemark_glyphs_chapter(): string {
+  return [
+    "## Pagemark glyphs",
+    "",
+    "The interface shows each glyph as a picture only. The names below are for talking about the glyphs:",
+    "",
+    ...pagemark_glyph_ids.map((glyph_id) => `- ${glyph_id}`),
+    "",
+    `Each glyph comes in ${pagemark_colour_ids.length} colours.`,
+  ].join("\n");
+}
+
+/**
+ * The manual as Otis reads it, through the tool, the calm tools and the flow stream alike: the file's text, English whatever the interface language is, and after it the chapter of the pagemark glyphs.
+ * An empty file stays empty, so a caller that checks for a manual without text finds it.
+ */
 export function evaluate_read_otis_manual(): Text_tool_result {
-  return { text: otis_manual_markdown, is_error: false };
+  const file_text = otis_manual_markdown.trimEnd();
+  if (file_text === "") return { text: "", is_error: false };
+  return { text: `${file_text}\n\n${pagemark_glyphs_chapter()}\n`, is_error: false };
 }
 
 // A line break inside a text is written \n, so a text takes one line of the table.
