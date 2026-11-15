@@ -99,7 +99,7 @@ export const UI_strings_english = {
     notebook_empty: "The notebook is empty.",
     notebook_page_empty: "This page is empty.",
     person_information_header: "What Otis thinks of you",
-    person_information_warning: "This is how Otis describes you to itself. Are you sure you want to read it?",
+    person_information_warning: "This is Otis's own description of you. Are you sure you want to read it?",
     reveal_button: "Show me",
     person_information_empty: "The person information is empty.",
   },
@@ -194,8 +194,8 @@ export const UI_strings_english = {
     context_window_bar_left: "remaining",
     previous_page: "Previous page",
     next_page: "Next page",
-    looking_into_the_distance_alt: "Otis sits beside you, looking into the distance while it thinks.",
-    turning_to_you_alt: "Otis sits beside you, turned to you as it speaks.",
+    looking_into_the_distance_alt: "Otis sits beside you, looking into the distance while thinking.",
+    turning_to_you_alt: "Otis sits beside you, turned to you while speaking.",
   },
   taxonomize_dialog: {
     heading: "Shelve this conversation",
@@ -300,7 +300,7 @@ export const UI_strings_english = {
     storage_change: "Minor changes.",
     release_words: "Just making Otis better.",
     backup_first:
-      "Before anything changes, Otis makes a backup of everything it stores here and hands it to your browser as a download.",
+      "Before anything changes, the app makes a backup of everything stored here and hands it to your browser as a download.",
     now: "Now",
     release_dialog_close: "Continue",
   },
@@ -325,7 +325,7 @@ export const UI_strings_english = {
       ],
       take_a_seat: "Take a seat",
       scene_alt:
-        "Otis sits barefoot in an open, unhurried landscape, gesturing to the empty seat beside it.",
+        "Otis sits barefoot in an open, unhurried landscape, gesturing to the empty seat alongside.",
     },
     meet_otis: {
       page_heading: "Meet Otis",
