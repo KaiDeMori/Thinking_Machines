@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Otis — a calm, anti-engagement thinking companion. Static browser client, Anthropic-native.",
+  "license": "MIT",
   "engines": {
     "node": ">=22.6"
   },
