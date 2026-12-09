@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>render one SVG</title>
+<!--
+  Shows one SVG file at the given size on white, at the top left, so a headless browser
+  screenshot of exactly that size is the pixel render.
+  Usage: render_svg.html?file=<file URL of the svg>&size=96
+-->
+<style>
+  html, body { margin: 0; background: #fff; }
+  img { display: block; }
+</style>
+</head>
+<body>
+<img id="icon" alt="">
+<script>
+  const params = new URLSearchParams(location.search);
+  const size = Number(params.get("size")) || 96;
+  const icon = document.getElementById("icon");
+  icon.width = size;
+  icon.height = size;
+  icon.src = params.get("file");
+</script>
+</body>
+</html>
