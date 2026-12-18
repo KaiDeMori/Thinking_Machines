@@ -4,7 +4,7 @@
 
 - Technique: re-send the previous request with `max_tokens: 0` shortly before the cache entry expires.
 - Effect: the request reads the entry, restarts its timer, and bills only a cache read. No output tokens.
-- The skill recommends it on Claude Fable 5.1 and Claude Mythos 5.1, instead of the 1-hour TTL, for 5-60 minute gaps.
+- The skill recommends it on Claude Fable 5.2 and Claude Mythos 5.2, instead of the 1-hour TTL, for 5-60 minute gaps.
 - A `max_tokens: 0` request is documented on `claude-opus-5-5`. Refreshing an **existing** Opus entry this way is an untested inference (section 7).
 - Requires: `stream` off, no structured outputs, not inside a Message Batches request.
 - Request shape matters: `cache_control` placement and identical `thinking` / `effort` (section 3).
@@ -14,7 +14,7 @@
 - Source: skill `claude-api`, file `shared/prompt-caching.md`.
   Load the skill to get its base directory.
   Sections are cited by name, not by line number.
-- Read on 2026-10-21. The sections "Choosing the TTL" and "Pre-warming the cache" were read in full.
+- Read on 2026-12-11. The sections "Choosing the TTL" and "Pre-warming the cache" were read in full.
   The rest of the file was only searched.
   The live prompt-caching docs page was **not** read.
 - Tags:
@@ -22,7 +22,7 @@
   - **[derived]**: follows from stated rules. The skill does not say it in so many words.
 - Prerequisite: `cache_TTL_reset_explained.md` (timer rules).
 
-## 1. Why it works
+## Why it works
 
 - **[stated]** A cache read refreshes the entry's timer at no additional cost, on either TTL.
 - **[stated]** `max_tokens: 0` runs prefill and returns immediately.
@@ -30,11 +30,11 @@
   Zero output tokens are billed.
   On a cold prefix, prefill writes the cache (normal write charge on `cache_creation_input_tokens`).
 - **[stated]** It replaces the older `max_tokens: 1` workaround (no single-token reply to discard, no output tokens billed, intent is unambiguous).
-- **[stated]** On Fable 5.1 and Mythos 5.1, the keep-alive "refreshes the entry's timer and bills only a cheap cache read".
+- **[stated]** On Fable 5.2 and Mythos 5.2, the keep-alive "refreshes the entry's timer and bills only a cheap cache read".
 - **[derived]** On a warm prefix, prefill is a cache read, so the same request restarts the timer.
 - **[derived]** The cached prefix must be byte-identical to the entry. Caching is a prefix match.
 
-## 2. Recipe (Claude Fable 5.1 / Claude Mythos 5.1)
+## Recipe (Claude Fable 5.2 / Claude Mythos 5.2)
 
 1. **[stated]** Send the real requests with the default 5-minute TTL.
 2. **[stated]** While the user is idle, re-send the previous request with `max_tokens: 0` shortly before the entry would expire.
@@ -43,7 +43,7 @@
    The skill's wording for scheduled re-warms: "re-warm just under the TTL".
 5. **[derived]** Each keep-alive restarts a fresh 5-minute timer from its own start. Repeat until the idle budget is spent. The next real request after that is a cold miss.
 
-## 3. Request shape (stated, "Pre-warming the cache")
+## Request shape (stated, "Pre-warming the cache")
 
 - Put `cache_control` on the **last block shared with the real request** (system prompt or tool definitions).
   Not on a placeholder user message.
@@ -57,7 +57,7 @@
   Check `cache_read_input_tokens` on the first real request.
 - Skill example: `claude-opus-5-5`, `max_tokens=0`, `thinking={"type": "adaptive"}`, `output_config={"effort": "high"}`, system block with `cache_control: {"type": "ephemeral"}`, placeholder message `"warmup"`.
 
-## 4. Constraints (stated)
+## Constraints (stated)
 
 `max_tokens: 0` is an `invalid_request_error` together with any of:
 
@@ -67,7 +67,7 @@
 - `tool_choice` of `{"type":"tool"}` or `{"type":"any"}`
 - a request inside a Message Batches request
 
-On Fable 5.1 and Mythos 5.1, only these can still arise: `stream: true`, structured outputs, Batches.
+On Fable 5.2 and Mythos 5.2, only these can still arise: `stream: true`, structured outputs, Batches.
 Forced `tool_choice` and `thinking.type: "enabled"` are already 400s on these models.
 
 Handling:
@@ -75,39 +75,26 @@ Handling:
 - `stream` is a transport option, not part of the cached prefix. Dropping it for the keep-alive request costs nothing.
 - Request uses structured outputs, or runs inside Batches: it cannot be reshaped. Use the 1-hour TTL instead.
 
-## 5. Cost (stated)
+## Cost (stated)
 
-- Cache reads: 0.025x base input on Fable 5.1 and Mythos 5.1 ($0.25/MTok).
-  0.05x on Claude Opus 5.5 ($0.20/MTok).
-  ~0.1x elsewhere.
-- Cache writes: 1.25x (5-minute TTL), 2x (1-hour TTL).
-- Skill's reasoning: with reads this cheap, a miss is expensive relative to a hit, and a read is nearly free.
-- Skill's conclusion: at Fable 5.1 prices the keep-alive beats the 1-hour TTL "unless pauses regularly approach an hour".
-- Not in the passages read: break-even arithmetic.
-  The skill points to the prompt-caching docs page (row in `shared/live-sources.md`) for a sample-workload cost comparison and an example keep-alive request.
+*removed*
+firmly wally-side :-)
 
-## 6. When not to use it (stated for pre-warming, applies equally here)
+## Opus and other models
 
-- Traffic is continuous (requests no more than one TTL apart): real requests keep the cache warm. Do not add an interval re-warm.
-- The prefix is below the cacheable minimum: nothing is cached.
-- The prefix varies per request or per user: nothing shared to keep alive.
-- The idle gap is over an hour: the 1-hour TTL does not cover it. Re-warm on a schedule or accept the cold miss.
-
-## 7. Opus and other models
-
-- **[stated]** The skill's keep-alive recommendation names only Fable 5.1 and Mythos 5.1.
+- **[stated]** The skill's keep-alive recommendation names only Fable 5.2 and Mythos 5.2.
   For 5-60 minute gaps on other models, the documented option is the 1-hour TTL.
 - **[stated]** A `max_tokens: 0` request is documented on `claude-opus-5-5` (the code example in "Pre-warming the cache").
 - **Not shown, not excluded:** Opus 5, 4.8, 4.7, 4.6.
   The rejected-combination list has no model-specific entry.
   `thinking.type: "enabled"` is accepted only on Claude 4.6 and earlier, so it cannot arise on Opus 4.7 and later.
 - **[derived, untested]** A `max_tokens: 0` request against an **existing** Opus entry reads it and restarts the timer.
-  The skill states this only for Fable 5.1 and Mythos 5.1.
+  The skill states this only for Fable 5.2 and Mythos 5.2.
 - **[stated]** The minimum cacheable prefix is model-dependent. A shorter prefix silently does not cache.
   4096 tokens on Opus 4.6. 1024 on Opus 4.8. 512 on Opus 5 and on "the newest models".
   Use a prefix of at least 4096 tokens in a test, to be safe on any Opus.
 
-## 8. Verification test (proposal, not from the skill; 5-minute TTL)
+## Verification test (proposal, not from the skill; 5-minute TTL)
 
 Read from each response: `usage.cache_creation_input_tokens`, `usage.cache_read_input_tokens`, `usage.input_tokens`, `usage.output_tokens`.
 `usage.cache_creation` splits writes by TTL.
