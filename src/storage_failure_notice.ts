@@ -24,7 +24,7 @@ export function render_storage_failure_notice(
 
   const next_step = document.createElement("p");
   next_step.textContent =
-    "Your data is still in this browser. Clearing the browser's site data deletes it.";
+    "Your data is still in this browser. Clearing the browser's site data deletes all Otis data.";
 
   const detail_block = document.createElement("pre");
   detail_block.className = "storage-failure-detail";
