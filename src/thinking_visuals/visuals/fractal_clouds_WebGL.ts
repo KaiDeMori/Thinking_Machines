@@ -64,7 +64,7 @@ export function shipped_fractal_WebGL_styles(): Fractal_WebGL_style_preset[] {
 export function default_fractal_clouds_WebGL_settings(): Fractal_clouds_WebGL_settings {
   return {
     // A provisional starting point, not a tuned one: the noise-bake values follow the proving trial's operating point (the values that removed the stutter); everything else mirrors the SVG world's shipped defaults where the two share a field.
-    target_cloud_count: 2,
+    target_cloud_count: 1,
     scale_min: 0.55,
     scale_max: 1.45,
     drift_pixels_per_second: 5,

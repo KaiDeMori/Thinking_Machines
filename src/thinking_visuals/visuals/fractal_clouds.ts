@@ -48,7 +48,7 @@ export function shipped_fractal_styles(): Fractal_style_preset[] {
 export function default_fractal_clouds_settings(): Fractal_clouds_settings {
   return {
     // The look and motion values follow the lab's operating point exactly: no bob, no churn, no fades, opaque layer, flat drift. The one whole-sky filter pass is the entire frame budget, and every extra animated input inside it costs real frame rate.
-    target_cloud_count: 2,
+    target_cloud_count: 1,
     scale_min: 0.55,
     scale_max: 1.45,
     drift_pixels_per_second: 5,
