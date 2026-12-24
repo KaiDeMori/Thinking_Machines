@@ -305,7 +305,7 @@ export const UI_strings_italiano = {
     page_heading: "Otis è sempre Otis",
     storage_change: "Modifiche minori.",
     release_words:
-      "Opus e Sonnet sono arrivati alla 5.6. Niente da fare, niente da imparare. Continua pure a pensare.",
+      "Opus e Sonnet ora sono alla 5.6. Niente da fare, niente da imparare. Continua pure a pensare.",
     backup_first:
       "Prima che cambi qualcosa, l'app crea un backup di tutto ciò che è salvato qui e lo consegna al tuo " +
       "browser come download.",
