@@ -22,9 +22,13 @@ export function render_storage_failure_notice(
       ? "The application stopped before it did anything, so nothing stored has been changed or deleted. This cannot be repaired automatically."
       : "The application stopped at a storage operation that failed, so nothing was written or deleted on that operation. This cannot be repaired automatically.";
 
+  const next_step = document.createElement("p");
+  next_step.textContent =
+    "Your data is still in this browser. Clearing the browser's site data deletes it.";
+
   const detail_block = document.createElement("pre");
   detail_block.className = "storage-failure-detail";
   detail_block.textContent = detail;
 
-  mount_point.append(heading, explanation, detail_block);
+  mount_point.append(heading, explanation, next_step, detail_block);
 }
