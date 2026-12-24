@@ -32,7 +32,6 @@ There is no account, and Otis has no server that could keep a copy: each request
 Clearing the browser's site data deletes all of it.
 A backup preserves it: one file, made under `Configuration`.
 
-Otis is pre-alpha, and its page says so.
 The interface comes in English, German, Spanish and Italian.
 The [manual](https://peopleoftheprompt.org/Otis_Dio/Otis_Manual.html) describes the pages, the controls and the behaviour, in English; Otis reads the same one.
 

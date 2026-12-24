@@ -1,6 +1,5 @@
 import "./styles/theme_tokens.css";
 import "./styles/app.css";
-import "./pre_alpha_banner";
 import "./styles/visual_representation.css";
 
 import { register_API_key_refusal_handler } from "./anthropic/API_key_refusal";
