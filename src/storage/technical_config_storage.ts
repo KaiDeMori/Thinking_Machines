@@ -1,7 +1,7 @@
 import {
+  find_family_model,
   otis_model,
   otis_reasoning_effort,
-  selectable_otis_model_ids,
   selectable_reasoning_efforts,
   stored_only_otis_model_ids,
   type Online_model_id,
@@ -129,10 +129,10 @@ export interface Default_conversation_settings {
   reasoning_effort: Otis_reasoning_effort;
 }
 
-// Falls back to otis_model on an empty store, on a value written by an older build, or on a hand-edited one.
+// A stored version reads as the version its family runs on, so a chosen family outlasts a model update. Falls back to otis_model on an empty store or on a value that names no family.
 const otis_model_preference: String_preference<Online_model_id> = {
   key: otis_model_storage_key,
-  resolve: (stored) => selectable_otis_model_ids.find((model_id) => model_id === stored),
+  resolve: find_family_model,
   default_value: otis_model,
 };
 
@@ -151,10 +151,10 @@ export function read_default_conversation_settings(): Default_conversation_setti
 }
 
 function find_conversation_model(stored_model: string): Online_model_id | undefined {
-  return [...selectable_otis_model_ids, ...stored_only_otis_model_ids].find((model_id) => model_id === stored_model);
+  return stored_only_otis_model_ids.find((model_id) => model_id === stored_model) ?? find_family_model(stored_model);
 }
 
-/** The model the settings backfill gives a conversation without settings, read from a stored default entry of localStorage or of an archive: a conversation keeps the model it ran on, a stored-only model included. */
+/** The model the settings backfill gives a conversation without settings, read from a stored default entry of localStorage or of an archive: a stored-only version as it is, any other as the version its family runs on. */
 export function resolve_default_otis_model_entry(stored_entry: string | undefined): Online_model_id {
   if (stored_entry === undefined) return otis_model_preference.default_value;
   return find_conversation_model(stored_entry) ?? otis_model_preference.default_value;
@@ -168,7 +168,7 @@ export function write_default_reasoning_effort(effort: Otis_reasoning_effort): v
   write_string_entry({ key: otis_reasoning_effort_storage_key, value: effort });
 }
 
-// The model id a conversation stores, read as a model: a selectable or stored-only id as it is, any other string — a model since retired, a hand-edited value — as the default's model, so a stored id this build does not know never stops a conversation.
+// The model a conversation runs on, read from the id it stores: a stored-only version as it is, any other version as the one its family runs on, and a value that names no family as the default's model, so a stored id never stops a conversation.
 export function resolve_stored_otis_model(stored_model: string): Online_model_id {
   return find_conversation_model(stored_model) ?? read_default_conversation_settings().model;
 }

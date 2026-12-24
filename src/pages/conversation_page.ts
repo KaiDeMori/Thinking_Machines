@@ -43,8 +43,7 @@ import type { Thinking_visual } from "../thinking_visuals/thinking_visual";
 import { fill_glyph_button, fixed_action_slot } from "../ui/fixed_actions";
 import { create_page_selector, type Page_pagemark } from "../ui/page_selector";
 import { context_window_bar_state_of, create_context_window_bar } from "../ui/context_window_bar";
-import { context_window_tokens_by_otis_model } from "../anthropic/anthropic_models";
-import { resolve_stored_otis_model } from "../storage/technical_config_storage";
+import { otis_model_context_window_tokens } from "../anthropic/anthropic_models";
 import { open_pagemark_dialog } from "../ui/pagemark_dialog";
 import { is_pagemark_shortcut } from "../ui/pagemark_shortcut";
 import { notify_pagemarks_changed } from "../pagemark_tab/pagemark_tab_host";
@@ -95,8 +94,7 @@ async function initialize_conversation_page(
 
   const context_window_bar = create_context_window_bar(text.conversation);
   function render_context_window_bar(conversation: Stored_conversation): void {
-    const window_tokens = context_window_tokens_by_otis_model[resolve_stored_otis_model(conversation.settings.model)];
-    context_window_bar.render(context_window_bar_state_of(conversation.turns, window_tokens));
+    context_window_bar.render(context_window_bar_state_of(conversation.turns, otis_model_context_window_tokens));
   }
   render_context_window_bar(active_conversation);
 

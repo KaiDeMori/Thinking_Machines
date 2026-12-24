@@ -20,14 +20,19 @@ export function weighted_cache_creation_tokens(usage: Usage): number {
 interface Model_price {
   input_usd_per_million: number;
   output_usd_per_million: number;
-  // A cache read's price, which the pricing page states per model: a tenth of the input price on most, a fortieth on Fable 5.1.
+  // A cache read's price, which the pricing page states per model, since its share of the input price differs between versions.
   cache_read_usd_per_million: number;
 }
 
-// USD per million tokens, from the pricing page as read on 2026-10-21, matched against a record's model id by prefix — the same convention anthropic_models.ts uses for catalog lookups. The longer id stands before the shorter one it begins with. Updated by hand as pricing changes; this table is the only place that happens.
+// USD per million tokens, from the pricing page as read on 2026-12-24, matched against a record's model id by prefix — the same convention anthropic_models.ts uses for catalog lookups. The longer id stands before the shorter one it begins with. Updated by hand as pricing changes; this table is the only place that happens.
 const model_prices: Record<string, Model_price> = {
+  "claude-fable-5-2": { input_usd_per_million: 8, output_usd_per_million: 40, cache_read_usd_per_million: 0.2 },
   "claude-fable-5-1": { input_usd_per_million: 10, output_usd_per_million: 50, cache_read_usd_per_million: 0.25 },
+  "claude-opus-5-6": { input_usd_per_million: 4, output_usd_per_million: 20, cache_read_usd_per_million: 0.2 },
+  "claude-opus-5-5": { input_usd_per_million: 4, output_usd_per_million: 20, cache_read_usd_per_million: 0.2 },
   "claude-opus-5": { input_usd_per_million: 5, output_usd_per_million: 25, cache_read_usd_per_million: 0.5 },
+  "claude-sonnet-5-6": { input_usd_per_million: 2, output_usd_per_million: 10, cache_read_usd_per_million: 0.1 },
+  "claude-sonnet-5-5": { input_usd_per_million: 2, output_usd_per_million: 10, cache_read_usd_per_million: 0.1 },
   "claude-sonnet-5": { input_usd_per_million: 2, output_usd_per_million: 10, cache_read_usd_per_million: 0.2 },
   "claude-haiku-4-5": { input_usd_per_million: 1, output_usd_per_million: 5, cache_read_usd_per_million: 0.1 },
 };

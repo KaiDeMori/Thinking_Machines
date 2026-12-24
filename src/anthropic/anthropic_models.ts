@@ -3,10 +3,30 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { Named_tool_union, Output_config, Thinking_block_binding, Thinking_config_param } from "./anthropic_types";
 
 /**
+ * The version each Otis model family runs on, edited by hand: a model update changes the family's line here and adds the version's prices in usage_analysis.ts.
+ * A stored model id names its family, so a stored conversation and a stored default follow the family to its version (find_family_model). The order is the order of the model dropdowns.
+ */
+export const otis_model_by_family = {
+  sonnet: "claude-sonnet-5-6",
+  opus: "claude-opus-5-6",
+  fable: "claude-fable-5-2",
+} as const;
+
+export type Otis_model_family = keyof typeof otis_model_by_family;
+
+/**
+ * Versions that the conversations stored with them keep running on, while new conversations run on the family's version.
+ * The careful path for a model update that would cost a stored conversation something, such as its thinking blocks: the replaced version moves here.
+ */
+export const stored_only_otis_model_ids = ["claude-fable-5-1"] as const;
+
+/**
  * The Sonnet/Opus/Fable tier: carries online tools (web_search / web_fetch). Any call that needs
  * online tools takes this type, so a Haiku-plus-online request cannot be expressed.
  */
-export type Online_model_id = "claude-sonnet-5-5" | "claude-opus-5-5" | "claude-fable-5-1" | "claude-fable-5-2";
+export type Online_model_id =
+  | (typeof otis_model_by_family)[Otis_model_family]
+  | (typeof stored_only_otis_model_ids)[number];
 
 /** Haiku: the thinking-time side-calls and the taxonomy proposal. No online tools. */
 export type Auxiliary_model_id = "claude-haiku-4-5-20251001";
@@ -18,7 +38,7 @@ export type Model_id = Online_model_id | Auxiliary_model_id;
  *
  * A new conversation copies the default settings and runs on its own model from then on, every request inside its turns included (conversation_turn.ts). Meet-Otis and the connection test run on the default. auxiliary_model runs the thinking-time side-calls and the taxonomy proposal: Haiku throughout, never selectable.
  */
-export const otis_model: Online_model_id = "claude-opus-5-5";
+export const otis_model: Online_model_id = otis_model_by_family.opus;
 export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5-20251001";
 
 /**
@@ -29,32 +49,18 @@ export const auxiliary_model: Auxiliary_model_id = "claude-haiku-4-5-20251001";
  */
 export const otis_model_max_tokens = 128_000;
 
-/**
- * Every model the Otis-model dropdowns offer, the model control of a conversation without turns and the Model section, written out by hand since a union has no runtime form.
- * The type annotation guarantees each entry is a member; the reverse, that every member is listed here or in stored_only_otis_model_ids, is on whoever extends the union.
- */
-export const selectable_otis_model_ids: readonly Online_model_id[] = [
-  "claude-sonnet-5-5",
-  "claude-opus-5-5",
-  "claude-fable-5-2",
-];
+/** Every model the Otis-model dropdowns offer: the model control of a conversation without turns and the Model section. */
+export const selectable_otis_model_ids: readonly Online_model_id[] = Object.values(otis_model_by_family);
 
-/**
- * Models that the conversations stored with them keep running on and that new conversations no longer offer.
- * Together with selectable_otis_model_ids, every member of Online_model_id.
- */
-export const stored_only_otis_model_ids: readonly Online_model_id[] = ["claude-fable-5-1"];
+/** The context window that every Otis model has, in tokens. */
+export const otis_model_context_window_tokens = 1_000_000;
 
-/**
- * The context window of each Otis model, in tokens, edited by hand.
- * Keyed by the whole Online_model_id union, so a model added to the union without its window fails the typecheck.
- */
-export const context_window_tokens_by_otis_model: Readonly<Record<Online_model_id, number>> = {
-  "claude-sonnet-5-5": 1_000_000,
-  "claude-opus-5-5": 1_000_000,
-  "claude-fable-5-1": 1_000_000,
-  "claude-fable-5-2": 1_000_000,
-};
+/** The version that the family of a model id runs on; nothing for an id that names no Otis model family. */
+export function find_family_model(model_id: string): Online_model_id | undefined {
+  const families = Object.keys(otis_model_by_family) as Otis_model_family[];
+  const family = families.find((candidate) => model_id.startsWith(`claude-${candidate}-`));
+  return family === undefined ? undefined : otis_model_by_family[family];
+}
 
 /**
  * Toggle switch for the online-tools capability — edited by hand, not exposed in the UI. Gates
@@ -103,7 +109,7 @@ export const otis_reasoning_effort: Otis_reasoning_effort = "high";
 
 /**
  * Every reasoning effort the effort dropdown offers — every member of Otis_reasoning_effort,
- * written out by hand for the same reason as selectable_otis_model_ids above.
+ * written out by hand since a union has no runtime form.
  */
 export const selectable_reasoning_efforts: readonly Otis_reasoning_effort[] = [
   "low",

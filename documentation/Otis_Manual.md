@@ -507,7 +507,7 @@ A yellow `⚠` appears next to `keep-warm` while active.
 
 Beneath the prompt box, the conversation's model shows by its name.
 Before the first `Send`, it is a dropdown, preset to `Configuration → Under the hood → Technical Configuration → Otis model`.
-From the first `Send` on, the model is fixed and shows as a plain label.
+From the first `Send` on, the choice is fixed and shows as a plain label.
 
 ### Appearance
 

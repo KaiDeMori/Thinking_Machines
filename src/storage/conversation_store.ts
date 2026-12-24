@@ -55,7 +55,7 @@ export interface Stored_turn {
 
 // The values a conversation runs with, chosen while it has no turns and fixed from the first turn on.
 export interface Conversation_settings {
-  // The model id. Resolved where it is read: a selectable or stored-only id is used as it is, any other string reads as the app's selected model, so a retired model never halts the conversation that used it.
+  // The version the conversation was started with, kept as it is. The model the conversation runs on is resolved from it where it is read (resolve_stored_otis_model), so a model update can tell which version a conversation comes from.
   model: string;
 }
 

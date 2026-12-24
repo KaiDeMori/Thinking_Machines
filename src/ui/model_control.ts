@@ -3,7 +3,11 @@ import { get_remembered_anthropic_models, model_label, selectable_otis_model_ids
 import { registered_conversation_turn } from "../otis/conversation_turn";
 import type { Conversation_session } from "../pages/conversation_session";
 import { read_conversation_by_id } from "../storage/conversation_store";
-import { read_default_conversation_settings, read_stored_api_key } from "../storage/technical_config_storage";
+import {
+  read_default_conversation_settings,
+  read_stored_api_key,
+  resolve_stored_otis_model,
+} from "../storage/technical_config_storage";
 import { create_dropdown, type Dropdown_entry } from "./dropdown";
 
 /**
@@ -50,7 +54,8 @@ export function create_model_control(config: {
   let shown_model = "";
 
   function current_model(): string {
-    return config.get_session()?.get_settings().model ?? read_default_conversation_settings().model;
+    const session = config.get_session();
+    return session ? resolve_stored_otis_model(session.get_settings().model) : read_default_conversation_settings().model;
   }
 
   // The entries carry the catalog's labels, or the ids until the catalog lands. A stored model the dropdown does not offer leaves it blank rather than naming another one.
@@ -70,7 +75,7 @@ export function create_model_control(config: {
     const stored = conversation_id ? await read_conversation_by_id(conversation_id) : null;
     const in_flight = conversation_id !== null && registered_conversation_turn(conversation_id) !== null;
     const locked = in_flight || (stored !== null && stored.turns.length > 0);
-    shown_model = stored?.settings.model ?? current_model();
+    shown_model = stored ? resolve_stored_otis_model(stored.settings.model) : current_model();
     dropdown.element.hidden = locked;
     label.hidden = !locked;
     apply_labels();

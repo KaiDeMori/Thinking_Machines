@@ -7,7 +7,8 @@ The decisions that span several files.
 
 The first defaults are hand-edited constants, the same in every build; which models they are is decided by real-world testing and is out of scope here.
 The default conversation settings, the model and the reasoning effort, are per install, validated on read and falling back to the constants, so a stale or hand-edited value never reaches a request.
-A conversation runs on its own model from its first turn on, and every request made inside it, the ruse generator's steps and the fetch request among them, runs on that model.
+A conversation stores the version it was started with and runs on the version of that model family, so a model update changes one line of `otis_model_by_family` and no stored data.
+Every request made inside a turn, the ruse generator's steps and the fetch request among them, runs on the conversation's model.
 A model that new conversations no longer offer can stay stored-only, so the conversations started on it keep running on it.
 The auxiliary model serves the side-calls and the taxonomy proposal and is never selectable.
 The model ids are typed as two tiers, the one that carries online tools and the one that does not, so a call that needs online tools cannot be handed a model without them.
@@ -102,7 +103,7 @@ A stored key is announced once per key and page load.
 ## Context window
 
 The whole conversation is replayed on every request, and nothing is ever summarised or cut: an overflow tells the person that the conversation has outgrown its window and a new one is the way forward.
-Each Claude model's window is a constant, and a turn stores the size of the request that produced its reply, so the next user message can carry the context window mark at half the window and at eighty percent, once each.
+The window of the Otis models is one constant, and a turn stores the size of the request that produced its reply, so the next user message can carry the context window mark at half the window and at eighty percent, once each.
 
 ## The speech provider
 

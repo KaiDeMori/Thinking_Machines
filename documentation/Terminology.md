@@ -56,11 +56,15 @@ What the upgrade handler of one database version does to the stores and to local
 
 ## Conversation settings
 
-The values a conversation runs with, `Conversation_settings`, a required field of the stored conversation: the model id. They are chosen while the conversation has no turns and fixed from the first turn on.
+The values a conversation runs with, `Conversation_settings`, a required field of the stored conversation: the id of the model it was started with. They are chosen while the conversation has no turns and fixed from the first turn on.
 
 ## Default conversation settings
 
 What a new conversation starts with, per install: the model and the reasoning effort, `Default_conversation_settings`. A new conversation copies the default's model into its own settings.
+
+## Model family
+
+Sonnet, Opus or Fable, `Otis_model_family`: the part of a model id that is the same in each version. A family runs on one version, named in `otis_model_by_family`, and a conversation runs on the version of its family. A conversation started on a stored-only version, `stored_only_otis_model_ids`, runs on that version.
 
 ## Stored-only model
 

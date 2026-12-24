@@ -1,7 +1,7 @@
 import { describe_reply_failure, type Otis_reply_outcome } from "../anthropic/anthropic_client_seam";
 import {
   code_execution_native_tools,
-  context_window_tokens_by_otis_model,
+  otis_model_context_window_tokens,
   otis_model_max_tokens,
   otis_thinking_type,
 } from "../anthropic/anthropic_models";
@@ -159,10 +159,10 @@ async function run_conversation_turn(parts: {
       user_prompt: parts.user_prompt,
     });
 
-    // Computed from the sizes stored on the turns alone, against the window of the model this turn runs on; the mark rides the stored transcript like the timestamp, so it replays.
+    // Computed from the sizes stored on the turns alone, against the Otis models' window; the mark rides the stored transcript like the timestamp, so it replays.
     const context_window_mark = crossed_context_window_mark(
       conversation.turns.map((turn) => turn.request_tokens),
-      context_window_tokens_by_otis_model[conversation_model],
+      otis_model_context_window_tokens,
     );
     const new_user_message = compose_new_user_message(parts.user_prompt, sent_at, context_window_mark);
 
