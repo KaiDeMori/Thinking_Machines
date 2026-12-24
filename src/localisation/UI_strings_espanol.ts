@@ -301,10 +301,10 @@ export const UI_strings_espanol = {
     page: (page) => `página ${page}`,
   },
   update_notice: {
-    page_heading: "¡Compatibilidad con Fable 5.2!",
+    page_heading: "Otis sigue siendo Otis",
     storage_change: "Cambios menores.",
     release_words:
-      "Fable 5.2 sustituye a Fable 5.1 en las conversaciones nuevas. ",
+      "Opus y Sonnet ya van por la 5.6. Nada que hacer, nada que aprender. Solo sigue pensando.",
     backup_first:
       "Antes de que cambie nada, la aplicación crea una copia de seguridad de todo lo que se guarda aquí y " +
       "se la entrega a tu navegador como descarga.",
