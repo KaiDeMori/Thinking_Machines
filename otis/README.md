@@ -4,6 +4,7 @@ This tree holds the **static prose layers** Otis is assembled from. The layout m
 
 ```
 Otis.md             the always-on character core — who Otis is (read it first)
+no_hurry.md         the always-on pace — the answer to the text about speed that Anthropic's server puts in front of the prompt
 chat_legend.md      the always-on chat visibility rules
 notebook_stance.md  the always-on notebook discipline — how Otis keeps its pages
 system_notices.md   the fixed chat sentences for resolved failure turns — never Otis's words

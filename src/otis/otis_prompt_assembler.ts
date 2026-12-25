@@ -12,7 +12,7 @@ import type {
   Tool_union,
 } from "../anthropic/anthropic_types";
 import type { Cache_TTL } from "../storage/technical_config_storage";
-import { otis_chat_legend_layer } from "./otis_prose_layers";
+import { otis_chat_legend_layer, otis_no_hurry_layer } from "./otis_prose_layers";
 
 export interface Otis_prose_layers {
   character: string;
@@ -44,6 +44,8 @@ export function assemble_otis_system_prompt(
 ): string {
   const sections = [
     prose_layers.character,
+    // Answers the text about speed that Anthropic's server puts in front of the system prompt. It has no heading of its own, so it stands before the first layer that has one.
+    otis_no_hurry_layer,
     chat_legend,
     prose_layers.intent,
     prose_layers.notebook_stance,
