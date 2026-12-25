@@ -238,3 +238,9 @@ label {
 .card-dialog__card > button {
   justify-self: end;
 }
+
+.card-dialog__version-transition {
+  color: var(--color-ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
